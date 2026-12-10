@@ -1,4 +1,4 @@
-// DllMain and component registration (Engine, Animation, Hardpoint, g_ChannelArchetype), the
+// DllMain and component registration (Engine, Animation, Hardpoint, ChannelArchetype), the
 // factory base class and the 3DMathEngine accessor.
 //
 // The typed animation channels are in TypedChannel.cpp.
@@ -33,7 +33,7 @@ namespace
     CI3DMathEngine* g_MathEngine = nullptr;
 } // namespace
 
-// Shared with Mixer.cpp; see EngBaseInternal.h for the per-site caches retail keeps instead.
+// Shared with Mixer.cpp; see EngBaseInternal.h for the per-site caches of the original.
 CI3DMathEngine* Acquire3DMathEngine()
 {
     if (g_MathEngine == nullptr)
@@ -44,8 +44,8 @@ CI3DMathEngine* Acquire3DMathEngine()
 // Helpers local to this file.
 namespace
 {
-    // Each component's registrar (FUN_066171d0, FUN_0661e620, FUN_06626e00, FUN_06621d90) allocates
-    // its factory with operator new(0xC) and skips the registration when that fails.
+    // Each component's factory is allocated by its caller; a failed allocation skips the
+    // registration.
     void RegisterFactory(CDacomComponentFactory* factory, const char* name, unsigned long priority)
     {
         if (factory == nullptr)

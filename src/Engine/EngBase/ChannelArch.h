@@ -1,4 +1,4 @@
-// CChannelArchetypeObject, the g_ChannelArchetype component.
+// CChannelArchetypeObject, the ChannelArchetype component.
 //
 // Not standalone: it relies on the factories, inners and constants of EngBaseInternal.h having
 // been seen, and is included from there.
@@ -9,7 +9,7 @@
 
 #include "EngBase/EngBase.h"
 
-// g_ChannelArchetype, operator_new(0x20). LAB_0661d8d0 loads a 0xC-byte Header plus a Frames blob.
+// One animation channel: Load reads a 0xC-byte Header plus a Frames blob.
 struct CChannelArchetypeObject : IChannelArchetype
 {
 private:
@@ -41,7 +41,7 @@ public:
     Genresult DACOM_API CollectAt(float time, float* outKeys, unsigned long capacity,
                                      unsigned long* count) override;
 
-    // FUN_0661d730. Defined in ChannelArch.cpp.
+    // Defined in ChannelArch.cpp.
     void InnerCtor();
 
     // Defined in ChannelArch.cpp.

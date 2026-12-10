@@ -24,27 +24,26 @@ enum MixerNodeType : unsigned long
     MIXER_OVERLAY_NODE = 2
 };
 
-// FDUMP arguments at 06615553: flags 0x100000, line 0x3D0 and retail's __FILE__
-// (.data:0662a208, read from the PE bytes).
+// The FDUMP flags and source path of MixerWalkPlayback's "Unknown data type!" report.
 const int MIXER_FDUMP_FATAL = 0x100000;
 const char* const g_MixerFdumpFile =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
 
-// DAT_06629508, double 0x3F893B352540C735 (pi / 255).
+// pi / 255.
 const double MIXER_EASE_STEP = 0x1.93B352540C735p-7;
 
-// DAT_0662acf8 float[256] and its ready byte DAT_0662b0fc.
+// The ease table and its ready byte.
 float g_MixerEaseTable[0x100];
 unsigned char g_MixerEaseReady = 0;
 
-// MSVCRT _ftol: truncation to a 64-bit integer; the callers keep EAX only.
+// Truncation to a 64-bit integer, of which the callers keep the low 32 bits.
 long MixerFtol(double value)
 {
     return (long)((long long)(value));
 }
 
-// The joint-type table FUN_066152d0 and FUN_0661d5b0 share: IEngine+0xC4's first dword to the
-// number of floats the joint's parameters take.
+// The joint-type table MixerWalkPlayback and the CMixerOverlay constructor share: the joint
+// type of GetInstanceRelative to the number of floats the joint's parameters take.
 unsigned long MixerJointValueCount(unsigned long jointType)
 {
     switch (jointType)
@@ -83,8 +82,8 @@ float MixerEase(long index)
     return g_MixerEaseTable[index];
 }
 
-// vec3 lerp, then 3DMath +0x58 slerp of the quaternions at +0xC into a local,
-// copied to Out+3.
+// Lerp of the positions, then QuatSlerp of the quaternions into a local, copied to the
+// output's Quat.
 // Retail: 0x0661d460
 void MixerBlendPosQuat(float* out, const float* a, const float* b, float t)
 {
@@ -117,7 +116,7 @@ void MixerSlerpQuat(float* out, const float* a, const float* b, float t)
     std::memcpy(out, &result, sizeof(result));
 }
 
-// Sets PlayFlags (+0x34) bit 1 on a leaf that is about to be dropped.
+// Sets CHANNEL_BLEND_FLAG in PlayFlags on a leaf that is about to be dropped.
 void MixerMarkDropped(CMixerNode* node)
 {
     if (node->Type == MIXER_LEAF_NODE)
@@ -125,7 +124,7 @@ void MixerMarkDropped(CMixerNode* node)
 }
 } // namespace
 
-// Tail append, inline in FUN_06616090 and FUN_066152d0.
+// Tail append, used by MixerBlendAttach and MixerWalkPlayback.
 void MixerList::Append(CMixerNode* node)
 {
     CMixerNode* tail = Tail;
@@ -139,8 +138,8 @@ void MixerList::Append(CMixerNode* node)
     Count += 1;
 }
 
-// Insert before Where, inline in FUN_066152d0 and FUN_06615ec0. A null Where makes the node
-// the tail.
+// Insert before Where, used by MixerWalkPlayback and MixerUnbindTyped. A null Where makes the
+// node the tail.
 void MixerList::InsertBefore(CMixerNode* where, CMixerNode* node)
 {
     CMixerNode* before = nullptr;
@@ -163,7 +162,7 @@ void MixerList::InsertBefore(CMixerNode* where, CMixerNode* node)
     Count += 1;
 }
 
-// No bound check in retail.
+// No bound check, as in the original.
 // Retail: 0x0661d0b0
 void MixerStack::Push(CMixerNode* node)
 {
@@ -181,8 +180,7 @@ CMixerNode* MixerStack::Pop()
     return m_Nodes[m_Count];
 }
 
-// Pop, then tail-jump into the node's Evaluate, reusing the Kind argument slot
-// for the stack pointer. Kind is never read.
+// Pop, then the node's Evaluate on this stack. Kind is never read.
 // Retail: 0x0661d0f0
 void MixerStack::Evaluate(float* out, unsigned long kind)
 {
@@ -197,13 +195,14 @@ void MixerStack::Evaluate(float* out, unsigned long kind)
 // Node methods
 // ---------------------------------------------------------------------------------------------
 
-// LAB_0661d110: tail-jumps to FUN_0661b420.
+// CTypedChannel::Tick.
+// Retail: 0x0661d110
 unsigned long CMixerLeaf::Tick(float dt)
 {
     return Typed->Tick(dt);
 }
 
-// Typed slot 0x18. The stack argument is not read.
+// CTypedChannel::CopySampled. The stack argument is not read.
 // Retail: 0x0661d120
 void CMixerLeaf::Evaluate(float* out, MixerStack* stack)
 {
@@ -211,14 +210,14 @@ void CMixerLeaf::Evaluate(float* out, MixerStack* stack)
     Typed->CopySampled(out);
 }
 
-// Tail-jumps to typed slot 0x34.
+// CTypedChannel::UpdateDeltaRate.
 // Retail: 0x06616400
 void CMixerLeaf::UpdateDeltaRate(float dt)
 {
     Typed->UpdateDeltaRate(dt);
 }
 
-// Typed slot 0x38.
+// CTypedChannel::Step.
 // Retail: 0x06616410
 Vector* CMixerLeaf::SampleDisplacement(Vector* out, float dt)
 {
@@ -267,7 +266,6 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
     if (leaf != nullptr)
     {
         CTypedChannel* typed = static_cast<CMixerLeaf*>(leaf)->Typed;
-        // Typed slot 0x0C.
         typed->InterpolatePose(out, leftValue, rightValue,
                                              (double)(weight));
         if ((Flags & MIXER_FLAG_POSE) == 0)
@@ -284,8 +282,8 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
         else if ((axis & LOOP_FLAG_POSE_AXIS_Z) != 0)
             kept = out[2];
 
-        // The float/double split follows retail's rounding points: float locals are spilled
-        // to the stack, double ones stay on the FPU.
+        // The float/double split keeps the original's rounding points: float locals are
+        // rounded to float, double ones stay in double.
         const double inv = (double)(InvDuration);
         const double now = (double)(Time);
         const double ctrl0 = (double)(PoseCtrl.x) * 0.5;
@@ -306,7 +304,8 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
         out[1] = (float)(pos1 + PoseStart.y);
         out[2] = (float)((double)(pos2) + PoseStart.z);
 
-        // Put the kept axis back. With none of the three bits set retail discards it.
+        // Put the kept axis back. With none of the three bits set it is discarded, as in the
+        // original.
         if ((axis & LOOP_FLAG_POSE_AXIS_X) != 0)
             out[0] = kept;
         else if ((axis & LOOP_FLAG_POSE_AXIS_Y) != 0)
@@ -377,7 +376,7 @@ void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
 {
     PoseRate = *rate;
 
-    // Scaled1/Scaled2 are spilled to float; component 0 stays on the FPU.
+    // Scaled1/Scaled2 are rounded to float; component 0 stays in double.
     const double inv = (double)(InvDuration);
     PoseRate.x = (float)(inv * PoseRate.x);
     PoseRate.y = (float)(inv * PoseRate.y);
@@ -402,22 +401,21 @@ CMixerOverlay::CMixerOverlay(const AnimBindOut* desc)
             m_Count = MixerJointValueCount(relative->Type);
             g_AnimEngine->GetJointParams((InstanceIndex)desc->Instance, 0, m_Values);
         }
-        // Relative == null leaves Count as operator new handed it over; retail writes nothing
-        // there either.
+        // A null Relative leaves Count unset, as in the original.
         return;
     }
     if (desc->Kind == BIND_KIND_OBJECT)
     {
         m_Count = MIX_KIND_POS_QUAT;
-        const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)desc->Instance); // IEngine+0x90
+        const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)desc->Instance);
         m_Values[0] = position->x;
         m_Values[1] = position->y;
         m_Values[2] = position->z;
-        const Matrix* orientation = g_AnimEngine->GetInstanceOrientation((InstanceIndex)desc->Instance); // +0x98
+        const Matrix* orientation = g_AnimEngine->GetInstanceOrientation((InstanceIndex)desc->Instance);
         CI3DMathEngine* math = Acquire3DMathEngine();
         Quaternion quat;
         math->MatrixToQuaternion(quat,
-                                 *orientation); // +0x50
+                                 *orientation);
         m_Values[3] = quat.w;
         m_Values[4] = quat.x;
         m_Values[5] = quat.y;
@@ -435,7 +433,7 @@ unsigned long CMixerOverlay::Tick(float dt)
     return 0;
 }
 
-// Count dwords from +0x18.
+// Copies m_Count floats from m_Values.
 // Retail: 0x0661d710
 void CMixerOverlay::Evaluate(float* out, MixerStack* stack)
 {
@@ -460,7 +458,8 @@ Vector* CMixerOverlay::SampleDisplacement(Vector* out, float dt)
     return out;
 }
 
-// FUN_06612b20 (this = Left). Kind and Instance compare signed, Sink unsigned.
+// Kind and Instance compare signed, Sink unsigned.
+// Retail: 0x06612b20
 bool AnimBindLess::operator()(const AnimBindOut& left, const AnimBindOut& right) const
 {
     if (left.Kind != right.Kind)
@@ -476,7 +475,7 @@ bool AnimBindLess::operator()(const AnimBindOut& left, const AnimBindOut& right)
 // List primitives
 // ---------------------------------------------------------------------------------------------
 
-// Operator delete. The node classes have no destructor in retail's vtables.
+// Operator delete. The node classes have no virtual destructor.
 // Retail: 0x066281d0
 void MixerFreeNode(CMixerNode* node)
 {
@@ -518,7 +517,7 @@ void MixerList::FreeList()
     }
 }
 
-// Drop the blend, what it was fading from and, with bOuter, what it was fading
+// Drop the blend, what it was fading from and, with OuterFlag, what it was fading
 // to. A blend two back is unwound the same way, recursively.
 // Retail: 0x066156f0
 void MixerList::UnlinkParentBlend(CMixerNode* node, unsigned char outerFlag)
@@ -564,9 +563,8 @@ MixerDescMap* CAnimationObject::MixerFindOrAddKey(long key)
     return &(*m_Mixers)[key];
 }
 
-// The +0x3C half of FUN_06616d90: FUN_06618760 erases every outer node, which runs every
-// list's destructor FUN_066172c0. The port also frees the map object here (retail holds it in
-// place).
+// The mixer-map part of DestroyLists: every list is freed, then the map object itself (the
+// original holds the map in place).
 void CAnimationObject::MixerDestroyAll()
 {
     MixerKeyMap::iterator outer = m_Mixers->begin();
@@ -584,15 +582,14 @@ void CAnimationObject::MixerDestroyAll()
     m_Mixers = nullptr;
 }
 
-// FUN_066152d0: snapshot one bind key's node list, then tick every node and finish the blends
-// that complete. Retail overruns the 0x140-slot stack snapshot for a longer list (066152f0); the
-// port takes a heap copy then.
+// Snapshot one bind key's node list, then tick every node and finish the blends that complete.
+// Retail: 0x066152d0
 void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* list, float dt)
 {
 
-    // Retail (066152f0) copies the list into the 0x140-slot stack array with no bound test, so a
-    // longer list overruns the stack. The port moves to a heap copy once the list is longer; up to
-    // 0x140 nodes the stack array is used as in retail.
+    // The original copies the list into a 0x140-slot stack array with no bound test, so a longer
+    // list overruns the stack. Here a longer list moves to a heap copy; up to 0x140 nodes the
+    // stack array is used.
     CMixerNode* stackSnapshot[0x140];
     std::vector<CMixerNode*> longSnapshot;
     long snapshotCount = 0;
@@ -676,8 +673,8 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
                         back->InitNode(MIXER_BLEND_NODE);
                         back->Duration = list->BlendDuration;
                         back->Time = 0.0f;
-                        // (byte & 0xFD) | 1 on memory operator new did not clear: bit 1 off,
-                        // bit 0 on; bits 2..7 are never read, so the port stores them as zero.
+                        // The original sets bit 0 and clears bit 1 of an uncleared byte; bits
+                        // 2..7 are never read, so here they start at zero.
                         back->Flags = 1;
                         back->InvDuration = (float)(1.0 / (double)(back->Duration));
                         leaf->Typed->ApplyFromArchetype();
@@ -718,7 +715,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
         {
             FdumpAt(MIXER_FDUMP_FATAL, g_MixerFdumpFile, 0x3D0,
                     "Unknown data type!\n");
-            kind = (unsigned long)(index);            // retail reuses the loop counter's register
+            kind = (unsigned long)(index);            // the loop counter, as in the original
         }
 
         float out[7];
@@ -729,12 +726,12 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
         else if (desc->Kind == BIND_KIND_OBJECT)
         {
             const PosQuatSample* const pose = reinterpret_cast<const PosQuatSample*>(out);
-            g_AnimEngine->SetInstancePosition((InstanceIndex)desc->Instance, &pose->Pos); // IEngine+0x8C
+            g_AnimEngine->SetInstancePosition((InstanceIndex)desc->Instance, &pose->Pos);
             Matrix mat;
             CI3DMathEngine* math = Acquire3DMathEngine();
             math->QuaternionToMatrix(mat,
-                                     pose->Quat); // +0x54
-            g_AnimEngine->SetInstanceOrientation((InstanceIndex)desc->Instance, &mat); // IEngine+0x94
+                                     pose->Quat);
+            g_AnimEngine->SetInstanceOrientation((InstanceIndex)desc->Instance, &mat);
         }
     }
 
@@ -756,15 +753,15 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
 void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags)
 {
     MixerDescMap* inner = MixerFindOrAddKey(typed->MixerKey());
-    if (inner == nullptr)                                        // retail tests it
+    if (inner == nullptr)                                        // tested as in the original
         return;
 
     AnimBindOut* desc = typed->BindDesc();
     MixerDescMap::iterator entry = inner->find(*desc);
     if (entry == inner->end())
     {
-        // The list's +0xC word is copied from an uninitialised stack slot in retail; the port
-        // starts it at 0.
+        // The original copies the list's BlendDuration from an uninitialised local; here it
+        // starts at 0.
         MixerList empty;
         empty.Reset();
         entry = inner->insert(MixerDescMap::value_type(*desc, empty)).first;
@@ -828,9 +825,10 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     blend->InitNode(MIXER_BLEND_NODE);
     blend->Time = 0.0f;
     blend->Duration = duration;
-    // (byte & 0xFD) | 1 on uncleared memory; bits 2..7 are never read, stored as zero here.
+    // The original sets bit 0 and clears bit 1 of an uncleared byte; bits 2..7 are never read
+    // and start at zero here.
     blend->Flags = MIXER_FLAG_KEEP;
-    if ((signed char)(flags & 0xFF) < 0)              // Flags bit 7: keep the outgoing side
+    if ((signed char)(flags & 0xFF) < 0)              // LOOP_FLAG_KEEP_OUTGOING
         blend->Flags &= ~MIXER_FLAG_KEEP;
     list->Append(blend);
     list->BlendDuration = duration;
@@ -909,8 +907,9 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
         inner->erase(entry);
 }
 
-// LAB_06616800 (IAnimation2+0x6C): walk every mixer list under one bind key -- a playback's
-// root, or the cookie an IChannel caller bound with. Not a playback id.
+// Walk every mixer list under one bind key -- a playback's root, or the cookie an IChannel
+// caller bound with. Not a playback id.
+// Retail: 0x06616800
 unsigned long DACOM_API CAnimationObject::MixerWalk(unsigned long inKey, float dt)
 {
     const long key = (long)inKey;
@@ -933,11 +932,11 @@ unsigned long DACOM_API CAnimationObject::MixerWalk(unsigned long inKey, float d
     return 0;
 }
 
-// LAB_066157f0 (IAnimation2+0x70): every mixer list, then every playing channel no mixer leaf
-// ticked.
+// Every mixer list, then every playing channel no mixer leaf ticked.
+// Retail: 0x066157f0
 unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
 {
-    // Clear bit 2 ("ticked this frame") on every channel.
+    // Clear CHANNEL_HOLD_FLAG ("ticked this frame") on every channel.
     TypedChannelSet::iterator channel = m_Channels->begin();
     while (channel != m_Channels->end())
     {

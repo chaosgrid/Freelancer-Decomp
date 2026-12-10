@@ -26,8 +26,8 @@ namespace
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 } // namespace
 
-// The map is set up empty, +0x20 / +0x24 / +0x08 / +0x0C zeroed and the
-// cache byte cleared. Called on calloc'd memory through placement new.
+// The map is set up empty, the counters and Field_0x24 zeroed and the cache byte cleared.
+// Called on calloc'd memory through placement new.
 // Retail: 0x06625c70
 void CHardpointObject::Construct()
 {
@@ -41,13 +41,13 @@ void CHardpointObject::Construct()
 // Constants local to this file.
 namespace
 {
-    // .data:0662aac0 (from the PE bytes): the __FILE__ of every FDUMP site in HardPoint.cpp
-    // (06625d4d..06626dd8).
+    // The __FILE__ of every FDUMP site in HardPoint.cpp.
     const char* const g_FdumpFileHardPoint =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Hardpoint\\HardPoint.cpp";
 } // namespace
 
-// FUN_06625d00 (dtor, thiscall). Reports each archetype still in the map, in ascending key order.
+// Reports each archetype still in the map, in ascending key order.
+// Retail: 0x06625d00
 void CHardpointObject::Destroy()
 {
     for (HardpointMap::iterator it = m_Archetypes.begin(); it != m_Archetypes.end();
@@ -63,9 +63,9 @@ void CHardpointObject::Destroy()
     this->~CHardpointObject();
 }
 
-// LAB_06625e00 (IEC+0xC, this = obj+4). QI through the object's QueryInterface slot to the
-// controlling unknown; retail calls the IEC facet's slot 0, after a null test of the facet
-// pointer it converts to.
+// Queries IEngine through the object's QueryInterface, which goes to the controlling unknown.
+// The original calls it through the IEngineComponent facet, after a null test of that facet.
+// Retail: 0x06625e00
 int DACOM_API CHardpointObject::Initialize()
 {
     if (QueryInterface(Iids::g_Engine, (void**)(&m_Engine)) < 0)
@@ -81,40 +81,42 @@ int DACOM_API CHardpointObject::Initialize()
 // Helpers local to this file.
 namespace
 {
-    // The fixed-size field read LAB_06625e60 inlines four times. Dest is written only on a full read.
+    // The fixed-size field read CreateArchetype makes four times. Dest is written only on a full
+    // read.
     void ReadHardpointField(IFileSystem* fs, const char* name, void* dest, unsigned long size)
     {
         FileSystemDesc desc;
         desc.Init(name, g_NameFileSystem);
-        const int fileHandle = fs->OpenByDesc(&desc); // +0x7C
+        const int fileHandle = fs->OpenByDesc(&desc);
         if (fileHandle == -1)
             return;
         unsigned char temp[0xC];
         unsigned long bytesRead = 0;
-        if (fs->Read((unsigned long)fileHandle, temp, size, &bytesRead, 0) != 0 && // +0x14
+        if (fs->Read((unsigned long)fileHandle, temp, size, &bytesRead, 0) != 0 &&
             bytesRead == size)
             std::memcpy(dest, temp, size);
-        fs->CloseFile((unsigned long)fileHandle); // +0x10
+        fs->CloseFile((unsigned long)fileHandle);
     }
 
-    // The map key: retail stores the archetype handle as a signed int (FUN_06612e70).
+    // The map key: the archetype handle as a signed int, as in the original.
     long HardpointKeyOf(ArchetypeHandle* handle)
     {
         return (long)((intptr_t)handle);
     }
 } // namespace
 
-// LAB_06625e60 (IEC+0x10, this = obj+4). No argument checks.
+// No argument checks.
+// Retail: 0x06625e60
 int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(archetype);
     HardpointMap::iterator entry = m_Archetypes.end();
 
-    if (fileSystem->OpenNode(g_NameHardpointsFolder) == 0) // +0x60
+    if (fileSystem->OpenNode(g_NameHardpointsFolder) == 0)
         return 0;
 
     WIN32_FIND_DATAA outer;
-    const int outerFind = fileSystem->FindFirst(g_NameStar, // +0x48
+    const int outerFind = fileSystem->FindFirst(g_NameStar,
                                      &outer);
     if (outerFind == -1)
         return 0;
@@ -133,7 +135,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
         }
 
         WIN32_FIND_DATAA inner;
-        const int innerFind = fileSystem->FindFirst("*.*", // +0x48
+        const int innerFind = fileSystem->FindFirst("*.*",
                                          &inner);
         if (innerFind != -1)
         {
@@ -178,16 +180,16 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
                     ReadHardpointOrientation(fileSystem, g_NameOrientation,
                                              &data->Orient.e[0][0]);
                 }
-                fileSystem->OpenNode(g_NameParentDot); // +0x60
-            } while (fileSystem->FindNext((unsigned long)innerFind, // +0x4C
+                fileSystem->OpenNode(g_NameParentDot);
+            } while (fileSystem->FindNext((unsigned long)innerFind,
                                 &inner) != 0);
-            fileSystem->FindClose((unsigned long)innerFind); // +0x50
+            fileSystem->FindClose((unsigned long)innerFind);
         }
-        fileSystem->OpenNode(g_NameParentDot); // +0x60
-    } while (fileSystem->FindNext((unsigned long)outerFind, // +0x4C
+        fileSystem->OpenNode(g_NameParentDot);
+    } while (fileSystem->FindNext((unsigned long)outerFind,
                         &outer) != 0);
-    fileSystem->FindClose((unsigned long)outerFind); // +0x50
-    fileSystem->OpenNode(g_NameParentDot);                     // +0x60
+    fileSystem->FindClose((unsigned long)outerFind);
+    fileSystem->OpenNode(g_NameParentDot);
     return entry != m_Archetypes.end() ? 1 : 0;
 }
 
@@ -201,7 +203,7 @@ unsigned long DACOM_API CHardpointInner::AddRef()
 // Helpers local to this file.
 namespace
 {
-    // _strdup + _strlwr, the pair every hardpoint-record builder calls through the MSVCRT imports.
+    // _strdup + _strlwr, the pair every hardpoint-record builder calls.
     char* DuplicateLoweredName(char const* name)
     {
         char* copy = _strdup(name);
@@ -210,7 +212,8 @@ namespace
     }
 } // namespace
 
-// FUN_06626310 (create_archetype, 0662604b) / FUN_066265e0 behind DAT_0662ace4 (add_hardpoint).
+// Used by CreateArchetype and AddHardpoint.
+// Retail: 0x06626310
 HardpointRecord::HardpointRecord(unsigned long inCRC, char const* inName)
     : CRC(inCRC)
     , Name(DuplicateLoweredName(TextOrEmpty(inName)))
@@ -218,7 +221,7 @@ HardpointRecord::HardpointRecord(unsigned long inCRC, char const* inName)
     std::memset(&Data, 0, sizeof(Data));
 }
 
-// The cached lookup every IHardpoint / IEngineComponent method of this object inlines.
+// The cached lookup every IHardpoint / IEngineComponent method of this object makes.
 HardpointMap::iterator CHardpointObject::Lookup(ArchetypeHandle* handle)
 {
     const long key = HardpointKeyOf(handle);
@@ -237,7 +240,8 @@ HardpointMap::iterator CHardpointObject::Lookup(ArchetypeHandle* handle)
     return found;
 }
 
-// FUN_06626350 (IHardpoint+0x0C). No argument checks.
+// No argument checks.
+// Retail: 0x06626350
 unsigned long DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex inHandle, NameKey const* key,
                                                        void* out)
 {
@@ -257,7 +261,8 @@ unsigned long DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex inHandle, 
     return 0;
 }
 
-// LAB_066263e0 (IHardpoint+0x10). No argument checks.
+// No argument checks.
+// Retail: 0x066263e0
 unsigned long DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex inHandle, NameKey const* key,
                                                        const void* data)
 {
@@ -291,7 +296,8 @@ unsigned long DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex inHandle, 
     return 1;
 }
 
-// FUN_06626610 (IHardpoint+0x14). No argument checks.
+// No argument checks.
+// Retail: 0x06626610
 Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc callback,
                                                           ArchetypeIndex inHandle, void* context)
 {
@@ -305,8 +311,9 @@ Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc call
     return GR_OK;
 }
 
-// LAB_06626690 (IHardpoint+0x18): connect InstA's hardpoint NameA to InstB's NameB with a joint.
+// Connect InstA's hardpoint NameA to InstB's NameB with a joint.
 // Status 1/2/3 says which step failed; 0 is success.
+// Retail: 0x06626690
 unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex inInstA, NameKey const* nameA,
                                                             InstanceIndex inInstB, NameKey const* nameB)
 {
@@ -376,7 +383,8 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex inInst
     return status;
 }
 
-// FUN_066269b0 (IHardpoint+0x1C). No argument checks.
+// No argument checks.
+// Retail: 0x066269b0
 char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex inHandle, unsigned long const* crc)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
@@ -392,7 +400,8 @@ char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex inHandle, u
     return nullptr;
 }
 
-// LAB_06626a30 (IEC+0x18, this = obj+4). No argument checks.
+// No argument checks.
+// Retail: 0x06626a30
 int DACOM_API CHardpointObject::DestroyArchetype(ArchetypeIndex archetype)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(archetype);
@@ -405,7 +414,7 @@ int DACOM_API CHardpointObject::DestroyArchetype(ArchetypeIndex archetype)
     return GR_OK;
 }
 
-// LAB_06626b90 (IEC+0x14, this = obj+4).
+// Retail: 0x06626b90
 int DACOM_API CHardpointObject::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
     ArchetypeHandle* newHandle = reinterpret_cast<ArchetypeHandle*>(newArchetype);
@@ -426,7 +435,8 @@ int DACOM_API CHardpointObject::DuplicateArchetype(ArchetypeIndex newArchetype, 
     return GR_OK;
 }
 
-// LAB_06626cd0 (IEC+0x20): returns 0.
+// Returns 0.
+// Retail: 0x06626cd0
 int DACOM_API CHardpointObject::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
     (void)instance;
@@ -434,8 +444,8 @@ int DACOM_API CHardpointObject::CreateInstance(InstanceIndex instance, Archetype
     return GR_OK;
 }
 
-// LAB_06626cf0 (IEC+0x1C and +0x2C, one function in both slots): returns -1. QueryInstance has
-// the same body and is folded with it by the linker.
+// Returns -1. QueryInstance has the same body and shares its address.
+// Retail: 0x06626cf0
 int DACOM_API CHardpointObject::QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out)
 {
     (void)archetype;
@@ -453,9 +463,9 @@ int DACOM_API CHardpointObject::QueryInstance(InstanceIndex instance, const char
     return -1;
 }
 
-// 06612160 (IEC+0x24 DestroyInstance and +0x30 Notify) and 06626ce0 (IEC+0x28 UpdateInstance):
-// a bare RET 8 / RET 0Ch shared by many tables, leaving EAX unset; the port returns GR_GENERIC.
-// The linker folds the identical empty methods as in retail.
+// Empty, like Notify and UpdateInstance. The original leaves the result unset; here it is
+// GR_GENERIC. Notify shares this address with many other empty methods.
+// Retail: 0x06612160
 int DACOM_API CHardpointObject::DestroyInstance(InstanceIndex instance)
 {
     (void)instance;
@@ -480,7 +490,8 @@ int DACOM_API CHardpointObject::Notify(void* arg)
 // Helpers local to this file.
 namespace
 {
-    // FUN_06626d00 (thiscall, ECX unused). Case-sensitive compares, in this order. No null check.
+    // Case-sensitive compares, in this order. No null check.
+    // Retail: 0x06626d00
     long ParseHardpointJointType(const char* name)
     {
         if (std::strcmp(name, g_NameFixed) == 0)
@@ -500,7 +511,7 @@ namespace
     {
         FileSystemDesc desc;
         desc.Init(name, g_NameFileSystem);
-        const int fileHandle = fs->OpenByDesc(&desc); // +0x7C
+        const int fileHandle = fs->OpenByDesc(&desc);
         bool read = false;
         if (fileHandle != -1)
         {
@@ -513,7 +524,7 @@ namespace
                 read = true;
                 std::memcpy(out, temp, sizeof(temp));
             }
-            fs->CloseFile((unsigned long)fileHandle); // +0x10
+            fs->CloseFile((unsigned long)fileHandle);
         }
         return read ? GR_OK : GR_E_FAIL;
     }
@@ -538,7 +549,7 @@ Genresult DACOM_API CHardpointFactory::CreateInstance(ComponentDesc* desc, void*
     }
 
     object->Construct();
-    // Inner unknown {table 06629838 (installed by CHardpointObject::Construct's placement new), 1, object}.
+    // The inner unknown: a count of 1 and the object as its owner.
     object->m_Inner.Init(object);
 
     EngineComponentDesc* agg = static_cast<EngineComponentDesc*>(desc);
@@ -567,8 +578,8 @@ Genresult DACOM_API CHardpointFactory::CreateInstance(ComponentDesc* desc, void*
 // Constants local to this file.
 namespace
 {
-    // Inner QI table @ 06629844 (PE bytes): {IHardpoint, 0}, {IEngineComponent, 4},
-    // {IAggregateComponent, 4}, then a null iid. IAggregateComponent answers with the IEC facet.
+    // Inner QI table: IHardpoint answers with the object, IEngineComponent and
+    // IAggregateComponent with the IEngineComponent facet; a null iid ends it.
     const InterfaceEntry g_HardpointInnerIids[] = {
         {Iids::g_Hardpoint, 0},
         {Iids::g_EngineComponent, 0x04},
@@ -577,14 +588,16 @@ namespace
     };
 } // namespace
 
-// LAB_06627e30 (inner QI, RET 0xC) over 06629844, the table walk inlined.
+// Walks g_HardpointInnerIids.
+// Retail: 0x06627e30
 Genresult DACOM_API CHardpointInner::QueryInterface(const char* iid, void** out)
 {
     return QueryInterfaceTable(m_Object, g_HardpointInnerIids, iid, out);
 }
 
-// LAB_06627f00. Unsigned decrement guarded at zero; at zero the count is reset to 1 and the
-// object (dtor FUN_06625d00) is freed.
+// Unsigned decrement guarded at zero; at zero the count is reset to 1 and the object is
+// destroyed and freed.
+// Retail: 0x06627f00
 unsigned long DACOM_API CHardpointInner::Release()
 {
     if (m_RefCount > 0)
@@ -601,8 +614,9 @@ unsigned long DACOM_API CHardpointInner::Release()
     return 0;
 }
 
-// FUN_06627f40 / 06627f50 / 06627f60: forward to the controlling unknown at +0x34. No checks.
-// The IEngineComponent facet reaches them through the compiler's adjustor thunks.
+// QueryInterface, AddRef and Release forward to m_Controller. No checks. The IEngineComponent
+// facet reaches them too.
+// Retail: 0x06627f40
 Genresult DACOM_API CHardpointObject::QueryInterface(const char* iid, void** out)
 {
     return m_Controller->QueryInterface(iid, out);
@@ -620,8 +634,8 @@ unsigned long DACOM_API CHardpointObject::Release()
     return m_Controller->Release();
 }
 
-// FUN_06627f70 / the element loops of FUN_06627d60 and FUN_06627fe0: Crc and blob copied, the
-// name duplicated + lowercased only when the source has one.
+// CRC and Data copied, the name duplicated and lowercased only when the source has one.
+// Retail: 0x06627f70
 HardpointRecord::HardpointRecord(HardpointRecord const& other)
     : CRC(other.CRC)
     , Name(nullptr)
@@ -631,7 +645,7 @@ HardpointRecord::HardpointRecord(HardpointRecord const& other)
         Name = DuplicateLoweredName(other.Name);
 }
 
-// FUN_066280b0's per-node step: free the name when there is one.
+// Frees the name when there is one.
 HardpointRecord::~HardpointRecord()
 {
     if (Name != nullptr)

@@ -1,9 +1,9 @@
 // Internal declarations of the engine and animation core: the Engine, Animation, Hardpoint and
-// g_ChannelArchetype components, the archetype and instance tree, scripts, typed channels, the
+// ChannelArchetype components, the archetype and instance tree, scripts, typed channels, the
 // mixer nodes and playbacks.
 //
-// Interface methods are __stdcall (this on the stack); the C helpers are __cdecl. The public
-// interfaces (IEngine, IAnimation2, IChannel, IHardpoint) are in src/include/EngBase/EngBase.h.
+// The public interfaces (IEngine, IAnimation2, IChannel, IHardpoint) are in
+// src/include/EngBase/EngBase.h.
 //
 // Retail: EngBase.dll.
 
@@ -59,8 +59,7 @@ static const char* const g_NameParentDot = "..";
 static const char* const g_NameFrames = "Frames";
 static const char* const g_NameChannel = "Channel";
 static const char* const g_NameHeader = "Header";
-// .data:0662a308: the implementation name g_ChannelArchetype::Load puts at +8 of its FileSystem
-// open descriptor.
+// The implementation name CChannelArchetypeObject::Load puts in its FileSystem open descriptor.
 static const char* const g_NameDos = "DOS";
 static const char* const g_NameJointMap = "Joint map";
 static const char* const g_NameObjectMap = "Object map";
@@ -69,7 +68,7 @@ static const char* const g_NameParentName = "Parent name";
 static const char* const g_NameChildName = "Child name";
 static const char* const g_NameRootHeight = "Root height";
 
-// g_ChannelArchetype Header flags (LAB_0661d8d0 stride).
+// Channel archetype Header flags; they decide the frame stride.
 static const unsigned long CHANNEL_FLAG_SCALAR = 0x1;
 static const unsigned long CHANNEL_FLAG_POSITION = 0x2;
 static const unsigned long CHANNEL_FLAG_QUAT = 0x4;
@@ -91,7 +90,7 @@ static const unsigned long TYPED_TYPE_VECTOR = 2;
 static const unsigned long TYPED_TYPE_QUAT = 4;
 static const unsigned long TYPED_TYPE_POS_QUAT = 6;
 static const unsigned long TYPED_TYPE_BASE = 8;
-// AnimBindOut::Kind / CTypedChannel::Kind: what the channel is bound to.
+// AnimBindOut::Kind: what the channel is bound to.
 static const unsigned long BIND_KIND_JOINT = 0;
 static const unsigned long BIND_KIND_OBJECT = 1;
 static const unsigned long BIND_KIND_ROOT = 2;
@@ -120,7 +119,7 @@ static const unsigned long CHANNEL_PLAY_FLAG = 0x1;
 static const unsigned long CHANNEL_BLEND_FLAG = 0x2;
 static const unsigned long CHANNEL_HOLD_FLAG = 0x4;
 
-// FUN_06616c10: the first playback id IAnimation2::PlayScript hands out.
+// The first playback id IAnimation2::PlayScript hands out.
 static const unsigned long ANIM_FIRST_PLAYBACK_ID = 0xED;
 
 static const unsigned long INSTANCE_FLAG_OWNED_TRANSFORM = 2;
@@ -138,31 +137,30 @@ static const unsigned long AGG_DESC_SIZE_HARDPOINT = 0x18;
 
 static const unsigned long ANIMATION_OBJECT_SIZE = 0x60;
 
-// One factory per component, each with its own four-slot table: slots 0-2 CDacomComponentFactory's
-// (in the animation factory's table 0662934c retail's 06627c00, 06627ef0, 0661a720), slot 3 the
-// component's CreateInstance (defined beside the component it creates).
+// One factory per component: CDacomComponentFactory's methods plus the component's
+// CreateInstance (defined beside the component it creates).
 struct CEngineFactory : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // LAB_06625380 (EngineObject.cpp)
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // EngineObject.cpp
 };
 
 struct CAnimationFactory : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // FUN_0661a750 (AnimationObject.cpp)
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // AnimationObject.cpp
 };
 
 struct CHardpointFactory : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // FUN_06627c40 (HardpointObject.cpp)
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // HardpointObject.cpp
 };
 
 struct CChannelArchetypeFactory : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // LAB_0661e800 (ChannelArch.cpp)
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // ChannelArch.cpp
 };
 
 // Nondelegating inner unknowns own the aggregate lifetime.
@@ -184,9 +182,9 @@ public:
         m_Object = object;
     }
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;  // LAB_0661a880
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;                                // LAB_0661a940
+    unsigned long DACOM_API Release() override;
 };
 
 struct CHardpointInner : IDAComponent
@@ -203,19 +201,18 @@ public:
         m_Object = object;
     }
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;  // LAB_06627e30
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;                                // LAB_06627f00
+    unsigned long DACOM_API Release() override;
 };
 
-// Node 0x3C of a circular list with a sentinel.
-// Retail size 0x3c.
+// A node of a circular list with a sentinel.
 struct EngineChildNode
 {
     EngineChildNode* Next;
     EngineChildNode* Prev;
     char Name[0x30];
-    // +0x38: an inner unknown (component list) or an IEngineComponent facet (engine-component list).
+    // An inner unknown (component list) or an IEngineComponent facet (engine-component list).
     IDAComponent* Object;
 
     // Defined in EngineObject.cpp.
@@ -266,12 +263,11 @@ void UnregisterAnimHandle(unsigned long key);
 
 // ---- Shared with Mixer.cpp -------------------------------------------------------------
 
-// DAT_0662acec: the IEngine the Animation component QIs in LAB_06616d40.
+// The IEngine the Animation component queries in CAnimationObject::Initialize.
 extern CEngineObject* g_AnimEngine;
-// Create-on-first-use over Create3DMathEngine (FUN_06628190 in EngBase). Retail caches it per call site
-// (DAT_0662ace8 / DAT_0662b0f8 / DAT_0662acf4 / DAT_0662ace0 / DAT_0662b1b0); one cache serves
-// the ported sites except FUN_0661f250 (DAT_0662b178) and the joint helpers (DAT_0662b1b0),
-// which have their own.
+// Create-on-first-use over Create3DMathEngine. The original caches it per call site; here one
+// cache serves every site except EngineInstance::ComposeWorld and the joint helpers, which have
+// their own.
 CI3DMathEngine* Acquire3DMathEngine();
 
 void MixerFreeNode(CMixerNode* node);

@@ -46,7 +46,8 @@ static_assert(offsetof(ConstraintRecord, ChildPart) == 0x00, "constraint.ChildPa
 static_assert(offsetof(ConstraintRecord, ParentPart) == 0x04, "constraint.ParentPart");
 static_assert(offsetof(ConstraintRecord, Payload) == 0x08, "constraint.Payload");
 
-// FUN_0661ea00, on a block from FUN_0661e9e0 (free list DAT_0662b168).
+// Built on a block from g_ArchetypeHandlePool.
+// Retail: 0x0661ea00
 ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
     : Name(TextOrEmpty(source->Name))
     , CRC(source->CRC)
@@ -54,8 +55,7 @@ ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
 {
 }
 
-// Ref at +0x14; every child of the vector at +0x1C (stride 0x48) goes through
-// IEngine slot 14 with its +0x44 handle. No tests.
+// Every child's handle goes through IEngine::AddRefHandle. No tests.
 // Retail: 0x0661eab0
 unsigned long ArchetypeHandle::AddRef(CEngineObject* engine)
 {
@@ -66,7 +66,7 @@ unsigned long ArchetypeHandle::AddRef(CEngineObject* engine)
     return RefCount;
 }
 
-// No floor on the decrement; children go through IEngine slot 15.
+// No floor on the decrement; children go through IEngine::ReleaseHandle.
 // Retail: 0x0661eaf0
 unsigned long ArchetypeHandle::Release(CEngineObject* engine)
 {
@@ -77,7 +77,7 @@ unsigned long ArchetypeHandle::Release(CEngineObject* engine)
     return RefCount;
 }
 
-// The first child whose +0x40 equals the CRC. No tests.
+// The first child whose CRC matches. No tests.
 // Retail: 0x0661eb30
 ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long childCRC)
 {
@@ -93,10 +93,10 @@ ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long childCRC)
 // Helpers local to this file.
 namespace
 {
-    EngBaseFreeList g_InstancePool = {sizeof(EngineInstance), nullptr, 0x40, 0};         // DAT_0662b158
+    EngBaseFreeList g_InstancePool = {sizeof(EngineInstance), nullptr, 0x40, 0};
 
-    // FUN_0661eb60 (pool DAT_0662b158, 0xEC) + FUN_0661eb80 (ctor). A null allocation yields 0,
-    // which retail then dereferences -- no failure branch.
+    // A pool block, then Init. A null allocation yields null, which the callers dereference
+    // with no failure branch, as in the original.
     EngineInstance* AllocEngineInstance(ArchetypeHandle* handle)
     {
         EngineInstance* instance = static_cast<EngineInstance*>(g_InstancePool.Alloc());
@@ -134,7 +134,8 @@ EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
     return this;
 }
 
-// FUN_0661ec30 (thiscall, this = PARENT).
+// This is the parent.
+// Retail: 0x0661ec30
 unsigned char EngineInstance::UnlinkChild(EngineInstance* node)
 {
     if (node->PrevSibling == nullptr)
@@ -152,7 +153,7 @@ unsigned char EngineInstance::UnlinkChild(EngineInstance* node)
     return 1;
 }
 
-// Copy 0x17 dwords from constraint+8 to inst+0x5C, then link as the last child.
+// Copy the joint payload into the child's Relative, then link it as the last child.
 // Retail: 0x0661ec90
 unsigned char EngineInstance::ConnectChild(EngineInstance* child, const unsigned long* payload)
 {
@@ -172,7 +173,8 @@ unsigned char EngineInstance::ConnectChild(EngineInstance* child, const unsigned
     return 1;
 }
 
-// FUN_0661ece0 (only caller IEngine slot 33).
+// Only caller: SetInstanceExtent.
+// Retail: 0x0661ece0
 void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* vec, unsigned char xform)
 {
     if (xform != 0)
@@ -186,15 +188,15 @@ void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* vec, uns
     InvalidateExtentChain(0);
 }
 
-// The transform at +4, slot 9. No checks.
+// The transform's GetCenteredRadius. No checks.
 // Retail: 0x0661ed40
 void EngineInstance::TransformExtra(float* outExtent, Vector* outVec)
 {
     Callbacks->GetCenteredRadius((long)this, outExtent, outVec);
 }
 
-// Walk up the parents (+0x10), writing -1 to the extent (+0xD8) until one already
-// holds -1 (a dword compare). No test of this.
+// Walk up the parents, writing -1 to Extent until one already holds -1 (compared bit for
+// bit). No test of this.
 // Retail: 0x0661ed60
 unsigned char EngineInstance::InvalidateExtentChain(unsigned char fromThis)
 {
@@ -214,8 +216,8 @@ unsigned char EngineInstance::InvalidateExtentChain(unsigned char fromThis)
 // Helpers local to this file.
 namespace
 {
-    // Distance on the FPU as FUN_0661ed90 does it: the three differences stay unrounded and the
-    // squares are summed z, y, x.
+    // Distance in double for ComputeInstanceExtent: the three differences stay unrounded and
+    // the squares are summed z, y, x.
     double ExtentDistance(const float* a, const float* b)
     {
         const double dx = (double)(a[0]) - (double)(b[0]);
@@ -225,7 +227,7 @@ namespace
     }
 } // namespace
 
-// The bounding sphere of the instance and its children, cached in +0xD8.
+// The bounding sphere of the instance and its children, cached in Extent.
 // Retail: 0x0661ed90
 void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outExtent,
                                             Vector* outVec)
@@ -328,7 +330,7 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
 // Helpers local to this file.
 namespace
 {
-    // The transform's vtable +0x34 with the instance; its AL decides the FUN_0661f210 recursion.
+    // The transform's JointChanged; its result decides whether EngineWalkDirtyChildren recurses.
     unsigned char MarkInstanceWorldDirty(EngineInstance* instance)
     {
         return (unsigned char)instance->Callbacks->JointChanged((long)instance);
@@ -345,7 +347,7 @@ namespace
         }
     }
 
-    // DAT_0662b178: FUN_0661f250's own lazily created 3DMathEngine.
+    // ComposeWorld's own lazily created 3DMathEngine.
     CI3DMathEngine* g_ComposeMath = nullptr;
 } // namespace
 
@@ -360,7 +362,7 @@ unsigned char EngineInstance::ComposeWorld()
     if (g_ComposeMath == nullptr)
         g_ComposeMath = Create3DMathEngine();
     Transform composed;
-    g_ComposeMath->MulTransform(composed, // +0x1C
+    g_ComposeMath->MulTransform(composed,
                                         parentWorld,
                                         LocalTransform);
     Transform copy = composed;
@@ -377,10 +379,10 @@ unsigned char EngineInstance::ComposeWorld()
 // Helpers local to this file.
 namespace
 {
-    EngBaseFreeList g_TransformPool = {sizeof(CInstanceTransform), nullptr, 0x40, 0};     // DAT_0662b114
+    EngBaseFreeList g_TransformPool = {sizeof(CInstanceTransform), nullptr, 0x40, 0};
 
-    // FUN_0661f2f0 (free list DAT_0662b114) + FUN_0661f310 (ctor: +0x44 = 0, vtable 066295d0).
-    // The rest of the block is left as the allocator hands it out (slot 0 Init fills it).
+    // A pool block, then the constructor. The rest of the block is left as the allocator hands
+    // it out (InitializeInstance fills it).
     CInstanceTransform* AllocInstanceTransform()
     {
         void* block = g_TransformPool.Alloc();
@@ -398,7 +400,8 @@ bool DACOM_API CInstanceTransform::JointChanged(long inst)
     return false;
 }
 
-// FUN_0661f330 (dtor: vtable back to 066295d0) + FUN_0661f300 (block back to DAT_0662b114).
+// The destructor, then the block goes back to g_TransformPool.
+// Retail: 0x0661f330
 void CInstanceTransform::Free()
 {
     this->~CInstanceTransform();
@@ -407,7 +410,7 @@ void CInstanceTransform::Free()
 
 // Engine-owned transform.
 
-// +0x44 (the instance flags) is NOT touched.
+// m_InstanceFlags is not touched.
 // Retail: 0x0661f340
 void DACOM_API CInstanceTransform::InitializeInstance(long inst)
 {
@@ -417,7 +420,8 @@ void DACOM_API CInstanceTransform::InitializeInstance(long inst)
     m_Center = {0.0f, 0.0f, 0.0f};
 }
 
-// LAB_06612160 (slots 1 and 2): no body.
+// No body; DestroyInstance shares it.
+// Retail: 0x06612160
 void DACOM_API CInstanceTransform::CreateInstance(long inst)
 {
     (void)inst;
@@ -443,7 +447,6 @@ Vector const& DACOM_API CInstanceTransform::GetPosition(long inst) const
     return m_Xform.translation;
 }
 
-// Nine dwords to +4.
 // Retail: 0x0661f3b0
 void DACOM_API CInstanceTransform::SetOrientation(long inst, Matrix const& orient)
 {
@@ -451,7 +454,8 @@ void DACOM_API CInstanceTransform::SetOrientation(long inst, Matrix const& orien
     m_Xform.rotation = orient;
 }
 
-// LAB_0661f3d0 (slots 6 and 8): +4.
+// Shares its body with GetTransform.
+// Retail: 0x0661f3d0
 Matrix const& DACOM_API CInstanceTransform::GetOrientation(long inst) const
 {
     (void)inst;
@@ -465,7 +469,6 @@ Transform const& DACOM_API CInstanceTransform::GetTransform(long inst) const
     return m_Xform;
 }
 
-// Twelve dwords to +4.
 // Retail: 0x0661f3e0
 void DACOM_API CInstanceTransform::SetTransform(long inst, Transform const& newXform)
 {
@@ -508,8 +511,7 @@ unsigned long DACOM_API CInstanceTransform::GetInstanceFlags(long inst) const
 // Helpers local to this file.
 namespace
 {
-    // The list sentinel the ctor FUN_0661f550 builds for +0x48 and +0x54 (operator new(0x3c)).
-    // No null test.
+    // The list sentinel Construct builds for both component lists. No null test.
     EngineChildNode* CreateListSentinel()
     {
         EngineChildNode* sentinel =
@@ -540,9 +542,8 @@ void CEngineObject::Construct()
 namespace
 {
     // ---- Fixed-size free lists (see EngBaseFreeList in EngineObject.h) ----
-    // Element sizes 0x38 / 0xEC / 0x48, limit 0x40 and the empty list are
-    // the values LAB_0661f6a0 / LAB_0661f6e0 / LAB_0661f720 store.
-    EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0}; // DAT_0662b168
+    // Each pool starts empty with a limit of 0x40 cached blocks.
+    EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0};
 } // namespace
 
 // In retail order (including the repeated erase of the engine-component list).
@@ -590,7 +591,8 @@ void CEngineObject::Destruct()
     this->~CEngineObject();
 }
 
-// FUN_0661f8b0: find(Crc) in the map at +0x30 (lower_bound FUN_0661a260).
+// Find by CRC in m_Archetypes.
+// Retail: 0x0661f8b0
 ArchetypeHandle* CEngineObject::LookupArchetype(ArchetypeName* name)
 {
     if (name->CRC == 0)
@@ -604,13 +606,11 @@ ArchetypeHandle* CEngineObject::LookupArchetype(ArchetypeName* name)
 // Helpers local to this file.
 namespace
 {
-    // .data:0662a5c8 (from the PE bytes): the __FILE__ of every FDUMP site in engine.cpp
-    // (0661f96a..06622a5d).
+    // The source path every FDUMP report of the Engine component names.
     const char* const g_FdumpFileEngine =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Engine\\engine.cpp";
 
-    // .data:0662a51c / .data:0662a510 (PE bytes): the status word of the load_engine_components
-    // aggregation NOTICE (0661fb18 / 0661fb6c).
+    // The status word of the load_engine_components aggregation NOTICE.
     const char* const g_StatusOk = "[OK]";
     const char* const g_StatusFailed = "[FAILED]";
 
@@ -626,7 +626,8 @@ namespace
         std::memcpy(buffer, source, length < 0x30 ? length : 0x30);
     }
 
-    // Retail strtok on DAT_0662a524 = " \t". First token = name; token starting with '=' then next = value.
+    // strtok on " \t". The first token is the name; after a token starting with '=' the next
+    // one is the value.
     void ParseEngineProfileLine(char* line, char** nameOut, const char** valueOut)
     {
         *nameOut = nullptr;
@@ -661,7 +662,8 @@ namespace
     }
 } // namespace
 
-// LAB_0661f930 / IEngine +0x0C (RET 8). The engine's own refcount is never touched here.
+// The engine's own refcount is never touched here.
+// Retail: 0x0661f930
 Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemContainer)
 {
     if (m_Initialized != 0)
@@ -788,7 +790,8 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
     return GR_OK;
 }
 
-// LAB_0661fda0 (IEngine +0x10): only the callback's low byte is tested.
+// Only the callback's low byte is tested.
+// Retail: 0x0661fda0
 unsigned long DACOM_API CEngineObject::EnumerateEngineComponents(
     int(__cdecl* callback)(const char*, void*))
 {
@@ -804,7 +807,7 @@ unsigned long DACOM_API CEngineObject::EnumerateEngineComponents(
     return m_EngineComponentCount;
 }
 
-// LAB_0661fdf0 (IEngine +0x18).
+// Retail: 0x0661fdf0
 Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
 {
     IDAComponent* created = nullptr;
@@ -835,7 +838,8 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
     return GR_OK;
 }
 
-// The smart-pointer assignment into +4 that FUN_0661fee0, LAB_0661fdf0 and LAB_0661ffc0 inline.
+// The smart-pointer assignment into m_SearchPath that SetFilesystem, SetSearchPath and
+// CreateFileSystem share.
 void CEngineObject::ReplaceSearchPath(IDAComponent* newPath)
 {
     if (m_SearchPath == newPath)
@@ -850,15 +854,16 @@ void CEngineObject::ReplaceSearchPath(IDAComponent* newPath)
         newPath->AddRef();
 }
 
-// FUN_0661fee0 (IEngine +0x20). Retail returns whatever EAX the last AddRef / Release left (or
-// the old pointer); the port returns 0.
+// The original returns whatever the last AddRef / Release left (or the old pointer); here the
+// result is 0.
+// Retail: 0x0661fee0
 Genresult DACOM_API CEngineObject::SetFilesystem(IDAComponent* newPath)
 {
     ReplaceSearchPath(newPath);
     return GR_OK;
 }
 
-// FUN_0661ff20 (IEngine +0x1C).
+// Retail: 0x0661ff20
 Genresult DACOM_API CEngineObject::QuerySearchPath(char* dest, unsigned long maxChars)
 {
     ISearchPath* searchPathIface = nullptr;
@@ -877,7 +882,8 @@ Genresult DACOM_API CEngineObject::QuerySearchPath(char* dest, unsigned long max
     return GR_OK;
 }
 
-// LAB_0661ff90 (IEngine+0x24). No checks.
+// No checks.
+// Retail: 0x0661ff90
 Genresult DACOM_API CEngineObject::GetSearchPath(IDAComponent** out)
 {
     *out = m_SearchPath;
@@ -889,7 +895,7 @@ Genresult DACOM_API CEngineObject::GetSearchPath(IDAComponent** out)
 // Helpers local to this file.
 namespace
 {
-    // Retail tests only these two forms.
+    // Only these two forms count, as in the original.
     bool IsAbsoluteFilePath(const char* path)
     {
         if (path[1] == ':')
@@ -900,7 +906,7 @@ namespace
     }
 } // namespace
 
-// LAB_0661ffc0 (IEngine +0x28).
+// Retail: 0x0661ffc0
 Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSystem** out, IComponentFactory* factory)
 {
     if (path == nullptr || out == nullptr)
@@ -909,8 +915,8 @@ Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSyste
     FileSystemDesc desc;
     desc.Init(path, g_NameFileSystem);
 
-    // Every candidate is called through vtable +0xC (CreateInstance): a component factory,
-    // the COManager, or whatever +4 holds.
+    // Every candidate is called through CreateInstance: a component factory, the COManager, or
+    // whatever m_SearchPath holds.
     IComponentFactory* creator = factory;
     if (creator == nullptr)
     {
@@ -935,7 +941,7 @@ namespace
     unsigned long g_AnonymousIndex = 0;
 } // namespace
 
-// LAB_066200c0 (IEngine +0x2C).
+// Retail: 0x066200c0
 ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* inName)
 {
     ArchetypeName* name = inName;
@@ -970,32 +976,32 @@ ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* inName)
 // Helpers local to this file.
 namespace
 {
-    // The resize(n) back to the size before a failed FUN_066201b0 (erase, FUN_066230f0).
+    // Shrink back to the size before a failed LinkCmpndPartHandle.
     void ShrinkArchetypeChildren(ArchetypeHandle* handle, std::size_t count)
     {
         handle->Children.erase(handle->Children.begin() + count, handle->Children.end());
     }
 
-    // The "Object name" / "File name" reads of FUN_066201b0, capped at 0x3F bytes.
+    // The "Object name" / "File name" reads of LinkCmpndPartHandle, capped at 0x3F bytes.
     bool ReadPartNameField(IFileSystem* fs, const char* field, char* buffer)
     {
         FileSystemDesc desc;
         desc.Init(field, g_NameFileSystem);
-        const int handle = fs->OpenByDesc(&desc); // +0x7C
+        const int handle = fs->OpenByDesc(&desc);
         if (handle == -1)
             return false;
-        unsigned long size = fs->GetSize((unsigned long)handle, 0); // +0x28
+        unsigned long size = fs->GetSize((unsigned long)handle, 0);
         if (!(size < 0x3F))
             size = 0x3F;
         bool read = false;
         unsigned long bytesRead = 0;
-        if (fs->Read((unsigned long)handle, buffer, size, &bytesRead, 0) != 0 && // +0x14
+        if (fs->Read((unsigned long)handle, buffer, size, &bytesRead, 0) != 0 &&
             bytesRead == size)
         {
             read = true;
             buffer[bytesRead] = '\0';
         }
-        fs->CloseFile((unsigned long)handle); // +0x10
+        fs->CloseFile((unsigned long)handle);
         return read;
     }
 } // namespace
@@ -1028,14 +1034,14 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     if (objectResult < 0 || fileResult < 0)
         return GR_E_FAIL;
 
-    if (CreateFileSystem(fileName, &fileFs, parentFs) != 0) // +0x28
+    if (CreateFileSystem(fileName, &fileFs, parentFs) != 0)
     {
         if (fileFs != nullptr)
         {
             fileFs->Release();
             fileFs = nullptr;
         }
-        if (CreateFileSystem(fileName, &fileFs, nullptr) != 0) // +0x28
+        if (CreateFileSystem(fileName, &fileFs, nullptr) != 0)
         {
             if (fileFs != nullptr)
                 fileFs->Release();
@@ -1046,7 +1052,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     ArchetypeName nested;
     nested.Name = fileName;
     nested.CRC = DACOM_CRC::GetCRC32(fileName);
-    ArchetypeIndex partHandle = CreateArchetypeHandle(&nested, fileFs); // +0x30
+    ArchetypeIndex partHandle = CreateArchetypeHandle(&nested, fileFs);
     if (partHandle == (ArchetypeIndex)INVALID_ARCHETYPE)
     {
         if (fileFs != nullptr)
@@ -1063,7 +1069,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
 // Helpers local to this file.
 namespace
 {
-    // The child vector's resize(size + 1, element) in FUN_06620500.
+    // The child vector's resize(size + 1, element) in ParseCmpndChildren.
     ArchetypeChild* AppendArchetypeChild(ArchetypeHandle* handle)
     {
         const std::size_t count = handle->Children.size();
@@ -1116,7 +1122,7 @@ namespace
         }
     }
 
-    // The record loop of FUN_06620500 for one open Cons file.
+    // The record loop of ParseCmpndChildren for one open Cons file.
     void ApplyConsFileRecords(ArchetypeHandle* handle, IFileSystem* fs, int file,
                               unsigned long type, unsigned long recordSize, unsigned long fileSize)
     {
@@ -1125,7 +1131,7 @@ namespace
         {
             unsigned char buffer[JOINT_UTF_MAX_BYTES];
             unsigned long bytesRead = 0;
-            if (fs->Read((unsigned long)file, buffer, recordSize, &bytesRead, 0) != 0 && // +0x14
+            if (fs->Read((unsigned long)file, buffer, recordSize, &bytesRead, 0) != 0 &&
                 bytesRead == recordSize)
             {
                 const char* firstName = (const char*)buffer;
@@ -1143,7 +1149,7 @@ namespace
                 }
                 else
                 {
-                    // A zeroed temporary appended with insert(end, 1, record) (FUN_066237a0).
+                    // A zeroed temporary appended at the end.
                     ConstraintRecord record = {};
                     record.ChildPart = secondPart;
                     record.ParentPart = firstPart;
@@ -1177,13 +1183,13 @@ namespace
         return 0xFFFFFFFF;
     }
 
-    // The Cons pass of FUN_06620500 ("Cons" is DAT_0662a788).
+    // The Cons pass of ParseCmpndChildren.
     void ParseConsConstraints(ArchetypeHandle* handle, IFileSystem* fs)
     {
-        if (fs->OpenNode(g_NameCons) == 0) // +0x60
+        if (fs->OpenNode(g_NameCons) == 0)
             return;
         WIN32_FIND_DATAA findData;
-        const int findHandle = fs->FindFirst(g_NameStar, // +0x48
+        const int findHandle = fs->FindFirst(g_NameStar,
                                           &findData);
         if (findHandle != -1)
         {
@@ -1194,31 +1200,31 @@ namespace
                 FileSystemDesc desc;
                 desc.Init(findData.cFileName, g_NameFileSystem);
                 desc.FindHandle = (unsigned long)findHandle;
-                const int file = fs->OpenByDesc(&desc); // +0x7C
+                const int file = fs->OpenByDesc(&desc);
                 if (file == -1)
                     continue;
-                const unsigned long fileSize = fs->GetSize((unsigned long)file, 0); // +0x28
+                const unsigned long fileSize = fs->GetSize((unsigned long)file, 0);
                 const unsigned long type = JointTypeFromName(findData.cFileName);
                 const unsigned long recordSize = JointUTFRecordSize(type);
                 if (type == 0xFFFFFFFF)
                 {
                     FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x376,
                             "Engine: unknown joint type, probably random garbage");
-                    // Retail goes on with RecordSize 0 and divides the file size by it (06620a79
-                    // DIV EBP); the port skips the file after the warning.
-                    fs->CloseFile((unsigned long)file); // +0x10
+                    // The original goes on with RecordSize 0 and divides the file size by it;
+                    // here the file is skipped after the warning.
+                    fs->CloseFile((unsigned long)file);
                     continue;
                 }
                 ApplyConsFileRecords(handle, fs, file, type, recordSize, fileSize);
-                fs->CloseFile((unsigned long)file); // +0x10
-            } while (fs->FindNext((unsigned long)findHandle, // +0x4C
+                fs->CloseFile((unsigned long)file);
+            } while (fs->FindNext((unsigned long)findHandle,
                                 &findData) != 0);
-            fs->FindClose((unsigned long)findHandle); // +0x50
+            fs->FindClose((unsigned long)findHandle);
         }
-        fs->OpenNode(g_NameParentDot); // +0x60
+        fs->OpenNode(g_NameParentDot);
     }
 
-    // .data:0662a798: the text both FUN_06620500 part failures push.
+    // The text both part failures of ParseCmpndChildren report.
     const char* const g_CmpndPartFailText =
         "Engine: create_compound_archetype: unable to create part archetype, ignoring...";
 } // namespace
@@ -1239,7 +1245,7 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
     }
 
     WIN32_FIND_DATAA findData;
-    const int findHandle = cmpndFs->FindFirst(g_NamePartStar, // +0x48
+    const int findHandle = cmpndFs->FindFirst(g_NamePartStar,
                                       &findData);
     if (findHandle != -1)
     {
@@ -1254,16 +1260,17 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
                 FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x345,
                         g_CmpndPartFailText);
             }
-        } while (cmpndFs->FindNext((unsigned long)findHandle, // +0x4C
+        } while (cmpndFs->FindNext((unsigned long)findHandle,
                             &findData) != 0);
-        cmpndFs->FindClose((unsigned long)findHandle); // +0x50
+        cmpndFs->FindClose((unsigned long)findHandle);
     }
 
     ParseConsConstraints(handle, cmpndFs);
     return GR_OK;
 }
 
-// The Engine +0x58 walk of LAB_06621150: CreateArchetype on every engine component. No checks.
+// The engine-component walk of CreateArchetypeHandle: CreateArchetype on every engine
+// component. No checks.
 void CEngineObject::FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem)
 {
     EngineChildNode* sentinel = m_EngineComponentList;
@@ -1271,7 +1278,7 @@ void CEngineObject::FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* 
         AsEngineComponent(node->Object)->CreateArchetype((ArchetypeIndex)handle, fileSystem);
 }
 
-// LAB_06621150 (IEngine +0x30).
+// Retail: 0x06621150
 ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFileSystem* fileSystem)
 {
     FileSystemDesc desc;
@@ -1283,13 +1290,13 @@ ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFi
     ArchetypeHandle* existing = LookupArchetype(name);
     if (existing != INVALID_ARCHETYPE)
     {
-        AddRefHandle((ArchetypeIndex)existing); // +0x38
+        AddRefHandle((ArchetypeIndex)existing);
         return (ArchetypeIndex)existing;
     }
     if (fileSystem == nullptr)
         return (ArchetypeIndex)INVALID_ARCHETYPE;
 
-    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(CreateCompoundArchetype(name)); // +0x2C
+    ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(CreateCompoundArchetype(name));
     if (handle == INVALID_ARCHETYPE)
         return (ArchetypeIndex)INVALID_ARCHETYPE;
 
@@ -1304,13 +1311,13 @@ ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFi
 
 void CEngineObject::FanoutDuplicateArchetype(ArchetypeHandle* newHandle, ArchetypeHandle* oldHandle)
 {
-    // IEC +0x14 on every node of +0x54, no tests.
+    // DuplicateArchetype on every engine component, no tests.
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
         AsEngineComponent(node->Object)->DuplicateArchetype((ArchetypeIndex)newHandle, (ArchetypeIndex)oldHandle);
 }
 
-// LAB_066212c0 (IEngine+0x34).
+// Retail: 0x066212c0
 ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArchIn, NameKey* inName)
 {
     ArchetypeHandle* archIn = reinterpret_cast<ArchetypeHandle*>(inArchIn);
@@ -1331,15 +1338,15 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArch
     }
 
     ArchetypeHandle* newHandle =
-        reinterpret_cast<ArchetypeHandle*>(CreateCompoundArchetype(name)); // vtable +0x2C
+        reinterpret_cast<ArchetypeHandle*>(CreateCompoundArchetype(name));
     if (newHandle == INVALID_ARCHETYPE)
         return (ArchetypeIndex)INVALID_ARCHETYPE;
     FanoutDuplicateArchetype(newHandle, archIn);
     return (ArchetypeIndex)newHandle;
 }
 
-// LAB_066213b0 (IEngine +0x38). Retail leaves EAX unwritten for an invalid handle; the port
-// returns 0.
+// The original leaves the result unset for an invalid handle; here it is 0.
+// Retail: 0x066213b0
 unsigned long DACOM_API CEngineObject::AddRefHandle(ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
@@ -1348,7 +1355,7 @@ unsigned long DACOM_API CEngineObject::AddRefHandle(ArchetypeIndex inHandle)
     return handle->AddRef(this);
 }
 
-// LAB_066213d0 (IEngine +0x3C).
+// Retail: 0x066213d0
 unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
@@ -1369,13 +1376,14 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex inHandle)
         FdumpAt(FDUMP_ERROR, g_FdumpFileEngine, 0x47E, message);
     }
 
-    // Retail inlines ~ArchetypeHandle; FUN_0661e9f0 returns the block.
+    // Destroy the handle and return its block to the pool.
     handle->~ArchetypeHandle();
     g_ArchetypeHandlePool.Free(handle);
     return 0;
 }
 
-// LAB_06621530 (IEngine+0x44): lookup + slot 14.
+// LookupArchetype, then AddRefHandle.
+// Retail: 0x06621530
 ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey* inName)
 {
     ArchetypeName* name = inName;
@@ -1385,8 +1393,8 @@ ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey* inName)
     return (ArchetypeIndex)handle;
 }
 
-// FUN_06621560 (IEngine+0x48): IEC+0x1C on every engine component; the first hr >= 0 wins.
-// Out is not tested.
+// QueryArchetype on every engine component; the first result >= 0 wins. Out is not tested.
+// Retail: 0x06621560
 Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype,
                                                          const char* iid, void** out)
 {
@@ -1405,7 +1413,8 @@ Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype
     return (Genresult)(-1);
 }
 
-// LAB_066215d0 (IEngine+0x58): slot 12, slot 23, slot 15.
+// CreateArchetypeHandle, CreateInstance, ReleaseHandle.
+// Retail: 0x066215d0
 InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* inName, IFileSystem* fileSystem,
                                                       IEngineInstance* transform)
 {
@@ -1419,7 +1428,7 @@ InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* inName, I
 }
 
 
-// FUN_06621630's leaf path. No failure branch and no instance-map insert.
+// CreateInstance's leaf path. No failure branch and no instance-map insert.
 EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngineInstance* callbacks)
 {
     AddRefHandle((ArchetypeIndex)handle);
@@ -1432,8 +1441,8 @@ EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngi
     return instance;
 }
 
-// FUN_06621630 (IEngine+0x5C): compound archetypes go through FUN_06622860; otherwise
-// allocate, slot 28 and IEC+0x20.
+// Compound archetypes go through CreateInstanceTree, the rest through CreateLeafInstance.
+// Retail: 0x06621630
 InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex inHandle, IEngineInstance* transform)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
@@ -1463,7 +1472,7 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
     for (EngineChildNode* node = sentinel->Next; node != sentinel; node = node->Next)
         AsEngineComponent(node->Object)->DestroyInstance((InstanceIndex)instance);
     if ((instance->Flags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0 && instance->Callbacks != nullptr)
-        static_cast<CInstanceTransform*>(instance->Callbacks)->Free(); // flag 2: ours
+        static_cast<CInstanceTransform*>(instance->Callbacks)->Free(); // ours
     instance->Callbacks = nullptr;
     EraseRootInstance(instance);
     ReleaseHandle((ArchetypeIndex)instance->Archetype);
@@ -1472,8 +1481,8 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
     g_InstancePool.Free(instance);
 }
 
-// LAB_06621830 (IEngine+0x60): an invalid instance is returned as the result, as retail leaves
-// the argument in EAX on that path.
+// An invalid instance is returned as the result, as in the original.
+// Retail: 0x06621830
 Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1483,7 +1492,8 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
     return GR_OK;
 }
 
-// LAB_06621850 (IEngine+0x40). No null test on Out.
+// No null test on Out.
+// Retail: 0x06621850
 NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
@@ -1493,13 +1503,13 @@ NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex 
         out->CRC = DACOM_CRC::GetCRC32(nullptr);
         return out;
     }
-    // Retail returns the string's _Ptr (+4), or MSVCP60's _Nullstr when it has none.
     out->Name = handle->Name.c_str();
     out->CRC = handle->CRC;
     return out;
 }
 
-// FUN_066218a0 (IEngine+0x64): inst+8, slot 14.
+// The instance's Archetype, AddRef'd.
+// Retail: 0x066218a0
 ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1515,8 +1525,8 @@ namespace
     void CopyTransformState(IEngineInstance* dest, IEngineInstance* source,
                             EngineInstance* instance)
     {
-        // Always through the interface on both sides. No tests. The two locals of the centered
-        // radius pair are uninitialised in retail; the port zeroes them.
+        // Always through the interface on both sides. No tests. The original leaves the two
+        // locals of the centered radius pair uninitialised; here they start at zero.
         dest->SetTransform((long)instance, source->GetTransform((long)instance));
         float extra = 0.0f;
         Vector extraVec = {0.0f, 0.0f, 0.0f};
@@ -1527,7 +1537,8 @@ namespace
     }
 } // namespace
 
-// LAB_066218d0 (IEngine +0x70), in retail order.
+// In the original's order.
+// Retail: 0x066218d0
 Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex inInstance, IEngineInstance* transform)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1557,13 +1568,13 @@ Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex inInstance
         old->DestroyInstance((long)instance);
     }
     if ((oldFlags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0 && old != nullptr)
-        static_cast<CInstanceTransform*>(old)->Free(); // flag 2: ours
+        static_cast<CInstanceTransform*>(old)->Free(); // ours
     instance->Callbacks = attached;
     return GR_OK;
 }
 
-// LAB_066219b0 (IEngine +0x74): only -1 is tested. Retail returns Out in EAX; the port
-// returns 0.
+// Only INVALID_INSTANCE is tested. The original returns Out; here the result is 0.
+// Retail: 0x066219b0
 Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex inInstance, IEngineInstance** inOut)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1574,8 +1585,9 @@ Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex inIn
     return GR_OK;
 }
 
-// FUN_066219d0 (IEngine+0x78): IEC+0x2C on every engine component. Out is not tested; only
-// instance -1 is rejected.
+// QueryInstance on every engine component. Out is not tested; only INVALID_INSTANCE is
+// rejected.
+// Retail: 0x066219d0
 Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex inInstance, const char* iid, void** out)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1592,8 +1604,8 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex inInstance, const
     return (Genresult)(-1);
 }
 
-// LAB_06621a40 (IEngine +0x7C): inst+0x28. Retail returns the instance argument; the port
-// returns 0.
+// The original returns the instance argument; here the result is 0.
+// Retail: 0x06621a40
 Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex inInstance, void* value)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1602,7 +1614,7 @@ Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex inInstance,
     return GR_OK;
 }
 
-// LAB_06621a60 (IEngine +0x80): inst+0x28.
+// Retail: 0x06621a60
 void* DACOM_API CEngineObject::GetInstanceUserData(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1611,8 +1623,8 @@ void* DACOM_API CEngineObject::GetInstanceUserData(InstanceIndex inInstance)
     return instance->UserData;
 }
 
-// LAB_06621a80 (IEngine +0x84): FUN_0661ece0. Retail leaves the callee's EAX; the port
-// returns 0.
+// SetExtentAndInvalidate. The original returns what the callee left; here the result is 0.
+// Retail: 0x06621a80
 Genresult DACOM_API CEngineObject::SetInstanceExtent(InstanceIndex inInstance, unsigned long flags, float extent,
                                                       const Vector* center)
 {
@@ -1632,7 +1644,6 @@ namespace
     }
 } // namespace
 
-// IEngine slot 34 (+0x88).
 // Retail: 0x06621ab0
 Genresult DACOM_API CEngineObject::GetInstanceExtent(InstanceIndex inInstance, unsigned long flags,
                                                       float* outExtent, Vector* outCenter)
@@ -1663,7 +1674,8 @@ void DACOM_API CEngineObject::SetInstancePosition(InstanceIndex inInstance, cons
     instance->Callbacks->SetPosition((long)instance, *position);
 }
 
-// LAB_06621b40 (IEngine +0x90) -> transform +0x10; fallback [DAT_0662b124].
+// The transform's GetPosition; the identity's translation for an invalid instance.
+// Retail: 0x06621b40
 const Vector* DACOM_API CEngineObject::GetInstancePosition(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1672,7 +1684,8 @@ const Vector* DACOM_API CEngineObject::GetInstancePosition(InstanceIndex inInsta
     return &instance->Callbacks->GetPosition((long)instance);
 }
 
-// LAB_06621b70 (IEngine +0x94) -> transform +0x14.
+// The transform's SetOrientation.
+// Retail: 0x06621b70
 void DACOM_API CEngineObject::SetInstanceOrientation(InstanceIndex inInstance, const Matrix* rows)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1681,7 +1694,8 @@ void DACOM_API CEngineObject::SetInstanceOrientation(InstanceIndex inInstance, c
     instance->Callbacks->SetOrientation((long)instance, *rows);
 }
 
-// LAB_06621ba0 (IEngine +0x98) -> transform +0x18; fallback [DAT_0662b110].
+// The transform's GetOrientation; the identity rotation for an invalid instance.
+// Retail: 0x06621ba0
 const Matrix* DACOM_API CEngineObject::GetInstanceOrientation(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1690,7 +1704,8 @@ const Matrix* DACOM_API CEngineObject::GetInstanceOrientation(InstanceIndex inIn
     return &instance->Callbacks->GetOrientation((long)instance);
 }
 
-// LAB_06621bd0 (IEngine +0x9C) -> transform +0x1C.
+// The transform's SetTransform.
+// Retail: 0x06621bd0
 void DACOM_API CEngineObject::SetInstanceMatrix(InstanceIndex inInstance, const Transform* xform)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1699,7 +1714,8 @@ void DACOM_API CEngineObject::SetInstanceMatrix(InstanceIndex inInstance, const 
     instance->Callbacks->SetTransform((long)instance, *xform);
 }
 
-// LAB_06621c00 (IEngine +0xA0) -> transform +0x20; fallback DAT_0662b128 itself.
+// The transform's GetTransform; the identity itself for an invalid instance.
+// Retail: 0x06621c00
 const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1708,9 +1724,9 @@ const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex inI
     return &instance->Callbacks->GetTransform((long)instance);
 }
 
-// LAB_06621c30 (IEngine +0xA8 and +0xB0, one function in both slots): return [DAT_0662b124] --
-// the zero translation of the identity, not the matrix. GetIdentityMatrix2 has the same body
-// and is folded with it by the linker.
+// Returns the zero translation of the identity, not the matrix. GetIdentityMatrix2 has the
+// same body and shares its address.
+// Retail: 0x06621c30
 float* DACOM_API CEngineObject::GetIdentityMatrix(void* unused)
 {
     (void)unused;
@@ -1724,7 +1740,8 @@ float* DACOM_API CEngineObject::GetIdentityMatrix2(void* unused)
     return &g_IdentityMatrix.translation.x;
 }
 
-// LAB_06621c40 (IEngine +0xB4) -> transform +0x2C.
+// The transform's SetInstanceFlags.
+// Retail: 0x06621c40
 void DACOM_API CEngineObject::SetTransformUser(InstanceIndex inInstance, unsigned long inUser)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1734,7 +1751,8 @@ void DACOM_API CEngineObject::SetTransformUser(InstanceIndex inInstance, unsigne
     instance->Callbacks->SetInstanceFlags((long)instance, (unsigned long)user);
 }
 
-// LAB_06621c70 (IEngine +0xB8) -> transform +0x30.
+// The transform's GetInstanceFlags.
+// Retail: 0x06621c70
 unsigned long DACOM_API CEngineObject::GetTransformUser(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1743,7 +1761,8 @@ unsigned long DACOM_API CEngineObject::GetTransformUser(InstanceIndex inInstance
     return instance->Callbacks->GetInstanceFlags((long)instance);
 }
 
-// LAB_06621ca0: the {iid, offset} table at 06629608, then each aggregated component.
+// IEngine and IEngine2 first, then each aggregated component.
+// Retail: 0x06621ca0
 Genresult DACOM_API CEngineObject::QueryInterface(const char* iid, void** out)
 {
     if (std::strcmp(Iids::g_Engine, iid) == 0 || std::strcmp(Iids::g_Engine2, iid) == 0)
@@ -1764,7 +1783,7 @@ Genresult DACOM_API CEngineObject::QueryInterface(const char* iid, void** out)
     return GR_INTERFACE_UNSUPPORTED;
 }
 
-// IEC +0x28 UpdateInstance on every node of +0x54, no tests.
+// UpdateInstance on every engine component, no tests.
 void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, void* arg)
 {
     EngineChildNode* sentinel = m_EngineComponentList;
@@ -1782,15 +1801,15 @@ void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long f
     EngineInstance* child = instance->FirstChild;
     while (child != nullptr)
     {
-        // FUN_06621ea0 always composes each child; flag 8 only gates the ancestor pass in
-        // FUN_06621e60.
+        // Every child is composed; flag 8 only gates the ancestor pass in UpdateInstance.
         child->ComposeWorld();
         UpdateInstanceTree(child, flags, arg);
         child = child->NextSibling;
     }
 }
 
-// FUN_06621de0 (IEngine+0x14). No checks.
+// No checks.
+// Retail: 0x06621de0
 Genresult DACOM_API CEngineObject::NotifyEngineComponents(void* arg)
 {
     EngineChildNode* sentinel = m_EngineComponentList;
@@ -1802,7 +1821,8 @@ Genresult DACOM_API CEngineObject::NotifyEngineComponents(void* arg)
     return GR_OK;
 }
 
-// FUN_06621e60 (IEngine+0x6C): compose ancestors, IEC+0x28, walk children.
+// Compose the ancestors, then UpdateInstanceTree.
+// Retail: 0x06621e60
 Genresult DACOM_API CEngineObject::UpdateInstance(InstanceIndex inInstance, unsigned long flags, void* arg)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1827,7 +1847,7 @@ namespace
     }
 } // namespace
 
-// LAB_06621f90 (IEngine+0xBC).
+// Retail: 0x06621f90
 unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, InstanceIndex inChild,
                                                      const unsigned long* payload)
 {
@@ -1864,7 +1884,8 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
     return 1;
 }
 
-// LAB_06622140 (IEngine+0xC0). The instance acted on is Child; Parent only feeds the messages.
+// The instance acted on is Child; Parent only feeds the messages.
+// Retail: 0x06622140
 unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, InstanceIndex inChild)
 {
     EngineInstance* parent = reinterpret_cast<EngineInstance*>(inParent);
@@ -1898,7 +1919,8 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
     return 1;
 }
 
-// LAB_06612df0 (IEngine+0xE4): always -1.
+// Always -1.
+// Retail: 0x06612df0
 unsigned long DACOM_API CEngineObject::RejectOperation(void* a, void* b)
 {
     (void)a;
@@ -1909,14 +1931,16 @@ unsigned long DACOM_API CEngineObject::RejectOperation(void* a, void* b)
 // Helpers local to this file.
 namespace
 {
-    // The instance-root map key: the instance pointer as a signed int (FUN_06612e70 compares signed).
+    // The instance-root map key: the instance pointer as a signed int, compared signed as in the
+    // original.
     long EngineInstanceKey(EngineInstance* instance)
     {
         return (long)((intptr_t)instance);
     }
 } // namespace
 
-// LAB_066222a0 (IEngine+0xD0): iterate the instance-root map. No checks.
+// Iterate the instance-root map. No checks.
+// Retail: 0x066222a0
 InstanceIndex DACOM_API CEngineObject::FindMappedInstance(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -1951,7 +1975,8 @@ InstanceIndex DACOM_API CEngineObject::FindMappedInstance(InstanceIndex inInstan
     return it->first;
 }
 
-// LAB_06622360 (IEngine +0x50): the argument is an archetype handle; only -1 is tested.
+// The argument is an archetype handle; only INVALID_ARCHETYPE is tested.
+// Retail: 0x06622360
 Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
     ArchetypeIndex inHandle, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, void*, void*), void* context)
 {
@@ -1971,7 +1996,8 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
     return GR_OK;
 }
 
-// FUN_066223b0 (IEngine +0x54): only -1 is tested.
+// Only INVALID_ARCHETYPE is tested.
+// Retail: 0x066223b0
 Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
     ArchetypeIndex inHandle, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, int, void*), void* context)
 {
@@ -1990,7 +2016,7 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
     return GR_OK;
 }
 
-// LAB_06622400 (IEngine+0x4C).
+// Retail: 0x06622400
 unsigned long DACOM_API CEngineObject::IsCompoundArchetype(ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
@@ -1999,7 +2025,8 @@ unsigned long DACOM_API CEngineObject::IsCompoundArchetype(ArchetypeIndex inHand
     return handle->Children.size() != 0 ? 1 : 0;
 }
 
-// LAB_06622450 (IEngine+0xE0): find the archetype child record by nested handle.
+// Find the archetype child record by nested handle.
+// Retail: 0x06622450
 void* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex inHandle, ArchetypeIndex inChildHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
@@ -2017,7 +2044,8 @@ void* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex inHandle, Arche
     return nullptr;
 }
 
-// LAB_06622480 (IEngine+0xDC): walk +0x10 to root.
+// Walk the parents up to the root.
+// Retail: 0x06622480
 InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -2028,7 +2056,7 @@ InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex inInstance)
     return (InstanceIndex)instance;
 }
 
-// LAB_066224b0 (IEngine+0xD4): inst+0x10.
+// Retail: 0x066224b0
 InstanceIndex DACOM_API CEngineObject::GetInstanceParent(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -2037,7 +2065,8 @@ InstanceIndex DACOM_API CEngineObject::GetInstanceParent(InstanceIndex inInstanc
     return (InstanceIndex)instance->Parent;
 }
 
-// LAB_066224d0 (IEngine+0xD8): first child / next sibling / parent-walk.
+// First child / next sibling / parent walk.
+// Retail: 0x066224d0
 InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex inFrom, unsigned long flags, InstanceIndex inCursor)
 {
     EngineInstance* from = reinterpret_cast<EngineInstance*>(inFrom);
@@ -2063,8 +2092,9 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex inFrom, 
     return (InstanceIndex)INVALID_INSTANCE;
 }
 
-// LAB_06622530 (IEngine+0x68): Text is the part child (+0xE8, whose name leads the record),
-// Crc its +0x40. A root instance (+0xC == 0) gets the empty name.
+// Name is the part child (PartChild, whose name leads the record), CRC its CRC. A root
+// instance (no ParentArchetype) gets the empty name.
+// Retail: 0x06622530
 NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -2084,7 +2114,8 @@ NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex in
     return out;
 }
 
-// LAB_06622580 (IEngine+0xC4): inst+0x5C, or 0 for a root.
+// Relative, or null for a root.
+// Retail: 0x06622580
 EngineJointBlock* DACOM_API CEngineObject::GetInstanceRelative(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -2114,7 +2145,8 @@ void EngineInstance::StoreJointState(unsigned long first, const float* values, u
     CopyJointFloats(JointState + first, values, count);
 }
 
-// LAB_066225b0 (IEngine+0xCC): get stored joint state. No solver.
+// The stored joint state. No solver.
+// Retail: 0x066225b0
 unsigned long DACOM_API CEngineObject::GetJointParams(InstanceIndex inInstance, unsigned long index, float* out)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
@@ -2155,7 +2187,8 @@ unsigned long DACOM_API CEngineObject::GetJointParams(InstanceIndex inInstance, 
     return 1;
 }
 
-// LAB_066226e0 (IEngine+0xC8): set stored joint state. No solver.
+// Set the stored joint state. No solver.
+// Retail: 0x066226e0
 unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex inInstance, unsigned long index,
                                                       const float* values)
 {
@@ -2164,7 +2197,7 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex inInstance, 
         return 0;
     if (index != 0)
     {
-        // All 7 floats (the Loose case); only the Index == 0 path sets +0xD4.
+        // All 7 floats (the Loose case); only the Index == 0 path sets WorldDirty.
         instance->StoreJointState(0, values, 7);
         return 1;
     }
@@ -2207,7 +2240,8 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex inInstance, 
     return 1;
 }
 
-// FUN_06622860, called only from FUN_06621630 for compound archetypes.
+// Called only from CreateInstance for compound archetypes.
+// Retail: 0x06622860
 EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
                                                    IEngineInstance* callbacks)
 {
@@ -2222,13 +2256,14 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
     ArchetypeChild* child = handle->Children.data();
     while (child != handle->Children.data() + handle->Children.size())
     {
-        // No filtering: slot 23 itself answers -1 for a -1/null handle.
+        // No filtering: CreateInstance itself answers INVALID_INSTANCE for an invalid or null
+        // handle.
         EngineInstance* childInst =
             reinterpret_cast<EngineInstance*>(CreateInstance((ArchetypeIndex)child->Handle, childTransform));
         if (childInst != INVALID_INSTANCE)
         {
-            childInst->ParentArchetype = handle; // +0xC
-            childInst->PartChild = child;        // +0xE8
+            childInst->ParentArchetype = handle;
+            childInst->PartChild = child;
             // Overwrites an existing entry with the same CRC, as operator[] does.
             parts[child->CRC] = childInst;
             AddRefHandle((ArchetypeIndex)handle);
@@ -2302,12 +2337,13 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
         root = parts.begin()->second;
     }
 
-    // Instance-root map at +0x10, cache at +0x28 / byte +0x2C.
+    // Into the instance-root map and its cache.
     InsertRootInstance(root);
     return root;
 }
 
-// FUN_066235d0 (list insert(where, value)): operator new(0x3c), 0x34-byte value copy.
+// List insert before this node: a new node with a copy of the name and the object.
+// Retail: 0x066235d0
 void EngineChildNode::Insert(unsigned long* count, const char* childName, IDAComponent* childObject)
 {
     EngineChildNode* node = new EngineChildNode;
@@ -2323,7 +2359,8 @@ void EngineChildNode::Insert(unsigned long* count, const char* childName, IDACom
 // Helpers local to this file.
 namespace
 {
-    // FUN_06623620 (list erase(first, last)).
+    // List erase of [First, Last).
+    // Retail: 0x06623620
     void EraseChildNodes(EngineChildNode* first, EngineChildNode* last, unsigned long* count)
     {
         EngineChildNode* node = first;
@@ -2340,8 +2377,8 @@ namespace
     }
 } // namespace
 
-// The map insert FUN_06623ac0 (thiscall on the map at +0x10) with the pair {Instance, Instance}
-// and the cache update every caller does after it.
+// The map insert with the pair {Instance, Instance} and the cache update every caller does
+// after it.
 void CEngineObject::InsertRootInstance(EngineInstance* instance)
 {
     EngineInstanceMap::iterator it =
@@ -2354,7 +2391,7 @@ void CEngineObject::InsertRootInstance(EngineInstance* instance)
     }
 }
 
-// The erase every caller inlines (FUN_06625220 / FUN_06624ca0 / FUN_06625500 / FUN_06623200).
+// The erase with the cache reset that every caller makes.
 void CEngineObject::EraseRootInstance(EngineInstance* instance)
 {
     const long key = EngineInstanceKey(instance);
@@ -2392,7 +2429,6 @@ Genresult DACOM_API CEngineFactory::CreateInstance(ComponentDesc* desc, void** o
     return GR_OK;
 }
 
-// Count at +0x60.
 // Retail: 0x06625460
 unsigned long DACOM_API CEngineObject::AddRef()
 {
@@ -2417,14 +2453,14 @@ unsigned long DACOM_API CEngineObject::Release()
 // Helpers local to this file.
 namespace
 {
-    // FUN_066254d0 with the flag clear: the node value's dtor zeroes name[0] and the +0x38 pointer.
+    // The node value's destructor: zeroes Name[0] and Object.
     void DestroyChildNodeValue(EngineChildNode* node)
     {
         node->Name[0] = '\0';
         node->Object = nullptr;
     }
 
-    // PTR_LAB_06621118: joint type to UTF record size (not the FUN_06625560 apply).
+    // Joint type to UTF record size.
     unsigned long JointUTFRecordSize(unsigned long type)
     {
         if (type == JOINT_TYPE_FIX || type == JOINT_TYPE_TRANS || type == JOINT_TYPE_LOOSE)
@@ -2469,11 +2505,11 @@ namespace
 
 
 
-    // FUN_06625560: this = inst+0x5C, dest = inst+0x2C. Jump table PTR_LAB_0662aa84.
-    // DAT_06629510 = 0.5f (half-angle). Only 3DMath +0x20/+0x2C/+0x54 are used; there is no IK.
+    // The half-angle factor of the joint helpers below. They use only the 3DMathEngine's matrix
+    // and quaternion helpers; there is no IK.
     const float JOINT_HALF_ANGLE = 0.5f;
 
-    // Quaternion order is W, X, Y, Z; preserve the float spill sites.
+    // Quaternion order is W, X, Y, Z; the float roundings are kept.
     void AxisAngleToQuat(Quaternion* outQuat, const Vector* axis, float angle)
     {
         const double half = (double)angle * (double)JOINT_HALF_ANGLE;
@@ -2496,8 +2532,7 @@ namespace
         dest->z = a->z - b->z;
     }
 
-    // DAT_0662b1b0: the 3DMathEngine every joint helper re-checks before each call
-    // (FUN_06628190 creates it).
+    // The 3DMathEngine every joint helper re-checks before each call.
     CI3DMathEngine* g_JointMath = nullptr;
 
     CI3DMathEngine* JointMath()
@@ -2515,7 +2550,7 @@ namespace
         SubVec3(&dest->translation, &rel->ParentPos, &rotated);
     }
 
-    // LAB_066255e0 (Rev): the joint rotation multiplies on the LEFT of the rest 3x3.
+    // Rev: the joint rotation multiplies on the LEFT of the rest 3x3.
     void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
     {
         Quaternion quat;
@@ -2542,7 +2577,7 @@ namespace
         outT->z = (float)((double)pz - (double)(v->z));
     }
 
-    // LAB_06625730 (Pris).
+    // Pris.
     void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
     {
         CopyRelative3X3(dest, rel);
@@ -2551,7 +2586,7 @@ namespace
         SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
     }
 
-    // LAB_066257f0 (Cyl): rotation from State[1] multiplies on the RIGHT; slide from State[0].
+    // Cyl: rotation from State[1] multiplies on the RIGHT; slide from State[0].
     void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
     {
         Quaternion quat;
@@ -2566,7 +2601,7 @@ namespace
         SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
     }
 
-    // LAB_06625980 (Sphere): quaternion State[3..6].
+    // Sphere: quaternion State[3..6].
     void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
     {
         Quaternion quat;
@@ -2579,7 +2614,7 @@ namespace
         ApplyRestTranslation(dest, rel);
     }
 
-    // LAB_06625af0 (Loose): quaternion State[3..6], translation State[0..2] + childPos.
+    // Loose: quaternion State[3..6], translation State[0..2] + childPos.
     void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
     {
         Quaternion quat;
@@ -2593,7 +2628,8 @@ namespace
     }
 } // namespace
 
-// FUN_06625560 (thiscall on inst+0x5C); only caller FUN_0661f250.
+// Only caller: ComposeWorld.
+// Retail: 0x06625560
 unsigned long EngineInstance::ApplyJointToLocal(unsigned char force)
 {
     if (WorldDirty == 0 && force == 0)
@@ -2625,7 +2661,8 @@ unsigned long EngineInstance::ApplyJointToLocal(unsigned char force)
     return 1;
 }
 
-// FUN_06625bd0:an element's first dword is the next link. The memory is not cleared.
+// An element's first word is the next link. The memory is not cleared.
+// Retail: 0x06625bd0
 void* EngBaseFreeList::Alloc()
 {
     void* element = FreeHead;
@@ -2667,9 +2704,9 @@ void EngBaseFreeList::Drain()
     FreeHead = nullptr;
 }
 
-// 06626ce0 (IEngine +0xA4 and +0xAC, also the hardpoint's IEngineComponent UpdateInstance): a
-// bare RET 0Ch that leaves EAX unset; the port returns GR_GENERIC. The linker folds the
-// identical empty methods as in retail.
+// Empty. The original leaves the result unset; here it is GR_GENERIC. NoOp43 and the
+// hardpoint's UpdateInstance share the address.
+// Retail: 0x06626ce0
 Genresult DACOM_API CEngineObject::NoOp41(void* a, void* b)
 {
     (void)a;

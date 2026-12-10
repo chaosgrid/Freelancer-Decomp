@@ -11,11 +11,10 @@
 
 #include "EngBaseInternal.h"
 
-// Caller name wrapper (create_compound / slot 12): Text @ +0, CRC @ +4. FUN_0661f8b0 reads +4.
+// Caller name wrapper: the name text and its CRC; LookupArchetype reads the CRC.
 using ArchetypeName = NameKey;
 
 // Compound child value; its archetype handle is managed by the engine.
-// Retail size 0x48.
 struct ArchetypeChild
 {
     char Name[0x40];
@@ -23,8 +22,8 @@ struct ArchetypeChild
     struct ArchetypeHandle* Handle;
 };
 
-// Handle +0x2C vector element, stride 0x64, appended by insert(end, 1, record) (FUN_066237a0).
-// The payload starts with the joint type; the rest is remapped from the UTF record (not linear).
+// An element of ArchetypeHandle::Constraints. The payload starts with the joint type; the rest
+// is remapped from the UTF record (not linear).
 struct ConstraintRecord
 {
     ArchetypeChild* ChildPart;
@@ -41,7 +40,7 @@ struct ArchetypeHandle
     std::vector<ArchetypeChild> Children;
     std::vector<ConstraintRecord> Constraints;
 
-    explicit ArchetypeHandle(const ArchetypeName* source); // FUN_0661ea00
+    explicit ArchetypeHandle(const ArchetypeName* source);
 
     // Defined in EngineObject.cpp.
     unsigned long AddRef(CEngineObject* engine);
@@ -80,7 +79,6 @@ struct EngineInstance;
 typedef std::map<long, EngineInstance*> EngineInstanceMap;
 
 // Owns a lowercase name and the hardpoint's 0x48-byte payload.
-// Retail size 0x50.
 struct HardpointRecord
 {
     unsigned long CRC;
@@ -93,8 +91,8 @@ struct HardpointRecord
     HardpointRecord& operator=(HardpointRecord const& other) = delete;
 };
 
-// Retail keeps one std::list of records per archetype handle, in a std::map keyed by the
-// handle as a signed int (FUN_06612e70 compares signed; the dtor prints it with %d).
+// One list of records per archetype handle, in a map keyed by the handle as a signed int, as in
+// the original (the destructor prints it with %d).
 typedef std::list<HardpointRecord> HardpointList;
 typedef std::map<long, HardpointList> HardpointMap;
 
@@ -127,17 +125,17 @@ private:
     unsigned long m_InstanceFlags;
 
 public:
-    // FUN_0661f330. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void Free();
 };
 
-// FUN_0661eb80 / pool DAT_0662b158 size 0xEC.
-// Parent list: +0x10 / +0x14 / +0x18; children +0x1C / +0x20 / +0x24 (FUN_0661ec90).
-// Part record @ +0xE8 (FUN_06622860). 3x4 identity @ +0x2C.
+// One instance in the engine's instance tree: its parent and sibling links, children, local
+// transform, joint, extent and the compound part it was created for.
 struct EngineInstance
 {
     unsigned long Flags;
-    IEngineInstance* Callbacks;      // +0x04: owned CInstanceTransform (flag 2) or a caller's
+    // An owned CInstanceTransform (INSTANCE_FLAG_OWNED_TRANSFORM) or a caller's
+    IEngineInstance* Callbacks;
     ArchetypeHandle* Archetype;
     ArchetypeHandle* ParentArchetype;
     EngineInstance* Parent;
@@ -148,7 +146,7 @@ struct EngineInstance
     unsigned long ChildCount;
     void* UserData;
     Transform LocalTransform;
-    // FUN_06625560 applies it to Matrix.
+    // ApplyJointToLocal applies it to LocalTransform.
     EngineJointBlock Relative;  // 0x17 dwords, EngBase/EngBase.h
     float JointState[7];
     unsigned char WorldDirty;
@@ -157,7 +155,7 @@ struct EngineInstance
     ArchetypeChild* PartChild;
 
 private:
-    // FUN_06625560. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     unsigned long ApplyJointToLocal(unsigned char force);
     // Defined in EngineObject.cpp.
     void InitInstanceMatrix();
@@ -250,7 +248,7 @@ public:
         void* context) override;
     InstanceIndex DACOM_API CreateInstanceFromName(NameKey* name, IFileSystem* fileSystem,
                                              IEngineInstance* transform) override;
-    InstanceIndex DACOM_API CreateInstance(ArchetypeIndex handle, IEngineInstance* transform) override; // FUN_06621630 (+0x5C)
+    InstanceIndex DACOM_API CreateInstance(ArchetypeIndex handle, IEngineInstance* transform) override;
     Genresult DACOM_API DestroyInstance(InstanceIndex instance) override;
     ArchetypeIndex DACOM_API GetInstanceArchetype(InstanceIndex instance) override;
     NameKey* DACOM_API GetInstanceName(NameKey* out, InstanceIndex instance) override;
@@ -270,11 +268,10 @@ public:
     const Matrix* DACOM_API GetInstanceOrientation(InstanceIndex instance) override;
     void DACOM_API SetInstanceMatrix(InstanceIndex instance, const Transform* matrix) override;
     const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) override;
-    // Shared with NoOp43 and the hardpoint's UpdateInstance. TODO: original
-    // operation purpose.
+    // Shared with NoOp43 and the hardpoint's UpdateInstance. Its purpose is not known.
     Genresult DACOM_API NoOp41(void* a, void* b) override;
-    float* DACOM_API GetIdentityMatrix(void* unused) override;      // LAB_06621c30 (+0xA8)
-    // TODO: original operation purpose.
+    float* DACOM_API GetIdentityMatrix(void* unused) override;
+    // Its purpose is not known.
     Genresult DACOM_API NoOp43(void* a, void* b) override;
     float* DACOM_API GetIdentityMatrix2(void* unused) override;
     void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) override;
@@ -292,7 +289,8 @@ public:
     InstanceIndex DACOM_API GetRelatedInstance(InstanceIndex from, unsigned long flags, InstanceIndex cursor) override;
     InstanceIndex DACOM_API GetInstanceRoot(InstanceIndex instance) override;
     void* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
-    unsigned long DACOM_API RejectOperation(void* a, void* b) override; // TODO: original operation purpose.
+    // Its purpose is not known.
+    unsigned long DACOM_API RejectOperation(void* a, void* b) override;
 
     // Defined in EngineObject.cpp.
     void Construct();
@@ -300,7 +298,7 @@ public:
     // Defined in EngineObject.cpp.
     void Destruct();
 
-    // FUN_0661f8b0. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     ArchetypeHandle* LookupArchetype(ArchetypeName* name);
 
     // Defined in EngineObject.cpp.
@@ -313,14 +311,14 @@ public:
     // Defined in EngineObject.cpp.
     Genresult ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem* cmpndFs, IFileSystem* parentFs);
 
-    // FUN_06622860 (thiscall). Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     EngineInstance* CreateInstanceTree(ArchetypeHandle* handle, IEngineInstance* callbacks);
 
 private:
     // Defined in EngineObject.cpp.
     void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* arg);
 
-    // Steps the retail functions named on each definition inline (EngineObject.cpp).
+    // Steps shared by several methods (EngineObject.cpp).
     void ReplaceSearchPath(IDAComponent* newPath);
     void FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem);
     void FanoutDuplicateArchetype(ArchetypeHandle* newHandle, ArchetypeHandle* oldHandle);

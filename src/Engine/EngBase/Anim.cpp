@@ -46,20 +46,22 @@ namespace
         return INVALID_INSTANCE;
     }
 
-    // FUN_06611290 (thiscall on the track, which it does not use). No checks.
+    // Reads the file Name into a malloc'd buffer at *Out and returns the CRC32 of its text.
+    // No checks.
+    // Retail: 0x06611290
     unsigned long ReadUTFNameCRC(IFileSystem* fileSystem, const char* name, char** out)
     {
         IFileSystem* fs = fileSystem;
         FileSystemDesc desc;
         desc.Init(name, g_NameFileSystem);
-        const int handle = fs->OpenByDesc(&desc); // +0x7C
+        const int handle = fs->OpenByDesc(&desc);
         if (handle != -1)
         {
-            const unsigned long size = fs->GetSize((unsigned long)handle, 0); // +0x28
+            const unsigned long size = fs->GetSize((unsigned long)handle, 0);
             *out = (char*)(std::malloc(size));
             unsigned long bytesRead = 0;
-            fs->Read((unsigned long)handle, *out, size, &bytesRead, 0); // +0x14
-            fs->CloseFile((unsigned long)handle); // +0x10
+            fs->Read((unsigned long)handle, *out, size, &bytesRead, 0);
+            fs->CloseFile((unsigned long)handle);
         }
         return DACOM_CRC::GetCRC32(*out);
     }
@@ -69,7 +71,7 @@ namespace
 // Retail: 0x06611350
 void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
 {
-    if (fileSystem->OpenNode(g_NameChannel) == 0) // +0x60
+    if (fileSystem->OpenNode(g_NameChannel) == 0)
         return;
     if (Channel != nullptr)
     {
@@ -81,11 +83,12 @@ void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
     desc.InterfaceName = g_NameChannelArchetype;
     ICOManager* dacom = DACOM_Acquire();
     if (dacom->CreateInstance(&desc,
-                              (void**)(&Channel)) == 0) // +0xC
-        Channel->Load(fileSystem); // +0xC
-    fileSystem->OpenNode(g_NameParentDot); // +0x60
+                              (void**)(&Channel)) == 0)
+        Channel->Load(fileSystem);
+    fileSystem->OpenNode(g_NameParentDot);
 }
 
+// Retail: 0x066113c0
 AnimNameEntry::~AnimNameEntry()
 {
     std::free(Name);
@@ -111,7 +114,7 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
 {
     this->Name = _strdup(scriptName);
     WIN32_FIND_DATAA findData;
-    const int findHandle = fileSystem->FindFirst(g_NameStar, // +0x48
+    const int findHandle = fileSystem->FindFirst(g_NameStar,
                                       &findData);
     if (findHandle == -1)
         return;
@@ -125,12 +128,12 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
             FileSystemDesc desc;
             desc.Init(findData.cFileName, g_NameFileSystem);
             desc.FindHandle = (unsigned long)findHandle;
-            const int handle = fileSystem->OpenByDesc(&desc); // +0x7C
+            const int handle = fileSystem->OpenByDesc(&desc);
             if (handle == -1)
                 continue;
             unsigned long bytesRead = 0;
-            fileSystem->Read((unsigned long)handle, &RootHeight, 4, &bytesRead, 0); // +0x14
-            fileSystem->CloseFile((unsigned long)handle); // +0x10
+            fileSystem->Read((unsigned long)handle, &RootHeight, 4, &bytesRead, 0);
+            fileSystem->CloseFile((unsigned long)handle);
             HasRootHeight = 1;
             continue;
         }
@@ -140,7 +143,7 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
         desc.Init(findData.cFileName, g_NameFileSystem);
         desc.FindHandle = (unsigned long)findHandle;
         IFileSystem* mapFs = nullptr;
-        fileSystem->CreateInstance(&desc, (void**)&mapFs); // +0xC
+        fileSystem->CreateInstance(&desc, (void**)&mapFs);
         if (std::strncmp(findData.cFileName, g_NameEventMap, g_EventMapLength) != 0)
         {
             Tracks.resize(Tracks.size() + 1, AnimTrack());
@@ -156,7 +159,8 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
                 track->ParentCRC = ReadUTFNameCRC(mapFs, g_NameParentName, &track->ParentName);
                 track->LoadChannelNode(mapFs);
             }
-            // Retail: unreachable under the outer "Event map" test, so event maps are never loaded.
+            // Unreachable under the outer "Event map" test, so event maps are never loaded, as in
+            // the original.
             else if (std::strncmp(findData.cFileName, g_NameEventMap, g_EventMapLength) == 0)
             {
                 track->LoadChannelNode(mapFs);
@@ -164,7 +168,7 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
             if (track->Channel != nullptr)
             {
                 float duration;
-                track->Channel->GetDuration(&duration); // +0x10
+                track->Channel->GetDuration(&duration);
                 if (bestDuration < duration)
                 {
                     if (LongestChannel != nullptr)
@@ -180,10 +184,10 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
         }
         if (mapFs != nullptr)
             mapFs->Release();
-    } while (fileSystem->FindNext((unsigned long)findHandle, // +0x4C
+    } while (fileSystem->FindNext((unsigned long)findHandle,
                         &findData) != 0);
-    fileSystem->GetFileSystemError(); // +0x78
-    fileSystem->FindClose((unsigned long)findHandle); // +0x50
+    fileSystem->GetFileSystemError();
+    fileSystem->FindClose((unsigned long)findHandle);
 }
 
 // Helpers local to this file.
@@ -238,8 +242,8 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
     return 0;
 }
 
-// .data:0662a0f0 (from the PE bytes): the __FILE__ the FDUMPs of FUN_06611b00 (0x176 / 0x189 /
-// 0x193), FUN_06611e50 (0x1D8) and FUN_066124e0 (0x2F5 / 0x2FA) push.
+// The source path the FDUMP warnings of LoadAnimScriptsByNameList, RemoveScriptNames and
+// BindTracks report.
 const char* const g_FdumpFileAnim =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\Anim.cpp";
 
@@ -295,7 +299,6 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
     return 0;
 }
 
-// Record +0 is the name entry.
 // Retail: 0x06611f90
 void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
 {
@@ -333,7 +336,7 @@ unsigned long AnimPlayback::FilterTyped(IChannel* filter)
     return 1;
 }
 
-// FUN_066122a0. Sole XREF LAB_066150a0.
+// Retail: 0x066122a0
 unsigned long AnimPlayback::HasTyped(void* object)
 {
     std::vector<CTypedChannel*>::iterator cursor = Typed.begin();
@@ -438,7 +441,6 @@ namespace
     }
 } // namespace
 
-// Record +4 is Root.
 // Retail: 0x066124e0
 void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContext)
 {
@@ -448,8 +450,8 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
     if (this->Typed.empty())
         return;
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
-    // The track cursor walks the name value's vector (+0x14 first) alongside, advancing once
-    // per iteration whether or not the channel was kept.
+    // The track cursor walks Name->Tracks alongside, advancing once per iteration whether or
+    // not the channel was kept.
     AnimTrack* track = Name->Tracks.data();
     while (cursor != this->Typed.end())
     {
@@ -518,7 +520,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
 // Helpers local to this file.
 namespace
 {
-    // Rebind every channel with one play header (inlined in FUN_066126e0 and FUN_066127e0).
+    // Rebind every channel with one play header (shared by EvalTyped and EvalStoredTyped).
     unsigned long PlaybackBindAll(AnimPlayback* playback, const PlayHeader* header,
                                   unsigned long result)
     {
@@ -598,7 +600,7 @@ unsigned long AnimPlayback::EvalStoredTyped()
     return PlaybackBindAll(this, &header, 0);
 }
 
-// Clear the play bit first, then pose (unlike ChannelStopGraph).
+// Clear the play bit first, then pose (unlike CAnimationChannelFacet::StopGraph).
 // Retail: 0x066128f0
 void AnimPlayback::StopTyped()
 {
@@ -623,8 +625,8 @@ void AnimPlayback::ApplyTyped()
     }
 }
 
-// Match on the bind descriptor (typed +8). Kinds 0/1 compare the instance (+0xC),
-// kind 2 the sink (+4); other kinds never match.
+// Match on the bind descriptor (CTypedChannel::BindOut). BIND_KIND_JOINT and BIND_KIND_OBJECT
+// compare the instance, BIND_KIND_ROOT the sink; other kinds never match.
 // Retail: 0x06612940
 CTypedChannel* AnimPlayback::FindTypedByHeader(const AnimBindOut* header)
 {
@@ -663,7 +665,7 @@ void AnimPlayback::SetTypedTime(float time)
     }
 }
 
-// The longest channel's current time (+0x1C), despite the caller's name.
+// The longest channel's current Time, despite the caller's name.
 // Retail: 0x066129f0
 float AnimPlayback::StoredDuration()
 {
@@ -741,6 +743,7 @@ unsigned long DACOM_API CAnimScript::Release()
     return 0;
 }
 
+// Retail: 0x06612df0
 unsigned long DACOM_API CAnimScript::RejectOperation(void* argA, void* argB)
 {
     (void)argA;
@@ -762,6 +765,7 @@ AnimTrack::~AnimTrack()
     }
 }
 
+// Retail: 0x06613210
 AnimTrack::AnimTrack(const AnimTrack& other)
     : Channel(other.Channel)
     , ParentCRC(other.ParentCRC)

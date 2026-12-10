@@ -1,4 +1,4 @@
-// The g_ChannelArchetype component: a channel read from the "Channel" node of a file, its frame
+// The ChannelArchetype component: a channel read from the "Channel" node of a file, its frame
 // decompression and duration.
 //
 // Retail: EngBase.dll, Src\EngBase\Channel\channel_arch.cpp.
@@ -20,11 +20,12 @@
 // Variables local to this file.
 namespace
 {
-    // DAT_0662b10c: live g_ChannelArchetype count (INC in FUN_0661d730, DEC in FUN_0661d750).
+    // The live channel archetype count (InnerCtor counts up, Teardown down).
     unsigned long g_ChannelArchetypeLive = 0;
 } // namespace
 
-// FUN_0661d730: zero +0x10 / +0x14 / +0x18, vtable PTR_LAB_0662952c. No null check.
+// Clears the frames, stride and duration and counts the archetype. No null check.
+// Retail: 0x0661d730
 void CChannelArchetypeObject::InnerCtor()
 {
     m_Frames = nullptr;
@@ -56,7 +57,7 @@ void CChannelArchetypeObject::Teardown()
     }
 }
 
-// Frames (+0x10), Stride (+0x14); time-stamped frames skip their leading time.
+// Time-stamped frames skip their leading time.
 // Retail: 0x0661d7a0
 const unsigned char* CChannelArchetypeObject::FramePayload(unsigned long index) const
 {
@@ -64,7 +65,7 @@ const unsigned char* CChannelArchetypeObject::FramePayload(unsigned long index) 
     return m_Frames + m_Stride * index + skip;
 }
 
-// IChannelArchetype slot 5: Flags is +0xC. No checks.
+// No checks.
 // Retail: 0x0661d7e0
 Genresult DACOM_API CChannelArchetypeObject::GetFlags(unsigned long* out)
 {
@@ -72,7 +73,7 @@ Genresult DACOM_API CChannelArchetypeObject::GetFlags(unsigned long* out)
     return GR_OK;
 }
 
-// IChannelArchetype slot 4: Duration is +0x18. No checks.
+// No checks.
 // Retail: 0x0661d800
 Genresult DACOM_API CChannelArchetypeObject::GetDuration(float* out)
 {
@@ -80,8 +81,8 @@ Genresult DACOM_API CChannelArchetypeObject::GetDuration(float* out)
     return GR_OK;
 }
 
-// The frame-time idiom every g_ChannelArchetype sampler inlines (e.g. FUN_0661d820). A negative
-// SampleRate means each frame carries its own time stamp.
+// The time of frame Index, as every sampler reads it. A negative SampleRate means each frame
+// carries its own time stamp.
 double CChannelArchetypeObject::FrameTime(unsigned long index) const
 {
     if (!((double)(m_SampleRate) >= 0.0))
@@ -152,7 +153,7 @@ namespace
     }
 } // namespace
 
-// IChannelArchetype slot 3 (Load). This is not tested.
+// No null check of this.
 // Retail: 0x0661d8d0
 Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
 {
@@ -162,14 +163,14 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     FileSystemDesc desc;
     desc.Init(g_NameHeader, g_NameFileSystem);
     desc.Implementation = g_NameDos;
-    const int headerHandle = fileSystem->OpenByDesc(&desc); // +0x7C
+    const int headerHandle = fileSystem->OpenByDesc(&desc);
     if (headerHandle == -1)
         return (Genresult)0xFFFFFFFA;
     unsigned long header[3];
     unsigned long bytesRead = 0;
     const int headerOk = fileSystem->Read((unsigned long)headerHandle, header, 0xC,
-                                  &bytesRead, 0); // +0x14
-    fileSystem->CloseFile((unsigned long)headerHandle); // +0x10
+                                  &bytesRead, 0);
+    fileSystem->CloseFile((unsigned long)headerHandle);
     if (headerOk == 0 || bytesRead != 0xC)
         return (Genresult)0xFFFFFFFA;
 
@@ -179,13 +180,13 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     m_Stride = ChannelStrideFromHeader(m_Flags, m_SampleRate);
 
     desc.Path = g_NameFrames;
-    const int framesHandle = fileSystem->OpenByDesc(&desc); // +0x7C
+    const int framesHandle = fileSystem->OpenByDesc(&desc);
     if (framesHandle == -1)
         return (Genresult)0xFFFFFFFA;
-    const unsigned long fileSize = fileSystem->GetSize((unsigned long)framesHandle, 0); // +0x28
+    const unsigned long fileSize = fileSystem->GetSize((unsigned long)framesHandle, 0);
     if (m_Flags != CHANNEL_FLAG_SCALAR_ONLY && fileSize != m_FrameCount * m_Stride)
     {
-        fileSystem->CloseFile((unsigned long)framesHandle); // +0x10
+        fileSystem->CloseFile((unsigned long)framesHandle);
         return GR_GENERIC;
     }
     if ((m_Flags & (CHANNEL_FLAG_ZERO_POS | CHANNEL_FLAG_IDENT_QUAT | CHANNEL_FLAG_COMP_QUAT3 | CHANNEL_FLAG_COMP_AXIS)) != 0 || (m_Flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
@@ -204,8 +205,8 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     if (m_Frames == nullptr)
         return GR_OUT_OF_MEMORY;
     const int framesOk = fileSystem->Read((unsigned long)framesHandle, m_Frames, fileSize,
-                                  &bytesRead, 0); // +0x14
-    fileSystem->CloseFile((unsigned long)framesHandle); // +0x10
+                                  &bytesRead, 0);
+    fileSystem->CloseFile((unsigned long)framesHandle);
     if (framesOk == 0 || bytesRead != fileSize)
         return (Genresult)0xFFFFFFFA;
 
@@ -228,15 +229,14 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
 // Helpers local to this file.
 namespace
 {
-    // One output dword of FUN_0661db70.
+    // One output dword of DecompressFrames.
     void ChannelPutDword(unsigned char*& dst, const void* value)
     {
         std::memcpy(dst, value, 4);
         dst += 4;
     }
 
-    // .data:0662a3c0 (from the PE bytes): the __FILE__ every FDUMP of FUN_0661db70
-    // (CChannelArchetypeObject::DecompressFrames) pushes.
+    // The source path every FDUMP of CChannelArchetypeObject::DecompressFrames reports.
     const char* const g_FdumpFileChannelArch =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Channel\\channel_arch.cpp";
 
@@ -245,8 +245,8 @@ namespace
         ChannelPutDword(dst, &value);
     }
 
-    // A packed quaternion component times DAT_0662955c (1/32767). A 16-bit integer times a float is
-    // exact in a double, so this is the value the FPU holds.
+    // A packed quaternion component times SHORT_TO_UNIT (1/32767). A 16-bit integer times a float
+    // is exact in a double, so nothing is rounded here.
     double ChannelUnpackShort(const unsigned char* src)
     {
         short packed = 0;
@@ -255,7 +255,8 @@ namespace
     }
 } // namespace
 
-// FUN_0661db70 (called only from g_ChannelArchetype::Load).
+// Called only from Load.
+// Retail: 0x0661db70
 void CChannelArchetypeObject::DecompressFrames()
 {
     const unsigned long flags = this->m_Flags;
@@ -431,7 +432,6 @@ void CChannelArchetypeObject::DecompressFrames()
     m_Frames = out;
 }
 
-// IChannelArchetype slot 6.
 // Retail: 0x0661e1a0
 Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned char** outA,
                                                      const unsigned char** outB, float* alpha)
@@ -460,7 +460,7 @@ Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned c
     return GR_OK;
 }
 
-// IChannelArchetype slot 8: the first or the last frame.
+// The first or the last frame.
 // Retail: 0x0661e2e0
 Genresult DACOM_API CChannelArchetypeObject::GetFrame(unsigned char last, const unsigned char** out)
 {
@@ -475,7 +475,6 @@ Genresult DACOM_API CChannelArchetypeObject::GetFrame(unsigned char last, const 
     return GR_OK;
 }
 
-// IChannelArchetype slot 10.
 // Retail: 0x0661e310
 Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, float* outKeys,
                                                         unsigned long capacity, unsigned long* count)
@@ -502,8 +501,7 @@ Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, float* outKey
     return result;
 }
 
-// The payload dword is an offset past the end of the frame block (FrameCount
-// at +4). No checks.
+// The payload dword is an offset past the end of the frame block. No checks.
 // Retail: 0x0661e3d0
 unsigned long CChannelArchetypeObject::RelocatedKey(unsigned long index) const
 {
@@ -517,12 +515,11 @@ unsigned long CChannelArchetypeObject::RelocatedKey(unsigned long index) const
 // Constants local to this file.
 namespace
 {
-    // .rdata:06629560 / 06629564 (PE bytes 95 BF D6 B3 / 95 BF D6 33): -1e-7f and +1e-7f.
+    // -1e-7f and +1e-7f.
     const float CHANNEL_TIME_EPS_NEG = -1.0000000116860974e-07f;
     const float CHANNEL_TIME_EPS_POS = 1.0000000116860974e-07f;
 } // namespace
 
-// IChannelArchetype slot 9.
 // Retail: 0x0661e400
 Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float time1, float* outKeys,
                                                           unsigned long capacity, unsigned long* count)
@@ -588,7 +585,6 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     return GR_OK;
 }
 
-// IChannelArchetype slot 7.
 // Retail: 0x0661e670
 Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsigned char** outLo,
                                                          const unsigned char** outHi, float* timeLo,
@@ -656,7 +652,8 @@ Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(ComponentDesc* desc
     return (Genresult)hookResult;
 }
 
-// LAB_0661e8e0: the {iid, offset} table at 066295a4 has the one entry.
+// Answers IChannelArchetype only.
+// Retail: 0x0661e8e0
 Genresult DACOM_API CChannelArchetypeObject::QueryInterface(const char* iid, void** out)
 {
     if (std::strcmp(Iids::g_ChannelArchetype, iid) != 0)
@@ -669,7 +666,6 @@ Genresult DACOM_API CChannelArchetypeObject::QueryInterface(const char* iid, voi
     return GR_OK;
 }
 
-// Count at +0x1C.
 // Retail: 0x0661e990
 unsigned long DACOM_API CChannelArchetypeObject::AddRef()
 {

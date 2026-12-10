@@ -13,13 +13,12 @@
 // Constructors leave unspecified members uninitialized; release the archetype before freeing.
 struct CTypedChannel
 {
-    explicit CTypedChannel(IChannelOwner* newOwner); // FUN_0661ad50
-    explicit CTypedChannel(struct CChannelArchetypeObject* newArchetype);    // FUN_0661acf0
+    explicit CTypedChannel(IChannelOwner* newOwner);
+    explicit CTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
-    // Base table 066294ac.
-    virtual unsigned long Interpolate(float* out, const float* left, const float* right, double alpha); // LAB_0661b820 (+0x00)
+    virtual unsigned long Interpolate(float* out, const float* left, const float* right, double alpha);
     virtual unsigned long BindHeader(const PlayHeader* header);
-    virtual unsigned long Apply(const float* left, const float* right, double alpha);                  // LAB_0661b810 (+0x08)
+    virtual unsigned long Apply(const float* left, const float* right, double alpha);
     virtual unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha);
     virtual unsigned long SetTime(float time);
     virtual unsigned long GetType();
@@ -37,18 +36,18 @@ struct CTypedChannel
     AnimBindOut BindOut;                             // +0x08 kind, sink, sink context, instance (-1 unbound)
     void* Bind;                                      // +0x18
     float Time;                                      // +0x1C
-    // Retail +0x20: header[1] as FUN_0661af30 stores it; bit 1 loop, bit 2 ping-pong.
+    // header[1] as BindHeader stores it; LOOP_FLAG_LOOP, LOOP_FLAG_PING_PONG and the mixer bits.
     unsigned long LoopFlags;                         // +0x20
     struct CChannelArchetypeObject* Archetype;       // +0x24
     // Signed playback rate: Time advances by Dt * Rate, < 0 plays backwards, ping-pong negates it.
     float Rate;                                      // +0x28 (header[2])
     float Scale;                                     // +0x2C (header[4])
-    // Multiplies every sampled translation (with Scale for the position kinds). TODO: what the
-    // callers' header[5] stands for.
+    // Multiplies every sampled translation (with Scale for the position kinds). What the callers
+    // mean by header[5] is not known.
     float TranslationScale;                          // +0x30 (header[5])
     unsigned long PlayFlags;                         // +0x34
-    // Retail +0x38, a byte: bit 0 is set from FUN_0661ad90's result by IChannel::Play, tested by
-    // IChannel::StopGraph and the standalone pass of LAB_066157f0, cleared by FUN_06611f90.
+    // PLAY_STATE_PLAYING is set from TryBindIfTimeValid's result by IChannel::Play, tested by
+    // IChannel::StopGraph and the standalone pass of MixerWalkAll, cleared by CloneTypedChannels.
     unsigned char PlayState;                         // +0x38
 
     // Scale holds any dword a caller stores, bit for bit.
@@ -83,14 +82,14 @@ struct CTypedChannel
     unsigned long Collect(float t0, float t1, unsigned long mode, float* buf, unsigned long cap,
                           unsigned long* count);
 
-    // &typed+0x08: the 16-byte bind descriptor.
+    // The 16-byte bind descriptor.
     AnimBindOut* BindDesc()
     {
         return &BindOut;
     }
 
-    // The mixer-map key: Bind (+0x18) read as a signed int, the key CAnimationObject::MixerFindKey
-    // (FUN_06614f70) looks up.
+    // The mixer-map key: Bind read as a signed int, the key CAnimationObject::MixerFindKey looks
+    // up.
     long MixerKey() const
     {
         return (long)(ptrdiff_t)(Bind);
@@ -104,13 +103,13 @@ private:
 // The invalid channel handle as a channel pointer.
 CTypedChannel* const INVALID_TYPED_CHANNEL = reinterpret_cast<CTypedChannel*>((ptrdiff_t)-1);
 
-// Type 1, operator new 0x44, table 066291a4: one float sampled at +0x3C.
+// TYPED_TYPE_SCALAR: one sampled float.
 struct CScalarTypedChannel : CTypedChannel
 {
     explicit CScalarTypedChannel(IChannelOwner* newOwner);
     explicit CScalarTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
-    unsigned long Apply(const float* left, const float* right, double alpha) override;          // LAB_0661b880
+    unsigned long Apply(const float* left, const float* right, double alpha) override;
     unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
     unsigned long GetType() override;
     unsigned long CopySampled(float* out) override;
@@ -119,18 +118,18 @@ struct CScalarTypedChannel : CTypedChannel
 
 private:
     float m_Sampled[1];
-    // Retail +0x40: 0xFFFFFFFF at construction, the bound instance's joint type (IEngine+0xC4
-    // result [0]) after slot 7 FUN_0661b830, tested `== 2` by the slot 3 wrap-lerp LAB_0661b8a0.
+    // 0xFFFFFFFF at construction, the bound instance's joint type (GetInstanceRelative) after
+    // BindMap; InterpolatePose wraps the lerp for JOINT_TYPE_REV.
     unsigned long m_JointType;
 };
 
-// Type 2, operator new 0x48, table 06629168: a three-float vector sampled at +0x3C.
+// TYPED_TYPE_VECTOR: a sampled three-float vector.
 struct CVectorTypedChannel : CTypedChannel
 {
     explicit CVectorTypedChannel(IChannelOwner* newOwner);
     explicit CVectorTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
-    unsigned long Apply(const float* left, const float* right, double alpha) override;          // LAB_0661b880
+    unsigned long Apply(const float* left, const float* right, double alpha) override;
     unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
     unsigned long GetType() override;
     unsigned long CopySampled(float* out) override;
@@ -140,13 +139,13 @@ private:
     Vector m_Sampled;
 };
 
-// Type 4, operator new 0x4C, table 0662912c: a quaternion sampled at +0x3C.
+// TYPED_TYPE_QUAT: a sampled quaternion.
 struct CQuatTypedChannel : CTypedChannel
 {
     explicit CQuatTypedChannel(IChannelOwner* newOwner);
     explicit CQuatTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
-    unsigned long Apply(const float* left, const float* right, double alpha) override;          // LAB_0661b880
+    unsigned long Apply(const float* left, const float* right, double alpha) override;
     unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
     unsigned long GetType() override;
     unsigned long CopySampled(float* out) override;
@@ -156,7 +155,7 @@ private:
     Quaternion m_Sampled;
 };
 
-// Type 6, operator new 0x94, table 066290f0: position + orientation.
+// TYPED_TYPE_POS_QUAT: position + orientation.
 struct CPosQuatTypedChannel : CTypedChannel
 {
     explicit CPosQuatTypedChannel(IChannelOwner* newOwner);
@@ -187,13 +186,13 @@ private:
     Quaternion m_AppliedQuat;
 
 private:
-    // Steps the retail functions inline twice (TypedChannel.cpp): one sampling pass of
-    // LAB_0661c320, and the scaled end frame of LAB_0661bd30.
+    // Steps UpdateDeltaRate and Step each take twice (TypedChannel.cpp): one sampling pass of
+    // UpdateDeltaRate, and the scaled end frame of Step.
     void SampleXform(float time, const float** keyA, const float** keyB, float* alpha, Vector* xformed);
     void ScaledFrame(unsigned char last, Vector* out);
 };
 
-// Retail sizes, on the 32-bit target the port builds for.
+// The original's size, on the 32-bit target.
 static_assert(sizeof(void*) != 4 || sizeof(CTypedChannel) == 0x3C, "type-8 channel 0x3C");
 
 // Live typed channels keyed by pointer, also shared by playback records.

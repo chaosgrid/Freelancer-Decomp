@@ -148,7 +148,8 @@ unsigned char CAnimationObject::FindPlayback(unsigned long key, AnimPlayback** o
     return 1;
 }
 
-// LAB_06614860 (IAnimation2+0x3C): FUN_066129c0. The interface carries the time as void*.
+// AnimPlayback::SetTypedTime. The interface carries the time as void*.
+// Retail: 0x06614860
 unsigned long DACOM_API CAnimationObject::StopChannels(unsigned long playbackID, void* time)
 {
     AnimPlayback* playback = nullptr;
@@ -175,8 +176,9 @@ unsigned long DACOM_API CAnimationObject::FilterObjects(void* filter)
     return playback->FilterTyped(channelFacet);
 }
 
-// LAB_06614920 (IAnimation2 slot 9). Sink / SinkContext become every bound channel's
-// IChannelSink and its context (typed +0x0C / +0x10); a root-bound (event) track needs a sink.
+// Sink / SinkContext become every bound channel's IChannelSink and its context
+// (AnimBindOut::Sink / SinkContext); a root-bound (event) track needs a sink.
+// Retail: 0x06614920
 unsigned long DACOM_API CAnimationObject::PlayScript(void* inScript, InstanceIndex inRoot, const char* name,
                                                       void* sink, void* sinkContext)
 {
@@ -226,7 +228,7 @@ Genresult DACOM_API CAnimationObject::DestroyScript(void* inScript)
     return GR_OK;
 }
 
-// LAB_06614b30 (IRootData+0x0C).
+// Retail: 0x06614b30
 unsigned char DACOM_API CAnimationObject::Eval(unsigned long playbackID, Vector* outSampledPos,
                                                unsigned long flags, float time, float speed,
                                                void* blendDuration, void* scale,
@@ -250,8 +252,9 @@ unsigned char DACOM_API CAnimationObject::Eval(unsigned long playbackID, Vector*
     return touch;
 }
 
-// LAB_06614bb0 (IAnimation2+0x2C): FUN_066126e0, then every channel joins its mixer with the
-// blend duration. The last four arguments are play header [3]..[6], carried as dwords.
+// AnimPlayback::EvalTyped, then every channel joins its mixer with the blend duration. The last
+// four arguments are play header [3]..[6], carried as dwords.
+// Retail: 0x06614bb0
 unsigned long DACOM_API CAnimationObject::EvalPlayback(unsigned long playbackID, unsigned long flags,
                                                      float time, float speed, void* blendDuration,
                                                      void* scale, void* translationScale,
@@ -274,7 +277,8 @@ unsigned long DACOM_API CAnimationObject::EvalPlayback(unsigned long playbackID,
     return result;
 }
 
-// LAB_06614c40 (IAnimation2+0x30): FUN_066127e0.
+// AnimPlayback::EvalStoredTyped.
+// Retail: 0x06614c40
 unsigned long DACOM_API CAnimationObject::EvalStored(unsigned long playbackID)
 {
     AnimPlayback* playback = nullptr;
@@ -283,8 +287,8 @@ unsigned long DACOM_API CAnimationObject::EvalStored(unsigned long playbackID)
     return playback->EvalStoredTyped();
 }
 
-// LAB_06614c70 (IAnimation2+0x38): FUN_066128f0, then every channel leaves its mixer
-// (FUN_06615ec0).
+// AnimPlayback::StopTyped, then every channel leaves its mixer (MixerUnbindTyped).
+// Retail: 0x06614c70
 unsigned long DACOM_API CAnimationObject::StopPlayback(unsigned long playbackID)
 {
     AnimPlayback* playback = nullptr;
@@ -300,7 +304,8 @@ unsigned long DACOM_API CAnimationObject::StopPlayback(unsigned long playbackID)
     return 0;
 }
 
-// LAB_06614cc0 (IAnimation2+0x34): FUN_06612920.
+// AnimPlayback::ApplyTyped.
+// Retail: 0x06614cc0
 unsigned long DACOM_API CAnimationObject::ApplyChannels(unsigned long playbackID)
 {
     AnimPlayback* playback = nullptr;
@@ -349,9 +354,9 @@ Genresult DACOM_API CAnimationObject::FindScriptName(AnimChannelProc callback, v
     return 0;
 }
 
-// LAB_06614de0 (IAnimation2+0x48): the playback's root entry in the mixer map
-// (FUN_06614f70 on playback +4); when there is one, FUN_06612a70 writes the position into the
-// channels and the object overlays.
+// The playback's root entry in the mixer map (MixerFindKey on Root); when there is one,
+// AnimPlayback::WriteOverlayPos writes the position into the channels and the object overlays.
+// Retail: 0x06614de0
 unsigned long DACOM_API CAnimation2Facet::SetOverlayPos(unsigned long playbackID, const Vector* pos)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -365,7 +370,8 @@ unsigned long DACOM_API CAnimation2Facet::SetOverlayPos(unsigned long playbackID
     return 0;
 }
 
-// LAB_06614fd0 (IAnimation2+0x4C): as above with FUN_06612b80 (orientation matrix).
+// As above with AnimPlayback::WriteOverlayOrient (orientation matrix).
+// Retail: 0x06614fd0
 unsigned long DACOM_API CAnimation2Facet::SetOverlayExtra(unsigned long playbackID, const Matrix* extra)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -401,7 +407,8 @@ unsigned long DACOM_API CAnimationObject::HasObject(unsigned long playbackID, vo
     return playback->HasTyped(object);
 }
 
-// LAB_066150e0 (IAnimation2+0x54): lookup FUN_06614580, then FUN_066122d0.
+// FindPlayback, then AnimPlayback::TouchMappedTyped.
+// Retail: 0x066150e0
 unsigned long DACOM_API CAnimationObject::TouchMapped(unsigned long playbackID, Vector* outPos,
                                                       Vector* outSampledPos)
 {
@@ -411,7 +418,8 @@ unsigned long DACOM_API CAnimationObject::TouchMapped(unsigned long playbackID, 
     return playback->TouchMappedTyped(outPos, outSampledPos);
 }
 
-// LAB_06615120 (IAnimation2+0x58): as SetOverlayPos with FUN_06612c60 (add a delta).
+// As SetOverlayPos with AnimPlayback::AddOverlayPos (add a delta).
+// Retail: 0x06615120
 unsigned long DACOM_API CAnimation2Facet::AddOverlayPos(unsigned long playbackID, const Vector* delta)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -425,9 +433,8 @@ unsigned long DACOM_API CAnimation2Facet::AddOverlayPos(unsigned long playbackID
     return 0;
 }
 
-// Slots 5, 10 and 17 take a playback id, not a script (FUN_06615160 / LAB_06614a50 /
-// LAB_066148d0 all open with FUN_06614580 or FUN_06612e70 on the +0x14 map); the shared
-// header still carries the dword as void*.
+// GetScriptDuration, DestroyScript and FilterObjects take a playback id, not a script (each
+// looks it up in m_Playbacks); the shared header still carries the dword as void*.
 float DACOM_API CAnimationObject::GetScriptDuration(void* script)
 {
     unsigned long playbackID = (unsigned long)((size_t)script);
@@ -484,9 +491,8 @@ unsigned long DACOM_API CAnimationObject::FindObject(unsigned long playbackID, v
 // Constants local to this file.
 namespace
 {
-    // .data:0662a208 (from the PE bytes): the __FILE__ that the
-    // "Unknown data type!" sites of IChannel::CreateTyped (06615a5f, line 0x44D) and
-    // CreateFromObject (06615c16, line 0x479) push.
+    // The source path the "Unknown data type!" reports of IChannel::CreateTyped and
+    // CreateFromObject name.
     const char* const g_FdumpFileAnimComponent =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
 } // namespace
@@ -503,14 +509,14 @@ unsigned long CAnimationObject::BindAndInsertChannel(CTypedChannel* typed, void*
             return 0xFFFFFFFF;
 
         typed->ReleaseArchetype();
-        ::operator delete(typed); // FUN_066281d0; nonvirtual base, trivial tails.
+        ::operator delete(typed); // Nonvirtual base: archetype released above, trivial tails.
         return 0xFFFFFFFF;
     }
     m_Channels->insert(typed);
     return (unsigned long)((size_t)typed);
 }
 
-// LAB_06615950 (IChannel+0x0C).
+// Retail: 0x06615950
 unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigned long type,
                                                             void* bindA, void* bindB)
 {
@@ -520,7 +526,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
     if (!IsTypedChannelType(type))
     {
         FdumpAt(FDUMP_FATAL, g_FdumpFileAnimComponent, 0x44D, "Unknown data type!\n");
-        // Retail's invalid-type continuation reinterprets the owner as a channel.
+        // After the fatal report the owner is used as a channel, as in the original.
         const unsigned long bound =
             static_cast<CTypedChannel*>(owner)->BindMap((unsigned long*)bindA, bindB);
         if ((bound & 0xFF) == 0)
@@ -537,7 +543,8 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
     return animation->BindAndInsertChannel(typed, bindA, bindB, 1);
 }
 
-// LAB_06615b00 (IChannel+0x10): the type is the archetype's flags.
+// The type is the archetype's flags.
+// Retail: 0x06615b00
 unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, void* bindA,
                                                                  void* bindB)
 {
@@ -557,7 +564,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, v
     return animation->BindAndInsertChannel(typed, bindA, bindB, 0);
 }
 
-// The channel-set lookup; the original inlines it into each IChannel method.
+// The channel-set lookup each IChannel method makes.
 CTypedChannel* CAnimationObject::FindTypedChannel(unsigned long key)
 {
     if (key == 0xFFFFFFFF)
@@ -569,7 +576,8 @@ CTypedChannel* CAnimationObject::FindTypedChannel(unsigned long key)
     return *it;
 }
 
-// LAB_06615d80 (IChannel+0x18): the archetype is at +0x24. A miss leaves Out untouched.
+// A miss leaves Out untouched.
+// Retail: 0x06615d80
 unsigned long DACOM_API CAnimationChannelFacet::GetObject(unsigned long key, void** out)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -582,8 +590,8 @@ unsigned long DACOM_API CAnimationChannelFacet::GetObject(unsigned long key, voi
     return 0;
 }
 
-// FUN_06615e10 (IChannel+0x14). Retail frees the channel before erasing its pointer from the
-// set (FUN_06617c90).
+// The channel is freed before its pointer is erased from the set, as in the original.
+// Retail: 0x06615e10
 unsigned long DACOM_API CAnimationChannelFacet::Destroy(unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -592,13 +600,14 @@ unsigned long DACOM_API CAnimationChannelFacet::Destroy(unsigned long key)
         return 0xFFFFFFFF;
     animation->MixerUnbindTyped(typed);
     typed->ReleaseArchetype();
-    ::operator delete(typed); // FUN_066281d0; nonvirtual base, trivial tails.
+    ::operator delete(typed); // Nonvirtual base: archetype released above, trivial tails.
     animation->GetChannels()->erase(typed);
     return 0;
 }
 
-// LAB_06616430 (IChannel+0x1C): rebind the channel with the caller's play header; the play bit
-// follows the bind result, and a playing channel joins its mixer.
+// Rebind the channel with the caller's play header; the play bit follows the bind result, and a
+// playing channel joins its mixer.
+// Retail: 0x06616430
 unsigned long DACOM_API CAnimationChannelFacet::Play(unsigned long key, float* time)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -616,8 +625,8 @@ unsigned long DACOM_API CAnimationChannelFacet::Play(unsigned long key, float* t
     return playing;
 }
 
-// FUN_066164d0 (IChannel+0x20): a playing channel (PlayState bit 0) is posed where it stands
-// and stops playing.
+// A playing channel (PLAY_STATE_PLAYING) is posed where it stands and stops playing.
+// Retail: 0x066164d0
 unsigned long DACOM_API CAnimationChannelFacet::StopGraph(unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -629,7 +638,8 @@ unsigned long DACOM_API CAnimationChannelFacet::StopGraph(unsigned long key)
     return 1;
 }
 
-// LAB_06616550 (IChannel+0x24): typed +0x1C, the channel's current time despite the slot's name.
+// The channel's current Time, despite the method's name.
+// Retail: 0x06616550
 float DACOM_API CAnimationChannelFacet::GetDuration(unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -639,7 +649,8 @@ float DACOM_API CAnimationChannelFacet::GetDuration(unsigned long key)
     return typed->Time;
 }
 
-// FUN_066165d0 (IChannel+0x28): typed slot 0x10 (SetTime).
+// CTypedChannel::SetTime.
+// Retail: 0x066165d0
 unsigned long DACOM_API CAnimationChannelFacet::Blend(unsigned long key, float duration)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -649,7 +660,8 @@ unsigned long DACOM_API CAnimationChannelFacet::Blend(unsigned long key, float d
     return typed->SetTime(duration);
 }
 
-// FUN_06616640 (IChannel+0x2C): the dword goes to typed +0x2C (Scale).
+// The dword goes to CTypedChannel::Scale.
+// Retail: 0x06616640
 Genresult DACOM_API CAnimationChannelFacet::SetUser(unsigned long key, unsigned long user)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -660,7 +672,8 @@ Genresult DACOM_API CAnimationChannelFacet::SetUser(unsigned long key, unsigned 
     return GR_OK;
 }
 
-// FUN_066166a0 (IChannel+0x30): typed +0x2C (Scale).
+// CTypedChannel::Scale.
+// Retail: 0x066166a0
 float DACOM_API CAnimationChannelFacet::GetUser(unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -670,7 +683,9 @@ float DACOM_API CAnimationChannelFacet::GetUser(unsigned long key)
     return typed->Scale;
 }
 
-// FUN_06616720 (IChannel+0x34): typed slot 0x20 and nothing else -- unlike IAnimation2's playback setter (FUN_06612a70), no mixer overlay is touched here.
+// CTypedChannel::SetOverlayPos and nothing else: unlike IAnimation2's playback setter
+// (AnimPlayback::WriteOverlayPos), no mixer overlay is touched here.
+// Retail: 0x06616720
 Genresult DACOM_API CAnimationChannelFacet::SetOverlayPos(unsigned long key, const Vector* pos)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -681,7 +696,8 @@ Genresult DACOM_API CAnimationChannelFacet::SetOverlayPos(unsigned long key, con
     return GR_OK;
 }
 
-// FUN_06616790 (IChannel+0x38): typed slot 0x24 only.
+// CTypedChannel::SetOverlayExtra only.
+// Retail: 0x06616790
 Genresult DACOM_API CAnimationChannelFacet::SetOverlayExtra(unsigned long key, const Matrix* extra)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -692,7 +708,8 @@ Genresult DACOM_API CAnimationChannelFacet::SetOverlayExtra(unsigned long key, c
     return GR_OK;
 }
 
-// FUN_066168f0 (IChannel+0x3C): 1 when the channel is a leaf of its mixer list.
+// 1 when the channel is a leaf of its mixer list.
+// Retail: 0x066168f0
 unsigned long DACOM_API CAnimationChannelFacet::InMixer(unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -715,7 +732,8 @@ unsigned long DACOM_API CAnimationChannelFacet::InMixer(unsigned long key)
     return 0;
 }
 
-// LAB_066169b0 (IChannel+0x40): Out always receives 16 bytes, the defaults on a miss.
+// Out always receives 16 bytes, the defaults on a miss.
+// Retail: 0x066169b0
 unsigned long* DACOM_API CAnimationChannelFacet::GetHeader(unsigned long* out, unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -732,7 +750,8 @@ unsigned long* DACOM_API CAnimationChannelFacet::GetHeader(unsigned long* out, u
     return out;
 }
 
-// FUN_06616a50 (IChannel+0x44): typed slot 0x28 only.
+// CTypedChannel::AddOverlayPos only.
+// Retail: 0x06616a50
 Genresult DACOM_API CAnimationChannelFacet::AddOverlayPos(unsigned long key, const Vector* delta)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -743,8 +762,8 @@ Genresult DACOM_API CAnimationChannelFacet::AddOverlayPos(unsigned long key, con
     return GR_OK;
 }
 
-// FUN_06616ac0 (IChannel+0x48): Rate is +0x28; unordered counts as forward. A miss leaves
-// Out untouched.
+// 1 unless Rate is negative; unordered counts as forward. A miss leaves Out untouched.
+// Retail: 0x06616ac0
 Genresult DACOM_API CAnimationChannelFacet::GetMapped(unsigned long key, unsigned char* out)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
@@ -802,11 +821,13 @@ unsigned long DACOM_API CAnimationObject::HasScriptName(void* inScript, const ch
     return 0xFFFFFFFF;
 }
 
+// Retail: 0x0661a990
 unsigned long DACOM_API CAnimationObject::AddRef()
 {
     return m_Controller->AddRef();
 }
 
+// Retail: 0x0661a9a0
 unsigned long DACOM_API CAnimationObject::Release()
 {
     return m_Controller->Release();
@@ -820,7 +841,8 @@ namespace
     CEngineObject* g_AnimEngine2 = nullptr;
 } // namespace
 
-// LAB_06616d40 (IAggregateComponent slot 3): both queries go through the object's own QueryInterface slot.
+// Both queries go through the object's own QueryInterface.
+// Retail: 0x06616d40
 Genresult DACOM_API CAnimationObject::Initialize()
 {
     Genresult result = QueryInterface(Iids::g_Engine, (void**)(&g_AnimEngine));
@@ -871,6 +893,7 @@ unsigned long DACOM_API CAnimationObject::HasAnyHandle(unsigned long key)
     return 0;
 }
 
+// Retail: 0x06616d90
 void CAnimationObject::DestroyLists()
 {
 
@@ -908,11 +931,11 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void*
 
     new (object) CAnimationObject(); // the four facet tables and the inner unknown's table
     object->m_NextPlaybackID = ANIM_FIRST_PLAYBACK_ID;
-    // Retail constructs the three trees in place (FUN_06616c10); see CAnimationObject.
+    // The original holds the three containers in place; see CAnimationObject.
     object->m_Playbacks = new AnimPlaybackMap;
     object->m_Channels = new TypedChannelSet;
     object->m_Mixers = new MixerKeyMap;
-    // Inner unknown {table 0662946c (installed by the placement new above), 1, object}.
+    // The inner unknown: one reference, pointing at the object.
     object->m_Inner.Init(object);
 
     EngineComponentDesc* agg = static_cast<EngineComponentDesc*>(desc);
@@ -941,8 +964,8 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void*
 // Constants local to this file.
 namespace
 {
-    // Inner QI table @ 06629478 (PE bytes): {IAnimation2, 0}, {IAnimation, 0}, {IChannel, 8},
-    // {IRootData, 0xC}, {IAggregateComponent, 4}, then a null iid.
+    // The inner unknown's interface table: each interface with its facet's offset in the
+    // object, then a null iid.
     const InterfaceEntry g_AnimationInnerIids[] = {
         {Iids::g_Animation2, 0},
         {Iids::g_Animation, 0},
@@ -953,21 +976,23 @@ namespace
     };
 } // namespace
 
-// LAB_0661a880 (inner QI, RET 0xC) over 06629478, the table walk inlined; the facet offsets are
-// added to the object pointer at inner +8.
+// Walks g_AnimationInnerIids; the facet offset is added to the object pointer.
+// Retail: 0x0661a880
 Genresult DACOM_API CAnimationInner::QueryInterface(const char* iid, void** out)
 {
     return QueryInterfaceTable(m_Object, g_AnimationInnerIids, iid, out);
 }
 
-// LAB_06627ef0, ICF-shared by six inner/factory vtables. No null check of this.
+// No null check of this.
+// Retail: 0x06627ef0
 unsigned long DACOM_API CAnimationInner::AddRef()
 {
     m_RefCount += 1;
     return m_RefCount;
 }
 
-// LAB_0661a940. Same shape as CHardpointInner::Release; object pointer at +8, dtor FUN_06616d90.
+// Same shape as CHardpointInner::Release.
+// Retail: 0x0661a940
 unsigned long DACOM_API CAnimationInner::Release()
 {
     if (m_RefCount > 0)
@@ -984,8 +1009,8 @@ unsigned long DACOM_API CAnimationInner::Release()
     return 0;
 }
 
-// LAB_0661a980 (IAnimation2 slot 0, also reached from the three facet thunks): forward to the
-// controller at +0x50. No checks. AddRef and Release are LAB_0661a990 / LAB_0661a9a0.
+// Forward to the controller; the other three facets reach it too. No checks.
+// Retail: 0x0661a980
 Genresult DACOM_API CAnimationObject::QueryInterface(const char* iid, void** out)
 {
     return m_Controller->QueryInterface(iid, out);
