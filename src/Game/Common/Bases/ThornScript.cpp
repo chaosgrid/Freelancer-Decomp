@@ -26,10 +26,10 @@ namespace
     const char g_ThornScriptSource[] = "E:\FL\Scratch\Source\Common\ThornScript.cpp";
 } // namespace
 
+// No null test on anything.
+// Retail: 0x0627bc60
 char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char const* key)
 {
-    // 0627bc60: slot 7 (+0x1c, entity name by index), slot 33 (+0x84, user property). No null
-    // test on anything.
     void* entityName = engine->GetEntityHandle(index);
     char* out = nullptr;
     Genresult cr = engine->GetUserProp(entityName, key, &out);
@@ -38,9 +38,10 @@ char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char co
     return out;
 }
 
+// ThornGetUserString inlined. No null test on out.
+// Retail: 0x0627bd00
 bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char const* key, int* out)
 {
-    // 0627bd00 (ThornGetUserString inlined). No null test on Out.
     char const* text = ThornGetUserString(engine, index, key);
     if (text == nullptr)
         return false;
@@ -54,13 +55,14 @@ bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key
     char const* text = ThornGetUserString(engine, index, key);
     if (text == nullptr)
         return false;
-    *out = (float)MsvcrtAtof(text); // MSVCRT.DLL atof, IAT 063992f0
+    *out = (float)MsvcrtAtof(text); // MSVCRT.DLL atof
     return true;
 }
 
+// The second argument is ignored, as in the original; no null test of entity.
+// Retail: 0x0627bd60
 unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* unused)
 {
-    // 0627bd60. Retail ignores the second argument; no null test of Entity (usrFlg +0x42).
     (void)unused;
     unsigned char const flags = entity->UsrFlg;
     unsigned long result = (flags & 1) != 0 ? 1ul : 0ul;
@@ -103,7 +105,7 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
     DAEngineCreateFilesystem(path, &filesys, "DOS");
     if (filesys != nullptr)
     {
-        // Slot 4 (+0x10) hands the script file to the engine.
+        // Hands the script file to the engine.
         engine->Load(filesys);
         DAEngineReleaseFilesystem(&filesys);
         return engine;
@@ -118,8 +120,7 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 // Retail: 0x0627ba10
 void __cdecl ThornScriptDestroy(IScriptEngine** engine)
 {
-    // RVA 0x1ba10, ICF-folded with DAEngine_release_filesystem. The outer pointer is not
-    // tested.
+    // The outer pointer is not tested.
     if (*engine != nullptr)
     {
         (*engine)->Release();
@@ -127,10 +128,11 @@ void __cdecl ThornScriptDestroy(IScriptEngine** engine)
     }
 }
 
+// Retail: 0x0627ba30
 Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
 {
-    // 0627ba30. The first type-2 entity that matches gives the frame. With a null ActorName an
-    // entity without an "actor" property matches and a "player" actor is skipped.
+    // The first THORN_ENTITY_DEFORMABLE entity that matches gives the frame. With a null
+    // actorName an entity without an "actor" property matches and a "player" actor is skipped.
     Csys out;
     out.SetIdentity();
     if (engine == nullptr)
@@ -144,7 +146,7 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
         if (entity == nullptr || entity->Type != THORN_ENTITY_DEFORMABLE)
             continue;
 
-        float const floorHeight = entity->FloorHeight; // +0x44
+        float const floorHeight = entity->FloorHeight;
         void* const name = engine->GetEntityHandle(index);
         char* value = nullptr;
         char const* actor = nullptr;

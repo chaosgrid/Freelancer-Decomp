@@ -17,7 +17,7 @@
 // ============================================================================
 
 // The values of DialogType (CharacterBehaviorDescription / ScriptBehavior); the client picks the
-// cursor `talk_<name>` of the same name (FCharacterObject::UpdateCursor).
+// cursor `talk_<name>` of the same name (CCharacterObject::UpdateCursor).
 enum CharacterDialogType
 {
     DIALOG_BLOWOFF = 0,
@@ -41,16 +41,14 @@ enum ScriptEntryKind
     SCRIPT_ENTRY_OFFER_TAKEN = 6, // a multiplayer group offer another player accepted
 };
 
-// CharacterBehaviorDescription — input to ScriptBehavior::init.
-// Layout from init @ 0xCE530. Not exported by retail (no member of it is in the export
-// table; ScriptBehavior::init names it `ABUCharacterBehaviorDescription@@`, a struct).
+// CharacterBehaviorDescription — input to ScriptBehavior::Init. The original does not export
+// it.
 struct CharacterBehaviorDescription
 {
-    // Content.dll FUN_06eac990 (thiscall; callers the bar scene creator 06ea9724 and the
-    // generic-script behavior builder 06f00bdc), after the two inlined FmtStr zeroing ctors
-    // (FUN_06eac680). Retail then runs FmtStr::destroy on both and zeroes their 0x18 bytes
-    // again -- a no-op on a freshly constructed FmtStr. IdArray / StringArray (and the pad
-    // bytes) are not written.
+    // Used by Content's bar scene creator and generic-script behavior builder. After the two
+    // FmtStr zeroing constructors the original runs FmtStr::Destroy on both and zeroes them
+    // again, a no-op on a freshly constructed FmtStr. IDArray and StringArray are not
+    // written.
     CharacterBehaviorDescription()
         : LocationID(0), ApplySpatial(1), Autoplay(0), GenericScript(1), RelocateLocationID(0), StartRoomLocationID(0), BindSingleCharacter(1),
           IDArrayCount(0), ScriptCount(0), DialogType(0), OfferID(0), OfferKind(0),
@@ -62,21 +60,20 @@ struct CharacterBehaviorDescription
             ScriptKinds[index] = 0;
         }
     }
-    // Content.dll FUN_06eacae0 (callers 06f011cb and the inlined copy at 06ea9e86-06ea9ecc):
-    // FmtStr::destroy on +0x228 then +0x240, then the members' ~FmtStr (+0x240, +0x228).
+    // FmtStr::Destroy on NameFmtStr then DescFmtStr, then the members' own ~FmtStr.
     ~CharacterBehaviorDescription()
     {
         NameFmtStr.Destroy();
         DescFmtStr.Destroy();
     }
 
-    int LocationID;               // +0x00 → this+0x04
-    unsigned char ApplySpatial;  // +0x04 → this[8]
-    unsigned char Autoplay;      // +0x05 → this[9]
-    unsigned char GenericScript; // +0x06 → this[10]
-    unsigned RelocateLocationID;  // +0x08 → this+0x0C
-    unsigned StartRoomLocationID; // +0x0C → this+0x10
-    unsigned char BindSingleCharacter; // +0x10 → this[0x14]
+    int LocationID;
+    unsigned char ApplySpatial;
+    unsigned char Autoplay;
+    unsigned char GenericScript;
+    unsigned RelocateLocationID;
+    unsigned StartRoomLocationID;
+    unsigned char BindSingleCharacter;
     unsigned IDArray[32];
     char const* StringArray[32];
     int IDArrayCount;
@@ -84,29 +81,25 @@ struct CharacterBehaviorDescription
     unsigned ScriptKinds[32];
     int ScriptCount;
     unsigned DialogType;
-    unsigned OfferID;             // +0x220 echoed by the client in IServer::MissionResponse
-    unsigned OfferKind;           // +0x224 pub::Controller::MissionOfferKind
+    unsigned OfferID;             // echoed by the client in IServer::MissionResponse
+    unsigned OfferKind;           // pub::Controller::MissionOfferKind
     FmtStr NameFmtStr;
     FmtStr DescFmtStr;
-    unsigned RtcID;               // +0x258  retail trailing dword, copied into ScriptBehavior::Field25c
-    // +0x25C. pub::GF::CharacterBehaviorCreate reads it
-    // (Server.dll .text:06d18043 `MOV EAX,[ESI+0x25c]`) and passes it on as the
-    // behaviour record's session filter (FUN_06d122f0 .text:06d12452). init()
-    // does not read it.
+    unsigned RtcID;               // copied into ScriptBehavior::RTCID
+    // pub::GF::CharacterBehaviorCreate passes it on as the behaviour record's session filter.
+    // ScriptBehavior::Init does not read it.
     unsigned Filter;
 
-    // Content.dll FUN_06f01ab0 (RET 8; callers FUN_06f00b90, inlined seven times in the bar
-    // scene creator FUN_06ea9640; Content's GenericScripts.cpp): text is appended to the
-    // second string array with value when it is non-null and non-empty. No bound check
-    // (32 slots), as in retail.
+    // Content's GenericScripts.cpp: text is appended to ScriptFiles, with value in
+    // ScriptKinds, when it is non-null and non-empty. No bound check (32 slots), as in the
+    // original.
     void AppendText(char const* text, unsigned int value);
 };
 
-// ScriptBehavior -- size 0x260: Server.dll's BehaviorRecord is operator new(0x26c) with the
-// ScriptBehavior at +0x0c (.text:06d123f1-06d12424), and freelancer.exe's room bucket allocates
-// operator new(0x260) for one (.text:0043c8d9). Two FmtStr (0x18 each) at +0x22c and +0x244,
-// trailing dword at +0x25c. The default ctor zero-constructs both FmtStr inline
-// (.text:0632dccf-0632dd8d) and then calls clear().
+// ScriptBehavior -- one character behavior record, sent over the network through Marshal /
+// Unmarshal. Server.dll's CBehaviorRecord embeds one and freelancer.exe's room bucket
+// allocates them. The default constructor zero-constructs both FmtStr members and then calls
+// Clear().
 class COMMON_API ScriptBehavior
 {
 public:
@@ -117,39 +110,32 @@ public:
 
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
-    // ?get_key@ScriptBehavior@@QBEKXZ -- returns `unsigned long` (K), not `unsigned int`.
     unsigned long GetKey() const;  // retail: get_key
     void Init(CharacterBehaviorDescription const& desc);  // retail: init
     void Marshal(MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(MarshalBuffer* buf);  // retail: unmarshal
 
-    int BehaviorID;               // +0x00  default -1
+    int BehaviorID;               // default -1
     unsigned LocationID;
-    unsigned char ApplySpatial;  // +0x08  default 1
+    unsigned char ApplySpatial;  // default 1
     unsigned char Autoplay;
-    unsigned char GenericScript; // +0x0A  default 1
+    unsigned char GenericScript; // default 1
     unsigned RelocateLocationID;
     unsigned StartRoomLocationID;
-    unsigned char BindSingleCharacter; // +0x14  default 1
-    // Two parallel arrays of 0x20 entries each:
-    //   ids at +0x18..+0x94 (32 * 4 = 0x80)
-    //   strings at +0x98..+0x114 (32 * 4 = 0x80)
+    unsigned char BindSingleCharacter; // default 1
+    // Two parallel arrays of 32 entries each, ids and strings; IDArrayCount entries are used.
     unsigned IDArray[32];
     char* StringArray[32];
     int IDArrayCount;
-    // Second pair of arrays, as ScriptBehavior::init/marshal/unmarshal/operator= access them
-    // (@ 0xCE530/0xCDF90/0xCE160/0xCE370); ScriptFiles starts at +0x11C.
-    // Retail keeps:
-    //   strings at +0x11C..+0x19B (32*4), a per-entry dword at +0x19C..+0x21B (32*4), count at +0x21C.
+    // Second pair of parallel arrays: the script files and the ScriptEntryKind paired with
+    // each; ScriptCount entries are used. Marshal and Unmarshal carry both.
     char* ScriptFiles[32];
-    unsigned ScriptKinds[32]; // +0x19C  per-entry value paired with ScriptFiles[i] -- retail
-                                     // marshal/unmarshal round-trips this; it must not be dropped.
+    unsigned ScriptKinds[32];
     int ScriptCount;
     unsigned DialogType;
     unsigned OfferID;
     unsigned OfferKind;
-    FmtStr NameFmtStr;            // +0x22C  (FmtStr is 0x18, FmtStr.h)
+    FmtStr NameFmtStr;
     FmtStr DescFmtStr;
-    unsigned RTCID;                // +0x25C retail trailing dword (source: CharacterBehaviorDescription's
-                                    // own trailing dword right after DescFmtStr).
+    unsigned RTCID;                // from CharacterBehaviorDescription::RtcID
 };

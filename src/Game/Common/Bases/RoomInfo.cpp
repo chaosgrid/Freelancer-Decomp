@@ -26,14 +26,15 @@ RoomCameraInfo::RoomCameraInfo()
     Frame.SetIdentity();
 }
 
+// The same body as Destroy().
+// Retail: 0x06273300
 RoomCameraInfo::~RoomCameraInfo()
 {
-    // RVA 0x13300, ICF-shared with destroy().
     Destroy();
 }
 
 // No self-assignment test, so assigning an object to itself drops its Name and
-// resets its Frame, as retail.
+// resets its Frame, as in the original.
 // Retail: 0x06273370
 RoomCameraInfo& RoomCameraInfo::operator=(RoomCameraInfo const& other)
 {
@@ -55,17 +56,17 @@ void RoomCameraInfo::Clear()
     FarPlane = 1000000.0f;
 }
 
+// Retail: 0x06273300
 void RoomCameraInfo::Destroy()
 {
-    // RVA 0x13300 (ICF-shared with the dtor).
     MallocStrfree(const_cast<char**>(&Name));
     Clear();
 }
 
-// SetpointProperties strings: +0x08 (Segment) is owned through malloc_strcpy /
-// malloc_strfree in every retail writer (0627b220, 0627b501, 0627b1d8), never StringAlloc.
+// SetpointProperties strings: Segment is owned through MallocStrcpy / MallocStrfree in every
+// writer, never StringAlloc.
 
-// +2/+3 and NameBuffer[1..15] are not written.
+// NameBuffer[1..15] is not written.
 // Retail: 0x0627b190
 SetpointProperties::SetpointProperties()
     : Valid(0)
@@ -78,7 +79,8 @@ SetpointProperties::SetpointProperties()
     NameBuffer[0] = '\0';
 }
 
-// 0627b1d0 (ICF-shared with destroy()).
+// The same body as Destroy().
+// Retail: 0x0627b1d0
 SetpointProperties::~SetpointProperties()
 {
     Destroy();
@@ -98,9 +100,9 @@ SetpointProperties::SetpointProperties(SetpointProperties const& other)
     Posture = other.Posture;
 }
 
-// 06261270 (??4SetpointProperties, ICF-folded with MissileUseStruct::operator=): a plain
-// 9-dword block copy. +0x08 is copied as a pointer, so the two objects share Segment and the
-// old one leaks -- retail's own hazard, kept.
+// A plain member copy. Segment is copied as a pointer, so the two objects share it and the
+// old one leaks, as in the original.
+// Retail: 0x06261270
 SetpointProperties& SetpointProperties::operator=(SetpointProperties const& other)
 {
     Valid = other.Valid;
@@ -113,8 +115,8 @@ SetpointProperties& SetpointProperties::operator=(SetpointProperties const& othe
     return *this;
 }
 
-// +0x08 is overwritten with 0 WITHOUT being freed (retail leaks it here; destroy()
-// is the freeing variant).
+// Segment is overwritten with null without being freed (it leaks here, as in the original;
+// Destroy() is the freeing variant).
 // Retail: 0x0627b1b0
 void SetpointProperties::Clear()
 {
@@ -134,9 +136,9 @@ void SetpointProperties::Destroy()
     Clear();
 }
 
-// The unbounded copy is retail's (a source longer than 15 characters runs into
-// Posture at +0x20), reproduced as is. toupper through unsigned char gives the C-locale result
-// MSVCRT gives the sign-extended char retail passes.
+// The unbounded copy is the original's (a source longer than 15 characters runs into
+// Posture), kept as is. toupper through unsigned char gives the C-locale result MSVCRT gives
+// for the sign-extended char the original passes.
 // Retail: 0x0627b250
 void SetpointProperties::SetSegment(char const* newSegment)
 {
@@ -152,16 +154,16 @@ namespace
 {
     const char g_SetpointSource[] = "E:\\FL\\Scratch\\Source\\Common\\SetpointProperties.cpp";
 
-    // .data:063fbbe0 .. 063fbfe0 -- combine_to_name's result buffer (0x400 bytes).
+    // CombineToName's result buffer.
     char g_SetpointNameBuffer[0x400];
 } // namespace
 
-// Name convention "zs|zg / pc|npc|none|rpc / <+8> / <zone> / <+0x10> / posture".
+// Name convention "zs|zg / pc|npc|none|rpc / <Segment> / <Zone> / <NameBuffer> / posture".
 // No reset of the object first: fields not reached keep their previous values.
 // Retail: 0x0627b2b0
 void SetpointProperties::ExtractFromName(char const* fullName)
 {
-    // A null name crashes in the strlen, as retail. tolower as in set_segment.
+    // A null name crashes in the strlen, as in the original. tolower as in SetSegment.
     char* work = nullptr;
     MallocStrcpy(&work, fullName);
     size_t length = strlen(work);
@@ -176,7 +178,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     char* nameToken = strtok(nullptr, "/");
     char const* postureToken = strtok(nullptr, "/");
 
-    // Neither "zs" nor "zg": not a setpoint, no dump. A null prefix crashes, as retail.
+    // Neither "zs" nor "zg": not a setpoint, no dump. A null prefix crashes, as in the original.
     if (strcmp(prefixToken, "zs") != 0 && strcmp(prefixToken, "zg") != 0)
     {
         Valid = 0;
@@ -185,7 +187,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     }
 
     // A missing token 0..4 is reported and parsing carries on regardless (a null token then
-    // crashes below, exactly as retail does).
+    // crashes below, as in the original).
     if (postureToken == nullptr)
         postureToken = "";
     Valid = 1;
@@ -267,7 +269,7 @@ char const* SetpointProperties::CombineToName() const
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_SetpointSource, 0xfe,
               "Invalid occupancy value for setpoint\n");
 
-    // No null test: a null Segment faults, as retail.
+    // No null test: a null Segment faults, as in the original.
     strcat(g_SetpointNameBuffer, Segment);
     strcat(g_SetpointNameBuffer, "/");
 
@@ -299,12 +301,13 @@ SetpointInfo::SetpointInfo()
     Frame.SetIdentity();
 }
 
+// Name is copied as a pointer: the copy shares it with other, as in the original.
+// Retail: 0x062612d0
 SetpointInfo::SetpointInfo(SetpointInfo const& other)
     : Name(other.Name)
     , Frame(other.Frame)
     , Props(other.Props)
 {
-    // 0x062612d0. Name is copied as a pointer: the copy shares it with Other, as in retail.
 }
 
 SetpointInfo::~SetpointInfo()
@@ -352,7 +355,8 @@ void CharPlaceInfo::Clear()
     StartScript = nullptr;
 }
 
-// 062738f0 (ICF-shared with the dtor)
+// The destructor has the same body.
+// Retail: 0x062738f0
 void CharPlaceInfo::Destroy()
 {
     MallocStrfree(const_cast<char**>(&Name));
@@ -393,9 +397,10 @@ void ShipPlaceInfo::Clear()
     LaunchingScript = nullptr;
 }
 
+// The destructor has the same body.
+// Retail: 0x06273a50
 void ShipPlaceInfo::Destroy()
 {
-    // 06273a50 (ICF-shared with the dtor)
     MallocStrfree(const_cast<char**>(&Nickname));
     MallocStrfree(const_cast<char**>(&LandingScript));
     MallocStrfree(const_cast<char**>(&LaunchingScript));
@@ -434,9 +439,10 @@ void RoomButtonInfo::Clear()
     StateTransition[3] = nullptr;
 }
 
+// The destructor has the same body.
+// Retail: 0x06273b30
 void RoomButtonInfo::Destroy()
 {
-    // 06273b30 (ICF-shared with the dtor)
     MallocStrfree(const_cast<char**>(&Name));
     MallocStrfree(const_cast<char**>(&RoomSwitch));
     MallocStrfree(const_cast<char**>(&VirtualRoom));
@@ -447,17 +453,16 @@ void RoomButtonInfo::Destroy()
     Clear();
 }
 
+// Retail: 0x06273410
 RoomLightInfo::RoomLightInfo()
     : Type(0)
 {
-    // RVA 0x13410. Direction (+0x30) is the ThornLightProperties +0xC triple read_set_script
-    // rotates and normalises.
+    // Direction is the ThornLightProperties direction (see the header).
     Frame.SetIdentity();
     Direction.x = 0.0f;
     Direction.y = 0.0f;
     Direction.z = -1.0f;
-    // Retail leaves D3d uninitialized; not zero-filled on purpose. add_set_script_light
-    // overwrites it before use.
+    // D3d stays uninitialized, as in the original; AddSetScriptLight overwrites it before use.
 }
 
 RoomLightInfo::~RoomLightInfo()
@@ -465,9 +470,10 @@ RoomLightInfo::~RoomLightInfo()
     Destroy();
 }
 
+// Retail: 0x06273490
 void RoomLightInfo::Clear()
 {
-    // RVA 0x13490: as the constructor, leaving D3d untouched.
+    // As the constructor, leaving D3d untouched.
     Frame.SetIdentity();
     Direction.x = 0.0f;
     Direction.y = 0.0f;
@@ -475,9 +481,10 @@ void RoomLightInfo::Clear()
     Type = 0;
 }
 
+// Retail: 0x06261290
 RoomLightInfo& RoomLightInfo::operator=(RoomLightInfo const& other)
 {
-    // RVA 0x1290: a plain 0xA8-byte copy, no self-assignment check.
+    // A plain copy, no self-assignment check.
     Frame = other.Frame;
     Direction.x = other.Direction.x;
     Direction.y = other.Direction.y;
@@ -487,11 +494,13 @@ RoomLightInfo& RoomLightInfo::operator=(RoomLightInfo const& other)
     return *this;
 }
 
+// Nothing to free.
+// Retail: 0x062a8920
 void RoomLightInfo::Destroy()
 {
-    // RVA 0x48920 (ICF-folded empty body).
 }
 
+// Retail: 0x06273510
 RoomPropInfo::RoomPropInfo()
     : TemplateName(nullptr)
     , Name(nullptr)
@@ -507,7 +516,6 @@ RoomPropInfo::RoomPropInfo()
     , PriorityID(0)
     , RunningLights(false)
 {
-    // RVA 0x13510. Fog is +0x3e.
     Frame.SetIdentity();
 }
 
@@ -516,10 +524,10 @@ RoomPropInfo::~RoomPropInfo()
     Destroy();
 }
 
+// Retail: 0x062612b0
 RoomPropInfo& RoomPropInfo::operator=(RoomPropInfo const& other)
 {
-    // 0x062612b0: a 0x54-byte block copy, strings as raw pointers (shared); the old strings
-    // are not freed.
+    // A plain copy, strings as raw pointers (shared); the old strings are not freed.
     TemplateName = other.TemplateName;
     Name = other.Name;
     Category = other.Category;
@@ -537,9 +545,10 @@ RoomPropInfo& RoomPropInfo::operator=(RoomPropInfo const& other)
     return *this;
 }
 
+// Retail: 0x062735b0
 void RoomPropInfo::Clear()
 {
-    // RVA 0x135b0. The strings are dropped, not freed (destroy() frees them).
+    // The strings are dropped, not freed (Destroy() frees them).
     TemplateName = nullptr;
     Name = nullptr;
     Category = -1;
@@ -556,9 +565,11 @@ void RoomPropInfo::Clear()
     RunningLights = false;
 }
 
+// The destructor has the same body.
+// Retail: 0x06273590
 void RoomPropInfo::Destroy()
 {
-    // 06273590 (ICF-shared with the dtor). No clear(): the other fields keep their values.
+    // No Clear(): the other fields keep their values.
     MallocStrfree(const_cast<char**>(&TemplateName));
     MallocStrfree(const_cast<char**>(&Name));
     MallocStrfree(const_cast<char**>(&Loadout));
@@ -581,9 +592,9 @@ ExhaustNozzleInfo& ExhaustNozzleInfo::operator=(ExhaustNozzleInfo const& other)
     return *this;
 }
 
+// Retail: 0x06295bf0
 bool ExhaustNozzleInfo::GetHardpointOffsetNS(Transform& out) const
 {
-    // RVA 0x35bf0. SUBOBJ_ID_NONE is read from .rdata:063a4aa4, not an immediate.
     if (SubObjID == SUBOBJ_ID_NONE)
     {
         return false;

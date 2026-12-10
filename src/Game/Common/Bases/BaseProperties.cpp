@@ -1,19 +1,18 @@
-// The base-side records: MissionVendorProperties and MissionVendorAcceptance,
+// The base-side records: MissionVendorProperties and MissionVendorAcceptanceInfo,
 // NewsBroadcastProperties, CharacterProperties, AmbientScriptInfo and AmbientScriptProperties,
-// CostumeHint and BaseHint, and CBase.
+// CCostumeHint and CBaseHint, and CBase.
 //
-// The property bags share one shape in retail: the constructor zero-constructs the FmtStr members
-// inline and then runs clear() inlined; destroy() releases what the record owns and then runs
-// clear() inlined; the destructor is destroy() inlined plus the members' ~FmtStr; operator= is
-// destroy() inlined (no self test) followed by a memberwise copy. marshal and unmarshal take the
-// MarshalBuffer unchecked.
+// The property bags share one shape: the constructor zero-constructs the FmtStr members and
+// then runs Clear(); Destroy() releases what the record owns and then runs Clear(); the
+// destructor is Destroy() plus the members' ~FmtStr; operator= is Destroy() (no self test)
+// followed by a memberwise copy. Marshal and Unmarshal take the MarshalBuffer unchecked.
 //
 // Retail: Common.dll.
 
 #include "Archetypes/GoodsInternal.h"
 #include "Common/Object.h"
 #include "Common/FLIDMaker.h"
-#include "Common/CmnMisc.h"           // malloc_strcpy / malloc_wstrcpy and their frees
+#include "Common/CmnMisc.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -24,8 +23,7 @@ using CmnGoods::AssignCostume;
 // Helpers local to this file.
 namespace
 {
-    // The per-member reset retail inlines into every clear(): FmtStr::destroy, then all six
-    // dwords zeroed.
+    // The per-member reset of every Clear(): FmtStr::Destroy, then the whole FmtStr zeroed.
     void DestroyAndZero(FmtStr& text)
     {
         text.Destroy();
@@ -95,7 +93,7 @@ void MissionVendorProperties::Clear()
     Reward = 0;
 }
 
-// clear() releases the texts again, a no-op on an empty chain.
+// Clear() releases the texts again, a no-op on an empty chain.
 // Retail: 0x0631a9d0
 void MissionVendorProperties::Destroy()
 {
@@ -154,10 +152,10 @@ void MissionVendorProperties::Marshal(MarshalBuffer* buf) const
     buf->PutVoid(&Reward, 4);
 }
 
-// Every dword before the texts goes through retail's own parameter stack cell
-// (initially the MarshalBuffer pointer), so when get_void has too few bytes left the field
-// receives the cell's previous content. IconTextureId goes through a never-initialised cell;
-// the port starts that one at 0 (differs from retail only on a truncated buffer).
+// As in the original, every dword before the texts goes through one scratch cell that starts
+// as the MarshalBuffer pointer, so when GetVoid has too few bytes left the field receives the
+// cell's previous content. Reward goes through a cell the original leaves uninitialised; here
+// it starts at 0 (a difference only on a truncated buffer).
 // Retail: 0x0631ab00
 void MissionVendorProperties::Unmarshal(MarshalBuffer* buf)
 {
@@ -243,7 +241,7 @@ void MissionVendorAcceptanceInfo::Marshal(MarshalBuffer* buf) const
     buf->PutFmtStr(Reason);
 }
 
-// The same stack-cell quirk as MissionVendorProperties::unmarshal.
+// The same scratch-cell quirk as MissionVendorProperties::Unmarshal.
 // Retail: 0x0631afe0
 void MissionVendorAcceptanceInfo::Unmarshal(MarshalBuffer* buf)
 {
@@ -272,9 +270,9 @@ NewsBroadcastProperties::NewsBroadcastProperties()
     Clear();
 }
 
-// The compiler's memberwise copy -- LogoTexture is copied as a POINTER, not
-// duplicated, although destroy() frees it: destroying both the copy and the original frees the
-// string twice, as in retail. No retail module calls this constructor.
+// The compiler's memberwise copy -- LogoTexture is copied as a pointer, not
+// duplicated, although Destroy() frees it: destroying both the copy and the original frees the
+// string twice, as in the original. No module of the original calls this constructor.
 // Retail: 0x06308dd0
 NewsBroadcastProperties::NewsBroadcastProperties(NewsBroadcastProperties const& other)
     : Key(other.Key)
@@ -315,7 +313,7 @@ NewsBroadcastProperties& NewsBroadcastProperties::operator=(NewsBroadcastPropert
 }
 
 // The texts are released and zeroed; LogoTexture is only set to null (not
-// freed), so clear() on a record that still owns one leaks it, as in retail.
+// freed), so Clear() on a record that still owns one leaks it, as in the original.
 // Retail: 0x0631b300
 void NewsBroadcastProperties::Clear()
 {
@@ -384,7 +382,7 @@ void NewsBroadcastProperties::Marshal(MarshalBuffer* buf) const
     buf->PutFLID(AudioID);
 }
 
-// The same stack-cell quirk as MissionVendorProperties::unmarshal. LogoTexture
+// The same scratch-cell quirk as MissionVendorProperties::Unmarshal. LogoTexture
 // is overwritten without freeing a previous string.
 // Retail: 0x0631b490
 void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
@@ -410,7 +408,7 @@ void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
 // ---------------------------------------------------------------------------
 
 // The inline Costume constructor zeroes the four part ids and the accessory
-// count; retail leaves Cost.AccessoryIDs uninitialised, the port zeroes them too.
+// count; the original leaves Cost.AccessoryIDs uninitialised, here they are zeroed too.
 // Retail: 0x0632d890
 CharacterProperties::CharacterProperties()
     : Key(0)
@@ -429,14 +427,15 @@ CharacterProperties::CharacterProperties()
     memset(&Cost, 0, sizeof(Cost));
 }
 
-// .text:0632d8d0 (one body with destroy()).
+// The same body as Destroy().
+// Retail: 0x0632d8d0
 CharacterProperties::~CharacterProperties()
 {
     Destroy();
 }
 
-// No self test and no destroy(): the strings are duplicated over the old
-// pointers without freeing them (malloc_strcpy never frees), and the Costume goes through its
+// No self test and no Destroy(): the strings are duplicated over the old
+// pointers without freeing them (MallocStrcpy never frees), and the Costume goes through its
 // inline operator= (the count-bounded copy).
 // Retail: 0x0632db50
 CharacterProperties& CharacterProperties::operator=(CharacterProperties const& other)
@@ -457,8 +456,8 @@ CharacterProperties& CharacterProperties::operator=(CharacterProperties const& o
     return *this;
 }
 
-// 0632d8d0 (ICF-shared with ~CharacterProperties). Frees +0x14 (malloc_wstrfree is the same VA
-// as malloc_strfree), +0x18 and +0x58; no other field is touched.
+// Frees NameWide, NameAnsi and Script; no other field is touched.
+// Retail: 0x0632d8d0
 void CharacterProperties::Destroy()
 {
     MallocWstrfree(&NameWide);
@@ -474,8 +473,8 @@ unsigned long CharacterProperties::GetKey() const
     return Key;
 }
 
-// No destroy(): NameWide is set to null and the two strings are duplicated
-// over the old pointers, so init() on a populated record leaks them, as in retail.
+// No Destroy(): NameWide is set to null and the two strings are duplicated
+// over the old pointers, so Init() on a populated record leaks them, as in the original.
 // Retail: 0x0632dc10
 void CharacterProperties::Init(CharacterDescription const& desc)
 {
@@ -512,7 +511,7 @@ void CharacterProperties::Marshal(MarshalBuffer* buf) const
     buf->PutVoid(&VoiceID, 4);
 }
 
-// The same stack-cell quirk as MissionVendorProperties::unmarshal. The strings
+// The same scratch-cell quirk as MissionVendorProperties::Unmarshal. The strings
 // are overwritten without freeing previous ones.
 // Retail: 0x0632da10
 void CharacterProperties::Unmarshal(MarshalBuffer* buf)
@@ -554,7 +553,8 @@ AmbientScriptInfo::AmbientScriptInfo()
 {
 }
 
-// 0x06274140 (shared with destroy): nothing but Path is touched.
+// The same body as Destroy(): nothing but Path is touched.
+// Retail: 0x06274140
 AmbientScriptInfo::~AmbientScriptInfo()
 {
     MallocStrfree(&Path);
@@ -590,7 +590,8 @@ AmbientScriptProperties::AmbientScriptProperties()
 {
 }
 
-// .text:0631b7c0 (one body with destroy()).
+// The same body as Destroy().
+// Retail: 0x0631b7c0
 AmbientScriptProperties::~AmbientScriptProperties()
 {
     Destroy();
@@ -614,13 +615,13 @@ void AmbientScriptProperties::Destroy()
     Clear();
 }
 
-// 0x06261d90 (ICF-folded with BaseData::get_base_id and other first-dword getters).
+// Retail: 0x06261d90
 unsigned long AmbientScriptProperties::GetKey() const
 {
     return (unsigned long)Key;
 }
 
-// With no self test, self-assignment frees Name before reading Other.Name,
+// With no self test, self-assignment frees Name before reading other.Name,
 // which is then null.
 // Retail: 0x0631b8e0
 AmbientScriptProperties& AmbientScriptProperties::operator=(AmbientScriptProperties const& other)
@@ -634,10 +635,10 @@ AmbientScriptProperties& AmbientScriptProperties::operator=(AmbientScriptPropert
     return *this;
 }
 
-// .text:0631b930. Key becomes 0 here (clear() makes it -1); Server's
-// RoomEntry::CreateAmbientScript (FUN_06d12520) stores the real handle afterwards. The
-// flag is the low byte of Desc.Flags; the port's bool normalises a byte other than 0/1 to 1
-// -- every producer (Content's ambient-scene actions) passes 0.
+// Key becomes 0 here (Clear() makes it -1); Server's RoomEntry::CreateAmbientScript stores
+// the real handle afterwards. The flag is the low byte of desc.Flags; the bool normalises a
+// byte other than 0/1 to 1 -- every producer (Content's ambient-scene actions) passes 0.
+// Retail: 0x0631b930
 void AmbientScriptProperties::Init(AmbientScriptDescription const& desc)
 {
     MallocStrfree(&Name);
@@ -661,7 +662,7 @@ void AmbientScriptProperties::Marshal(MarshalBuffer* buf) const
     buf->PutString(Name);
 }
 
-// The same stack-cell quirk as MissionVendorProperties::unmarshal. Name is
+// The same scratch-cell quirk as MissionVendorProperties::Unmarshal. Name is
 // overwritten without freeing a previous string.
 // Retail: 0x0631b880
 void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
@@ -678,10 +679,10 @@ void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
 }
 
 // ---------------------------------------------------------------------------
-// CostumeHint / BaseHint
+// CCostumeHint / CBaseHint
 // ---------------------------------------------------------------------------
 
-// Retail leaves Cost.AccessoryIDs uninitialised; the port zeroes them.
+// The original leaves m_Cost.AccessoryIDs uninitialised; here they are zeroed.
 // Retail: 0x06311370
 CCostumeHint::CCostumeHint()
 {
@@ -731,7 +732,8 @@ unsigned CCostumeHint::Serialize(unsigned char** outBuf)
     return sizeof(Costume);
 }
 
-// No test of Buf or of Size: Size above 0x34 runs past the Costume, as in retail.
+// No test of buf or of size: a size above sizeof(Costume) runs past the Costume, as in the
+// original.
 // Retail: 0x063113d0
 void CCostumeHint::UnSerialize(unsigned char* buf, unsigned size)
 {
@@ -745,7 +747,7 @@ void CCostumeHint::CleanUp(unsigned char* buf)
         delete[] buf;
 }
 
-// Retail leaves Kind uninitialised; the port zeroes it.
+// The original leaves m_Kind uninitialised; here it starts at zero.
 // Retail: 0x063111e0
 CBaseHint::CBaseHint()
     : m_Kind(0)
@@ -762,7 +764,8 @@ CBaseHint::~CBaseHint()
 {
 }
 
-// .text:06325980 (ICF-shared with CBase / ImageNode / ... operator=), no self test.
+// No self test.
+// Retail: 0x06325980
 CBaseHint& CBaseHint::operator=(CBaseHint const& other)
 {
     m_Kind = other.m_Kind;
@@ -789,16 +792,17 @@ CBase::~CBase()
 {
 }
 
-// .text:06325980 (ICF-shared, see BaseHint::operator=).
+// Retail: 0x06325980
 CBase& CBase::operator=(CBase const& other)
 {
     m_Object = other.m_Object;
     return *this;
 }
 
+// Does nothing, as in the original.
+// Retail: 0x062ed730
 void CBase::Advise(bool flag)
 {
-    // ICF-folded with CostumeDescriptions::warn: no-op in retail.
     (void)flag;
 }
 
@@ -812,15 +816,16 @@ CObject* CBase::Cobject() const
     return m_Object;
 }
 
+// Retail: 0x062a82e0
 long CBase::GetIndex() const
 {
-    // .text:062a82e0: Object's EngineInstanceId (EngineObject+0x04), not a field of CBase
-    // itself; no null test.
+    // The object's engine instance id, not a field of CBase itself; no null test.
     return m_Object->GetIndex();
 }
 
+// Does nothing, as in the original.
+// Retail: 0x062ed730
 void CBase::NotifyOfDestruction(void* ptr)
 {
-    // ICF-folded with CostumeDescriptions::warn: no-op in retail.
     (void)ptr;
 }

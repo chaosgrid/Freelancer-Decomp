@@ -1,9 +1,9 @@
 ﻿// FlashLightSetInfo: the per-object table of resolved flashlight hardpoint frames.
 //
-// Fills 64 hardpoint and setpoint names and Csys frames from a HardpointSummary and a RoomData,
+// Fills 64 hardpoint and setpoint names and Csys frames from a CHardpointSummary and a RoomData,
 // either verbatim or interpolated along a line between two frames. Declared in RoomData.h.
 //
-// Retail: Common.dll, Common\RoomData.cpp (06273bb0..06274120).
+// Retail: Common.dll, Common\RoomData.cpp.
 
 #include "Common/RoomData.h"
 #include "Common/Csys.h"
@@ -16,20 +16,23 @@
 
 #include <cstring>
 
+// Retail: 0x06273bb0
 FlashLightSetInfo::FlashLightSetInfo()
 {
     Clear();
 }
 
+// The same body as Destroy().
+// Retail: 0x06273bf0
 FlashLightSetInfo::~FlashLightSetInfo()
 {
-    // .text:06273bf0 is shared with destroy() (ICF).
     Destroy();
 }
 
+// Frees both malloc'd string banks, then runs Clear().
+// Retail: 0x06273bf0
 void FlashLightSetInfo::Destroy()
 {
-    // .text:06273bf0: frees both malloc'd-string banks (+0x20 and +0x120), then clear().
     for (int i = 0; i < 64; ++i)
     {
         MallocStrfree(const_cast<char**>(&m_HardpointNames[i]));
@@ -38,9 +41,9 @@ void FlashLightSetInfo::Destroy()
     Clear();
 }
 
+// Retail: 0x06273c30
 void FlashLightSetInfo::Clear()
 {
-    // Common.dll.c 0x13c30.
     m_ColorR = 1.0f;
     m_ColorG = 1.0f;
     m_ColorB = 1.0f;
@@ -65,21 +68,24 @@ void FlashLightSetInfo::Clear()
         m_FinalFrames[i].SetIdentity();
 }
 
+// Retail: 0x06273d70
 void FlashLightSetInfo::AddLightCsys(Csys const& lightFrame)
 {
-    // Retail 0x13d70. Retail does not bounds-check Cursor against the 64-slot bank.
+    // No bound check of m_Cursor against the 64-slot bank, as in the original.
     m_FinalFrames[m_Cursor] = lightFrame;
     ++m_Cursor;
 }
 
+// Retail: 0x06274120
 void FlashLightSetInfo::Unfixup()
 {
     m_Cursor = 0;
 }
 
+// Retail: 0x06273db0
 void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, RoomData const* room)
 {
-    // 0x06273db0. Instance (param_1) is never read.
+    // instance is never read.
     (void)instance;
     static char const ROOM_DATA_FILE[] = "E:\\FL\\Scratch\\Source\\Common\\RoomData.cpp";
 
@@ -132,7 +138,7 @@ void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, Roo
         }
         else
         {
-            // Two errors, the first with an empty script name (.rdata:063997b0).
+            // Two errors, the first with an empty script name.
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room .ini = %s\n",
                   ROOM_DATA_FILE, 0x5a8, "", setpointName, room->FilePath);
