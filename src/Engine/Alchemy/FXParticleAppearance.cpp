@@ -21,9 +21,10 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // Retail FCOMP raises INVALID for quiet NaNs and still treats unordered as unequal.
-        // Plain != lowers to quiet FUCOMPP, so preserve ordered relational comparisons.
-        // Release /O2 reverses constant/field operands and x87 condition flags without this scope.
+        // The original's compare raises INVALID for quiet NaNs and still treats unordered as
+        // unequal. Plain != compiles to a quiet compare, so keep ordered relational
+        // comparisons. Release /O2 reverses constant/field operands and x87 condition flags
+        // without this scope.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
         __declspec(noinline) bool IsNonunitParticleField(const float& value)
@@ -31,7 +32,7 @@ namespace AlchemyImpl
             return value <= 1.0f ? value < 1.0f : true;
         }
 
-        // Preserve the cleared deathEffect at the reciprocal's FP exception point.
+        // Preserve the cleared DeathEffect at the reciprocal's FP exception point.
         __declspec(noinline) void InitializeParticleReciprocal(ParticleAppRecord& record)
         {
             record.DeathEffect = nullptr;
@@ -40,7 +41,7 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-        // The class table (+0x54, after the base table) at 0x06256780.
+        // The class table, walked after the base table.
         const NodePropertyRow g_ParticlePropertyRows[] = {
             {"ParticleApp_LifeName", 0x0EC7A290U, FX_PROP_NAME, 0.0f, 0.0f},
             {"ParticleApp_DeathName", 0x03B76E6CU, FX_PROP_NAME, 0.0f, 0.0f},
@@ -49,7 +50,7 @@ namespace AlchemyImpl
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
 
-        // Particle FUN_06231930 / FUN_06231980 and the names FUN_06231ad0 / FUN_06231b20.
+        // The hashes of the bool and name properties.
         const unsigned long PARTICLE_USE_DYNAMIC_ROTATION_HASH = 0xE34C3C55;
         const unsigned long PARTICLE_SMOOTH_ROTATION_HASH = 0x049A6DBE;
         const unsigned long PARTICLE_LIFE_NAME_HASH = 0x0EC7A290;
@@ -65,7 +66,6 @@ namespace AlchemyImpl
     {
     }
 
-    // operator_new(0xa8) (cached at node+0xc0).
     // Retail: 0x0622f550
     void CFXParticleAppearance::CreatePropertySet()
     {
@@ -94,7 +94,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // As basic's clone, with the set cache at +0xc0.
+    // As basic's clone, plus the set cache.
     // Retail: 0x0622f480
     Genresult DACOM_API CFXParticleAppearance::CloneNode(IDAComponent** out)
     {
@@ -105,7 +105,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // UseDynamicRotation bit 0, SmoothRotation bit 1 of +0xa0.
+    // UseDynamicRotation bit 0, SmoothRotation bit 1 of m_Flags.
     // Retail: 0x06231930
     Genresult DACOM_API CFXParticleAppearancePropertySet::GetPropBool(unsigned long hash,
                                                                       unsigned char* out)
@@ -141,7 +141,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06231ad0; else FUN_0623f9a0.
+    // m_LifeName and m_DeathName, else the base getter.
+    // Retail: 0x06231ad0
     Genresult DACOM_API CFXParticleAppearancePropertySet::GetPropName(unsigned long hash,
                                                                       const char** out)
     {
@@ -158,7 +159,8 @@ namespace AlchemyImpl
         return CFXNodePropertySet::GetPropName(hash, out);
     }
 
-    // FUN_06231b20; else FUN_0623f9e0.
+    // m_LifeName and m_DeathName, else the base setter.
+    // Retail: 0x06231b20
     Genresult DACOM_API CFXParticleAppearancePropertySet::SetPropName(unsigned long hash,
                                                                       const char* text)
     {
@@ -175,9 +177,10 @@ namespace AlchemyImpl
         return CFXNodePropertySet::SetPropName(hash, text);
     }
 
-    // +0x3c is FUN_06244330 itself (CFXAppearancePropertySet's).
+    // GetPropSingleRampRamp is inherited from CFXAppearancePropertySet.
 
-    // FUN_06231cf0: FUN_06244320, then the table 0x06256780 unless it returned non-zero.
+    // The base table, then the class table unless it returned non-zero.
+    // Retail: 0x06231cf0
     int DACOM_API CFXParticleAppearancePropertySet::EnumerateProps(
         NodePropertyRowCallback callback, void* context)
     {
@@ -189,13 +192,11 @@ namespace AlchemyImpl
 
     // ---- CFXParticleAppearance ----
     //
-    // [node+0xc0] is the class's own property set (the 0xa8 object FUN_0622f550 builds and
-    // FUN_0622f480 copies into every clone): +0x70/+0x74 the ParticleApp_LifeName
-    // buffer/length (hash 0x0ec7a290, setter LAB_0622f270 / FUN_06231b20), +0x90/+0x94
-    // ParticleApp_DeathName (0x03b76e6c), +0xa0 the UseDynamicRotation / SmoothRotation
-    // bits. In the spawn two calls interleave: &child is pushed first, then
-    // IAlchemy::HashNodeName(name) leaves the hash on the stack for
-    // IFxEffectLibrary::CreateEffect([node+0x18], hash, &child).
+    // m_ParticlePropertySet is the class's own property set (built by CreatePropertySet and
+    // copied into every clone): m_LifeName (ParticleApp_LifeName), m_DeathName
+    // (ParticleApp_DeathName) and the UseDynamicRotation / SmoothRotation bits. The spawn
+    // hashes the name through IAlchemy::HashNodeName and hands the hash to
+    // IFxEffectLibrary::CreateEffect.
     // Types and helpers local to this file.
     namespace
     {
@@ -204,7 +205,7 @@ namespace AlchemyImpl
             return static_cast<ParticleAppRecord*>(record);
         }
 
-        // FUN_062306c0, used by SpawnParticle's Child and Held unwind scopes.
+        // Used by SpawnParticle's child and held unwind scopes.
         struct ParticleEffectReference
         {
             ParticleEffectReference() : Value(nullptr), ReleaseOnDestruction(true) {}
@@ -255,7 +256,7 @@ namespace AlchemyImpl
 
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
-        // The Newton terms retain LengthSquared; only the integer seed sees its float store.
+        // The Newton terms retain lengthSquared; only the integer seed sees its float store.
         __declspec(noinline) double ParticleInverseSqrt(const double& lengthSquared)
         {
             const float roundedLengthSquared = (float)lengthSquared;
@@ -267,7 +268,8 @@ namespace AlchemyImpl
             return (1.5 - ((guessSquared * lengthSquared) * 0.5)) * guess;
         }
 
-        // FUN_06230690 retains the complete XYZ sum through its square root.
+        // Retains the complete XYZ sum through its square root.
+        // Retail: 0x06230690
         __declspec(noinline) double ParticleAxisLength(const float* axis)
         {
             const double z = axis[2];
@@ -281,7 +283,7 @@ namespace AlchemyImpl
             return ComputeAlchemyFpuSquareRoot(lengthSquared);
         }
 
-        // FUN_06206c40 calculates all three Z/Y/X products before X/Y/Z stores.
+        // All three Z/Y/X products are calculated before the X/Y/Z stores.
         __declspec(noinline) void ScaleParticleQuaternionVector(Quaternion& out,
             const float* axis, const float& scale)
         {
@@ -295,23 +297,23 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-        // About -pi/4, exactly as retail's double DAT_0624e7f0 holds it
-        // (0xbfe921fb51000000 = -0.7853981573134661, read from the PE bytes).
+        // About -pi/4 (-0.7853981573134661), exactly as the original's double constant holds
+        // it; the value is slightly off the true -pi/4.
         double ParticleTwistAngle()
         {
             return BitCast<double>(0xbfe921fb51000000ull);
         }
 
-        // One sphere of FUN_0622fa10's merge, after the first: Out grows to hold Child.
-        // bInlineLength selects the second child's shape (inline (y*y + z*z) + x*x,
-        // FUN_06206b30 * LenSq, FUN_06206b80 add) over the first's (FUN_06206ad0 length,
-        // component adds); the arithmetic is otherwise the same.
+        // One sphere of GetBoundingSphere's merge, after the first: out grows to hold child.
+        // inlineLength selects the death-effect shape (an inline (y*y + z*z) + x*x sum,
+        // rounded to float) over the life-effect shape (x*x + y*y + z*z); the arithmetic is
+        // otherwise the same.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
         __declspec(noinline) void MergeParticleSphere(float* out, const float* child,
                                                        bool inlineLength)
         {
-            // FUN_06206c10 calculates Z/Y/X before the three X/Y/Z float stores.
+            // Z/Y/X are calculated before the three X/Y/Z float stores.
             const double differenceZ = (double)child[2] - out[2];
             const double differenceY = (double)child[1] - out[1];
             const double differenceX = (double)child[0] - out[0];
@@ -378,13 +380,13 @@ namespace AlchemyImpl
 #pragma optimize("", on)
     } // namespace
 
-    // FUN_0622ff00: moves the record and poses its life effect (+0x6c, IFxEffect slot 3,
-    // no null test).
-    //   UseDynamicRotation: orient along the velocity (fast rsqrt; |N.y| < 0.99f,
-    //     DAT_0624e7f8, picks the axis, otherwise a -pi/4 twist about z is applied).
-    //   SmoothRotation: Speed < 0.5f slerps towards identity by (Dt + [+0x68]) + 0.01f,
-    //     else by Speed * Dt, clamped to 1; +0x68 is zeroed first.
+    // Moves the record and poses its life effect (SetTransform, no null test).
+    //   UseDynamicRotation: orient along the velocity (fast rsqrt; |N.y| < 0.99f picks the
+    //     axis, otherwise a -pi/4 twist about z is applied).
+    //   SmoothRotation: speed < 0.5f slerps towards identity by (dt + Blend) + 0.01f,
+    //     else by speed * dt, clamped to 1; Blend is zeroed first.
 #pragma float_control(except, on, push)
+    // Retail: 0x0622ff00
     __declspec(noinline) void CFXParticleAppearance::IntegrateRecord(PooledParticle* record,
                                                                  const float& dt)
     {
@@ -400,7 +402,7 @@ namespace AlchemyImpl
         FillIdentity3X3(&m.rotation);
         m.translation = record->Pos;
 
-        const unsigned long flags = ParticleProps()->GetFlags(); // [[node+0xc0]+0xa0]
+        const unsigned long flags = ParticleProps()->GetFlags();
         if ((flags & PARTICLE_FLAG_USE_DYNAMIC_ROTATION) != 0)
         {
             float n[3];
@@ -464,7 +466,7 @@ namespace AlchemyImpl
             r->Blend = 0.0f;
 
             Matrix rotation;
-            // Retail reloads the class cache after the MulQuat callback.
+            // The class cache is reloaded after the MulQuat callback, as in the original.
             if ((ParticleProps()->GetFlags() & PARTICLE_FLAG_SMOOTH_ROTATION) != 0)
             {
                 // Speed >= 0.5 (or unordered) takes Speed * Dt.
@@ -487,18 +489,18 @@ namespace AlchemyImpl
                 float slerpWeight;
                 BitCopy(slerpWeight, r->Blend);
                 Quaternion slerped;
-                // QuatSlerp (+0x58) with the weight pushed as a raw dword.
+                // QuatSlerp with the weight passed as a raw dword.
                 I3DMathEngineQuatSlerpRaw(ParticleMath(), slerped,
                     r->BlendQuat,
                     r->VelQuat, &slerpWeight);
                 r->BlendQuat = slerped;
                 ParticleMath()->QuaternionToMatrix(rotation,
-                    r->BlendQuat); // +0x54
+                    r->BlendQuat);
             }
             else
             {
                 ParticleMath()->QuaternionToMatrix(rotation,
-                    r->VelQuat); // +0x54
+                    r->VelQuat);
             }
             m.rotation = rotation;
         }
@@ -507,9 +509,9 @@ namespace AlchemyImpl
     }
 #pragma float_control(pop)
 
-    // FUN_062306e0 (the list, &next, record): FUN_062308c0 unlinks and yields the next
-    // record, FUN_06230600's teardown runs on +0x6c/+0x70 (ReleaseAppearancePoolItem's particle branch)
-    // and FUN_0623ecf0 returns the record to [list+8] = g_PoolParticle.
+    // Unlinks the record and yields the next one; ReleaseAppearancePoolItem's particle
+    // branch tears down LifeEffect and DeathEffect and returns the record to g_PoolParticle.
+    // Retail: 0x062306e0
     PooledParticle* CFXParticleAppearance::EraseRecord(PooledParticle* record)
     {
         PooledParticle* const next = record->Next;
@@ -518,11 +520,11 @@ namespace AlchemyImpl
         return next;
     }
 
-    // FUN_0622f6a0, always returns 0. A full pool (DAT_06257ad4 == 0) evicts the oldest
-    // record through its owner (FUN_0622f880 -> FUN_062306e0). An empty LifeName or no
-    // IAlchemy (DAT_06257b98) spawns nothing; DAT_06257b90 (the effect library) is not
-    // tested. FUN_06231470 appends the record even when the allocation failed. The child
-    // gets slot 6 / slot 14 only when node+0x8c != 0 / node+0x90 != 1.
+    // Always returns GR_OK. A full pool evicts the oldest record through its owner. An
+    // empty m_LifeName or no g_RuntimeAlchemy spawns nothing; g_RuntimeEffectLibrary is not
+    // tested. The record is appended even when the allocation failed. The child gets
+    // SetOuterTime / SetLODInput only when m_AppearanceOuterTime != 0 / m_LODInput != 1.
+    // Retail: 0x0622f6a0
     Genresult DACOM_API CFXParticleAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         if (g_PoolParticle.FreeCount == 0)
@@ -595,10 +597,11 @@ namespace AlchemyImpl
         }
         return GR_OK;
     }
-    // FUN_06230370, always returns 0. Fields apply only to records with Age < Duration.
-    // A record that just ran out stops its life effect (slot 13(1)) unless slot 11(7)
-    // reports it finished; an expired record is erased (FUN_062306e0) only once both its
-    // life and death effects report finished.
+    // Always returns GR_OK. Fields apply only to records with Age < Duration. A record that
+    // just ran out stops its life effect (DestroyNodes(1)) unless IsFinished(7) reports it
+    // finished; an expired record is erased only once both its life and death effects
+    // report finished.
+    // Retail: 0x06230370
     Genresult DACOM_API CFXParticleAppearance::UpdateNode(float dt)
     {
         m_Age = (float)((double)dt + m_Age);
@@ -637,9 +640,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0622fcf0: spawns the death effect (+0x70) of each record strictly past its
-    // Duration (ordered) that has none yet, when m_DeathName is set and both DAT_06257b90 and
-    // DAT_06257b98 are bound; then the shared compose FUN_062401a0.
+    // Spawns the death effect of each record strictly past its Duration (ordered) that has
+    // none yet, when m_DeathName is set and both g_RuntimeEffectLibrary and
+    // g_RuntimeAlchemy are bound; then the shared compose.
+    // Retail: 0x0622fcf0
     Genresult DACOM_API CFXParticleAppearance::ComposeNodeTransform(void* unused,
                                                                    const Transform* parent)
     {
@@ -678,8 +682,8 @@ namespace AlchemyImpl
         }
         return CGenericFXObjectBase::ComposeNodeTransform(unused, parent);
     }
-    // Node+0x8c, then the original argument to each life/death effect
-    // (IFxEffect slot 6).
+    // m_AppearanceOuterTime, then the original argument to each life/death effect
+    // (SetOuterTime).
     // Retail: 0x0622f8b0
     Genresult DACOM_API CFXParticleAppearance::SetNodeOuterTime(float outerTime)
     {
@@ -688,7 +692,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Node+0x90, then slot 14 on each child with the original argument.
+    // m_LODInput, then SetLODInput on each child with the original argument.
     // Retail: 0x0622f960
     Genresult DACOM_API CFXParticleAppearance::SetNodeLODInput(float lodInput)
     {
@@ -697,7 +701,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Every child effect's sphere (IFxEffect slot 15) that answers 0 is
+    // Every child effect's sphere (GetBoundingSphere) that answers 0 is
     // merged (MergeParticleSphere); none at all -> -1.
     // Retail: 0x0622fa10
     Genresult DACOM_API CFXParticleAppearance::GetBoundingSphere(float* outSphere)

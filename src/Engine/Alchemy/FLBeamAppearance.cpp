@@ -21,13 +21,13 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // FUN_06208b00 / the beam's inline triangle stores: indices (A, B, C) in that order.
+        // Indices (a, b, c) in that order.
         void StoreBeamTriangle(unsigned short a, unsigned short b, unsigned short c)
         {
             g_BeamDrawContext.SubmitTriangleIndices(a, b, c);
         }
 
-        // FUN_06208b50 on the beam context: indices (A, B, C, C, B, D).
+        // Indices (a, b, c, c, b, d) on the beam context.
         void StoreBeamQuad(unsigned short a, unsigned short b, unsigned short c, unsigned short d)
         {
             g_BeamDrawContext.SubmitQuadIndices(a, b, c, d);
@@ -39,6 +39,7 @@ namespace AlchemyImpl
     {
     }
 
+    // Retail: 0x06205000
     void CFLBeamAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildBeamDescriptorRamps);
@@ -55,13 +56,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // LAB_0620e080 (outer +0x64) is the shared CGenericFXObjectBase::SetNodeAge.
-
-    // FUN_0620e430 (outer +0xBC; node-vtable twin LAB_062055a0): a full pool
-    // (DAT_06257964 == 0) evicts its oldest item (FUN_0620dde0); FUN_0620be90 then PREPENDS
-    // the new item (unlike the billboards) with +0x30 = node+0xdc (zero from the node
-    // ctors), and node+0xe1 toggles. The prepend is unconditional in retail even when the
-    // allocation failed.
+    // A full pool evicts its oldest item; the new item is then prepended (unlike the
+    // billboards) and m_RibbonParity toggles. As in the original, the prepend runs even
+    // when the allocation failed.
+    // Retail: 0x0620e430
     Genresult DACOM_API CFLBeamAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         if (g_PoolBeam.FreeCount == 0)
@@ -85,10 +83,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0620de30 (outer +0x14 of PTR_FUN_0624b7d0; node twin LAB_062054d0), the beam's
-    // per-node update, reached from IAlchemy's update walk FUN_06201810 like every other
-    // node's: the basic update without a frame step; fields FUN_0620bc30, integrate
-    // FUN_0620bda0. Dt is not clamped here.
+    // The beam's per-node update, reached from IAlchemy's update walk like every other
+    // node's: the basic update without a frame step, then fields and integration. dt is
+    // not clamped here.
     #pragma float_control(except, on, push)
     // Retail: 0x0620de30
     Genresult DACOM_API CFLBeamAppearance::UpdateNode(float dt)
@@ -113,8 +110,8 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // The peeled pass loads Z/Y/X before any FUN_06206ad0 products; the loop rounds
-        // the inline YZ + X squared distance before FUN_06206b30.
+        // The peeled pass loads z, y, x before any products; the loop rounds the YZ + X
+        // squared distance to float before the distance is taken.
         #pragma optimize("", off)
         #pragma float_control(except, on, push)
         __declspec(noinline) void StoreBeamBoundsSphere(float* sphere,
@@ -205,10 +202,10 @@ namespace AlchemyImpl
         #pragma optimize("", on)
     } // namespace
 
-    // FUN_062050c0 (outer +0x8C through FUN_0620e1b0): the billboard bounds walk (see
-    // CFXBasicAppearance::GetBoundingSphere) over node+0xe4 with the beam radius, the peeled tail pass at the
-    // first particle's t, and math engine DAT_06257978.
+    // The billboard bounds walk (see CFXBasicAppearance::GetBoundingSphere) over the
+    // particle list with the beam radius, and the peeled tail pass at the first particle's t.
     #pragma float_control(except, on, push)
+    // Retail: 0x062050c0
     Genresult DACOM_API CFLBeamAppearance::GetBoundingSphere(float* outSphere)
     {
         const PooledParticle* const head = m_InstanceListHead;
@@ -260,8 +257,9 @@ namespace AlchemyImpl
     }
     #pragma float_control(pop)
 
-    // FUN_06205620, __stdcall on the node: the basic draw's shape, batch list 3, context
-    // DAT_0625792c, fill FUN_06205720; the tail is the same sequence as LAB_062069e0.
+    // The basic draw's shape on batch list 3 and the beam draw context; the tail is the
+    // same sequence as EndBatchedDraw.
+    // Retail: 0x06205620
     Genresult DACOM_API CFLBeamAppearance::DrawOrEnqueue()
     {
         if (GetFirstInstanceParticle() == nullptr)
@@ -290,14 +288,14 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // LAB_062069c0 (node vtable +0x4c, outer +0x9C): FUN_06240f50 on DAT_0625792c.
+    // Retail: 0x062069c0
     Genresult DACOM_API CFLBeamAppearance::BeginBatchedDraw(unsigned long verts,
                                                            unsigned long indices)
     {
         return g_BeamDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
-    // LAB_062069e0 (node vtable +0x50, outer +0xA0).
+    // Retail: 0x062069e0
     Genresult DACOM_API CFLBeamAppearance::EndBatchedDraw()
     {
         if (g_BeamDrawContext.End() == 0)
@@ -308,15 +306,16 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // LAB_06206a20 (node vtable +0x54, outer +0xA4).
+    // Retail: 0x06206a20
     Genresult DACOM_API CFLBeamAppearance::FillBatchedGeometry()
     {
         FillRibbon();
         return GR_OK;
     }
 
-    // LAB_06206a30 (node vtable +0x7c, outer +0xD0): 5 per particle plus 5 for the cap
-    // (flag 0x100). No null check on Out.
+    // 5 per particle plus 5 for the cap (APP_FLAG_BEAM_DUPE_FIRST_PARTICLE). No null check
+    // on out.
+    // Retail: 0x06206a30
     Genresult DACOM_API CFLBeamAppearance::GetQueuedVertCount(unsigned long* out)
     {
         unsigned long count = ResolveLiveInstanceCount() * 5;
@@ -326,8 +325,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // LAB_06206a70 (node vtable +0x80, outer +0xD4): 0x18 per particle plus 0x18 for the
-    // cap.
+    // 0x18 per particle plus 0x18 for the cap.
+    // Retail: 0x06206a70
     Genresult DACOM_API CFLBeamAppearance::GetQueuedIndexCount(unsigned long* out)
     {
         unsigned long count = ResolveLiveInstanceCount() * 0x18;
@@ -337,11 +336,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06206850, __thiscall on the node: flag 0x400 (line appearance) draws untextured
-    // in wireframe (fill mode 2), else textured solid (3). Retail quirk kept: the fill-mode
-    // saver is destroyed at the end of this function, so the fill mode is restored before
-    // the caller's Draw. The beam's frame block sits 4 bytes later (node+0xc0) than on the
-    // other kinds.
+    // APP_FLAG_BEAM_LINE_APPEARANCE draws untextured in wireframe (fill mode 2), else
+    // textured solid (3). As in the original, the fill-mode saver is destroyed at the end
+    // of this function, so the fill mode is restored before the caller's Draw.
+    // Retail: 0x06206850
     void CFLBeamAppearance::ApplyDrawState()
     {
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
@@ -361,8 +359,8 @@ namespace AlchemyImpl
         }
         g_RenderPipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(texture));
 
-        // Retail arms the unwind only after both GetRenderState and SetRenderState. The
-        // destructor is FUN_06208a20, reached both from the normal exit and from the EH unwind.
+        // Saves the fill mode and sets the new one; the destructor restores the saved one on
+        // the normal exit and on unwind.
         struct BeamFillModeState
         {
             IRenderPipeline* Pipeline;
@@ -385,21 +383,6 @@ namespace AlchemyImpl
         g_RenderPipeline->SetModelview(&viewWorld);
     }
 
-    // FUN_06205720, __thiscall on the node: the beam ribbon.
-    //   Tip: the first associated field whose factory name is "CFLBeamField" pins the tip
-    //     (its transform applied to minus node+0x4c's translation) when it is more than
-    //     0.1 (ordered, squared 0.01) from the head; otherwise, with two or more particles
-    //     and flag 0x200 clear, the tip is extrapolated back from the first segment by
-    //     Head.Age / (Next.Age - Head.Age).
-    //   Flag 0x100 draws a cap ring at the tip; without it the tip replaces the lead
-    //     position.
-    //   Rings follow every particle further than 0.1 from the last ring (length summed
-    //     x, z, y). Retail quirk kept: Lead supplies the ramp time and Lag the position,
-    //     one particle apart after an uncapped tip.
-    // DAT_0625580c / DAT_06255808 (rail A / rail B switches) are .data bytes = 1 with no
-    // writer, so both rails are always built. The UVs are Texture_.Frame[1..4], read
-    // without the 0x1000 / 0x2000 flips. Retail leaves three ring indices and prevPos
-    // uninitialised; the port zeroes them.
     // Helpers local to this file.
     namespace
     {
@@ -472,8 +455,8 @@ namespace AlchemyImpl
             const double y = (double)value[1] * value[1];
             return xz + y > 0.01f;
         }
-        // FUN_06208aa0's cap arguments are raw words. FUN_06206020's inline writer converts
-        // them through x87 only after its capacity gate (V, U, Z, Y, X, in that order).
+        // The cap ring's writer copies its arguments as raw words. EmitRing's writer converts
+        // them through x87 only after its capacity gate (v, u, z, y, x, in that order).
         __declspec(noinline) unsigned short StoreBeamRawVertex(const float* pos,
             unsigned long diffuse, const float& u, const float& v)
         {
@@ -515,6 +498,20 @@ namespace AlchemyImpl
         #pragma optimize("", on)
     } // namespace
 
+    // The beam ribbon.
+    //   Tip: the first associated field whose factory name is "FLBeamField" pins the tip
+    //     (its transform applied to minus m_NodeWorldXform's translation) when it is more
+    //     than 0.1 (ordered, squared 0.01) from the head; otherwise, with two or more
+    //     particles and APP_FLAG_BEAM_DISABLE_PLACE_HOLDER clear, the tip is extrapolated
+    //     back from the first segment by head.Age / (next.Age - head.Age).
+    //   APP_FLAG_BEAM_DUPE_FIRST_PARTICLE draws a cap ring at the tip; without it the tip
+    //     replaces the lead position.
+    //   Rings follow every particle further than 0.1 from the last ring (length summed
+    //     x, z, y). As in the original, lead supplies the ramp time and lag the position,
+    //     one particle apart after an uncapped tip.
+    // Both rails are always built. The UVs are m_Texture's frame words [1..4], read
+    // without the 0x1000 / 0x2000 flips. The original leaves three ring indices and
+    // PrevPos uninitialised; here they start at zero.
     #pragma float_control(except, on, push)
     // Retail: 0x06205720
     void CFLBeamAppearance::FillRibbon()
@@ -666,9 +663,8 @@ namespace AlchemyImpl
     }
     #pragma float_control(pop)
 
-    // FUN_06205f00, __thiscall on the ring state: half width, colour and V for one ring
-    // (V alternates by ring parity against node+0xe1). FUN_06206020 opens with the same
-    // sequence inline.
+    // Half width, colour and V for one ring (V alternates by ring parity against
+    // m_RibbonParity). EmitRing opens with the same sequence inline.
     #pragma float_control(except, on, push)
     // Retail: 0x06205f00
     void CFLBeamAppearance::EvalRingParams(const BeamRingState& state, const PooledParticle* p,
@@ -688,7 +684,7 @@ namespace AlchemyImpl
         ForwardAppearanceRGBEval(state.Node->m_Descriptor->ColorRamp, rgb,
             state.Node->m_AppearanceOuterTime, t);
         // Only red goes through LoadAppearanceScalar; green and blue are raw word copies, as
-        // retail; alpha is the computed float.
+        // in the original; alpha is the computed float.
         const double red = LoadAppearanceScalar(rgb[0]);
         BitCopy(outRGBA[1], rgb[1]);
         BitCopy(outRGBA[2], rgb[2]);
@@ -702,7 +698,7 @@ namespace AlchemyImpl
     }
     #pragma float_control(pop)
 
-    // The callers' packing of FUN_06205f00's {R, G, B, A} (also inline in FUN_06206020).
+    // The callers' packing of EvalRingParams's {R, G, B, A} (also used by EmitRing).
     // Alpha is not masked; its high bits shift out.
     #pragma optimize("", off)
     #pragma float_control(except, on, push)
@@ -720,9 +716,9 @@ namespace AlchemyImpl
     #pragma float_control(pop)
     #pragma optimize("", on)
 
-    // FUN_06206020, __thiscall on the ring state: one ring of two rails (rail A along the
-    // view's first column, rail B along its second), joined to the previous ring by two
-    // quads, or with flag 2 by eight triangles around a centre vertex.
+    // One ring of two rails (rail A along the view's first column, rail B along its
+    // second), joined to the previous ring by two quads, or with APP_FLAG_QUAD_TEXTURE by
+    // eight triangles around a centre vertex.
     #pragma float_control(except, on, push)
     // Retail: 0x06206020
     void CFLBeamAppearance::EmitRing(BeamRingState& state, const PooledParticle* p,
@@ -787,8 +783,8 @@ namespace AlchemyImpl
     }
     #pragma float_control(pop)
 
-    // Inline in FUN_06205720 and FUN_06206020, identical in both: flag 2 -> centre vertex
-    // ((Pos + prevPos) * 0.5, colour, U = V = 0.5) and eight triangles; else two quads.
+    // Shared by FillRibbon and EmitRing: APP_FLAG_QUAD_TEXTURE -> centre vertex
+    // ((pos + PrevPos) * 0.5, colour, U = V = 0.5) and eight triangles; else two quads.
     #pragma float_control(except, on, push)
     void CFLBeamAppearance::JoinRing(const BeamRingState& state, const float* pos,
                                     unsigned long diffuse, const unsigned short* newIdx)

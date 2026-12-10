@@ -24,12 +24,14 @@ namespace AlchemyImpl
     {
     }
 
+    // Retail: 0x06238150
     void CFXRectAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildRectDescriptorRamps);
     }
 
-    // LAB_0623b2f0: as basic's (LAB_06219520), four vertices per particle.
+    // As basic's, four vertices per particle.
+    // Retail: 0x0623b2f0
     Genresult DACOM_API CFXRectAppearance::GetQueuedVertCount(unsigned long* out)
     {
         *out = m_LiveInstanceCount << 2;
@@ -59,7 +61,8 @@ namespace AlchemyImpl
     {
     }
 
-    // Outer +0x14 -> FUN_06238780: the basic update body (CFXBasicAppearance::UpdateNode).
+    // The basic update body (CFXBasicAppearance::UpdateNode).
+    // Retail: 0x06238780
     Genresult DACOM_API CFXRectAppearance::UpdateNode(float dt)
     {
         g_RectDrawContext.ResetPrimCounters();
@@ -164,17 +167,17 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Outer +0xBC -> FUN_0623b410 -> FUN_0623a2e0. See
-    // CGenericFXObjectBase::SpawnListParticle.
+    // See CGenericFXObjectBase::SpawnListParticle.
+    // Retail: 0x0623a2e0
     Genresult DACOM_API CFXRectAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         SpawnListParticle(&g_PoolRect, spawn, age, duration);
         return GR_OK;
     }
 
-    // FUN_062388b0 (node vtable 0x0624eee8 +0x10; outer +0x18 thunk LAB_0623ac50): the
-    // same shape as the basic and perp draws; with the batcher on (DAT_06257919) the node
-    // goes on batch list 1. Returns 0 on every path.
+    // The same shape as the basic and perp draws; with the batcher on the node goes on
+    // batch list 1. Returns GR_OK on every path.
+    // Retail: 0x062388b0
     Genresult DACOM_API CFXRectAppearance::DrawOrEnqueue()
     {
         if (m_InstanceListHead == nullptr)
@@ -198,16 +201,15 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // LAB_0623b140 (outer +0x9C): FUN_06240f50 on context DAT_06257b40 (see
-    // CFXPerpAppearance::BeginBatchedDraw on the single context).
+    // Retail: 0x0623b140
     Genresult DACOM_API CFXRectAppearance::BeginBatchedDraw(unsigned long verts,
                                                           unsigned long indices)
     {
         return g_RectDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
-    // FUN_0623b1a0 (outer +0xA0): the perp body FUN_06235a60 on context DAT_06257b40 (math
-    // engine cache DAT_06257b8c).
+    // The perp body (CFXPerpAppearance::EndBatchedDraw) on g_RectDrawContext.
+    // Retail: 0x0623b1a0
     Genresult DACOM_API CFXRectAppearance::EndBatchedDraw()
     {
         if (g_RectDrawContext.End() == 0)
@@ -229,14 +231,14 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0623b2a0 (outer +0xA4).
+    // Retail: 0x0623b2a0
     Genresult DACOM_API CFXRectAppearance::FillBatchedGeometry()
     {
         FillGeometry();
         return GR_OK;
     }
 
-    // FUN_06238a70: Rect's independent camera transform and full list/quad walk.
+    // Rect's independent camera transform and full list/quad walk.
 #pragma float_control(except, on, push)
     // Retail: 0x06238a70
     void CFXRectAppearance::FillGeometry()
@@ -451,7 +453,7 @@ namespace AlchemyImpl
             const float qy = static_cast<float>(static_cast<double>(normalY) * widthScale);
             const float qz = static_cast<float>(normalZ * widthScale);
             AlDrawContext& context = g_RectDrawContext;
-            // Vertex stores are inlined below: skipped capacity paths do no coordinate arithmetic.
+            // Vertex stores are written out below: skipped capacity paths do no coordinate arithmetic.
             unsigned short indexA;
             const double VA = frameBlock[2];
             const double UA = frameBlock[3];

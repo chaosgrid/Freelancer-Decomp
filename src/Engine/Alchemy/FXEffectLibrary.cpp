@@ -38,11 +38,11 @@ namespace AlchemyImpl
         return GR_INTERFACE_UNSUPPORTED;
     }
 
+    // Retail: 0x06222ab0
     unsigned long DACOM_API CFXEffectLibrary::Release()
     {
-        // FUN_06222ab0 (vtable slot 2 at 0624d980): the decrement saturates at 0, and the
-        // count (+0x24) is set back to 1 before the map teardown (FUN_06222cc0) and
-        // operator delete.
+        // The decrement saturates at 0, and the count is set back to 1 before the map
+        // teardown and operator delete.
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
         this->~CFXEffectLibrary();
@@ -137,14 +137,13 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06220020 (this, rootParent, Key, Out):
-    //   operator_new(0x24) and the effect constructor inline (count +0x20 = 1) come FIRST;
-    //   this->+0x2C FindByHash(Key as a raw dword, &Archetype); non-zero -> Release the
-    //   archetype if one came back, return -8 -- the new effect is not released (retail
-    //   leaks it on this path).
-    //   Otherwise Desc = {8, "FxEffect" (0x06256054), Archetype, rootParent}; Result = effect
-    //   +0x48 Initialize(&Desc); if Out != 0, *Out = effect -- whatever Result is; the
-    //   archetype reference is released; return Result.
+    // The new effect comes FIRST, then FindByHash(key as a raw dword). A failure releases
+    // the archetype if one came back and returns GR_ALE_CREATE_FAIL; as in the original,
+    // the new effect is not released on this path (a leak). Otherwise the effect is
+    // initialised from {8, "FxEffect", archetype, rootParent}; if out is not null, *out =
+    // effect, whatever the result is; the archetype reference is released and the result
+    // returned.
+    // Retail: 0x06220020
     Genresult DACOM_API CFXEffectLibrary::CreateEffect(IDAComponent* rootParent, void* key, IFxEffect** out)
     {
         CFXEffectObject* const effect = new CFXEffectObject();
@@ -310,9 +309,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // LAB_06220760 (this, Hash, Out): FUN_06222000 lower_bound on the map at this+4;
-    // end or node key (+0xC) above Hash -> return -1, *Out untouched. Hit: *Out = node value
-    // (+0x18) -- no null test on Out -- then AddRef on it, return 0.
+    // A miss returns GR_GENERIC with *out untouched. A hit sets *out to the archetype -- no
+    // null test on out -- then AddRefs it and returns GR_OK.
+    // Retail: 0x06220760
     Genresult DACOM_API CFXEffectLibrary::FindByHash(unsigned long hash, IFxEffectArchetype** out)
     {
         ArchetypeMap::iterator entry = m_Entries->find(hash);
@@ -347,7 +346,7 @@ namespace AlchemyImpl
                 else
                     ext[0] = '\0';
             }
-            // Retail's counter wraps at 32 bits; unsigned avoids signed overflow.
+            // The original's counter wraps at 32 bits; unsigned avoids signed overflow.
             unsigned int suffixBits;
             suffixBits = (unsigned int)suffix;
             ++suffixBits;

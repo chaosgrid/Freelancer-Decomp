@@ -21,12 +21,13 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // Retail FCOMP raises INVALID for quiet NaNs and still treats unordered as unequal.
-        // Plain != lowers to quiet FUCOMPP, so preserve ordered relational comparisons.
-        // Release /O2 reverses constant/field operands and x87 condition flags without this scope.
+        // The original's compare raises INVALID for quiet NaNs and still treats unordered as
+        // unequal. Plain != compiles to a quiet compare, so keep ordered relational
+        // comparisons. Release /O2 reverses constant/field operands and x87 condition flags
+        // without this scope.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
-        // Basic's unrounded scale uses signalling FCOMP before the zero-only return.
+        // Basic's unrounded scale uses a signalling compare before the zero-only return.
         __declspec(noinline) bool IsZeroBasicScale(const double& value)
         {
             return value <= 0.0 ? value >= 0.0 : false;
@@ -34,23 +35,23 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-        // ---- CFXBasicAppearance fill helpers (FUN_06216550 / FUN_06216f20) ----
+        // ---- CFXBasicAppearance fill helpers ----
 
-        // 0x3d088880 (DAT_0624cdd8, ~1/30): the streak's backward shift per unit of
-        // camera-space speed along the screen axis.
+        // ~1/30: the streak's backward shift per unit of camera-space speed along the
+        // screen axis.
         float StreakShiftScale()
         {
             return BitCast<float>(0x3d088880u);
         }
 
-        // 0x3f5db3d7 (DAT_0624cddc) = sqrt(3)/2: the triangle's lower corners.
+        // sqrt(3)/2: the triangle's lower corners.
         float TriangleCornerScale()
         {
             return BitCast<float>(0x3f5db3d7u);
         }
 
-        // FUN_06216f20's per-corner UV table: flag 1 selects
-        // DAT_06255cc4.. (U 0,0,1  V 1,0,1), otherwise DAT_06255cdc.. (U 0.5,0,1  V 0,1,1).
+        // FillTriangleGeometry's per-corner UV table: flag 1 selects (U 0,0,1  V 1,0,1),
+        // otherwise (U 0.5,0,1  V 0,1,1).
         void LoadTriangleUVTable(unsigned long flags, float* triU, float* triV)
         {
             if ((flags & 1) != 0)
@@ -94,8 +95,8 @@ namespace AlchemyImpl
             }
         }
 
-        // Triangle indices: (I2,I1,I0), skipped when IndexCount + 2 > requested; +0xc += 1 --
-        // FUN_06208b00 with the order reversed.
+        // Triangle indices (i2, i1, i0), skipped when IndexCount + 2 > requested:
+        // SubmitTriangleIndices with the order reversed.
         void StoreTriangleIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
                                   unsigned short i2)
         {
@@ -108,12 +109,13 @@ namespace AlchemyImpl
     {
     }
 
+    // Retail: 0x06215e80
     void CFXBasicAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildBasicDescriptorRamps);
     }
 
-    // Outer +0xf0 is the node's own live-instance count; four vertices each.
+    // Four vertices per particle of the node's own live-instance count.
     // Retail: 0x06219520
     Genresult DACOM_API CFXBasicAppearance::GetQueuedVertCount(unsigned long* out)
     {
@@ -129,8 +131,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06215d80: the basic constructor inline, FUN_06244120, then the +0xf0 set cache
-    // (Descriptor_ here).
+    // The basic constructor and InitAppearanceFromArchetype, then the set cache
+    // (m_Descriptor here).
+    // Retail: 0x06215d80
     Genresult DACOM_API CFXBasicAppearance::CloneNode(IDAComponent** out)
     {
         CFXBasicAppearance* const node = new (std::nothrow) CFXBasicAppearance(m_PrimaryIID, m_FactoryName);
@@ -145,8 +148,9 @@ namespace AlchemyImpl
     {
     }
 
-    // Outer +0x14 -> FUN_06216420. Rect, perp, oriented and dust repeat this body with
-    // their own draw counters, frame ramp and pool.
+    // Rect, perp, oriented and dust repeat this body with their own draw counters, frame
+    // ramp and pool.
+    // Retail: 0x06216420
     Genresult DACOM_API CFXBasicAppearance::UpdateNode(float dt)
     {
         g_BasicDrawContext.ResetPrimCounters();
@@ -175,9 +179,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06216090 (outer +0x8C via the FUN_06219320 thunk). The list tail (with its own
-    // t) is merged right after the first particle, then the rest in order; the merge uses
-    // FUN_06206ad0's rsqrt length. The centre is finally transformed by node+0x4c.
+    // The list tail (with its own t) is merged right after the first particle, then the
+    // rest in order; the merge uses an rsqrt length. The centre is finally transformed by
+    // m_NodeWorldXform.
+    // Retail: 0x06216090
     Genresult DACOM_API CFXBasicAppearance::GetBoundingSphere(float* outSphere)
     {
         const PooledParticle* const head = m_InstanceListHead;
@@ -230,18 +235,19 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Outer +0xBC -> FUN_06215f40 (thunk LAB_06219640): SpawnListParticle unchanged.
+    // SpawnListParticle unchanged.
+    // Retail: 0x06215f40
     Genresult DACOM_API CFXBasicAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         SpawnListParticle(&g_PoolBasic, spawn, age, duration);
         return GR_OK;
     }
 
-    // FUN_06217640 (node vtable 0x0624cb30), always returns 0. With the batcher on
-    // (DAT_06257919) the node is queued on batch list 0 (FUN_06201c70) instead of drawn.
-    // Counts come from vt+0xd0/+0xd4, the context is DAT_062579dc (FUN_06240f50), and
-    // descriptor flag 2 selects FUN_06216550 over FUN_06216f20. The fills produce
-    // camera-space vertices, so the modelview is identity.
+    // Always returns GR_OK. With the batcher on the node is queued on batch list 0 instead
+    // of drawn. Counts come from GetQueuedVertCount / GetQueuedIndexCount, and
+    // APP_FLAG_QUAD_TEXTURE selects FillQuadGeometry over FillTriangleGeometry. The fills
+    // produce camera-space vertices, so the modelview is identity.
+    // Retail: 0x06217640
     Genresult DACOM_API CFXBasicAppearance::DrawOrEnqueue()
     {
         if (m_InstanceListHead == nullptr)
@@ -266,20 +272,21 @@ namespace AlchemyImpl
         else
             FillTriangleGeometry();
 
-        // The rest is the same sequence as the outer +0xA0 body FUN_062193b0.
+        // The rest is the same sequence as EndBatchedDraw.
         EndBatchedDraw();
         return GR_OK;
     }
 
-    // LAB_06217940 (inner) / FUN_06219390 (outer +0x9C).
+    // Retail: 0x06217940
     Genresult DACOM_API CFXBasicAppearance::BeginBatchedDraw(unsigned long verts,
                                                            unsigned long indices)
     {
         return g_BasicDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
-    // FUN_062193b0 (outer +0xA0): blend from the set's blendInfo (desc+0x68/+0x6c),
-    // texture from node+0xbc, identity modelview, FUN_06241180 draw.
+    // Blend from the set's BlendInfo, texture from m_Texture's frame block, identity
+    // modelview, draw.
+    // Retail: 0x062193b0
     Genresult DACOM_API CFXBasicAppearance::EndBatchedDraw()
     {
         if (g_BasicDrawContext.End() == 0)
@@ -289,7 +296,7 @@ namespace AlchemyImpl
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
 
-        // node+0xbc: the first dword of the frame block FUN_06244f30 fills (Texture_.Frame[0]).
+        // The first dword of m_Texture's frame block.
         void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[0]);
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
@@ -305,9 +312,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Outer +0xA4 = LAB_062194b0, node body LAB_06217a60: ++DAT_062578f0, then the same
-    // flag-2 dispatch as the immediate draw.
-    // The batch flush FUN_06201cc0 calls it between its +0x9C begin and +0xA0 draw.
+    // Counts the draw, then the same APP_FLAG_QUAD_TEXTURE dispatch as the immediate draw.
+    // The batch flush calls it between BeginBatchedDraw and EndBatchedDraw.
+    // Retail: 0x06217a60
     Genresult DACOM_API CFXBasicAppearance::FillBatchedGeometry()
     {
         ++g_DrawCounters[3];
@@ -318,13 +325,16 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06216550, __thiscall on the node. A Scale of exactly 0 returns (NaN does not).
-    // Particles with C.z > 0 (strictly) or an ordered Alpha < 0.01 are skipped.
-    //   Streak (flag 4): V = the velocity in camera space; U = (C x V) x C normalized with
-    //     one Newton step; the base point is shifted back by (V . U) * 0x3d088880;
-    //     corners (B-U-P, C+U-P, B-U+P, C+U+P), UVs (U1,V0) (U1,V1) (U0,V0) (U0,V1).
+    // A scale of exactly 0 returns (NaN does not). Particles with c.z > 0 (strictly) or an
+    // ordered alpha < 0.01 are skipped.
+    //   Streak (APP_FLAG_MOTION_BLUR): V = the velocity in camera space; U = (C x V) x C
+    //     normalized with one Newton step; the base point is shifted back by
+    //     (V . U) * StreakShiftScale(); corners (B-U-P, C+U-P, B-U+P, C+U+P), UVs (U1,V0)
+    //     (U1,V1) (U0,V0) (U0,V1).
     //   Plain: corners C+W+H, C+W-H, C-W+H, C-W-H, UVs (U1,V0) (U0,V0) (U1,V1) (U0,V1).
-    // The ramps are not null-checked, as in retail: FUN_06215570 builds them all.
+    // The ramps are not null-checked, as in the original: BuildBasicDescriptorRamps builds
+    // them all.
+    // Retail: 0x06216550
     void CFXBasicAppearance::FillQuadGeometry()
     {
         const PooledParticle* particle = m_InstanceListHead;
@@ -490,11 +500,11 @@ namespace AlchemyImpl
             StoreQuadIndices(g_BasicDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }
     }
-    // FUN_06216f20, __thiscall on the node. Unlike the quad: no Scale zero test and no
-    // depth test. Retail loads a fourth, never-read UV dword (for flag 1 clear, the first
-    // bytes of "BasicApp_Rotate"). Retail quirk kept: the third corner is offset by
-    // (sin, cos) * Alpha, not by the size, and the stored Size2 * sqrt(3)/2 is overwritten
+    // Unlike the quad: no scale zero test and no depth test. The original also loads a
+    // fourth UV dword that nothing reads. As in the original, the third corner is offset by
+    // (sin, cos) * alpha, not by the size, and the stored size2 * sqrt(3)/2 is overwritten
     // by the trig output before it is used.
+    // Retail: 0x06216f20
     void CFXBasicAppearance::FillTriangleGeometry()
     {
         const PooledParticle* particle = m_InstanceListHead;
@@ -537,7 +547,7 @@ namespace AlchemyImpl
             const unsigned long diffuse = color | ((std::uint32_t)alphaInteger << 24);
             const double doubledSize = (double)size + size;
             const volatile float size2 = (float)doubledSize;
-            // The next trig output overwrites this stored product in retail.
+            // The next trig output overwrites this stored product in the original.
             const volatile float roundedCornerProduct = (float)(doubledSize * TriangleCornerScale());
             const float angle = (float)ForwardAppearanceSingleEval(
                 m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime);

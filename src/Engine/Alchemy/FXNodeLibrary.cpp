@@ -68,7 +68,7 @@ namespace AlchemyImpl
 
     Genresult NodePrototypeRegistry::MakeUniqueName(const char* nameRaw, const char** outRaw)
     {
-        // 062277e0: borrowed original name or the independent DAT_06257d80 buffer.
+        // The result is the borrowed original name or g_NodeLibraryResolvedName.
         const char* currentName = nameRaw;
         const char** out = outRaw;
         char base[256];
@@ -227,7 +227,7 @@ namespace AlchemyImpl
     void NodePrototypeRegistry::Destroy()
     {
         // Map-only ownership is consumed before the detachment callbacks.
-        // Entries_ remains published until all releases and deletion succeed.
+        // m_Entries remains published until all releases and deletion succeed.
         MapStorageOwner<NodePrototypeRegistry, PrototypeMap> storage(this, m_MapOwner.Storage);
         m_MapOwner.Storage = nullptr;
         DetachPrototypes();
@@ -348,7 +348,7 @@ namespace AlchemyImpl
                 {
                     // The inline loader starts from the fixed literal "unnamed":
                     // every collision retains this base and an empty extension.
-                    // Unsigned increment preserves the retail 32-bit counter wrap.
+                    // Unsigned increment keeps the original's 32-bit counter wrap.
                     ++suffix;
                     std::sprintf(g_ResolvedName, "unnamed#%d", (int)suffix);
                     currentName = g_ResolvedName;
@@ -365,10 +365,11 @@ namespace AlchemyImpl
 
     CFXNodeLibrary::~CFXNodeLibrary() noexcept(false) {}
 
+    // Retail: 0x0622afe0
     Genresult DACOM_API CFXNodeLibrary::QueryInterface(const char* iid, void** out)
     {
-        // LAB_0622afe0: a 2-entry IID table (0624e114) of "1.11_IFxNodeLibrary" and
-        // "1.11_IDAComponent", both at offset 0.
+        // A 2-entry IID table of "1.11_IFxNodeLibrary" and "1.11_IDAComponent", both at
+        // offset 0.
         if (Iids::EqualNoNullTest(iid, Iids::g_FXNodeLibrary) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
             AddRef();
@@ -379,11 +380,11 @@ namespace AlchemyImpl
         return GR_INTERFACE_UNSUPPORTED;
     }
 
+    // Retail: 0x0622b0a0
     unsigned long DACOM_API CFXNodeLibrary::Release()
     {
-        // FUN_0622b0a0 (vtable PTR_LAB_0624e0a4 slot 2): the decrement is guarded against
-        // underflow, and the count (+0x28) is re-armed to 1 before the teardown
-        // (FUN_0622b140 / FUN_062460e0).
+        // The decrement is guarded against underflow, and the count is re-armed to 1
+        // before the teardown.
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
         this->~CFXNodeLibrary();

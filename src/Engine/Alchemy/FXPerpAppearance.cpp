@@ -22,10 +22,9 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // Perp's spawn tail (FUN_06235db0): the squared
-        // distance of the spawn velocity from +X, and its Y and Z squares, are each
-        // compared against DAT_0624eb68, whose bytes BE 37 86 35 are 0x358637BE,
-        // about 1.0e-6.
+        // Perp's spawn tail: the squared distance of the spawn velocity from +X, and its Y
+        // and Z squares, are each compared against about 1.0e-6 (one step above the 1.0e-6
+        // used by the draw).
         float PerpAxisParallelEpsilon()
         {
             return BitCast<float>(0x358637BEu);
@@ -37,12 +36,14 @@ namespace AlchemyImpl
     {
     }
 
+    // Retail: 0x06232b00
     void CFXPerpAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildPerpDescriptorRamps);
     }
 
-    // LAB_06235b90: as basic's (LAB_06219520), four vertices per particle.
+    // As basic's, four vertices per particle.
+    // Retail: 0x06235b90
     Genresult DACOM_API CFXPerpAppearance::GetQueuedVertCount(unsigned long* out)
     {
         *out = m_LiveInstanceCount << 2;
@@ -72,7 +73,8 @@ namespace AlchemyImpl
     {
     }
 
-    // Outer +0x14 -> FUN_06233040: the basic update body (CFXBasicAppearance::UpdateNode).
+    // The basic update body (CFXBasicAppearance::UpdateNode).
+    // Retail: 0x06233040
     Genresult DACOM_API CFXPerpAppearance::UpdateNode(float dt)
     {
         g_PerpDrawContext.ResetPrimCounters();
@@ -157,10 +159,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Outer +0xBC -> FUN_06235db0: FUN_06234ab0 (CGenericFXObjectBase::
-    // SpawnListParticle), then seed the new tail's axis at +0x30.
-    // A velocity within DAT_0624eb68 (~1.0e-6, per squared component) of +X gets axis
-    // (0, 0, 1); any other gets (1, 0, 0).
+    // CGenericFXObjectBase::SpawnListParticle, then seed the new tail's Axis. A velocity
+    // within about 1.0e-6 (per squared component) of +X gets axis (0, 0, 1); any other
+    // gets (1, 0, 0).
+    // Retail: 0x06235db0
     Genresult DACOM_API CFXPerpAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         SpawnListParticle(&g_PoolPerp, spawn, age, duration);
@@ -181,9 +183,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06233170 (node vtable 0x0624e8b0 +0x10; outer +0x18 thunk FUN_06235700): the
-    // basic draw's shape, batch list 2, context DAT_06257aec, fill FUN_06233330. Returns 0
-    // on every path.
+    // The basic draw's shape, with batch list 2, g_PerpDrawContext and FillGeometry.
+    // Returns GR_OK on every path.
+    // Retail: 0x06233170
     Genresult DACOM_API CFXPerpAppearance::DrawOrEnqueue()
     {
         if (m_InstanceListHead == nullptr)
@@ -204,20 +206,21 @@ namespace AlchemyImpl
 
         FillGeometry();
 
-        // The rest is the same sequence as the outer +0xA0 body FUN_06235a60.
+        // The rest is the same sequence as EndBatchedDraw.
         EndBatchedDraw();
         return GR_OK;
     }
 
-    // FUN_06235a40 (outer +0x9C): FUN_06240f50 on DAT_06257aec.
+    // Retail: 0x06235a40
     Genresult DACOM_API CFXPerpAppearance::BeginBatchedDraw(unsigned long verts,
                                                           unsigned long indices)
     {
         return g_PerpDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
-    // FUN_06235a60 (outer +0xA0): the fill wrote node-local vertices, so the modelview is
-    // camera * node. The immediate draw FUN_06233170 runs the same sequence inline.
+    // The fill wrote node-local vertices, so the modelview is camera * node. The immediate
+    // draw runs the same sequence.
+    // Retail: 0x06235a60
     Genresult DACOM_API CFXPerpAppearance::EndBatchedDraw()
     {
         if (g_PerpDrawContext.End() == 0)
@@ -242,14 +245,14 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06235b40 (outer +0xA4).
+    // Retail: 0x06235b40
     Genresult DACOM_API CFXPerpAppearance::FillBatchedGeometry()
     {
         FillGeometry();
         return GR_OK;
     }
 
-    // FUN_06233330: Perp basis, camera fade, atlas and four-vertex list walk.
+    // Perp basis, camera fade, atlas and four-vertex list walk.
 #pragma float_control(except, on, push)
     // Retail: 0x06233330
     void CFXPerpAppearance::FillGeometry()

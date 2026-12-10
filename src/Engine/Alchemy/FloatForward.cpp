@@ -19,8 +19,9 @@
 #pragma float_control(precise, off, push)
 namespace AlchemyImpl
 {
-    // FUN_06244ef0 forwards the original Dt word and reloads the library and handle
-    // after AdvanceTime before fetching the current frame.
+    // Forwards the original dt word and reloads the library and handle after
+    // AdvanceTime before fetching the current frame.
+    // Retail: 0x06244ef0
     void FXTextureWrapper::Advance(const float& dt)
     {
         if (m_Handle == -1)
@@ -65,21 +66,21 @@ namespace AlchemyImpl
         return appearance->SpawnParticle(spawn, ageOffset, lifeSpan);
     }
 
-    // Node+0x64, with the original argument.
+    // SetNodeAge on every node, with the original argument.
     // Retail: 0x0621f7f0
     __declspec(noinline) Genresult DACOM_API CFXEffectObject::SetAge(float age)
     {
         return WalkNodes(&IGenericFx::SetNodeAge, age);
     }
 
-    // Node+0x5c, with the original argument.
+    // SetNodeOuterTime on every node, with the original argument.
     // Retail: 0x0621f820
     __declspec(noinline) Genresult DACOM_API CFXEffectObject::SetOuterTime(float outerTime)
     {
         return WalkNodes(&IGenericFx::SetNodeOuterTime, outerTime);
     }
 
-    // Node+0x88, with the original argument.
+    // SetNodeLODInput on every node, with the original argument.
     // Retail: 0x0621f850
     __declspec(noinline) Genresult DACOM_API CFXEffectObject::SetLODInput(float lodInput)
     {
@@ -98,7 +99,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0622f6a0/FUN_0622fcf0 compare a field through x87, then forward its raw bits.
+    // The callers compare a field through x87, then forward its raw bits.
     __declspec(noinline) void CFXParticleAppearance::ForwardEffectFloat(
         IFxEffect* effect, Genresult (DACOM_API IFxEffect::*method)(float),
         const float& value)
@@ -106,8 +107,8 @@ namespace AlchemyImpl
         (effect->*method)(value);
     }
 
-    // FUN_0622f8b0/FUN_0622f960 first store through x87 in their original TU,
-    // then pass the original parameter by reference to this pure forwarding walk.
+    // The callers first store through x87 in their own translation unit, then pass the
+    // original parameter by reference to this pure forwarding walk.
     __declspec(noinline) void CFXParticleAppearance::ForwardChildFloat(
         Genresult (DACOM_API IFxEffect::*method)(float), const float& value)
     {

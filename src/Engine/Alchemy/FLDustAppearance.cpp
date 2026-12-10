@@ -22,8 +22,8 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // Math engine vt+0x28 TransformXform, the call both fills make for a point through the
-        // lazily cached engine DAT_06257a28.
+        // TransformXform on the lazily acquired math engine: the call both fills make for a
+        // point.
         void CameraSpacePoint(const Transform* viewWorld, const Vector* point, Vector* out)
         {
             Acquire3DMath()->TransformXform(*out,
@@ -32,8 +32,8 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    // Node ctor FUN_0620f4e0: +0xec identity (1.0 at +0xec / +0xfc / +0x10c, the rest 0),
-    // +0x11c = 0.05 (0x3d4ccccd), +0x120..+0x12c = 0.
+    // m_ViewXform starts as identity, m_LastDt at 0.05, the camera position and step at 0.
+    // Retail: 0x0620f4e0
     CFLDustAppearance::CFLDustAppearance(const char* primaryIID, const char* factoryName)
         : CFXBillboardAppearance(primaryIID, factoryName, &DUST_CLASS),
           m_LastDt(BitCast<float>(0x3d4ccccdu)), m_LastCameraStep(0.0f)
@@ -43,13 +43,14 @@ namespace AlchemyImpl
         m_LastCameraPos = {0.0f, 0.0f, 0.0f};
     }
 
-    // FUN_0620f6b0: the set FUN_0620ef80 (perp's builder, cached at node+0xe8).
+    // The set comes from perp's builder.
+    // Retail: 0x0620f6b0
     void CFLDustAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildPerpDescriptorRamps);
     }
 
-    // Outer +0xf0 is the node's own live-instance count.
+    // Four vertices per particle of the node's own live-instance count.
     // Retail: 0x062125e0
     Genresult DACOM_API CFLDustAppearance::GetQueuedVertCount(unsigned long* out)
     {
@@ -65,7 +66,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // As basic's clone, with the set cache at +0xe8.
+    // As basic's clone.
     // Retail: 0x0620f600
     Genresult DACOM_API CFLDustAppearance::CloneNode(IDAComponent** out)
     {
@@ -76,14 +77,14 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0620fb70, reached through outer +0x14 FUN_06212220: the basic update with Dt also
-    // stored at node+0x11c; field walk FUN_062114c0, integrate FUN_06211600 (Age <= Duration
-    // or NaN keeps a particle).
+    // The basic update with dt also stored in m_LastDt; then the field walk and the
+    // integration (Age <= Duration or NaN keeps a particle).
 #pragma float_control(except, on, push)
+    // Retail: 0x0620fb70
     Genresult DACOM_API CFLDustAppearance::UpdateNode(float dt)
     {
-        // The initial retail FLD precedes both counter stores. A float is exact
-        // in double; this native spill keeps the load and later float store apart.
+        // The original loads dt before the counter reset. A float is exact in double;
+        // this volatile copy keeps the load and the later float store apart.
         volatile double pendingDt = (double)dt;
         g_DustDrawContext.ResetPrimCounters();
         const double storedDt = pendingDt;
@@ -133,8 +134,8 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 
     // The basic bounds body (CFXBasicAppearance::GetBoundingSphere) with no
-    // Appearance_LODCurve scale, the radius being the +0x78 ramp alone. As in perp, the
-    // peeled tail merge evaluates the head's t (retail).
+    // Appearance_LODCurve scale, the radius being PrimarySizeRamp alone. As in perp, the
+    // peeled tail merge evaluates the head's t, as in the original.
     // Retail: 0x0620f830
     Genresult DACOM_API CFLDustAppearance::GetBoundingSphere(float* outSphere)
     {
@@ -186,10 +187,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06212700: a full pool (DAT_062579b4 == 0) first evicts the oldest particle
-    // (FUN_062121d0); then FUN_06211440 spawns, and the tail's +0x30 gets the spawn point
-    // in camera space (node+0xec). A failed allocation stores through null in retail and
-    // does here too.
+    // A full pool first evicts the oldest particle; then the spawn, and the tail's
+    // LastViewPos gets the spawn point in camera space (m_ViewXform). As in the original,
+    // a failed allocation stores through null.
+    // Retail: 0x06212700
     Genresult DACOM_API CFLDustAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         if (g_PoolDust.FreeCount == 0)
@@ -213,18 +214,17 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0620fcb0, reached through outer +0x18 FUN_06212240: draw and fill in one; the
-    // camera-space ViewWorld is kept at node+0xec. Fade by how far the camera moved since
-    // the last draw, per unit of Dt (node+0x11c): v < 100 (ordered) 1 - (1 - v/100)^2,
-    // v < 1200 1 - ((v - 100)/1100)^2, else or unordered 0; a change of more than 20
-    // against the last step (node+0x12c) fades out by 35 (.data DAT_062559fc / 06255a00 /
-    // 06255a04 / 06255a08, read-only). Streaks run from the particle's previous camera
-    // position (P+0x30, updated for every particle, drawn or not); DAT_062579cc, a .data
-    // byte 0 with one reader, would switch to the camera step. The tail stores the camera
-    // position (node+0x120) and step length (node+0x12c) even when nothing was drawn.
+    // Draw and fill in one; the camera-space view transform is kept in m_ViewXform. Fade
+    // by how far the camera moved since the last draw, per unit of m_LastDt: v < 100
+    // (ordered) 1 - (1 - v/100)^2, v < 1200 1 - ((v - 100)/1100)^2, else or unordered 0; a
+    // change of more than 20 against m_LastCameraStep fades out by 35. Streaks run from the
+    // particle's previous camera position (LastViewPos, updated for every particle, drawn
+    // or not); the original has an always-off switch to the camera step instead. The tail
+    // stores m_LastCameraPos and m_LastCameraStep even when nothing was drawn.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
 #pragma intrinsic(sqrt)
+    // Retail: 0x0620fcb0
     Genresult DACOM_API CFLDustAppearance::DrawOrEnqueue()
     {
         const float FADE_NEAR = BitCast<float>(0x42c80000u);    // 100
@@ -270,8 +270,8 @@ namespace AlchemyImpl
         const double length = ComputeAlchemyFpuSquareRoot(lengthSquared);
         float stepLen;
         StoreAlchemyFpuFloat(stepLen, (length));
-        // Kept on the FPU stack in retail (the length is stored, the quotient never
-        // spilled), hence double here.
+        // Kept unrounded in the original (the length is stored, the quotient never),
+        // hence double here.
         const double speed = length / m_LastDt;
         float fade = 0.0f;
         if (speed < FADE_NEAR)

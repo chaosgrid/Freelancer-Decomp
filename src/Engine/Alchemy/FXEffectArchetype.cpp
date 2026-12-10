@@ -23,11 +23,11 @@ namespace AlchemyImpl
         return GR_INTERFACE_UNSUPPORTED;
     }
 
+    // Retail: 0x06222900
     unsigned long DACOM_API CFXEffectArchetype::Release()
     {
-        // FUN_06222900: the decrement saturates at 0, and the count (+0x48) is set back to
-        // 1 before teardown (FUN_06222c50) and operator delete, so a reentrant
-        // AddRef/Release during teardown does not see 0.
+        // The decrement saturates at 0, and the count is set back to 1 before teardown and
+        // operator delete, so a reentrant AddRef/Release during teardown does not see 0.
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
         delete this;

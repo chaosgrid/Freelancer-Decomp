@@ -10,8 +10,6 @@
 #include "Shared.h"
 #include <map>
 
-// The independent retail constructor/destructor chains are 0622a620/06202550
-// and 06201010/06201190; shared registry operations start at 062273c0.
 namespace AlchemyImpl
 {
     using ::IFxNodeLibrary;
@@ -36,11 +34,11 @@ namespace AlchemyImpl
         Genresult Load(IFxNodeLibrary* library, IFileSystem* filesys);
         // The node library file: version, count and each prototype's properties.
         Genresult Save(IFileSystem* filesys);
-        // FUN_062277e0: Name, or Name with "#N" before its extension, the first that is not in
-        // the table (in a static buffer).
+        // name, or name with "#N" before its extension, the first that is not in the table
+        // (in a static buffer).
         Genresult MakeUniqueName(const char* name, const char** out);
-        // CloneNode of the prototype with Hash; a miss is GR_ALE_CREATE_FAIL with
-        // *Out untouched.
+        // CloneNode of the prototype with hash; a miss is GR_ALE_CREATE_FAIL with *out
+        // untouched.
         Genresult CreateByHash(unsigned long hash, IDAComponent** out);
         void Clear();
         void Destroy();
@@ -84,13 +82,13 @@ namespace AlchemyImpl
                                        unsigned long* outHash) override;
         Genresult DACOM_API RemoveNodeByHash(unsigned long hash) override;
         // Enumerate this object's own node-lib entries,
-        // Callback(Node, Context) cdecl, stop at first nonzero result.
+        // callback(node, context), stop at first nonzero result.
         Genresult DACOM_API EnumerateNodes(NodeLibraryEnumCallback callback, void* context) override;
         Genresult DACOM_API ClearNodeLibrary() override;
         // "#N" collision-avoidance MakeUniqueName, checked
         // against this object's own table (not CAlchemy's).
         Genresult DACOM_API MakeUniqueName(const char* name, const char** out) override;
-        // Find the prototype by hash, then CloneNode(Out).
+        // Find the prototype by hash, then CloneNode(out).
         // Miss = GR_ALE_CREATE_FAIL (-8), output untouched.
         Genresult DACOM_API CreateNodeByHash(unsigned long hash, IDAComponent** out) override;
         // Find CRC in this object's own table, out = stored

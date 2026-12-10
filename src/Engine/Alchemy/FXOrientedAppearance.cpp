@@ -24,6 +24,7 @@ namespace AlchemyImpl
     {
     }
 
+    // Retail: 0x0622bcc0
     void CFXOrientedAppearance::CreatePropertySet()
     {
         AdoptBillboardSet(&BuildOrientedDescriptorRamps);
@@ -61,7 +62,8 @@ namespace AlchemyImpl
     {
     }
 
-    // Outer +0x14 -> FUN_0622c3d0: the basic update body (CFXBasicAppearance::UpdateNode).
+    // The basic update body (CFXBasicAppearance::UpdateNode).
+    // Retail: 0x0622c3d0
     Genresult DACOM_API CFXOrientedAppearance::UpdateNode(float dt)
     {
         g_OrientedDrawContext.ResetPrimCounters();
@@ -90,9 +92,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Outer +0x8C -> FUN_0622eca0 -> FUN_0622bed0: rect's FUN_06238280 with the oriented
-    // max (C > B ? C : B; differs from rect only for NaN), the peeled tail pass at t0 and
-    // math engine DAT_06257ac0.
+    // Rect's bounds with the oriented max (C > B ? C : B; differs from rect only for NaN)
+    // and the peeled tail pass at t0.
+    // Retail: 0x0622bed0
     Genresult DACOM_API CFXOrientedAppearance::GetBoundingSphere(float* outSphere)
     {
         const PooledParticle* const head = m_InstanceListHead;
@@ -165,23 +167,23 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Outer +0xBC -> FUN_0622ee90 -> FUN_0622bd80. See
-    // CGenericFXObjectBase::SpawnListParticle.
+    // See CGenericFXObjectBase::SpawnListParticle.
+    // Retail: 0x0622bd80
     Genresult DACOM_API CFXOrientedAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         SpawnListParticle(&g_PoolOriented, spawn, age, duration);
         return GR_OK;
     }
 
-    // FUN_0622c500, __stdcall on the node: the draw and fill in one, with no batcher
-    // branch; g_DrawCounters[6] is bumped before the empty test. Particles with Alpha == 0
-    // or an ordered size < 1e-11 (0x2d2febff) are skipped. The per-particle frame comes
-    // from LocalTransform (+0x8c, unchecked as in retail). Camera fade (flag 0x40):
-    // F = 1 - |N . D| with N = col0 x col1 of the frame and D the unit vector to the
-    // camera (length summed x, z, y; |D| <= 1e-6 gives (0,1,0)); F > 0.98481 skips,
-    // F > 0.866025 scales Alpha by ((0.98481 - F) * 8.41883)^2. The last vertex goes
-    // through FUN_06208a40.
+    // The draw and fill in one, with no batcher branch; g_DrawCounters[6] is bumped before
+    // the empty test. Particles with alpha == 0 or an ordered size < 1e-11 are skipped.
+    // The per-particle frame comes from LocalTransform (unchecked, as in the original).
+    // Camera fade (APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE): F = 1 - |N . D| with
+    // N = col0 x col1 of the frame and D the unit vector to the camera (length summed x,
+    // z, y; |D| <= 1e-6 gives (0,1,0)); F > 0.98481 skips, F > 0.866025 scales alpha by
+    // ((0.98481 - F) * 8.41876)^2.
     #pragma float_control(except, on, push)
+    // Retail: 0x0622c500
     Genresult DACOM_API CFXOrientedAppearance::DrawOrEnqueue()
     {
         const float tinyScale = BitCast<float>(0x2d2febffu);

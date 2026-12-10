@@ -13,7 +13,7 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // DAT_06255804: the name every texture key carries.
+        // The name every texture key carries.
         const char g_TexInfoKeyName[] = "???";
         const char g_TexInfoCppPath[] =
             "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxTexInfo.cpp";
@@ -36,7 +36,7 @@ namespace AlchemyImpl
         m_Frame[4] = 0.0f;
     }
 
-    // FUN_06244b50 (DAT_06257bbc = g_TextureLibrary).
+    // Retail: 0x06244b50
     void FXTextureWrapper::ReleaseHandle()
     {
         if (m_Handle != -1 && g_TextureLibrary != nullptr)
@@ -47,7 +47,8 @@ namespace AlchemyImpl
         m_TexCRC = 0;
     }
 
-    // FUN_06244b80 (returns 0): FUN_06244b50 inlined.
+    // Releases the handle as ReleaseHandle does, then takes the new CRC.
+    // Retail: 0x06244b80
     void FXTextureWrapper::SetTexture(const NameKey* key)
     {
         if (m_TexCRC == key->CRC)
@@ -61,7 +62,7 @@ namespace AlchemyImpl
         m_TexCRC = key->CRC;
     }
 
-    // Unlike ReleaseHandle, retail does not test the library for null here.
+    // Unlike ReleaseHandle, the library is not tested for null here, as in the original.
     // Retail: 0x06244df0
     void FXTextureWrapper::Resolve()
     {

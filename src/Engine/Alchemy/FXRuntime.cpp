@@ -17,9 +17,10 @@ namespace AlchemyImpl
 
     unsigned long DACOM_API CFXRuntimeAggregate::Release() { return m_Outer->Release(); }
 
+    // Retail: 0x062043a0
     Genresult CFXRuntime::NonDelegatingQueryInterface(const char* iid, void** out)
     {
-        // LAB_062043a0: only IFxRuntime and IAggregateComponent are listed.
+        // Only IFxRuntime and IAggregateComponent are listed.
         if (Iids::EqualNoNullTest(iid, Iids::g_FXRuntime))
         {
             IFxRuntime* const interfaceObject = this;
@@ -58,62 +59,69 @@ namespace AlchemyImpl
         return m_Controller->Release();
     }
 
+    // Raw store, no AddRef / no Release of the previous value.
+    // Retail: 0x0623b670
     Genresult DACOM_API CFXRuntime::BindAlchemy(IAlchemy* alchemy)
     {
-        // LAB_0623b670 (DAT_06257b98): raw store, no AddRef / no Release of the
-        // previous value.
         g_RuntimeAlchemy = alchemy;
         return GR_OK;
     }
+    // Raw store, no AddRef / no Release.
+    // Retail: 0x0623b680
     Genresult DACOM_API CFXRuntime::BindUnknown(void* value)
     {
-        // LAB_0623b680 (DAT_06257b94): raw store, no AddRef / no Release.
         g_RuntimeUnknown = value;
         return GR_OK;
     }
+    // Raw store, no AddRef / no Release.
+    // Retail: 0x0623b690
     Genresult DACOM_API CFXRuntime::BindEffectLibrary(IFxEffectLibrary* library)
     {
-        // LAB_0623b690 (DAT_06257b90): raw store, no AddRef / no Release.
         g_RuntimeEffectLibrary = library;
         return GR_OK;
     }
+    // Retail: 0x0623b6b0
     Genresult DACOM_API CFXRuntime::GetAlchemy(void** out)
     {
-        // LAB_0623b6b0: a miss leaves Out untouched. Reload the global after
-        // AddRef, since the bound object's callback may change the binding.
+        // A miss leaves out untouched. Reload the global after AddRef, since the bound
+        // object's callback may change the binding.
         if (g_RuntimeAlchemy == nullptr)
             return GR_GENERIC;
         g_RuntimeAlchemy->AddRef();
         *out = g_RuntimeAlchemy;
         return GR_OK;
     }
+    // Retail: 0x0623b6e0
     Genresult DACOM_API CFXRuntime::GetUnknown(void** out)
     {
-        // LAB_0623b6e0: miss does not write Out; hit reloads after AddRef.
+        // Miss does not write out; hit reloads after AddRef.
         if (g_RuntimeUnknown == nullptr)
             return GR_GENERIC;
         static_cast<IDAComponent*>(g_RuntimeUnknown)->AddRef();
         *out = g_RuntimeUnknown;
         return GR_OK;
     }
+    // Retail: 0x0623b710
     Genresult DACOM_API CFXRuntime::GetEffectLibrary(void** out)
     {
-        // LAB_0623b710: miss does not write Out; hit reloads after AddRef.
+        // Miss does not write out; hit reloads after AddRef.
         if (g_RuntimeEffectLibrary == nullptr)
             return GR_GENERIC;
         g_RuntimeEffectLibrary->AddRef();
         *out = g_RuntimeEffectLibrary;
         return GR_OK;
     }
+    // Raw store, no AddRef / no Release of the previous.
+    // Retail: 0x0623b6a0
     Genresult DACOM_API CFXRuntime::BindMeshFactory(IFxMeshFactory* factory)
     {
-        // LAB_0623b6a0: raw store, no AddRef / no Release of the previous.
         g_FXMeshFactory = factory;
         return GR_OK;
     }
+    // Retail: 0x0623b740
     Genresult DACOM_API CFXRuntime::GetMeshFactory(void** out)
     {
-        // LAB_0623b740: miss does not write Out; hit reloads after AddRef.
+        // Miss does not write out; hit reloads after AddRef.
         if (g_FXMeshFactory == nullptr)
             return GR_GENERIC;
         g_FXMeshFactory->AddRef();

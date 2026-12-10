@@ -16,8 +16,8 @@
 
 namespace AlchemyImpl
 {
-    // Retail FCOMP raises INVALID for quiet NaNs and still treats unordered as unequal.
-    // Plain != lowers to quiet FUCOMPP, so preserve ordered relational comparisons.
+    // The original's compare raises INVALID for quiet NaNs and still treats unordered as
+    // unequal. Plain != compiles to a quiet compare, so keep ordered relational comparisons.
     // Release /O2 reverses constant/field operands and x87 condition flags without this scope.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
@@ -32,8 +32,8 @@ namespace AlchemyImpl
         return value;
     }
 
-    // Perp's distance (FUN_06206ad0) keeps the XYZ sum in double; Rect's inline
-    // YZX sum is rounded to float.
+    // Perp's distance keeps the XYZ sum in double; Rect's inline YZX sum is rounded to
+    // float.
     __declspec(noinline) void MergePerpRectBoundsSphere(float* sphere, const float* center,
         const float& radius, PerpRectBoundsDistance distanceKind)
     {
@@ -106,8 +106,8 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-    // Pipeline calls CFXPerpAppearance::DrawOrEnqueue makes (FUN_06233170): SetTexture at
-    // vtable+0x108 and SetTransform at vtable+0x7c.
+    // Pipeline calls CFXPerpAppearance::DrawOrEnqueue makes: SetTextureStageTexture and
+    // SetModelview.
     void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, int handle)
     {
         if (pipeline == nullptr)
@@ -123,8 +123,8 @@ namespace AlchemyImpl
         pipeline->SetModelview(xform);
     }
 
-    // Frame block {texture, U0, V0, U1, V1}: descriptor flag 0x1000 swaps U0/U1, 0x2000
-    // swaps V0/V1 (in both the quad and the triangle fill).
+    // Frame block {texture, U0, V0, U1, V1}: APP_FLAG_FLIP_TEX_U swaps U0/U1,
+    // APP_FLAG_FLIP_TEX_V swaps V0/V1 (in both the quad and the triangle fill).
     void FlipBasicAppearanceFrame(unsigned long flags, float* frameBlock)
     {
         if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
@@ -143,16 +143,15 @@ namespace AlchemyImpl
         std::memcpy(&frameBlock[2], &previous, sizeof(previous));
     }
 
-    // Every fill writes into its OWN class's draw context (basic DAT_062579dc, rect
-    // DAT_06257b40, perp DAT_06257aec, oriented DAT_06257a74, dust DAT_0625797c, beam
-    // DAT_0625792c). The beam calls FUN_06208aa0 (AlDrawContext::SubmitVertex; StoreBeamRawVertex
-    // here) / FUN_06208b00 / FUN_06208b50 (StoreBeamTriangle / StoreBeamQuad in
-    // FLBeamAppearance.cpp) with ECX = its context;
-    // the other classes inline the same stores against their context's globals.
+    // Every fill writes into its OWN class's draw context (g_BasicDrawContext,
+    // g_RectDrawContext, g_PerpDrawContext, g_OrientedDrawContext, g_DustDrawContext,
+    // g_BeamDrawContext). The beam goes through its context's vertex, triangle and quad
+    // stores (StoreBeamRawVertex, StoreBeamTriangle, StoreBeamQuad in FLBeamAppearance.cpp);
+    // the other classes inline the same stores against their context.
 
-    // Quad indices as the list classes inline them: (I3,I2,I1) (I1,I2,I0), skipped when
-    // IndexCount + 5 > requested; the primitive counter (+0xc) += 2 -- FUN_06208b50 with
-    // the order reversed.
+    // Quad indices as the list classes inline them: (i3, i2, i1) (i1, i2, i0), skipped when
+    // IndexCount + 5 > requested; the primitive counter += 2 -- SubmitQuadIndices with the
+    // order reversed.
     void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
                           unsigned short i2, unsigned short i3)
     {
@@ -165,10 +164,7 @@ namespace AlchemyImpl
     {
         typedef CAppearanceRampDescriptor CSet;
 
-        // Bool tables (+0x04 / +0x08, the getter and the setter test the same hashes in the
-        // same order): basic FUN_06215930 / FUN_06215a00, rect FUN_06237c00 / FUN_06237cd0,
-        // perp FUN_06235320 / FUN_06232730, oriented FUN_0622e680 / FUN_0622b8a0, dust
-        // FUN_06211e10 / FUN_06211e70, beam FUN_06204af0 / FUN_06204ba0.
+        // Bool tables (GetPropBool and SetPropBool test the same hashes in the same order).
         const DescriptorFlagBit g_BasicFlags[] = {
             {0xF863872E, APP_FLAG_TRI_TEXTURE},         {0xF87B5FD5, APP_FLAG_QUAD_TEXTURE},
             {0xE91467F1, APP_FLAG_MOTION_BLUR},         {0xE2F60EEB, APP_FLAG_USE_COMMON_TEX_FRAME},
@@ -196,8 +192,8 @@ namespace AlchemyImpl
             {0xF3D52EE4, APP_FLAG_FLIP_TEX_U},
             {0xE8DC7F5E, APP_FLAG_FLIP_TEX_V},
         };
-        // 0x03503B61 / 0xE2F60EEB / 0x0ABE0402 share the tail that reads 0 or leaves Flags
-        // alone and returns 0.
+        // Hashes 0x03503B61 / 0xE2F60EEB / 0x0ABE0402 share the tail that reads 0 or leaves
+        // Flags alone and returns GR_OK.
         const DescriptorFlagBit g_BeamFlags[] = {
             {0x08508C35u, APP_FLAG_BEAM_DISABLE_PLACE_HOLDER}, {0xE8B8CDE7, APP_FLAG_BEAM_DUPE_FIRST_PARTICLE},
             {0x1C65B7B9u, APP_FLAG_BEAM_LINE_APPEARANCE},     {0xF87B5FD5, APP_FLAG_QUAD_TEXTURE},
@@ -205,9 +201,7 @@ namespace AlchemyImpl
             {0x0ABE0402u, 0x0},
         };
 
-        // Kind 0x200 getters (+0x3c; outer offsets of the fields in the comments): basic
-        // FUN_06215b50, rect FUN_06237e20, perp FUN_062354d0, oriented FUN_0622b990, dust
-        // FUN_06212010, beam FUN_06204cb0.
+        // GetPropSingleRampRamp tables.
         const BillboardRampSlot g_BasicSingleRamps[] = {
             {0x04FC9016u, &CSet::SizeRamp},
             {0xF7C2EBA9, &CSet::PrimarySizeRamp},
@@ -242,17 +236,15 @@ namespace AlchemyImpl
             {0x015A6F47u, &CSet::FrameRamp},
         };
 
-        // Kind 0x202 getters (+0x40), BasicApp_CommonTexFrame 0xF52B8DD5 in all six: basic
-        // FUN_06215900 (+0x84), rect / oriented (+0x88), perp / dust / beam (+0x80).
+        // GetPropAnimatedSingleRamp tables: BasicApp_CommonTexFrame in all six, handed out
+        // from a field that differs by class.
         const BillboardRampSlot g_BasicAnimatedRamps[] = {{0xF52B8DD5, &CSet::FrameRamp}};
         const BillboardRampSlot g_CommonTexFrameAnimatedRamps[] = {
             {0xF52B8DD5, &CSet::CommonTexFrameRamp}};
         const BillboardRampSlot g_AxisOverrideAnimatedRamps[] = {
             {0xF52B8DD5, &CSet::AxisOverrideRamp}};
 
-        // The class tables (+0x54, after the base table): basic 0x06255b70, rect
-        // 0x06256aa0, perp 0x06256890, oriented 0x062565b8, dust 0x06255918, beam
-        // 0x062555c0.
+        // The class tables, walked after the base table.
         const NodePropertyRow g_BasicPropertyRows[] = {
             {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
             {"BasicApp_TriTexture", 0xF863872E, FX_PROP_BOOL, 0.0f, 0.0f},
@@ -365,8 +357,8 @@ namespace AlchemyImpl
         const unsigned long BILLBOARD_COLOR_HASH = 0x048767E8;
     } // namespace
 
-    // +0x50: basic / rect / perp / dust are FUN_0623fb50 itself; oriented FUN_0622e640
-    // (0xF0004D58) and beam FUN_0620db40 (0x0BA0B3BB) hand out LocalTransform first.
+    // GetPropTransform: basic / rect / perp / dust use the base getter alone; oriented
+    // (MeshApp_ParticleTransform) and beam (hash 0x0BA0B3BB) hand out LocalTransform first.
     const BillboardPropertyClass BASIC_CLASS = {
         g_BasicFlags, CountOf(g_BasicFlags), g_BasicSingleRamps, CountOf(g_BasicSingleRamps),
         g_BasicAnimatedRamps, CountOf(g_BasicAnimatedRamps), 0, g_BasicPropertyRows};
@@ -391,7 +383,7 @@ namespace AlchemyImpl
         g_AxisOverrideAnimatedRamps, CountOf(g_AxisOverrideAnimatedRamps), 0x0BA0B3BBu,
         g_BeamPropertyRows};
 
-    // DAT_06255804: the name every texture key and the TexName getter hand out.
+    // The name every texture key and the TexName getter hand out.
     const char g_TexNameUnknown[] = "???";
 
     // ---- CFXBillboardPropertySet ----
@@ -401,10 +393,9 @@ namespace AlchemyImpl
     {
     }
 
-    // Bool get / set (basic FUN_06215930 / FUN_06215a00, beam FUN_06204af0 / FUN_06204ba0,
-    // dust 06211e10 / 06211e70, oriented 0622e680 / 0622b8a0, perp 06235320 / 06232730,
-    // rect 06237c00 / 06237cd0): the first row with the hash wins; the setter tests the
-    // value's low byte. A row with mask 0 reads 0 and ignores a set.
+    // The first row with the hash wins; the setter tests the value's low byte. A row with
+    // mask 0 reads 0 and ignores a set.
+    // Retail: 0x06215930
     Genresult DACOM_API CFXBillboardPropertySet::GetPropBool(unsigned long hash, unsigned char* out)
     {
         for (unsigned long index = 0; index < m_PropertyClass->FlagCount; ++index)
@@ -418,6 +409,7 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
+    // Retail: 0x06215a00
     Genresult DACOM_API CFXBillboardPropertySet::SetPropBool(unsigned long hash, unsigned char value)
     {
         for (unsigned long index = 0; index < m_PropertyClass->FlagCount; ++index)
@@ -434,9 +426,7 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // Basic FUN_06218b60 / FUN_06218b90 (beam 0620dc00 / 0620dc30, dust 06211f50 /
-    // 06211f80, oriented 0622e770 / 0622e7a0, perp 06235410 / 06235440, rect 0623a9d0 /
-    // 0623aa00).
+    // Retail: 0x06218b60
     Genresult DACOM_API CFXBillboardPropertySet::GetPropPair(unsigned long hash, unsigned long* out2)
     {
         if (hash != BILLBOARD_BLEND_INFO_HASH)
@@ -446,6 +436,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06218b90
     Genresult DACOM_API CFXBillboardPropertySet::SetPropPair(unsigned long hash,
                                                              const unsigned long* in2)
     {
@@ -456,8 +447,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Basic FUN_06218c60 (beam 0620dd00, dust 062120c0, oriented 0622e870, perp 06235580,
-    // rect 0623aad0): only the CRC is kept, so TexName reads back as "???".
+    // Only the CRC is kept, so TexName reads back as "???".
+    // Retail: 0x06218c60
     Genresult DACOM_API CFXBillboardPropertySet::GetPropName(unsigned long hash, const char** out)
     {
         if (hash == BILLBOARD_TEX_NAME_HASH)
@@ -468,7 +459,7 @@ namespace AlchemyImpl
         return CFXNodePropertySet::GetPropName(hash, out);
     }
 
-    // Basic FUN_06218c90 and its five twins.
+    // Retail: 0x06218c90
     Genresult DACOM_API CFXBillboardPropertySet::SetPropName(unsigned long hash, const char* text)
     {
         if (hash == BILLBOARD_TEX_NAME_HASH)
@@ -479,8 +470,7 @@ namespace AlchemyImpl
         return CFXNodePropertySet::SetPropName(hash, text);
     }
 
-    // Basic FUN_06218bf0 (beam 0620dc90, dust 06211fe0, oriented 0622e800, perp 062354a0,
-    // rect 0623aa60).
+    // Retail: 0x06218bf0
     Genresult DACOM_API CFXBillboardPropertySet::GetPropColorRampRamp(unsigned long hash,
                                                                       IRampColorRamp** out)
     {
@@ -491,7 +481,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The class's 0x200 getter; past the last case it jumps to FUN_06244330.
+    // Past the last case it falls back to the base getter (Appearance_LODCurve).
+    // Retail: 0x06215b50
     Genresult DACOM_API CFXBillboardPropertySet::GetPropSingleRampRamp(unsigned long hash,
                                                                        INestedSingleRamp** out)
     {
@@ -507,7 +498,7 @@ namespace AlchemyImpl
         return CFXAppearancePropertySet::GetPropSingleRampRamp(hash, out);
     }
 
-    // The class's 0x202 getter (basic FUN_06215900).
+    // Retail: 0x06215900
     Genresult DACOM_API CFXBillboardPropertySet::GetPropAnimatedSingleRamp(unsigned long hash,
                                                                            INestedSingleRamp** out)
     {
@@ -523,8 +514,9 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // Beam FUN_0620db40 (oriented FUN_0622e640): LocalTransform (inner +0x88) first, then
-    // FUN_0623fb50.
+    // LocalTransform first, then the base getter. Only beam and oriented have a copy of
+    // their own; the address is beam's.
+    // Retail: 0x0620db40
     Genresult DACOM_API CFXBillboardPropertySet::GetPropTransform(unsigned long hash,
                                                                   IAnimatedTransform** out)
     {
@@ -537,9 +529,8 @@ namespace AlchemyImpl
         return CFXNodePropertySet::GetPropTransform(hash, out);
     }
 
-    // Basic FUN_062158d0 / FUN_06218cd0 (beam FUN_0620dd70, dust FUN_06212130, oriented
-    // FUN_0622e8e0, perp FUN_062355f0, rect FUN_0623ab40): FUN_06244320 (the base table);
-    // a non-zero result is returned, else the class table (FUN_0623f920).
+    // The base table first; a non-zero result is returned, else the class table.
+    // Retail: 0x06218cd0
     int DACOM_API CFXBillboardPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                           void* context)
     {
@@ -557,18 +548,15 @@ namespace AlchemyImpl
     {
     }
 
-    // Retail's draws read the set through node+0xf0 (dust +0xe8), the creators' cache of
-    // the set pointer.
+    // The draws read the set through m_Descriptor, the creators' cache of the set pointer.
     void CFXBillboardAppearance::OnPropertySetChanged()
     {
         m_Descriptor = static_cast<CAppearanceRampDescriptor*>(m_PropertySet);
     }
 
-    // The six billboard creators (basic FUN_06215e80, rect FUN_06238150, perp FUN_06232b00,
-    // oriented FUN_0622bcc0, dust FUN_0620f6b0, beam FUN_06205000): operator_new, the
-    // class's builder, the outer vtable and count 1, then the shared adoption tail (Release
-    // the old +0x7c, store and AddRef, Release the creation reference; basic caches the set
-    // at +0xf0 and its inner at +0xa8 and +0x80).
+    // The six billboard creators' shared body: a new set, the class's builder, then the
+    // shared adoption tail (Release the old set, store and AddRef, Release the creation
+    // reference).
     void CFXBillboardAppearance::AdoptBillboardSet(void (*build)(CAppearanceRampDescriptor&))
     {
         CFXBillboardPropertySet* const set = new CFXBillboardPropertySet(m_PropertyClass);
@@ -577,13 +565,12 @@ namespace AlchemyImpl
     }
 
     // ---- The six billboard set builders ----
-    // Each runs FUN_06243ff0 first (CFXAppearancePropertySet's constructor: the
-    // Appearance_LODCurve ramp at +0x58), zeroes Flags, textureCRC and its ramp slots,
-    // seeds blendInfo {5, 2} (CAppearanceRampDescriptor's constructor), then builds the
-    // colorRamp (FxRampColorRamp{FUN_06209240({0.8, 0.8, 0.8})}) and its own list; each
-    // step first releases what its slot holds (the set is new: nothing). Nested scalar
-    // ramps are one-key FxRampSingleRamps unless noted. The colour ramp comes first in all
-    // six.
+    // Each runs CFXAppearancePropertySet's constructor first (the Appearance_LODCurve
+    // ramp), zeroes Flags, TextureCRC and its ramp slots, seeds BlendInfo {5, 2}
+    // (CAppearanceRampDescriptor's constructor), then builds ColorRamp (a CRampColorRamp of
+    // {0.8, 0.8, 0.8}) and its own list; each step first releases what its slot holds (the
+    // set is new: nothing). Nested scalar ramps are one-key CRampSingleRamps unless noted.
+    // The colour ramp comes first in all six.
     static void BuildDescriptorHead(CAppearanceRampDescriptor& descriptor)
     {
         const float grey[3] = {0.8f, 0.8f, 0.8f};
@@ -603,7 +590,8 @@ namespace AlchemyImpl
         descriptor.Flags = 0;
     }
 
-    // FUN_06237840, and the ramp part of FUN_0622b3e0.
+    // Also the ramp part of BuildOrientedDescriptorRamps.
+    // Retail: 0x06237840
     void BuildRectDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);
@@ -616,7 +604,8 @@ namespace AlchemyImpl
         descriptor.Flags = 0;
     }
 
-    // FUN_062323a0 (perp) and FUN_0620ef80 (dust), which build the same set.
+    // Perp's builder; the dust builder of the original builds the same set.
+    // Retail: 0x062323a0
     void BuildPerpDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);
@@ -627,10 +616,10 @@ namespace AlchemyImpl
         descriptor.Flags = 0;
     }
 
-    // FUN_0622b3e0: the rect list, then a fresh FxAnimatedTransform stored through
-    // FUN_062084f0 (AddRef). Retail keeps the construction reference (0622b75f, no Release), so
-    // the count ends at 2 and one is never released; the port releases it once after the store,
-    // as the beam builder does (FUN_06204670, 06204a40).
+    // The rect list, then a fresh CFXAnimatedTransform stored with an AddRef. The original
+    // keeps the construction reference (no Release), so the count ends at 2 and one is never
+    // released; here it is released once after the store, as the beam builder does.
+    // Retail: 0x0622b3e0
     void BuildOrientedDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildRectDescriptorRamps(descriptor);
@@ -641,8 +630,9 @@ namespace AlchemyImpl
         transform->Release();
     }
 
-    // FUN_06204670. Unlike oriented, the transform (FUN_06208620) is released once after
-    // the store, so the descriptor holds the only reference.
+    // Unlike the original's oriented builder, the transform is released once after the
+    // store, so the descriptor holds the only reference.
+    // Retail: 0x06204670
     void BuildBeamDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);

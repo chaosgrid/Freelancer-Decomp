@@ -18,9 +18,10 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // Retail FCOMP raises INVALID for quiet NaNs and still treats unordered as unequal.
-        // Plain != lowers to quiet FUCOMPP, so preserve ordered relational comparisons.
-        // Release /O2 reverses constant/field operands and x87 condition flags without this scope.
+        // The original's compare raises INVALID for quiet NaNs and still treats unordered as
+        // unequal. Plain != compiles to a quiet compare, so keep ordered relational
+        // comparisons. Release /O2 reverses constant/field operands and x87 condition flags
+        // without this scope.
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
         __declspec(noinline) bool IsMeshParticleExpired(const PooledParticle& particle)
@@ -28,7 +29,7 @@ namespace AlchemyImpl
             return particle.Age > particle.Duration;
         }
 
-        // FUN_06206c40 rounds all three velocity products before position additions.
+        // All three velocity products are rounded before the position additions.
         __declspec(noinline) void MeshParticleStep(const PooledParticle& particle, float dt, float* out)
         {
             const double z = (double)dt * particle.Vel.z;
@@ -39,7 +40,7 @@ namespace AlchemyImpl
             out[2] = (float)z;
         }
 
-        // FUN_06225000 merges zero-radius mesh points; retain each x87 float store.
+        // GetBoundingSphere merges zero-radius mesh points; each x87 float store is kept.
         __declspec(noinline) void MergeMeshBoundsPoint(float* sphere, const float* center)
         {
             const double differenceZ = (double)center[2] - sphere[2];
@@ -96,7 +97,7 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-        // The class table (+0x54, after the base table) at 0x06256298.
+        // The class table, walked after the base table.
         const NodePropertyRow g_MeshPropertyRows[] = {
             {"MeshApp_MeshId", 0x0B7EE41CU, FX_PROP_INT, 0.0f, 0.0f},
             {"MeshApp_MeshName", 0x18DADCA8U, FX_PROP_NAME, 0.0f, 0.0f},
@@ -105,13 +106,14 @@ namespace AlchemyImpl
             {nullptr, 0, 0, 0.0f, 0.0f},
         };
 
-        // Mesh FUN_06226b80.. (set 0x0624dff0).
+        // The mesh set's property hashes.
         const unsigned long MESH_USE_PARTICLE_TRANSFORM_HASH = 0x001FC112;
         const unsigned long MESH_ID_HASH = 0x0B7EE41C;
         const unsigned long MESH_NAME_HASH = 0x18DADCA8;
         const unsigned long MESH_PARTICLE_TRANSFORM_HASH = 0xF0004D58;
     } // namespace
 
+    // Retail: 0x06224a40
     CFXMeshAppearance::CFXMeshAppearance(const char* primaryIID, const char* factoryName)
         : CGenericFXObjectBase(primaryIID, factoryName), m_MeshPropertySet(nullptr)
     {
@@ -121,8 +123,7 @@ namespace AlchemyImpl
     {
     }
 
-    // FUN_06224b60: operator_new(0x90), outer vtable 0x0624df90 (cached at node+0xc0 in
-    // retail; the port reads it through m_MeshPropertySet).
+    // Retail: 0x06224b60
     void CFXMeshAppearance::CreatePropertySet()
     {
         CFXMeshAppearancePropertySet* const set = new CFXMeshAppearancePropertySet();
@@ -146,7 +147,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // As basic's clone, with the set cache at +0xc0.
+    // As basic's clone, plus the set cache.
     // Retail: 0x06224a90
     Genresult DACOM_API CFXMeshAppearance::CloneNode(IDAComponent** out)
     {
@@ -191,8 +192,8 @@ namespace AlchemyImpl
         return count == 0 ? GR_GENERIC : GR_OK;
     }
 
-    // ---- CFXMeshAppearancePropertySet's slots (inner 0x0624dff0; +0x3c is FUN_06244330
-    // itself, inherited from CFXAppearancePropertySet) ----
+    // ---- CFXMeshAppearancePropertySet's getters (GetPropSingleRampRamp is inherited from
+    // CFXAppearancePropertySet) ----
 
     // The byte as stored.
     // Retail: 0x06226b80
@@ -216,7 +217,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06226be0 / FUN_06226c10: MeshID.
+    // MeshID.
+    // Retail: 0x06226be0
     Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropInt(unsigned long hash,
                                                                  unsigned long* out)
     {
@@ -226,6 +228,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06226c10
     Genresult DACOM_API CFXMeshAppearancePropertySet::SetPropInt(unsigned long hash,
                                                                  unsigned long value)
     {
@@ -235,7 +238,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06226cf0; else FUN_0623f9a0.
+    // MeshName, else the base getter.
+    // Retail: 0x06226cf0
     Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropName(unsigned long hash,
                                                                   const char** out)
     {
@@ -245,7 +249,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06226d20; else FUN_0623f9e0.
+    // MeshName, else the base setter.
+    // Retail: 0x06226d20
     Genresult DACOM_API CFXMeshAppearancePropertySet::SetPropName(unsigned long hash,
                                                                   const char* text)
     {
@@ -255,7 +260,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06226b40; else FUN_0623fb50.
+    // ParticleTransform, else the base getter.
+    // Retail: 0x06226b40
     Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropTransform(unsigned long hash,
                                                                        IAnimatedTransform** out)
     {
@@ -266,7 +272,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06226e10: FUN_06244320, then the table 0x06256298 unless it returned non-zero.
+    // The base table, then the class table unless it returned non-zero.
+    // Retail: 0x06226e10
     int DACOM_API CFXMeshAppearancePropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                                void* context)
     {
@@ -276,15 +283,13 @@ namespace AlchemyImpl
         return WalkPropertyRows(g_MeshPropertyRows, callback, context);
     }
 
-    // FUN_06224c20: (this, Spawn, Age, Duration),
-    // always returns 0. Reached through vtable 0x0624dd90 +0x68 and the this+0xc adjustor
-    // thunk FUN_06227330.
+    // Always returns GR_OK. SpawnParticle forwards here.
+    // Retail: 0x06224c20
     Genresult DACOM_API CFXMeshAppearance::EmitOne(const ParticleSpawn* spawn, float age,
                                                   float duration)
     {
-        // A full mesh pool (DAT_06257a58 == 0) first gives up its oldest particle through
-        // its owner (FUN_06224fd0 -> FUN_062257f0; the mesh cleanup is ReleaseAppearancePoolItem's mesh
-        // branch).
+        // A full mesh pool first gives up its oldest particle through its owner (the mesh
+        // cleanup is ReleaseAppearancePoolItem's mesh branch).
         if (g_PoolMesh.FreeCount == 0)
         {
             PooledParticle* const oldest = ParticleFromUsedLink(&g_PoolMesh, g_PoolMesh.UsedHead);
@@ -299,27 +304,26 @@ namespace AlchemyImpl
         // The factory's out-param, released on every exit.
         IFxMesh* mesh = nullptr;
 
-        // No bound factory (DAT_06257b9c): nothing emitted.
+        // No bound factory: nothing emitted.
         if (g_FXMeshFactory == nullptr)
             return GR_OK;
 
         Transform* world12 = nullptr;
         GetNodeTransform(0, &world12);
 
-        // Both halves of Spawn are transformed as points (math engine DAT_06257a6c) -- the
-        // velocity picks up the translation too, as in retail.
+        // Both halves of spawn are transformed as points -- the velocity picks up the
+        // translation too, as in the original.
         CI3DMathEngine* const math = Acquire3DMath();
         ParticleSpawn worldSpawn;
         math->TransformXform(worldSpawn.Pos,
                              *world12,
-                             spawn->Pos); // +0x28
+                             spawn->Pos);
         math->TransformXform(worldSpawn.Vel,
                              *world12,
-                             spawn->Vel); // +0x28
+                             spawn->Vel);
 
-        // IFxMeshFactory slot 3 with the set's MeshID (+0x60) and MeshName buffer (+0x74,
-        // never null: assigned "" at construction). The only callee, freelancer.exe
-        // FUN_004f6810, reads neither argument.
+        // CreateMesh with the set's MeshID and MeshName buffer (never null: assigned "" at
+        // construction). The only implementation, in freelancer.exe, reads neither argument.
         CFXMeshAppearancePropertySet* const set = MeshProps();
         void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->MeshID);
         void* const meshNameArg = set->MeshName.Buffer;
@@ -332,9 +336,9 @@ namespace AlchemyImpl
         }
 
         // MeshApp_UseParticleTransform: World * (the caller's LOCAL position) * the
-        // animated transform at Age / Duration, into IFxMesh slot 3. The transform is always
-        // present (built by FUN_06224710, filled in place by the .ale reader), so retail
-        // tests only the byte.
+        // animated transform at age / duration, into SetTransform. The transform is always
+        // present (built by the set's constructor, filled in place by the .ale reader), so
+        // only the byte is tested, as in the original.
         if (set->UseParticleTransform != 0)
         {
             Transform anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
@@ -348,15 +352,15 @@ namespace AlchemyImpl
             Transform a;
             math->MulTransform(a,
                                *world12,
-                               t); // +0x1C
+                               t);
             Transform b;
             math->MulTransform(b,
                                a,
-                               anim); // +0x1C
+                               anim);
             mesh->SetTransform(&b);
         }
 
-        // A counted local copy, released by FUN_06225940.
+        // A counted local copy, released below.
         IFxMesh* const localMesh = mesh;
         if (localMesh != nullptr)
             localMesh->AddRef();
@@ -364,8 +368,8 @@ namespace AlchemyImpl
         PooledParticle* const particle = static_cast<PooledParticle*>(g_PoolMesh.AllocItem());
         if (particle != nullptr)
         {
-            // The caller's spawn values (not the transformed copy); the mesh through FUN_062257b0
-            // (AddRef, no Release of the old).
+            // The caller's spawn values (not the transformed copy); the mesh through
+            // AssignComPtr (AddRef, no Release of the old).
             particle->Pos = spawn->Pos;
             particle->Vel = spawn->Vel;
             particle->Appearance = this;
@@ -376,8 +380,8 @@ namespace AlchemyImpl
             particle->InvDuration = 1.0f / particle->Duration;
         }
 
-        // FUN_06226690 appends the item to this+0xb4 -- a null item included, which faults
-        // on its first store as retail does. m_LiveInstanceCount is the port's count.
+        // The item is appended to the list -- a null item included, which faults on its
+        // first store, as in the original. The original keeps no m_LiveInstanceCount here.
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         ++m_LiveInstanceCount;
 
@@ -389,11 +393,11 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06225470 (mesh node vtable 0x0624dd90 +0xC; outer +0x14). Dead fields are erased
-    // from the array (FUN_06226600). Live particles (Age <= Life or unordered) move and
-    // tick their IFxMesh (slot 5, Dt); dead ones go through FUN_062257f0. Retail keeps no
-    // count on this list; m_LiveInstanceCount is the port's. Last, the bounds (FUN_06225000)
-    // are computed into an unused local, kept for their math-engine side effects.
+    // Dead fields are erased from the array. Live particles (Age <= Duration or unordered)
+    // move and tick their IFxMesh (Update, dt); dead ones are unlinked and released. The
+    // original keeps no count on this list; m_LiveInstanceCount is added here. Last, the
+    // bounds are computed into an unused local, kept for their math-engine side effects.
+    // Retail: 0x06225470
     Genresult DACOM_API CFXMeshAppearance::UpdateNode(float dt)
     {
         m_Age += dt;
@@ -450,12 +454,11 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06225240. Reached from the outer
-    // +0x10 thunk FUN_06226e60 (this+0xc, both stack arguments passed through).
-    //   The shared compose FUN_062401a0 first; then per instance with a mesh: with
-    //   MeshApp_UseParticleTransform the spawn's World * T * Anim, else the mesh's own
-    //   transform (slot 4) with the translation replaced by the world position; both into
-    //   mesh slot 3.
+    // The shared compose first; then per instance with a mesh: with
+    // MeshApp_UseParticleTransform the spawn's World * T * Anim, else the mesh's own
+    // transform (GetTransform) with the translation replaced by the world position; both
+    // into SetTransform.
+    // Retail: 0x06225240
     Genresult DACOM_API CFXMeshAppearance::ComposeNodeTransform(void* unused, const Transform* parent)
     {
         const Genresult result = CGenericFXObjectBase::ComposeNodeTransform(unused, parent);
@@ -486,11 +489,11 @@ namespace AlchemyImpl
                     Transform x;
                     math->MulTransform(x,
                                        *world,
-                                       t); // +0x1C
+                                       t);
                     Transform y;
                     math->MulTransform(y,
                                        x,
-                                       anim); // +0x1C
+                                       anim);
                     mesh->SetTransform(&y);
                 }
                 else
@@ -500,7 +503,7 @@ namespace AlchemyImpl
                     Vector worldPos;
                     math->TransformXform(worldPos,
                                          *world,
-                                         item->Pos); // +0x28
+                                         item->Pos);
                     m.translation = worldPos;
                     mesh->SetTransform(&m);
                 }
@@ -510,10 +513,9 @@ namespace AlchemyImpl
         return result;
     }
 
-    // FUN_062256a0, reached through the outer +0x18
-    // thunk FUN_06226ea0: IFxMesh slot 6 per instance with DAT_06257908, the draw walk's
-    // camera cookie; no null check on the mesh (an item is linked only after the factory
-    // handed one out).
+    // Render per instance with g_DrawCookie, the draw walk's camera cookie; no null check
+    // on the mesh (an item is linked only after the factory handed one out).
+    // Retail: 0x062256a0
     Genresult DACOM_API CFXMeshAppearance::DrawOrEnqueue()
     {
         PooledParticle* item = m_InstanceListHead;
