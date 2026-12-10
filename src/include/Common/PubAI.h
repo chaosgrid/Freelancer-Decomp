@@ -1,10 +1,10 @@
 // The pub::AI contract layer of Common.dll: the directive ops, the Personality, the callbacks and
 // the enums that cross the DLL boundaries between Content, Server and the RPC layer.
 //
-// The base types are in PubTypes.h, Personality in Personality.h and BaseOp with the
-// directive ops in DirectiveOps.h; this header includes them and declares ContentCallback
-// and DirectiveCallback. FORMATION_RTYPE and the other global enums are retail's, with the port's
-// enumerator names.
+// The base types are in PubTypes.h, Personality in Personality.h and CBaseOp with the
+// directive ops in DirectiveOps.h; this header includes them and declares CContentCallback
+// and CDirectiveCallback. FormationRtype and the other global enums are the original's, with
+// the port's enumerator names.
 //
 // Retail: Common.dll, namespace pub::AI.
 
@@ -16,7 +16,7 @@
 // (Content/Server/RPC).
 
 #include "INIReader.h"
-#include "Csys.h" // Matrix (DirectiveFaceOp)
+#include "Csys.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -27,36 +27,17 @@
 namespace pub { namespace AI {
 
 // ============================================================================
-// ContentCallback — interface for content-driven AI events
+// CContentCallback — interface for content-driven AI events
 // ============================================================================
 
-// Retail compiled these ten virtuals inline into every module that saw the header, and
-// each module exports its own copy (Common.dll, e.g. get_creation_type .text:0626c9a0;
-// Server.dll .text:06ce1030..06ce10a0; FreeLancer.exe) -- member-level export only, no
-// ctor, dtor, operator= or vftable. Default bodies are empty / return false; Common /
-// Server addresses:
-//   follow_event 062a88d0 / 06ce1030 (shared with tether_object_event)
-//   lead_object_event 062a88e0 / 06ce1040    request_flee_destination 062a88f0 / 06ce1060
-//   information_request 062a8900 / 06ce1070  combat_state_notification 062a8910 / 06ce1080
-//   combat_drift_event 062a8920 / 06ce1090   get_creation_type 0626c9a0 / 06ce10a0 (returns 3)
-//   scan_state_change 062ed730 / 06ce1050 (shared with ship_in_sights_event)
-//
-// Slot order from Common.dll's calls through IBehaviorManager+0x110 (argument count
-// matched to each body's RET n):
-//   +0x00 follow_event              .text:062d29f6 (FUN_062d29c0)
-//   +0x04 tether_object_event       .text:062d2a4d
-//   +0x08 lead_object_event         .text:062d2aab
-//   +0x0c ship_in_sights_event      .text:062d2cc8 (an id from the object's [vptr+0x20])
-//   +0x10 request_flee_destination  .text:062d2ade
-//   +0x14 information_request       the one 3-argument method left; no Common call site
-//   +0x18 scan_state_change         .text:062d2dc0
-//   +0x1c combat_state_notification .text:062ee2d3 / 062ee2ff / 062ee35a
-//   +0x20 combat_drift_event        .text:062ed96e
-//   +0x24 get_creation_type         .text:062d3f03 (set_content_callback)
-// Ten slots, one per exported virtual: there is no virtual destructor.
+// The original compiles these ten virtuals inline into every module that sees the header,
+// and each module (Common.dll, Server.dll, Freelancer.exe) exports its own copy: member-level
+// export only, no constructor, destructor, operator= or vftable. The default bodies are
+// empty or return false. The declaration order is the original's slot order. Ten slots,
+// one per exported virtual: there is no virtual destructor.
 struct CContentCallback  // retail: ContentCallback
 {
-    // Values the engine sends: 0, 2, 4 (TargetManager::SetAttackState, 062ee280). Content's
+    // Values the engine sends: 0, 2, 4 (TargetManager::SetAttackState). Content's
     // Gcs handler also accepts 1 as a second "no engage" and 3 as a second "combat over".
     enum CSNType // Combat State Notification type
     {
@@ -68,12 +49,12 @@ struct CContentCallback  // retail: ContentCallback
     // FollowBehavior reports the leader crossing the follow range (UpdateInterceptEngageState).
     enum FollowStatusType
     {
-        FOLLOW_ENTER_RANGE = 1,   // the leader came within m_FollowDistance (+ FollowRangeBias)
+        FOLLOW_ENTER_RANGE = 1,   // the leader came within m_FollowDistance (+ m_FollowRangeBias)
         FOLLOW_LEAVE_RANGE = 2,   // the leader left it
     };
 
-    // GuideBehavior's guide events; the retail voice-line names (Content NpcShip's
-    // lead_object_event) are the bc_* strings noted per value.
+    // GuideBehavior's guide events; the voice-line names (Content NpcShip's
+    // LeadObjectEvent) are the bc_* strings noted per value.
     enum LeadProgressType
     {
         LEAD_GOTO_POS = 1,           // "bc_goto_pos": leading, caught up and on course
@@ -106,13 +87,16 @@ struct CContentCallback  // retail: ContentCallback
         FLEE_REASON_OTHER = 4,           // the ctor value
     };
 
-    // What request_flee_destination answers and FleeBehavior::FleeDestType holds.
+    // What RequestFleeDestination answers and FleeBehavior::m_FleeDestType holds.
     enum FleeDestinationType
     {
         FLEE_DEST_NONE = 0,     // nothing answered yet
-        FLEE_DEST_OBJECT = 1,   // fly to the object OutParam names under the Goto behavior (GOTO_KIND_OBJECT)
-        FLEE_DEST_DOCK = 2,     // dock with the object OutParam names under the Dock behavior
-        FLEE_DEST_POINT = 3,    // fly to OutPosition under the Goto behavior (GOTO_KIND_POINT); also the callback-less fallback
+        // fly to the object outParam names under the Goto behavior (GOTO_KIND_OBJECT)
+        FLEE_DEST_OBJECT = 1,
+        FLEE_DEST_DOCK = 2,     // dock with the object outParam names under the Dock behavior
+        // fly to outPosition under the Goto behavior (GOTO_KIND_POINT); also the
+        // callback-less fallback
+        FLEE_DEST_POINT = 3,
     };
 
     enum InformationType
@@ -122,9 +106,9 @@ struct CContentCallback  // retail: ContentCallback
         INFO_TYPE2 = 2,
     };
 
-    // What created the ship (Content's ENpcCreationKind mapped by FContentNpcShip::
-    // get_creation_type); 3 is what the base get_creation_type returns. Gun groups skip a
-    // Mission ship as a candidate unless the shooter may engage it.
+    // What created the ship (Content's ENpcCreationKind mapped by its NPC ship's
+    // GetCreationType); CREATION_NONE is what the base GetCreationType returns. Gun groups
+    // skip a Mission ship as a candidate unless the shooter may engage it.
     enum CreationType
     {
         CREATION_ENCOUNTER = 0,
@@ -134,29 +118,29 @@ struct CContentCallback  // retail: ContentCallback
     };
 
     // retail: follow_event
-    SHARED_INLINE_API virtual void FollowEvent(Uint objectID1, Uint objectID2, FollowStatusType status, float distance) {}                                                           // +0x00
+    SHARED_INLINE_API virtual void FollowEvent(Uint objectID1, Uint objectID2, FollowStatusType status, float distance) {}
     // retail: tether_object_event
-    SHARED_INLINE_API virtual void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status, Vector const& position) {}                                             // +0x04
+    SHARED_INLINE_API virtual void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status, Vector const& position) {}
     // retail: lead_object_event
-    SHARED_INLINE_API virtual void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress, float value, Vector const& position) {}                                // +0x08
+    SHARED_INLINE_API virtual void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress, float value, Vector const& position) {}
     // retail: ship_in_sights_event
-    SHARED_INLINE_API virtual void ShipInSightsEvent(Uint objectID) {}                                                                                                               // +0x0c
+    SHARED_INLINE_API virtual void ShipInSightsEvent(Uint objectID) {}
     // retail: request_flee_destination
-    SHARED_INLINE_API virtual bool RequestFleeDestination(Uint objectID, FleeReason reason, FleeDestinationType& outType, Vector& outPosition, Uint& outParam, float& outFloat) { return false; } // +0x10
+    SHARED_INLINE_API virtual bool RequestFleeDestination(Uint objectID, FleeReason reason, FleeDestinationType& outType, Vector& outPosition, Uint& outParam, float& outFloat) { return false; }
     // retail: information_request
-    SHARED_INLINE_API virtual bool InformationRequest(InformationType type, int param, char* buffer) { return false; }                                                                 // +0x14
+    SHARED_INLINE_API virtual bool InformationRequest(InformationType type, int param, char* buffer) { return false; }
     // retail: scan_state_change
-    SHARED_INLINE_API virtual void ScanStateChange(bool scanning) {}                                                                                                                 // +0x18
+    SHARED_INLINE_API virtual void ScanStateChange(bool scanning) {}
     // retail: combat_state_notification
-    SHARED_INLINE_API virtual void CombatStateNotification(CSNType type, Uint param1, Uint param2) {}                                                                                 // +0x1c
+    SHARED_INLINE_API virtual void CombatStateNotification(CSNType type, Uint param1, Uint param2) {}
     // retail: combat_drift_event
-    SHARED_INLINE_API virtual void CombatDriftEvent() {}                                                                                                                              // +0x20
+    SHARED_INLINE_API virtual void CombatDriftEvent() {}
     // retail: get_creation_type
     SHARED_INLINE_API virtual CreationType GetCreationType() { return CREATION_NONE; }
 };
 
 // ============================================================================
-// DirectiveCallback — interface for directive-related callbacks
+// CDirectiveCallback — interface for directive-related callbacks
 // ============================================================================
 
 // How a directive ended: the second word a behavior hands IBehaviorManager::SetDirectiveResult
@@ -168,17 +152,14 @@ enum DirectiveResult
     DIRECTIVE_RESULT_FAILED = 2,       // failed, or retired by the manager
 };
 
-// One virtual, no destructor: IBehaviorManager::UpdateBehaviorTick calls slot 0 of each of
-// its five m_DirectiveCallbacks with two arguments (.text:062d2ef7, again at 062d33ca), and
-// CLaunchAction's vtable (PTR_FUN_0639e57c) has exactly one slot. Arguments are the finished
-// behavior and the DirectiveResult. Nothing deletes through a DirectiveCallback*; callbacks
-// are registered by pointer and never owned by the manager.
-// A struct in retail and not exported (RTTI .data:063ebca0); there is no vftable of its own,
-// so the slot is pure.
+// One virtual, no destructor: IBehaviorManager::UpdateBehaviorTick calls it on each of its
+// five m_DirectiveCallbacks with the finished behavior and the DirectiveResult. Nothing
+// deletes through a CDirectiveCallback*; callbacks are registered by pointer and never
+// owned by the manager. Not exported; it has no vftable of its own, so the method is pure.
 struct CDirectiveCallback  // retail: DirectiveCallback
 {
-    // Retail override: CLaunchAction::OnDirectiveComplete (0x62b01f0). Dispatched when a
-    // queued AI directive this callback was registered for finishes.
+    // The one override is CLaunchAction::OnDirectiveComplete. Dispatched when a queued AI
+    // directive this callback was registered for finishes.
     virtual void OnDirectiveComplete(int completedBehavior, int directiveResult) = 0;
 };
 

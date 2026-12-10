@@ -21,20 +21,20 @@
 namespace pub {
 namespace SpaceObj {
 
-// SpaceObj_BuildTransportLoadout -- retail FUN_06d5f990 (cdecl), sole caller
-// pub::SpaceObj::Create (ship archetype, &EquipIdMaker, &ShipInfo+0x5c, &request+0x70).
-// Named after its own FDUMP text ("Transport loadout aborted").
-// With cargo-pod hardpoints only the first two cargo nodes are used: per node, each hp
-// gets a mounted pod plus an unmounted cargo item of Count / hp-count, and the last
-// element takes the remainder. A good without pod_appearance aborts the whole loadout.
-// Without pod hardpoints every node becomes one internal cargo item.
-// Each append is retail's insert(end, 1, EquipDesc()) followed by setters on the new
-// last element; add_equipment_item(.., false) never folds.
+// Appends a default EquipDesc; the caller then sets the new last element.
+// AddEquipmentItem(.., false) never folds.
 static void SpaceObj_AppendDefaultEquip(EquipDescVector& out) {
     EquipDesc const blank;
     out.AddEquipmentItem(blank, false);
 }
 
+// The sole caller is pub::SpaceObj::Create. Named after its own FDUMP text ("Transport
+// loadout aborted").
+// With cargo-pod hardpoints only the first two cargo nodes are used: per node, each hp
+// gets a mounted pod plus an unmounted cargo item of Count / hp-count, and the last
+// element takes the remainder. A good without pod_appearance aborts the whole loadout.
+// Without pod hardpoints every node becomes one internal cargo item.
+// Retail: 0x06d5f990
 void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                                            SubObjectID::EquipIDMaker* idMaker,
                                            COwnerList<CargoDesc> const* cargo,
@@ -80,8 +80,8 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                       eq->Nickname.GetString());
                 return;
             }
-            // Retail divides via FILD/FIDIV/ftol; both operands fit a double exactly and
-            // ftol truncates, so this is the same integer.
+            // Divided in double and truncated; both operands fit a double exactly, so this
+            // is the integer quotient.
             int const perHP = (int)(
                 (double)desc->Count / (double)hpCount);
             int left = (int)desc->Count;

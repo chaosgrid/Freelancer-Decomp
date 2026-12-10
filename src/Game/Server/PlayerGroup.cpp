@@ -7,15 +7,15 @@
 #include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
 #include "Server/PlayerData.h"
-#include "SaveGame.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)
+#include "SaveGame.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Server/StarSystem.h"
-#include "Space/SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
+#include "Space/SrvGameObject.h"
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
-#include "RPC/IClientArgs.h" // ServerSetReputationInfo / PayloadServerActivateObject (AddPlayer MP walk)
-#include "DALib/MD5Hash.h"      // MD5HASH_API: Server exports its implicit members like retail
+#include "RPC/IClientArgs.h"
+#include "DALib/MD5Hash.h"      // MD5HASH_API: Server exports its implicit members, as the original does
 #include "ServerInternal.h"
 #include <windows.h>
 #include <cstdlib>
@@ -32,17 +32,13 @@
 // Forward declaration for IClient (defined in IClient.h)
 class IClient;
 
-// Retail FUN_06d43650(msgId, payload) is a controller BROADCAST (retail 0x06d44080);
-// Server_ControllerDispatch (Dlls.cpp, Controller.h) is that walk.
-
-// Retail reaches IServerImpl members through the exported `Server` object; this file takes
-// the same object from GetServerInterface() / GetChatServerInterface() (Server + 4).
+// Controller events go out through Server_ControllerDispatch (Dlls.cpp, Controller.h), the
+// broadcast to every controller.
 
 // Constants local to this file.
 namespace
 {
-    // .data:DAT_06d9042c -- the channel CPlayerGroup::DeliverChat stamps on every copy,
-    // 0x00010003 (CRT initializer 0x06d5b190), the group chat channel.
+    // The channel CPlayerGroup::DeliverChat stamps on every copy, the group chat channel.
     const unsigned int DELIVER_CHAT_SOURCE_ID = 0x00010003;
 } // namespace
 
@@ -50,28 +46,29 @@ namespace
 // CPlayerGroup class implementation
 // ===========================================================================
 
-// .data:06d90400, the protected static CPlayerGroup::s_GroupIDToGroupPtrMap (export ordinal
-// 508).
+// Every constructed group registers itself here under its ID.
 CPlayerGroup::GroupMapType CPlayerGroup::s_GroupIDToGroupPtrMap;
 
-// .data:06d90450: the ctor pre-increments and the dtor gives the id back when it was the
+// The constructor pre-increments and the destructor gives the ID back when it was the
 // last one handed out.
 unsigned int CPlayerGroup::s_UIGroupID = 0;
 
-// CPlayerGroup::CPlayerGroup -- retail 0x06d5b320, ordinal 7.
+// Retail: 0x06d5b320
 CPlayerGroup::CPlayerGroup() {
     m_GroupID = ++s_UIGroupID;
     s_GroupIDToGroupPtrMap[m_GroupID] = this;
 }
 
-// Copy ctor (0x06ce1100, ordinal 6) and operator= (0x06ce1280, ordinal 26): exported, never
-// called inside Server.dll. The copy is NOT registered in s_GroupIDToGroupPtrMap.
+// The copy constructor and operator= are exported and never called inside Server.dll.
+// The copy is not registered in s_GroupIDToGroupPtrMap.
+// Retail: 0x06ce1100
 CPlayerGroup::CPlayerGroup(const CPlayerGroup& other) {
     m_GroupID = other.m_GroupID;
     m_Members = other.m_Members;
     m_Invites = other.m_Invites;
 }
 
+// Retail: 0x06ce1280
 CPlayerGroup& CPlayerGroup::operator=(const CPlayerGroup& other) {
     if (this != &other) {
         m_GroupID = other.m_GroupID;
@@ -81,7 +78,7 @@ CPlayerGroup& CPlayerGroup::operator=(const CPlayerGroup& other) {
     return *this;
 }
 
-// CPlayerGroup::~CPlayerGroup -- retail 0x06d5b440, ordinal 20.
+// Retail: 0x06d5b440
 CPlayerGroup::~CPlayerGroup() {
     if (m_GroupID == s_UIGroupID) {
         --s_UIGroupID;
@@ -89,7 +86,7 @@ CPlayerGroup::~CPlayerGroup() {
     s_GroupIDToGroupPtrMap.erase(m_GroupID);
 }
 
-// CPlayerGroup::FromGroupID -- retail 0x06d5b5c0, ordinal 138.
+// Retail: 0x06d5b5c0
 CPlayerGroup* CPlayerGroup::FromGroupID(unsigned int groupID) {
     GroupMapType::iterator it = s_GroupIDToGroupPtrMap.find(groupID);
     if (it != s_GroupIDToGroupPtrMap.end()) {
@@ -98,13 +95,14 @@ CPlayerGroup* CPlayerGroup::FromGroupID(unsigned int groupID) {
     return nullptr;
 }
 
-// CPlayerGroup::AddMember -- retail .text:06d5b610, ordinal 53. Every member and the joiner
-// learn about each other (group message 6). The group's mission is the first member's
-// non-zero +0x408 (and, in a separate scan, +0x40c); a joiner without a mission, or joining
-// a group with one, takes the group's, otherwise the joiner's mission goes to every member.
-// Then the member is added, the group id sent and stamped on the joiner's CShip, and the
-// system told (StarSystem::SendGroupChange, FUN_06d0f1c0). No IsFull test (the callers do
-// it) and no interface null tests. FUN_06d006c0 is Server_LookupGameObject here.
+// Every member and the joiner learn about each other (BaseGroupMessage::MEMBER_JOINED). The
+// group's mission is the first member's non-zero GroupMissionID (and, in a separate scan,
+// GroupMissionSetBy); a joiner without a mission, or joining a group with one, takes the
+// group's, otherwise the joiner's mission goes to every member. Then the member is added,
+// the group id sent and stamped on the joiner's CShip, and the system told
+// (CStarSystem::SendGroupChange). No IsFull test (the callers do it) and no interface null
+// tests.
+// Retail: 0x06d5b610
 bool CPlayerGroup::AddMember(unsigned int playerID) {
     PlayerData& joiner = g_Players[playerID];                                 // raw, no guard
 
@@ -174,10 +172,11 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
     return true;
 }
 
-// CPlayerGroup::DelMember -- retail .text:06d5b920, ordinal 96. The controller event goes out
-// BEFORE the erase; the remaining members get message 8, the leaver 7; the leaver's mission
-// is cleared and an empty objectives record sent (the id BY ADDRESS); then the group id is
-// cleared and unstamped from the leaver's CShip as in AddMember. No interface null tests.
+// The controller event goes out BEFORE the erase; the remaining members get
+// BaseGroupMessage::MEMBER_LEFT, the leaver MEMBER_REMOVED_FROM_GROUP; the leaver's mission
+// is cleared and an empty objectives record sent; then the group id is cleared and
+// unstamped from the leaver's CShip as in AddMember. No interface null tests.
+// Retail: 0x06d5b920
 bool CPlayerGroup::DelMember(unsigned int playerID) {
     std::set<unsigned int>::iterator found = m_Members.find(playerID);
     if (found == m_Members.end())
@@ -234,18 +233,19 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
     return true;
 }
 
-// CPlayerGroup::IsMember -- retail 0x06d5bb90, ordinal 316.
+// Retail: 0x06d5bb90
 bool CPlayerGroup::IsMember(unsigned int playerID) {
     return m_Members.find(playerID) != m_Members.end();
 }
 
-// CPlayerGroup::AddInvite -- retail 0x06d5bbf0, ordinal 52: always true, no invite cap.
+// Always true, no invite cap.
+// Retail: 0x06d5bbf0
 bool CPlayerGroup::AddInvite(unsigned int playerID) {
     m_Invites.insert(playerID);
     return true;
 }
 
-// CPlayerGroup::DelInvite -- retail 0x06d5bc90, ordinal 95.
+// Retail: 0x06d5bc90
 bool CPlayerGroup::DelInvite(unsigned int playerID) {
     std::set<unsigned int>::iterator it = m_Invites.find(playerID);
     if (it == m_Invites.end()) {
@@ -255,20 +255,24 @@ bool CPlayerGroup::DelInvite(unsigned int playerID) {
     return true;
 }
 
-// CPlayerGroup::IsInvited -- retail 0x06d5bd00, ordinal 315.
+// Retail: 0x06d5bd00
 bool CPlayerGroup::IsInvited(unsigned int playerID) {
     return m_Invites.find(playerID) != m_Invites.end();
 }
 
-// GetMemberCount (RVA 0x7bb80), GetInviteCount (0x7bcf0), GetID (0x10f0), IsFull (0x10e0).
-// All four are QAE, i.e. NOT const (const would change the exported mangled name).
+// GetMemberCount, GetInviteCount, GetID and IsFull are not const: const would change the
+// exported mangled name.
+// Retail: 0x06d5bb80
 unsigned int CPlayerGroup::GetMemberCount() { return (unsigned int)m_Members.size(); }
+// Retail: 0x06d5bcf0
 unsigned int CPlayerGroup::GetInviteCount() { return (unsigned int)m_Invites.size(); }
+// Retail: 0x06ce10f0
 unsigned int CPlayerGroup::GetID() { return m_GroupID; }
+// Retail: 0x06ce10e0
 bool CPlayerGroup::IsFull() { return m_Members.size() >= 8; }
 
-// CPlayerGroup::HandleClientLogout -- retail 0x06d5bd60, ordinal 299. An empty group deletes
-// itself (scalar deleting destructor).
+// An empty group deletes itself.
+// Retail: 0x06d5bd60
 void CPlayerGroup::HandleClientLogout(unsigned int playerID) {
     std::set<unsigned int>::iterator it = m_Invites.find(playerID);
     if (it != m_Invites.end()) {
@@ -280,8 +284,9 @@ void CPlayerGroup::HandleClientLogout(unsigned int playerID) {
     }
 }
 
-// CPlayerGroup::SendGroup -- retail 0x06d5bdc0, ordinal 402: FUN_06d190d0 per member, the
-// 8-byte control block on the group-control channel. No null test on the IChatClient.
+// The 8-byte control block to each member on the group-control channel. No null test on
+// the IChatClient.
+// Retail: 0x06d5bdc0
 void CPlayerGroup::SendGroup(BaseGroupMessage::Type msgType, unsigned int param) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
@@ -293,9 +298,9 @@ void CPlayerGroup::SendGroup(BaseGroupMessage::Type msgType, unsigned int param)
     }
 }
 
-// CPlayerGroup::SendChat -- retail .text:06d5be60 (cdecl, `this` on the stack,
-// ?SendChat@CPlayerGroup@@QAAXHPBGZZ). The vswprintf is unbounded, as in retail. The first
-// int is the StyleNode style FUN_06d18ea0 renders with, not a sender id.
+// The vswprintf is unbounded, as in the original. The first int is the CStyleNode style
+// Server_SendStyledChat renders with, not a sender id.
+// Retail: 0x06d5be60
 void CPlayerGroup::SendChat(int style, const wchar_t* msg, ...) {
     wchar_t formattedMsg[0x400];
     va_list args;
@@ -310,9 +315,9 @@ void CPlayerGroup::SendChat(int style, const wchar_t* msg, ...) {
     }
 }
 
-// CPlayerGroup::DeliverChat -- retail 0x06d5bf20. MsgType is the BYTE SIZE and MsgData the
-// encoded RDL buffer (the one caller is SubmitChat's group branch). No null check on the
-// IChatClient, which retail reloads per member.
+// msgType is the BYTE SIZE and msgData the encoded RDL buffer (the one caller is
+// SubmitChat's group branch). No null check on the IChatClient.
+// Retail: 0x06d5bf20
 void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
@@ -321,11 +326,10 @@ void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData) {
     }
 }
 
-// CPlayerGroup::SetMissionObjectives -- retail 0x06d5bfd0: IClient slot 72
-// (FLPACKET_SERVER_SETMISSIONOBJECTIVES) per member, the member id passed by reference to
-// the set node's own value; no IClient null test. CMissionObjectives IS the 0x40-byte
-// ServerSetMissionObjectivesInfo (IClientArgs.h); Pub.h still declares it
-// as a one-pointer placeholder, so the reference is reinterpreted.
+// FLPACKET_SERVER_SETMISSIONOBJECTIVES per member; no IClient null test. MissionObjectives
+// is the ServerSetMissionObjectivesInfo record (IClientArgs.h); Pub.h declares it as a
+// one-pointer placeholder, so the reference is reinterpreted.
+// Retail: 0x06d5bfd0
 void CPlayerGroup::SetMissionObjectives(MissionObjectives& objs) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
@@ -334,8 +338,8 @@ void CPlayerGroup::SetMissionObjectives(MissionObjectives& objs) {
     }
 }
 
-// CPlayerGroup::SetMissionMessage -- retail 0x06d5c050: IClient slot 70
-// (FLPACKET_SERVER_SET_MISSION_MESSAGE), same shape as SetMissionObjectives.
+// FLPACKET_SERVER_SET_MISSION_MESSAGE per member, the same shape as SetMissionObjectives.
+// Retail: 0x06d5c050
 void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo& msg) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
@@ -343,8 +347,8 @@ void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo& msg) {
     }
 }
 
-// CPlayerGroup::StoreMemberList -- retail 0x06d5c0d0, ordinal 455. Does NOT clear the vector
-// first.
+// Does NOT clear the vector first.
+// Retail: 0x06d5c0d0
 void CPlayerGroup::StoreMemberList(std::vector<unsigned int>& outMembers) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
@@ -352,8 +356,8 @@ void CPlayerGroup::StoreMemberList(std::vector<unsigned int>& outMembers) {
     }
 }
 
-// CPlayerGroup::RewardMembers -- retail .text:06d5c2b0, ordinal 389: PlayerData::AdjustCash
-// (bCountEarned = true) on every member, indexed raw.
+// PlayerData::AdjustCash(amount, true) on every member, indexed raw.
+// Retail: 0x06d5c2b0
 void CPlayerGroup::RewardMembers(int amount) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
@@ -361,9 +365,9 @@ void CPlayerGroup::RewardMembers(int amount) {
     }
 }
 
-// CPlayerGroup::GetMissionID (0x06d5c330, ordinal 216) / GetMissionSetBy (0x06d5c3b0,
-// ordinal 217): the mission is not stored on the group; both return the first member's
-// non-zero +0x408 / +0x40c, indexing Players raw.
+// GetMissionID / GetMissionSetBy: the mission is not stored on the group; both return the
+// first member's non-zero GroupMissionID / GroupMissionSetBy, indexing g_Players raw.
+// Retail: 0x06d5c330
 unsigned int CPlayerGroup::GetMissionID() {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
@@ -374,6 +378,7 @@ unsigned int CPlayerGroup::GetMissionID() {
     return 0;
 }
 
+// Retail: 0x06d5c3b0
 unsigned int CPlayerGroup::GetMissionSetBy() {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
@@ -384,8 +389,9 @@ unsigned int CPlayerGroup::GetMissionSetBy() {
     return 0;
 }
 
-// CPlayerGroup::SetMissionID -- retail 0x06d5c430, ordinal 423: every member's mission, then
-// IClient slot 114. Raw Players index, no interface null test.
+// Every member's mission, then SendServerMiscObjUpdateMission. Raw g_Players index, no
+// interface null test.
+// Retail: 0x06d5c430
 void CPlayerGroup::SetMissionID(unsigned int missionID, unsigned int setBy) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
@@ -395,8 +401,8 @@ void CPlayerGroup::SetMissionID(unsigned int missionID, unsigned int setBy) {
     }
 }
 
-// CPlayerGroup::GetMember -- retail 0x06d5c4c0, ordinal 213; the one accessor retail declares
-// const (QBE).
+// The one accessor the original declares const.
+// Retail: 0x06d5c4c0
 unsigned int CPlayerGroup::GetMember(int index) const {
     if (index < 0 || (unsigned int)index >= m_Members.size()) {
         return 0;

@@ -12,9 +12,9 @@
 #include "Common/MetaList.h"
 #include "Common/Exports.h"
 #include "Exports.h"
-#include "Common/FixedString.h" // FixedString (pub::TranslateSystemToMsgIDPrefix and its two siblings)
+#include "Common/FixedString.h"
 #include "Common/FLIDMaker.h"
-#include "Common/FmtStr.h"      // FmtStr (MissionObjective by value)
+#include "Common/FmtStr.h"
 #include "Server/GroupChat.h"
 #include <windows.h>
 #include <string>
@@ -41,7 +41,7 @@ class Transform;
 struct IFileSystem;  // ReadFile.h (pub::GetDataPath)
 
 // MissionMessageType — used in Player::DisplayMissionMessage
-// The client (StoryStarOnMissionMessage, FUN_004b9c60) acts on the value: 0 and 1 queue the
+// The client (StoryStarOnMissionMessage) acts on the value: 0 and 1 queue the
 // message under the "Mission Result: Failure" / "Mission Result: Success" heading (ids 0x412 /
 // 0x4cf), 2 and 3 clear the pending objectives first (3 with the
 // success heading), 7 / 8 / 9 are the OBJECTIVE / HISTORY / OBJECTIVE_HISTORY keywords of the
@@ -81,19 +81,18 @@ enum PopUpButton
     POP_UP_BUTTON_CLOSE = 8    // OK in the client's dialog
 };
 
-// DOCK_HOST_RESPONSE — used in SpaceObj::Dock
+// DockHostResponse — used in pub::SpaceObj::Dock
 // The enumerator names are the port's, after what Content.dll's producers mean by each value:
-// CheckDockPermission (FUN_06f6c920) and ChooseDockTerminal (FUN_06f6c580). Server's
-// pub::SpaceObj::Dock (06cfa6e0) switches the docking lights on for 3 and 4 and stops after
-// the lights for 3; Ship::RequestReturned (FUN_06d01e80) keeps a dock request (type 0)
-// answered 3 pending (m_DockInUse).
+// CheckDockPermission and ChooseDockTerminal. Server's pub::SpaceObj::Dock switches the
+// docking lights on for 3 and 4 and stops after the lights for 3; CSrvShip::RequestReturned
+// keeps a dock request (type 0) answered 3 pending (m_DockInUse).
 enum DockHostResponse {  // retail: DOCK_HOST_RESPONSE
     DOCK_HOST_RESPONSE_DENIED_HOSTILE = 0,      // the target's attitude to the ship is hostile
     DOCK_HOST_RESPONSE_ACCESS_DENIED = 1,       // gate locked for the ship / docking not allowed
     DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL = 2, // no terminal fits the ship's class
     DOCK_HOST_RESPONSE_BUSY = 3,                // every fitting terminal busy, or the target moves
-    // Content passes 4 after a granted dock (FUN_06f6e9d0) and 5 when a ship's docking is
-    // cancelled (FUN_06f6e810); ChooseDockTerminal answers 5 for a target without terminals.
+    // Content passes 4 after a granted dock and 5 when a ship's docking is cancelled;
+    // ChooseDockTerminal answers 5 for a target without terminals.
     DOCK_HOST_RESPONSE_PROCEED = 4,
     DOCK_HOST_RESPONSE_NO_TERMINAL = 5,
 };
@@ -126,10 +125,10 @@ template <typename T>
 class WeightedVector;
 
 // ---------------------------------------------------------------------------
-// pub::CargoEnumerator — the sink pub::SpaceObj::EnumerateCargo (.text:06cf95f0) and
-// pub::Player::EnumerateCargo (.text:06d54d20) call through slot 0 with (&GoodId, Count,
-// Id): the good id by reference to a stack local. Not the same type as
-// IObjInspect::CargoEnumerator (IObjInspectImpl.h), whose order is (Id, ArchId, Count).
+// pub::CCargoEnumerator — the sink pub::SpaceObj::EnumerateCargo and
+// pub::Player::EnumerateCargo call with (goodID, count, id): the good id by reference to a
+// local. Not the same type as IObjInspect::CCargoEnumerator (IObjInspect.h), whose order is
+// (id, archID, count).
 // ---------------------------------------------------------------------------
 namespace pub {
 struct CCargoEnumerator {  // retail: CargoEnumerator
@@ -140,70 +139,59 @@ struct CCargoEnumerator {  // retail: CargoEnumerator
 struct Costume; // Costume.h
 struct CharacterDescription; // BaseProperties.h
 
-// pub::Reputation::Enumerator
+// pub::Reputation::CEnumerator
 namespace pub {
 namespace Reputation {
-// One virtual in slot 0: retail's adapter thunk (0x06d5f940) dereferences the group id and
-// tail-calls the sink's slot 0 with it by value.
+// One virtual: the original's adapter dereferences the group id and calls Execute with it
+// by value.
 struct CEnumerator {  // retail: Enumerator
     virtual char Execute(unsigned int groupID) = 0;
 };
 
 SERVER_API int __cdecl EnumerateGroups(CEnumerator& groupEnumerator);
 
-// pubGlobalReputation::SetRank; Content passes the table rank as float.
+// GlobalReputation::Vibe::SetRank; Content passes the table rank as float.
 SERVER_API int __cdecl SetRank(int const& vibeHandle, float rank);
 
-// Server.dll 0x7f0f0.
 SERVER_API int __cdecl Alloc(int& vibeHandle, FmtStr const& name, FmtStr const& nickname);
 
-// Server.dll 0x7f730.
 SERVER_API int __cdecl GetName(int const& vibeHandle, FmtStr& outName, FmtStr& outNickname);
 
-// Server.dll 0x7f400.
 SERVER_API int __cdecl GetAffiliation(int const& vibeHandle, unsigned int& outAffiliation);
 
-// Server.dll 0x7f430.
 SERVER_API int __cdecl SetAffiliation(int const& vibeHandle, unsigned int const& affiliation);
 
 SERVER_API int __cdecl SetAttitude(int const& vibeA, int const& vibeB, float attitude);
 
-// Server.dll 0x7f6a0.
 SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, char const* name);
 
-// Server.dll 0x7f810.
 SERVER_API int __cdecl GetGroupName(unsigned int const& groupID, unsigned int& outNameID);
 
-// Server.dll 0x7f840.
 SERVER_API int __cdecl GetShortGroupName(unsigned int const& groupID, unsigned int& outNameID);
 
-// Server.dll 0x7f8a0.
 SERVER_API int __cdecl GetReputation(int& outRep, char const* name);
 
-// Server.dll 0x7f470 (vibe overload).
+// The vibe overload.
 SERVER_API int __cdecl SetReputation(int const& vibeHandle, unsigned int const& groupID,
                                      float value);
 
-// Server.dll 0x7f590.
 SERVER_API int __cdecl GetRank(int const& vibeHandle, float& outRank);
 
-// Server.dll 0x7f870.
 SERVER_API int __cdecl GetGroupFeelingsTowards(int const& vibeHandle, unsigned int const& groupID,
                                                float& outFeeling);
 
-// Server.dll 0x7f4b0 (vibe/group overload): OutValue = 0, then Vibe::GetGroupFeelingsTowards.
+// The vibe/group overload: outValue = 0, then Vibe::GetGroupFeelingsTowards.
 SERVER_API int __cdecl GetReputation(int const& vibeHandle, unsigned int const& groupID,
                                      float& outValue);
 
 // Frees a vibe handle.
 SERVER_API int __cdecl Free(int const& vibeHandle);
 
-// Server.dll 0x7f760 (group/group overload): -4 for an invalid id without writing
-// OutValue, else get_feelings_towards.
+// The group/group overload: -4 for an invalid id without writing outValue, else
+// Reputation::GetFeelingsTowards.
 SERVER_API int __cdecl GetReputation(unsigned int const& groupA, unsigned int const& groupB,
                                      float& outValue);
 
-// Server.dll 0x7f4e0.
 SERVER_API int __cdecl GetAttitude(int const& vibeA, int const& vibeB, float& outAttitude);
 } // namespace Reputation
 
@@ -211,15 +199,14 @@ namespace GF {
 // MakeLocationID(base, room).
 SERVER_API unsigned int __cdecl FindLocation(unsigned int baseID, char const* name);
 
-// Server.dll 0x37ce0: Common's SpaceflightLocationID.
+// Common's g_SpaceflightLocationID.
 SERVER_API unsigned int __cdecl GetSpaceflightLocation();
 
-// Server.dll 0x37d20: position of the solar that docks with base_id in system_id; 0 on
-// success, -2 when none.
+// Position of the solar that docks with baseID in systemID; 0 on success, -2 when none.
 SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsigned int& baseID,
                                        Vector& outPos);
 
-// Server.dll 0x38100: index of the named character placement of a room, 0 on success.
+// Index of the named character placement of a room, 0 on success.
 SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, char const* name,
                                                    int& outIndex);
 
@@ -227,33 +214,23 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, char
 SERVER_API int __cdecl GetBodyPart(char const* name, int typeID);
 SERVER_API int __cdecl GetAccessory(char const* name);
 
-// Server.dll 0x37e70.
 SERVER_API void __cdecl GetCostumeByID(int id, Costume& outCostume);
 
 // BaseDB destroy.
 SERVER_API void __cdecl AmbientScriptDestroy(unsigned long* handle);
 
-// Server.dll 0x384e0.
 SERVER_API unsigned long __cdecl AmbientScriptCreate(AmbientScriptDescription const& description);
 
 // Bar characters.
-// Server.dll .text:06d180c0.
 SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, int& outGender);
-// Server.dll .text:06d17f30.
 SERVER_API unsigned int __cdecl CharacterCreate(CharacterDescription const& description);
-// Server.dll .text:06d17fb0.
 SERVER_API void __cdecl CharacterDestroy(unsigned int* handle);
-// Server.dll .text:06d17fe0.
 SERVER_API void __cdecl CharacterSetBehavior(unsigned int characterID, unsigned long behaviorHandle);
-// Server.dll .text:06d18000 (struct in IObjInspectImpl.h).
+// The description struct is in ScriptBehavior.h.
 SERVER_API unsigned long __cdecl CharacterBehaviorCreate(CharacterBehaviorDescription const& description);
-// Server.dll .text:06d18090.
 SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle);
-// Server.dll 0x380e0.
 SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID);
-// Server.dll 0x38140.
 SERVER_API char const* __cdecl GetCharacterPlacementName(unsigned int locationID, int index);
-// Server.dll 0x381a0.
 SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index,
                                                     unsigned long& outPosture);
 // News and mission vendor.
@@ -261,9 +238,9 @@ SERVER_API unsigned long __cdecl NewsBroadcastCreate(NewsBroadcastDescription co
 SERVER_API void __cdecl NewsBroadcastDestroy(unsigned long* handle);
 SERVER_API unsigned long __cdecl MissionVendorOfferCreate(MissionVendorOfferDescription const& description);
 SERVER_API void __cdecl MissionVendorOfferDestroy(unsigned long* handle);
-// Content.dll (FUN_06f047e0) passes the player id and the reason of FUN_06f04450 (0 offers
-// made, 1 no faction to offer for, 2 no difficulty, 3 no objective zone, 4 other
-// CreateMission failure); Server only forwards both to IClient slot 42.
+// Content.dll passes the player id and the reason its offer builder reports (0 offers made,
+// 1 no faction to offer for, 2 no difficulty, 3 no objective zone, 4 other CreateMission
+// failure); Server only forwards both to the player's client.
 SERVER_API int __cdecl ReportWhyMissionVendorEmpty(unsigned int clientID, MVEmptyReason reason);
 SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accepted,
                                                 FmtStr const& reason, unsigned int playerID);
@@ -280,14 +257,14 @@ enum ConnectionType {
 
 namespace pub {
 namespace System {
-// Not an interface: pub::System::EnumerateConnections (.text:06cfb170) writes straight into
-// the caller's arrays at index Count, with no bound check on the count.
-// Retail size 0xf4.
+// Not an interface: pub::System::EnumerateConnections writes straight into the caller's
+// arrays at index Count, with no bound check on the count. Each array holds one field of a
+// SystemConnection.
 struct ConnectionEnumerator {
-    unsigned int GotoSystemID[10]; // +0x00  SystemConnection +0x00
-    IDString Object[10];          // +0x28  SystemConnection +0x04
-    unsigned int ObjectID[10];     // +0x50  SystemConnection +0x08
-    Vector Pos[10];                // +0x78  SystemConnection +0x0c
+    unsigned int GotoSystemID[10];
+    IDString Object[10];
+    unsigned int ObjectID[10];
+    Vector Pos[10];
     unsigned int Count;
 };
 
@@ -296,33 +273,32 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID,
                                             ConnectionEnumerator& enumerator,
                                             ConnectionType connectionType);
 
-// The 0x64-byte record pub::System::EnumerateObjects builds from each
-// Universe::SystemObject before handing it to the sink. The type name is the port's.
-// Retail size 0x64.
+// The record pub::System::EnumerateObjects builds from each Universe::SystemObject before
+// handing it to the sink. The type name is the port's.
 struct SysObj {
-    char Nickname[0x20];        // +0x00 strncpy(SystemObject::Nickname.Data, 0x20)
+    char Nickname[0x20];        // the SystemObject's nickname, cut to 0x20 bytes
     Vector Pos;
     unsigned int ArchetypeID;
     int IDsName;
     int IDsInfo;
-    char Reputation[0x20];      // +0x38 strncpy(SystemObject::Reputation.Data, 0x20)
-    unsigned int DockWith;      // +0x58 SystemObject +0x80
-    unsigned int GotoValue;          // +0x5c SystemObject +0x84
-    unsigned int SystemID;      // +0x60 the enumerated system
+    char Reputation[0x20];      // the SystemObject's reputation, cut to 0x20 bytes
+    unsigned int DockWith;
+    unsigned int GotoValue;
+    unsigned int SystemID;      // the enumerated system
 };
 
-// One virtual in slot 0; the enumeration stops when it returns false.
+// One virtual; the enumeration stops when it returns false.
 struct CSysObjEnumerator {  // retail: SysObjEnumerator
     virtual bool OnObject(SysObj const* object) = 0;
 };
 
-// One virtual in slot 0, called with the reader already set_state'd to the zone's [Zone]
-// section. The return value is not read; retail's name/return type are not exported.
+// One virtual, called with the reader already positioned (SetState) on the zone's [Zone]
+// section. The return value is not read; the original's name and return type are not
+// exported.
 struct CZoneEnumerator {  // retail: ZoneEnumerator
     virtual void OnZone(unsigned int const* zoneID, INIReader* reader) = 0;
 };
 
-// Server.dll .text:06cfb2e0.
 SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnumerator& enumerator);
 
 // Walks the Universe zone INI sections.
@@ -332,55 +308,48 @@ SERVER_API int __cdecl EnumerateZones(unsigned int const& systemID, CZoneEnumera
 SERVER_API int __cdecl GetNestedProperties(unsigned int const& systemID, Vector const& position,
                                            unsigned long& outProps);
 
-// Server.dll .text:06cfb8e0: the system's name string id.
+// The system's name string id.
 SERVER_API int __cdecl GetName(unsigned int systemID, unsigned int& outNameID);
 
-// Server.dll .text:06cfb640 (Vector overload).
+// The Vector overload.
 SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, float radius,
                                unsigned int* const outZones, unsigned int maxZones,
                                unsigned int& outCount);
-// Server.dll .text:06cfb760 (view frustum overload: angle x, angle y, distance).
+// The view frustum overload: angle x, angle y, distance.
 SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform,
                                float angleX, float angleY, float distance,
                                unsigned int* const outZones, unsigned int maxZones,
                                unsigned int& outCount);
 
-// Server.dll .text:06cfad10.
 SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* const buffer,
                                    unsigned int maxResults, const Vector& position, float radius,
                                    unsigned int typeMask, unsigned int& outCount);
 } // namespace System
 
 namespace Zone {
-// Server.dll .text:06cfba60.
 SERVER_API float __cdecl GetRadius(unsigned int zoneID);
-// Server.dll .text:06cfbb70 (signed, negative inside).
+// Signed, negative inside.
 SERVER_API float __cdecl GetDistance(unsigned int zoneID, const Vector& point);
-// Server.dll .text:06cfba80.
 SERVER_API int __cdecl GetSize(unsigned int zoneID, Vector& outSize);
-// Server.dll .text:06cfbad0.
 SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape);
-// Server.dll .text:06cfb9d0.
 SERVER_API Vector __cdecl GetPos(unsigned int zoneID);
-// Server.dll .text:06cfba20.
 SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMatrix);
-// Server.dll .text:06cfbbe0.
 SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProps);
-// Server.dll .text:06cfb970 (0 for an unknown zone).
+// 0 for an unknown zone.
 SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID);
-// Server.dll .text:06cfb990: the zone's faction population; null and -2 for an unknown zone.
+// The zone's faction population; null and -2 for an unknown zone.
 SERVER_API int __cdecl GetPopulation(unsigned int zoneID,
                                      WeightedVector<unsigned int> const*& outPopulation);
 // Content's wander guide takes a point when the result is < 1.0.
 SERVER_API float __cdecl ClassifyPoint(unsigned int zoneID, const Vector& point);
-// Server.dll .text:06cfbca0: the zone's name string id, -2 for an unknown zone.
+// The zone's name string id, -2 for an unknown zone.
 SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID);
 } // namespace Zone
 } // namespace pub
 
-// FUN_06d18ea0 (Server.dll internal, cdecl): format, wrap as StyleNode(Style) +
-// TextNode(text) rich text, encode into the chat command buffer and send it to Target from
-// the console id. Defined in src/Game/Server/FLChatServer.cpp.
+// Server.dll internal: format, wrap as CStyleNode(style) + CTextNode(text) rich text, encode
+// into the chat command buffer and send it to target from the console id. Defined in
+// src/Game/Server/FLChatServer.cpp.
 void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
                                    const wchar_t* fmt, ...);
 
@@ -393,12 +362,12 @@ namespace CmnAsteroid {
 }
 
 namespace SrvAsteroid {
-    // One server-side record per CmnAsteroid::CAsteroidField: retail's 0x20-byte
-    // "field entry" (operator new(0x20)). Defined in src/Game/Server/Space/SrvAsteroid.cpp.
+    // One server-side record ("field entry") per CmnAsteroid::AsteroidField. Defined in
+    // src/Game/Server/Space/SrvAsteroid.cpp.
     struct SrvAsteroidField;
 
-    // Retail layout (.text:06d03710) in member order; the port does not reproduce the
-    // VC6 std::list layout (no retail ABI here).
+    // Members in the original's order; the std::list layout is not the original's VC6 one
+    // (nothing outside the port depends on it).
     class SERVER_API SrvAsteroidSystem {
     public:
         SrvAsteroidSystem();
@@ -421,30 +390,30 @@ namespace SrvAsteroid {
         int m_RefCount;
 
         // The module-internal free functions below operate on the members
-        // directly, as retail's inline copies of AddRef/set_cmn_system do.
+        // directly, as the original's inline copies of AddRef/SetCmnSystem do.
         friend int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
         friend int SrvAsteroid_UnloadSystem(unsigned int systemID);
         friend void SrvAsteroid_UpdateSystem(IObjDB* db);
         friend void SrvAsteroid_MapSystem(unsigned int systemID);
     };
 
-    // -- Server.dll-internal free functions over the per-system map DAT_06d8d980
+    // -- Server.dll-internal free functions over the per-system map
     //    (std::map<unsigned int, SrvAsteroidSystem>).
 
-    // Multiplayer: StarSystem::load, right after CmnAsteroid::Load.
-    // Existing entry -> ++RefCount, return 2; otherwise insert a default entry,
-    // ++RefCount, SystemId = id, load(Path), return 1.
+    // Multiplayer: CStarSystem::Load, right after CmnAsteroid::Load.
+    // Existing entry -> ++m_RefCount, return 2; otherwise insert a default entry,
+    // ++m_RefCount, m_SystemID = id, Load(path), return 1.
     int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
 
-    // From StarSystem::unload. Missing -> 0; --RefCount != 0 -> 2;
+    // From CStarSystem::Unload. Missing -> 0; --m_RefCount != 0 -> 2;
     // else erase -> 1.
     int SrvAsteroid_UnloadSystem(unsigned int systemID);
 
-    // FUN_06d03480. StarSystem's step: the id from Db->GetZoneDB()'s vtable[0], then
-    // FUN_06d04480 on every field entry.
+    // CStarSystem's step: the system id from db's zone database, then an update of every
+    // field entry.
     void SrvAsteroid_UpdateSystem(IObjDB* db);
 
-    // Single player: StarSystem::load. Mirrors the fields the client
+    // Single player: CStarSystem::Load. Mirrors the fields the client
     // already built (CmnAsteroid::Find).
     void SrvAsteroid_MapSystem(unsigned int systemID);
 }
@@ -452,25 +421,20 @@ namespace SrvAsteroid {
 // ============================================================================
 // CPlayerGroup
 // ============================================================================
-// FUN_06d19110 (cdecl): the same 8-byte control payload { MsgType, Param & 0xffff } sent
-// to every active player, each addressed by CHAT_ID{slot client id}. Only caller: EqObj's
-// destroy override FUN_06ce8080 (MsgType 0x14 with the dead player's id).
-// Defined in FLChatServer.cpp.
+// The same 8-byte control payload { msgType, param & 0xffff } sent to every active player,
+// each addressed by its client id. Only caller: CSrvEqObj's destroy path (PLAYER_DIED with
+// the dead player's id). Defined in FLChatServer.cpp.
 void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param);
 
 struct MissionObjectives {  // retail: CMissionObjectives
     void* Data;
 };
 
-// Layout ({FmtStr Text; uint Type;}, 0x1c bytes) in IClientArgs.h.
+// A text and a type; defined in IClientArgs.h.
 struct SetMissionMessageInfo;
 
-// Retail layout (0x30 bytes), from the default ctor at 0x06d5b320:
-//   +0x00  vftable (one slot, the scalar deleting dtor at 0x06ce13c0)
-//   +0x04  m_GroupID
-//   +0x08  m_Members  std::set<unsigned int>, size at +0x18
-//   +0x1c  m_Invites  std::set<unsigned int>, size at +0x2c
-// IsFull (0x06ce10e0) is m_Members.size() >= 8. Only GetMember is const (QBE).
+// A player group: its id, its member set and its invite set. IsFull is
+// m_Members.size() >= 8. Only GetMember is const, as in the original.
 class SERVER_API CPlayerGroup {
 public:
     CPlayerGroup();
@@ -505,10 +469,9 @@ protected:
     std::set<unsigned int> m_Members;
     std::set<unsigned int> m_Invites;
 
-    // Retail exports both protected statics: s_GroupIDToGroupPtrMap (ordinal 508,
-    // .data:06d90400) and s_uiGroupID (.data:06d90450). No retail ABI: retail's VC6 map spelled
-    // its allocator with the mapped type; the port uses a plain std::map, so the decorated
-    // name differs on purpose.
+    // The original exports both protected statics, s_GroupIDToGroupPtrMap and s_UIGroupID.
+    // The original's VC6 map spells its allocator with the mapped type; the port uses a
+    // plain std::map, so the exported name differs on purpose.
     typedef std::map<unsigned int, CPlayerGroup*> GroupMapType;
     static GroupMapType s_GroupIDToGroupPtrMap;
     static unsigned int s_UIGroupID;  // retail: s_uiGroupID
@@ -521,15 +484,13 @@ namespace pub {
 
 SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodity);
 SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned int& outSize);
-// Server.dll 0x7e3f0: Equipment volume, Root mass.
+// Equipment volume, Root mass.
 SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outVolume, float& outMass);
 SERVER_API int __cdecl GetLoadoutName(const unsigned int& loadoutID, char* outBuffer, int maxLen);
 SERVER_API int __cdecl GetLoadoutID(unsigned int& outID, const char* nickname);
-// Server.dll ordinal 201.
 SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned int& loadoutID);
 SERVER_API int __cdecl GetEquipmentID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl GetGoodID(unsigned int& outID, const char* nickname);
-// Server.dll 0x7E2E0.
 SERVER_API int __cdecl GetShipID(unsigned int& outShipID, const char* shipName);
 SERVER_API int __cdecl TranslateArchToGood(const unsigned int& archID, unsigned int& outGoodID);
 SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname);
@@ -537,14 +498,13 @@ SERVER_API int __cdecl GetCostumeID(int& outID, const char* nickname);
 SERVER_API struct IFileSystem* __cdecl GetDataPath();
 SERVER_API int __cdecl GetTime(double& outTime);
 SERVER_API int __cdecl GetRwTime(double& outTime);
-// Server.dll 0x7e1e0 (forwards to Common ::SinglePlayer).
+// Forwards to Common's ::SinglePlayer.
 SERVER_API bool __cdecl SinglePlayer();
 SERVER_API bool __cdecl NextSystemID(unsigned int& inOutID);
 SERVER_API bool __cdecl NextBaseID(unsigned int& inOutID);
 SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsigned int& outConnectedSystemID);
 SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname);
-// Server.dll 0x7efa0.
 SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType);
 SERVER_API bool __cdecl SinglePlayer();
 SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& systemID);
@@ -557,20 +517,18 @@ SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned in
 SERVER_API int __cdecl GetBases(const unsigned int& systemID, unsigned int* const outBases, unsigned int maxCount, unsigned int& outCount);
 SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& baseID);
 SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname);  // retail: GetNicknameId
-// Server.dll 0x7e160.
 // retail: TranslateSystemToMsgIdPrefix
 SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(unsigned int systemID, FixedString<64>& outPrefix);
-// Server.dll 0x7e0d0: the ship archetype's msg_id_prefix.
+// The ship archetype's msg_id_prefix.
 // retail: TranslateShipToMsgIdPrefix
 SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID, FixedString<64>& outPrefix);
-// Server.dll 0x7e050: the good's msg_id_prefix.
+// The good's msg_id_prefix.
 // retail: TranslateGoodToMsgIdPrefix
 SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID, FixedString<64>& outPrefix);
-// Server.dll 0x7e330: the ship archetype's Root::objectType.
+// The ship archetype's Root::objectType.
 SERVER_API int __cdecl GetType(const unsigned int& shipArchID, unsigned int& outType);
-// Server.dll 0x7e230.
 SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& shipArchID, unsigned int& outStrid);
-// Server.dll ordinal 211. 0 success, -2 solar missing, -4 bad id.
+// 0 success, -2 solar missing, -4 bad id.
 SERVER_API int __cdecl GetMaxHitPoints(unsigned int const& objID, int& outHP);
 SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
 SERVER_API void __cdecl DebugPrint(const char* msg, int level);
@@ -596,14 +554,14 @@ namespace Audio {
         unsigned int DangerMusic;
         unsigned int BattleMusic;
         unsigned int OverrideMusic;
-        // +0x10: Content's Act_PlayMusic stores value 5 of its line (bool), the death music 1;
-        // SetMusic (06d5eec0) passes it as a byte to IClient SET_MUSIC, and freelancer.exe
-        // FUN_00553340 stores its negation (SETZ) beside the override tracks.
-        unsigned char PlayOnce; // +0x10: the music plays once, not looping (Act_PlayMusic value 5; the death music 1)
-        // +0x14: the fade time, a float's bits (-1.0f = none). Declared unsigned: the dword is
-        // moved by integer copies in retail (SetMusic pushes it as a dword); declared float, every
-        // reader and writer (ActPlayMusic, the random mission and death music, SetMusic) compiles
-        // to a different instruction sequence.
+        // Content's CActPlayMusic stores value 5 of its line (bool), the death music 1;
+        // SetMusic passes it as a byte to the client's SET_MUSIC, and Freelancer.exe stores
+        // its negation beside the override tracks.
+        // The music plays once, not looping.
+        unsigned char PlayOnce;
+        // The fade time, a float's bits (-1.0f = none). Declared unsigned because every reader
+        // and writer (CActPlayMusic, the random mission and death music, SetMusic) only copies
+        // the bits.
         unsigned int FadeBits;
     };
 
@@ -642,8 +600,7 @@ namespace AI {
     SERVER_API int __cdecl RemoveForcedTarget(unsigned int flid, unsigned int targetFlid);
     // retail: set_player_enemy_clamp
     SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int flid, int minClamp, int maxClamp);
-    // ShipFlid is the ship whose IObjAffect +0x10/+0x14 get the new
-    // leader/offset.
+    // shipFlid is the ship whose formation leader and offset change.
     // retail: update_formation_state
     SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset);
     SERVER_API void __cdecl RefreshStateGraph(unsigned int flid);  // retail: refresh_state_graph
@@ -659,15 +616,12 @@ namespace Player {
     SERVER_API int __cdecl SendNNMessage(unsigned int playerID, unsigned int messageID);
     SERVER_API int __cdecl ForceLand(unsigned int playerID, unsigned int baseID);
     SERVER_API int __cdecl RevertCamera(unsigned int playerID);
-    // Server.dll .text:06d55e60.
     SERVER_API int __cdecl SetCamera(unsigned int playerID, const Transform& camera, float fov,
                                      float aspect);
-    // Server.dll .text:06d54d20 / .text:06d54fb0.
     SERVER_API int __cdecl EnumerateCargo(const unsigned int& playerID,
                                           CCargoEnumerator& enumerator);
     SERVER_API int __cdecl RemoveCargo(const unsigned int& playerID, unsigned short cargoSlot,
                                        unsigned int quantity);
-    // Server.dll .text:06d550a0.
     SERVER_API int __cdecl SetShipAndLoadout(const unsigned int& playerID, unsigned int shipArchID,
                                              const EquipDescVector& loadout);
     SERVER_API int __cdecl InspectCash(const unsigned int& playerID, int& outCash);
@@ -680,37 +634,26 @@ namespace Player {
     SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outValue);
     SERVER_API int __cdecl GetRank(const unsigned int& playerID, int& outRank);
     SERVER_API int __cdecl SetRank(unsigned int playerID, int rank);
-    // Server.dll 0x06d56460; Content's loader calls (player, controller, player, false, 0).
+    // Content's loader calls (player, controller, player, false, 0).
     SERVER_API int __cdecl SetMsnID(unsigned int playerID, unsigned int missionID,
                                    unsigned int subID, bool notify, unsigned int notifyArg);
-    // Server.dll .text:06d55830.
     SERVER_API int __cdecl DisplayMissionMessage(unsigned int const& playerID, FmtStr const& text,
                                                 MissionMessageType msgType, bool broadcast);
-    // Server.dll .text:06d55df0.
     SERVER_API int __cdecl PopUpDialog(unsigned int playerID, FmtStr const& title,
                                       FmtStr const& text, unsigned int buttons);
-    // Server.dll .text:06d55f80.
     SERVER_API int __cdecl LoadHint(unsigned int playerID, CBaseHint* hint);
-    // Server.dll .text:06d549d5.
     SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objectID, int markType);
     SERVER_API int __cdecl GetGender(const unsigned int& playerID, int& outGender);
     SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money);
-    // Server.dll 0x75280.
     SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, int& outMoney);
-    // Server.dll 0x75e40.
     SERVER_API int __cdecl ReturnPlayerStats(unsigned int playerID, unsigned char* data, int dataLen);
-    // Server.dll 0x75e20.
     SERVER_API int __cdecl ReturnBestPath(unsigned int playerID, unsigned char* data, int dataLen);
     SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsigned int>& outMembers);
-    // Server.dll 0x75fa0.
     SERVER_API int __cdecl GetGroupSize(unsigned int playerID, unsigned int& outSize);
-    // Server.dll 0x763a0.
     SERVER_API int __cdecl RewardGroup(unsigned int playerID, int amount);
-    // Server.dll 0x75fe0; retail takes VC6's wstring.
+    // The original takes VC6's wstring.
     SERVER_API int __cdecl GetName(unsigned int playerID, std::wstring& outName);
-    // Server.dll 0x76170.
     SERVER_API int __cdecl IsGroupMember(unsigned int playerID, unsigned int otherID, bool& outResult);
-    // Server.dll 0x761c0.
     SERVER_API int __cdecl RemoveFromGroup(unsigned int playerID);
     SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const unsigned int& missionID, const MissionObjective* objs, unsigned int count, const FmtStr& title, unsigned char type, const FmtStr& desc);
     SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& playerID, const unsigned int& missionID, unsigned int index, const MissionObjective& obj);
@@ -720,18 +663,18 @@ namespace Player {
 } // namespace pub
 
 // ============================================================================
-// OwnerList<pub::SpaceObj::CargoDesc> (templates in MetaList.h). Retail exports
-// the six OwnerList<CargoDesc> members (default and copy ctor, dtor, operator=, vftable,
-// free) from Common.dll, Server.dll and freelancer.exe with identical bodies, so each
-// module expands OWNERLIST_CARGODESC_EXPORTS once (GoodList.cpp,
-// Space/PubSpace.cpp, ClientObjDB.cpp).
+// COwnerList<pub::SpaceObj::CargoDesc> (templates in MetaList.h). The original exports the
+// six COwnerList<CargoDesc> members (default and copy constructor, destructor, operator=,
+// vftable, Free) from Common.dll, Server.dll and Freelancer.exe with identical bodies, so
+// each module expands OWNERLIST_CARGODESC_EXPORTS once (GoodList.cpp, Space/PubSpace.cpp,
+// ClientObjDB.cpp).
 // ============================================================================
 namespace pub {
 namespace SpaceObj {
-    // Full definition in SpaceObjInfo.h; OwnerList frees Data with operator delete.
+    // Full definition in SpaceObjInfo.h; COwnerList frees Data with operator delete.
     struct CargoDesc;
 
-    // Server.dll .text:06cf8700. Content passes a duration stored in its list node.
+    // Content passes a duration stored in its list node.
     SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage,
                                         float duration);
     // Content calls (id, false, true, 1.0f) for a critical loot.
@@ -741,34 +684,27 @@ namespace SpaceObj {
     SERVER_API int __cdecl GetInvincible(unsigned int objID, unsigned char& outFromPlayers,
                                          unsigned char& outProtect, float& outMaxHPLoss);
 
-    // Server.dll 0x18da0.
     SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType);
-    // Server.dll 0x19a40.
     SERVER_API int __cdecl GetJumpTarget(const unsigned int& objID, unsigned int& outSystemID,
                                          unsigned int& outObjectID);
 
-    // Server.dll 0x19880.
     SERVER_API int __cdecl GetDockingTarget(const unsigned int& objID, unsigned int& outTarget);
 
-    // Server.dll 0x18ba0.
     SERVER_API int __cdecl GetRep(unsigned int objID, int& outRep);
 
-    // Server.dll 0x20551.
     SERVER_API int __cdecl GetRelativeHealth(unsigned int const& objID, float& outRatio);
 
     SERVER_API int __cdecl SetRelativeHealth(const unsigned int& objID, float ratio);
 
     SERVER_API int __cdecl LightFuse(const unsigned int& objID, const char* fuseName, float delay);
 
-    // ClientId is the client the request goes to (IClient::SendServerRequestSpaceScript).
+    // clientID is the client the request goes to (IClient::SendServerRequestSpaceScript).
     SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objID, const Vector& pos,
                                               const int& cameraMode, unsigned int clientID,
                                               const char* scriptName);
 
-    // Server.dll .text:06cf8a80.
     SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& outOrient);
 
-    // Server.dll .text:06cf8e00.
     SERVER_API int __cdecl GetSystem(unsigned int objID, unsigned int& outSystemID);
 
     SERVER_API int __cdecl GetRadius(unsigned int const& objID, float& outRadius,
@@ -778,23 +714,18 @@ namespace SpaceObj {
 
     SERVER_API int __cdecl GetSolarRep(unsigned int solarID, int& outRep);
 
-    // Server.dll 0x18d00.
     SERVER_API int __cdecl GetSolarParent(unsigned int const& objID, unsigned int& outParentID);
 
-    // Server.dll 0x1ac00.
     SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& objIDRef,
                                                    unsigned int& outNext, unsigned int& outPrev);
 
-    // Server.dll 0x18b20.
     SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& outAngular);
 
-    // OutArchId = Good2Arch(GoodId).
+    // outArchID = Good2Arch(goodID).
     SERVER_API int __cdecl GetArchetypeID(unsigned int const& goodID, unsigned int& outArchID);
 
-    // Server.dll 0x196d0.
     SERVER_API int __cdecl GetCargoSpaceOccupied(unsigned int const& objID, unsigned int& outOccupied);
 
-    // Server.dll .text:06cf9230.
     SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
                                      unsigned int voiceID, const Costume* commCostume,
                                      unsigned int captionIDs, unsigned int* textIDs,
@@ -803,39 +734,34 @@ namespace SpaceObj {
 
     SERVER_API int __cdecl DrainShields(unsigned int objID);
 
-    // Server.dll 0x18870. 0 when the object exists and is alive, -2 otherwise.
+    // 0 when the object exists and is alive, -2 otherwise.
     SERVER_API int __cdecl ExistsAndAlive(unsigned int objID);
 
     SERVER_API int __cdecl GetVoiceID(unsigned int const& objID, unsigned int& outVoiceID);
 
     SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int& targetID);
 
-    // Server.dll 0x1a6e0. DockPort is -1 for any port.
+    // dockPort is -1 for any port.
     SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
                                 int dockPort, DockHostResponse response);
 
-    // Server.dll 0x1a370.
     SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& systemID,
                                     const Vector& position, const Matrix& orientation);
 
-    // Server.dll .text:06cfa220.
     SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& gateID);
 
-    // Server.dll 0x18e70.
     SERVER_API int __cdecl GetHardpoint(const unsigned int& objID, const char* hardpointName,
                                         Vector* outPosition, Matrix* outOrientation);
 
-    // Server.dll .text:06cfa520.
     SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned int& dockObjID,
                                   int dockPortIndex);
 
-    // Server.dll .text:06cf9ac0. Content passes (dock target, occupied, terminal).
+    // Content passes (dock target, occupied, terminal).
     SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int param);
 
-    // Server.dll .text:06cfa9f0.
     SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRtype response);
 
-    // Server.dll .text:06cfaa50. Content passes responses 1/4/5.
+    // Content passes responses 1/4/5.
     SERVER_API int __cdecl LaneResponse(const unsigned int& objID, int response);
 
     SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& outRadarRange,
@@ -845,17 +771,16 @@ namespace SpaceObj {
                                              const unsigned short& equipID, const int& quantity);
 } // namespace SpaceObj
 
-// Server.dll .text:06cffd10.
 SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int terminalIndex);
 
-// Server.dll 0x7e270. 0 found, -2 the archetype failed to load, -3 no such hardpoint.
+// 0 found, -2 the archetype failed to load, -3 no such hardpoint.
 SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID, Vector& outPos,
                                      Matrix& outRot);
 } // namespace pub
 
 // Member-level export on purpose: class-level dllexport (or an extern-template base) also
-// exports all of MetaList<CargoDesc>, which retail never exports. Known gap: MSVC
-// member-level export emits no ??_7.
+// exports all of MetaList<CargoDesc>, which the original never exports. Known gap: MSVC
+// member-level export emits no vftable export.
 #define OWNERLIST_CARGODESC_EXPORTS                                                               \
     template SHARED_INLINE_API COwnerList<pub::SpaceObj::CargoDesc>::COwnerList();                  \
     template SHARED_INLINE_API COwnerList<pub::SpaceObj::CargoDesc>::COwnerList(                    \

@@ -1,62 +1,43 @@
-// ServerFuse, ServerFuseAction and its subclasses: Server.dll's fuse database and the actions a
+// CServerFuse, CServerFuseAction and its subclasses: Server.dll's fuse database and the actions a
 // fuse performs (ignite, destroy or damage the root, a group or a hardpoint attachment, impulse,
 // tumble, make invincible, dump cargo).
 //
-// Common.dll owns only the Fuse and FuseAction base classes and the list of fuse ini paths
-// (FuseDB::m_FuseINIFiles). Server.dll reads those files itself into its own map of ServerFuse
-// prototypes, creating one subclass per action section. An EqObj ignites a fuse by
-// copy-constructing the prototype into its own burn list.
+// Common.dll owns only the CFuse and CFuseAction base classes and the list of fuse ini paths
+// (FuseDB::s_FuseINIFiles). Server.dll reads those files itself into its own map of
+// CServerFuse prototypes, creating one subclass per action section. A CSrvEqObj ignites a fuse
+// by copy-constructing the prototype into its own burn list and binding itself as the owner.
+// The freelancer.exe counterpart of this file is
+// src/Freelancer/Client/Space/Effects/ClientFuse.h.
 //
-// Retail: Server.dll, classes ServerFuse, ServerFuseAction and subclasses (06cfc650..06cffc97).
+// Every damage Trigger builds its DamageList the same way: cause DamageCause::FUSE, inflictor
+// = the source id, inflictor owner = the source object's owner player when the owner sits in a
+// CStarSystem that knows the source as a ship.
+//
+// Retail: Server.dll, classes ServerFuse, ServerFuseAction and subclasses.
 
 #pragma once
 
-// Server.dll fuse database and fuse-action classes -- retail .text:06cfc650-06cffc97
-// (RTTI: ServerFuse, ServerFuseAction, IgniteFuseAction, DestroyRootAction,
-// DamageRootAction, DestroyGroupAction, DamageGroupAction,
-// DestroyHardpointAttachmentAction, DamageHardpointAttachmentAction, ImpulseAction,
-// TumbleAction, MakeInvincibleAction, DumpCargoAction -- .data:06d886c8 .. 06d88a68).
-//
-// Common.dll owns only the Fuse / FuseAction base classes and the list of fuse INI paths
-// (FuseDB::m_FuseINIFiles). Server.dll reads those files itself (FUN_06cfd4b0) into its own
-// map of ServerFuse prototypes (DAT_06d8d870), creating one Server FuseAction subclass per
-// action section. An EqObj ignites a fuse by copy-constructing the prototype into its own burn
-// list (EqObj LightFuse, .text:06cec4d0, vtable +0x1e4) and binding itself as the owner
-// (FUN_06cfd1e0). The freelancer.exe counterpart of this file is
-// src/Freelancer/Client/Space/Effects/ClientFuse.h.
-//
-// Port status: the database (load / teardown / accessor), the INI reader, the owner binding,
-// every constructor / clone / Read / slot-12 copy and every Trigger / UnTrigger override follow
-// the listing.
-//
-// Every damage Trigger builds its DamageList the same way (retail inlines the DamageList
-// constructor): cause 0x15, inflictor = the source id, inflictor owner = the source object's
-// CSimple+0xb4 when the owner sits in a StarSystem that knows the source (FUN_06d0c8d0, mask
-// 0x7f0000). The EqObj / GameObject slots they call (+0x188, +0x194, +0x1c0 .. +0x1e8) are
-// declared in SrvGameObject.h.
-
 #include "Common/Archetype.h"
 #include "Common/Fuse.h"
-#include "Common/INIReader.h"       // INI_Reader, Vector
+#include "Common/INIReader.h"
 
 #include <map>
 
 class CSrvEqObj;
 
 // ---------------------------------------------------------------------------
-// ServerFuse -- vftable .rdata:06d65724: [.text:06cec7c0 scalar deleting dtor (Fuse::~Fuse +
-// delete), Fuse::FreeActions]. sizeof 0x3c = Fuse (0x34) + Owner +0x34 + m_HasDestroyRoot +0x38.
+// CServerFuse: a fuse prototype read from the fuse ini files, or a burning copy of one on
+// its owning object.
 // ---------------------------------------------------------------------------
 class CServerFuse : public CFuse  // retail: ServerFuse
 {
 public:
-    // FUN_06cfd4e0 .text:06cfd583-06cfd5aa: Fuse(ID_String{CreateID("")}, -1.0f), +0x34 = 0,
-    // +0x38 = 0.
+    // No owner and no [destroy_root] section yet.
     CServerFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = -1.0f);
-    // EqObj LightFuse .text:06cec59c-06cec5b9 (inlined): the Common copy constructor (which
-    // clones every action through FuseAction slot 1), then +0x34 and +0x38 copied.
+    // The CFuse copy constructor (which clones every action), then the owner and
+    // m_HasDestroyRoot copied. CSrvEqObj::LightFuse uses it.
     CServerFuse(CServerFuse const& other);
-    // Fuse::~Fuse only.
+    // CFuse's destructor only.
     ~CServerFuse() override;
 
     // Reads one [fuse] section and the action sections that follow it.
@@ -68,25 +49,20 @@ public:
 
 private:
     CSrvEqObj* m_Owner;
-    // +0x38. Set by Read when a [destroy_root] section is met (.text:06cfc711); read by EqObj
-    // LightFuse (.text:06cec61c) to decide whether igniting this fuse kills the object.
+    // Set by Read when a [destroy_root] section is met; read by CSrvEqObj::LightFuse to
+    // decide whether igniting this fuse kills the object.
     bool m_HasDestroyRoot;
 };
 
 // ---------------------------------------------------------------------------
-// ServerFuseAction -- vftable .rdata:06d66ea8, 12 slots: FUN_06cfcf40 scalar deleting dtor,
-// _purecall x2, every other slot the Common.dll FuseAction body. Only adds the owner pointer at
-// +0x24. Abstract, like FuseAction.
+// CServerFuseAction: a CFuseAction with the owning object. Abstract, like CFuseAction.
 // ---------------------------------------------------------------------------
 class CServerFuseAction : public CFuseAction  // retail: ServerFuseAction
 {
 public:
-    // Inlined at every construction site (e.g. .text:06cfc6cd-06cfc6d8): FuseAction(),
-    // +0x24 = 0.
+    // No owner yet.
     CServerFuseAction();
-    // FUN_06cfd1b0: the inlined ~FuseAction (restore the Common vftable, free the sub-object
-    // vector, zero its three pointers). FUN_06cfcf40 is its scalar deleting wrapper, shared by
-    // every subclass vftable.
+    // Only the CFuseAction teardown (the sub-object vector is freed).
     ~CServerFuseAction() override;
 
     CSrvEqObj* GetOwner() const { return m_Owner; }
@@ -96,13 +72,13 @@ private:
     CSrvEqObj* m_Owner;
 };
 
-// Slot 12 (+0x30) of every action subclass below except DestroyRootAction is a new virtual
-// that copies the archetype part of another instance of the same class
-// (FuseAction::CopyArchProperties + the subclass fields); the slot-1 clones call it on the fresh
-// object. Its retail name is unknown, hence Slot30 (the same convention as ClientFuse.h).
+// Every action subclass below except CDestroyRootAction adds a virtual CopyArchProperties
+// overload that copies the archetype part of another instance of the same class
+// (CFuseAction::CopyArchProperties + the subclass fields); Clone calls it on the fresh
+// object. Its original name is not known.
 
 // ---------------------------------------------------------------------------
-// IgniteFuseAction -- vftable .rdata:06d66e70, sizeof 0x30 ([ignite_fuse]).
+// CIgniteFuseAction: [ignite_fuse], lights another fuse on the owner.
 // ---------------------------------------------------------------------------
 class CIgniteFuseAction : public CServerFuseAction  // retail: IgniteFuseAction
 {
@@ -112,7 +88,7 @@ public:
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-    // The only UnTrigger override in the family (slot 8).
+    // The only UnTrigger override in the family.
     void UnTrigger(unsigned short subObjID) override;
 
 protected:
@@ -120,13 +96,13 @@ protected:
     virtual void CopyArchProperties(CIgniteFuseAction const& other);
 
 private:
-    IDString m_FuseID; // +0x28 "fuse"
-    float m_FuseT;      // +0x2c "fuse_t"
+    IDString m_FuseID; // "fuse"
+    float m_FuseT;      // "fuse_t"
 };
 
 // ---------------------------------------------------------------------------
-// DestroyRootAction -- vftable .rdata:06d66e2c, sizeof 0x28 ([destroy_root]). No slot 12: the
-// clone copies through CopyArchProperties (slot 11) directly.
+// CDestroyRootAction: [destroy_root], destroys the owner. No overload of its own: the clone
+// copies through CFuseAction::CopyArchProperties directly.
 // ---------------------------------------------------------------------------
 class CDestroyRootAction : public CServerFuseAction  // retail: DestroyRootAction
 {
@@ -139,7 +115,7 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// DamageRootAction -- vftable .rdata:06d66de8, sizeof 0x30 ([damage_root]).
+// CDamageRootAction: [damage_root], damages the owner's hull.
 // ---------------------------------------------------------------------------
 class CDamageRootAction : public CServerFuseAction  // retail: DamageRootAction
 {
@@ -155,12 +131,14 @@ protected:
     virtual void CopyArchProperties(CDamageRootAction const& other);
 
 private:
-    int m_Hitpoints;    // +0x28 "hitpoints"
-    bool m_CanKill;   // +0x2c "damage_type": stricmp "absolute" -> 0, anything else -> 1; the m_CanKill of EqObj +0x1c0/+0x1c4/+0x1cc
+    int m_Hitpoints;    // "hitpoints"
+    // "damage_type": stricmp "absolute" -> 0, anything else -> 1; the canKill argument of
+    // the damage call.
+    bool m_CanKill;
 };
 
 // ---------------------------------------------------------------------------
-// DestroyGroupAction -- vftable .rdata:06d66da0, sizeof 0x30 ([DestroyGroup]).
+// CDestroyGroupAction: [destroy_group], destroys a named (or random) group of the owner.
 // ---------------------------------------------------------------------------
 class CDestroyGroupAction : public CServerFuseAction  // retail: DestroyGroupAction
 {
@@ -176,12 +154,12 @@ protected:
     virtual void CopyArchProperties(CDestroyGroupAction const& other);
 
 private:
-    CacheString m_GroupName; // +0x28 "group_name"
-    int m_Fate;              // +0x2c "fate": "debris" -> 2, "disappear" -> 3
+    CacheString m_GroupName; // "group_name"
+    int m_Fate;              // "fate": "debris" -> 2, "disappear" -> 3
 };
 
 // ---------------------------------------------------------------------------
-// DamageGroupAction -- vftable .rdata:06d66d58, sizeof 0x34 ([DamageGroup]).
+// CDamageGroupAction: [damage_group], damages a named group of the owner.
 // ---------------------------------------------------------------------------
 class CDamageGroupAction : public CServerFuseAction  // retail: DamageGroupAction
 {
@@ -197,14 +175,16 @@ protected:
     virtual void CopyArchProperties(CDamageGroupAction const& other);
 
 private:
-    CacheString m_GroupName; // +0x28 "group_name"
-    int m_Hitpoints;         // +0x2c "hitpoints"
-    bool m_CanKill;        // +0x30 "damage_type": exact "absolute" -> 0, anything else -> 1; the m_CanKill of EqObj +0x1c0/+0x1c4/+0x1cc
+    CacheString m_GroupName; // "group_name"
+    int m_Hitpoints;         // "hitpoints"
+    // "damage_type": exact "absolute" -> 0, anything else -> 1; the canKill argument of
+    // the damage call.
+    bool m_CanKill;
 };
 
 // ---------------------------------------------------------------------------
-// DestroyHardpointAttachmentAction -- vftable .rdata:06d66d08, sizeof 0x30
-// ([destroy_hp_attachment]).
+// CDestroyHardpointAttachmentAction: [destroy_hp_attachment], destroys the equip on a named
+// (or random) hardpoint of the owner.
 // ---------------------------------------------------------------------------
 // retail: DestroyHardpointAttachmentAction
 class CDestroyHardpointAttachmentAction : public CServerFuseAction
@@ -221,13 +201,13 @@ protected:
     virtual void CopyArchProperties(CDestroyHardpointAttachmentAction const& other);
 
 private:
-    CacheString m_Hardpoint; // +0x28 "hardpoint"
-    int m_Fate;              // +0x2c "fate": "debris" -> 2, "disappear" -> 3, "loot" -> 5
+    CacheString m_Hardpoint; // "hardpoint"
+    int m_Fate;              // "fate": "debris" -> 2, "disappear" -> 3, "loot" -> 5
 };
 
 // ---------------------------------------------------------------------------
-// DamageHardpointAttachmentAction -- vftable .rdata:06d66cb8, sizeof 0x34
-// ([damage_hp_attachment]).
+// CDamageHardpointAttachmentAction: [damage_hp_attachment], damages the equip on a named
+// hardpoint of the owner.
 // ---------------------------------------------------------------------------
 // retail: DamageHardpointAttachmentAction
 class CDamageHardpointAttachmentAction : public CServerFuseAction
@@ -244,13 +224,15 @@ protected:
     virtual void CopyArchProperties(CDamageHardpointAttachmentAction const& other);
 
 private:
-    CacheString m_Hardpoint; // +0x28 "hardpoint"
-    int m_Hitpoints;         // +0x2c "hitpoints"
-    bool m_CanKill;        // +0x30 "damage_type": exact "absolute" -> 0, anything else -> 1; the m_CanKill of EqObj +0x1c0/+0x1c4/+0x1cc
+    CacheString m_Hardpoint; // "hardpoint"
+    int m_Hitpoints;         // "hitpoints"
+    // "damage_type": exact "absolute" -> 0, anything else -> 1; the canKill argument of
+    // the damage call.
+    bool m_CanKill;
 };
 
 // ---------------------------------------------------------------------------
-// ImpulseAction -- vftable .rdata:06d66c78, sizeof 0x44 ([impulse]).
+// CImpulseAction: [impulse], an explosion at a hardpoint of the owner.
 // ---------------------------------------------------------------------------
 class CImpulseAction : public CServerFuseAction  // retail: ImpulseAction
 {
@@ -259,22 +241,22 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // LAB_06cff290
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CImpulseAction const& other);
 
 private:
-    CacheString m_Hardpoint; // +0x28 "hardpoint"
-    float m_Force;           // +0x2c "force"
-    float m_Radius;          // +0x30 "radius"
-    float m_Damage;          // +0x34 "damage"
-    Vector m_PosOffset;      // +0x38 "pos_offset"
+    CacheString m_Hardpoint; // "hardpoint"
+    float m_Force;           // "force"
+    float m_Radius;          // "radius"
+    float m_Damage;          // "damage"
+    Vector m_PosOffset;      // "pos_offset"
 };
 
 // ---------------------------------------------------------------------------
-// TumbleAction -- vftable .rdata:06d66c38, sizeof 0x50 ([tumble]).
+// CTumbleAction: [tumble], sets a non-player ship spinning with random throttles.
 // ---------------------------------------------------------------------------
 class CTumbleAction : public CServerFuseAction  // retail: TumbleAction
 {
@@ -290,17 +272,17 @@ protected:
     virtual void CopyArchProperties(CTumbleAction const& other);
 
 private:
-    float m_AngDragScale;      // +0x28 "ang_drag_scale" (1.0f by default)
+    float m_AngDragScale;      // "ang_drag_scale" (1.0f by default)
     // "turn_throttle_x/y/z": value 0 goes to m_TurnThrottleLow, value 1 to m_TurnThrottleHigh.
-    Vector m_TurnThrottleLow;  // +0x2c (0, 0, 0 by default)
-    Vector m_TurnThrottleHigh; // +0x38 (1, 1, 1 by default)
-    float m_ThrottleLow;       // +0x44 "throttle" value 0
-    float m_ThrottleHigh;      // +0x48 "throttle" value 1
-    bool m_EngineKill;        // +0x4c "engine_kill"
+    Vector m_TurnThrottleLow;  // (0, 0, 0 by default)
+    Vector m_TurnThrottleHigh; // (1, 1, 1 by default)
+    float m_ThrottleLow;       // "throttle" value 0
+    float m_ThrottleHigh;      // "throttle" value 1
+    bool m_EngineKill;        // "engine_kill"
 };
 
 // ---------------------------------------------------------------------------
-// MakeInvincibleAction -- vftable .rdata:06d66bf0, sizeof 0x2c ([make_invincible]).
+// CMakeInvincibleAction: [make_invincible], turns the owner's fuse invincibility on or off.
 // ---------------------------------------------------------------------------
 class CMakeInvincibleAction : public CServerFuseAction  // retail: MakeInvincibleAction
 {
@@ -316,11 +298,11 @@ protected:
     virtual void CopyArchProperties(CMakeInvincibleAction const& other);
 
 private:
-    bool m_TurnOn; // +0x28 "turn_on" (1 by default)
+    bool m_TurnOn; // "turn_on" (1 by default)
 };
 
 // ---------------------------------------------------------------------------
-// DumpCargoAction -- vftable .rdata:06d66bac, sizeof 0x2c ([DumpCargo]).
+// CDumpCargoAction: [dump_cargo], dumps the owner's cargo from a hardpoint.
 // ---------------------------------------------------------------------------
 class CDumpCargoAction : public CServerFuseAction  // retail: DumpCargoAction
 {
@@ -336,12 +318,12 @@ protected:
     virtual void CopyArchProperties(CDumpCargoAction const& other);
 
 private:
-    CacheString m_OriginHardpoint; // +0x28 "origin_hardpoint"
+    CacheString m_OriginHardpoint; // "origin_hardpoint"
 };
 
 // ---------------------------------------------------------------------------
-// The Server fuse prototype database: std::map<unsigned, ServerFuse*> at .data:DAT_06d8d870,
-// keyed by the fuse nickname id. Derives from FuseDB to read the protected path list.
+// The server's fuse prototype database, keyed by the fuse nickname id. Derives from FuseDB
+// to read the protected path list.
 // ---------------------------------------------------------------------------
 class ServerFuseDB : public FuseDB
 {
@@ -351,13 +333,12 @@ public:
     static void LoadAll();
 
 private:
-    static void LoadFile(char const* path);        // FUN_06cfd4e0 (thiscall on the map)
+    static void LoadFile(char const* path);
 
     static std::map<unsigned, CServerFuse*> s_Fuses;
 };
 
-// "random" (.rdata:06d66f18) interned once at load time: the group / hardpoint name the
-// DestroyGroupAction (LAB_06cfe350 -> DAT_06d8d8ac) and DestroyHardpointAttachmentAction
-// (LAB_06cfe980 -> DAT_06d8d8a8) Trigger bodies compare against with stricmp.
+// "random" interned once at load time: the group / hardpoint name the CDestroyGroupAction
+// and CDestroyHardpointAttachmentAction Trigger bodies compare against with stricmp.
 extern char const* g_RandomGroupName;
 extern char const* g_RandomHardpointName;

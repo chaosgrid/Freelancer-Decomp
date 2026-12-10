@@ -5,7 +5,7 @@
 
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Common/PathfindManager.h" // PathfindManager (pub::AI::SubmitState)
+#include "Common/PathfindManager.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
@@ -23,10 +23,10 @@
 #include "Server/StarSystem.h"
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
-#include "X86Math/X86Math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
+#include "X86Math/X86Math.h"
 #include "RPC/IClient.h"
-#include "RPC/IClientArgs.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
-#include "SaveGame.h"   // SaveGame_Writer / ISave / Server_FLS1Transform
+#include "RPC/IClientArgs.h"
+#include "SaveGame.h"
 #include "Common/AsteroidSystem.h"
 #include "ServerInternal.h"
 #include <windows.h>
@@ -34,27 +34,18 @@
 #include <cmath>
 #include <cstring>
 #include <map>
-#include <stdexcept>   // std::out_of_range (Server_VibeID_Free, FUN_06d15f90)
+#include <stdexcept>
 #include <vector>
 #include <list>
-#include <cwchar>      // wcslen / wcstombs / swprintf
+#include <cwchar>
 
 // ===========================================================================
 // pub::Phantom exports and the Server-side phantom record.
 //
-// Retail allocates one 0x28-byte record per phantom (operator new(0x28) at .text:06cfbea5
-// / 06cfc07d) whose vtable .rdata:06d66b8c has exactly two slots, LAB_06cffed0 and
-// LAB_06cfff30: it is a PhySys::CObjectCB, handed to PhySys::CreatePhantom as the
-// PhantomParms+0x40 listener. The pub::Phantom handle IS that record. Layout:
-//   +0x00 vtable          +0x04 std::list<unsigned> of ids that entered (alloc byte,
-//   +0x08 head, +0x0c size)  +0x10 the same for ids that left (+0x14 head, +0x18 size)
-//   +0x1c TypeMask (tested against CSimple::m_TypeBits)  +0x20 the PhySys phantom handle
-//   +0x24 the system id.
-// Every live record sits on the global std::list at .data:DAT_06d8d8f8 (size
-// DAT_06d8d8fc), built by the static initializer LAB_06cffd20 and torn down by the atexit
-// FUN_06cffd60 -- here a plain static std::list. .data:DAT_06d8d928 is set while
-// FUN_06cffdc0 (Server_PumpPhantomEvents) dispatches; every pub::Phantom export returns
-// -5 while it is set.
+// One CServerPhantom per phantom: a PhySys::CObjectCB handed to PhySys::CreatePhantom as
+// the PhantomParms listener. The pub::Phantom handle is that record. Every live record sits
+// on a global list. g_PhantomPumpBusy is set while Server_PumpPhantomEvents dispatches;
+// every pub::Phantom export returns -5 while it is set.
 // ===========================================================================
 // Types and helpers local to this file.
 namespace {
@@ -62,8 +53,7 @@ namespace {
 class CServerPhantom : public PhySys::CObjectCB
 {
 public:
-    // A CSimple (class & 3) whose m_TypeBits (+0xe0)
-    // share a bit with TypeMask has its id (+0xb0) appended to Entered.
+    // A CSimple whose type bits share a bit with TypeMask has its id appended to Entered.
     void Added(CObject* obj) override;
     // The same test, onto Left.
     void Deleted(CObject* obj) override;
@@ -85,7 +75,7 @@ public:
     void* PhyHandle = nullptr;
     unsigned int SystemID = 0;
 private:
-    // FUN_06cfbd60 is the destructor (Left, then Entered: member destruction order).
+    // The implicit destructor frees Left, then Entered.
 };
 
 // Retail: 0x06cffed0
@@ -106,10 +96,10 @@ void CServerPhantom::Deleted(CObject* obj)
     Left.push_back(static_cast<CSimple*>(obj)->GetID());
 }
 
-std::list<CServerPhantom*> g_Phantoms;   // .data:DAT_06d8d8f8 / DAT_06d8d8fc
-bool g_PhantomPumpBusy = false;        // .data:DAT_06d8d928
+std::list<CServerPhantom*> g_Phantoms;
+bool g_PhantomPumpBusy = false;
 
-// The linear search every export opens with (e.g. .text:06cfbce1).
+// The linear search every export opens with.
 std::list<CServerPhantom*>::iterator FindPhantom(void* handle)
 {
     std::list<CServerPhantom*>::iterator it = g_Phantoms.begin();
@@ -120,9 +110,9 @@ std::list<CServerPhantom*>::iterator FindPhantom(void* handle)
 
 } // namespace
 
-// FUN_06cffdc0, called once per server physics tick from FUN_06d001d0. With the busy
-// latch set, dispatches controller events 0x2d (enter) / 0x2e (exit) with a PhantomMessage
-// for every queued id, emptying both lists.
+// Called once per server physics tick. With the busy latch set, dispatches PHANTOM_ENTER /
+// PHANTOM_EXIT with a PhantomMessage for every queued id, emptying both lists.
+// Retail: 0x06cffdc0
 void Server_PumpPhantomEvents()
 {
     g_PhantomPumpBusy = true;
@@ -152,13 +142,12 @@ void Server_PumpPhantomEvents()
 
 namespace pub {
 
-// pub::Phantom exports -- the record, the global list and the event pump are above
-// namespace pub::SpaceObj (Server_PumpPhantomEvents).
+// pub::Phantom exports; the record, the global list and the event pump are above.
 namespace Phantom {
 
-// pub::Phantom::Create (box) -- retail .text:06cfbe20. Size components must be > 0 (NaN
-// rejected). CreatePhantom's result is not tested. Deviation: PhantomParms bytes retail
-// leaves unwritten (+0x07 .. +0x0f) are zeroed here.
+// The box overload. Size components must be > 0 (NaN rejected). CreatePhantom's result is
+// not tested. The original leaves some PhantomParms bytes unwritten; here they are zero.
+// Retail: 0x06cfbe20
 SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const Vector& pos,
                               const Matrix& orient, unsigned int typeMask, void*& outHandle) {
     if (g_PhantomPumpBusy) return -5;
@@ -167,7 +156,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     if (!(size.z > 0.0f)) return -4;
     if ((systemID & 0x3fffffff) == 0) return -4;
 
-    CServerPhantom* const ph = new CServerPhantom();                       // operator new(0x28)
+    CServerPhantom* const ph = new CServerPhantom();
     PhySys::PhantomParms parms;
     memset(&parms, 0, sizeof(parms));
     parms.SystemID = systemID;
@@ -185,8 +174,9 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     return 0;
 }
 
-// pub::Phantom::Create (sphere) -- retail .text:06cfc020. As the box version with an
-// identity orientation; radius must be > 0 (NaN rejected).
+// The sphere overload. As the box version with an identity orientation; radius must be
+// > 0 (NaN rejected).
+// Retail: 0x06cfc020
 SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector& center,
                               unsigned int typeMask, void*& outHandle) {
     if (g_PhantomPumpBusy) return -5;
@@ -213,7 +203,8 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
     return 0;
 }
 
-// pub::Phantom::Destroy -- retail .text:06cfbcd0. A handle not on the global list -> -2.
+// A handle not on the global list -> -2.
+// Retail: 0x06cfbcd0
 SERVER_API int __cdecl Destroy(void* handle) {
     if (g_PhantomPumpBusy) return -5;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
@@ -224,7 +215,7 @@ SERVER_API int __cdecl Destroy(void* handle) {
     return 0;
 }
 
-// pub::Phantom::SetActive -- retail .text:06cfbfd0.
+// Retail: 0x06cfbfd0
 SERVER_API int __cdecl SetActive(void* handle, bool active) {
     if (g_PhantomPumpBusy) return -5;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
@@ -233,8 +224,9 @@ SERVER_API int __cdecl SetActive(void* handle, bool active) {
     return 0;
 }
 
-// pub::Phantom::Attach -- retail .text:06cfc1e0. A missing object is -2, a missing handle
-// -3. The CObject is taken under the (& 1) test, not null-tested after.
+// A missing object is -2, a missing handle -3. The CObject is taken under the
+// CLASS_OBJECT test, not null-tested after.
+// Retail: 0x06cfc1e0
 SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle) {
     if (g_PhantomPumpBusy) return -5;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
@@ -248,7 +240,7 @@ SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle) {
     return 0;
 }
 
-// pub::Phantom::Detach -- retail .text:06cfc270.
+// Retail: 0x06cfc270
 SERVER_API int __cdecl Detach(void* handle) {
     if (g_PhantomPumpBusy) return -5;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);

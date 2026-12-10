@@ -2,32 +2,29 @@
 // classes: ignite, destroy or damage the root or a group, destroy or damage a hardpoint
 // attachment, impulse, tumble, make invincible, dump cargo.
 //
-// See src/Game/Server/ServerFuse.h for what is and is not ported.
-//
 // Retail: Server.dll, classes ServerFuse, ServerFuseDB and the ServerFuseAction subclasses.
 
 #include "ServerFuse.h"
 
 #include "Common/INIReader.h"
 #include "Common/Equip.h"
-#include "Space/SrvGameObject.h"  // EqObj / GameObject slots every Trigger calls
-#include "Server/StarSystem.h"       // StarSystem::FindObject (FUN_06d0c8d0)
+#include "Space/SrvGameObject.h"
+#include "Server/StarSystem.h"
 #include "Server/CreateInfo.h"
 #include "Server/IServerTypes.h"
-#include "X86Math/X86Math.h"            // CI3DMathEngine::Rotate (TumbleAction)
+#include "X86Math/X86Math.h"
 
-#include <cstdlib> // rand (retail: MSVCRT.DLL::rand)
-#include <cstring> // _stricmp (retail: DACOM.DLL::stricmp)
+#include <cstdlib>
+#include <cstring>
 
-// Retail .text:06cfc650-06cffc97.
 // Helpers local to this file.
 namespace
 {
 
 // The DamageList every damage Trigger builds inline, filled the same way everywhere: cause
-// 0x15, the source as inflictor, and its owner player when the source is a ship in the
-// owner's system. The CSimple read has no null test (a non-CSimple source faults, in retail
-// and here).
+// DamageCause::FUSE, the source as inflictor, and its owner player when the source is a ship
+// in the owner's system. The CSimple read has no null test (a non-CSimple source faults, as
+// in the original).
 void InitFuseDamageList(DamageList& damage, CSrvEqObj* owner, unsigned sourceID)
 {
     unsigned int inflictorOwner = 0;
@@ -42,8 +39,8 @@ void InitFuseDamageList(DamageList& damage, CSrvEqObj* owner, unsigned sourceID)
     damage.InflictorOwner = inflictorOwner;
 }
 
-// TumbleAction's random interpolation, inlined four times: Low + rand() * 2^-15 * (High -
-// Low). x87: evaluated in double, stored as a float.
+// CTumbleAction's random interpolation, inlined four times: low + rand() * 2^-15 * (high -
+// low), evaluated in double and rounded to float once.
 float RandomBetween(int roll, float low, float high)
 {
     double const scaled = (double)roll * (1.0 / 32768.0);
@@ -53,7 +50,7 @@ float RandomBetween(int roll, float low, float high)
 } // namespace
 
 // ---------------------------------------------------------------------------
-// ServerFuse
+// CServerFuse
 // ---------------------------------------------------------------------------
 
 CServerFuse::CServerFuse(IDString const& nickname, float lifetime)
@@ -85,7 +82,7 @@ bool CServerFuse::Read(INIReader& reader)
 
     for (;;)
     {
-        // The headers are tested in retail's order.
+        // The headers are tested in the original's order.
         CServerFuseAction* action = nullptr;
         if (reader.IsHeader("ignite_fuse"))
         {
@@ -141,8 +138,8 @@ bool CServerFuse::Read(INIReader& reader)
 
         if (action != nullptr)
         {
-            // Unlike the exe reader (FUN_00529e10), a failed read does NOT end the fuse: the
-            // insert is skipped and the action leaks (retail).
+            // Unlike the client's reader, a failed read does not end the fuse: the insert
+            // is skipped and the action leaks, as in the original.
             if (action->Read(reader))
             {
                 m_Actions.insert(std::multimap<float, CFuseAction*>::value_type(
@@ -167,7 +164,7 @@ void CServerFuse::SetOwner(CSrvEqObj* newOwner)
 }
 
 // ---------------------------------------------------------------------------
-// ServerFuseAction
+// CServerFuseAction
 // ---------------------------------------------------------------------------
 
 CServerFuseAction::CServerFuseAction()
@@ -175,13 +172,14 @@ CServerFuseAction::CServerFuseAction()
 {
 }
 
-// FUN_06cfd1b0 is ~FuseAction inlined; the base destructor does the same here.
+// The base destructor does the work.
+// Retail: 0x06cfd1b0
 CServerFuseAction::~CServerFuseAction()
 {
 }
 
 // ---------------------------------------------------------------------------
-// IgniteFuseAction
+// CIgniteFuseAction
 // ---------------------------------------------------------------------------
 
 CIgniteFuseAction::CIgniteFuseAction()
@@ -213,7 +211,8 @@ bool CIgniteFuseAction::Read(INIReader& reader)
     return true;
 }
 
-// Shared with DestroyGroupAction and DestroyHardpointAttachmentAction.
+// The original shares this body with CDestroyGroupAction's and
+// CDestroyHardpointAttachmentAction's.
 // Retail: 0x06cff150
 void CIgniteFuseAction::CopyArchProperties(CIgniteFuseAction const& other)
 {
@@ -222,7 +221,7 @@ void CIgniteFuseAction::CopyArchProperties(CIgniteFuseAction const& other)
     m_FuseT = other.m_FuseT;
 }
 
-// The LightFuse result is unused; FuseAction::Trigger is inlined in retail.
+// The LightFuse result is unused.
 // Retail: 0x06cff050
 void CIgniteFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -242,7 +241,7 @@ void CIgniteFuseAction::UnTrigger(unsigned short subObjID)
 }
 
 // ---------------------------------------------------------------------------
-// DestroyRootAction
+// CDestroyRootAction
 // ---------------------------------------------------------------------------
 
 // No fields of its own.
@@ -267,7 +266,6 @@ bool CDestroyRootAction::Read(INIReader& reader)
     return true;
 }
 
-// FuseAction::Trigger is inlined in retail.
 // Retail: 0x06cfe070
 void CDestroyRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -277,7 +275,7 @@ void CDestroyRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 }
 
 // ---------------------------------------------------------------------------
-// DamageRootAction
+// CDamageRootAction
 // ---------------------------------------------------------------------------
 
 CDamageRootAction::CDamageRootAction()
@@ -303,7 +301,7 @@ bool CDamageRootAction::Read(INIReader& reader)
             continue;
         if (reader.IsValue("damage_type"))
         {
-            // DACOM's stricmp (case-insensitive, unlike DamageGroupAction's compare).
+            // Case-insensitive, unlike CDamageGroupAction's compare.
             if (_stricmp(reader.GetValueString(), "absolute") == 0)
                 m_CanKill = false;
             else
@@ -325,7 +323,6 @@ void CDamageRootAction::CopyArchProperties(CDamageRootAction const& other)
     m_CanKill = other.m_CanKill;
 }
 
-// FuseAction::Trigger is inlined in retail.
 // Retail: 0x06cfe180
 void CDamageRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -340,7 +337,7 @@ void CDamageRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 }
 
 // ---------------------------------------------------------------------------
-// DestroyGroupAction
+// CDestroyGroupAction
 // ---------------------------------------------------------------------------
 
 CDestroyGroupAction::CDestroyGroupAction()
@@ -371,7 +368,7 @@ bool CDestroyGroupAction::Read(INIReader& reader)
         else if (reader.IsValue("fate"))
         {
             // A stack TString<32> (clamped to 31 characters), compared byte-exactly. Any
-            // other string leaves Fate unchanged.
+            // other string leaves m_Fate unchanged.
             FixedString<32> fateName;
             fateName = reader.GetValueString();
             if (fateName == "debris")
@@ -383,7 +380,8 @@ bool CDestroyGroupAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cff150 (ICF with IgniteFuseAction's).
+// The original shares this body with CIgniteFuseAction's.
+// Retail: 0x06cff150
 void CDestroyGroupAction::CopyArchProperties(CDestroyGroupAction const& other)
 {
     CFuseAction::CopyArchProperties(other);
@@ -391,13 +389,12 @@ void CDestroyGroupAction::CopyArchProperties(CDestroyGroupAction const& other)
     m_Fate = other.m_Fate;
 }
 
-// FuseAction::Trigger is inlined in retail.
 // Retail: 0x06cfe490
 void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        // "random" (DAT_06d8d8ac) picks a living group and overwrites the name for good.
+        // "random" picks a living group and overwrites the name for good.
         if (_stricmp(m_GroupName.Value, g_RandomGroupName) == 0)
         {
             // ceqobj() is not null-tested.
@@ -412,14 +409,14 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 while (group != nullptr)
                 {
                     // The counter is bumped BEFORE the compare, so the first living group is
-                    // number 1 and a Target of 0 never matches: the name then stays "random"
-                    // (retail quirk).
+                    // number 1 and a target of 0 never matches: the name then stays "random",
+                    // as in the original.
                     if (!group->IsDead())
                     {
                         ++counter;
                         if (counter == target)
                         {
-                            // A raw pointer copy in retail.
+                            // The original copies the raw pointer.
                             m_GroupName = group->Name();
                             break;
                         }
@@ -447,7 +444,7 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
 }
 
 // ---------------------------------------------------------------------------
-// DamageGroupAction
+// CDamageGroupAction
 // ---------------------------------------------------------------------------
 
 CDamageGroupAction::CDamageGroupAction()
@@ -478,7 +475,7 @@ bool CDamageGroupAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("damage_type"))
         {
-            // A byte-exact compare, NOT the stricmp DamageRootAction uses.
+            // A byte-exact compare, unlike CDamageRootAction's stricmp.
             FixedString<32> damageType;
             damageType = reader.GetValueString();
             if (damageType == "absolute")
@@ -519,7 +516,7 @@ void CDamageGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
 }
 
 // ---------------------------------------------------------------------------
-// DestroyHardpointAttachmentAction
+// CDestroyHardpointAttachmentAction
 // ---------------------------------------------------------------------------
 
 CDestroyHardpointAttachmentAction::CDestroyHardpointAttachmentAction()
@@ -549,7 +546,7 @@ bool CDestroyHardpointAttachmentAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("fate"))
         {
-            // Byte-exact compares, as in DestroyGroupAction, plus "loot".
+            // Byte-exact compares, as in CDestroyGroupAction, plus "loot".
             FixedString<32> fateName;
             fateName = reader.GetValueString();
             if (fateName == "debris")
@@ -571,16 +568,15 @@ void CDestroyHardpointAttachmentAction::CopyArchProperties(CDestroyHardpointAtta
     m_Fate = other.m_Fate;
 }
 
-// FuseAction::Trigger is inlined in retail.
 // Retail: 0x06cfeae0
 void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        // "random" (DAT_06d8d8a8) picks an attached equip's hardpoint.
+        // "random" picks an attached equip's hardpoint.
         if (_stricmp(m_Hardpoint.Value, g_RandomHardpointName) == 0)
         {
-            // ceqobj() is not null-tested. CEquipTraverser(0x1fe0): attached equips.
+            // Ceqobj() is not null-tested. The traverser walks the attached equips.
             EquipManager& equips = GetOwner()->Ceqobj()->GetEquipManager();
             int count = 0;
             EquipTraverser walk(EQUIP_MASK_ATTACHED);
@@ -599,16 +595,16 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
                 count = 0;
                 walk.Restart();
                 // Second pass: EVERY equip bumps the counter, destroyed ones included, before
-                // the compare -- so a destroyed hardpoint can be picked and a Target of 0
-                // never matches (the name then stays "random"). Retail quirk.
+                // the compare -- so a destroyed hardpoint can be picked and a target of 0
+                // never matches (the name then stays "random"). As in the original.
                 equip = equips.Traverse(walk);
                 while (equip != nullptr)
                 {
                     ++count;
                     if (count == target)
                     {
-                        // A raw pointer copy in retail; the 0x1fe0 traverser yields only
-                        // attached (external) equips.
+                        // The original copies the raw pointer; the attached-equip traverser
+                        // yields only external equips.
                         m_Hardpoint = static_cast<CExternalEquip*>(equip)->GetParentHPName();
                         break;
                     }
@@ -635,7 +631,7 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
 }
 
 // ---------------------------------------------------------------------------
-// DamageHardpointAttachmentAction
+// CDamageHardpointAttachmentAction
 // ---------------------------------------------------------------------------
 
 CDamageHardpointAttachmentAction::CDamageHardpointAttachmentAction()
@@ -682,7 +678,8 @@ bool CDamageHardpointAttachmentAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cfe950 (ICF with DamageGroupAction's).
+// The original shares this body with CDamageGroupAction's.
+// Retail: 0x06cfe950
 void CDamageHardpointAttachmentAction::CopyArchProperties(CDamageHardpointAttachmentAction const& other)
 {
     CFuseAction::CopyArchProperties(other);
@@ -691,8 +688,7 @@ void CDamageHardpointAttachmentAction::CopyArchProperties(CDamageHardpointAttach
     m_CanKill = other.m_CanKill;
 }
 
-// DamageGroupAction's body with InflictEquipDamage (+0x1cc). No "random"
-// pick.
+// CDamageGroupAction's body with InflictEquipDamage. No "random" pick.
 // Retail: 0x06cfee50
 void CDamageHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -708,7 +704,7 @@ void CDamageHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short
 }
 
 // ---------------------------------------------------------------------------
-// ImpulseAction
+// CImpulseAction
 // ---------------------------------------------------------------------------
 
 CImpulseAction::CImpulseAction()
@@ -775,8 +771,8 @@ void CImpulseAction::CopyArchProperties(CImpulseAction const& other)
     m_PosOffset = other.m_PosOffset;
 }
 
-// LAB_06cff290 (vftable .rdata:06d66c78 +0x1c). SourceId is not read by the body -- the
-// blast is the owner's own.
+// sourceID is not read by the body: the blast is the owner's own.
+// Retail: 0x06cff290
 void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -808,8 +804,8 @@ void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 blast.Impulse = m_Force;
                 blast.HullDamage = m_Damage;
 
-                // The inlined ctor's defaults (cause 4), then get_id once more and cause 0x15
-                // over the 4.
+                // The constructor's defaults (DamageCause::EXPLOSION), then GetID once more
+                // and DamageCause::FUSE over it.
                 ExplosionDamageEvent event;
                 event.ExplodingObjID = 0;
                 event.InflictorID = 0;
@@ -831,7 +827,7 @@ void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 }
 
 // ---------------------------------------------------------------------------
-// TumbleAction
+// CTumbleAction
 // ---------------------------------------------------------------------------
 
 CTumbleAction::CTumbleAction()
@@ -892,7 +888,7 @@ bool CTumbleAction::Read(INIReader& reader)
 }
 
 // The two turn-throttle vectors are NOT copied, so a clone keeps the
-// constructor's (0,0,0) / (1,1,1) -- retail.
+// constructor's (0,0,0) / (1,1,1), as in the original.
 // Retail: 0x06cff940
 void CTumbleAction::CopyArchProperties(CTumbleAction const& other)
 {
@@ -903,8 +899,8 @@ void CTumbleAction::CopyArchProperties(CTumbleAction const& other)
     m_EngineKill = other.m_EngineKill;
 }
 
-// Retail's null tests on the Owner -> CBase conversion come after Owner is
-// already dereferenced, so they are not guards and have no counterpart here.
+// The original's null tests on the owner's CBase conversion come after the owner is
+// already dereferenced, so they are not guards and are left out.
 // Retail: 0x06cff6c0
 void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -930,7 +926,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     axis.y = RandomBetween(rand(), m_TurnThrottleLow.y, m_TurnThrottleHigh.y);
                     axis.z = RandomBetween(rand(), m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
 
-                    // Rotated into the ship's frame (CI3DMathEngine +0x30).
+                    // Rotated into the ship's frame.
                     Transform const& ownerXform = GetOwner()->GetTransform();
                     Vector rotated;
                     Server_MathEngine()->Rotate(rotated, ownerXform, axis);
@@ -960,7 +956,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 }
 
 // ---------------------------------------------------------------------------
-// MakeInvincibleAction
+// CMakeInvincibleAction
 // ---------------------------------------------------------------------------
 
 CMakeInvincibleAction::CMakeInvincibleAction()
@@ -996,8 +992,8 @@ void CMakeInvincibleAction::CopyArchProperties(CMakeInvincibleAction const& othe
     m_TurnOn = other.m_TurnOn;
 }
 
-// Type 4 is the invincibility list key; turning off sets MaxHpLoss to 1.0f.
-// Bytes +0x0a/+0x0b are stack residue in retail, zeroed here.
+// INVINCIBILITY_FUSE is the invincibility list key; turning off sets MaxHPLoss to 1.0f.
+// The original leaves the two padding bytes as stack residue; here they are zero.
 // Retail: 0x06cff9d0
 void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -1014,7 +1010,7 @@ void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 }
 
 // ---------------------------------------------------------------------------
-// DumpCargoAction
+// CDumpCargoAction
 // ---------------------------------------------------------------------------
 
 CDumpCargoAction::CDumpCargoAction()
@@ -1050,7 +1046,6 @@ void CDumpCargoAction::CopyArchProperties(CDumpCargoAction const& other)
     m_OriginHardpoint = other.m_OriginHardpoint;
 }
 
-// FuseAction::Trigger is inlined in retail.
 // Retail: 0x06cffb10
 void CDumpCargoAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -1064,16 +1059,16 @@ void CDumpCargoAction::Trigger(unsigned sourceID, unsigned short subObjID)
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
-// "random" -- the CRT dynamic initializers LAB_06cfe350 / LAB_06cfe980.
-char const* g_RandomGroupName = StringAlloc("random", false);     // DAT_06d8d8ac
-char const* g_RandomHardpointName = StringAlloc("random", false); // DAT_06d8d8a8
+// "random", interned once at load time.
+char const* g_RandomGroupName = StringAlloc("random", false);
+char const* g_RandomHardpointName = StringAlloc("random", false);
 
 // ---------------------------------------------------------------------------
 // ServerFuseDB
 // ---------------------------------------------------------------------------
 
-// DAT_06d8d870. Its CRT init / atexit pair is the std::map's own construction and
-// destruction; neither deletes the ServerFuse values.
+// Static construction and destruction are the map's own; neither deletes the
+// CServerFuse values.
 std::map<unsigned, CServerFuse*> ServerFuseDB::s_Fuses;
 
 // Retail: 0x06cfd390
@@ -1094,7 +1089,7 @@ void ServerFuseDB::Clear()
     s_Fuses.clear();
 }
 
-// One LoadFile per path in FuseDB::m_FuseINIFiles.
+// One LoadFile per path in FuseDB::s_FuseINIFiles.
 // Retail: 0x06cfd4b0
 void ServerFuseDB::LoadAll()
 {
@@ -1114,7 +1109,8 @@ void ServerFuseDB::LoadFile(char const* path)
         if (reader.IsHeader("fuse"))
         {
             CServerFuse* newFuse = new CServerFuse(IDString{CreateID("")}, -1.0f);
-            // A failed Read, or a nickname already in the map, leaks NewFuse (retail).
+            // A failed Read, or a nickname already in the map, leaks newFuse, as in the
+            // original.
             if (newFuse->Read(reader))
                 s_Fuses.insert(std::map<unsigned, CServerFuse*>::value_type(newFuse->Name().ID, newFuse));
         }

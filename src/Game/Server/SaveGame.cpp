@@ -1,7 +1,5 @@
-// The writer that serialises a character to a save file (SaveGame_Writer, which prints ini
+// The writer that serialises a character to a save file (CSaveGameWriter, which prints ini
 // sections and keys) and the "FLS1" container that every saved character file is wrapped in.
-//
-// Vtable and layout evidence is in src/Game/Server/SaveGame.h.
 //
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 
@@ -10,22 +8,21 @@
 #include <windows.h>
 #include <cstring>
 
-// .rdata:DAT_06d6b30c. Retail passes its address to fprintf as the bare format
-// string: four literal characters, no trailing newline.
+// Passed to fprintf as the bare format string: four literal characters, no trailing
+// newline.
 char const g_Server_FLS1Magic[5] = "FLS1";
 
 // Constants local to this file.
 namespace
 {
-    // .rdata:06d6b318. The encoder indexes it with `i & 3`, so only "Gene" is ever
-    // reachable; the whole literal is kept as the real datum.
+    // The encoder indexes it with `i & 3`, so only "Gene" is ever reachable; the whole
+    // literal is kept as the original has it.
     char const* const g_FLS1KeyString =
         "Genesis - In the beginning Yahweh created the heavens and the ea";
 } // namespace
 
 void Server_FLS1Transform(char* data, int length) {
-    // Retail's length tests are signed, so a negative or zero length does nothing;
-    // hence `int`, not size_t.
+    // The length test is signed, so a negative or zero length does nothing.
     if (length <= 0)
         return;
 
@@ -40,13 +37,15 @@ void Server_FLS1Transform(char* data, int length) {
 }
 
 // ---------------------------------------------------------------------------
-// SaveGame -- the { FILE*, std::string } pair (.?AUSaveGame@@).
+// CSaveGame, the { FILE*, std::string } pair.
 // ---------------------------------------------------------------------------
 
+// Retail: 0x06d4eac0
 CSaveGame::CSaveGame()
     : File(nullptr), Contents() {
 }
 
+// Retail: 0x06d4eae0
 void CSaveGame::CloseFile() {
     if (File != nullptr) {
         fclose(File);
@@ -54,8 +53,8 @@ void CSaveGame::CloseFile() {
     }
 }
 
+// Retail: 0x06d48960
 void CSaveGame::ReadTail(long offset) {
-    // FUN_06d48960. The two resizes are MSVCP60's resize inlined.
     fseek(File, 0, SEEK_END);
     long const size = ftell(File) - offset;
     fseek(File, offset, SEEK_SET);
@@ -64,51 +63,50 @@ void CSaveGame::ReadTail(long offset) {
     Contents.resize(read);
 }
 
+// Retail: 0x06d48b60
 void CSaveGame::Encode() {
-    // FUN_06d48b60. Retail's COW unshare/freeze is not needed with a non-COW
-    // std::string; when empty, the signed length test stops before any access.
+    // When the buffer is empty, the signed length test stops before any access.
     int const length = (int)Contents.size();
     Server_FLS1Transform(&Contents[0], length);
 }
 
 // ---------------------------------------------------------------------------
-// SaveGame_Writer
+// CSaveGameWriter
 // ---------------------------------------------------------------------------
 
 CSaveGameWriter::CSaveGameWriter()
     : CSaveGame(), ISave(), m_Path() {
-    // ISave vptr 06d6b5c0, concrete vptr 06d6b5a0. The path is set in Open().
+    // The path is set in Open().
 }
 
+// Retail: 0x06d4c310
 CSaveGameWriter::~CSaveGameWriter() {
-    // FUN_06d4c310: if the FILE* is still set, the same encode-and-rewrite as
-    // FUN_06d4eb00 (which the inlined copy on PlayerData::SerializeToFile's
-    // open-failure exit calls, .text:06d4cfcd).
+    // If the FILE* is still set, the same encode-and-rewrite as Close().
     Close();
 }
 
 bool CSaveGameWriter::Open(char const* inPath) {
-    // No null test on InPath; all callers pass a local buffer.
+    // No null test on inPath; all callers pass a local buffer.
     m_Path = inPath;
-    // "w+t" (.rdata:DAT_06d6b598; the listing truncates it to "w"). The "+" lets
-    // Close() read the file back through this handle; the "t" means the CRLFs the
-    // text write produces collapse on read-back, so the encoded bytes are LF-only --
-    // as real retail saves are (newplayer.fl, encoded offline, has CRLF).
+    // "w+t": the "+" lets Close() read the file back through this handle; the "t"
+    // means the CRLFs the text write produces collapse on read-back, so the encoded
+    // bytes are LF-only, as the original's saves are (newplayer.fl, encoded offline,
+    // has CRLF).
     File = fopen(inPath, "w+t");
     return File != nullptr;
 }
 
 bool CSaveGameWriter::HadWriteError() const {
-    // Retail inlines ferror() as a test of _IOERR (0x20) in FILE::_flag (+0x0c).
     // No null test; the only caller reaches it after a successful open.
     return ferror(File) != 0;
 }
 
+// Retail: 0x06d4eb00
 void CSaveGameWriter::Close() {
     if (File == nullptr)
         return;
 
-    // FUN_06d48960 with Offset 0, inlined in retail; ftell's result is not tested.
+    // ftell's result is not tested.
     // In text mode fread returns fewer bytes than ftell by the CRs swallowed, and the
     // second resize trims to that.
     ReadTail(0);
@@ -117,13 +115,14 @@ void CSaveGameWriter::Close() {
 
     CloseFile();
 
-    // Reopen the same path "wb" (.rdata:DAT_06d6b4e4). Retail does not check this
-    // fopen, and the fwrite is unconditional.
+    // Reopen the same path "wb". This fopen is not checked, and the fwrite is
+    // unconditional.
     RewriteEncoded();
 }
 
+// Retail: 0x06d53b90
 void CSaveGameWriter::ReadBackAndEncode() {
-    // FUN_06d53b90: FUN_06d48960(0) and FUN_06d48b60 inlined.
+    // The same steps as ReadTail(0) and Encode().
     if (File == nullptr)
         return;
 
@@ -133,14 +132,13 @@ void CSaveGameWriter::ReadBackAndEncode() {
 
     Contents.resize((size_t)size);
     size_t const got = fread(&Contents[0], 1, (size_t)size, File);
-    // Text mode ("w+t"): Got is short of Size by the CRs dropped.
+    // Text mode ("w+t"): got is short of size by the CRs dropped.
     Contents.resize(got);
 
     Server_FLS1Transform(&Contents[0], (int)Contents.size());
 }
 
 void CSaveGameWriter::RewriteEncoded() {
-    // PlayerDB::create_restart_file .text:06d5398f (and its copy at .text:06d53a37).
     File = fopen(m_Path.c_str(), "wb");
     fprintf(File, g_Server_FLS1Magic);                      // magic as the format
     fwrite(Contents.data(), 1, Contents.size(), File);
@@ -148,40 +146,45 @@ void CSaveGameWriter::RewriteEncoded() {
     File = nullptr;
 }
 
+// The original shares this body with CPlayerGroup::GetID.
+// Retail: 0x06ce10f0
 FILE* CSaveGameWriter::GetFile() const {
     return File;
 }
 
+// None of the six writers tests the FILE*: both callers (PlayerData::SerializeToFile,
+// PlayerData::CreateNewCharacter) only write after a successful Open.
+// Retail: 0x06d4c260
 void CSaveGameWriter::WriteSection(char const* name) {
-    // slot +0x04, .text:06d4c260. None of the six writer slots (+0x04 .. +0x18) tests
-    // the FILE*: both callers only write after a successful Open (FUN_06d4ccd0,
-    // FUN_06d4b790).
     fprintf(File, "\n[%s]\n", name);
 }
 
+// Retail: 0x06d4c2e0
 void CSaveGameWriter::WriteFloat(char const* key, float value) {
-    // slot +0x08, .text:06d4c2e0. Widened to double for %g.
+    // Widened to double for %g.
     fprintf(File, "%s = %g\n", key, (double)value);
 }
 
+// Retail: 0x06d4c2c0
 void CSaveGameWriter::WriteUInt(char const* key, unsigned int value) {
-    // slot +0x0c, .text:06d4c2c0.
     fprintf(File, "%s = %u\n", key, value);
 }
 
+// Retail: 0x06d4c2a0
 void CSaveGameWriter::WriteInt(char const* key, int value) {
-    // slot +0x10, .text:06d4c2a0.
     fprintf(File, "%s = %d\n", key, value);
 }
 
+// The method Server_WriteCostume calls.
+// Retail: 0x06d4c280
 void CSaveGameWriter::WriteString(char const* key, char const* value) {
-    // slot +0x14, .text:06d4c280; the slot Server_WriteCostume dispatches.
     fprintf(File, "%s = %s\n", key, value);
 }
 
+// Retail: 0x06d4c230
 void CSaveGameWriter::WriteLine(char const* text) {
-    // slot +0x18, .text:06d4c230. Retail passes the caller's string as the format
-    // string (no "%s"), skipped when null, then a newline.
+    // Passes the caller's string as the format string (no "%s"), skipped when null,
+    // then a newline.
     if (text != nullptr)
         fprintf(File, text);
     fprintf(File, "\n");
