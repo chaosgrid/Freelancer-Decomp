@@ -26,7 +26,7 @@ void CLoginResponsePacket::Dump(std::ostream& out) const {
 // The same as rpclocal's. The count is the low word of the list's size. The original loads all
 // three entry fields before writing (the error exit pops the unused float); PutFloat loads after
 // the check instead, with the same bytes and error paths.
-// Retail: 0x06bdb450
+// Retail: 0x06bdb450 (RemoteServer), 0x06b3e780 (RemoteClient)
 unsigned int CDAPDamageSpaceObj::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -52,7 +52,7 @@ unsigned int CDAPDamageSpaceObj::Encode(unsigned char** bufferHolder,
 // only the (unsigned) loop bound. Each entry is read into a temporary (Fate byte zero-extended,
 // float through x87) and only then linked in. Damage.Destroyed is stored raw, reproduced on
 // purpose.
-// Retail: 0x06bdb690
+// Retail: 0x06bdb690 (RemoteServer), 0x06b3e9c0 (RemoteClient)
 unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -79,7 +79,7 @@ unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// Retail: 0x06bf03e0
+// Retail: 0x06bf03e0 (RemoteServer), 0x06b5cf10 (RemoteClient)
 unsigned int CServerDestroyObjectPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -89,7 +89,7 @@ unsigned int CServerDestroyObjectPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// Retail: 0x06bf0500
+// Retail: 0x06bf0500 (RemoteServer), 0x06b5d030 (RemoteClient)
 unsigned int CServerDestroyObjectPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -98,7 +98,7 @@ unsigned int CServerDestroyObjectPacket::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// Retail: 0x06be5e00
+// Retail: 0x06be5e00 (RemoteServer), 0x06b4b2e0 (RemoteClient)
 CServerLaunchPacket::CServerLaunchPacket() : CDAPacket(FLPACKET_SERVER_LAUNCH) {
     Position = {0.0f, 0.0f, 0.0f};
     Orientation.w = 1.0f;
@@ -108,7 +108,7 @@ CServerLaunchPacket::CServerLaunchPacket() : CDAPacket(FLPACKET_SERVER_LAUNCH) {
 }
 
 // Position and Orientation are each one reservation followed by an integer dword copy.
-// Retail: 0x06bf2fc0
+// Retail: 0x06bf2fc0 (RemoteServer), 0x06b5e770 (RemoteClient)
 unsigned int CServerLaunchPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -121,7 +121,7 @@ unsigned int CServerLaunchPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// Retail: 0x06bf31c0
+// Retail: 0x06bf31c0 (RemoteServer), 0x06b5e970 (RemoteClient)
 unsigned int CServerLaunchPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -134,7 +134,7 @@ unsigned int CServerLaunchPacket::Decode(const unsigned char* buffer,
 }
 
 // Prints Position only.
-// Retail: 0x06bf3360
+// Retail: 0x06bf3360 (RemoteServer), 0x06b5eb10 (RemoteClient)
 void CServerLaunchPacket::Dump(std::ostream& out) const {
     out << "   X: " << Position.x << "\n";
     out << "   Y: " << Position.y << "\n";
@@ -143,7 +143,7 @@ void CServerLaunchPacket::Dump(std::ostream& out) const {
 
 // The original moves the double through the x87 stack after its 8-byte reservation. The
 // destination is cached before the store and the pointer committed after it.
-// Retail: 0x06bf4aa0
+// Retail: 0x06bf4aa0 (RemoteServer), 0x06b5fed0 (RemoteClient)
 unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -157,7 +157,7 @@ unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolde
 }
 
 // The double is read back as two integer dwords.
-// Retail: 0x06bf4bc0
+// Retail: 0x06bf4bc0 (RemoteServer), 0x06b5fff0 (RemoteClient)
 unsigned int CServerCharSelectVerifiedPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -166,12 +166,12 @@ unsigned int CServerCharSelectVerifiedPacket::Decode(const unsigned char* buffer
     return stream.Finish(outLength, false);
 }
 
-// Retail: 0x06bf4cd0
+// Retail: 0x06bf4cd0 (RemoteServer), 0x06b60100 (RemoteClient)
 void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const {
     out << "   RepInstance: " << RepInstance << " time: " << Time << "\n";
 }
 
-// Retail: 0x06bf0130
+// Retail: 0x06bf0130 (RemoteServer), 0x06b5cc60 (RemoteClient)
 unsigned int CServerActivateObjectPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -182,7 +182,7 @@ unsigned int CServerActivateObjectPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// Retail: 0x06bf0280
+// Retail: 0x06bf0280 (RemoteServer), 0x06b5cdb0 (RemoteClient)
 unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -215,7 +215,7 @@ CServerCreateShipPacket::~CServerCreateShipPacket() {
     if (NameA != nullptr) ::operator delete(NameA);
 }
 
-// Retail: 0x06bf0da0
+// Retail: 0x06bf0da0 (RemoteServer), 0x06b3f9b0 (RemoteClient)
 unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -262,7 +262,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
 
 // Returns the stream error, or PACKET_NO_MEMORY when the display name allocation fails
 // (RemoteServer's original has no null test).
-// Retail: 0x06bf12d0
+// Retail: 0x06bf12d0 (RemoteServer), 0x06b3fee0 (RemoteClient)
 unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -616,7 +616,7 @@ namespace
     }
 } // namespace
 
-// Retail: 0x06be00e0
+// Retail: 0x06be00e0 (RemoteServer), 0x06b41aa0 (RemoteClient)
 unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -754,7 +754,7 @@ namespace
 
 // A failed read returns at once; the original leaks the record being decoded and an equipment
 // record not yet pushed, here both are linked first so the packet frees them.
-// Retail: 0x06bdebe0
+// Retail: 0x06bdebe0 (RemoteServer), 0x06b40500 (RemoteClient)
 unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -866,7 +866,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// Retail: 0x06bdea20
+// Retail: 0x06bdea20 (RemoteServer), 0x06b40340 (RemoteClient)
 void CDAPCharacterInfo::Dump(std::ostream& out) const {
     if (Records.size() != 0) {
         out << "   Num Characters : " << (unsigned int)Records.size() << "\n";

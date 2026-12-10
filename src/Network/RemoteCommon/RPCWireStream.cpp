@@ -22,7 +22,7 @@ bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size) {
 }
 
 // Works on the caller's existing marshal state.
-// Retail: 0x06bda4e0
+// Retail: 0x06bda4e0 (RemoteServer), 0x06b3a180 (RemoteClient)
 unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups) {
     const unsigned short count = (unsigned short)groups.size();
@@ -38,7 +38,7 @@ unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
 }
 
 // Clears the list before it reads the count.
-// Retail: 0x06bda590
+// Retail: 0x06bda590 (RemoteServer), 0x06b3a230 (RemoteClient)
 unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stream,
     std::list<CollisionGroupDesc>& groups) {
     groups.clear();
@@ -96,7 +96,7 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
     return stream.Finish(outLength, false);
 }
 
-// Retail: 0x06bec240
+// Retail: 0x06bec240 (RemoteServer), 0x06b4eb30 (RemoteClient)
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int& blockSize, unsigned char*& data) {
     if (!stream.Get(&blockSize, 4)) return packet.MarshalError;

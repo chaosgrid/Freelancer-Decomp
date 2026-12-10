@@ -41,7 +41,7 @@ CDAPacket::~CDAPacket() {}
 
 void CDAPacket::Dump(std::ostream& out) const {}
 
-// Retail: 0x06bebec0
+// Retail: 0x06bebec0 (RemoteServer), 0x06b4e7b0 (RemoteClient)
 unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
@@ -76,7 +76,7 @@ CPacketFactory::~CPacketFactory() {
 
 // Finds the id first (PACKET_REGISTER_DUPLICATE when it is in the map), then stores a new record
 // with the factory and the name (the name is not tested for null) through the map's operator[].
-// Retail: 0x06be14f0
+// Retail: 0x06be14f0 (RemoteServer), 0x06b3b220 (RemoteClient)
 int CPacketFactory::RegisterType(unsigned int packetID, const char* name, PacketFactoryFn factory) {
     if (m_Types.find(packetID) != m_Types.end()) {
         return PACKET_REGISTER_DUPLICATE;

@@ -15,7 +15,7 @@
 
 // Frees every record's hardpoint, then the record, then the list (nodes, dummy node, header).
 // The handle pointer itself is left as it is.
-// Retail: 0x06bdc790
+// Retail: 0x06bdc790 (RemoteServer), 0x06b3a450 (RemoteClient)
 RPCServerEquipHandle::~RPCServerEquipHandle() {
     if (Records == nullptr) return;
     for (std::list<RPCEquipWireRecord*>::iterator it = Records->begin();
@@ -42,7 +42,7 @@ void RPCServerEquipHandle::PushBack(RPCEquipWireRecord* record) {
 
 // A record whose allocation fails is skipped. Fields are integer copies (health included); the
 // hardpoint is re-allocated with the record's size and copied up to its terminator, not by size.
-// Retail: 0x06bdc850
+// Retail: 0x06bdc850 (RemoteServer), 0x06b3a510 (RemoteClient)
 void RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
     if (source.Records == nullptr) return;
     if (Records == nullptr) {
@@ -194,7 +194,7 @@ void CServerEquipListPacketBase::ExtractEquipment(RPCServerEquipHandle* dest) co
     }
 }
 
-// Retail: 0x06bdc590
+// Retail: 0x06bdc590 (RemoteServer), 0x06b3c370 (RemoteClient)
 unsigned int CServerEquipListPacketBase::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     // A nonzero helper result is returned unchanged without touching MarshalError.
@@ -205,7 +205,7 @@ unsigned int CServerEquipListPacketBase::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// Retail: 0x06bdc660
+// Retail: 0x06bdc660 (RemoteServer), 0x06b3c440 (RemoteClient)
 unsigned int CServerEquipListPacketBase::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -252,7 +252,7 @@ unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream) 
 // RemoteClient's original bounds-checks it before the cursor moves and returns PACKET_NO_MEMORY
 // on a failed allocation; RemoteServer's allocates first, with no prior check and no null test;
 // here both follow RemoteClient.
-// Retail: 0x06bed1f0
+// Retail: 0x06bed1f0 (RemoteServer), 0x06b4fb10 (RemoteClient)
 unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) {
     unsigned short count;
     if (!stream.Get(&count, 2)) return MarshalError;

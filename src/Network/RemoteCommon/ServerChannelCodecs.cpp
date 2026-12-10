@@ -91,7 +91,7 @@ namespace
 } // namespace
 
 // Codes start at 1.
-// Retail: 0x06bed590
+// Retail: 0x06bed590 (RemoteServer), 0x06b4fee0 (RemoteClient)
 void RPCServerBuildHardpointDictionary() {
     g_RPCServerHardpointCount = 0;
     int code = 1;
@@ -106,7 +106,7 @@ void RPCServerBuildHardpointDictionary() {
 namespace
 {
     // The caller keeps the low byte.
-    // Retail: 0x06bed6f0
+    // Retail: 0x06bed6f0 (RemoteServer), 0x06b50040 (RemoteClient)
     int RPCServerHardpointNameToCode(const char* name) {
         std::map<std::string, int>::const_iterator it =
             g_RPCServerHardpointMap.find(std::string(name));
@@ -114,7 +114,7 @@ namespace
         return it->second;
     }
 
-    // Retail: 0x06bed7f0
+    // Retail: 0x06bed7f0 (RemoteServer), 0x06b50140 (RemoteClient)
     const char* RPCServerHardpointCodeToName(unsigned int code) {
         if (code == 0) return nullptr;
         if (code > g_RPCServerHardpointCount) return nullptr;
@@ -187,7 +187,7 @@ namespace
     }
 } // namespace
 
-// Retail: 0x06c08640
+// Retail: 0x06c08640 (RemoteServer), 0x06b50e50 (RemoteClient)
 unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     const RPCServerCreateObjectFields& fields) {
     if (!stream.Put(&fields.ObjID, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -349,7 +349,7 @@ namespace
 
 // A failed read returns at once; the original leaks the record being decoded, here it is linked
 // first so the packet frees it.
-// Retail: 0x06c08f40
+// Retail: 0x06c08f40 (RemoteServer), 0x06b51750 (RemoteClient)
 unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     RPCServerCreateObjectFields& fields) {
     if (!stream.Get(&fields.ObjID, 4)) return MarshalError;
