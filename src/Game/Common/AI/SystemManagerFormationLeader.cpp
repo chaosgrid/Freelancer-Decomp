@@ -211,9 +211,9 @@ void FormationLeaderState::Update(float dt)
 //   0.01f    blend floor-to-zero epsilon
 //   0.5      (double) speed/angular floor
 //   0.2      (double) wide-angle scale
-//   0.99     (double) alignment threshold
+//   0.995    (double) alignment threshold
 // The three doubles are kept as double literals rather than float ones: the float operand
-// is widened and compared or multiplied in double, and 0.2 and 0.99 are not representable
+// is widened and compared or multiplied in double, and 0.2 and 0.995 are not representable
 // in float.
 // ============================================================================
 
@@ -422,7 +422,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     // While cruising the flag keeps the 1 stored above. Otherwise it means "the formation
     // is tight"; NaN in either test writes 0.
     if (!cruise)
-        out->CruiseAllowed = (maxProjection < 20.0f && (double)minAlignCos > 0.99) ? 1 : 0;
+        out->CruiseAllowed = (maxProjection < 20.0f && (double)minAlignCos > 0.995) ? 1 : 0;
 
     return true;
 }

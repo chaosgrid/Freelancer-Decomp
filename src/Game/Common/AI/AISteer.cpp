@@ -392,7 +392,7 @@ namespace
 // a bank/roll factor derived from the column-1 angle. out = plane*ratio + p2*zFactor.
 //
 // Constants: 0.01 (double) and 0.01f, 0.001 (double) and 0.001f, 0.98 (double), 0.4f,
-// 0.3926991f (pi/8), 2.5464792f (8/pi), 0.5f, 1.5707964 (pi/2, double), 1.0f, -1.0f, 0.0f.
+// 0.3926991f (pi/8), 2.5464790f (8/pi), 0.5f, 1.5707964 (pi/2, double), 1.0f, -1.0f, 0.0f.
 // Retail: 0x062e2c70
 Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector command,
                                             Matrix const* targetFrame, float turnAngle,
@@ -513,7 +513,7 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
 
         if (angleY < 0.39269909f)
         {
-            double const t = (double)(angleY) * 2.54647923f;
+            double const t = (double)(angleY) * 2.5464790f;
             zFactor = (float)(t * t * 0.5f);
         }
         else
