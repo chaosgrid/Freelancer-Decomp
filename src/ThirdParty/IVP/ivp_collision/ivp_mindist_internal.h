@@ -4,18 +4,18 @@
 //
 // Private to ivp_mindist.cpp, ivp_mindist_manager.cpp and ivp_complex_mindist.cpp.
 //
-// Retail: Common.dll (Ipion physics), FUN_06350310 / FUN_06350350 / FUN_063501f0 / FUN_06350250.
+// Retail: Common.dll (Ipion physics), IVP_Mindist_Manager.
 
 #pragma once
 
 #include "ivp_mindist.h"
-#include "IVP/ivp_phantom.h" // IVP_Controller_Phantom (06350310 / 06350350)
+#include "IVP/ivp_phantom.h"
 
 namespace
 {
     // Unless StateFlags & 0xc00 already, set
     // flags = (flags & 0xfffdf7ff) | 0x10400 and hand the mindist to each
-    // object's phantom (+0x1c) that exists, object 0 first.
+    // object's phantom that exists, object 0 first.
     void IVP_AddMindistToPhantoms(IVP_Ledge_Mindist* M)
     {
         if ((M->StateFlags & 0xc00u) != 0)
@@ -46,10 +46,10 @@ namespace
 }
 
 // ---------------------------------------------------------------------------
-// FUN_063501f0, cdecl -- the insert half of the library's insert_hull_mindist.
-// Per synapse: key = float(hull_manager.AccumulatedDeltaA (object+0x5c) +
-// slack), inserted into the hull pool (object+0x64). No spread is written
-// (unlike 06350050).
+// The insert half of the library's insert_hull_mindist.
+// Per synapse: key = float(hull_manager.AccumulatedDeltaA + slack), inserted
+// into the hull pool. No spread is written (unlike
+// IVP_RefreshHullKeysAndSpread).
 // ---------------------------------------------------------------------------
 inline void IVP_InsertHullMindistKeys(IVP_Ledge_Mindist* M, float SlackA, float SlackB)
 {
@@ -64,11 +64,11 @@ inline void IVP_InsertHullMindistKeys(IVP_Ledge_Mindist* M, float SlackA, float 
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06350250, cdecl -- the library's insert_hull_mindist. The twin of
-// IVP_DistributeHullSlack (06350140), except that the "other" side of the two
-// early branches gets 1e-10f (`PUSH 0x2edbe6ff`) instead of 0, and it ends in
-// 063501f0 instead of 06350050. Callers: insert_lazy_mindist 0634eb8a,
-// recalc_exact_mindist 06350515, and the recursive mindist (063627ea, 063629xx).
+// The library's insert_hull_mindist. The twin of IVP_DistributeHullSlack,
+// except that the "other" side of the two early branches gets 1e-10f instead
+// of 0, and it ends in IVP_InsertHullMindistKeys instead of
+// IVP_RefreshHullKeysAndSpread. Callers: insert_lazy_mindist,
+// recalc_exact_mindist and the recursive mindist.
 // ---------------------------------------------------------------------------
 inline void IVP_InsertHullMindist(IVP_Ledge_Mindist* M, float Slack)
 {

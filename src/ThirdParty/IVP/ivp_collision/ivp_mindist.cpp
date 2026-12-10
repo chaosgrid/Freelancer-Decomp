@@ -6,30 +6,24 @@
 // ivp_complex_mindist.cpp, the contact frame in ivp_contact_frame.cpp and the friction system's
 // pair-record chain in ivp_listmanager_topology.cpp.
 //
-// Retail: Common.dll (Ipion physics), IVP_Ledge_Mindist, IVP_Mindist_Base (0634dd10..06352cf0).
-
-// FUN_0634dd10 / FUN_0634dd60: the mindist base constructor / destructor.
-// FUN_0634f320: IVP_Ledge_Mindist::RescheduleCollisionEvent. FUN_0635a1e0: the contact-frame
-// dispatcher.
-// FUN_06350310 / FUN_06350350 hand a mindist to each side's phantom (IVP_Controller_Phantom,
-// object +0x1c; ivp_phantom.cpp).
+// Retail: Common.dll (Ipion physics), IVP_Ledge_Mindist, IVP_Mindist_Base.
 
 #include "ivp_mindist.h"
 #include "ivp_mindist_internal.h"
 #include "../ivp_physics/ivp_environment.h"
-#include "../ivp_physics/ivp_ov_element.h" // IVP_Mindist_Manager (IVP_Environment::mindist_manager, +0x10) -- DetachMindist is defined in this file.
+#include "../ivp_physics/ivp_ov_element.h"
 #include "../ivp_physics/ivp_material.h"
-#include "ivp_listmanager_topology.h" // declarations of the functions defined here (FUN_06355c10, FUN_063562d0)
-#include "../ivp_utility/ivp_core_trap.h" // IVP_CoreTrap (retail's `MOV dword ptr [0],0`)
-#include "../ivp_utility/ivp_signed_byte.h" // IVP_SignedLowByte (insert_exact_mindist)
+#include "ivp_listmanager_topology.h"
+#include "../ivp_utility/ivp_core_trap.h"
+#include "../ivp_utility/ivp_signed_byte.h"
 #include "Common/PhySys.h"
 #include "ivp_ledge_sweep_solver.h" // the collision-time estimator dispatch layer and its drivers
-#include "ivp_mindist_create.h" // IVP_Create_Exact_Mindists (FUN_0634e0b0), called by SpawnOrDeferChild (06362c70)
-#include "IVP/ivp_phantom.h" // IVP_Controller_Phantom (06350310 / 06350350)
-#include "ivp_mindist_minimize.h" // IVP_Mindist_Minimize_Solver: 06352cf0 / 06352b90 build it on the stack
-#include "ivp_compact_ledge_solver.h" // IVP_Compact_Ledge_Solver: the contact-frame leaves 06359850 / 06359ae0 and 0635a1e0
-#include "../ivp_physics/ivp_impact.h" // IVP_Mindist_Do_Impact (FUN_06358680), called by 06358cb0
-#include "ivp_compact_surface.h" // IVP_Compact_Ledgetree_Node (LedgetreeNodeRadius)
+#include "ivp_mindist_create.h"
+#include "IVP/ivp_phantom.h"
+#include "ivp_mindist_minimize.h"
+#include "ivp_compact_ledge_solver.h"
+#include "../ivp_physics/ivp_impact.h"
+#include "ivp_compact_surface.h"
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -39,55 +33,37 @@
 
 
 // ---------------------------------------------------------------------------
-// Retail's global mindist tolerance block  (.data:0658aa10 .. 0658ab44)
+// The global mindist tolerance block
 // ---------------------------------------------------------------------------
-// One object, G_IVP_MindistSettings (ivp_mindist_settings.h), built at DLL load
-// (static initializer .data:063ea60c -> LAB_0634da40: `MOV ECX,0x0658aa10;
-// JMP FUN_0634db40`). Consumers' byte offsets map to:
-//        DAT_0658aa10 = block[0x00]            (= param*0.1f = 0.001f)
-//        DAT_0658aa18 = &block[0x02]           the 64-entry ramp's base, which
-//                       is why every user indexes it as `[idx*4 + 0658aa18]`
-//        DAT_0658ab24 = block[0x45]            (0x0658ab24-0x0658aa10 = 0x114)
-//        DAT_0658ab34 = block[0x49]            (offset 0x124 = block[1]*0.1f)
-//        DAT_0658ab3c = block[0x4b]            (offset 0x12c, the int 1000)
-//        DAT_0658ab40 = block[0x4c]            (offset 0x130, == 1.0f)
-//        DAT_0658ab44 = block[0x4d]            (offset 0x134, an int32 that
-//                       FUN_0634db40 does NOT initialize)
+// One object, G_IVP_MindistSettings (ivp_mindist_settings.h), built at DLL load.
 #include "../ivp_physics/ivp_mindist_settings.h"
 
 // Helpers local to this file.
 namespace
 {
-    // DAT_0658aa18[Index] -- retail's unclamped ramp index (<= 0x3f, see
-    // IVP_MindistSettingsRamp).
+    // The tolerance ramp entry at Index; the index is not clamped, as in the
+    // original (<= 0x3f, see IVP_MindistSettingsRamp).
     float IVP_ToleranceRamp(uint32_t Index) { return IVP_MindistSettingsRamp(Index); }
-    // Retail: 0x0658aa10
     float IVP_ToleranceBase() { return G_IVP_MindistSettings.real_coll_dist; }
-    // Retail: 0x0658ab24
     float IVP_ToleranceMinRate() { return G_IVP_MindistSettings.speed_after_keeper_dist; }
-    // Retail: 0x0658ab34
     float IVP_ToleranceBias() { return G_IVP_MindistSettings.mindist_change_force_dist; }
-    // Retail: 0x0658ab40
     float IVP_ToleranceEpsScale() { return G_IVP_MindistSettings.EventNudgeEpsScale; }
 
-    // DAT_0658ab44 (+0x134), only read/written by FUN_0634f320 (:0634f57b /
-    // :0634f586 / :0634f5a6) as a plain int counter.
+    // Read and written only by RescheduleCollisionEvent, as a plain int counter.
     int32_t& IVP_ToleranceRecomputeCounter()
     {
         return G_IVP_MindistSettings.ToleranceDecayCounter;
     }
 } // namespace
 
-// FUN_0634f320, defined below next to IVP_Ledge_Mindist::UpdatePerTick.
-
 // ---------------------------------------------------------------------------
-// IVP_Ledge_Mindist::do_impact -- FUN_06358cb0, vtable 063a55e0 slot 8 (the
-// library's IVP_Mindist::do_impact). Revives both objects (FUN_063450e0),
-// brackets the impact (FUN_06358680) with the short-term arena's State word
-// (env+0xa4) and its reset (FUN_06344070), and recalcs the interpolated frame
-// (FUN_06347240) of each moving, non-0x300 core. The movement test is retail's
-// `SHL 24 / CMP 0x8000000` on the signed low byte.
+// IVP_Ledge_Mindist::do_impact (the library's IVP_Mindist::do_impact).
+// Revives both objects, brackets the impact (IVP_Mindist_Do_Impact) with the
+// short-term arena's State word and its reset, and recalcs the interpolated
+// frame of each moving, unpinned core. The movement test reads the low byte
+// of MovementState as signed.
 // ---------------------------------------------------------------------------
+// Retail: 0x06358cb0
 void IVP_Ledge_Mindist::do_impact()
 {
     IVP_Real_Object* const ObjA = synapse[0].l_obj;
@@ -113,19 +89,19 @@ void IVP_Ledge_Mindist::do_impact()
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Ledge_Mindist::DispatchNarrowPhaseSolve -- FUN_06352cf0
+// IVP_Ledge_Mindist::DispatchNarrowPhaseSolve
 // ---------------------------------------------------------------------------
-// Thiscall, no arguments. Once per sim step (env+0x110 vs this+0x70), runs the
-// 0x81c-byte IVP_Mindist_Minimize_Solver (P_Finish_Counter = 0x14) through
-// the 16-entry table DAT_0658ab4c, indexed by the sorted synapses' shape
-// statuses.
-//   result OK          -> StateFlags &= 0xffff3fff, return (no rescue push).
-//   otherwise           StateFlags = (StateFlags & 0xffff7fff) | 0x4000;
-//   ENDLESS_LOOP        -> tail;
-//   BACKSIDE            -> proove_polypoly (06352b30), up to two retries;
-//   anything else       -> CORE trap, dispatch again (no retry consumed).
-// Tail: slot 5 (mindist_rescue_push) unless (StateFlags & 0x3000) == 0x1000
+// Once per sim step (sim_step_count vs LastDispatchTick), runs
+// IVP_Mindist_Minimize_Solver (P_Finish_Counter = 0x14) through the 16-entry
+// mms_function_table, indexed by the sorted synapses' statuses.
+//   IVP_MRC_OK           -> StateFlags &= 0xffff3fff, return (no rescue push).
+//   otherwise               StateFlags = (StateFlags & 0xffff7fff) | 0x4000;
+//   IVP_MRC_ENDLESS_LOOP -> tail;
+//   IVP_MRC_BACKSIDE     -> proove_polypoly, up to two retries;
+//   anything else        -> CORE trap, dispatch again (no retry consumed).
+// Tail: mindist_rescue_push unless (StateFlags & 0x3000) == 0x1000
 // or (StateFlags & 0x3c0000) == 0x100000.
+// Retail: 0x06352cf0
 int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
 {
     const uint32_t Tick = static_cast<uint32_t>(synapse[0].l_obj->environment->sim_step_count);
@@ -133,7 +109,7 @@ int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
         return IVP_MRC_ALREADY_CALCULATED;
     LastDispatchTick = Tick;
 
-    IVP_Mindist_Minimize_Solver Solver; // trivial destructor (unwind -> empty RET 062a8920)
+    IVP_Mindist_Minimize_Solver Solver; // trivial destructor
     Solver.mindist = this;
     Solver.loop_hash_size = 0;
     Solver.P_Finish_Counter = 0x14;
@@ -144,7 +120,8 @@ int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
     {
         IVP_Ledge_Mindist* const Mindist = Solver.mindist;
         const int32_t TableIndex = Mindist->get_sorted_synapse(1)->status + Mindist->get_sorted_synapse(0)->status * 4;
-        // Retail indexes the flat 16-entry table directly (no range check).
+        // The flat 16-entry table is indexed directly, without a range check,
+        // as in the original.
         Result = (&IVP_Mindist_Minimize_Solver::mms_function_table[0][0])[TableIndex](&Solver);
 
         if (Result == IVP_MRC_OK)
@@ -163,7 +140,7 @@ int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
                 break;
             continue;
         }
-        // The library's CORE trap (:06352da9); retail then repeats the dispatch.
+        // The library's CORE trap; the original then repeats the dispatch.
         IVP_CoreTrap();
     }
 
@@ -174,11 +151,12 @@ int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Ledge_Mindist::recalc_mindist -- FUN_06352b90
+// IVP_Ledge_Mindist::recalc_mindist
 // ---------------------------------------------------------------------------
 // The library's IVP_Mindist::recalc_mindist. As DispatchNarrowPhaseSolve, but
-// P_Finish_Counter = 0 and BACKSIDE runs proove_polypoly once and goes to the
-// tail (no retry).
+// P_Finish_Counter = 0 and IVP_MRC_BACKSIDE runs proove_polypoly once and goes
+// to the tail (no retry).
+// Retail: 0x06352b90
 int32_t IVP_Ledge_Mindist::recalc_mindist()
 {
     const uint32_t Tick = static_cast<uint32_t>(synapse[0].l_obj->environment->sim_step_count);
@@ -212,7 +190,7 @@ int32_t IVP_Ledge_Mindist::recalc_mindist()
             Solver.proove_polypoly();
             break;
         }
-        // The library's CORE trap (:06352c68); retail then repeats the dispatch.
+        // The library's CORE trap; the original then repeats the dispatch.
         IVP_CoreTrap();
     }
 
@@ -222,8 +200,8 @@ int32_t IVP_Ledge_Mindist::recalc_mindist()
     return Result;
 }
 
-// LAB_06352b10, vtable 063a55e0 slot 5: IVP_Anomaly_Manager slot 2
-// (inter_penetration) on object 0's environment.
+// IVP_Anomaly_Manager::inter_penetration on object 0's environment.
+// Retail: 0x06352b10
 void IVP_Ledge_Mindist::mindist_rescue_push()
 {
     IVP_Real_Object* const Object0 = synapse[0].l_obj;
@@ -233,9 +211,8 @@ void IVP_Ledge_Mindist::mindist_rescue_push()
 // ---------------------------------------------------------------------------
 // IVP_Mindist_Base::GetLedges
 // ---------------------------------------------------------------------------
-// LAB_0634de90, vtable slot 2 of IVP_Mindist_Base (063a55ac), inherited by
-// 063a55e0 / 063a5878: each tagged feature masked to its triangle, then
-// GetCompactLedge() (inlined in retail). Slot 1, LAB_0634de70, is get_objects.
+// Each tagged feature masked to its triangle, then GetCompactLedge().
+// Retail: 0x0634de90
 void IVP_Mindist_Base::GetLedges(const IVP_Compact_Ledge* Out[2]) const
 {
     auto RecoverLedge = [](const void* TaggedFeature) -> const IVP_Compact_Ledge*
@@ -251,8 +228,8 @@ void IVP_Mindist_Base::GetLedges(const IVP_Compact_Ledge* Out[2]) const
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::exact_mindist_went_invalid
 // ---------------------------------------------------------------------------
-// LAB_0634e9d0, vtable slot 7 (063a55fc), RET 4. The stack argument is the
-// mindist manager and is `this` of both calls.
+// The argument is the mindist manager and is `this` of both calls.
+// Retail: 0x0634e9d0
 void IVP_Ledge_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 {
     Manager->DetachMindist(this);
@@ -260,30 +237,27 @@ void IVP_Ledge_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 }
 
 // ===========================================================================
-// FUN_0634f320 / FUN_06350140 / FUN_06350050
+// RescheduleCollisionEvent / IVP_DistributeHullSlack / IVP_RefreshHullKeysAndSpread
 // ===========================================================================
 // Points that are easy to misread:
-//   a. FUN_0634f320's final horizon test (:0634f957, against DAT_063a53d4 =
-//      0.0f) RETURNS on >= 0: the event is enqueued only when it lands BEFORE
-//      the next PSI.
-//   b. The StateFlags bits 22-29 update (:0634f592) is a DECREMENT:
-//      `EDX = S & 0xffc00000; EDX--; ...` borrows up through the zero low bits.
-//   c. FUN_06350140 enters the first FUN_06350050 call when
-//      (ObjectA->flags & 7) == 0 (`TEST ...,0x7; JNZ` skips), likewise for B.
+//   a. RescheduleCollisionEvent's final horizon test (against 0.0) RETURNS on
+//      >= 0: the event is enqueued only when it lands BEFORE the next PSI.
+//   b. The StateFlags bits 22-29 update is a DECREMENT:
+//      (S & 0xffc00000) - 1 borrows up through the zero low bits.
+//   c. IVP_DistributeHullSlack takes the first IVP_RefreshHullKeysAndSpread
+//      call when (ObjectA->flags & 7) == 0, likewise for B.
 // ===========================================================================
 
 // Helpers local to this file.
 namespace
 {
-    // FUN_0634f320 builds the 0x34-byte IVP_Sweep_Estimator_Context
-    // (ivp_ledge_sweep_solver.h) at BASE+0x20 and passes it to
-    // IVP_InvokeSweepEstimator (`CALL [EDX*4 + DAT_0658af9c]`, :0634f5ea).
+    // RescheduleCollisionEvent builds an IVP_Sweep_Estimator_Context
+    // (ivp_ledge_sweep_solver.h) and passes it to IVP_InvokeSweepEstimator.
 
-    // Retail's split-time renormalization, inlined six times in FUN_0634f320
-    // (:0634f6b8, :0634f702, :0634f78b, :0634f82a, :0634f874, :0634f8fe):
-    // carry whole units from Offset into Base while Offset > 1.0 (unordered
-    // skips). Both stay on the x87 stack, hence double; the caller rounds
-    // where retail does.
+    // The split-time renormalization, inlined six times in the original's
+    // RescheduleCollisionEvent: carry whole units from Offset into Base while
+    // Offset > 1.0 (unordered skips). Both stay on the x87 stack, hence double;
+    // the caller rounds where the original does.
     inline void IVP_RenormalizeSplitTime(double& Base, double& Offset)
     {
         while (Offset > 1.0)
@@ -294,8 +268,6 @@ namespace
     }
 
 
-    // ---------------------------------------------------------------------------
-    // ---------------------------------------------------------------------------
     // Re-keys both sides' hull managers for the slack this pair may still consume
     // before its cached mindist stops being valid, and caches the resulting total
     // spread on the mindist.
@@ -306,14 +278,13 @@ namespace
 
         // Per side, with the time read through the side object's environment:
         //   Elapsed = ((now.base - hull.LastEditTimeHi) + now.offset) - hull.LastEditTimeLo
-        //             (x87, `FST float` -> kept as a float for the spread below)
-        //   Key     = (Elapsed * OuterGradient + OuterValueAtLastEdit) + Slack (x87 -> float arg)
-        //   synapse.HullPoolSlot = hull pool Insert(&synapse, Key)  (06362f90, object +0x64)
+        //             (rounded to float, which the spread below uses)
+        //   Key     = (Elapsed * OuterGradient + OuterValueAtLastEdit) + Slack (rounded to float)
+        //   synapse.HullPoolSlot = hull pool Insert(&synapse, Key)
         //   Spread  = (OuterGradient - InnerGradient) * Elapsed
         //           + (OuterValueAtLastEdit - InnerValueAtLastEdit)
-        // Side 0's spread is stored as a float (:063500e3, into the param_2 slot);
-        // side 1's stays on the x87 stack, gets side 0's added and lands in
-        // CombinedHullSpread (+0x5c, :06350129).
+        // Side 0's spread is stored as a float; side 1's stays on the x87 stack,
+        // gets side 0's added and lands in CombinedHullSpread.
         float SpreadA = 0.0f;
         for (int32_t Side = 0; Side < 2; ++Side)
         {
@@ -340,9 +311,7 @@ namespace
         }
     }
 
-    // ---------------------------------------------------------------------------
-    // ---------------------------------------------------------------------------
-    // Splits one separation slack between the two sides' hull managers. __cdecl.
+    // Splits one separation slack between the two sides' hull managers.
     // Retail: 0x06350140
     void IVP_DistributeHullSlack(IVP_Ledge_Mindist* M, float Slack)
     {
@@ -364,16 +333,15 @@ namespace
         const IVP_Core* const CoreA = ObjA->core;
         const IVP_Core* const CoreB = ObjB->core;
 
-        // Both extents stay on the x87 stack. DAT_063a53d8 = 1e-10f, DAT_063a5464
-        // = 0.1f.
+        // Both extents stay on the x87 stack.
         const double ExtentA = ((double)(CoreA->MaxSurfaceRotSpeed) + CoreA->CurrentSpeed) + 1.0e-10f;
         const double ExtentB = ((double)(CoreB->MaxSurfaceRotSpeed) + CoreB->CurrentSpeed) + 1.0e-10f;
 
-        // WeightA is spilled as float, WeightB stays extended.
+        // WeightA is rounded to float, WeightB stays extended.
         const float WeightA = (float)(ExtentB * 0.1f + ExtentA);
         const double WeightB = ExtentA * 0.1f + ExtentB;
 
-        // The stack keeps the extended quotient; a float copy is spilled.
+        // The extended quotient is kept; a float copy is also made.
         const double ScaleExt = (double)(Slack) / (WeightB + WeightA);
         const float Scale = (float)(ScaleExt);
 
@@ -385,19 +353,15 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------
-// FUN_0634f320 -- IVP_Ledge_Mindist::RescheduleCollisionEvent (port name)
+// IVP_Ledge_Mindist::RescheduleCollisionEvent (port name)
 // ---------------------------------------------------------------------------
-// Thiscall, RET 0x8. RearmWhenFar is the first stack argument. Call sites:
-// UpdatePerTick (:0634fea2 / :0634feb1, (0, 2) / (0, 1)), :06344f98,
-// :0634eadb, :0634eb43, :0634f21f.
-//
-// Retail reuses the first argument's slot as float scratch from :0634f4a3
-// (RearmWhenFar is live only at :0634f3ee) and the second's (:0634f69b) to
-// cache Env->delta_time; EventMode is read once, at :0634f621.
+// Callers: UpdatePerTick ((0, 2) / (0, 1)), insert_exact_mindist,
+// insert_lazy_mindist, recalc_all_exact_mindists_events and one other.
+// Retail: 0x0634f320
 void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t EventMode)
 {
-    // 1. `XOR EAX,0x100` flips bit 8 only, so the indices are always i and
-    //    i^1 (synapse slots at this + 0x28 + index*0x1c). No null tests.
+    // 1. The XOR with 0x100 flips bit 8 only, so the indices are always i and
+    //    i^1. No null tests.
     const uint32_t FlagsAtEntry = StateFlags;
     const int32_t SideI = static_cast<int32_t>((FlagsAtEntry >> 8) & 3u);
     const int32_t SideJ = static_cast<int32_t>(((FlagsAtEntry ^ 0x100u) >> 8) & 3u);
@@ -405,24 +369,24 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     IVP_Real_Object* const ObjectI = synapse[SideI].l_obj;
     IVP_Real_Object* const ObjectJ = synapse[SideJ].l_obj;
 
-    const IVP_Core* const CoreI = ObjectI->core; // retail EDI
-    const IVP_Core* const CoreJ = ObjectJ->core; // retail EBX
-    IVP_Environment* const Env = synapse[0].l_obj->environment; // retail EBP -- slot 0, NOT SideI
+    const IVP_Core* const CoreI = ObjectI->core;
+    const IVP_Core* const CoreJ = ObjectJ->core;
+    IVP_Environment* const Env = synapse[0].l_obj->environment; // synapse 0's, NOT SideI's
 
-    // 2. Each sum rounded once. DAT_063a561c = 2e-10f.
+    // 2. Each sum rounded once.
     const float SurfaceRotSpeedSum = (float)((double)(CoreI->MaxSurfaceRotSpeed) + CoreJ->MaxSurfaceRotSpeed);
     const float MaxSpeedSum = (float)(
         (((double)(CoreJ->CurrentSpeed) + CoreI->CurrentSpeed) + SurfaceRotSpeedSum) + 2.0e-10f);
 
-    // 3. De-queue whatever slot this pair holds (env+0x04, FUN_063609f0).
+    // 3. De-queue whatever slot this pair holds.
     if (EventQueueHandle != 0xffff)
     {
         Env->sim_unit_manager->CancelEvent(EventQueueHandle);
         EventQueueHandle = 0xffff;
     }
 
-    // 4. COARSE GATE (:0634f3ae): threshold < gap, or unordered, is the FAR
-    //    case. DAT_063a5618 = 2.1f. The ramp value is reused at :0634f406.
+    // 4. COARSE GATE: threshold < gap, or unordered, is the FAR case. The ramp
+    //    value is reused below.
     const uint32_t FlagsAfterDequeue = StateFlags; // re-read
     const uint32_t ToleranceIndex = (FlagsAfterDequeue >> 22) & 0xffu;
     const float ToleranceValue = IVP_ToleranceRamp(ToleranceIndex);
@@ -440,8 +404,8 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
         return;
     }
 
-    // 6. CLOSING-SPEED BOUND, retail's operand order. DAT_063a5614 = 1.001f.
-    //    SpinI stays on the stack; SpinJ is spilled as a float.
+    // 6. CLOSING-SPEED BOUND, in the original's operand order.
+    //    SpinI stays on the x87 stack; SpinJ is rounded to float.
     const Vector& N = SeparatingNormal;
     const double DotSpeedJ = ((double)(N.z) * CoreJ->Speed.z + (double)(N.y) * CoreJ->Speed.y) +
                              (double)(CoreJ->Speed.x) * N.x;
@@ -458,7 +422,7 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     const double RotTermJ = sqrt(1.001f - (double)(SpinJ) * SpinJ) * CoreJ->MaxSurfaceRotSpeed;
     const float ClosingBound = (float)((RotTermI + RotTermJ) + RelativeSpeed);
 
-    // 7. HORIZON TEST. The four time words are dword copies. DAT_063a53d8 = 1e-10f.
+    // 7. HORIZON TEST. The four time words are plain copies.
     const float NowHi = Env->current_time.time_base;
     const float NowLo = Env->current_time.time_offset;
     const float NextHi = Env->next_psi_time_base;
@@ -477,7 +441,6 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     if ((FlagsAfterDequeue & 0x3000u) == 0x1000u)
         return;
 
-    // `TEST` clears CF, so the `JBE` at :0634f579 is a plain JZ.
     if ((FlagsAfterDequeue & 0x3fc00000u) != 0)
     {
         int32_t& Counter = IVP_ToleranceRecomputeCounter();
@@ -486,7 +449,7 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
         if (Previous > 2)
         {
             // In-place DECREMENT of the 8-bit tolerance index in bits 22-29
-            // (fresh read of +0x14); wraps at zero, as retail does.
+            // (fresh read of StateFlags); wraps at zero, as in the original.
             const uint32_t S = StateFlags;
             uint32_t Updated = (S & 0xffc00000u) - 1u;
             Updated ^= S;
@@ -505,7 +468,6 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     const int32_t ShapeJ = synapse[DispatchJ].status;
     const int32_t ShapeI = synapse[DispatchI].status;
 
-    // The context on retail's frame at ESP+0x20.
     IVP_Sweep_Estimator_Context Ctx;
     Ctx.SurfaceRotSpeedSum = SurfaceRotSpeedSum;
     Ctx.RelativeSpeed = RelativeSpeed;
@@ -517,8 +479,8 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     Ctx.NowOffset = NowLo;
     Ctx.NextBase = NextHi;
     Ctx.NextOffset = NextLo;
-    // DEVIATION (no behavioural difference): retail leaves +0x28..+0x30
-    // uninitialised (every handler zeroes OutCode itself).
+    // The original leaves OutCode and OutEvent unset (every handler zeroes
+    // OutCode itself); here they start at zero.
     Ctx.OutCode = 0;
     Ctx.OutEvent.time_base = 0.0f;
     Ctx.OutEvent.time_offset = 0.0f;
@@ -528,7 +490,7 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     if (Ctx.OutCode == 0)
         return;
 
-    // 10. RESULT POST-PROCESSING. DAT_063a5610 = 1e-6f.
+    // 10. RESULT POST-PROCESSING.
     float EventHi = Ctx.OutEvent.time_base;
     float EventLo = Ctx.OutEvent.time_offset;
 
@@ -536,7 +498,7 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     const double RawLead = (((double)(Ctx.OutEvent.time_base) - Ctx.NowBase) + Ctx.OutEvent.time_offset) - Ctx.NowOffset;
     if (RawLead >= 1.0e-6f)
     {
-        // Far enough ahead to use as-is; retail jumps straight to the enqueue.
+        // Far enough ahead to use as-is; goes straight to the enqueue.
     }
     else if (EventMode == 0)
     {
@@ -547,23 +509,19 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     }
     else
     {
-        // DAT_0658aa10 is the tolerance block's [0x00].
         const float Slack = (float)((double)(Gap) - IVP_ToleranceBase());
         const float DeltaTime = Env->delta_time;
-        const float EpsScale = IVP_ToleranceEpsScale(); // DAT_0658ab40, == 1.0f
+        const float EpsScale = IVP_ToleranceEpsScale(); // == 1.0f
 
         // Two epsilon ladders; the second test is the low nibble of the
         // estimator's out-code.
         const bool CoarseLadder = (EventMode == 2) || ((Ctx.OutCode & 0x0f) != 0);
 
-        // DAT_063a547c = 1e-4f, DAT_063a5604 = 1e-3f, DAT_063a5608 = 1e-5f,
-        // DAT_063a560c = 1e-7f, DAT_063a5464 = 0.1f.
         const float NudgeEpsilon = CoarseLadder
                                        ? (Slack >= 1.0e-6f ? 1.0e-4f : 1.0e-3f)
                                        : (Slack >= 1.0e-6f ? 1.0e-7f : 1.0e-5f);
 
-        // All four arms re-read the environment's current time (env+0xf8)
-        // rather than the context copies. The base lives on the x87 stack
+        // All four arms re-read the environment's current time rather than the context copies. The base lives on the x87 stack
         // through both carry loops; the first offset is rounded before the
         // epsilon is added, and the final pair at the end.
         double Base = Env->current_time.time_base;
@@ -588,14 +546,14 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
         EventHi = (float)(Base);
         EventLo = (float)(SecondOffset);
 
-        // 11. Next-PSI pair re-read (env+0x100 / +0x104); returns on >= 0
+        // 11. Next-PSI pair re-read; returns on >= 0
         //     (see (a) above), less or unordered enqueues.
         if (((((double)(EventHi) - Env->next_psi_time_base) + EventLo) - Env->next_psi_time_offset) >= 0.0)
             return;
     }
 
-    // 12. ENQUEUE (FUN_06362f90 on the pool pointer at sim_unit_manager+0x08,
-    //     key rounded once), then fold the out-code into StateFlags' low byte.
+    // 12. ENQUEUE (the sim unit manager's event pool, key rounded once), then
+    //     fold the out-code into StateFlags' low byte.
     EventQueueHandle = static_cast<int32_t>(
         Env->sim_unit_manager->EnqueueEvent(this, EventHi, EventLo));
     const uint32_t S = StateFlags;
@@ -605,11 +563,11 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::UpdatePerTick
 // ---------------------------------------------------------------------------
-// FUN_0634fe60, vtable slot 0 of both 063a55e0 and 063a5878.
 //   Narrow phase; invalid (0xc000) -> return; a pending out-code in the low
 //   nibble -> reschedule (0, 1); otherwise ramp[(flags >> 22) & 0xff] +
-//   DAT_0658ab34 (unrounded) > SeparationGap -> virtual do_impact (slot 8),
-//   else (<= or unordered) reschedule (0, 2).
+//   mindist_change_force_dist (unrounded) > SeparationGap -> virtual
+//   do_impact, else (<= or unordered) reschedule (0, 2).
+// Retail: 0x0634fe60
 void IVP_Ledge_Mindist::UpdatePerTick()
 {
     DispatchNarrowPhaseSolve();
@@ -626,22 +584,21 @@ void IVP_Ledge_Mindist::UpdatePerTick()
     const uint32_t Index = (StateFlags >> 22) & 0xffu;
     const double Threshold = (double)(IVP_ToleranceRamp(Index)) + IVP_ToleranceBias();
     if (Threshold > (double)(SeparationGap))
-        do_impact(); // virtual slot 8
+        do_impact(); // virtual
     else
         RescheduleCollisionEvent(0, 2);
 }
 
 // ---------------------------------------------------------------------------
 // IVP_Mindist_Base::IVP_Mindist_Base(Delegator)
-// FUN_0634db70, thiscall, RET 4: IVP_Collision's inlined ctor, the eh vector
-// ctor iterator over synapse[2] (FUN_06391ef0; LAB_0634dd00 only stores vtable
-// 063a55cc), StateFlags = (x & 0xcfc00000) | 0x0fc00000, vptr 063a55a4,
-// +0x5c = 0, +0x04 = 0xffff.
-// DEVIATION (determinism): retail's StateFlags store keeps bits 31/30 and
-// 29..22 of uninitialised heap memory, and the synapse fields, +0x50..+0x58
-// and +0x60..+0x6f are left unwritten until init_mindist / the solver; the
-// port zeroes them first.
+// IVP_Collision's ctor, the synapse ctors, StateFlags = (x & 0xcfc00000) |
+// 0x0fc00000, CombinedHullSpread = 0, EventQueueHandle = 0xffff.
+// Port-only, for determinism: the original's StateFlags store keeps bits
+// 31/30 and 29..22 of uninitialised heap memory, and it leaves the synapse
+// fields, CombinedRadius..SecondaryNormalDot, SeparatingNormal and _pad6c
+// unwritten until init_mindist / the solver; here they are zeroed first.
 // ---------------------------------------------------------------------------
+// Retail: 0x0634db70
 IVP_Mindist_Base::IVP_Mindist_Base(IVP_Collision_Delegator* Delegator)
     : IVP_Collision(Delegator)
     , StateFlags(0)
@@ -652,7 +609,7 @@ IVP_Mindist_Base::IVP_Mindist_Base(IVP_Collision_Delegator* Delegator)
     , SeparatingNormal{ 0.0f, 0.0f, 0.0f }
     , _pad6c{}
 {
-    for (int32_t I = 0; I < 2; ++I) // port-only (LAB_0634dd00 stores the vptr only)
+    for (int32_t I = 0; I < 2; ++I) // port-only (the original leaves them unset)
     {
         synapse[I].HullPoolSlot = 0;
         synapse[I].next = synapse[I].prev = nullptr;
@@ -668,11 +625,12 @@ IVP_Mindist_Base::IVP_Mindist_Base(IVP_Collision_Delegator* Delegator)
 
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::IVP_Ledge_Mindist(Environment, Delegator)
-// FUN_0634dd10, RET 8: base ctor; +0x70 = +0x7c = 0; vptr 063a55e0;
-// ++env->sum_of_mindists (+0x6c); ++env->mindists_generated (+0x70).
-// DEVIATION (determinism): ManagerNext / ManagerPrev (+0x74 / +0x78) are not
-// written by retail here; the port zeroes them.
+// Base ctor; LastDispatchTick = LastPretensionEdge = 0;
+// ++env->sum_of_mindists; ++env->mindists_generated.
+// Port-only, for determinism: the original leaves ManagerNext / ManagerPrev
+// unset here; the port zeroes them.
 // ---------------------------------------------------------------------------
+// Retail: 0x0634dd10
 IVP_Ledge_Mindist::IVP_Ledge_Mindist(IVP_Environment* Environment, IVP_Collision_Delegator* Delegator)
     : IVP_Mindist_Base(Delegator)
     , LastDispatchTick(0)
@@ -685,14 +643,15 @@ IVP_Ledge_Mindist::IVP_Ledge_Mindist(IVP_Environment* Environment, IVP_Collision
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Ledge_Mindist::~IVP_Ledge_Mindist -- FUN_0634dd60 (deleting dtor
-// FUN_0634dd40; also run after IVP_Complex_Mindist's dtor 06362b50).
+// IVP_Ledge_Mindist::~IVP_Ledge_Mindist (also run after IVP_Complex_Mindist's
+// dtor).
 //   Leaves the phantoms if in them, then by the signed 4-bit field at bits
 //   18..21: 2 -> remove_invalid_mindist, 3 -> DetachMindist, 4/5 ->
-//   remove_hull_mindist, else nothing. Releases both ledges (surface manager
-//   slot 8) and notifies the delegator (slot 0). The vptr stores and the eh
-//   vector dtor over the synapses (LAB_0634dc50) are the C++ member/base dtors.
+//   remove_hull_mindist, else nothing. Releases both ledges
+//   (remove_reference_to_ledge) and notifies the delegator
+//   (collision_is_going_to_be_deleted_event).
 // ---------------------------------------------------------------------------
+// Retail: 0x0634dd60
 IVP_Ledge_Mindist::~IVP_Ledge_Mindist()
 {
     IVP_Environment* const Env = synapse[0].l_obj->environment;
@@ -738,11 +697,12 @@ const IVP_Compact_Ledge* IVP_Synapse_Real::get_ledge() const
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Synapse_Real's IVP_Listener_Hull slots (vtable 063a55cc). Each recovers
-// the mindist as `this + (int16)[this+0x18]`.
+// IVP_Synapse_Real's IVP_Listener_Hull virtuals. Each recovers the mindist
+// through get_mindist().
 // ---------------------------------------------------------------------------
-// LAB_0634f9e0, RET 8: FUN_0634fa40 with the intrusion value; the hull
-// manager argument is not read.
+// IVP_Ledge_Mindist::hull_limit_exceeded_event with the intrusion value; the
+// hull manager argument is not read.
+// Retail: 0x0634f9e0
 void IVP_Synapse_Real::hull_limit_exceeded_event(IVP_Hull_Manager* /*HullManager*/, float HullIntrusionValue)
 {
     get_mindist()->hull_limit_exceeded_event(HullIntrusionValue);
@@ -757,7 +717,8 @@ void IVP_Synapse_Real::hull_manager_is_going_to_be_deleted_event(IVP_Hull_Manage
         delete Mindist;
 }
 
-// LAB_0634f9c0, RET 8: FUN_0634fa20.
+// IVP_Ledge_Mindist::hull_manager_is_reset.
+// Retail: 0x0634f9c0
 void IVP_Synapse_Real::hull_manager_is_reset(float DeltaTime, float CenterDeltaTime)
 {
     get_mindist()->hull_manager_is_reset(DeltaTime, CenterDeltaTime);
@@ -778,15 +739,16 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------
-// IVP_Ledge_Mindist::hull_limit_exceeded_event -- FUN_0634fa40, RET 4, the
-// library's mindist_hull_limit_exceeded_event.
-//   A recursive mindist in hull state (0x3c0000 == 0x100000) goes to 06362d90.
+// IVP_Ledge_Mindist::hull_limit_exceeded_event, the library's
+// mindist_hull_limit_exceeded_event.
+//   A recursive mindist in hull state (0x3c0000 == 0x100000) goes to
+//   IVP_Complex_Mindist::RecalcAndMaybeDeactivate.
 //   Otherwise both cores' positions are extrapolated to now (time of Syn0's
 //   environment), and unless StateFlags & 0x30000 the gap is advanced by the
 //   hull spread and the change in normal projection:
 //     NewGap = (Gap - (S - CombinedHullSpread)) - (SecondaryNormalDot - dot)
 //              + HullIntrusionValue.
-//   If NewGap > delta_time * SumR * 6.0f (DAT_063a5620), the cached values
+//   If NewGap > delta_time * SumR * 6.0f, the cached values
 //   are updated and both hull pool entries re-keyed by NewGap / SumR * r_i;
 //   otherwise (<= or unordered) the mindist is re-filed: remove_hull_mindist,
 //   then insert_lazy_mindist when (StateFlags & 0x3000) == 0x1000, else
@@ -794,6 +756,7 @@ namespace
 //   r_i = (MaxSurfaceRotSpeed + CurrentSpeed) + 1e-10f; r0 rounded, r1 rounded but
 //   summed extended.
 // ---------------------------------------------------------------------------
+// Retail: 0x0634fa40
 void IVP_Ledge_Mindist::hull_limit_exceeded_event(float HullIntrusionValue)
 {
     if ((StateFlags & 0x3c0000u) == 0x100000u)
@@ -879,13 +842,12 @@ void IVP_Ledge_Mindist::hull_limit_exceeded_event(float HullIntrusionValue)
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Ledge_Mindist::init_mindist -- FUN_0634def0, RET 0x10. FUN_0634e070 /
-// FUN_0634e090 are IVP_Synapse_Real::init_synapse_real / set_edge.
+// IVP_Ledge_Mindist::init_mindist
 // ---------------------------------------------------------------------------
 // Helpers local to this file.
 namespace
 {
-    // CORE trap of the object-type switch (:0634df0f / :0634dfa2).
+    // CORE trap of the object-type switch.
     void IVP_InitMindistBadObjectType()
     {
         IVP_CoreTrap();
@@ -908,8 +870,8 @@ void IVP_Ledge_Mindist::init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* 
         Object1->surface_manager->add_reference_to_ledge(Edge1->GetCompactLedge());
         break;
     case IVP_BALL: // ball
-        // Two balls are ordered by the unsigned dword at +0xa4: Object0 keeps
-        // synapse A only when it is a ball too and its value is >= Object1's.
+        // Two balls are ordered by client_data as an unsigned value: Object0
+        // keeps synapse A only when it is a ball too and its value is >= Object1's.
         if (!(Object0->object_type == IVP_BALL &&
               reinterpret_cast<uintptr_t>(Object0->client_data) >= reinterpret_cast<uintptr_t>(Object1->client_data)))
         {
@@ -960,11 +922,10 @@ void IVP_Ledge_Mindist::init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* 
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Compact_Triangle_Init (port name): zeroes a 4-float structure. Retail
-// first calls FUN_0635aa10 (`AND [field],0x80000000`) on +0x4/+0x8/+0xc and
-// then stores 0 to all four, so those calls have no effect and are omitted.
-// Single caller 0x0637a4f0; the owning type (possibly a 4-float Hesse plane)
-// is not identified.
+// IVP_Compact_Triangle_Init (port name): zeroes a 4-float structure. The
+// original first masks floats 1..3 down to their sign bits and then stores 0
+// to all four, so the masking has no effect and is omitted. It has a single
+// caller; the owning type (possibly a 4-float Hesse plane) is not known.
 extern "C" void* IVP_Compact_Triangle_Init(void* Memory)
 {
     float* fields = static_cast<float*>(Memory);

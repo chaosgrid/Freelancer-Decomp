@@ -3,16 +3,13 @@
 //
 // Retail: Common.dll (Ipion physics), IVP_Mindist_Manager::create_exact_mindists.
 
-// FUN_0634e0b0 is the library's IVP_Mindist_Manager::create_exact_mindists; its private helpers
-// are FUN_0634e7d0 / FUN_0634e7f0 / FUN_0634e820 / FUN_0634e860 / FUN_063505a0.
-
 #include "ivp_mindist_create.h"
 
 #include "ivp_collision.h"
 #include "ivp_compact_ledge.h"
 #include "ivp_mindist.h"
 #include "../ivp_physics/ivp_real_object.h"
-#include "../ivp_physics/ivp_surface_manager.h"       // IVP_SurfaceManager, IVP_SurfaceManager_OutList
+#include "../ivp_physics/ivp_surface_manager.h"
 #include "../ivp_physics/ivp_environment.h"
 #include "../ivp_physics/ivp_core.h"
 
@@ -20,17 +17,15 @@
 #include <cstdint>
 #include <cstdlib>
 
-#include "../ivp_utility/ivp_u_bigvector.h" // IVP_SurfaceManager_OutList::grow (FUN_0635d3e0): grow a
-                                            // {capacity, count, elems, inline buffer @+0xc}
-                                            // list to 2*capacity+1
+#include "../ivp_utility/ivp_u_bigvector.h"
 
 // Types and helpers local to this file.
 namespace
 {
-    // The two ledge lists FUN_0634e0b0 keeps on its stack: a 32-bit
-    // {capacity, count, elems} header (FUN_06350540: elems = buffer, capacity =
-    // 0x100, count = 0) immediately followed by its 0x100-entry inline buffer,
-    // which is what the grow helper's `elems != this+0xc` test relies on.
+    // The two ledge lists IVP_Create_Exact_Mindists keeps on its stack: an
+    // IVP_SurfaceManager_OutList header immediately followed by its 0x100-entry
+    // inline buffer, which the grow helper relies on to tell the inline buffer
+    // from a heap one.
     struct FLedgeList
     {
         IVP_SurfaceManager_OutList List;
@@ -44,14 +39,14 @@ namespace
             List.Count = 0;
         }
 
-        // Inlined at :0634e748 / :0634e787: free unless inline or null.
+        // Free unless inline or null.
         ~FLedgeList()
         {
             if (List.Elems != InlineBuffer && List.Elems != nullptr)
                 std::free(List.Elems);
         }
 
-        // FUN_06350590 + the store (inlined for object 1 at :0634e340).
+        // Grow when full, then store.
         void Add(const IVP_Compact_Ledge* Ledge)
         {
             if (List.Count >= List.Capacity)
@@ -67,7 +62,7 @@ namespace
     };
 
     // The local IVP_U_Vector with a 0x80-entry inline buffer right after its
-    // header (FUN_06347dd0 at :0634e45f).
+    // header.
     struct FNewMindistVector
     {
         IVP_U_Vector<IVP_Collision> Vector;
@@ -79,8 +74,8 @@ namespace
         }
     };
 
-    // The pair key FUN_0634e0b0 builds at its local +0x48 and hands to
-    // FUN_0634e7f0 / FUN_0634e860. Only the two ledges are read.
+    // The pair key IVP_Create_Exact_Mindists hands to HashPairKey and
+    // CollisionMatchesKey. Only the two ledges are read.
     struct FMindistPairKey
     {
         IVP_Real_Object* Object0;
@@ -89,7 +84,7 @@ namespace
         const IVP_Compact_Ledge* Ledge1;
     };
 
-    // The mix both hashes share; the shift is arithmetic (SAR).
+    // The mix both hashes share; the shift is arithmetic (signed).
     uint32_t HashLedgePair(const IVP_Compact_Ledge* Ledge0, const IVP_Compact_Ledge* Ledge1)
     {
         const uint32_t Mixed = (static_cast<uint32_t>(reinterpret_cast<uintptr_t>(Ledge1)) * 75u)
@@ -125,8 +120,9 @@ namespace
                Ledges[1] == Key->Ledge1;
     }
 
-    // FUN_0634e7d0, thiscall on the collision, RET 8: replace the back-index
-    // that equals OldIndex (+0x0c first, else +0x10 unconditionally).
+    // Replace the back-index that equals OldIndex (IndexInElement0 first, else
+    // IndexInElement1 unconditionally).
+    // Retail: 0x0634e7d0
     void SetFVectorIndex(IVP_Collision* Collision, int32_t OldIndex, int32_t NewIndex)
     {
         if (Collision->IndexInElement0 == OldIndex)
@@ -135,7 +131,8 @@ namespace
             Collision->IndexInElement1 = NewIndex;
     }
 
-    // FUN_0628be60 (Dst = A + B * Scale), one float rounding per component.
+    // Out = A + B * Scale, one float rounding per component.
+    // Retail: 0x0628be60
     void AddMultiple(IVP_U_Point* Out, const Vector& A, const Vector& B, float Scale)
     {
         Out->x = (float)((double)(Scale) * B.x + A.x);
@@ -143,8 +140,8 @@ namespace
         Out->z = (float)((double)(Scale) * B.z + A.z);
     }
 
-    // One side's ledge collection (inlined twice, :0634e13c for object 0 and
-    // :0634e257 for object 1). The search centre is the OTHER object's core
+    // One side's ledge collection (inlined twice in the original, once per
+    // object). The search centre is the OTHER object's core
     // position extrapolated to now, taken into this object's space.
     void CollectLedgesWithinRadius(IVP_Real_Object* Object, IVP_Real_Object* Other, IVP_Environment* Environment,
                                    float ScanRadius, const IVP_Compact_Ledge* RootLedge,
@@ -162,12 +159,11 @@ namespace
         const float SearchRadius = (float)(
             (double)(Object->extra_radius) + OtherCore->UpperLimitRadius + ScanRadius);
 
-        // get_cache_object_no_lock (inlined), then FUN_06348470.
         IVP_NarrowPhaseCacheSlot* Cache = Object->get_cache_object_no_lock();
         IVP_U_Point CentreObject;
         Cache->transform_world_to_slot_space(&CentreWorld, &CentreObject);
 
-        // Surface manager slot 4; the other-object argument is 0.
+        // The other-object argument is null.
         Object->surface_manager->get_all_ledges_within_radius(
             &CentreObject.x, SearchRadius,
             const_cast<IVP_Compact_Ledge*>(RootLedge), nullptr,
@@ -213,8 +209,8 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
 {
     IVP_Environment* Environment = Object0->environment;
 
-    FLedgeList Ledges0; // local +0x66c
-    FLedgeList Ledges1; // local +0x260
+    FLedgeList Ledges0;
+    FLedgeList Ledges1;
 
     if (SingleLedge0 == nullptr)
         CollectLedgesWithinRadius(Object0, Object1, Environment, ScanRadius, RootLedge0, SingleLedge1, Ledges0);
@@ -242,8 +238,8 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
         } while (TableSize > Needed);
     }
 
-    int16_t InlineTable[0x400]; // local +0xa78
-    FCollisionIndexTable Hash;  // local +0x2c
+    int16_t InlineTable[0x400];
+    FCollisionIndexTable Hash;
     if (TableSize > OldCount)
     {
         Hash.Mask = TableSize - 1;
@@ -283,10 +279,10 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
 
     int32_t Kept = 0; // records [0, Kept) are wanted again
     {
-        FNewMindistVector NewMindists; // local +0x58
+        FNewMindistVector NewMindists;
 
-        FMindistPairKey Key;                    // local +0x48
-        IVP_Collision* LastCandidate = nullptr; // local +0x14: written by every probe
+        FMindistPairKey Key;
+        IVP_Collision* LastCandidate = nullptr; // written by every probe
 
         for (int32_t I = Ledges0.List.Count - 1; I >= 0; --I)
         {
@@ -301,7 +297,7 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
                 Key.Object1 = Object1;
 
                 uint32_t Slot = HashPairKey(&Key) & static_cast<uint32_t>(Mask);
-                int32_t Found = Table[Slot]; // MOVSX
+                int32_t Found = Table[Slot]; // sign-extended
                 bool bCreate = true;
                 if (Found != -1)
                 {
@@ -335,8 +331,9 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
                             IVP_SwapCollisionSlots(Mindists, Kept, Found);
                         }
                         ++Kept;
-                        // Retail tests the candidate the probe read: a live
-                        // record is kept and no new mindist is made.
+                        // As in the original, the test is on the candidate the
+                        // probe read: a live record is kept and no new mindist
+                        // is made.
                         bCreate = (LastCandidate == nullptr);
                     }
                 }
@@ -344,8 +341,8 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
                 if (!bCreate)
                     continue;
 
-                // A new exact mindist: the recursive variant (0x94) when
-                // either ledge has `SizeAndFlags & 3`, else the plain one (0x80).
+                // A new exact mindist: the recursive variant when either
+                // ledge has `SizeAndFlags & 3`, else the plain one.
                 IVP_Ledge_Mindist* Mindist;
                 if ((Ledge0->SizeAndFlags & IVP_Compact_Ledge::kHasChildrenMask) == 0 &&
                     (Ledge1->SizeAndFlags & IVP_Compact_Ledge::kHasChildrenMask) == 0)
@@ -353,7 +350,7 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
                 else
                     Mindist = new IVP_Complex_Mindist(Environment, Delegator);
 
-                // FUN_0634def0 with each ledge's first triangle's first edge.
+                // init_mindist with each ledge's first triangle's first edge.
                 Mindist->init_mindist(Object0, Object1,
                                       const_cast<IVP_Compact_Ledge*>(Ledge0)->GetFirstEdge(),
                                       const_cast<IVP_Compact_Ledge*>(Ledge1)->GetFirstEdge());
@@ -373,7 +370,7 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
         }
 
         // Append the new records from the top down; each back-index -1 -> its
-        // slot (FUN_0634e7d0).
+        // slot (SetFVectorIndex).
         for (int32_t Index = static_cast<int32_t>(NewMindists.Vector.n_elems) - 1; Index >= 0; --Index)
         {
             IVP_Collision* New = NewMindists.Vector.elems[Index];

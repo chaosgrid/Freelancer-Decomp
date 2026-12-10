@@ -19,25 +19,25 @@ class IVP_Collision;
 class IVP_Collision_Delegator;
 
 // ============================================================================
-// FUN_0634e0b0 (cdecl, 9 arguments) -- the library's static
-// IVP_Mindist_Manager::create_exact_mindists, kept a free function.
+// The library's static IVP_Mindist_Manager::create_exact_mindists, kept a free
+// function.
 //
 // Re-synchronises `Mindists` (an IVP_U_Vector of IVP_Collision records whose
-// two back-indices +0x0c/+0x10 are kept in step, the "fvector" convention)
-// with the set of ledge pairs that are now within `ScanRadius` of each other:
-// existing records whose ledge pair is still wanted are kept (compacted to the
-// front), the rest are deleted, and a new IVP_Ledge_Mindist (0x80) or
-// IVP_Complex_Mindist (0x94) is created for every new pair, with `Delegator`
-// as its delegator.
+// two back-indices IndexInElement0/1 are kept in step, the "fvector"
+// convention) with the set of ledge pairs that are now within `ScanRadius` of
+// each other: existing records whose ledge pair is still wanted are kept
+// (compacted to the front), the rest are deleted, and a new IVP_Ledge_Mindist
+// or IVP_Complex_Mindist is created for every new pair, with `Delegator` as
+// its delegator.
 //
 // Ledge sources per side: the side's single ledge if given (SingleLedge0/1),
-// otherwise the object's surface manager slot 4 (get_all_ledges_within_radius)
+// otherwise the object's surface manager's get_all_ledges_within_radius
 // around the OTHER object's predicted core position, in the object's own space,
 // with RootLedge0/1 as the root and the other side's single ledge as the
 // reference ledge.
 //
-// Callers: the OO watcher (06369a62: obj0, obj1, radius, &watcher->mindists,
-// 0, 0, 0, 0, watcher+0x14) and IVP_Complex_Mindist (06362d38).
+// Callers: the OO watcher (its own mindist list, no single or root ledges,
+// itself as delegator) and IVP_Complex_Mindist.
 // ============================================================================
 void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object1, float ScanRadius,
                                IVP_U_Vector<IVP_Collision>* Mindists,
@@ -46,11 +46,9 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
                                IVP_Collision_Delegator* Delegator);
 
 // The {table, mask, heap flag} open-addressing table of int16 record indices
-// both FUN_0634e0b0 (local +0x2c) and IVP_Mindist_Manager::RecheckOvElement
-// (FUN_0634ebd0) keep on the stack. Its destructor is FUN_06350560 (run by the
-// unwind funclets Unwind@06397f96 / Unwind@06397feb; the normal paths inline
-// the same test): free the table only when it was heap allocated and is
-// non-null, then null it. Name is this port's own.
+// both IVP_Create_Exact_Mindists and IVP_Mindist_Manager::RecheckOvElement
+// keep on the stack. Its destructor frees the table only when it was heap
+// allocated and is non-null, then nulls it. Name is this port's own.
 struct FCollisionIndexTable
 {
     int16_t* Table = nullptr;
@@ -60,8 +58,8 @@ struct FCollisionIndexTable
     ~FCollisionIndexTable();
 };
 
-// FUN_063505a0 (thiscall on the vector, RET 8): swap two slots of a collision
-// fvector and repair each moved record's back-index (+0x0c if it equals the
-// old slot, else +0x10). Callers: 0634e57f (above) and 0634ef99
-// (IVP_Mindist_Manager::RecheckOvElement).
+// Swap two slots of a collision fvector and repair each moved record's
+// back-index (IndexInElement0 if it equals the old slot, else
+// IndexInElement1). Callers: IVP_Create_Exact_Mindists and
+// IVP_Mindist_Manager::RecheckOvElement.
 void IVP_SwapCollisionSlots(IVP_U_Vector<IVP_Collision>* Vector, int32_t IndexA, int32_t IndexB);

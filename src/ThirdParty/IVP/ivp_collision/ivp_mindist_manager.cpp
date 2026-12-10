@@ -4,25 +4,25 @@
 // The manager class is declared in ivp_physics/ivp_ov_element.h; its constructor, destructor and
 // the object-volume re-check are in ivp_physics/ivp_ov_element.cpp.
 //
-// Retail: Common.dll (Ipion physics), IVP_Mindist_Manager (0634e8a0..06350500).
+// Retail: Common.dll (Ipion physics), IVP_Mindist_Manager.
 
 #include "ivp_mindist.h"
 #include "ivp_mindist_internal.h"
 #include "../ivp_physics/ivp_mindist_settings.h"
 #include "../ivp_physics/ivp_environment.h"
-#include "../ivp_physics/ivp_ov_element.h" // IVP_Mindist_Manager (IVP_Environment::mindist_manager, +0x10) -- DetachMindist is defined in this file.
+#include "../ivp_physics/ivp_ov_element.h"
 #include "../ivp_physics/ivp_material.h"
-#include "ivp_listmanager_topology.h" // declarations of the functions defined here (FUN_06355c10, FUN_063562d0)
-#include "../ivp_utility/ivp_core_trap.h" // IVP_CoreTrap (retail's `MOV dword ptr [0],0`)
+#include "ivp_listmanager_topology.h"
+#include "../ivp_utility/ivp_core_trap.h"
 #include "../ivp_utility/ivp_signed_byte.h"
 #include "Common/PhySys.h"
 #include "ivp_ledge_sweep_solver.h" // the collision-time estimator dispatch layer and its drivers
-#include "ivp_mindist_create.h" // IVP_Create_Exact_Mindists (FUN_0634e0b0), called by SpawnOrDeferChild (06362c70)
-#include "IVP/ivp_phantom.h" // IVP_Controller_Phantom (06350310 / 06350350)
-#include "ivp_mindist_minimize.h" // IVP_Mindist_Minimize_Solver: 06352cf0 / 06352b90 build it on the stack
-#include "ivp_compact_ledge_solver.h" // IVP_Compact_Ledge_Solver: the contact-frame leaves 06359850 / 06359ae0 and 0635a1e0
-#include "../ivp_physics/ivp_impact.h" // IVP_Mindist_Do_Impact (FUN_06358680), called by 06358cb0
-#include "ivp_compact_surface.h" // IVP_Compact_Ledgetree_Node (LedgetreeNodeRadius)
+#include "ivp_mindist_create.h"
+#include "IVP/ivp_phantom.h"
+#include "ivp_mindist_minimize.h"
+#include "ivp_compact_ledge_solver.h"
+#include "../ivp_physics/ivp_impact.h"
+#include "ivp_compact_surface.h"
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -31,24 +31,23 @@
 #include <type_traits>
 
 // ---------------------------------------------------------------------------
-// FUN_0634fec0 -- IVP_Mindist_Manager::DetachMindist (port name)
+// IVP_Mindist_Manager::DetachMindist (port name)
 // ---------------------------------------------------------------------------
-// The manager's full detach (RET 4): cancel the mindist's queued collision
+// The manager's full detach: cancel the mindist's queued collision
 // event, unlink it from the manager's list and both synapses from their
-// objects' lists, and remove it from ActiveMindists. (At :0634f3fe it is
-// followed by IVP_DistributeHullSlack, which is what arms the hull wakeup.)
-// Retail dereferences unconditionally.
+// objects' lists, and remove it from ActiveMindists. (In
+// RescheduleCollisionEvent it is followed by IVP_DistributeHullSlack, which is
+// what arms the hull wakeup.) No null tests, as in the original.
+// Retail: 0x0634fec0
 void IVP_Mindist_Manager::DetachMindist(IVP_Ledge_Mindist* Mindist)
 {
-    // Through this manager's environment (+0x04) -> sim_unit_manager (+0x04).
     if (Mindist->EventQueueHandle != 0xffff)
     {
         environment->sim_unit_manager->CancelEvent(Mindist->EventQueueHandle);
         Mindist->EventQueueHandle = 0xffff;
     }
 
-    // Only a node whose Prev is null rewrites the head, which fixes +0x74 as
-    // next and +0x78 as prev.
+    // Only a node whose ManagerPrev is null rewrites the head.
     if (Mindist->ManagerNext != nullptr)
         Mindist->ManagerNext->ManagerPrev = Mindist->ManagerPrev;
     if (Mindist->ManagerPrev != nullptr)
@@ -81,13 +80,13 @@ void IVP_Mindist_Manager::DetachMindist(IVP_Ledge_Mindist* Mindist)
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Mindist_Manager::insert_exact_mindist -- FUN_0634e9f0, RET 4.
+// IVP_Mindist_Manager::insert_exact_mindist
 // ---------------------------------------------------------------------------
 // Helpers local to this file.
 namespace
 {
-    // Pushes a synapse onto the head of an object's synapse list (exact list
-    // object+0x20, invalid list object+0x24; inlined in retail).
+    // Pushes a synapse onto the head of an object's synapse list
+    // (synapse_list_head or invalid_synapse_list_head).
     void IVP_PushSynapseNode(IVP_Synapse_Real* Slot, IVP_Synapse_Real** Head)
     {
         IVP_Synapse_Real* OldHead = *Head;
@@ -100,12 +99,12 @@ namespace
 
     IVP_Synapse_Real* IVP_SynapseSlotA(IVP_Ledge_Mindist* Mindist)
     {
-        return &Mindist->synapse[0]; // mindist+0x18
+        return &Mindist->synapse[0];
     }
 
     IVP_Synapse_Real* IVP_SynapseSlotB(IVP_Ledge_Mindist* Mindist)
     {
-        return &Mindist->synapse[1]; // mindist+0x34
+        return &Mindist->synapse[1];
     }
 } // namespace
 
@@ -126,7 +125,7 @@ void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
     ActiveMindistHead = Mindist;
     Mindist->DispatchNarrowPhaseSolve();
 
-    // Either core has an AxisLock (+0x10) -> also keep it in ActiveMindists.
+    // Either core has an AxisLock -> also keep it in ActiveMindists.
     if (Mindist->synapse[0].l_obj->core->AxisLock != nullptr || Mindist->synapse[1].l_obj->core->AxisLock != nullptr)
         ActiveMindists.Add(Mindist);
 
@@ -135,24 +134,25 @@ void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
         Mindist->exact_mindist_went_invalid(this);
         return;
     }
-    // Retail: (coreB->MovementState | coreA->MovementState) << 24, signed
-    // `< 0x21000000` -- the signed low byte of the OR (ivp_signed_byte.h).
+    // The signed low byte of (coreB->MovementState | coreA->MovementState)
+    // (ivp_signed_byte.h).
     const int32_t Movement = IVP_SignedLowByte(
         Mindist->synapse[1].l_obj->core->MovementState | Mindist->synapse[0].l_obj->core->MovementState);
     Mindist->RescheduleCollisionEvent((Movement < 0x21) ? 1 : 0, 0);
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Mindist_Manager::insert_lazy_mindist -- FUN_0634eb00, RET 4.
+// IVP_Mindist_Manager::insert_lazy_mindist
 //   recalc_mindist (result unused); unless invalid (flags & 0xc000), a
 //   strictly positive SeparationGap goes straight to the exact list
 //   (leaving the phantoms first) and reschedules with (1, 2). Otherwise
 //   slack = -SeparationGap (or CombinedRadius when invalid), widened by the
-//   first existing phantom's exit_policy_extra_radius (+0x4), and
-//   insert_hull_mindist. A phantom client_data (+0x40) of 1 sends a recursive
-//   mindist to 06362840; otherwise the mindist is added to the phantoms unless
-//   it already is.
+//   first existing phantom's exit_policy_extra_radius, and
+//   insert_hull_mindist. A phantom client_data of 1 sends a recursive
+//   mindist to IVP_Complex_Mindist::RecalcWinnerLedgePair; otherwise the
+//   mindist is added to the phantoms unless it already is.
 // ---------------------------------------------------------------------------
+// Retail: 0x0634eb00
 void IVP_Mindist_Manager::insert_lazy_mindist(IVP_Ledge_Mindist* Mindist)
 {
     Mindist->recalc_mindist();
@@ -203,14 +203,15 @@ void IVP_Mindist_Manager::insert_lazy_mindist(IVP_Ledge_Mindist* Mindist)
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Mindist_Manager::insert_invalid_mindist -- FUN_0634e960, RET 4.
+// IVP_Mindist_Manager::insert_invalid_mindist
 // ---------------------------------------------------------------------------
+// Retail: 0x0634e960
 void IVP_Mindist_Manager::insert_invalid_mindist(IVP_Ledge_Mindist* Mindist)
 {
     // Clear bits 18/20/21, set bit 19.
     Mindist->StateFlags = (Mindist->StateFlags & 0xffcbffffu) | 0x80000u;
 
-    // The invalid list (+0x14).
+    // The invalid list.
     Mindist->ManagerNext = InvalidMindistHead;
     Mindist->ManagerPrev = nullptr;
     if (InvalidMindistHead != nullptr)
@@ -222,15 +223,17 @@ void IVP_Mindist_Manager::insert_invalid_mindist(IVP_Ledge_Mindist* Mindist)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_0634e8a0, RET 4. The linking half of insert_exact_mindist (0634e9f0)
-// without its narrow-phase pass and event scheduling. Callers: 0634549d,
-// insert_lazy_mindist (0634eb38) and the recursive mindist (06362d7d).
+// The linking half of insert_exact_mindist without its narrow-phase pass and
+// event scheduling. Callers: insert_lazy_mindist, the recursive mindist and
+// one other.
 // ---------------------------------------------------------------------------
+// Retail: 0x0634e8a0
 void IVP_Mindist_Manager::insert_exact_mindist_no_recalc(IVP_Ledge_Mindist* Mindist)
 {
     Mindist->StateFlags = (Mindist->StateFlags & 0xffcfffffu) | 0xc0000u;
 
-    // The head is written before the synapses here (0634e9f0 writes it after).
+    // The head is written before the synapses here (insert_exact_mindist
+    // writes it after).
     Mindist->ManagerNext = ActiveMindistHead;
     Mindist->ManagerPrev = nullptr;
     if (ActiveMindistHead != nullptr)
@@ -245,9 +248,10 @@ void IVP_Mindist_Manager::insert_exact_mindist_no_recalc(IVP_Ledge_Mindist* Mind
 }
 
 // ---------------------------------------------------------------------------
-// FUN_0634ffa0, RET 4. The inverse of insert_invalid_mindist (0634e960).
-// Callers: 06345495 and 0634dddd.
+// The inverse of insert_invalid_mindist. Callers: the IVP_Ledge_Mindist
+// destructor and one other.
 // ---------------------------------------------------------------------------
+// Retail: 0x0634ffa0
 void IVP_Mindist_Manager::remove_invalid_mindist(IVP_Ledge_Mindist* Mindist)
 {
     if (Mindist->ManagerNext != nullptr)
@@ -270,10 +274,10 @@ void IVP_Mindist_Manager::remove_invalid_mindist(IVP_Ledge_Mindist* Mindist)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06350020, RET 4 -- remove_hull_mindist: FUN_06363280 on each object's
-// hull pool (object+0x64 = hull_manager (+0x44) + 0x20) with the synapse's
-// pool slot.
+// remove_hull_mindist: IVP_Priority_Pool::Remove on each object's hull pool
+// with the synapse's pool slot.
 // ---------------------------------------------------------------------------
+// Retail: 0x06350020
 void IVP_Mindist_Manager::remove_hull_mindist(IVP_Ledge_Mindist* Mindist)
 {
     Mindist->synapse[0].l_obj->hull_manager.PoolRemove(static_cast<uint16_t>(Mindist->synapse[0].HullPoolSlot));
@@ -281,19 +285,20 @@ void IVP_Mindist_Manager::remove_hull_mindist(IVP_Ledge_Mindist* Mindist)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06350460, RET 4 -- the library's recalc_exact_mindist.
+// The library's recalc_exact_mindist.
 //   After the narrow phase: no 0x3000 state -> invalidate when 0xc000, done.
 //   Otherwise value = CombinedRadius when invalid, else a strictly positive
 //   SeparationGap leaves the phantoms and returns, else value = -Gap.
 //   Phantom: object 0's; if both objects have one, return; when object 0's is
-//   null, object 1's is taken (retail does not test it, :063504de; the port returns
-//   when it is null).
+//   null, object 1's is taken (the original does not test it; here the call
+//   returns when it is null).
 //   A recursive mindist with phantom client_data 1 is invalidated; otherwise
 //   (unless already in the phantoms) add to phantoms, DetachMindist and
 //   insert_hull_mindist(value + exit_policy_extra_radius).
-// Callers: 063454cb, recalc_all_exact_wheel_mindist 0634f259,
-// recalc_all_exact_mindists 0634f311.
+// Callers: recalc_all_exact_wheel_mindist, recalc_all_exact_mindists and one
+// other.
 // ---------------------------------------------------------------------------
+// Retail: 0x06350460
 void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
 {
     Mindist->DispatchNarrowPhaseSolve();
@@ -331,8 +336,8 @@ void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
     }
     else
     {
-        // Retail reads object 1's phantom without a null test (063504de) and faults when neither
-        // object has one; the port leaves such a mindist alone, as it does when both have one.
+        // The original reads object 1's phantom without a null test and faults when neither
+        // object has one; here such a mindist is left alone, as when both have one.
         Phantom = Mindist->synapse[1].l_obj->controller_phantom;
         if (Phantom == nullptr)
             return;
@@ -355,7 +360,7 @@ void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
 }
 
 // ---------------------------------------------------------------------------
-// The library's recalc_all_exact_mindists: next (+0x74) is
+// The library's recalc_all_exact_mindists: ManagerNext is
 // read before recalc_exact_mindist may unlink the node.
 // ---------------------------------------------------------------------------
 // Retail: 0x0634f300
@@ -373,14 +378,15 @@ void IVP_Mindist_Manager::recalc_all_exact_mindists()
 // Helpers local to this file.
 namespace
 {
-    // FUN_0634fd10 (thiscall on the mindist, RET 8), Ipion
-    // IVP_Mindist::create_cp_in_advance_pretension. With no contact point on
-    // the object it returns before the arena bracket. Old is the object's
-    // first contact point, read before 06356bc0 runs; its time stamp is set to
-    // now for its frame update (0635a1e0) and then restored. The new point
-    // inherits Old's pressure (Old's is zeroed), stamp and Gap, and Old's
-    // friction span carried through world space onto the new tangent axes
-    // (mixed float/unrounded intermediates as below).
+    // Ipion's IVP_Mindist::create_cp_in_advance_pretension. With no contact
+    // point on the object it returns before the arena bracket. Old is the
+    // object's first contact point, read before try_to_generate_managed_friction
+    // runs; its time stamp is set to now for its frame update
+    // (UpdateContactFrame) and then restored. The new point inherits Old's
+    // pressure (Old's is zeroed), stamp and Gap, and Old's friction span
+    // carried through world space onto the new tangent axes (mixed
+    // float/unrounded intermediates as below).
+    // Retail: 0x0634fd10
     void IVP_Create_Cp_In_Advance_Pretension(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* Object, float Gap)
     {
         IVP_Synapse_Friction* const Node = Object->mindist_list;
@@ -438,13 +444,14 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------
-// FUN_0634f230 -- the library's recalc_all_exact_wheel_mindist, backward over
+// The library's recalc_all_exact_wheel_mindist, backward over
 // ActiveMindists (element re-read by index each round). The sorted synapses
 // are swapped unless synapse 0 is the ball. A ball-vs-poly pair with a new
-// poly edge (vs +0x7c), SeparationGap < DAT_0658ab2c (max_distance_for_friction;
-// unordered proceeds) and a plain poly ledge gets a pretension contact point
-// (FUN_0634fd10).
+// poly edge (vs LastPretensionEdge), SeparationGap < max_distance_for_friction
+// (unordered proceeds) and a plain poly ledge gets a pretension contact point
+// (IVP_Create_Cp_In_Advance_Pretension).
 // ---------------------------------------------------------------------------
+// Retail: 0x0634f230
 void IVP_Mindist_Manager::recalc_all_exact_wheel_mindist()
 {
     for (int32_t Index = static_cast<int32_t>(ActiveMindists.n_elems) - 1; Index >= 0; --Index)
@@ -479,8 +486,9 @@ void IVP_Mindist_Manager::recalc_all_exact_wheel_mindist()
 }
 
 // ---------------------------------------------------------------------------
-// FUN_0634f210: FUN_0634f320(1, 1) over the exact list, next read first.
+// RescheduleCollisionEvent(1, 1) over the exact list, next read first.
 // ---------------------------------------------------------------------------
+// Retail: 0x0634f210
 void IVP_Mindist_Manager::recalc_all_exact_mindists_events()
 {
     IVP_Ledge_Mindist* Mindist = ActiveMindistHead;
