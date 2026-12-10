@@ -3,7 +3,7 @@
 //
 // The declarations are in CockpitLoad.h.
 //
-// Retail: freelancer.exe, Client\space\space.cpp (the in-flight init FUN_0054ab40).
+// Retail: freelancer.exe, Client\space\space.cpp (the in-flight init).
 
 #include "CockpitLoad.h"
 
@@ -27,9 +27,9 @@
 // Helpers local to this file.
 namespace
 {
-    // .rdata 0x005e07bc -- the fallback when the ship archetype names no cockpit.
+    // The fallback when the ship archetype names no cockpit.
     static const char g_DefaultCockpitINIRel[] = "cockpits\\cockpit.ini";
-    // .rdata 0x005e0704 and the line FUN_0054ab40 reports the fallback from.
+    // The source file and line the fallback warning reports.
     static const char g_SpaceCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\space.cpp";
     static const int NO_COCKPIT_WARNING_LINE = 0x5d5;
 
@@ -39,9 +39,9 @@ namespace
     bool g_CockpitResourceStringLoading = false;
 
 
-    // FUN_00543350 (thiscall on the IObjRW). The CEqObj is the IObjRW's +0x10, and it counts
-    // only when its class word at +0x4c carries all of 0x503. A failed test leaves null and
-    // retail dereferences it anyway, so no guard is added here either.
+    // The archetype of the ship behind the IObjRW. The object counts only when it is a
+    // CLASS_SHIP. A failed test leaves null and, as in the original, it is dereferenced anyway.
+    // Retail: 0x00543350
     Archetype::CRootArchetype* ShipArchetypeOf(IObjRW* objRW)
     {
         CEqObj* eqObj = nullptr;
@@ -61,10 +61,11 @@ namespace
 
 bool InitPlayerCockpitSlice()
 {
-    // The player's IObjRW -- the watcher at DAT_00679744 minus eight, or null.
+    // The player's IObjRW from the player ship watcher, or null.
     IObjRW* const objRW = ObjRwFromWatchable(GetPlayerShipWatcher());
 
-    // Retail tests only the first character -- the path pointer itself is never null-tested.
+    // As in the original, only the first character is tested; the path pointer itself is never
+    // null-tested.
     Archetype::CRootArchetype* const arch = ShipArchetypeOf(objRW);
     const char* const cockpitPath =
         static_cast<Archetype::CCliShipArchetype*>(arch->Companion)->CockpitINI.Value;
@@ -81,15 +82,16 @@ bool InitPlayerCockpitSlice()
         GetFileSysPath(fullPath, cockpitPath, nullptr);
     }
 
-    // The first-person loader (FUN_005173c0) is what loads the cockpit mesh.
+    // The first-person loader is what loads the cockpit mesh.
     CSpaceApp::LoadCockpitCameras(fullPath);
 
     LoadHUDElementsFromINI();
 
-    // The rest of FUN_0054ab40 continues in SpaceApp.cpp SpaceApp::Init.
+    // The rest of the in-flight init continues in CSpaceApp::Init (SpaceApp.cpp).
     return true;
 }
 
+// Retail: 0x004c7290
 void SetCockpitResourceStringLoading(bool loading)
 {
     g_CockpitResourceStringLoading = loading;

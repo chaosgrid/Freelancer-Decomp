@@ -2,8 +2,7 @@
 //
 // The declarations are in PlayerBehavior.h.
 //
-// Retail: freelancer.exe, the player behaviour command family (FUN_004c7950 ..) and
-// GetPlayerObjRW (FUN_0054baf0).
+// Retail: freelancer.exe, the player behaviour command family and GetPlayerObjRW.
 
 #include "PlayerBehavior.h"
 
@@ -15,7 +14,7 @@
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
-#include "Space/HUD/HUD_Status.h" // HUDStatusIsTurretView / HUDStatusIsRearView (retail +0x5b9 / +0x5ba)
+#include "Space/HUD/HUD_Status.h"
 #include "Common/Mouse.h"
 #include "Interface/UISounds.h"
 #include "NeuroNet/NNModal.h"
@@ -25,32 +24,32 @@
 // Helpers local to this file.
 namespace
 {
-    // .data:00673564. Retail keeps the clamped throttle here rather than on any object, and
-    // FUN_004c7a00 both refreshes and returns it.
+    // The clamped throttle is kept here rather than on any object, and GetLastPlayerThrottle
+    // both refreshes and returns it.
     float g_PlayerThrottle = 0.0f;
 
-    // .data:0067354c. See the mouse-flight lock toggle section in the header.
+    // See the mouse-flight lock toggle section in the header.
     bool g_MouseFlightLocked = false;
 
-    // UpdateMouseFlightDirection's own state, .data:00673550/554/555/558/55c.
-    float g_MouseFlightHoldTimer = 0.0f;    // _DAT_00673550 -- seconds accumulated this hold
-    bool g_MouseFlightEngaged = false;      // DAT_00673554 -- latched true once forwarded
-    bool g_MouseFlightButtonTrigger = false;// DAT_00673555 -- OnMouseFlightRawMessage's one-shot
-    float g_MouseFlightOriginX = 0.0f;      // _DAT_00673558 -- cursor X latched at timer==0
-    float g_MouseFlightOriginY = 0.0f;      // _DAT_0067355c -- cursor Y latched at timer==0 (same
-                                             // invert-aware reading as every other cursor Y below)
+    // UpdateMouseFlightDirection's own state.
+    float g_MouseFlightHoldTimer = 0.0f;    // seconds accumulated this hold
+    bool g_MouseFlightEngaged = false;      // latched true once forwarded
+    bool g_MouseFlightButtonTrigger = false;// OnMouseFlightRawMessage's one-shot
+    float g_MouseFlightOriginX = 0.0f;      // cursor X latched at timer==0
+    // Cursor Y latched at timer==0 (the same invert-aware reading as every other cursor Y below).
+    float g_MouseFlightOriginY = 0.0f;
 
-    // DAT_00612270: the hold threshold.
+    // The hold threshold.
     constexpr float MOUSE_FLIGHT_HOLD_THRESHOLD = 0.25f;
 
-    // The invert-aware cursor Y block repeated at all four sites in FUN_004c7cb0. Reading
+    // The invert-aware cursor Y block repeated at all four sites in UpdateMouseFlightDirection. Reading
     // g_MouseFlightHoldTimer live reproduces each call site's own point-in-time value.
     int MouseFlightAdjustedCursorY(int rawCursorY)
     {
         bool const lockOrHoldReady =
             (!NNMainButtonHasActivePanel() && g_MouseFlightLocked) ||
             (g_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD);
-        // The created surface height (DAT_00610854).
+        // The created surface height.
         if (lockOrHoldReady && GetGameOption(GAME_OPT_INVERSE_MOUSE) != 0)
             return (int)g_RenderSurfaceHeight - rawCursorY;
         return rawCursorY;
@@ -64,7 +63,7 @@ namespace
         return GetBehaviorManager(GetPlayerObjRW());
     }
 
-    // Shared preamble of FUN_004c7b90 / FUN_004c7be0: the player's CEqObj read directly (not
+    // Shared preamble of GetPlayerEngineCruiseActive / GetPlayerEngineIsActive: the player's CEqObj read directly (not
     // through GetBehaviorManager), class-tested as a ship. The object is reached through its
     // CBase sub-object, null tested.
     CEqObj* GetPlayerShipEqObj()
@@ -84,7 +83,7 @@ namespace
         return eqObj;
     }
 
-    // Shared tail of FUN_004c7b90 / FUN_004c7be0: the player's engine equipment, or null.
+    // Shared tail of GetPlayerEngineCruiseActive / GetPlayerEngineIsActive: the player's engine equipment, or null.
     CEEngine* GetPlayerEngineEquip()
     {
         CEqObj* const ship = GetPlayerShipEqObj();
@@ -96,9 +95,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0054baf0
 IObjRW* GetPlayerObjRW()
 {
-    // FUN_0054baf0. A null watchable yields a null object rather than the address -8.
+    // A null watchable yields a null object.
     return ObjRwFromWatchable(GetPlayerShipWatcher());
 }
 
@@ -166,12 +166,13 @@ void SetPlayerEngageEngine(bool on)
         manager->UpdateCurrentBehaviorEngageEngine(on);
 }
 
+// Retail: 0x004c7af0
 void SetPlayerThrottle(float throttle)
 {
-    // FUN_004c7af0. The argument is stored first, unclamped, as retail orders it.
+    // The argument is stored first, unclamped, as in the original.
     g_PlayerThrottle = throttle;
 
-    // The low bound is a double -1.0 (.rdata:005d5060), the high a float 1.0 (.rdata:005c75dc).
+    // The low bound is compared as a double, the high as a float.
     if ((double)throttle < -1.0)
         g_PlayerThrottle = -1.0f;
     else if (throttle > 1.0f)
@@ -185,15 +186,16 @@ void SetPlayerThrottle(float throttle)
     if (g_PlayerThrottle != 0.0f)
         return;
 
-    // Retail re-fetches the manager rather than reusing the one above.
+    // As in the original, the manager is fetched again rather than reused.
     IBehaviorManager* const again = PlayerBehaviorManager();
     if (again != nullptr)
         again->UpdateCurrentBehaviorCruise(false);
 }
 
+// Retail: 0x004c7a00
 float GetLastPlayerThrottle()
 {
-    // FUN_004c7a00. get_throttle's result is discarded.
+    // GetThrottle's result is discarded.
     if (GetPlayerObjRW() == nullptr)
         return 0.0f;
 
@@ -202,9 +204,10 @@ float GetLastPlayerThrottle()
     return g_PlayerThrottle;
 }
 
+// Retail: 0x004c78d0
 void SetPlayerBehaviorDirectionGated(float x, float y, float z)
 {
-    // FUN_004c78d0. NaN is not zero; HUD_Status is read without a null test.
+    // NaN is not zero; the HUD status is read without a null test.
     bool const dirIsZero = (x == 0.0f) && (y == 0.0f);
     if (!dirIsZero && (HUDStatusIsTurretView() || HUDStatusIsRearView()))
         return;
@@ -259,9 +262,10 @@ void ToggleMouseFlightLock()
     PlayOrRewindUISoundSlot(UI_SOUND_TOGGLE_MOUSE_FLIGHT);
 }
 
+// Retail: 0x004c80f0
 void OnMouseFlightRawMessage(unsigned msg)
 {
-    // FUN_004c80f0: WM_LBUTTONDOWN only.
+    // WM_LBUTTONDOWN only.
     if (msg == WM_LBUTTONDOWN)
         g_MouseFlightButtonTrigger = true;
 }
@@ -273,7 +277,7 @@ void UpdateMouseFlightDirection()
     IBehaviorManager* const shipBehavior =
         (shipEqObj != nullptr) ? shipEqObj->GetBehaviorInterface() : nullptr;
 
-    // The behavior manager's +0x168 byte.
+    // The behavior manager's allow-user-steering flag.
     bool suppressMouseFlight = false;
     if (shipBehavior != nullptr)
     {
@@ -288,12 +292,12 @@ void UpdateMouseFlightDirection()
         suppressMouseFlight = true;
     }
 
-    // DAT_00616850 bit 0 is the left button (Mouse.cpp).
+    // Bit 0 is the left button (Mouse.cpp).
     bool const mouseButtonHeld = (GetClientMouseButtons() & 1) == 1;
 
     if ((!mouseButtonHeld && !g_MouseFlightLocked) || suppressMouseFlight)
     {
-        // Reset. Retail's no-op tail call is described in the header.
+        // Reset. The header describes the original's empty call here.
         g_MouseFlightHoldTimer = 0.0f;
         if (!g_MouseFlightEngaged)
             return;
@@ -353,15 +357,14 @@ void UpdateMouseFlightDirection()
             ((double)adjustedY - (double)halfH) /
             (double)halfH);
 
-        // FUN_004c78d0's body, inlined in retail.
         SetPlayerBehaviorDirectionGated(normX, normY, 0.0f);
 
         g_MouseFlightEngaged = true;
         return;
     }
 
-    // Below the threshold. dx is stored as a float, dy stays on the FPU; the constants are
-    // DAT_005d6e20 / DAT_005d440c. Only an ordered r*r < sum forces the timer to the threshold.
+    // Below the threshold. dx is stored as a float, dy stays on the FPU. Only an ordered
+    // r*r < sum forces the timer to the threshold.
     float const deltaX =
         (float)((double)cursorX - (double)g_MouseFlightOriginX);
     int const adjustedY2 = MouseFlightAdjustedCursorY(cursorY);
@@ -377,7 +380,7 @@ void UpdateMouseFlightDirection()
 
 void ResetMouseFlightState()
 {
-    // Inside FUN_004c73d0, in retail's store order.
+    // In the order the original's HUD loader stores them.
     g_MouseFlightLocked = false;
     g_MouseFlightHoldTimer = 0.0f;
     g_MouseFlightEngaged = false;

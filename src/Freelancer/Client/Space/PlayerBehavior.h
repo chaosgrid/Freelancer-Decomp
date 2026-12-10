@@ -1,8 +1,9 @@
-// The player's behaviour command layer: FUN_004c7950 and the family of one-line forwarders that
-// sit beside it, plus the throttle setter FUN_004c7af0, and the player ship lookup.
+// The player's behaviour command layer: ResetPlayerBehaviorDirection and the family of one-line
+// forwarders that sit beside it, plus the throttle setter SetPlayerThrottle, and the player ship
+// lookup.
 //
-// Every one of them has the same body in retail: fetch the player's IObjRW (FUN_0054baf0), ask
-// COMMON.DLL::GetBehaviorManager for its IBehaviorManager, and, only when that comes back
+// Every one of them has the same body: fetch the player's IObjRW (GetPlayerObjRW), ask
+// COMMON.DLL's GetBehaviorManager for its IBehaviorManager, and, only when that comes back
 // non-null, forward one argument to a single method on it. The flight input handlers are the
 // callers, and the docking camera's attach slot uses two of them.
 //
@@ -12,70 +13,68 @@
 
 #include "Common/StrafeDir.h"
 
-// FUN_0054baf0: the player's IObjRW, i.e. the watchable at DAT_00679744 minus eight, or null.
+// The player's IObjRW from the player ship watcher, or null.
 struct IObjRW;
 
 IObjRW* GetPlayerObjRW();
 
-// IBehaviorManager::reset_current_behavior_direction.
+// IBehaviorManager::ResetCurrentBehaviorDirection.
 void ResetPlayerBehaviorDirection();
 
-// IBehaviorManager::update_current_behavior_slide_strafe_burst.
+// IBehaviorManager::UpdateCurrentBehaviorSlideStrafeBurst.
 void SetPlayerStrafeBurst(StrafeDir dir);
 
-// IBehaviorManager::update_current_behavior_afterburner.
+// IBehaviorManager::UpdateCurrentBehaviorAfterburner.
 void SetPlayerAfterburner(bool on);
 
-// IBehaviorManager::update_current_behavior_auto_level.
+// IBehaviorManager::UpdateCurrentBehaviorAutoLevel.
 void SetPlayerAutoLevel(bool on);
 
-// IBehaviorManager::update_current_behavior_auto_avoidance.
+// IBehaviorManager::UpdateCurrentBehaviorAutoAvoidance.
 void SetPlayerAutoAvoidance(bool on);
 
-// IBehaviorManager::update_current_behavior_brake_reverse.
+// IBehaviorManager::UpdateCurrentBehaviorBrakeReverse.
 void SetPlayerBrakeReverse(bool on);
 
-// IBehaviorManager::update_current_behavior_cruise.
+// IBehaviorManager::UpdateCurrentBehaviorCruise.
 void SetPlayerCruise(bool on);
 
-// IBehaviorManager::update_current_behavior_engage_engine.
+// IBehaviorManager::UpdateCurrentBehaviorEngageEngine.
 void SetPlayerEngageEngine(bool on);
 
-// FUN_004c7af0: clamps to [-1, 1], stores the result in the retail global DAT_00673564, forwards
-// it as the throttle, and then -- only when the clamped value is exactly zero -- drops cruise.
+// Clamps to [-1, 1], stores the result in g_PlayerThrottle, forwards it as the throttle, and
+// then -- only when the clamped value is exactly zero -- drops cruise.
 void SetPlayerThrottle(float throttle);
 
-// FUN_004c7a00 -- DAT_00673564, refreshed from the player ship's get_throttle; 0 without a
-// ship.
+// The stored throttle, refreshed from the player ship's GetThrottle; 0 without a ship.
 float GetLastPlayerThrottle();
 
-// FUN_004c78d0 -- IBehaviorManager::update_current_behavior_direction, gated exactly as retail
-// gates it: only forwarded when X and Y are both zero, or when the HUD_Status bytes
-// retail DAT_00674aa0+0x5b9 (turret view) / +0x5ba (rear view) are both clear (HUD_Status.h;
-// read only when the direction is not zero, with no null test).
-// All three retail call sites pass a genuine third float. Two are HUD_Maneuvers::OnEvent 0x81 /
+// IBehaviorManager::UpdateCurrentBehaviorDirection, gated as in the original: only forwarded
+// when x and y are both zero, or when the HUD status turret view and rear view flags
+// (HUDStatusIsTurretView / HUDStatusIsRearView, HUD_Status.h) are both clear (read only when
+// the direction is not zero, with no null test).
+// All three call sites pass a genuine third float. Two are CHUD_Maneuvers::OnEvent 0x81 /
 // 0x82 (HUD_Maneuvers.cpp): (0, 0, trail distance), so for them the gate always forwards.
 void SetPlayerBehaviorDirectionGated(float x, float y, float z);
 
-// Reads the player's engine CEEngine+0x54 (m_CruiseActive) directly, i.e.
-// IBehaviorManager is bypassed and CEEngine::IsCruiseEngaged() is read straight off the player's
-// engine equipment. False with no ship or no engine.
+// IBehaviorManager is bypassed and CEEngine::IsCruiseEngaged() is read straight off the
+// player's engine equipment. False with no ship or no engine.
 bool GetPlayerEngineCruiseActive();
 
-// CEEngine::IsActive() (CEquip vtable slot 1) on the player's engine equipment.
+// CEEngine::IsActive() on the player's engine equipment.
 // False with no ship or no engine.
 bool GetPlayerEngineIsActive();
 
 // -------------------------------------------------------------------------------------------
-// Mouse-flight lock toggle: .data:0067354c, and the pair of getters that read it.
+// Mouse-flight lock toggle: g_MouseFlightLocked, and the pair of getters that read it.
 //
-// FUN_004c7270 and FUN_004c7c80 both open with FUN_0045a470 -- NnMainButtonHasActivePanel
-// (NNModal.h), a query on the NN_MainButton singleton DAT_0066d3f0; with a panel open both
-// answer as if unlocked.
+// IsMouseFlightUnlocked and IsMouseFlightLocked both open with NNMainButtonHasActivePanel
+// (NNModal.h), a query on the NeuroNet main button singleton; with a panel open both answer as
+// if unlocked.
 //
-// The flag itself is also read by FUN_004c7cb0 (the mouse-flight direction updater) alongside
-// DAT_00616850 & 1 (the left mouse button, GetClientMouseButtons), which is the basis for calling
-// this a lock toggle rather than a plain hold.
+// The flag itself is also read by UpdateMouseFlightDirection alongside bit 0 of
+// GetClientMouseButtons (the left mouse button), which is the basis for calling this a lock
+// toggle rather than a plain hold.
 
 // True unless mouse-flight is locked on.
 bool IsMouseFlightUnlocked();
@@ -83,48 +82,43 @@ bool IsMouseFlightUnlocked();
 // The toggle's raw state.
 bool IsMouseFlightLocked();
 
-// Flip the toggle and play UI sound slot 0x1c (UISounds.cpp).
+// Flip the toggle and play UI_SOUND_TOGGLE_MOUSE_FLIGHT (UISounds.cpp).
 void ToggleMouseFlightLock();
 
-// FUN_004c80f0 -- the raw mouse-message hook FUN_0045a270 (NnMainButtonOnUnclaimedMouse)
-// forwards an unclaimed press to while the player is in space. Retail only reacts to
-// WM_LBUTTONDOWN (0x201): it arms the one-shot trigger UpdateMouseFlightDirection consumes to
-// start a hold-to-engage cycle.
+// The raw mouse-message hook NNMainButtonOnUnclaimedMouse forwards an unclaimed press to while
+// the player is in space. Only WM_LBUTTONDOWN counts: it arms the one-shot trigger
+// UpdateMouseFlightDirection consumes to start a hold-to-engage cycle.
 void OnMouseFlightRawMessage(unsigned msg);
 
-// FUN_004c7cb0 -- the mouse-flight hold-to-engage state machine. Every frame: while the lock
-// toggle is off and neither the left mouse button (DAT_00616850 bit 0) nor
+// The mouse-flight hold-to-engage state machine. Every frame: while the lock
+// toggle is off and neither the left mouse button nor
 // OnMouseFlightRawMessage's one-shot trigger is set, the timer stays
 // at zero and any previously-engaged direction is reset to (0,0,0). Once triggered (or with the
 // lock toggle on), the cursor position at the moment the timer was zero is latched as the origin;
 // each frame accumulates GetClientFrameTimeCapped() into the timer, and once it reaches 0.25s
-// (DAT_00612270) the normalized cursor offset from screen centre is forwarded once via
+// the normalized cursor offset from screen centre is forwarded once via
 // SetPlayerBehaviorDirectionGated and the state latches "engaged". Before the timer reaches the
 // threshold, moving the cursor more than a (800/width)*50 px radius from the latched origin forces
 // the timer to the threshold outright, so the very next frame engages immediately instead of
 // waiting out the rest of the hold.
 //
-// FUN_0059daa0 (Win3DGetHover, the Win3D object under the mouse, DAT_0067dcd8) gates the frames
-// before the first engage: non-null zeroes the timer and returns.
-// The surface size is the created one (DAT_00610850 / DAT_00610854), not the options mode.
-// Retail also calls `IDPMsgHandler::OnAddHost(DAT_00674a58, 0)` when the reset branch fires AND
-// the ship's current behavior index is 0x12. The name is identical-code folding: the target is
-// 0x0053e4a0, an empty function, and DAT_00674a58 is the HUD_Maneuvers singleton passed as
-// `this`. The call does nothing, so nothing is missing.
-// Caller: the space frame LAB_0054b000 (SpaceApp.cpp SpaceApp::Update).
+// Win3DGetHover (the Win3D object under the mouse) gates the frames before the first engage:
+// non-null zeroes the timer and returns.
+// The surface size is the created one, not the options mode.
+// The original also makes a call on the CHUD_Maneuvers singleton when the reset branch fires
+// AND the ship's current behavior index is 0x12. Its target is an empty function, so the call
+// does nothing and nothing is missing.
+// Caller: the space frame update (SpaceApp.cpp).
 void UpdateMouseFlightDirection();
 
-// FUN_004c7c60 -- true once UpdateMouseFlightDirection's hold timer (.data:00673550) has reached
-// the 0.25s threshold (DAT_00612270).
+// True once UpdateMouseFlightDirection's hold timer has reached the 0.25s threshold.
 bool IsMouseFlightHoldThresholdReached();
 
-// The tail of the HUD loader FUN_004c73d0 (HUD.cpp): retail zeroes the mouse-flight
-// globals DAT_0067354c..DAT_0067355c inline; the port's copies live in this translation unit,
-// so the loader calls this.
+// The tail of the HUD loader (HUD.cpp): the original zeroes the mouse-flight globals inline;
+// here they live in this translation unit, so the loader calls this.
 void ResetMouseFlightState();
 
-// FUN_004c83a0 / FUN_004c83b0 -- two raw setters for .data:00673568/0067356c, fed the
-// CFGINTERFACENOTIFICATION "target_window" / "status_window" values (IClientImpl LAB_005a5f20).
-// Both globals are write-only across the whole PE.
+// Two raw setters fed the CFGINTERFACENOTIFICATION "target_window" / "status_window" values
+// (IClientImpl). Nothing ever reads either global.
 void SetTargetWindowNotification(float value);
 void SetStatusWindowNotification(float value);

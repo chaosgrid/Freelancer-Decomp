@@ -2,24 +2,24 @@
 // (ScriptCamera's activate slot is one of its two callers) and slide out again when it gives it
 // back.
 //
-// Retail: freelancer.exe, the letterbox globals and functions at 0x0041a0f0..0x0041a420.
+// Retail: freelancer.exe, the letterbox globals and functions.
 
 #pragma once
 
 // What the bars actually are: the camera's VIEWPORT is narrowed vertically until the visible
-// rectangle has a 1.85 aspect -- the widescreen cinema ratio, held as a literal float at
-// .rdata 0x005c9020. Nothing is drawn; the letterbox simply stops the renderer from using the
-// top and bottom of the surface, and whatever was already there stays black.
+// rectangle has a 1.85 aspect -- the widescreen cinema ratio. Nothing is drawn; the letterbox
+// simply stops the renderer from using the top and bottom of the surface, and whatever was
+// already there stays black.
 //
-// Retail's globals:
+// The state (Letterbox.cpp):
 //
-//   0x006166b0  Amount     0 = no bars, 1 = full 1.85 bars. Interpolated.
-//   0x006166ac  Target     where Amount is heading
-//   0x00610690  Speed      Amount units per second
-//   0x006166b4  bAnimating whether Amount is still moving
-//   0x006166b8  LastCamera the camera the current bars were applied to
+//   g_LetterboxAmount      from no bars at 0 to full 1.85 bars at 1. Interpolated.
+//   g_LetterboxTarget      where the amount is heading
+//   g_LetterboxSpeed       amount units per second
+//   g_LetterboxAnimating   whether the amount is still moving
+//   g_LetterboxLastCamera  the camera the current bars were applied to
 //
-// The LastCamera field is what makes the effect survive a camera switch: the update reapplies
+// The last camera is what makes the effect survive a camera switch: the update reapplies
 // the viewport whenever the camera it is handed differs from the one it saw last, even if the
 // amount has not moved at all.
 
@@ -32,26 +32,25 @@ class CRoomCamera;
 //
 // If the screen is already covered by the fade (IsFadeOpaque), the amount JUMPS to the target
 // instead of animating -- there is nothing to see, so there is no reason to spend the third of
-// a second. Retail checks this first, before storing anything else.
+// a second. The fade is tested first, before anything else is stored.
 void SetLetterboxTarget(float target, float speed);
 
 // Forgets which camera the bars were last applied to, which forces the next update
-// to reapply them. CGameCamera's slot 0x5c calls this straight after it resets the viewport,
+// to reapply them. CGameCamera::ApplyViewport calls this straight after it resets the viewport,
 // because that reset has just wiped the bars out of the camera.
 void ForgetLetterboxCamera();
 
-// FUN_0041a3e0 / FUN_0041a400 / FUN_0041a410.
 bool IsLetterboxVisible();          // strictly positive amount
 float GetLetterboxAmount();
 float GetLetterboxTarget();
 
-// FUN_0041a420. Advances the amount and, when anything changed, recomputes the camera's
-// viewport. Called once a frame from CGameCamera's update slot (FUN_0051b4b0) with the capped
-// frame time. A null camera advances the amount and nothing more.
+// Advances the amount and, when anything changed, recomputes the camera's viewport. Called once
+// a frame from CGameCamera::Update with the capped frame time. A null camera advances the
+// amount and nothing more.
 void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds);
 
-// CRoomCamera::UpdateLetterbox (FUN_0041a140) is the room camera's twin of the above and shares
-// DAT_006166b8 with it.
+// CRoomCamera::UpdateLetterbox is the room camera's twin of the above and shares
+// g_LetterboxLastCamera with it.
 
 // The bar height in pixels for a given amount, on the current surface. Exposed because it is the
 // whole of the geometry and is worth being able to check on its own:

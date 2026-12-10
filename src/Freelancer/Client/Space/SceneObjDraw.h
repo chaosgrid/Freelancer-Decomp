@@ -1,15 +1,11 @@
-// The in-space scene draw: the space-object mesh draw walk (camera +0x78 -> Slot7), the light
-// grid, the object lighting and LOD pick, the draw queue, and the far-clip globals.
-//
-// Listing anchors: FUN_0051b250, FUN_0051c200, FUN_0051f2c0, FUN_00539980, plus the same-pass
-// drain FUN_0051eda0 / FUN_0051f810 (required to close the queue). LOD: the Gameobj vtable
-// +0x17c = FUN_00539820 (not data fields at those offsets).
+// The in-space scene draw: the space-object mesh draw walk, the light grid, the object lighting
+// and LOD pick, the draw queue, and the far-clip globals.
 //
 // Retail: freelancer.exe, Client\space\Gamecam.cpp and Gameobj.cpp.
 
 #pragma once
 
-#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h"
 
 struct CSpaceCamera;
 struct ICamera;
@@ -20,28 +16,28 @@ struct CI3DMathEngine;
 class CClientGameobj;
 class CClientEquippedObj;
 
-// DAT_006789d0 -- Gameobj.cpp's math engine, acquired (FUN_005b73e0) on first use.
+// Gameobj.cpp's math engine, acquired on first use.
 CI3DMathEngine* GameobjMathEngine();
 
 struct GameobjEffectList; // Objects/GameObj.h
 
-// FUN_004f70c0 (cdecl) -- 1.0 - the generic effect perf (DAT_006129c8), left unrounded on the
-// FPU. Callers include FUN_00539b40 and the first-person cockpit pass.
+// 1.0 - the generic effect perf, left unrounded on the FPU. Callers include
+// CClientGameobj::UpdateDrawLighting and the first-person cockpit pass.
 double SpaceEffectPerfOneMinus();
 
-// FUN_005554d0 -- the StarSys per-object lighting: ambient (with the containing nebula's lerp
-// and fog), then the nearby lights. Callers: the cockpit pass, the asteroid ambient and
-// FUN_00539b40.
+// The StarSys per-object lighting: ambient (with the containing nebula's lerp and fog), then
+// the nearby lights. Callers: the cockpit pass, the asteroid ambient and
+// CClientGameobj::UpdateDrawLighting.
 void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
                               float fogFactor, unsigned char flag);
 
-// FUN_00533880 / FUN_00533930 -- DALib::g_Engine QI for IFLAppearance, then Slot3 (InstId,
-// Value) / Slot8 (Index, Out); true when the call returned >= 0, false when the QI failed.
-// Callers: the draw submits above and the Ship draw LAB_00546050.
+// DALib::g_Engine queried for IFLAppearance, then SetInstanceValue(instID, archPath) /
+// GetOverrideMaterial(index, out); true when the call returned >= 0, false when the query
+// failed. Callers: the draw submits and the Ship draw.
 bool SetAppearanceInstanceValue(InstanceIndex instID, void* archPath);
 bool GetAppearanceOverrideMaterial(unsigned long index, void** out);
 
-// The LayerFlags bits CGameCamera::DrawScene tests (the in-space frame passes 0xffff).
+// The layerFlags bits CGameCamera::DrawScene tests (the in-space frame passes 0xffff).
 enum SceneLayer
 {
     SCENE_LAYER_BACKGROUND = 0x1,   // the background star sphere
@@ -57,21 +53,21 @@ enum SceneLayer
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
                              unsigned char flag);
 
-// FUN_00410130 -- default draw range / far clip: DAT_006164d0 = 20000, DAT_006164d4 = 21000.
-// Caller: the system INI load FUN_00553740 (before the file opens).
+// Default draw range / far clip: draw range 20000, far clip 21000.
+// Caller: the system INI load (before the file opens).
 void SpaceResetFarClip();
 
-// FUN_00410150 -- [m_SystemInfo] space_farclip: DAT_006164d4 = max(FarClip, 1000) (NaN kept),
-// DAT_006164d0 = that - 1000.
+// [SystemInfo] space_farclip: far clip = max(farClip, 1000) (NaN kept), draw range = that -
+// 1000.
 void SpaceSetFarClip(float farClip);
 
-// DAT_00675244 / DAT_0067524c / DAT_00675248 -- the field controller (a nebula) FUN_0051b730
-// picked for the current camera, how far the camera is inside it (0 none, 1 partial, 2 fully)
-// and its radius squared. Read by the particle visibility test FUN_004f86c0.
+// The field controller (a nebula) CGameCamera::SelectFieldControllers picked for the current
+// camera, how far the camera is inside it (0 none, 1 partial, 2 fully) and its radius squared.
+// Read by the particle visibility test.
 CNebulaEffect* GetSpaceFieldController();
 int GetSpaceFieldEnclosure();
 
-// The values GetSpaceFieldEnclosure answers (DAT_0067524c).
+// The values GetSpaceFieldEnclosure answers.
 enum FieldEnclosure
 {
     FIELD_ENCLOSURE_NONE = 0,    // the camera is in no nebula
@@ -80,7 +76,7 @@ enum FieldEnclosure
 };
 float GetSpaceFieldRadiusSq();
 
-// FUN_0051fbc0 -- the draw queue's teardown: Heap::Shrink on the two ZItem heaps
-// (DAT_00675350 / DAT_00675340), free() every queued ZItem and empty the five bucket vectors.
-// Callers: the space-state exit and SpaceApp::Shutdown's tail jump.
+// The draw queue's teardown: Heap::Shrink on the two node heaps, free() every queued node and
+// empty the five bucket vectors. Callers: the space-state exit and the tail of
+// CSpaceApp::Shutdown.
 void SpaceDrawQueueRelease();

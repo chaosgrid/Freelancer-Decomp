@@ -1,4 +1,4 @@
-// The Action_Land action: flies a landing ship into its dock for three seconds.
+// The CAction_Land action: flies a landing ship into its dock for three seconds.
 //
 // The class is declared in ActionLand.h.
 //
@@ -9,7 +9,7 @@
 #include "Space/Objects/ClientShipGameobj.h"
 #include "Common/Archetype.h"
 #include "Common/Object.h"
-#include "Space/Effects/JumpEffect.h"        // JumpShipEffect (the Ship's +0x188)
+#include "Space/Effects/JumpEffect.h"
 #include "SpaceApp.h"
 #include "PlayerBehavior.h"
 
@@ -19,7 +19,7 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_00678b68 -- ship.cpp's 3DMathEngine, acquired on first use at every site.
+    // The ship code's 3D math engine, acquired on first use at every site.
     CI3DMathEngine* g_ShipMath = nullptr;
 
     CI3DMathEngine* ShipMath()
@@ -29,15 +29,15 @@ namespace
         return g_ShipMath;
     }
 
-    // DAT_005c75dc: the eased fraction's cap.
+    // The eased fraction's cap.
     constexpr float JUMP_OUT_MAX_FRACTION = 1.0f;
 
-    // DAT_005dfb34: the landing run's length in seconds (the Ship's land request hands the same
-    // constant to the docking camera).
+    // The landing run's length in seconds (the Ship's land request hands the same constant to
+    // the docking camera).
     constexpr float LAND_SECONDS = 3.0f;
-    // DAT_005d440c: the speed gained per second of the run.
+    // The speed gained per second of the run.
     constexpr float LAND_ACCELERATION = 50.0f;
-    // DAT_005ca230: the speed cap.
+    // The speed cap.
     constexpr float LAND_MAX_SPEED = 100.0f;
 } // namespace
 
@@ -46,9 +46,10 @@ CI3DMathEngine* GetShipMathEngine()
     return ShipMath();
 }
 
+// Retail: 0x00542b70
 CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
 {
-    // FUN_00542b70. With no Ship nothing else is written.
+    // With no Ship nothing else is written.
     m_Elapsed = 0.0f;
     m_Gameobj = inShip;
     if (m_Gameobj == nullptr)
@@ -60,7 +61,7 @@ CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
         ship = static_cast<CShip*>(object);
 
-    // Control exclusion 7 -- with a set_control_exclusion(0) first when 7 is already excluded.
+    // Control exclusion 7 -- with a SetControlExclusion(0) first when 7 is already excluded.
     PhySys::CController::Register(this, ship);
     ship->EnableCollisionsR(false);
     if (ship->IsControlExcluded(7))
@@ -89,9 +90,9 @@ CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
     ship->SetThrottle(0.0f);
 }
 
+// Retail: 0x00542d40
 CAction_Land::~CAction_Land()
 {
-    // FUN_00542d40: the compiler's own sequence for this class.
 }
 
 // Retail: 0x00542d10
@@ -100,9 +101,10 @@ char const* CAction_Land::GetID() const
     return "Land";
 }
 
+// Retail: 0x00542da0
 bool CAction_Land::Update(float dt)
 {
-    // LAB_00542da0. The clock advances even with no Ship.
+    // The clock advances even with no Ship.
     m_Elapsed += dt;
     if (m_Gameobj == nullptr)
         return true;
@@ -112,8 +114,7 @@ bool CAction_Land::Update(float dt)
     if (!m_NoDockingCamera && !(m_Elapsed >= LAND_SECONDS))
         return true;
 
-    // The player's Ship asks the space frame for the base (FUN_00548ef0); any other Ship is
-    // removed. The action stays on the list either way.
+    // The player's Ship asks the space frame for the base; any other Ship is removed. The action stays on the list either way.
     if (static_cast<IObjRW*>(m_Gameobj) == GetPlayerObjRW())
         SetPendingLandBase(&m_BaseID);
     else
@@ -121,9 +122,10 @@ bool CAction_Land::Update(float dt)
     return true;
 }
 
+// Retail: 0x00542e10
 void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // LAB_00542e10; CoreList is never read.
+    // coreList is never read.
     (void)coreList;
     if (m_Gameobj == nullptr)
         return;
@@ -165,8 +167,8 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, u
     m_Duration = inDuration;
     m_GateType = inGateType;
 
-    // Only a ship whose object has all of class 0x103; otherwise the rest of the object stays
-    // unwritten, as retail leaves it.
+    // Only a ship whose object is a CLASS_EQ_OBJ; otherwise the rest of the object stays
+    // unwritten, as in the original.
     if (m_Ship == nullptr)
         return;
     CObject* const object = m_Ship->GetObject();
@@ -180,7 +182,7 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, u
     static_cast<IObjAffect*>(m_Ship)->SetAxisThrottle(zeroAxis);
 
     // Both frames start as the ship's transform. With a jump effect the end frame is its gate
-    // hardpoint frame (+0xa8) instead.
+    // hardpoint frame instead.
     Transform startXform;
     Transform endXform;
     Transform const& shipXform = m_Ship->GetTransform();
@@ -190,7 +192,7 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, u
     if (effect != nullptr)
         endXform = effect->GateHardpointFrame;
 
-    // Retail converts the start frame a second time into a local nothing reads.
+    // As in the original, the start frame is converted a second time into a local nothing reads.
     ShipMath()->MatrixToQuaternion(m_StartRotation,
                                    startXform.rotation);
     ShipMath()->MatrixToQuaternion(m_EndRotation,
@@ -204,9 +206,9 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, u
     PhySys::CController::Register(this, object);
 }
 
+// Retail: 0x00543130
 CAction_JumpOut::~CAction_JumpOut()
 {
-    // FUN_00543130: the compiler's own sequence for this class.
 }
 
 // Retail: 0x00543100
@@ -215,9 +217,10 @@ char const* CAction_JumpOut::GetID() const
     return "JumpOut";
 }
 
+// Retail: 0x00543190
 bool CAction_JumpOut::Update(float dt)
 {
-    // FUN_00543190: the action stays until the controller has marked it done (re-read after
+    // The action stays until the controller has marked it done (re-read after
     // the wakeup).
     (void)dt;
     if (!m_Done)
@@ -225,10 +228,11 @@ bool CAction_JumpOut::Update(float dt)
     return !m_Done;
 }
 
+// Retail: 0x005431c0
 void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
                                               IVP_U_Vector<IVP_Core>* coreList)
 {
-    // LAB_005431c0; CoreList is never read.
+    // coreList is never read.
     (void)coreList;
 
     // Past the duration (compared unrounded) the action is done and nothing moves.
@@ -246,7 +250,7 @@ void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
     if (eased > JUMP_OUT_MAX_FRACTION)
         eased = JUMP_OUT_MAX_FRACTION;
 
-    // A gate type with bit 0x800 keeps the start orientation.
+    // A jump hole (OBJ_JUMP_HOLE) keeps the start orientation.
     Quaternion rotation;
     if ((m_GateType & OBJ_JUMP_HOLE) != 0)
     {

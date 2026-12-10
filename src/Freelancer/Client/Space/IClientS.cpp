@@ -2,24 +2,24 @@
 // in space (create, update, damage and destroy objects, launch, land, system switch, comm, cargo,
 // camera, music and so on).
 //
-// The gameobj a slot works on is found with ClientObjDB_FindObject (FUN_005416c0); its IObjAffect
-// is the sub-object at +4, i.e. a plain call through CClientGameobj. "Narrowed to M" is retail's
-// inline `(Object->ObjectClass & M) == M ? Object : 0`; the port tests the narrow, the object
-// kind, the archetype or the block size where a server value retail uses untested would fault,
-// and says so at each slot. See IClientImpl.h for the split with IClientImpl.cpp.
+// The gameobj a call works on is found with ClientObjDB_FindObject; its IObjAffect methods are
+// plain calls through CClientGameobj. An object narrowed with ObjectCast is null unless it
+// carries all bits of the class. Where a server value the original uses untested would fault,
+// the narrow, the object kind, the archetype or the block size is tested here, and each call
+// says so. See IClientImpl.h for the split with IClientImpl.cpp.
 //
-// Retail: freelancer.exe, Client\space\IClientS.cpp (.text 0x0053aaa0..0x0053e4a0).
+// Retail: freelancer.exe, Client\space\IClientS.cpp.
 
 #include "Freelancer/IClientImpl.h"
 #include "Port/BitCast.h"
 
-#include "Core/Player.h"   // player equip / collision / health setters (0x004c4xxx)
-#include "Space/Effects/CliLauncher.h"        // CCliLauncherFX::FireDirect (the dropper tails, slots 49..51)
+#include "Core/Player.h"
+#include "Space/Effects/CliLauncher.h"
 #include "Common/CliArch.h"
-#include "Space/Effects/ClientEquipFX.h"          // CClientGameobj::FindEquipFX / CliTractorEquipFXDropLoot (slot 64)
+#include "Space/Effects/ClientEquipFX.h"
 #include "Space/Objects/ClientSolarGameobj.h"
 #include "Space/Objects/ClientShipGameobj.h"
-#include "Space/Objects/Munition.h" // projectiles, mines, countermeasures, loot
+#include "Space/Objects/Munition.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
@@ -27,14 +27,14 @@
 #include "Common/Csys.h"
 #include "Common/Loadout.h"
 #include "Common/IObjInspectImpl.h"
-#include "Server/SpaceObjInfo.h"            // DestroyType
+#include "Server/SpaceObjInfo.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
-#include "Common/PubAI.h"               // pub::AI::Directive*Op (slot 100)
-#include "Common/Reputation.h"        // Reputation::set / Vibe::SetAffiliation / SetRank
+#include "Common/PubAI.h"
+#include "Common/Reputation.h"
 #include "Server/IServerTypes.h"
-#include "Common/FixedString.h"           // TString<16> (slot 82)
-#include "Common/Universe.h"  // Universe::get_base (SendServerLand)
+#include "Common/FixedString.h"
+#include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Core/GameOptions.h"
 #include "Space/HUD/HUDComm.h"
@@ -42,22 +42,22 @@
 #include "Space/HUD/WeaponGroups.h"
 #include "Common/MiscUtil.h"
 #include "Common/Audio/ClientSoundArch.h"
-#include "PlayerGroup.h"          // ClearFormationMembers / AddFormationMember (slot 120)
-#include "NeuroNet/Chat/ChatInit.h"                // ChatSetServerMotd (slot 115), player info (117..119)
+#include "PlayerGroup.h"
+#include "NeuroNet/Chat/ChatInit.h"
 #include "GameFlow/Thorn/Script.h"
 #include "NeuroNet/NNMessaging.h"
-#include "NeuroNet/Missions/NNMissionMessage.h"       // NNMissionMessagePopUp (slot 95), ShowScanNotice (109)
+#include "NeuroNet/Missions/NNMissionMessage.h"
 #include "NeuroNet/NavMap/NNNavMap.h"
-#include "NeuroNet/NNPlayerInfo.h"           // NNPlayerInfoOnPlayerStats (FUN_004a8e40, slot 94)
-#include "NeuroNet/Missions/NNStoryStar.h"            // StoryStarLoadHistory (slot 97), StoryStarSetRankUp (117)
+#include "NeuroNet/NNPlayerInfo.h"
+#include "NeuroNet/Missions/NNStoryStar.h"
 #include "PlayerBehavior.h"
-#include "PlayerSpawn.h"             // IsPlayerShipID, player ids, waypoints
-#include "RPC/IClientArgs.h"         // the slot argument structs shared with Server / rpclocal, MineExplosion
-#include "Server/CreateInfo.h"        // CEqObjCreateInfo (slots 46 / 47)
+#include "PlayerSpawn.h"
+#include "RPC/IClientArgs.h"
+#include "Server/CreateInfo.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "SpaceApp.h"
 #include "Space/Environment/StarSys.h"
-#include "Space/Effects/TradeLaneRingRuntime.h"             // the trade-lane receivers (slots 6, 7, 56)
+#include "Space/Effects/TradeLaneRingRuntime.h"
 #include "X86Math/X86Math.h"
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
@@ -71,11 +71,11 @@
 // Helpers local to this file.
 namespace
 {
-    // .rdata 0x005dec60 -- IClientS.cpp's path string.
+    // IClientS.cpp's path string, as the warnings print it.
     char const g_IClientSCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\IClientS.cpp";
 
-    // DAT_006789f8 -- IClientS.cpp's 3DMathEngine, acquired on first use by the create, launch,
-    // system switch-in and set-camera slots.
+    // This file's 3D math engine, acquired on first use by the create, launch, system switch-in
+    // and set-camera calls.
     CI3DMathEngine* g_IClientSMath = nullptr;
 
     CI3DMathEngine* IClientSMath()
@@ -96,11 +96,11 @@ namespace
 
     bool IsPlayerGameobj(CClientGameobj const* go)
     {
-        // The FUN_0054baf0 compare the handlers make against a gameobj pointer.
+        // The compare with GetPlayerObjRW the handlers make against a gameobj pointer.
         return static_cast<IObjRW const*>(go) == GetPlayerObjRW();
     }
 
-    // IDirectiveInfo as slot 100 writes it: three dwords {Kind, 0, Type}.
+    // IDirectiveInfo as SendServerSetDirective writes it: {kind, no priority, type}.
     IDirectiveInfo MakeDirectiveInfo(DirectiveInfoKind kind, unsigned type)
     {
         IDirectiveInfo info;
@@ -111,13 +111,13 @@ namespace
     }
 
     // The local equipment vector CREATESOLAR / CREATESHIP build: the loadout's items, then
-    // every item of the create info. add_equipment_item(_, false) is the plain append.
+    // every item of the create info. AddEquipmentItem(_, false) is the plain append.
     void BuildCreateEquipment(CEqObjCreateInfo const* info, EquipDescVector& out)
     {
         if (info->LoadoutID != 0)
         {
-            // Retail reads the loadout's items with no null test (0053ac96..0053aca7); the port
-            // treats a loadout the client does not have as an empty one.
+            // The original reads the loadout's items with no null test; here a loadout the
+            // client does not have counts as an empty one.
             Loadout::Map const* const map = Loadout::Get(info->LoadoutID);
             if (map != nullptr)
             {
@@ -142,64 +142,65 @@ namespace
 // Empty (PushToClient, SendServerSetCargo, SendServerRepairObject,
 // SendServerSetStoryCue; also LocationController's GFDESTROYCHARACTER target).
 // Retail: 0x0053aaa0
-void IClientImpl::PushToClient(unsigned int /*ClientId*/, CDAPacket* /*Packet*/)
+void IClientImpl::PushToClient(unsigned int /*clientID*/, CDAPacket* /*packet*/)
 {
 }
 
-void IClientImpl::SendServerSetCargo(unsigned int /*ClientId*/, const EquipDescVector& /*Cargo*/)
+void IClientImpl::SendServerSetCargo(unsigned int /*clientID*/, const EquipDescVector& /*cargo*/)
 {
 }
 
-void IClientImpl::SendServerRepairObject(unsigned int /*ClientId*/, const ServerRepairObjectInfo& /*Info*/)
+void IClientImpl::SendServerRepairObject(unsigned int /*clientID*/, const ServerRepairObjectInfo& /*info*/)
 {
 }
 
-void IClientImpl::SendServerSetStoryCue(const unsigned int& /*ClientId*/, const unsigned int& /*CueId*/)
+void IClientImpl::SendServerSetStoryCue(const unsigned int& /*clientID*/, const unsigned int& /*cueID*/)
 {
 }
 
 // Returns 0 (GetSendQSize and GetSendQBytes).
 // Retail: 0x0053e180
-unsigned int IClientImpl::GetSendQSize(unsigned int /*ClientId*/)
+unsigned int IClientImpl::GetSendQSize(unsigned int /*clientID*/)
 {
     return 0;
 }
 
-unsigned int IClientImpl::GetSendQBytes(unsigned int /*ClientId*/)
+unsigned int IClientImpl::GetSendQBytes(unsigned int /*clientID*/)
 {
     return 0;
 }
 
-// LAB_0053e190: returns the double DAT_005c8ba8 (0.0).
-double IClientImpl::GetLinkSaturation(unsigned int /*ClientId*/)
+// Returns 0.0.
+// Retail: 0x0053e190
+double IClientImpl::GetLinkSaturation(unsigned int /*clientID*/)
 {
     return 0.0;
 }
 
-// Empty (also Projectile's slot 104).
+// Empty (the original shares the body with a Projectile method).
 // Retail: 0x0053d4f0
-void IClientImpl::SendServerSetGuidedTarget(unsigned int /*ClientId*/, unsigned int /*GuidedId*/,
-                                            unsigned int /*TargetId*/, unsigned short /*targetSubObjID*/)
+void IClientImpl::SendServerSetGuidedTarget(unsigned int /*clientID*/, unsigned int /*guidedID*/,
+                                            unsigned int /*targetID*/, unsigned short /*targetSubObjID*/)
 {
 }
 
 // Empty (SendServerPlayerListClear and DumpPacketStats).
 // Retail: 0x0053e4a0
-void IClientImpl::SendServerPlayerListClear(unsigned int /*ClientId*/)
+void IClientImpl::SendServerPlayerListClear(unsigned int /*clientID*/)
 {
 }
 
-void IClientImpl::DumpPacketStats(const char* /*Name*/)
+void IClientImpl::DumpPacketStats(const char* /*name*/)
 {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Equipment traffic (slots 0..8)
+// Equipment traffic
 // ---------------------------------------------------------------------------------------------
 
-// ch1 FIREWEAPON: IObjAffect slot 13 on the gameobj (any bucket).
+// ch1 FIREWEAPON: FireWeapons on the gameobj (any bucket).
 // Retail: 0x0053c2c0
-void IClientImpl::SendCommonFireWeapon(unsigned int /*ClientId*/, const FireWeaponInfo& info)
+void IClientImpl::SendCommonFireWeapon(unsigned int /*clientID*/, const FireWeaponInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
@@ -210,9 +211,9 @@ void IClientImpl::SendCommonFireWeapon(unsigned int /*ClientId*/, const FireWeap
                 &info.TargetPos, 0);
 }
 
-// ch1 ACTIVATEEQUIP: IObjAffect slot 19.
+// ch1 ACTIVATEEQUIP: ToggleItem on the gameobj.
 // Retail: 0x0053c730
-void IClientImpl::SendCommonActivateEquip(unsigned int /*ClientId*/, const ActivateEquipInfo& info)
+void IClientImpl::SendCommonActivateEquip(unsigned int /*clientID*/, const ActivateEquipInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
@@ -222,9 +223,9 @@ void IClientImpl::SendCommonActivateEquip(unsigned int /*ClientId*/, const Activ
     go->ToggleItem(&info.EquipID, info.Activate, 0);
 }
 
-// ch1 ACTIVATECRUISE: the ship (bucket 1), IObjAffect slot 20.
+// ch1 ACTIVATECRUISE: ToggleCruise on the ship (bucket 1).
 // Retail: 0x0053c940
-void IClientImpl::SendCommonActivateCruise(unsigned int /*ClientId*/, const ActivateCruiseInfo& info)
+void IClientImpl::SendCommonActivateCruise(unsigned int /*clientID*/, const ActivateCruiseInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, (int)ClientGameobjKind::SHIP);
     if (go == nullptr)
@@ -234,9 +235,9 @@ void IClientImpl::SendCommonActivateCruise(unsigned int /*ClientId*/, const Acti
     go->ToggleCruise(info.Activate, info.DisruptCruise != 0, 0);
 }
 
-// ch1 ACTIVATETHRUSTERS: the ship (bucket 1), IObjAffect slot 21.
+// ch1 ACTIVATETHRUSTERS: ToggleThrusters on the ship (bucket 1).
 // Retail: 0x0053c980
-void IClientImpl::SendCommonActivateThrusters(unsigned int /*ClientId*/, const ActivateThrustersInfo& info)
+void IClientImpl::SendCommonActivateThrusters(unsigned int /*clientID*/, const ActivateThrustersInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, (int)ClientGameobjKind::SHIP);
     if (go == nullptr)
@@ -246,10 +247,10 @@ void IClientImpl::SendCommonActivateThrusters(unsigned int /*ClientId*/, const A
     go->ToggleThrusters(info.Activate, 0);
 }
 
-// ch1 SETTARGET. Outside single player slot 106 first; the target gameobj is
-// not tested. SUBOBJ_ID_NONE goes to set_target, a gun sub-object to slot 17.
+// ch1 SETTARGET. Outside single player SetSubTarget first; the target gameobj is
+// not tested. SUBOBJ_ID_NONE goes to SetTarget, a gun sub-object to SetGunTarget.
 // Retail: 0x0053c9b0
-void IClientImpl::SendCommonSetTarget(unsigned int /*ClientId*/, const SetTargetInfo& info)
+void IClientImpl::SendCommonSetTarget(unsigned int /*clientID*/, const SetTargetInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
@@ -271,9 +272,9 @@ void IClientImpl::SendCommonSetTarget(unsigned int /*ClientId*/, const SetTarget
 }
 
 // ch1 TRACTOROBJECTS: every target id that resolves, as a non-empty vector, to
-// IObjAffect slot 15. The count is taken once, before the loop.
+// TractorAll. The count is taken once, before the loop.
 // Retail: 0x0053c470
-void IClientImpl::SendCommonTractorObjects(unsigned int /*ClientId*/, const TractorObjectsInfo& info)
+void IClientImpl::SendCommonTractorObjects(unsigned int /*clientID*/, const TractorObjectsInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
@@ -299,7 +300,7 @@ void IClientImpl::SendCommonTractorObjects(unsigned int /*ClientId*/, const Trac
 // ch2 GOTRADELANE. The client id is not read; the body is
 // TradeLaneIClientGoTradelane (TradeLaneRingRuntime.cpp).
 // Retail: 0x0053c830
-void IClientImpl::SendCommonGoTradeLane(unsigned int /*ClientId*/, const GoTradelaneInfo& info)
+void IClientImpl::SendCommonGoTradeLane(unsigned int /*clientID*/, const GoTradelaneInfo& info)
 {
     TradeLaneIClientGoTradelane(&info);
 }
@@ -307,15 +308,16 @@ void IClientImpl::SendCommonGoTradeLane(unsigned int /*ClientId*/, const GoTrade
 // ch2 STOPTRADELANE: (client id, ship id, entrance ring id, unused);
 // the body is TradeLaneIClientStopTradelane (TradeLaneRingRuntime.cpp).
 // Retail: 0x0053c760
-void IClientImpl::SendCommonStopTradeLane(unsigned int /*ClientId*/, unsigned int shipID,
+void IClientImpl::SendCommonStopTradeLane(unsigned int /*clientID*/, unsigned int shipID,
                                           unsigned int tradelaneRing1, unsigned int /*tradelaneRing2*/)
 {
     TradeLaneIClientStopTradelane(shipID, tradelaneRing1);
 }
 
-// FUN_0053c570 -- ch1 JETTISONCARGO: IObjAffect slot 14 when the gameobj exists; then, for the
-// player's ship whether or not it was found, FUN_004c4320.
-void IClientImpl::SendCommonJettisonCargo(unsigned int /*ClientId*/, const JettisonCargoInfo& info)
+// ch1 JETTISONCARGO: JettisonCargo when the gameobj exists; then, for the player's ship whether
+// or not it was found, RemovePlayerEquip.
+// Retail: 0x0053c570
+void IClientImpl::SendCommonJettisonCargo(unsigned int /*clientID*/, const JettisonCargoInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go != nullptr)
@@ -329,27 +331,18 @@ void IClientImpl::SendCommonJettisonCargo(unsigned int /*ClientId*/, const Jetti
 }
 
 // ---------------------------------------------------------------------------------------------
-// Object creation (slots 46..51)
+// Object creation
 // ---------------------------------------------------------------------------------------------
 
-// FUN_0053ac10 -- ch2 CREATESOLAR. Nothing unless PhySys has a system. Single player attaches
-// to the server's CObject (slot 91); a miss warns and deletes the gameobj. Multiplayer builds
-// the CSolar itself (MultiplayerCreateSolar). Then the shared tail: companion Load(1),
-// FUN_004252d0, FUN_00425480, slot 92, SetWatchListed, ObjDB registration and collisions on.
-// Finally (multiplayer, with a player ship) a solar that appears over the player's ship lifts
-// the ship clear of it.
 // Helpers local to this file.
 namespace
 {
-    // The multiplayer arm of CREATESOLAR. The parms' destructor at the end is retail's inlined
-    // anim-list teardown followed by FUN_004f4a10 (the +0xac list, then the +0x9c vector);
-    // unwind states 2..4 of LAB_005c0b8b are the same destructors on the exception path.
+    // The multiplayer arm of CREATESOLAR.
     bool MultiplayerCreateSolar(CClientSolarGameobj* go, CSolarCreateInfo const* info,
                                 EquipDescVector const& equipment)
     {
-        // Retail loads the archetype with no null test (0053ad48..0053ad57); the port makes no
-        // solar for an archetype the client does not have, as the single-player arm makes none
-        // for a missing CObject.
+        // The original loads the archetype with no null test; here an archetype the client does
+        // not have makes no solar, as the single-player arm makes none for a missing CObject.
         Archetype::CSolarArchetype* const arch = Archetype::GetSolar(info->ArchetypeNickname);
         if (arch == nullptr)
             return false;
@@ -359,24 +352,24 @@ namespace
 
         CSolar* const solar = ObjectCast<CSolar>(go->GetObject(), CObject::CLASS_SOLAR);
 
-        // FUN_004f4930 (the CEqObj part), then the CSolar tail.
+        // The CEqObj defaults, then the CSolar tail.
         CSolar::CreateParms parms;
         parms.SetDefaults();
         parms.NicknameSrc.Clear();
         parms.VisitValue = 0;
-        parms.ParentNicknameID = 0;                    // ID_String::clear
+        parms.ParentNicknameID = 0;                    // IDString::Clear
         parms.Destructible = 0;
         parms.Dynamic = 0;
         parms.DestSystem = 0;
-        parms.DestGateID = 0;                          // ID_String::clear
+        parms.DestGateID = 0;                          // IDString::Clear
         parms.PrevRing = 0;
         parms.NextRing = 0;
         parms.TradelaneSpaceNameID = 0;
         parms.AtmosphereRange = 0.0f;
         parms.DockWithBaseID = 0;
 
-        // HitPts is an integer in the record; DockingBaseId goes into both the DockingBaseId and
-        // dockWithBaseID.
+        // HitPts is an integer in the record; DockingBaseID goes into both DockingBaseID and
+        // DockWithBaseID.
         parms.HitPts = (float)info->HitPts;
         parms.ID = info->ObjID;
         parms.ObjDB = GetClientObjDB();
@@ -413,7 +406,14 @@ namespace
     }
 } // namespace
 
-void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarCreateInfo& info)
+// ch2 CREATESOLAR. Nothing unless PhySys has a system. Single player attaches to the server's
+// CObject (Find); a miss warns and deletes the gameobj. Multiplayer builds the CSolar itself
+// (MultiplayerCreateSolar). Then the shared tail: companion Load(1), the mounted equipment
+// companions, the instance tree materials, PostCreateInit, SetWatchListed, ObjDB registration
+// and collisions on. Finally (multiplayer, with a player ship) a solar that appears over the
+// player's ship lifts the ship clear of it.
+// Retail: 0x0053ac10
+void IClientImpl::SendServerCreateSolar(unsigned int /*clientID*/, const CSolarCreateInfo& info)
 {
     if (!PhySys::AnyActive())
     {
@@ -503,9 +503,6 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
     playerShip->BeamObject(clear, player->GetTransform().rotation, false);
 }
 
-// FUN_0053b220 -- ch2 CREATESHIP. As CREATESOLAR with a Ship gameobj; a single-player hit with
-// bMarkedBy first joins the watch list. Then, outside single player, the reputation name
-// block.
 // Helpers local to this file.
 namespace
 {
@@ -513,9 +510,8 @@ namespace
     bool MultiplayerCreateShip(CClientShipGameobj* go, CShipCreateInfo const* info,
                                EquipDescVector const& equipment)
     {
-        // Retail loads the archetype with no null test (0053b38d..0053b395); the port makes no
-        // ship for an archetype the client does not have, as the single-player arm makes none
-        // for a missing CObject.
+        // The original loads the archetype with no null test; here an archetype the client does
+        // not have makes no ship, as the single-player arm makes none for a missing CObject.
         Archetype::CShipArchetype* const arch = Archetype::GetShip(info->ArchetypeNickname);
         if (arch == nullptr)
             return false;
@@ -525,9 +521,8 @@ namespace
 
         CShip* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
 
-        // The CSimple head holds its defaults, FUN_004cdc10 on the costume. Port deviation:
-        // retail leaves +0x74..+0x90 and +0xb8..+0xe7 as they lie; value-initialisation zeroes
-        // them, and CShip::init reads neither.
+        // The CSimple head holds its defaults. Value-initialisation zeroes two stretches of the
+        // record that the original leaves as they lie; CShip::Init reads neither.
         CShip::CreateParms parms{};
         parms.DockingBaseID = 0;
         parms.VibeID = 0xffffffff;
@@ -570,7 +565,7 @@ namespace
         parms.Equipment = equipment;
         parms.ArchGroupDescs = info->CollisionGroups;
 
-        // A marked record puts this connection's id into +0x58.
+        // A marked record puts this connection's id into MarkedByPlayerID.
         parms.GroupNameID = info->GroupNameID;
         parms.DockingBaseID = info->DockingBaseID;
         if (info->MarkedBy != 0)
@@ -588,7 +583,10 @@ namespace
     }
 } // namespace
 
-void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCreateInfo& info)
+// ch2 CREATESHIP. As CREATESOLAR with a Ship gameobj; a single-player hit with MarkedBy first
+// joins the watch list. Then, outside single player, the reputation name block.
+// Retail: 0x0053b220
+void IClientImpl::SendServerCreateShip(unsigned int /*clientID*/, const CShipCreateInfo& info)
 {
     if (!PhySys::AnyActive())
     {
@@ -632,7 +630,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
 
     // Outside single player, the record's reputation group re-gets its names and, when the
     // second name carries a mad-lib id, sets them back with that name printed into a 0x18-char
-    // buffer (FUN_0041c970). The return values are not read.
+    // buffer. The return values are not read.
     if (SinglePlayer())
     {
         return;
@@ -652,13 +650,13 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
 // Helpers local to this file.
 namespace
 {
-    // DAT_005dd55c -- 1e10, the "far away" scale the dropper tails aim with.
+    // 1e10, the "far away" scale the dropper tails aim with.
     constexpr float I_CLIENT_FAR_SCALE = 1.0e10f;
 
     // The launcher tail CREATEMINE / CREATECOUNTER / CREATEGUIDED share, on the single-player
-    // miss path too: the equipment wrapper (FUN_00533100) of SubObjId on a remote owner's
-    // gameobj. Retail then calls the wrapper's slot 5 -- FireDirect of the launcher family, the
-    // only wrappers a stock server's launcher id names.
+    // miss path too: the equipment wrapper (FindEquipFX) of subObjID on a remote owner's
+    // gameobj. The caller then fires it with FireDirect; a stock server's launcher id names
+    // only launcher wrappers.
     CCliLauncherFX* FindRemoteLauncher(unsigned ownerID, unsigned short subObjID)
     {
         if (ownerID == 0)
@@ -674,8 +672,8 @@ namespace
         {
             return nullptr;
         }
-        // Retail calls slot 5 on the wrapper of whatever equipment the id names (the CREATEMINE /
-        // CREATECOUNTER / CREATEGUIDED tails); the port answers launchers only.
+        // The original fires the wrapper of whatever equipment the id names (the CREATEMINE /
+        // CREATECOUNTER / CREATEGUIDED tails); here only launchers answer.
         CClientEquip* const wrapper = owner->FindEquipFX(subObjID);
         if (wrapper == nullptr || CELauncher::Cast(wrapper->GetEquip()) == nullptr)
         {
@@ -684,9 +682,9 @@ namespace
         return static_cast<CCliLauncherFX*>(wrapper);
     }
 
-    // CREATEMINE / CREATECOUNTER (FUN_0053ca40 / FUN_0053cd70, one body apart from the gameobj
-    // type and the class mask 0xf / 0x17). The multiplayer CreateParms: the Mine build zeroes
-    // Id..Pos and stores HitPts -1 first, the CounterMeasure build only the HitPts -- both then
+    // CREATEMINE / CREATECOUNTER, one body apart from the gameobj type and the class mask. The
+    // multiplayer CreateParms: the mine build zeroes ID..Pos and stores HitPts -1 first, the
+    // countermeasure build only the HitPts -- both then
     // overwrite every one of those, so the default CProjectile::CreateParms is the same record.
     void CreateDroppedProjectile(CClientProjectileGameobj* go, CObject::Class mask,
                                  Archetype::AClassType archClass,
@@ -703,10 +701,10 @@ namespace
         }
         else
         {
-            // Retail loads the archetype with no null test and opens the new CMine /
-            // CCounterMeasure with it whatever its class (0053cafa..0053cb09). The port treats an
-            // archetype the client does not have, or one of another class, as the single-player
-            // arm treats a missing CObject: no gameobj, the launcher tail still runs.
+            // The original loads the archetype with no null test and opens the new CMine /
+            // CCounterMeasure with it whatever its class. Here an archetype the client does not
+            // have, or one of another class, counts as the single-player arm's missing CObject:
+            // no gameobj, the launcher tail still runs.
             Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(info->ArchetypeNickname);
             if (arch == nullptr || arch->GetClassType() != archClass)
             {
@@ -763,10 +761,10 @@ namespace
     }
 } // namespace
 
-// ch2 CREATELOOT: one Loot gameobj per item (ServerLootDesc stride 0x48);
+// ch2 CREATELOOT: one Loot gameobj per item;
 // then, for a kind-1 request, the owner's gameobj plays the cargo-jettisoned sound.
 // Retail: 0x0053b910
-void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCreateLootRequest& info)
+void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCreateLootRequest& info)
 {
     if (!PhySys::AnyActive())
     {
@@ -789,10 +787,10 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCr
         }
         else
         {
-            // Retail loads the container with no null test (0053b9ea..0053b9f9) and stores a
-            // contents archetype it does not have as null, which CClientLootGameobj::
-            // ApplyDamageList (Munition.cpp:765) and the HUD read through later. The port
-            // skips such an item, as the single-player arm skips one whose CObject is missing.
+            // The original loads the container with no null test and stores a contents
+            // archetype it does not have as null, which CClientLootGameobj::ApplyDamageList
+            // (Munition.cpp) and the HUD read through later. Here such an item is skipped, as
+            // the single-player arm skips one whose CObject is missing.
             Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ContainerNickname);
             Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc->ContentsNickname);
             if (arch == nullptr || contents == nullptr)
@@ -838,9 +836,8 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCr
         ClientObjDB_RegisterGameobj(go, false);
     }
 
-    // Retail calls FUN_00543f50 on whatever gameobj the owner id finds (0053bc51); its body reads
-    // the archetype through its own untested CShip narrow (00543fab). The port plays the sound for
-    // a ship only.
+    // The original plays the sound on whatever gameobj the owner id finds, and the sound reads
+    // the archetype through its own untested CShip narrow. Here only a ship plays it.
     if (info.Kind != 1)
         return;
 
@@ -853,7 +850,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCr
 
 // ch2 CREATEMINE.
 // Retail: 0x0053ca40
-void IClientImpl::SendServerCreateMine(unsigned int /*ClientId*/, const ServerCreateProjectileInfo& info)
+void IClientImpl::SendServerCreateMine(unsigned int /*clientID*/, const ServerCreateProjectileInfo& info)
 {
     if (!PhySys::AnyActive())
     {
@@ -863,9 +860,9 @@ void IClientImpl::SendServerCreateMine(unsigned int /*ClientId*/, const ServerCr
                             &info);
 }
 
-// ch2 CREATEGUIDED. ClientId is not read.
+// ch2 CREATEGUIDED. clientID is not read.
 // Retail: 0x0053d080
-void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const ServerCreateGuidedInfo& info)
+void IClientImpl::SendServerCreateGuided(const unsigned int& /*clientID*/, const ServerCreateGuidedInfo& info)
 {
     if (!PhySys::AnyActive())
     {
@@ -883,10 +880,10 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
     }
     else
     {
-        // Retail loads the archetype with no null test and opens the new CGuided with it
-        // whatever its class (0053d132..0053d141). The port treats an archetype the client does
-        // not have, or one of another class, as the single-player arm treats a missing CObject:
-        // no gameobj, the launcher tail still runs.
+        // The original loads the archetype with no null test and opens the new CGuided with it
+        // whatever its class. Here an archetype the client does not have, or one of another
+        // class, counts as the single-player arm's missing CObject: no gameobj, the launcher
+        // tail still runs.
         Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(info.ArchetypeNickname);
         if (arch == nullptr || arch->GetClassType() != Archetype::A_CLASS_MUNITION)
         {
@@ -946,9 +943,9 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
     launcher->FireDirect(&target);
 }
 
-// ch2 CREATECOUNTER. ClientId is not read.
+// ch2 CREATECOUNTER. clientID is not read.
 // Retail: 0x0053cd70
-void IClientImpl::SendServerCreateCounter(const unsigned int& /*ClientId*/,
+void IClientImpl::SendServerCreateCounter(const unsigned int& /*clientID*/,
                                           const ServerCreateProjectileInfo& info)
 {
     if (!PhySys::AnyActive())
@@ -960,13 +957,13 @@ void IClientImpl::SendServerCreateCounter(const unsigned int& /*ClientId*/,
 }
 
 // ---------------------------------------------------------------------------------------------
-// Object state (slots 52..63)
+// Object state
 // ---------------------------------------------------------------------------------------------
 
 // ch2 EXPLODEASTEROIDMINE: the gameobj of bucket 8 explodes at its world
 // position + offset. No null test on the narrowed object.
 // Retail: 0x0053d480
-void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*ClientId*/, const MineExplosion& info)
+void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*clientID*/, const MineExplosion& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.MineID, (int)ClientGameobjKind::MED_ASTEROID);
     if (go == nullptr)
@@ -983,9 +980,9 @@ void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*ClientId*/, const
 }
 
 // ch1 UPDATEOBJECT: PhySys::RCSet (a failed CSimple narrow passes null); a
-// CShip also takes the throttle and the state byte (+0x1a0).
+// CShip also takes the throttle and the state (BehaviorIndex).
 // Retail: 0x0053bd40
-void IClientImpl::SendCommonUpdateObject(unsigned int /*ClientId*/, const CommonUpdateObjectInfo& info)
+void IClientImpl::SendCommonUpdateObject(unsigned int /*clientID*/, const CommonUpdateObjectInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
@@ -1003,13 +1000,14 @@ void IClientImpl::SendCommonUpdateObject(unsigned int /*ClientId*/, const Common
     ship->BehaviorIndex = (int)info.State;
 }
 
-// FUN_0053bc80 -- ch2 DESTROYOBJECT. The player's ship asks for a zero hull status on type 1
-// and captures the camera view (FUN_0054b900); any other gameobj is owned by this connection
-// and its CSimple (not tested) re-connects to the client ObjDB. Then slot 103 and, outside
-// single player for type 0, the gameobj is unregistered and deleted.
-void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const ServerDestroyObjectInfo& info)
+// ch2 DESTROYOBJECT. The player's ship asks for a zero hull status on DESTROY_FUSE and arms
+// the death camera; any other gameobj is owned by this connection and its CSimple (not tested)
+// re-connects to the client ObjDB. Then Destroy and, outside single player for DESTROY_VANISH,
+// the gameobj is unregistered and deleted.
+// Retail: 0x0053bc80
+void IClientImpl::SendServerDestroyObject(unsigned int /*clientID*/, const ServerDestroyObjectInfo& info)
 {
-    // Retail reads the destroy type as the whole dword at +0x04, i.e. Field_0x04 together
+    // As in the original, the destroy type is read as a whole dword: the byte field together
     // with the three pad bytes after it.
     unsigned int destroyType = 0;
     memcpy(&destroyType, reinterpret_cast<unsigned char const*>(&info) + 4, sizeof(destroyType));
@@ -1044,14 +1042,14 @@ void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const Serve
 // ch2 ACTIVATEOBJECT; the body is TradeLaneSPObjActivate (TradeLaneRingRuntime.cpp).
 // Retail reads the argument with no null test.
 // Retail: 0x0053d940
-void IClientImpl::SendServerActivateObject(unsigned int /*ClientId*/, const PayloadServerActivateObject& info)
+void IClientImpl::SendServerActivateObject(unsigned int /*clientID*/, const PayloadServerActivateObject& info)
 {
     TradeLaneSPObjActivate(info.ObjectID, info.Activate != 0, info.ActivateParam);
 }
 
 // ch2 SYSTEM_SWITCH_OUT.
 // Retail: 0x0053d500
-void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const ServerSystemSwitchOutInfo& info)
+void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const ServerSystemSwitchOutInfo& info)
 {
     CClientShipGameobj* const ship =
         static_cast<CClientShipGameobj*>(ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
@@ -1060,7 +1058,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
         return;
     }
 
-    // A missing gate is an ERROR. Retail goes on and reads the gate (0053d55a); the port stops
+    // A missing gate is an ERROR. The original goes on and reads the gate; here the call stops
     // after the ERROR.
     CClientGameobj* const gate = ClientObjDB_FindObject(info.GateID, (int)ClientGameobjKind::SOLAR);
     if (gate == nullptr)
@@ -1069,14 +1067,15 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
               "No facilitator found for SystemSwitchOut");
         return;
     }
-    // A gate gameobj that is not a solar (m_ManagerKind 2) warns.
+    // A gate gameobj that is not a solar warns.
     if (gate->GetManagerKind() != ClientGameobjKind::SOLAR)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_IClientSCpp, 0x550,
               "SystemSwitchOut, obj is not a Solar?");
     }
 
-    // The player's behavior manager hears event 3 with {gate id, gate type, ship id}. No null
+    // The player's behavior manager hears EVENT_OBJECT_LEFT_SYSTEM with {gate id, gate type,
+    // ship id}. No null
     // test on the narrowed CEqObj.
     CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
     if (player != nullptr)
@@ -1107,7 +1106,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
         shipEq->SetControlExclusion(1);
     }
 
-    // Gate type bit 0x40 or 0x800 -> the jump out through it; otherwise the system switch
+    // A jump gate or jump hole -> the jump out through it; otherwise the system switch
     // straight away.
     unsigned type = 0;
     gate->GetType(type);
@@ -1121,10 +1120,10 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
     }
 }
 
-// LAB_0053d680 -- ch2 SYSTEM_SWITCH_IN. Retail looks the ship up in every bucket (0053d68e) and
-// runs the ship methods on whatever it finds; the port takes it from the ship bucket, as
-// SystemSwitchOut does.
-void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const PayloadServerSystemSwitchIn& info)
+// ch2 SYSTEM_SWITCH_IN. The original looks the ship up in every bucket and runs the ship
+// methods on whatever it finds; here it comes from the ship bucket, as SystemSwitchOut does.
+// Retail: 0x0053d680
+void IClientImpl::SendServerSystemSwitchIn(unsigned int /*clientID*/, const PayloadServerSystemSwitchIn& info)
 {
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
         ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
@@ -1138,7 +1137,7 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const Payl
     IClientSMath()->QuaternionToMatrix(orient,
                                        info.Orientation);
 
-    // Jump type bits 0x40 or 0x800 -> the jump in; otherwise the airlock.
+    // A jump gate or jump hole -> the jump in; otherwise the airlock.
     if ((info.JumpObjTypeBits & OBJ_JUMP_GATE) != 0 || (info.JumpObjTypeBits & OBJ_JUMP_HOLE) != 0)
     {
         ship->BeginJumpIn(&info.Position, &orient);
@@ -1149,13 +1148,13 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const Payl
     }
 }
 
-// FUN_0053d720 -- ch2 LAND. Retail looks the ship and the dock up in every bucket (0053d72b,
-// 0053d744) and narrows the dock to a CSolar with no test (0053d75b..0053d782; Action_Land
-// FUN_00542b70 does the same for any ship). The port takes the ship from the ship bucket, drops
-// a LAND whose dock is not a solar, and drops one that would take the player's ship into a base
-// the universe does not have (SetPlayerBaseID, FUN_004c4910, reads its system through the
-// null base).
-void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo& info)
+// ch2 LAND. The original looks the ship and the dock up in every bucket and narrows the dock
+// to a CSolar with no test (CAction_Land does the same for any ship). Here the ship comes from
+// the ship bucket, a LAND whose dock is not a solar is dropped, and so is one that would take
+// the player's ship into a base the universe does not have (SetPlayerBaseID reads its system
+// through the null base).
+// Retail: 0x0053d720
+void IClientImpl::SendServerLand(unsigned int /*clientID*/, const ServerLandInfo& info)
 {
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
         ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
@@ -1181,7 +1180,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
         }
     }
 
-    // With a dock: the player's ship enters the dock's base at once (FUN_0054bc60); any other
+    // With a dock: the player's ship enters the dock's base at once; any other
     // ship is owned by this connection.
     if (dock != nullptr)
     {
@@ -1206,13 +1205,14 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
     ship->RequestLand(dock, &info.BaseID);
 }
 
-// LAB_0053d7e0 -- ch2 LAUNCH. Retail looks the launch object up in every bucket after the beam
-// and hands it to LaunchFromDock (FUN_00543d50), which returns at once for a ship that is not
-// the player's character (00543d5d..00543d63); for the character's ship, CShip::launch builds a
-// CLaunchAction on its untested CEqObj (common 062afda0 reads m_BaseObj->m_TypeBits) and the camera
-// reads it again. The port looks it up first and drops a LAUNCH of the character's ship whose
-// launch object is not a solar it has.
-void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunchInfo& info)
+// ch2 LAUNCH. The original looks the launch object up in every bucket after the beam and hands
+// it to LaunchFromDock, which returns at once for a ship that is not the player's character;
+// for the character's ship, CShip's launch builds a CLaunchAction on its untested CEqObj (which
+// reads its base object's type bits) and the camera reads it again. Here it is looked up first,
+// and a LAUNCH of the character's ship whose launch object is not a solar the client has is
+// dropped.
+// Retail: 0x0053d7e0
+void IClientImpl::SendServerLaunch(unsigned int /*clientID*/, const ServerLaunchInfo& info)
 {
     CClientShipGameobj* const ship =
         static_cast<CClientShipGameobj*>(ClientObjDB_FindObject(info.ShipID, (int)ClientGameobjKind::SHIP));
@@ -1261,16 +1261,17 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunch
     SetPlayerLaunchAcknowledged(true);
 }
 
-// LAB_0053d920 -- ch2 REQUESTCREATESHIPRESP: DAT_00678b95 = 1, DAT_00678b94 = bSuccess,
-// DAT_00673378 = ShipId.
-void IClientImpl::SendServerRequestCreateShipResp(unsigned int /*ClientId*/, bool success, unsigned int shipID)
+// ch2 REQUESTCREATESHIPRESP: the answer flag, success and shipID go to
+// SetPlayerCreateShipResponse.
+// Retail: 0x0053d920
+void IClientImpl::SendServerRequestCreateShipResp(unsigned int /*clientID*/, bool success, unsigned int shipID)
 {
     SetPlayerCreateShipResponse((unsigned char)success, shipID);
 }
 
 // ch2 REQUEST_SPACE_SCRIPT. The first argument is never read.
 // Retail: 0x0053d9d0
-void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const ServerRequestSpaceScriptInfo& info)
+void IClientImpl::SendServerRequestSpaceScript(unsigned int /*clientID*/, const ServerRequestSpaceScriptInfo& info)
 {
     CClientGameobj* const object = ClientObjDB_FindObject(info.ObjectID, 0);
     if (object == nullptr)
@@ -1278,14 +1279,15 @@ void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const 
         return;
     }
 
-    // Mode 1: the script camera (FUN_0054bb10) keeps the transform it has.
+    // REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM: the script camera keeps the transform it has.
     if (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM)
     {
         CSpaceApp::SetupScriptCamera(object, nullptr, info.Name);
         return;
     }
 
-    // Mode 2: identity orientation at the given position. Any other mode does nothing.
+    // REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY: identity orientation at the given position. Any
+    // other mode does nothing.
     if (info.CameraMode != REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
     {
         return;
@@ -1298,11 +1300,13 @@ void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const 
     CSpaceApp::SetupScriptCamera(object, &transform, info.Name);
 }
 
-// LAB_0053bdd0 -- ch2 DAMAGEOBJECT. The gameobj takes the damage (slot 102); for the player's
-// ship every entry then updates the player's own records: equipment (FUN_004c4590 =
-// FUN_004c43d0, or FUN_004c4320 when gone or separated), collision groups (FUN_004c4000) and the
-// hull (FUN_004c4f80). Retail constructs one more EquipDesc that nothing reads.
-void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int objectID, const DamageList& damage)
+// ch2 DAMAGEOBJECT. The gameobj takes the damage (ApplyDamageList); for the player's ship every
+// entry then updates the player's own records: equipment (ModifyPlayerEquip, or
+// RemovePlayerEquip when gone or separated), collision groups (SetPlayerCollisionGroupHealth)
+// and the hull (SetPlayerHealthScale). The original constructs one more EquipDesc that nothing
+// reads.
+// Retail: 0x0053bdd0
+void IClientImpl::SendServerDamageObject(unsigned int /*clientID*/, unsigned int objectID, const DamageList& damage)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
     if (go == nullptr)
@@ -1315,9 +1319,9 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
         return;
     }
     CEqObj* const eq = ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ);
-    // Retail uses the narrowed object untested (0053be10..0053be33): the gameobj under the
-    // player's ship id need not be a ship (a loot the server created with it after the ship
-    // was removed). The port leaves the player's records alone then.
+    // The original uses the narrowed object untested: the gameobj under the player's ship id
+    // need not be a ship (a loot the server created with it after the ship was removed). Here
+    // the player's records are left alone then.
     if (eq == nullptr)
     {
         return;
@@ -1361,10 +1365,10 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
     }
 }
 
-// FUN_0053c5d0 -- ch2 ITEMTRACTORED. The tractoring ship's equipment-FX wrapper
-// (FUN_00533100) lets the tractor drop the loot (FUN_0052f9a0). Then, outside single player,
-// the loot (CLoot; retail does not test it) loses the units.
-void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const PayloadServerItemTractored& info)
+// ch2 ITEMTRACTORED. The tractoring ship's equipment-FX wrapper lets the tractor drop the loot
+// (CliTractorEquipFXDropLoot). Then, outside single player, the loot loses the units.
+// Retail: 0x0053c5d0
+void IClientImpl::SendServerItemTractored(unsigned int /*clientID*/, const PayloadServerItemTractored& info)
 {
     CClientGameobj* const tractoring = ClientObjDB_FindObject(info.ShipID, 0);
     if (tractoring != nullptr)
@@ -1385,7 +1389,7 @@ void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const Paylo
     {
         return;
     }
-    // Retail uses the CLoot narrow untested (0053c642); the port skips an id that is no loot.
+    // The original uses the CLoot narrow untested; here an id that is no loot is skipped.
     CLoot* const loot = ObjectCast<CLoot>(lootGo->GetObject(), CObject::CLASS_LOOT);
     if (loot == nullptr)
     {
@@ -1394,18 +1398,18 @@ void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const Paylo
     loot->RemoveUnits(info.UnitsTaken);
 }
 
-// LAB_0053c660 -- ch2 USE_ITEM. Outside single player the gameobj's cargo stack shrinks
-// (retail does not test the narrowed CEqObj). Then, for the player's ship, the player's own
-// item (DAT_00672960) through FUN_004c4320.
-void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServerUseItem& info)
+// ch2 USE_ITEM. Outside single player the gameobj's cargo stack shrinks. Then, for the
+// player's ship, the player's own item through RemovePlayerEquip.
+// Retail: 0x0053c660
+void IClientImpl::SendServerUseItem(unsigned int /*clientID*/, const PayloadServerUseItem& info)
 {
     if (!SinglePlayer())
     {
         CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
         if (go != nullptr)
         {
-            // Retail uses the narrow untested (0053c69f..0053c6a7); the port skips the step for a
-            // gameobj that is no equipped object.
+            // The original uses the narrow untested; here the step is skipped for a gameobj that
+            // is no equipped object.
             CEqObj* const eq = ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ);
             CECargo* const cargo =
                 (eq != nullptr) ? CECargo::Cast(eq->GetEquipManager().FindByID(info.EquipID)) : nullptr;
@@ -1434,12 +1438,11 @@ void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServ
 }
 
 // ---------------------------------------------------------------------------------------------
-// Comm / reputation / cargo (slots 68..89)
+// Comm / reputation / cargo
 // ---------------------------------------------------------------------------------------------
 
-// ch2 SENDCOMM. CommCostume is the sender's Costume by value (four
-// parts, eight accessories, the count -- 13 of the 23 dwords), TextIds the text-id array.
-// HUDComm.cpp ClientSendComm.
+// ch2 SENDCOMM. commCostume is the sender's Costume by value (four parts, eight accessories,
+// the count), textIDs the text-id array. The body is ClientSendComm (HUDComm.cpp).
 // Retail: 0x0053bfb0
 void IClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
@@ -1452,15 +1455,15 @@ void IClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
 
 // ch2 SENDNNMESSAGE: the NeuroNet voice queue.
 // Retail: 0x0053c2a0
-void IClientImpl::SendServerSendNNMessage(unsigned int /*ClientId*/, unsigned int messageID)
+void IClientImpl::SendServerSendNNMessage(unsigned int /*clientID*/, unsigned int messageID)
 {
     NNVoiceEnqueue(messageID, 0);
 }
 
-// LAB_0053de70: a costume hint (Kind 1) preloads its costume (FUN_004cc900). Kind is read with
-// no null test, although the receivers pass NULL for any wire Kind but 1 -- kept as retail has
-// it.
-void IClientImpl::SendServerLoadHint(const unsigned int& /*ClientId*/, CBaseHint* hint)
+// A costume hint (LOAD_HINT_KIND_COSTUME) preloads its costume. The kind is read with no null
+// test, although the receivers pass null for any other wire kind -- kept as in the original.
+// Retail: 0x0053de70
+void IClientImpl::SendServerLoadHint(const unsigned int& /*clientID*/, CBaseHint* hint)
 {
     if (hint->GetKind() == LOAD_HINT_KIND_COSTUME)
     {
@@ -1470,10 +1473,10 @@ void IClientImpl::SendServerLoadHint(const unsigned int& /*ClientId*/, CBaseHint
     }
 }
 
-// ch2 SETGROUPFEELINGS: the relations copied, the name into a TString<16>
-// (clamped to 15), Reputation::set.
+// ch2 SETGROUPFEELINGS: the relations copied, the name into a FixedString<16>
+// (clamped to 15), Reputation::Set.
 // Retail: 0x0053da90
-void IClientImpl::SendServerSetGroupFeelings(unsigned int /*ClientId*/, const ServerSetGroupFeelingsInfo& info)
+void IClientImpl::SendServerSetGroupFeelings(unsigned int /*clientID*/, const ServerSetGroupFeelingsInfo& info)
 {
     // Untested; a zero count still allocates.
     Reputation::Relation* const copy = static_cast<Reputation::Relation*>(
@@ -1488,10 +1491,11 @@ void IClientImpl::SendServerSetGroupFeelings(unsigned int /*ClientId*/, const Se
     ::operator delete(copy);
 }
 
-// LAB_0053bf80 -- ch2 REQUEST_RETURNED: the ship's pending-request answer (FUN_00546d00). Retail
-// looks the id up in every bucket (0053bf87) and runs the ship method on whatever it finds; the
-// port takes it from the ship bucket.
-void IClientImpl::SendServerRequestReturned(const unsigned int& /*ClientId*/, unsigned int shipID, int requestType,
+// ch2 REQUEST_RETURNED: the ship's pending-request answer (RequestReturned). The original
+// looks the id up in every bucket and runs the ship method on whatever it finds; here it comes
+// from the ship bucket.
+// Retail: 0x0053bf80
+void IClientImpl::SendServerRequestReturned(const unsigned int& /*clientID*/, unsigned int shipID, int requestType,
                                             int response, int extra)
 {
     CClientGameobj* const go =
@@ -1505,8 +1509,8 @@ void IClientImpl::SendServerRequestReturned(const unsigned int& /*ClientId*/, un
 
 // ch2 REMOTEOBJECTCARGOUPDATE: a CShip syncs its cargo. Flag is not read.
 // Retail: 0x0053deb0
-void IClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& /*ClientId*/, unsigned int objectID,
-                                                    const EquipDescVector& cargo, unsigned char /*Flag*/)
+void IClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& /*clientID*/, unsigned int objectID,
+                                                    const EquipDescVector& cargo, unsigned char /*flag*/)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
     if (go == nullptr)
@@ -1523,19 +1527,19 @@ void IClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& /*Client
     eq->SyncCargo(cargoList);
 }
 
-// FUN_0053df80 -- ch2 OBJECTCARGOUPDATE. Outside single player the gameobj's cargo is updated
-// or added (retail does not test the narrowed CEqObj). Then, for the player's ship, the
-// player's own item: FUN_004c4590 while Count > 0, else FUN_004c4320; no such item:
-// FUN_004c4170.
-void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, unsigned int objectID,
+// ch2 OBJECTCARGOUPDATE. Outside single player the gameobj's cargo is updated or added. Then,
+// for the player's ship, the player's own item: ModifyPlayerEquip while Count > 0, else
+// RemovePlayerEquip; no such item: AddPlayerEquip.
+// Retail: 0x0053df80
+void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*clientID*/, unsigned int objectID,
                                               const EquipDesc& item)
 {
     EquipDesc const* const desc = &item;
     if (!SinglePlayer())
     {
         CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
-        // Retail uses the narrow untested (0053dfc5..0053dfd4); the port skips the step for a
-        // gameobj that is no equipped object.
+        // The original uses the narrow untested; here the step is skipped for a gameobj that is
+        // no equipped object.
         CEqObj* const eq =
             (go != nullptr) ? ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ) : nullptr;
         if (eq != nullptr)
@@ -1573,10 +1577,11 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
     RemovePlayerEquip(0, desc->ID, -1);
 }
 
-// FUN_0053e090 -- ch2 BURNFUSE: retail uses the gameobj as an EquippedObj with no class test
-// (slot 112 / 113 at 0053e0d0); the port ignores the fuse for a gameobj that is not one. Lit:
-// slot 112, else slot 113; both results are dropped.
-void IClientImpl::SendServerBurnFuse(const unsigned int& /*ClientId*/, const ServerBurnFuseInfo& info)
+// ch2 BURNFUSE: the original uses the gameobj as a CClientEquippedObj with no class test; here
+// the fuse is ignored for a gameobj that is not one. Lit: LightFuse, else UnLightFuse; both
+// results are dropped.
+// Retail: 0x0053e090
+void IClientImpl::SendServerBurnFuse(const unsigned int& /*clientID*/, const ServerBurnFuseInfo& info)
 {
     CClientGameobj* const found = ClientObjDB_FindObject(info.ObjectID, 0);
     if (found == nullptr || !IsEquippedGameobj(found))
@@ -1594,9 +1599,9 @@ void IClientImpl::SendServerBurnFuse(const unsigned int& /*ClientId*/, const Ser
     equipped->UnLightFuse(&fuseID, info.SubObjID, info.AtT);
 }
 
-// LAB_0053e100 -- ch2 SET_CAMERA: the static camera (FUN_0054bb50). Fov and Aspect are not
-// read.
-void IClientImpl::SendServerSetCamera(const unsigned int& /*ClientId*/, const PayloadServerSetCamera& info)
+// ch2 SET_CAMERA: the static camera. Fov and Aspect are not read.
+// Retail: 0x0053e100
+void IClientImpl::SendServerSetCamera(const unsigned int& /*clientID*/, const PayloadServerSetCamera& info)
 {
     Transform csys;
     IClientSMath()->QuaternionToMatrix(csys.rotation, info.Orient);
@@ -1608,25 +1613,27 @@ void IClientImpl::SendServerSetCamera(const unsigned int& /*ClientId*/, const Pa
 
 // ch2 REVERT_CAMERA.
 // Retail: 0x0053e170
-void IClientImpl::SendServerRevertCamera(const unsigned int& /*ClientId*/)
+void IClientImpl::SendServerRevertCamera(const unsigned int& /*clientID*/)
 {
     CSpaceApp::RequestCameraMode("player");
 }
 
 // ---------------------------------------------------------------------------------------------
-// ch1 common traffic (slots 91..100)
+// ch1 common traffic
 // ---------------------------------------------------------------------------------------------
 
-// LAB_0053c310 -- SET_WEAPON_GROUP (DAT_00674c0c, FUN_004f5e50).
-void IClientImpl::SendCommonSetWeaponGroup(unsigned int /*ClientId*/, const unsigned char* data, unsigned int size)
+// SET_WEAPON_GROUP.
+// Retail: 0x0053c310
+void IClientImpl::SendCommonSetWeaponGroup(unsigned int /*clientID*/, const unsigned char* data, unsigned int size)
 {
     g_WeaponGroups.ReadFromServer(reinterpret_cast<char const*>(data), (int)size);
 }
 
-// FUN_0053c330 -- SET_VISITED_STATE, Data = {int count, then count records of 5 bytes
-// {dword id, byte flags}}: FUN_004c4e00(id, flags, 0) for each. Retail does not read Size; the
-// port ignores a block that does not hold its count and records.
-void IClientImpl::SendCommonSetVisitedState(unsigned int /*ClientId*/, unsigned char* data, unsigned int size)
+// SET_VISITED_STATE, data = {int count, then count records of 5 bytes {dword id, byte flags}}:
+// SetPlayerVisitFlags(id, flags, false) for each. The original does not read size; here a block
+// that does not hold its count and records is ignored.
+// Retail: 0x0053c330
+void IClientImpl::SendCommonSetVisitedState(unsigned int /*clientID*/, unsigned char* data, unsigned int size)
 {
     if (size < 4)
     {
@@ -1651,12 +1658,14 @@ void IClientImpl::SendCommonSetVisitedState(unsigned int /*ClientId*/, unsigned 
     }
 }
 
-// FUN_0053c370 -- REQUEST_BEST_PATH, Data = {+4 count, +8 byte, +0xc records of 0x14
-// {Vector, +0x0c, +0x10}}: DAT_006720a8 = the byte, FUN_004c46c0 (waypoints reset), then
-// FUN_004c4780(&rec, rec+0x10, rec+0x0c) for each record but the last, which gets
-// FUN_004c4ea0() in place of rec+0x0c. The count is re-read every pass. Retail does not read
-// Size; the port ignores a block that does not hold its header and records.
-void IClientImpl::SendCommonRequestBestPath(unsigned int /*ClientId*/, const unsigned char* data,
+// REQUEST_BEST_PATH, data = {a dword, the count, a flag byte and three pad bytes, then records
+// of 20 bytes {Vector, object id, system id}}: g_NavMapNoBestPath = the flag byte,
+// ResetPlayerWaypoints, then AddPlayerWaypoint(pos, system id, object id) for each record but
+// the last, which gets GetPlayerWaypointTailTag() in place of the object id. The count is
+// re-read every pass. The original does not read size; here a block that does not hold its
+// header and records is ignored.
+// Retail: 0x0053c370
+void IClientImpl::SendCommonRequestBestPath(unsigned int /*clientID*/, const unsigned char* data,
                                             unsigned int size)
 {
     unsigned char const* const info = data;
@@ -1683,7 +1692,7 @@ void IClientImpl::SendCommonRequestBestPath(unsigned int /*ClientId*/, const uns
         }
         Vector pos;
         memcpy(&pos, record, sizeof(pos));
-        // Content's FBestPathPoint: +0x0c ObjectId, +0x10 SystemId.
+        // Content's FBestPathPoint: the position, the object id, then the system id.
         unsigned objectID = 0;
         unsigned systemID = 0;
         memcpy(&objectID, record + 0xc, sizeof(objectID));
@@ -1700,10 +1709,11 @@ void IClientImpl::SendCommonRequestBestPath(unsigned int /*ClientId*/, const uns
     }
 }
 
-// LAB_0053c3d0 -- REQUEST_PLAYER_STATS: the block, its ship-kill table and its reputation
-// table to FUN_004a8e40 (NNPlayerInfo.cpp). ClientId is not read; retail does not read Size,
-// the port ignores a block that does not hold its header and both tables.
-void IClientImpl::SendCommonRequestPlayerStats(unsigned int /*ClientId*/, const unsigned char* data,
+// REQUEST_PLAYER_STATS: the block, its ship-kill table and its reputation table to
+// NNPlayerInfoOnPlayerStats (NNPlayerInfo.cpp). clientID is not read; the original does not
+// read size, here a block that does not hold its header and both tables is ignored.
+// Retail: 0x0053c3d0
+void IClientImpl::SendCommonRequestPlayerStats(unsigned int /*clientID*/, const unsigned char* data,
                                                unsigned int size)
 {
     unsigned char const* const stats = data;
@@ -1726,29 +1736,33 @@ void IClientImpl::SendCommonRequestPlayerStats(unsigned int /*ClientId*/, const 
     NNPlayerInfoOnPlayerStats(stats, shipKills, shipKills + shipKillCount * 8);
 }
 
-// LAB_0053c3f0 -- POP_UP_DIALOG (FUN_0048a380).
-void IClientImpl::SendCommonPopUpDialog(unsigned int /*ClientId*/, const FmtStr& title, const FmtStr& text,
+// POP_UP_DIALOG.
+// Retail: 0x0053c3f0
+void IClientImpl::SendCommonPopUpDialog(unsigned int /*clientID*/, const FmtStr& title, const FmtStr& text,
                                         unsigned int buttons)
 {
     NNMissionMessagePopUp(&title, &text, buttons);
 }
 
-// LAB_0053c410 -- REQUEST_GROUP_POSITIONS (retail FUN_0048d8a0 never reads Size; the port's
+// REQUEST_GROUP_POSITIONS (the original's receiver never reads size; NavMapSetGroupPositions
 // bounds the records by it).
-void IClientImpl::SendCommonRequestGroupPositions(unsigned int /*ClientId*/, unsigned char* data,
+// Retail: 0x0053c410
+void IClientImpl::SendCommonRequestGroupPositions(unsigned int /*clientID*/, unsigned char* data,
                                                   unsigned int size)
 {
     NavMapSetGroupPositions(data, size);
 }
 
-// LAB_0053c430 -- SET_MISSION_LOG: the story star's history replaced (FUN_004ba430).
-void IClientImpl::SendCommonSetMissionLog(unsigned int /*ClientId*/, unsigned char* data, unsigned int size)
+// SET_MISSION_LOG: the story star's history replaced.
+// Retail: 0x0053c430
+void IClientImpl::SendCommonSetMissionLog(unsigned int /*clientID*/, unsigned char* data, unsigned int size)
 {
     StoryStarLoadHistory(data, (int)size);
 }
 
-// LAB_0053c450 -- SET_INTERFACE_STATE (FUN_004c8190, the first dword).
-void IClientImpl::SendCommonSetInterfaceState(unsigned int /*ClientId*/, unsigned char* data,
+// SET_INTERFACE_STATE (the first dword).
+// Retail: 0x0053c450
+void IClientImpl::SendCommonSetInterfaceState(unsigned int /*clientID*/, unsigned char* data,
                                               unsigned int size)
 {
     // Retail reads the first dword whatever the block's size; the port ignores a shorter block.
@@ -1759,8 +1773,9 @@ void IClientImpl::SendCommonSetInterfaceState(unsigned int /*ClientId*/, unsigne
     AssignGameSessionFlags(*reinterpret_cast<unsigned const*>(data));
 }
 
-// LAB_0053c460 -- REQUEST_RANK_LEVEL (FUN_004c55e0, the first dword).
-void IClientImpl::SendCommonRequestRankLevel(unsigned int /*ClientId*/, unsigned char* data,
+// REQUEST_RANK_LEVEL (the first dword).
+// Retail: 0x0053c460
+void IClientImpl::SendCommonRequestRankLevel(unsigned int /*clientID*/, unsigned char* data,
                                              unsigned int size)
 {
     // Retail reads the first dword whatever the block's size; the port ignores a shorter block.
@@ -1776,7 +1791,7 @@ void IClientImpl::SendCommonRequestRankLevel(unsigned int /*ClientId*/, unsigned
 // op and zeroes the current behavior's throttle and cruise. The IDirectiveInfo is a behavior
 // directive for Delay, Dock, Follow, Goto or Idle, or a cancel with behavior -1.
 // Retail: 0x0053db60
-void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const PayloadServerSetDirective& info)
+void IClientImpl::SendServerSetDirective(const unsigned int& /*clientID*/, const PayloadServerSetDirective& info)
 {
     IObjRW* const playerObj = GetPlayerObjRW();
     if (playerObj == nullptr)
@@ -1871,11 +1886,12 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
 }
 
 // ---------------------------------------------------------------------------------------------
-// Misc object updates (slots 109..124)
+// Misc object updates
 // ---------------------------------------------------------------------------------------------
 
-// LAB_0053db40 -- ch2 SCANNOTIFY: with a player ship, FUN_0048a180.
-void IClientImpl::SendServerScanNotify(unsigned int /*ClientId*/, unsigned int scannerID, unsigned int goodID)
+// ch2 SCANNOTIFY: with a player ship, the scan notice.
+// Retail: 0x0053db40
+void IClientImpl::SendServerScanNotify(unsigned int /*clientID*/, unsigned int scannerID, unsigned int goodID)
 {
     if (GetPlayerObjRW() == nullptr)
     {
@@ -1884,10 +1900,10 @@ void IClientImpl::SendServerScanNotify(unsigned int /*ClientId*/, unsigned int s
     NNMissionMessageShowScanNotice(scannerID, goodID);
 }
 
-// MISCOBJUPDATE 0x0009: a CShip's multiplayer group id (+0x1b4; the server
-// sends it from SystemPlayerView_SendGroupChange).
+// MISCOBJUPDATE 0x0009: a CShip's multiplayer group id (groupID; the server sends it from the
+// star system's SendGroupChange).
 // Retail: 0x0053e2b0
-void IClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int /*ClientId*/, unsigned int objectID,
+void IClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int /*clientID*/, unsigned int objectID,
                                                      unsigned int groupID)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
@@ -1904,10 +1920,10 @@ void IClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int /*ClientId*/, 
     ship->GroupID = groupID;
 }
 
-// LAB_0053e370 -- MISCOBJUPDATE 0x0002, the multiplayer mission-offer answer: DAT_0067334c =
-// MissionSetBy, DAT_00673348 = MissionId, then FUN_004557d0 on the offer's ScriptSequence
-// (DAT_00673350) when there is one.
-void IClientImpl::SendServerMiscObjUpdateMission(unsigned int /*ClientId*/, unsigned int missionID,
+// MISCOBJUPDATE 0x0002, the multiplayer mission-offer answer: it is stored, then the offer's
+// script sequence hears it when there is one.
+// Retail: 0x0053e370
+void IClientImpl::SendServerMiscObjUpdateMission(unsigned int /*clientID*/, unsigned int missionID,
                                                  unsigned int missionSetBy)
 {
     SetMissionOfferAnswer(missionID, missionSetBy);
@@ -1916,16 +1932,17 @@ void IClientImpl::SendServerMiscObjUpdateMission(unsigned int /*ClientId*/, unsi
         sequence->OnMissionOfferAnswered();
 }
 
-// LAB_0053e3a0: FUN_0046b0f0 with the string (MSVCP60's _Nullstr when empty). ClientId is not
-// read.
-void IClientImpl::SendServerMiscObjUpdateMotd(unsigned int /*ClientId*/, const std::wstring& motd)
+// The message of the day goes to the chat. clientID is not read.
+// Retail: 0x0053e3a0
+void IClientImpl::SendServerMiscObjUpdateMotd(unsigned int /*clientID*/, const std::wstring& motd)
 {
     ChatSetServerMotd(motd.c_str());
 }
 
-// FUN_0053e2f0 -- MISCOBJUPDATE 0x0028: a CEqObj's vibe (+0x104) takes the affiliation; with
-// no gameobj but the local character's id, the player's own vibe (FUN_004c4670).
-void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*ClientId*/, unsigned int objectID,
+// MISCOBJUPDATE 0x0028: a CEqObj's vibe takes the affiliation; with no gameobj but the local
+// character's id, the player's own vibe.
+// Retail: 0x0053e2f0
+void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*clientID*/, unsigned int objectID,
                                                      unsigned int affiliation)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
@@ -1967,7 +1984,7 @@ void IClientImpl::SendServerMiscObjUpdateRank(unsigned int clientID, unsigned in
 
 // MISCOBJUPDATE 0x0005.
 // Retail: 0x0053e1e0
-void IClientImpl::SendServerMiscObjUpdatePlayerGroup(unsigned int /*ClientId*/, unsigned int playerID,
+void IClientImpl::SendServerMiscObjUpdatePlayerGroup(unsigned int /*clientID*/, unsigned int playerID,
                                                      unsigned int groupID)
 {
     ChatSetPlayerGroupID(playerID, groupID);
@@ -1975,15 +1992,16 @@ void IClientImpl::SendServerMiscObjUpdatePlayerGroup(unsigned int /*ClientId*/, 
 
 // MISCOBJUPDATE 0x0084.
 // Retail: 0x0053e250
-void IClientImpl::SendServerMiscObjUpdateSystem(unsigned int /*ClientId*/, unsigned int playerID,
+void IClientImpl::SendServerMiscObjUpdateSystem(unsigned int /*clientID*/, unsigned int playerID,
                                                 unsigned int systemID)
 {
     ChatSetPlayerSystemID(playerID, systemID);
 }
 
-// LAB_0053e270: outside single player, the formation member queue is cleared (FUN_004c5680)
-// and refilled (FUN_004c56b0). ClientId is not read.
-void IClientImpl::SendServerMiscObjUpdateFormation(unsigned int /*ClientId*/,
+// Outside single player, the formation member queue is cleared and refilled. clientID is not
+// read.
+// Retail: 0x0053e270
+void IClientImpl::SendServerMiscObjUpdateFormation(unsigned int /*clientID*/,
                                                    const std::vector<unsigned int>& memberIDs)
 {
     if (SinglePlayer())
@@ -1997,12 +2015,12 @@ void IClientImpl::SendServerMiscObjUpdateFormation(unsigned int /*ClientId*/,
     }
 }
 
-// LAB_0053e1a0 -- ch2 FORMATION_UPDATE on the player's ship. Retail stores whatever gameobj
-// the leader id names; the player's behaviour manager then narrows the leader to CEqObj every
-// frame and reads through the failed narrow of a loot, mine, missile or countermeasure (Common
-// 062ec76f). The port takes a leader that is no ship or solar as one it does not have (no
-// leader).
-void IClientImpl::SendServerFormationUpdate(unsigned int /*ClientId*/, unsigned int leaderID, const Vector& offset)
+// ch2 FORMATION_UPDATE on the player's ship. The original stores whatever gameobj the leader
+// id names; the player's behaviour manager then narrows the leader to CEqObj every frame and
+// reads through the failed narrow of a loot, mine, missile or countermeasure. Here a leader
+// that is no ship or solar counts as none.
+// Retail: 0x0053e1a0
+void IClientImpl::SendServerFormationUpdate(unsigned int /*clientID*/, unsigned int leaderID, const Vector& offset)
 {
     IObjRW* const playerObj = GetPlayerObjRW();
     if (playerObj == nullptr)
@@ -2020,22 +2038,23 @@ void IClientImpl::SendServerFormationUpdate(unsigned int /*ClientId*/, unsigned 
     player->SetFormationOffset(offset);
 }
 
-// LAB_0053e3c0 -- SET_MUSIC (FUN_00553340): the last two arguments swap order.
-void IClientImpl::SendServerSetMusic(unsigned int /*ClientId*/, unsigned int spaceMusic, unsigned int dangerMusic,
+// SET_MUSIC: the last two arguments swap order.
+// Retail: 0x0053e3c0
+void IClientImpl::SendServerSetMusic(unsigned int /*clientID*/, unsigned int spaceMusic, unsigned int dangerMusic,
                                      unsigned int battleMusic, unsigned int overrideMusic, bool flag, float fade)
 {
     StarSysSetMusicOverride(spaceMusic, dangerMusic, battleMusic, overrideMusic, fade, flag);
 }
 
-// LAB_0053e3f0 -- FUN_00553380.
-void IClientImpl::SendServerCancelMusic(unsigned int /*ClientId*/)
+// Retail: 0x0053e3f0
+void IClientImpl::SendServerCancelMusic(unsigned int /*clientID*/)
 {
     StarSysClearMusicOverride();
 }
 
 // ch2 PLAY_SOUND_EFFECT.
 // Retail: 0x0053e400
-void IClientImpl::SendServerPlaySoundEffect(unsigned int /*ClientId*/, unsigned int soundID)
+void IClientImpl::SendServerPlaySoundEffect(unsigned int /*clientID*/, unsigned int soundID)
 {
     IDString sound;
     sound.ID = soundID;

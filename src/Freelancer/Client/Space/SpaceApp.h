@@ -1,19 +1,13 @@
-// SpaceApp: the in-flight client state, one static object at .data 0x00678b98 (handed out by
-// FUN_0054bd30), built by the static initializer LAB_00548f00 (FUN_00549300 on DAT_00678b98,
-// then atexit(LAB_00548f20) -> FUN_00548f30). Also declares the accessor of the state and the
-// pending land / jump / dock-entry requests the space frame consumes.
-//
-// RTTI .?AVSpaceApp@@ (COL .rdata 0x005e0550), bases IEnvironment and IInputEvent (primary vptr
-// .rdata 0x005e0554, 15 slots) and Event::Handler at +4 (vptr .rdata 0x005e0548, one slot:
-// LAB_0054a580). Retail size 0xbac: the docking camera at +0xa9c is 0x104 bytes and the
-// controller's own words sit at +0xba0..+0xbab (the port's object is smaller, see below).
+// CSpaceApp: the in-flight client state, one global object (handed out by GetSpaceState) with
+// a constructor and a destructor. Also declares the accessor of the state and the pending land
+// / jump / dock-entry requests the space frame consumes.
 //
 // Retail: freelancer.exe, Client\space\space.cpp, class SpaceApp.
 
 #pragma once
 
-// The eight cameras are the retail classes in retail order; FUN_00549e70 picks among them,
-// FUN_00549bc0 installs one into m_ActiveCamera (retail +0xba0).
+// The eight cameras; SwitchCameraMode picks among them, InstallCamera installs one into
+// m_ActiveCamera.
 
 #include "Core/IEnvironment.h"
 #include "Interface/EventHandler.h"
@@ -28,14 +22,8 @@
 
 #include <stddef.h>
 
-// The primary vftable .rdata 0x005e0554 (COL 0x005ef678), fifteen slots:
-//   0 LAB_0054a0e0  1 0x004b50e0 (returns false)  2 LAB_0054a210  3 LAB_0054a2e0
-//   4 LAB_0054a450  5 0x00401e90 (empty)  6 0x0053e4a0 (empty)  7 0x004b5010 (returns 0)
-//   8 0x00401e90  9 FUN_0054ab20  10 0x00401e90  11 LAB_0054a540  12 FUN_0054ab40
-//   13 FUN_0054aec0  14 LAB_0054b000.
 struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceApp
 {
-    // FUN_00549300 / FUN_00548f30.
     CSpaceApp();
     ~CSpaceApp();
 
@@ -48,14 +36,14 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     void Slot06(unsigned a) override;
     int GetEnvironmentType() override;
     void PreInit() override;
-    void Shutdown() override;          // SpaceApp::Shutdown (SpaceApp.cpp)
+    void Shutdown() override;
     void Slot10() override;
     void Resize(int width, int height) override;
-    bool Init(int param) override;     // SpaceApp::Init
-    void Destroy() override;           // SpaceApp::Destroy
-    int Update(float deltaSeconds) override;     // SpaceApp::Update
+    bool Init(int param) override;
+    void Destroy() override;
+    int Update(float deltaSeconds) override;
 
-    // CEventHandler: the command ids Init registers. LAB_0054a580.
+    // CEventHandler: the command ids Init registers.
     bool OnEvent(unsigned msgID) override;
 
     // The in-flight camera controller. These work on the static instance g_SpaceApp.
@@ -65,77 +53,69 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     // false when any of them complained (a missing file, or an aspect that is not 4:3).
     static bool LoadCockpitCameras(const char* cockpitINIPath);
 
-    // FUN_00549e70. ModeName is one of "player", "first_person", "third_person", "turret",
-    // "rearview", "death", "script", "static", "docking"; anything else selects nothing and
-    // returns null, exactly as retail does. Returns the selected camera.
+    // modeName is one of "player", "first_person", "third_person", "turret", "rearview",
+    // "death", "script", "static", "docking"; anything else selects nothing and returns null,
+    // as in the original. Returns the selected camera.
     static CGameCamera* SwitchCameraMode(const char* modeName, IObjRW* attachTarget);
 
-    // The camera FUN_00549e70 last selected, or null before the first successful switch.
+    // The camera SwitchCameraMode last selected, or null before the first successful switch.
     static CGameCamera* GetActiveCamera();
 
-    // The camera for one of FUN_00549e70's names (a SpaceCameraMode), null for any other value.
+    // The camera for one of SwitchCameraMode's names (a SpaceCameraMode), null for any other
+    // value.
     static CGameCamera* CameraForSlot(int slot);
 
-    // FUN_0054bd50 (cdecl, no arguments) -- `if (DAT_00679738) DAT_00679738->+0xbc = 1`: the active
-    // camera's Cut raised, the same flag a hard cut raises (FUN_00549bc0). Callers: the jump-in
-    // FUN_00543630 (0x0054368f), the asteroid and nebula detail options (0x005267fb, 0x00509b83).
+    // Raises the active camera's cut, when there is an active camera -- the same flag a hard cut
+    // raises (InstallCamera). Callers: the jump-in, the asteroid and nebula detail options.
     static void RaiseActiveCameraCut();
 
-    // DAT_00678ba0 (SpaceApp + 0x08), the "controller exists" byte FUN_0054bcb0 (SpaceSendCommand)
-    // tests first. Writes: 1 by the space init (0x0054ab8e), 0 by the space teardown (0x0054af8d).
+    // m_CameraReady, the "controller exists" byte SpaceSendCommand tests first. Set by the space
+    // init, cleared by the space teardown.
     static bool IsCameraControllerReady();
 
-    // FUN_0054bd40 -- DAT_00678ba3, in-flight controller 0x00678b98 + 0x0b, raised at the
-    // head of the space init (0x0054ab68) and dropped on each of its exits (0x0054abf2, 0x0054ac09,
-    // 0x0054ae8b). The HUD draws test it first (HUD_Core 0x004d56d9, 0x004d8698, HUD_Status
-    // 0x004db2c3, 0x004e1bb3) and skip the frame while the space init is running.
+    // m_InitInProgress, raised at the head of the space init and dropped on each of its exits.
+    // The HUD draws test it first and skip the frame while the space init is running.
     static bool IsInitInProgress();
 
-    // FUN_0054bca0: whether the sound listener is the docking camera (.data 0x00679634). Caller:
-    // the Ship's land request (0x00543c11).
+    // Whether the sound listener is the docking camera. Caller: the Ship's land request.
     static bool IsDockingCameraCurrent();
 
-    // FUN_0054bc10 -- the guarded front door to SwitchCameraMode, and what the cameras themselves
-    // call when they want to hand the view back. Retail's guard is the byte at .data 0x00678ba0,
-    // which is SpaceApp + 0x08 (raised by the space init, dropped by the teardown).
+    // The guarded front door to SwitchCameraMode, and what the cameras themselves call when they
+    // want to hand the view back. The guard is m_CameraReady (raised by the space init, dropped
+    // by the teardown).
     static void RequestCameraMode(const char* modeName);
 
-    // FUN_0054bb90 -- the ship's docking code hands the docking camera its fixed Csys
-    // (orientation then position), raises its view-dirty byte and, when the controller exists,
-    // switches to "docking". Callers are in Ship (0x00543cbf / 0x00543ec9).
+    // The ship's docking code hands the docking camera its fixed transform (orientation then
+    // position), raises its view-dirty byte and, when the controller exists, switches to
+    // "docking". Callers are in the Ship.
     static void SetDockingCameraTransform(const Transform* csys);
 
-    // FUN_0054bbd0 -- arm the docking fade countdown (FUN_0051ebd0) on the docking camera;
-    // FDUMPs an ERROR (space.cpp:0x8ad) when that camera is not the active one, then arms it
-    // regardless. Caller: 0x00543cce.
+    // Arms the docking fade countdown on the docking camera; FDUMPs an ERROR when that camera is
+    // not the active one, then arms it regardless. Caller: the Ship's docking code.
     static void BeginDockingCameraSequence(float seconds);
 
-    // FUN_0054bb10 -- point the script camera (FUN_0051e3b0) at Object under ScriptName from
-    // Transform (null keeps the stored one), switch to "script" when the controller exists, and
-    // raise the latch below. Caller: the IClient REQUESTSPACESCRIPT handler LAB_0053d9d0
-    // (0x0053d9ff / 0x0053da7f).
+    // Points the script camera at object under scriptName from transform (null keeps the stored
+    // one), switches to "script" when the controller exists, and raises the latch below. Caller:
+    // the IClient REQUESTSPACESCRIPT handler.
     static void SetupScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName);
 
-    // FUN_0054bc90 -- DAT_00679740 = SpaceApp + 0xba8: set to 1 by FUN_0054bb10, cleared by the
-    // space frame (0x0054b1fa), the teardown (0x0054af2e) and the ctor. Reader: CommChannel::
-    // TickVoice (0x004cbc8b).
+    // m_ScriptCameraLatch: set to 1 by SetupScriptCamera, cleared by the space frame, the
+    // teardown and the ctor. Reader: CommChannel::TickVoice.
     static bool GetScriptCameraLatch();
 
-    // FUN_00549bc0 (RET 8, returns nothing): deactivate the outgoing camera (slot 0x68) and drop the
-    // sound listener; for a new camera, attach it to the player (slot 0x58), activate it with the
-    // window's client rect or the surface size (slot 0x64), take the fog colour at its position as
-    // its clear colour and clear (FUN_0051b500); make it active and the sound listener
-    // (FUN_0040f140); raise its +0xbc when the view jumps. Passing null deactivates. bForce
-    // reinstalls even when the camera is already the active one.
+    // Deactivates the outgoing camera and drops the sound listener; for a new camera, attaches it
+    // to the player, activates it with the window's client rect or the surface size, takes the
+    // fog colour at its position as its clear colour and clears; makes it active and the sound
+    // listener; raises its cut when the view jumps. Passing null deactivates. force reinstalls
+    // even when the camera is already the active one.
     static void InstallCamera(CGameCamera* newCam, bool force);
 
-    // The camera block of the space teardown FUN_0054aec0 (0x0054aef4): FUN_00518410 on the
-    // first-person camera releases its cockpit mesh; the calls on the other three cockpit cameras
-    // are the ICF-folded bare RET 0x00401e90.
+    // The camera block of the space teardown: the first-person camera releases its cockpit
+    // mesh; the calls on the other three cockpit cameras do nothing.
     static void ReleaseCameraParts();
 
-    // FUN_0054b900: the player's ship was destroyed -- arm the death camera (retail +0x60c) from
-    // the listener camera's transform and switch to it. Caller: the IClient DESTROYOBJECT handler.
+    // The player's ship was destroyed -- arm the death camera from the listener camera's
+    // transform and switch to it. Caller: the IClient DESTROYOBJECT handler.
     static void ArmDeathCamera();
 
     // The static camera's Csys and view-dirty byte, then "static" when the
@@ -150,34 +130,32 @@ private:
 
     // Member offsets in the comments are the original's. The cameras leave out the original's
     // unused members (GameCam.h), so from m_ThirdPerson on the members sit lower than these.
-    //                                      +0x000  vptr .rdata 0x005e0554 (IEnvironment)
-    //                                      +0x004  vptr .rdata 0x005e0548 (CEventHandler)
-    unsigned char      m_CameraReady;        // +0x008  DAT_00678ba0 -- set by Init, cleared by Destroy
-    unsigned char      m_PlayerLostHandled;  // +0x009  FUN_00471e80 already run for a lost ship
-    unsigned char      m_LeaveRequested;     // +0x00a  the frame returns 6 while set
-    unsigned char      m_InitInProgress;     // +0x00b  DAT_00678ba3 (FUN_0054bd40)
-    CFirstPersonCamera m_FirstPerson;         // +0x00c  ctor FUN_00517180
-    CThirdPersonCamera m_ThirdPerson;         // +0x1b0  ctor FUN_00518600
-    CTurretCamera      m_Turret;              // +0x3c8  ctor FUN_0051a210
-    CRearViewCamera    m_RearView;            // +0x500  ctor FUN_0051ad30
-    CDeathCamera       m_Death;               // +0x60c  GameCamera ctor + four floats, vt 0x005e061c
-    CScriptCamera      m_Script;              // +0x760  ctor FUN_0051e100
-    CStaticCamera      m_Static;              // +0x9a4  GameCamera ctor, vt 0x005e0594
-    CDockingCamera     m_Docking;             // +0xa9c  ctor FUN_0051ea20
-    CGameCamera*       m_ActiveCamera;        // +0xba0  DAT_00679738
+    unsigned char      m_CameraReady;        // +0x008  set by Init, cleared by Destroy
+    unsigned char      m_PlayerLostHandled;  // +0x009  the ship-lost message already posted
+    unsigned char      m_LeaveRequested;     // +0x00a  the frame returns CLIENT_STATE_MENU
+    unsigned char      m_InitInProgress;     // +0x00b  read by IsInitInProgress
+    CFirstPersonCamera m_FirstPerson;         // +0x00c
+    CThirdPersonCamera m_ThirdPerson;         // +0x1b0
+    CTurretCamera      m_Turret;              // +0x3c8
+    CRearViewCamera    m_RearView;            // +0x500
+    CDeathCamera       m_Death;               // +0x60c
+    CScriptCamera      m_Script;              // +0x760
+    CStaticCamera      m_Static;              // +0x9a4
+    CDockingCamera     m_Docking;             // +0xa9c
+    CGameCamera*       m_ActiveCamera;        // +0xba0
     int                m_PlayerPreference;    // +0xba4  0 first person, 1 third (ctor 1)
-    // Retail +0xba8 = DAT_00679740: raised by FUN_0054bb10 (a script camera was set up) and read
-    // by FUN_0054bc90; the frame drops it when the view returns to "player", and FUN_0054b230
-    // keeps the camera where it is while it is up.
+    // Raised by SetupScriptCamera (a script camera was set up) and read by
+    // GetScriptCameraLatch; the frame drops it when the view returns to "player", and
+    // UpdateSpaceDocking keeps the camera where it is while it is up.
     unsigned char      m_ScriptCameraLatch;  // +0xba8
     unsigned char      m_SpaceReady;         // +0xba9  set by Init, dropped once the launch ends
     unsigned char      m_DockingPending;     // +0xbaa
     unsigned char      m_DockingActive;      // +0xbab
 
 private:
-    // FUN_00549830: read cameras.ini and hand every entry of [WinCamera] (the Win3D camera
-    // DAT_0067dbf8), [CockpitCamera], [ThirdPersonCamera], [TurretCamera], [RearViewCamera] and
-    // [DeathCamera] to that camera's slot 0x4c. Caller: Init.
+    // Reads cameras.ini and hands every entry of [WinCamera] (the Win3D camera),
+    // [CockpitCamera], [ThirdPersonCamera], [TurretCamera], [RearViewCamera], [DeathCamera] to
+    // that camera's SetProperty. Caller: Init.
     void LoadCamerasINI();
     // The launch / docking camera state (m_ScriptCameraLatch..m_DockingActive).
     // Caller: Update.
@@ -194,26 +172,25 @@ struct CSpaceApp::LayoutCheck
     static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_FirstPerson) == 0x00c, "CSpaceApp +0x00c");
 };
 
-// DAT_00678b98 (SpaceApp.cpp).
+// The in-flight client state (SpaceApp.cpp).
 extern CSpaceApp g_SpaceApp;
 
-// Retail in-space client state singleton FUN_0054bd30 / DAT_00678b98 -- SpaceApp (SpaceApp.h),
-// an IEnvironment. Its callers (the state machine FUN_005b2a30, InitializeEngine, the
-// teardown) only send it IEnvironment slots.
+// The in-space client state, an IEnvironment. Its callers (the client state machine,
+// InitializeEngine, the teardown) only call it through IEnvironment.
 struct CSpaceApp;
 
 IEnvironment* GetSpaceState();
 
-// FUN_00548ef0 -- store the base a landing ship asked for (DAT_00679784). Callers: the Ship's
-// land request and the Land action's update.
+// Stores the base a landing ship asked for. Callers: the Ship's land request and the Land
+// action's update.
 void SetPendingLandBase(unsigned const* baseID);
 
-// FUN_00548ed0 -- store the system a jumping ship asked for (DAT_0067977c) and the byte argument
-// (DAT_00679780). Callers: the Ship's jump state 3 and the IClient system-switch-out handler's
-// helper FUN_00543750; both pass false. The space frame consumes it (FUN_0054a940).
+// Stores the system a jumping ship asked for and the flag argument. Callers: the Ship's jump
+// state 3 and a helper of the IClient system-switch-out handler; both pass false. The space
+// frame consumes it.
 void SetPendingJumpSystem(unsigned const* systemID, bool flag);
 
-// FUN_0054bc60 -- the player's ship landed on a dock the ObjDB knows: the base recorded
-// (FUN_004c4910), FUN_004c4a10(0), and the space frame's next state set to 4. Caller: the
-// IClient land handler with &dock CEqObj::m_DockingPointBaseID (+0x164).
+// The player's ship landed on a dock the ObjDB knows: the base recorded, the location cleared,
+// and the space frame's next state set to CLIENT_STATE_DOCKED. Caller: the IClient land
+// handler with the dock's CEqObj::m_DockingPointBaseID.
 void EnterBaseFromDock(unsigned const* baseID);

@@ -1,7 +1,7 @@
-// The retail dword vector behind the player's group: clear, push_back, size and bounds-checked
-// at. Declared in PlayerGroup.h.
+// The vector behind the player's group: clear, push_back, size and bounds-checked at. Declared
+// in PlayerGroup.h.
 //
-// Retail: freelancer.exe, FUN_004c5680 / FUN_004c56b0 / FUN_004c5890 / FUN_004c58b0.
+// Retail: freelancer.exe, the formation member list.
 
 #include "PlayerGroup.h"
 
@@ -10,9 +10,9 @@
 // Types and helpers local to this file.
 namespace
 {
-    // A std::vector<unsigned>-shaped object (DAT_006728cc..d4) behind a leading flag byte
-    // (DAT_006728c8); static init LAB_004c5630, atexit LAB_004c5660. Read by HUD_ContactList and
-    // HUD_Target through size() + at(); IClient slot 120 clears and fills it.
+    // A vector of object ids behind a leading flag byte. Read by CHUD_ContactList and the HUD
+    // target through the count and id getters; IClientImpl::SendServerMiscObjUpdateFormation
+    // clears and fills it.
     struct FormationMemberList
     {
         bool Flag = false;
@@ -41,7 +41,7 @@ unsigned GetFormationMemberCount()
 }
 
 // Out of range gives 0. A negative int converts to an unsigned above any size,
-// so the one unsigned compare covers retail's two tests.
+// so the one unsigned compare covers the original's two tests.
 // Retail: 0x004c58b0
 unsigned GetFormationMemberID(unsigned index)
 {

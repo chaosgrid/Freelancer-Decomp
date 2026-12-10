@@ -3,8 +3,7 @@
 //
 // The declarations are in PlayerSpawn.h.
 //
-// Retail: freelancer.exe, the player ship spawn (FUN_0054b520) and space-connect prelude
-// (FUN_0054ab40).
+// Retail: freelancer.exe, the player ship spawn and space-connect prelude.
 
 #include "PlayerSpawn.h"
 #include "Space/Objects/ClientObjDB.h"
@@ -14,7 +13,7 @@
 #include "Space/Effects/ClientFuse.h"
 #include "Space/Objects/ClientShipGameobj.h"
 #include "Space/HUD/HUD_Waypoint.h"
-#include "Interface/LoadingScreen.h"  // LoadingScreenStart (FUN_00579290)
+#include "Interface/LoadingScreen.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Archetype.h"
 #include "Common/Object.h"
@@ -22,14 +21,14 @@
 #include "Common/INIReader.h"
 #include "Common/Reputation.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h" // IServer (DAT_0067ecd0)
+#include "Server/IServer.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
-#include "Space/Effects/GateTunnel.h"     // CGateTunnel::LoadINI (FUN_004fe1c0)
+#include "Space/Effects/GateTunnel.h"
 #include "Network/LoginMgr.h"
 #include "Interface/KeyMap.h"
-#include "Common/Audio/ClientSoundArch.h"  // PreloadClientSoundArchesByCategory (FUN_0042acb0)
-#include "NeuroNet/NNModal.h"         // NNSystemInit (FUN_0045a100)
+#include "Common/Audio/ClientSoundArch.h"
+#include "NeuroNet/NNModal.h"
 #include "Network/ServerConnect.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/Environment/StarSys.h"
@@ -45,27 +44,25 @@
 // Helpers local to this file.
 namespace
 {
-    // Retail globals touched by FUN_0054b520 / FUN_0054ab40.
-    // DAT_0067337c (ship archetype) lives in Player.cpp.
+    // Globals touched by the spawn and the space-connect prelude.
+    // The ship archetype lives in Player.cpp.
     static unsigned g_PlayerCharacterID = 0;
     static unsigned g_PlayerConnectionID = 0;
     static unsigned g_PlayerShipCharMirror = 0;
-    // DAT_00679744 -- the BaseWatcher on the player's Ship gameobj (its Watchable at IObjRW+8).
-    // FUN_0054b520 points it at the gameobj it builds; FUN_0054baf0 and its inlined copies read
-    // the watched pointer and subtract eight.
+    // The BaseWatcher on the player's Ship gameobj. SpawnPlayerShip points it at the gameobj it
+    // builds; GetPlayerObjRW turns the watched pointer back into the IObjRW.
     static BaseWatcher g_PlayerShipWatcher;
-    // DAT_00678b96 (see PlayerSpawn.h). A byte, because the wait takes it by address.
+    // See PlayerSpawn.h. A byte, because the wait takes it by address.
     static unsigned char g_PlayerLaunchAcknowledged = 0;
 
-    // DAT_00672978 (99 records of 0x18) and DAT_00673374 (the count).
+    // The player's 99 waypoint records and the count.
     static const int MAX_PLAYER_WAYPOINTS = 0x63;
     static PlayerWaypointRecord g_PlayerWaypoints[MAX_PLAYER_WAYPOINTS] = {};
     static int g_PlayerWaypointCount = 0;
-    // DAT_00673390 -- read by FUN_004c4ea0, written only by FUN_004c4eb0.
+    // Read by GetPlayerWaypointTailTag, written only by RequestPlayerBestPath.
     static unsigned g_PlayerWaypointTailTag = 0;
 
-    // DAT_00673348 / DAT_0067334c / DAT_00673350 -- the multiplayer group mission-offer answer
-    // (PlayerSpawn.h).
+    // The multiplayer group mission-offer answer (PlayerSpawn.h).
     static unsigned g_MissionOfferAnswered = 0;
     static unsigned g_MissionOfferAcceptorID = 0;
     static GFScriptSequence* g_MissionOfferSequence = nullptr;
@@ -77,17 +74,19 @@ int GetPlayerWaypointCount()
     return g_PlayerWaypointCount;
 }
 
+// Retail: 0x004c46a0
 PlayerWaypointRecord* GetPlayerWaypoint(int index)
 {
-    // FUN_004c46a0 (signed compares).
+    // Signed compares.
     if (index < 0 || index >= g_PlayerWaypointCount)
         return nullptr;
     return &g_PlayerWaypoints[index];
 }
 
+// Retail: 0x004c46c0
 void ResetPlayerWaypoints()
 {
-    // FUN_004c46c0: only a positive count is cleared and notified (FUN_004f4cd0).
+    // Only a positive count is cleared and notified.
     if (g_PlayerWaypointCount > 0)
     {
         g_PlayerWaypointCount = 0;
@@ -105,9 +104,10 @@ void RemovePlayerWaypoint(int index)
         g_PlayerWaypoints[slot] = g_PlayerWaypoints[slot + 1];
 }
 
+// Retail: 0x004c4750
 int GetPlayerWaypointMaxID()
 {
-    // FUN_004c4750 (signed compares).
+    // Signed compares.
     int maxID = 0;
     for (int slot = 0; slot < g_PlayerWaypointCount; ++slot)
     {
@@ -123,13 +123,15 @@ unsigned GetPlayerWaypointTailTag()
     return g_PlayerWaypointTailTag;
 }
 
+// Retail: 0x004c4eb0
 void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID)
 {
-    // FUN_004c4eb0: the 0x34-byte request through IServer slot 72. Port deviation: the
-    // untouched bytes (+0x09..+0x0b) are stack garbage in retail; the port zeroes them.
-    // Server's RequestBestPath forwards +0x00, +0x1c, +0x0c, +0x20 and +0x30 as the
-    // BestPathRequestMessage's clientCookie, fromSystemID, fromPosition, toPosition and
-    // toSystemID; the cookie comes back in the reply header +0x00. +0x04 is not forwarded.
+    // The request through IServer::RequestBestPath. The bytes the request does not write are
+    // zero (the original leaves them as stack garbage). The server
+    // forwards the cookie, the from system, the from position, the to position and the to
+    // system as the BestPathRequestMessage's clientCookie, fromSystemID, fromPosition,
+    // toPosition and toSystemID; the cookie comes back in the reply header. The second dword
+    // is not forwarded.
     g_PlayerWaypointTailTag = tag;
     unsigned char request[0x34];
     memset(request, 0, sizeof(request));
@@ -155,38 +157,35 @@ void ResetMissionOfferAnswer()
 
 void SetMissionOfferAnswer(unsigned answered, unsigned acceptorID)
 {
-    // IClient slot 114 (inline in retail).
+    // IClientImpl::SendServerMiscObjUpdateMission (inline in the original).
     g_MissionOfferAcceptorID = acceptorID;
     g_MissionOfferAnswered = answered;
 }
 
-// Retail: 0x00673348
 unsigned GetMissionOfferAnswered()
 {
     return g_MissionOfferAnswered;
 }
 
-// Retail: 0x0067334c
 unsigned GetMissionOfferAcceptorID()
 {
     return g_MissionOfferAcceptorID;
 }
 
-// Retail: 0x00673350
 GFScriptSequence* GetMissionOfferSequence()
 {
     return g_MissionOfferSequence;
 }
 
-// Retail: 0x00673350
 void SetMissionOfferSequence(GFScriptSequence* sequence)
 {
     g_MissionOfferSequence = sequence;
 }
 
+// Retail: 0x004c4780
 bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID)
 {
-    // FUN_004c4780: refused at 0x63 records or once the largest autoID reaches 0x63.
+    // Refused at MAX_PLAYER_WAYPOINTS records or once the largest AutoID reaches that number.
     if (g_PlayerWaypointCount >= MAX_PLAYER_WAYPOINTS)
         return false;
     int const maxID = GetPlayerWaypointMaxID();
@@ -201,18 +200,18 @@ bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID)
     return true;
 }
 
-// FUN_004c4610 -- the player ship archetype's holdSize (+0x100); used with
-// get_cargo_space_occupied (FUN_004c4640) to compute remaining cargo space.
+// The player ship archetype's HoldSize; used with GetCargoSpaceOccupied to compute remaining
+// cargo space.
+// Retail: 0x004c4610
 float GetPlayerShipHoldSize()
 {
-    // 0.0 (DAT_005c7474) without a ship archetype id; GetShip is not null-tested.
+    // 0 without a ship archetype id; GetShip is not null-tested.
     if (GetPlayerShipArchetypeID() == 0)
         return 0.0f;
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
     return shipArch->HoldSize;
 }
 
-// Retail: 0x00673378
 unsigned GetPlayerCharacterID()
 {
     return g_PlayerCharacterID;
@@ -221,16 +220,16 @@ unsigned GetPlayerCharacterID()
 // Variables local to this file.
 namespace
 {
-    // DAT_00678b94 / DAT_00678b95 -- the server's answer to IServer::RequestCreateShip and "an
-    // answer arrived". Written by IClient slot 61; FUN_0054ab40 clears both before the request
-    // and waits on +0x95 through FUN_005a89b0.
+    // The server's answer to IServer::RequestCreateShip and "an answer arrived". Written by
+    // IClientImpl::SendServerRequestCreateShipResp; the space init clears both before the
+    // request and waits on the second.
     unsigned char g_PlayerCreateShipResult = 0;
     unsigned char g_PlayerCreateShipAnswered = 0;
 } // namespace
 
 void SetPlayerCreateShipResponse(unsigned char result, unsigned characterID)
 {
-    // LAB_0053d920 -- the only retail writer of DAT_00673378.
+    // The only writer of g_PlayerCharacterID.
     g_PlayerCreateShipAnswered = 1;
     g_PlayerCreateShipResult = result;
     g_PlayerCharacterID = characterID;
@@ -267,7 +266,6 @@ unsigned GetPlayerShipID()
     return g_PlayerShipCharMirror;
 }
 
-// Retail: 0x00673344
 unsigned GetPlayerConnectionID()
 {
     return g_PlayerConnectionID;
@@ -295,12 +293,13 @@ void SetPlayerLaunchAcknowledged(bool acknowledged)
     g_PlayerLaunchAcknowledged = acknowledged ? 1 : 0;
 }
 
+// Retail: 0x0054b520
 CClientShipGameobj* SpawnPlayerShip()
 {
-    // FUN_0054b520 (the one caller drops the result).
+    // The one caller drops the result.
     CClientShipGameobj* const go = new CClientShipGameobj();
 
-    // Retail tests neither the archetype nor the gameobj.
+    // As in the original, neither the archetype nor the gameobj is tested.
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
     shipArch->Load();
     go->Create(shipArch);
@@ -309,8 +308,8 @@ CClientShipGameobj* SpawnPlayerShip()
     CObject* const obj = go->GetObject();
     CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
 
-    // The CSimple head holds its defaults, FUN_004cdc10 on the costume; value-initialisation
-    // covers the rest of retail's stores.
+    // The CSimple head holds its defaults; value-initialisation covers the rest of the
+    // original's stores.
     CShip::CreateParms parms{};
     parms.DockingBaseID = 0;
     parms.VibeID = 0xffffffff;
@@ -319,10 +318,10 @@ CClientShipGameobj* SpawnPlayerShip()
     parms.ObjDB = GetClientObjDB();
     parms.OwnerPlayer = g_PlayerConnectionID;
 
-    // FUN_004c4670: the player's reputation vibe (DAT_0061226c).
+    // The player's reputation vibe.
     parms.VibeID = (unsigned)GetPlayerRepVibe();
 
-    // The costume from FUN_004c3de0 (DAT_006728e4).
+    // The player's com costume.
     unsigned const* const comParts = GetPlayerComCostumeParts();
     parms.SpaceCostume.PartIDs[0] = comParts[0];
     parms.SpaceCostume.PartIDs[1] = comParts[1];
@@ -334,7 +333,7 @@ CClientShipGameobj* SpawnPlayerShip()
         parms.SpaceCostume.AccessoryIDs[index] = comAccessories[index];
 
     parms.VoiceID = GetPlayerVoiceID();
-    // FUN_004c4f70 (DAT_00673380) is a health fraction.
+    // GetPlayerHealthScale is a health fraction.
     parms.HitPts = GetPlayerHealthScale() * shipArch->HitPts;
 
     parms.Equipment = EquipDescVector(GetPlayerEquipDescList());
@@ -345,9 +344,9 @@ CClientShipGameobj* SpawnPlayerShip()
     unsigned rank = 0;
     Reputation::Vibe::GetRank(vibeID, rank);
     parms.Rank = rank;
-    // Not reproduced: retail's wcscpy of the character's name (DAT_006732f0) into +0xb8.
-    // Nothing on this path reads +0xb8..+0xe7 (only CSolar::init does), and the port's
-    // CreateParms has named CSolar fields there instead.
+    // Not reproduced: the original copies the character's name into the part of the record
+    // where CreateParms has the CSolar fields. Only CSolar::Init reads that part, so nothing on
+    // this path does.
 
     ship->Init(parms);
 
@@ -368,7 +367,7 @@ CClientShipGameobj* SpawnPlayerShip()
 
     g_PlayerShipWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
 
-    // IServer slot 48; no null test on the server.
+    // IServer::PlayerLaunch; no null test on the server.
     g_PlayerLaunchAcknowledged = false;
     GetLocalServerInterface()
         ->PlayerLaunch(g_PlayerCharacterID, g_PlayerConnectionID);
