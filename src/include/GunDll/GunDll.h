@@ -125,7 +125,7 @@ namespace Gun2
     // original's.
     struct IGUNQueueRead
     {
-        // The return value is passed back by the library and not tested.
+        // A negative result counts as a failed item: DispatchQueue then returns S_FALSE.
         virtual long __stdcall Read(GUNQueueMessage* message) = 0;
     };
 }

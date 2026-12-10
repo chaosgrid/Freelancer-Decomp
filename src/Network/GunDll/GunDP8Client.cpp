@@ -36,8 +36,10 @@ namespace
     const GUID GUN_CLSID_TCP_IP_PROVIDER =
         {0xebfe7ba0, 0x628d, 0x11d2, {0xae, 0x0f, 0x00, 0x60, 0x97, 0xb0, 0x14, 0x11}};
 
-    // CoCreateInstance's context for every DirectPlay object: CLSCTX_ALL (0x17).
-    constexpr DWORD GUN_CLASS_CONTEXT = 0x17;
+    // DirectPlay 8 flags of GetSendQueueInfo (dplay8.h values).
+    constexpr DWORD DPNGETSENDQUEUEINFO_PRIORITY_NORMAL = 0x0001;
+    constexpr DWORD DPNGETSENDQUEUEINFO_PRIORITY_HIGH = 0x0002;
+    constexpr DWORD DPNGETSENDQUEUEINFO_PRIORITY_LOW = 0x0004;
 
     // Address component names and the dotted form.
     const wchar_t g_GunComponentHostName[] = L"hostname";
@@ -151,7 +153,7 @@ CGunDP8Client::~CGunDP8Client()
 // Retail: 0x1002fa40
 HRESULT __stdcall CGunDP8Client::Init()
 {
-    HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_CLIENT, nullptr, GUN_CLASS_CONTEXT, GUN_IID_DIRECT_PLAY8_CLIENT,
+    HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_CLIENT, nullptr, CLSCTX_ALL, GUN_IID_DIRECT_PLAY8_CLIENT,
                                       reinterpret_cast<void**>(&m_DirectPlay));
     if (result < 0)
         GunReportEventA(g_GunEventSource, GUN_EVENT_CREATE_FAILED, nullptr, nullptr);
@@ -379,11 +381,10 @@ HRESULT __stdcall CGunDP8Client::EnumHosts(void* arg1, void* arg2, void** asyncO
     return E_NOTIMPL;
 }
 
-// CancelAsyncOperation(handle, 2), DirectPlay's enumeration cancel.
 // Retail: 0x10030160
 HRESULT __stdcall CGunDP8Client::CancelEnum(DWORD handle)
 {
-    return m_DirectPlay->CancelAsyncOperation(handle, 2);
+    return m_DirectPlay->CancelAsyncOperation(handle, DPNCANCEL_ENUM);
 }
 
 // Every enumeration is cancelled first (handle 0). Without asyncOut the request is a local and
@@ -429,18 +430,16 @@ void __stdcall CGunDP8Client::Destroy()
     delete this;
 }
 
-// CancelAsyncOperation(handle, 4), the send cancel.
 // Retail: 0x10030330
 HRESULT __stdcall CGunDP8Client::CancelSend(DWORD handle)
 {
-    return m_DirectPlay->CancelAsyncOperation(handle, 4);
+    return m_DirectPlay->CancelAsyncOperation(handle, DPNCANCEL_SEND);
 }
 
-// CancelAsyncOperation(handle, 1), the connect cancel.
 // Retail: 0x10030350
 HRESULT __stdcall CGunDP8Client::CancelConnect(DWORD handle)
 {
-    return m_DirectPlay->CancelAsyncOperation(handle, 1);
+    return m_DirectPlay->CancelAsyncOperation(handle, DPNCANCEL_CONNECT);
 }
 
 // R1: not rebuilt (no caller).
@@ -525,12 +524,12 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
     desc.pwszPassword = nullptr;
     DPNHANDLE handle;
     wchar_t hostText[0x40];
-    HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_ADDRESS, nullptr, GUN_CLASS_CONTEXT, GUN_IID_DIRECT_PLAY8_ADDRESS,
+    HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_ADDRESS, nullptr, CLSCTX_ALL, GUN_IID_DIRECT_PLAY8_ADDRESS,
                                       reinterpret_cast<void**>(&deviceAddress));
     if (result >= 0)
         result = deviceAddress->SetSP(&GUN_CLSID_TCP_IP_PROVIDER);
     if (result >= 0)
-        result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_ADDRESS, nullptr, GUN_CLASS_CONTEXT, GUN_IID_DIRECT_PLAY8_ADDRESS,
+        result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_ADDRESS, nullptr, CLSCTX_ALL, GUN_IID_DIRECT_PLAY8_ADDRESS,
                                   reinterpret_cast<void**>(&hostAddress));
     if (result >= 0)
         result = hostAddress->SetSP(&GUN_CLSID_TCP_IP_PROVIDER);
@@ -609,18 +608,18 @@ void CGunDP8Client::OnLatencyProbe(unsigned long value)
     }
 }
 
-// A priority asks DirectPlay for its queue (low 4, normal 1, high 2), any other value
-// for no queue (0).
+// A priority asks DirectPlay for the queue of that priority, any other value for no queue
+// (flags 0).
 // Retail: 0x10030940
 HRESULT __stdcall CGunDP8Client::GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority)
 {
     DWORD flags = 0;
     if (priority == GUN_PRIORITY_LOW)
-        flags = 4;
+        flags = DPNGETSENDQUEUEINFO_PRIORITY_LOW;
     else if (priority == GUN_PRIORITY_NORMAL)
-        flags = 1;
+        flags = DPNGETSENDQUEUEINFO_PRIORITY_NORMAL;
     else if (priority == GUN_PRIORITY_HIGH)
-        flags = 2;
+        flags = DPNGETSENDQUEUEINFO_PRIORITY_HIGH;
     return m_DirectPlay->GetSendQueueInfo(messages, bytes, flags);
 }
 

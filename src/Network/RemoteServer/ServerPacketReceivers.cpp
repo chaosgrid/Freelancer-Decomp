@@ -16,7 +16,6 @@
 #include "Common/Archetype.h"
 #include "RPC/Packet.h"
 #include "RPC/IClientArgs.h"
-#include "RPC/IClientArgs.h"
 #include "Freelancer/IClientImpl.h"
 #include "Common/EquipDesc.h"
 #include "../RemoteCommon/CommonPacketCodecs.h"
@@ -510,7 +509,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 info.Pad_0x15[0] = 0;
                 info.Pad_0x15[1] = 0;
                 info.Pad_0x15[2] = 0;
-                for (unsigned int index = 0; index < 24; ++index) {
+                for (unsigned int index = 0; index < sizeof(info.DisplayName) / sizeof(info.DisplayName[0]); ++index) {
                     info.DisplayName[index] = L'\0';
                 }
                 std::list< ::Reputation::Relation*> local;

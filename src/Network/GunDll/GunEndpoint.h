@@ -108,8 +108,8 @@ public:
     ~CGunClientEndpoint() override;
 
     // One DirectPlay send of the buffer through m_Sender, then the buffer is forgotten.
-    // Flags: DPNSEND_NOCOPY with GUN_PRIORITY_HIGH (0x80), GUN_PRIORITY_LOW (0x40); DPNSEND_GUARANTEED unless
-    // m_NoGuarantee. DPNSUCCESS_PENDING counts as S_OK.
+    // Flags: DPNSEND_NOCOPY, with DPNSEND_PRIORITY_HIGH or DPNSEND_PRIORITY_LOW for those
+    // priorities; DPNSEND_GUARANTEED unless m_NoGuarantee. DPNSUCCESS_PENDING counts as S_OK.
     HRESULT SendBuffer();
     // Grows the buffer for length more bytes: to used + length when that is more than
     // half again the capacity, else to half again the capacity.

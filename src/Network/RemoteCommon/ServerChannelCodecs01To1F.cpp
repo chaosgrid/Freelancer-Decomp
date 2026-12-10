@@ -11,6 +11,9 @@
 #include <new>
 #include <string>
 
+// RemoteClient's Decode answer for a character name too long for its CharacterID.
+constexpr unsigned int PACKET_DECODE_NAME_TOO_LONG = 0x4a;
+
 // ===== SERVER 0x01..0x1f =====
 // Bodies compiled into both DLLs, the same in both.
 
@@ -770,10 +773,10 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         Records.push_back(record);
         unsigned short nameLength = 0;
         if (!stream.Get(&nameLength, 2)) return MarshalError;
-        // RemoteClient's original consumes the length word and then bounds it (error 0x4a);
-        // RemoteServer's copies the full wire length into the 512-byte name with no bound. Here
-        // both bound it.
-        if (nameLength >= 0x200u) return 0x4a;
+        // RemoteClient's original consumes the length word and then bounds it (error
+        // PACKET_DECODE_NAME_TOO_LONG); RemoteServer's copies the full wire length into the
+        // 512-byte name with no bound. Here both bound it.
+        if (nameLength >= sizeof(record->Name.Buffer)) return PACKET_DECODE_NAME_TOO_LONG;
         if (!stream.Get(record->Name.Buffer, nameLength)) return MarshalError;
         record->Name.Buffer[nameLength] = '\0';
         if (!stream.Get(&record->IsRestart, 1)) return MarshalError;

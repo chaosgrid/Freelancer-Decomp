@@ -21,7 +21,7 @@ CClientImpl g_Client;
 
 CClientImpl::CClientImpl()
     : m_PacketFactory(nullptr), m_Host(nullptr), m_ClientProxies{}, m_NumClients(0),
-      Field_0x214(0), m_Started(false) {}
+      m_Started(false) {}
 CClientImpl::~CClientImpl() {}
 
 IClient::IClient() {}

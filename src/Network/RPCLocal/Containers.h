@@ -217,10 +217,9 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
 // inlines it.
 void RPCEquipDescVectorRelease(EquipDescVector* vector);
 
-// Rebuilds the equipment list out of a handle. Retail has two identical copies of this
-// function; the only difference is the IServer method they finish on (ReqEquipment vs
-// ReqCargo), so the rebuild is factored out here and the method choice stays in the
-// channel-3 codec.
+// Rebuilds the equipment list out of a handle. The original has this rebuild inline in two
+// receivers that differ only in the IServer method they finish on (ReqEquipment vs ReqCargo),
+// so the rebuild is factored out here and the method choice stays in the channel-3 codec.
 __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPCEquipWireHandle* source);
 
 // The marshal direction of the same pair: one wire record per element

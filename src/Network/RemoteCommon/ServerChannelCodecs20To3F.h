@@ -44,8 +44,9 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerRequestCreateShipRespPacket>(outPacket);
     }
-    unsigned char Success; // response byte, meaning not known; kept raw
-    unsigned int ShipID;  // meaning not known
+    // IServerImpl::RequestCreateShip's result as a byte, and the new ship's id.
+    unsigned char Success;
+    unsigned int ShipID;
 };
 
 // 0x2a FLPACKET_SERVER_ADJUSTATTITUDE: the constructor writes no payload field. Wire: dword,
@@ -127,8 +128,10 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerExplodeAsteroidMinePacket>(outPacket);
     }
-    unsigned int MineID; // object id; meaning not known
-    Vector Position;         // explosion position; meaning not known
+    // The fields of MineExplosion (IClientArgs.h): the mine's id, then its explosion offset
+    // (the direction scaled by CSrvMedMine's explosion offset).
+    unsigned int MineID;
+    Vector Position;
 };
 
 // 0x38 FLPACKET_SERVER_ITEMTRACTORED. The constructor zeroes every field. Wire: dword,

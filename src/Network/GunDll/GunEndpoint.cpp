@@ -194,13 +194,13 @@ HRESULT CGunClientEndpoint::SendBuffer()
     unsigned char* const bytes = GetBuffer();
     buffer.dwBufferSize = GetUsed();
     buffer.pBufferData = bytes;
-    unsigned long flags = 1;
+    unsigned long flags = DPNSEND_NOCOPY;
     if (m_Priority == GUN_PRIORITY_HIGH)
-        flags = 0x81;
+        flags = DPNSEND_NOCOPY | DPNSEND_PRIORITY_HIGH;
     else if (m_Priority == GUN_PRIORITY_LOW)
-        flags = 0x41;
+        flags = DPNSEND_NOCOPY | DPNSEND_PRIORITY_LOW;
     if (m_NoGuarantee == 0)
-        flags |= 8;
+        flags |= DPNSEND_GUARANTEED;
     HRESULT result = m_Sender->SendBuffer(this, &buffer, GetCapacity(), m_Timeout, flags, m_HeaderWord);
     if (result == DPNSUCCESS_PENDING)
         result = S_OK;

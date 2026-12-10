@@ -91,11 +91,9 @@ private:
 	CGunWrapper* m_GunWrapper = nullptr;      // DALib gun (matchmaking) reporter
 	ServerControl m_ServerControl;
 
-	// Strings owned by the app, freed by the destructor. Their only writer in the original
-	// (add a name unless already present, at most 64) is never called, so the array stays
-	// empty; the writer is not ported.
-	std::string* m_OwnedStrings[64] = {};
-	int m_OwnedStringCount = 0;
+	// The original has an array of 64 owned std::string pointers and their count here, which
+	// the destructor frees; their only writer is never called, so both stay empty and the
+	// port leaves them out.
 
 	RECT m_ConsoleFrameRect = {};             // frame rect saved when leaving the console
 	CView* m_MainView = nullptr;              // main frame's active view after startup

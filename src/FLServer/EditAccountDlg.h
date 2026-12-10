@@ -44,7 +44,7 @@ private:
 	CButton m_BannedCheck;          // CONTROL_BANNED, "Banned"
 	CFLListBox m_CharacterList;      // CONTROL_CHARACTER_LIST
 	CButton m_DeleteCharacterButton; // CONTROL_DELETE_CHARACTER
-	CButton Field_0x180;           // never bound to a control or read
+	// The original has a CButton here that no control is bound to; nothing reads it.
 	CRichEditCtrl m_AccountNameEdit; // CONTROL_ACCOUNT_NAME
 
 	// Set by the creator before DoModal; the constructor leaves it uninitialised, as in the

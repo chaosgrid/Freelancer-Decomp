@@ -544,7 +544,8 @@ virtual void SendServerScanNotify(unsigned int clientID, unsigned int scannerID,
     virtual void SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset) = 0;
     // FLPACKET_SERVER_SET_MUSIC (channel 2, opcode 0x57)
     // pub::Audio::SetMusic's Tryptich unpacked: four dwords, a byte and a float. The music
-    // names follow freelancer.exe's StarSysSetMusicOverride; the meaning of flag is not known.
+    // names follow freelancer.exe's StarSysSetMusicOverride; flag is Tryptich::PlayOnce (the
+    // music plays once, not looping).
     virtual void SendServerSetMusic(unsigned int clientID, unsigned int spaceMusic, unsigned int dangerMusic,
                                     unsigned int battleMusic, unsigned int overrideMusic, bool flag,
                                     float fade) = 0;

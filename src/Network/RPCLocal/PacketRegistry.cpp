@@ -39,12 +39,20 @@
 // ENCODE / DECODE are CDAPacket's own in every class. DUMP is the class's own, with its
 // body in PacketDump.cpp; 150 classes keep the no-op dump.
 
-// One argument. A null packet factory returns 4; otherwise
-// every RegisterType result is ignored and the function returns 0.
+// Helpers local to this file.
+namespace
+{
+    // What the three registrators return.
+    constexpr int REGISTER_OK = 0;
+    constexpr int REGISTER_NULL_FACTORY = 4;
+} // namespace
+
+// One argument. A null packet factory returns REGISTER_NULL_FACTORY; otherwise every
+// RegisterType result is ignored and the function returns REGISTER_OK.
 // Retail: 0x06d9ace0
 int RPCRegisterCommonPackets(CPacketFactory* packetFactory) {
     if (packetFactory == nullptr) {
-        return 4;
+        return REGISTER_NULL_FACTORY;
     }
     packetFactory->RegisterType(FLPACKET_COMMON_FIREWEAPON, "FLPACKET_COMMON_FIREWEAPON",
                              &RPCPacketFactory<CCommonFireWeaponPacket>);
@@ -88,15 +96,15 @@ int RPCRegisterCommonPackets(CPacketFactory* packetFactory) {
                              &RPCPacketFactory<CCommonSetInterfaceStatePacket>);
     packetFactory->RegisterType(FLPACKET_COMMON_TRACTOROBJECTS, "FLPACKET_COMMON_TRACTOROBJECTS",
                              &RPCPacketFactory<CCommonTractorObjectsPacket>);
-    return 0;
+    return REGISTER_OK;
 }
 
-// One argument. A null packet factory returns 4; otherwise
-// every RegisterType result is ignored and the function returns 0.
+// One argument. A null packet factory returns REGISTER_NULL_FACTORY; otherwise every
+// RegisterType result is ignored and the function returns REGISTER_OK.
 // Retail: 0x06d9bc80
 int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
     if (packetFactory == nullptr) {
-        return 4;
+        return REGISTER_NULL_FACTORY;
     }
     packetFactory->RegisterType(FLPACKET_SERVER_CONNECTRESPONSE, "FLPACKET_SERVER_CONNECTRESPONSE",
                              &RPCPacketFactory<CServerConnectResponsePacket>);
@@ -260,15 +268,15 @@ int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
                              &RPCPacketFactory<CServerCancelMusicPacket>);
     packetFactory->RegisterType(FLPACKET_SERVER_PLAY_SOUND_EFFECT, "FLPACKET_SERVER_PLAY_SOUND_EFFECT",
                              &RPCPacketFactory<CServerPlaySoundEffectPacket>);
-    return 0;
+    return REGISTER_OK;
 }
 
-// One argument. A null packet factory returns 4; otherwise
-// every RegisterType result is ignored and the function returns 0.
+// One argument. A null packet factory returns REGISTER_NULL_FACTORY; otherwise every
+// RegisterType result is ignored and the function returns REGISTER_OK.
 // Retail: 0x06d9f100
 int RPCRegisterClientPackets(CPacketFactory* packetFactory) {
     if (packetFactory == nullptr) {
-        return 4;
+        return REGISTER_NULL_FACTORY;
     }
     packetFactory->RegisterType(FLPACKET_CLIENT_REQCHANGECASH, "FLPACKET_CLIENT_REQCHANGECASH",
                              &RPCPacketFactory<CClientRequestChangeCashPacket>);
@@ -390,11 +398,11 @@ int RPCRegisterClientPackets(CPacketFactory* packetFactory) {
                              &RPCPacketFactory<CClientMissionSaveBPacket>);
     packetFactory->RegisterType(FLPACKET_CLIENT_REQDIFFICULTYSCALE, "FLPACKET_CLIENT_REQDIFFICULTYSCALE",
                              &RPCPacketFactory<CClientRequestDifficultyScalePacket>);
-    return 0;
+    return REGISTER_OK;
 }
 
 // The callers, as in the original: IServerImpl::Startup runs RPCRegisterClientPackets and
 // RPCRegisterCommonPackets, one IClient method runs RPCRegisterServerPackets and
 // RPCRegisterCommonPackets, each on the packet factory RPCGetPacketFactory hands back.
 // That factory is a singleton, so both halves fill ONE table and the second channel-1
-// registration answers 0x42 per id, which these registrators ignore.
+// registration answers PACKET_REGISTER_DUPLICATE per id, which these registrators ignore.

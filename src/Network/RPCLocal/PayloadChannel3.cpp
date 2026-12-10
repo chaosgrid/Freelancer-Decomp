@@ -1017,11 +1017,13 @@ namespace
         return true;
     }
 
+    // Retail: 0x06d87ec0
     bool DeliverReqEquipment(const CClientRequestEquipmentPacket& packet, IServer* server,
                              unsigned int sessionID) {
         return DeliverReqEquipmentCommon(packet, server, sessionID, false);
     }
 
+    // Retail: 0x06d880a0
     bool DeliverReqCargo(const CClientRequestCargoPacket& packet, IServer* server,
                          unsigned int sessionID) {
         return DeliverReqEquipmentCommon(packet, server, sessionID, true);

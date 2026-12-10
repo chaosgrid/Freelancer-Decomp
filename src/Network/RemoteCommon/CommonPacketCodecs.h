@@ -67,12 +67,16 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CUpdateObjectPacket>(outPacket);
     }
-    unsigned char State; // The meaning of the flag values is not known.
+    // SPObjUpdateInfo::State on the way to the server; freelancer.exe stores it as the ship's
+    // BehaviorIndex.
+    unsigned char State;
     unsigned int ObjectID;
     Vector Position;
     Quaternion Orientation;
     float UpdateTime;
-    float Throttle; // The fifth quantized float; its meaning is not known.
+    // The ship's throttle: SPObjUpdateInfo's ThrottleBits on the way to the server; on the way
+    // to a client freelancer.exe passes it to CShip::SetThrottle.
+    float Throttle;
 };
 
 class CPlayerTradePacket : public CDAPacket {
@@ -108,8 +112,11 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CChatMsgPacket>(outPacket);
     }
-    unsigned int TargetID;
-    unsigned int SenderID; // Its meaning is not known.
+    unsigned int TargetID; // the receiving player's chat id on the way to a client
+    // IChatClient::SendCommonChatMsg's 2nd chat id: the other end of the message (the sending
+    // player, the target on the copy echoed back to the sender, a channel or a source id such
+    // as the console's).
+    unsigned int SenderID;
     unsigned int DataSize;
     unsigned char* Data;
 };
@@ -129,7 +136,9 @@ public:
     unsigned char* TitleData;
     unsigned int TextSize;
     unsigned char* TextData;
-    unsigned int Buttons; // Its meaning is not known.
+    // PopUpButton bits (Server/Pub.h): the buttons the client shows, and on the way back to
+    // the server the button the player pressed.
+    unsigned int Buttons;
 };
 
 class CFireWeaponPacket : public CDAPacket {
@@ -210,7 +219,7 @@ private:
     unsigned int m_ObjectID;
     unsigned int m_TradelaneRing1;
     unsigned int m_TradelaneRing2;
-    unsigned char m_MidLane; // Passed as a bool; its meaning is not known.
+    unsigned char m_MidLane; // GoTradelaneInfo::MidLane, both senders pass GoTradelane's fastExit
 };
 
 class CJettisonCargoPacket : public CDAPacket {
@@ -316,7 +325,9 @@ public:
 private:
     unsigned int m_ObjectID;
     unsigned char m_Active;
-    unsigned char m_DisruptCruise; // Its meaning beyond a bool is not known.
+    // ActivateCruiseInfo::DisruptCruise, the instant flag of ToggleCruise and
+    // CEEngine::EngageCruise.
+    unsigned char m_DisruptCruise;
 };
 
 class CActivateThrustersPacket : public CDAPacket {

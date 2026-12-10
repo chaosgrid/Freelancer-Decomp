@@ -207,13 +207,6 @@ CFLServerApp::~CFLServerApp()
 		m_RichEditModule = NULL;
 	}
 	g_App = NULL;
-	for (int index = 0; index < m_OwnedStringCount; ++index)
-	{
-		if (m_OwnedStrings[index] != NULL)
-		{
-			delete m_OwnedStrings[index];
-		}
-	}
 }
 
 // Helpers local to this file.

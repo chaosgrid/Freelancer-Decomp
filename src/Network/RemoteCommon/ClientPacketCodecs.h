@@ -63,7 +63,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CMissionResponsePacket>(outPacket);
     }
-    // The meaning of the first DWORD is not known.
+    // IServer::MissionResponse's arguments: OfferKind (MissionOfferKind) says what OfferID
+    // identifies.
     unsigned int OfferID;
     unsigned long OfferKind;
     unsigned char Accepted;
@@ -95,7 +96,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CMunitionCollisionPacket>(outPacket);
     }
-    // The field names are not known.
+    // The fields of SPMunitionCollisionInfo.
     unsigned int ProjectileArchID;
     unsigned int AttackerID;
     unsigned int ObjectID;
@@ -113,11 +114,11 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CObjectCollisionPacket>(outPacket);
     }
-    // The field names are not known.
-    unsigned int TargetObjectID;
+    // The fields of SPObjCollisionInfo; the wire sends the target's pair first.
+    unsigned int SourceID;
+    unsigned short SourceSubObjID;
+    unsigned int TargetID;
     unsigned short TargetSubObjID;
-    unsigned int ObjectID;
-    unsigned short SubObjID;
     float Damage;
 };
 
@@ -131,7 +132,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CBadlandsObjectCollisionPacket>(outPacket);
     }
-    // The field names are not known.
+    // The fields of SPBadLandsObjCollisionInfo.
     unsigned int BadLandsObjID;
     unsigned short SubObjID;
     unsigned int ObjectID;
@@ -164,7 +165,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CSetManeuverPacket>(outPacket);
     }
-    // The field names are not known.
+    // The fields of SetManeuverInfo.
     unsigned int ShipFrom;
     unsigned int ObjectID;
     unsigned int ManeuverID;
@@ -180,7 +181,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestEventPacket>(outPacket);
     }
-    // The field names are not known.
+    // IServer::RequestEvent's arguments: event type, object, target, second id and flag.
     unsigned char EventType;
     unsigned int ShipID;
     unsigned int TargetID;
@@ -198,7 +199,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestCancelPacket>(outPacket);
     }
-    // The field names are not known.
+    // IServer::RequestCancel's arguments: event type, object and target.
     unsigned char EventType;
     unsigned int ShipID;
     unsigned int TargetID;

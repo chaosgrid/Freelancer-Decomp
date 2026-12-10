@@ -67,7 +67,9 @@ public:
         return RPCPacketFactory<CServerDestroyObjectPacket>(outPacket);
     }
     unsigned int ObjectID;
-    unsigned char DestroyType;  // a DestroyType value, sent as a byte
+    // A DestroyType value (DESTROY_VANISH, DESTROY_FUSE, DESTROY_TRACTORED), sent as a byte:
+    // the kind CObserver::OnObjectDestroyed gets.
+    unsigned char DestroyType;
 };
 
 // 0x07 FLPACKET_SERVER_LAUNCH. The constructor leaves the three leading dwords unset, zeroes

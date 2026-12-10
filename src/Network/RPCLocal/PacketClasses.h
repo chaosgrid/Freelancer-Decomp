@@ -208,9 +208,9 @@ public:
         Wire.OwnsBuffer = 0;
     }
     ~CCommonSetWeaponGroupPacket() override {
-        // OwnsBuffer says whether the packet owns Buffer -- the IClient-side sender sets it
-        // on the caller's pointer, the IServerImpl-side one on its own copy (the wire decoder
-        // also sets it, on its own allocation).
+        // OwnsBuffer says whether the packet owns Buffer. Both local senders of this packet
+        // store the caller's pointer and leave it zero; the wire decoder sets it on its own
+        // allocation.
         if (Wire.OwnsBuffer != 0 &&
             Wire.Buffer != nullptr) {
             ::operator delete(Wire.Buffer);
@@ -525,7 +525,7 @@ public:
 class CDAPCharacterInfo : public CDAPacket {
 public:
     CDAPCharacterInfo() : CDAPacket(FLPACKET_SERVER_CHARACTERINFO) {
-        RPCPacketBuildListSentinel(&Wire.Records, 0x0c);
+        RPCPacketBuildListSentinel(&Wire.Records, sizeof(RPCCharacterInfoWireNode));
     }
     ~CDAPCharacterInfo() override {
         // Every record first (two id blocks, the collision list, the equipment handle, the
@@ -835,7 +835,7 @@ public:
     CServerCreateLootPacket() : CDAPacket(FLPACKET_SERVER_CREATELOOT) {
         Wire.OwnerID = 0;
         Wire.Kind = 0;
-        RPCPacketBuildListSentinel(&Wire.Items, 0x50);
+        RPCPacketBuildListSentinel(&Wire.Items, sizeof(RPCLootWireNode));
     }
     ~CServerCreateLootPacket() override {
         RPCPacketDestroyEmbeddedList(&Wire.Items);
@@ -864,7 +864,7 @@ public:
         Wire.MaskDisplayName = SET_REPUTATION_MASK_DISPLAY_NAME;
         Wire.MaskRelationsByte = SET_REPUTATION_MASK_RELATIONS_BYTE;
         Wire.MaskRelationsWord = SET_REPUTATION_MASK_RELATIONS_WORD;
-        RPCPacketBuildListSentinel(&Wire.Relations, 0x0c);
+        RPCPacketBuildListSentinel(&Wire.Relations, sizeof(RPCRelationNode));
         Wire.Flags = 0;
         Wire.VibeHandle = 0;
         Wire.DisplayNameLength = 0;
@@ -910,7 +910,7 @@ public:
     CServerSetGroupFeelingsPacket() : CDAPacket(FLPACKET_SERVER_SETGROUPFEELINGS) {
         Wire.Name = nullptr;
         Wire.NameSize = 0;
-        RPCPacketBuildListSentinel(&Wire.Relations, 0x0c);
+        RPCPacketBuildListSentinel(&Wire.Relations, sizeof(RPCRelationNode));
     }
     ~CServerSetGroupFeelingsPacket() override {
         // Frees every node's value first, testing each for null.
@@ -1169,7 +1169,7 @@ public:
         Wire.TextBSize = 0;
         Wire.TextBBuffer = nullptr;
         Wire.Count = 0;
-        RPCPacketBuildListSentinel(&Wire.Objectives, 0x0c);
+        RPCPacketBuildListSentinel(&Wire.Objectives, sizeof(RPCMissionObjectiveNode));
     }
     ~CServerSetMissionObjectivesPacket() override {
         // Every record, its text block before the record itself.
@@ -1334,7 +1334,7 @@ public:
 class CServerSetCollisionGroupsPacket : public CRPCCollisionGroupPacket {
 public:
     CServerSetCollisionGroupsPacket() : CRPCCollisionGroupPacket(FLPACKET_SERVER_SETCOLLISIONGROUPS) {
-        RPCPacketBuildListSentinel(&Wire, 0x10);
+        RPCPacketBuildListSentinel(&Wire, sizeof(RPCCollisionGroupNode));
     }
 };
 
@@ -2072,7 +2072,7 @@ public:
 class CClientRequestCollisionGroupsPacket : public CRPCCollisionGroupPacket {
 public:
     CClientRequestCollisionGroupsPacket() : CRPCCollisionGroupPacket(FLPACKET_CLIENT_REQCOLLISIONGROUPS) {
-        RPCPacketBuildListSentinel(&Wire, 0x10);
+        RPCPacketBuildListSentinel(&Wire, sizeof(RPCCollisionGroupNode));
     }
 };
 

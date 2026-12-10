@@ -48,14 +48,12 @@ ServerControl::ServerControl()
 	, LogFile(nullptr)
 	, LogCategories()
 	, LogLevel(4)
-	, Field_0x794(true)
 	, LogOpen(false)
 	, UnmaskFpuExceptions(false)
 	, AutoAcceptConfig(false)
 {
 	memset(INIFileName, 0, sizeof(INIFileName));
 	memset(INIPath, 0, sizeof(INIPath));
-	memset(Field_0x104, 0, sizeof(Field_0x104));
 	memset(&StartupParams, 0, sizeof(StartupParams));
 	StartupParams.AllowPvp = 0;
 	StartupParams.Port = 0x36d9;

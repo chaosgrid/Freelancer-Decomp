@@ -110,14 +110,14 @@ public:
     // Event GUN_TRANSPORT_CONNECT_FAILED when result < 0, else GUN_TRANSPORT_CONNECTED, with this
     // sink and result. Returns the post's result.
     HRESULT __stdcall OnConnectResult(HRESULT result) override;
-    // Event 3 with this sink and S_OK; value is not used.
+    // Event 3 with this sink and S_OK; value is not used. The connection ignores event 3.
     HRESULT __stdcall Slot_0x08(unsigned long value) override;
     // Data parsed into a message (GunParseMessage) and posted; the message is deleted
     // when the post fails. Returns the parse's or the post's result.
     HRESULT __stdcall OnReceive(const char* data, unsigned long length) override;
     // Event GUN_TRANSPORT_DISCONNECTED with this sink and reason.
     HRESULT __stdcall OnDisconnected(HRESULT reason) override;
-    // Event 4 with this sink and value as the result.
+    // Event 4 with this sink and value as the result. The connection ignores event 4.
     HRESULT __stdcall Slot_0x14(unsigned long value) override;
 
 private:

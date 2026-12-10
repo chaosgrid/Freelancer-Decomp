@@ -178,11 +178,14 @@ struct PayloadCommonSetTarget {
 // ch1 op 0x05 FLPACKET_COMMON_CHATMSG.
 // The packet owns a copy of the message body.
 struct PayloadCommonChatMsg {
-    // The sender's 1st explicit argument. The IClient-direction receiver does not forward it
-    // (it passes the literal 1); the IServer direction hands it to SubmitChat as the target.
-    // What the IClient sender puts here is not known.
+    // The sender's 1st explicit argument. In the IClient direction it is the chat id of the
+    // receiving player (the packet goes to its player id); the receiver does not forward it (it
+    // passes the literal 1). The IServer direction hands it to SubmitChat as the target.
     unsigned int TargetID;
-    // Forwarded as the chat method's 2nd argument; what it holds is not known.
+    // Forwarded as the chat method's 2nd argument. In the IClient direction Server's chat code
+    // puts the other end of the message here: the sending player, the target on the copy
+    // echoed back to the sender, the universe or system channel's id, or a source id such as
+    // the console's or the group messages'.
     unsigned int SenderID;
     unsigned int Size;         // operator new() argument and memcpy length
     void* Buffer;              // owned by the packet
@@ -202,7 +205,10 @@ struct PayloadCommonActivateEquip {
 struct PayloadCommonActivateCruise {
     unsigned int ObjectID;     // +0x00
     unsigned char Activate;   // +0x04
-    unsigned char DisruptCruise;  // +0x05  ActivateCruiseInfo::DisruptCruise; its meaning is not known
+    // +0x05  ActivateCruiseInfo::DisruptCruise: the instant flag of ToggleCruise and
+    // CEEngine::EngageCruise (an instant engage completes the charge at once, an instant
+    // disengage starts the disruption timer).
+    unsigned char DisruptCruise;
     unsigned char Pad_0x06[2]; // +0x06
 };
 static_assert(sizeof(PayloadCommonActivateCruise) == 0x08, "ACTIVATECRUISE payload 0x08");
@@ -470,7 +476,9 @@ struct PayloadServerSetAddItem {
     unsigned int ArchID;
     int Count;
     unsigned int HardpointSize;     // strlen(EquipDesc.Hardpoint) + 1, or 0
-    unsigned int AddResult;        // the method's 2nd argument; its meaning is not known
+    // The method's 2nd argument: Server's AddEquipmentItem result, 1 when the item was merged
+    // into an existing stack, 0 when it was appended.
+    unsigned int AddResult;
     unsigned int ID;                // the EquipDesc's id, zero-extended from a word
     float Health;
     unsigned char Equipped;

@@ -26,8 +26,7 @@ private:
     class CDPServer* m_Host;
     class CDPClientProxy* m_ClientProxies[128];
     int m_NumClients;
-    // The original has a field here that nothing reads or writes.
-    unsigned int Field_0x214;
+    // The original has a dword here that nothing reads or writes.
     bool m_Started;
 
 public:

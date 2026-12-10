@@ -42,6 +42,9 @@ namespace
     const WORD g_GunEventTypes[4] = {EVENTLOG_SUCCESS, EVENTLOG_INFORMATION_TYPE, EVENTLOG_WARNING_TYPE,
                                    EVENTLOG_ERROR_TYPE};
 
+    // DirectPlay's DPNERR_USERCANCEL, the result of a session the library closes itself.
+    constexpr HRESULT GUN_DPN_USER_CANCEL = (HRESULT)0x80158650;
+
     // The 16-bit offset of a record loop must move forward. Port: the original keeps going when
     // it does not (see the callers).
     bool IsProgress(unsigned long offset, unsigned long next)
@@ -175,7 +178,7 @@ void __stdcall GunPostTerminateSession(CGunEventQueue* queue)
 {
     DPNMSG_TERMINATE_SESSION message;
     message.dwSize = sizeof(DPNMSG_TERMINATE_SESSION);
-    message.hResultCode = (HRESULT)0x80158650;
+    message.hResultCode = GUN_DPN_USER_CANCEL;
     message.pvTerminateData = nullptr;
     message.dwTerminateDataSize = 0;
     const Gun2::GUNQueueMessage item =

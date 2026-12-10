@@ -34,6 +34,9 @@ namespace
     IChatClient* g_LoadedChatClient = nullptr;
     IClient* g_StartupClient = nullptr;
 
+    // The stack buffer PushToServer encodes one packet into.
+    constexpr unsigned int ENCODE_BUFFER_SIZE = 0x2800;
+
     typedef IClient* (__cdecl* GetClientInterfaceFn)();
     typedef IChatClient* (__cdecl* GetChatClientInterfaceFn)();
 
@@ -165,7 +168,7 @@ int CRemoteServerImpl::Update()
 // Retail: 0x06bd9ac0
 void CRemoteServerImpl::PushToServer(CDAPacket* packet)
 {
-    unsigned char buffer[0x2800];
+    unsigned char buffer[ENCODE_BUFFER_SIZE];
     unsigned char* bufferStart = buffer;
     unsigned int length;
     if (packet->Encode(&bufferStart, sizeof(buffer), &length) == 0) {
@@ -246,11 +249,11 @@ bool CRemoteServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
     return false;
 }
 
-// Accepts only connection slots below 2, in a signed comparison.
+// Accepts only values below FLConnection::REMOTE, in a signed comparison.
 // Retail: 0x06bd9b40
 void CRemoteServerImpl::SetActiveConnection(FLConnection connection)
 {
-    if ((int)connection < 2) {
+    if ((int)connection < (int)FLConnection::REMOTE) {
         m_ActiveConnection = connection;
     }
 }

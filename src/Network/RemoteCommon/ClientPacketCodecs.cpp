@@ -10,6 +10,9 @@
 #include <cwchar>
 #include <ostream>
 
+// RemoteClient's Decode answer for a character name too long for its CharacterID.
+constexpr unsigned int PACKET_DECODE_NAME_TOO_LONG = 0x4a;
+
 CSaveGamePacket::CSaveGamePacket()
     : CDAPacket(FLPACKET_CLIENT_SAVEGAME), Description(nullptr), DescriptionCount(0) {
     // The original writes only CharID.Buffer[0]; CharacterID here also initializes its unused
@@ -446,8 +449,8 @@ CMunitionCollisionPacket::CMunitionCollisionPacket()
       SubObjID(SUBOBJ_ID_NONE), HitPosition{0.0f, 0.0f, 0.0f} {}
 
 CObjectCollisionPacket::CObjectCollisionPacket()
-    : CDAPacket(FLPACKET_CLIENT_OBJCOLLISION), TargetObjectID(0), TargetSubObjID(0), ObjectID(0),
-      SubObjID(0), Damage(0.0f) {}
+    : CDAPacket(FLPACKET_CLIENT_OBJCOLLISION), SourceID(0), SourceSubObjID(0), TargetID(0),
+      TargetSubObjID(0), Damage(0.0f) {}
 
 CBadlandsObjectCollisionPacket::CBadlandsObjectCollisionPacket()
     : CDAPacket(FLPACKET_CLIENT_BADLANDSOBJCOLLISION), BadLandsObjID(0), SubObjID(0), ObjectID(0) {}
@@ -490,10 +493,10 @@ unsigned int CObjectCollisionPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&SubObjID, 2)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&TargetObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&TargetID, 4)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&TargetSubObjID, 2)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&SourceID, 4)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&SourceSubObjID, 2)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.PutFloat(Damage)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -501,10 +504,10 @@ unsigned int CObjectCollisionPacket::Encode(unsigned char** bufferHolder,
 unsigned int CObjectCollisionPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!RPCWireGetThenStore(stream, ObjectID)) return MarshalError;
-    if (!RPCWireGetThenStore(stream, SubObjID)) return MarshalError;
-    if (!RPCWireGetThenStore(stream, TargetObjectID)) return MarshalError;
+    if (!RPCWireGetThenStore(stream, TargetID)) return MarshalError;
     if (!RPCWireGetThenStore(stream, TargetSubObjID)) return MarshalError;
+    if (!RPCWireGetThenStore(stream, SourceID)) return MarshalError;
+    if (!RPCWireGetThenStore(stream, SourceSubObjID)) return MarshalError;
     if (!stream.Get(&Damage, 4)) return MarshalError;
     return stream.Finish(outLength, false);
 }
@@ -807,7 +810,7 @@ unsigned int CCharacterIDPacketBase::Decode(const unsigned char* buffer,
     if (!stream.Get(&length, 2)) return MarshalError;
     // RemoteClient's explicit error (RemoteServer's original has no bound); the prefix pointer
     // has moved already, MarshalError remains zero and the body length is not reserved.
-    if (length >= 0x200u) return 0x4a;
+    if (length >= sizeof(CharID.Buffer)) return PACKET_DECODE_NAME_TOO_LONG;
     if (!stream.Get(CharID.Buffer, length)) return MarshalError;
     CharID.Buffer[length] = '\0';
     return stream.Finish(outLength, false);

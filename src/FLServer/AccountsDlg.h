@@ -48,7 +48,7 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 	CButton m_DeleteAccountButton;   // CONTROL_DELETE_ACCOUNT
-	CButton Field_0xa0;            // never bound to a control or read
+	// The original has a CButton here that no control is bound to; nothing reads it.
 	CButton m_DeleteCharacterButton; // CONTROL_DELETE_CHARACTER
 	CStatic m_BannedLabel;           // CONTROL_BANNED_LABEL
 	CButton m_EditAccountButton;     // CONTROL_EDIT_ACCOUNT

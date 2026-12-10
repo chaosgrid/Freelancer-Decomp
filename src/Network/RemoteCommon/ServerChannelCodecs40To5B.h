@@ -235,7 +235,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetMusicPacket>(outPacket);
     }
-    // The names of the Tryptich fields are not known.
+    // The fields of pub::Audio::Tryptich; NoLoop is its PlayOnce, Fade its fade time.
     unsigned int SpaceMusic;
     unsigned int DangerMusic;
     unsigned int BattleMusic;
@@ -311,9 +311,9 @@ public:
     unsigned int Kind;
     wchar_t* Name;                // owned, CRT heap
     unsigned int PlayerID;
-    // SendServerPlayerListAdd's alreadyPresent byte; Server passes 1 for players already
-    // present and 0 for the newcomer, the client tests it against zero. Raw byte here, made
-    // 0 or 1 on receive. Its meaning is not known.
+    // SendServerPlayerListAdd's alreadyPresent byte: Server passes 1 when it lists a player
+    // already present to a newcomer and 0 when it announces the newcomer; the client tests it
+    // against zero. Raw byte here, made 0 or 1 on receive.
     unsigned char AlreadyPresent;
 };
 
@@ -403,8 +403,8 @@ public:
         return RPCPacketFactory<CServerMiscObjUpdatePacket>(outPacket);
     }
     unsigned short Flags;         // 0x100 is bit 0 of the high byte
-    // The flag bit that carries each field is known; the field names are not known.
-    unsigned int PlayerID;      // 0x04 (Rank/PlayerGroup/System playerID)
+    // Each field is named after the parameter of the sender that sets its flag bit.
+    unsigned int PlayerID;     // 0x04 (Rank/PlayerGroup/System playerID)
     unsigned int ObjectID;      // 0x08 (ObjectGroup/Affiliation objectID)
     unsigned short Rank;    // 0x40 (Rank rank)
     unsigned int SystemID;      // 0x80 (System systemID)

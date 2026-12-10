@@ -372,9 +372,9 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
 // Retail builds its EquipDescList with COMMON.DLL std::list<EquipDesc>::_Buynode; the element
 // is a default EquipDesc filled through the five setters in this order, then SetHardpoint
 // (interned) or MakeInternal. Appending is a raw tail insert, NOT AddEquipmentItem -- retail
-// does no combinable merging here.
+// does no combinable merging here. The original has the rebuild inline in its two receivers,
+// DeliverReqEquipment and DeliverReqCargo (PayloadChannel3.cpp).
 // ===========================================================================
-// Retail: 0x06d87ec0
 __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPCEquipWireHandle* source) {
     const RPCEquipWireListHeader* header = source->GetList();
     if (header == nullptr) {

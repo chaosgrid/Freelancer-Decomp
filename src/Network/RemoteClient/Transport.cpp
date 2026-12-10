@@ -335,6 +335,7 @@ CDPClientProxy* CRemoteClientHost::CreateClientProxy()
     return new (std::nothrow) CRemoteClientProxy();
 }
 
+// Retail: 0x06b39270
 CRemoteClientProxy::~CRemoteClientProxy()
 {
     // The original clears the slot whatever it holds; here only while it is this proxy's.
