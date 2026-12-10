@@ -8,6 +8,7 @@
 #include "Math/Math3D.h"
 #include "Port/BitCast.h"
 
+// Retail: 0x06b347e0
 unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text) {
     unsigned int size = 6;
     for (const FmtStr::Val* node = text.GetHead(); node != nullptr; node = node->Next) {
@@ -20,7 +21,8 @@ bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size) {
     return data == nullptr || FmtStrFlatSize(data, size) != 0;
 }
 
-// RC06b3a180 / RS06bda4e0: operate on the caller's existing marshal state.
+// Works on the caller's existing marshal state.
+// Retail: 0x06bda4e0
 unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups) {
     const unsigned short count = (unsigned short)groups.size();
@@ -35,15 +37,16 @@ unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     return 0;
 }
 
-// RC06b3a230 / RS06bda590: clear before even checking the count prefix.
+// Clears the list before it reads the count.
+// Retail: 0x06bda590
 unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stream,
     std::list<CollisionGroupDesc>& groups) {
     groups.clear();
     unsigned short count;
     if (!stream.Get(&count, 2)) return packet.MarshalError;
     for (unsigned int index = 0; index < count; ++index) {
-        // Native appends a copy of two uninitialized stack DWORDs before the bounds check;
-        // the port value-initializes the node instead.
+        // The original appends a copy of two uninitialized stack values before the bounds
+        // check; here the node is value-initialized.
         groups.emplace_back();
         CollisionGroupDesc& group = groups.back();
         if (!stream.Get(&group.ID, 2)) return packet.MarshalError;
@@ -54,7 +57,7 @@ unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stre
 
 bool RPCWirePutVector(RPCWireStream& stream, const Vector& value) {
     if (!stream.Reserve(12, PACKET_ENCODE_OVERFLOW)) return false;
-    // Integer copy (06b3a160), no x87.
+    // An integer copy, no x87.
     unsigned int bits[3];
     bits[0] = BitCast<unsigned int>(value.x);
     bits[1] = BitCast<unsigned int>(value.y);
@@ -66,8 +69,7 @@ bool RPCWirePutVector(RPCWireStream& stream, const Vector& value) {
 unsigned int RPCWireEncodeDwords(CDAPacket& packet, const unsigned int* const* fields,
     unsigned int fieldCount, unsigned char** bufferHolder, unsigned int capacity,
     unsigned int* outLength) {
-    // Shared by the DWORD-record encoders (e.g. CLIENT 0x2b RC06b3ada0, 0x37 RC06b559c0,
-    // 0x2f RC06b59cb0).
+    // Shared by the encoders of the packets made of DWORD fields.
     RPCWireStream stream(packet, bufferHolder, capacity);
     stream.PutHeader();
     for (unsigned int index = 0; index < fieldCount; ++index) {
@@ -82,8 +84,8 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
     RPCWireStream stream(packet, const_cast<unsigned char*>(buffer), size);
     for (unsigned int index = 0; index < fieldCount; ++index) {
         if (index + 1 < fieldCount) {
-            // Native commits the moving pointer before storing every non-final
-            // payload field; the final field is stored before pointer commit.
+            // As in the original, the read pointer moves on before every field but the
+            // last is stored; the last field is stored before the pointer moves.
             unsigned int value;
             if (!stream.Get(&value, 4)) return packet.MarshalError;
             *fields[index] = value;
@@ -94,23 +96,24 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
     return stream.Finish(outLength, false);
 }
 
+// Retail: 0x06bec240
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int& blockSize, unsigned char*& data) {
     if (!stream.Get(&blockSize, 4)) return packet.MarshalError;
-    // RC preflights the block without committing the cursor; RS (06bec27a) allocates first in
-    // retail. The port tests the room before allocating in both builds.
+    // RemoteClient's original tests the room for the block without moving the cursor;
+    // RemoteServer's allocates first. Here both test the room before allocating.
     if (!RPCWireFits(packet, blockSize)) {
         packet.MarshalError = PACKET_DECODE_OVERRUN;
         return packet.MarshalError;
     }
     data = static_cast<unsigned char*>(::operator new(blockSize, std::nothrow));
-    // RC's null test (the RS copy has none).
+    // RemoteClient's null test (RemoteServer's original has none).
     if (data == nullptr) {
         blockSize = 0;
-        return PACKET_NO_MEMORY; // marshalError remains zero; each caller handles this return.
+        return PACKET_NO_MEMORY; // MarshalError remains zero; each caller handles this return.
     }
     if (!stream.Reserve(blockSize, PACKET_DECODE_OVERRUN)) return packet.MarshalError;
-    // A zero-size copy touches neither pointer (RS may get null from operator new(0));
+    // A zero-size copy touches neither pointer (RemoteServer may get null from operator new(0));
     // allocation is still unconditional.
     if (blockSize != 0)
         std::memcpy(data, packet.MarshalBuffer(), blockSize);

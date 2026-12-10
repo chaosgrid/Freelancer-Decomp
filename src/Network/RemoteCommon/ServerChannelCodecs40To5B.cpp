@@ -12,16 +12,17 @@
 #include <string>
 
 // ===== SERVER 0x40..0x5b =====
-// Bodies compiled into both DLLs. Encoder header helper RC 06b4e740 / RS 06bebe50, stats
-// RC 06b4ecd0 / RS 06bec3b0. Encode failures return 0x16, decode failures 0x17.
+// Bodies compiled into both DLLs. Encode failures return PACKET_ENCODE_OVERFLOW, decode
+// failures PACKET_DECODE_OVERRUN.
 
 // --- 0x41 BURNFUSE ---
-// RC ctor 06b4c750 / RS 06be7350.
+// Retail: 0x06be7350
 CServerBurnFusePacket::CServerBurnFusePacket()
     : CDAPacket(FLPACKET_SERVER_BURNFUSE), SourceID(0), ObjectID(0), FuseID(0), SubObjID(SUBOBJ_ID_NONE),
       AtT(0.0f), Lifetime(-1.0f), Lit(0) {}
 
-// RC 06b62240 / RS 06bf8420. Both floats go through x87.
+// Both floats are moved as floats.
+// Retail: 0x06bf8420
 unsigned int CServerBurnFusePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -36,7 +37,8 @@ unsigned int CServerBurnFusePacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b62440 / RS 06bf8620: the floats are integer moves here.
+// The floats are integer moves here.
+// Retail: 0x06bf8620
 unsigned int CServerBurnFusePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -51,7 +53,8 @@ unsigned int CServerBurnFusePacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x44 REQUEST_RETURNED ---
-// RC 06b5a540 / RS 06bf2a20: 7 body bytes, no padding byte.
+// 7 body bytes, no padding byte.
+// Retail: 0x06bf2a20
 unsigned int CServerRequestReturnedPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -63,7 +66,7 @@ unsigned int CServerRequestReturnedPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b5a6b0 / RS 06bf2b90.
+// Retail: 0x06bf2b90
 unsigned int CServerRequestReturnedPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -75,12 +78,13 @@ unsigned int CServerRequestReturnedPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x45 SET_MISSION_MESSAGE ---
-// RC 06b4b860 / RS 06be6380 (scalar deleting dtors 06b4b840 / 06be6360).
+// Retail: 0x06be6380
 CServerSetMissionMessagePacket::~CServerSetMissionMessagePacket() {
     if (TextData != nullptr) ::operator delete(TextData);
 }
 
-// RC 06b5fc90 / RS 06bf44e0: the block goes out even when textSize is 0.
+// The block goes out even when TextSize is 0.
+// Retail: 0x06bf44e0
 unsigned int CServerSetMissionMessagePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -91,21 +95,20 @@ unsigned int CServerSetMissionMessagePacket::Encode(unsigned char** bufferHolder
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b5fde0 / RS 06bf4630.
+// Retail: 0x06bf4630
 unsigned int CServerSetMissionMessagePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&Type, 4)) return MarshalError;
-    // RS 06bf46a2 / 06bf46ac: the block helper's status is discarded and 0 is stored over
-    // marshalError, so an overrunning block decodes as success. The port returns the helper's
-    // failure.
+    // The original discards the block helper's status and stores 0 over MarshalError, so an
+    // overrunning block decodes as success. Here the helper's failure is returned.
     const unsigned int result = RPCWireDecodeOwnedBlock(*this, stream, TextSize, TextData);
     if (result != 0) return result;
     return stream.Finish(outLength, false);
 }
 
 // --- 0x46 MARKOBJ ---
-// RC 06b5ee40 / RS 06bf3690.
+// Retail: 0x06bf3690
 unsigned int CServerMarkObjPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -115,7 +118,7 @@ unsigned int CServerMarkObjPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b5ef60 / RS 06bf37b0.
+// Retail: 0x06bf37b0
 unsigned int CServerMarkObjPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -125,7 +128,8 @@ unsigned int CServerMarkObjPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x47 CFGINTERFACENOTIFICATION ---
-// RC 06b5f070 / RS 06bf38c0: the byte travels between the two dwords.
+// The byte travels between the two dwords.
+// Retail: 0x06bf38c0
 unsigned int CServerCfgInterfaceNotificationPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -136,7 +140,7 @@ unsigned int CServerCfgInterfaceNotificationPacket::Encode(unsigned char** buffe
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b5f1c0 / RS 06bf3a10.
+// Retail: 0x06bf3a10
 unsigned int CServerCfgInterfaceNotificationPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -147,7 +151,7 @@ unsigned int CServerCfgInterfaceNotificationPacket::Decode(const unsigned char* 
 }
 
 // --- 0x4a SETGUIDEDTARGET ---
-// RC 06b62ee0 / RS 06bf90c0.
+// Retail: 0x06bf90c0
 unsigned int CServerSetGuidedTargetPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -158,7 +162,7 @@ unsigned int CServerSetGuidedTargetPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b63030 / RS 06bf9210.
+// Retail: 0x06bf9210
 unsigned int CServerSetGuidedTargetPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -169,7 +173,8 @@ unsigned int CServerSetGuidedTargetPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x4b SET_CAMERA ---
-// RC ctor 06b4b6c0 / RS 06be61e0: +0x20..+0x28 = 0, +0x2c = 1.0f, +0x30..+0x38 = 0.
+// Position = 0, Orientation.w = 1.0f, Orientation.x..z = 0.
+// Retail: 0x06be61e0
 CServerSetCameraPacket::CServerSetCameraPacket() : CDAPacket(FLPACKET_SERVER_SET_CAMERA) {
     Position = {0.0f, 0.0f, 0.0f};
     Orientation.w = 1.0f;
@@ -178,8 +183,8 @@ CServerSetCameraPacket::CServerSetCameraPacket() : CDAPacket(FLPACKET_SERVER_SET
     Orientation.z = 0.0f;
 }
 
-// RC 06b5f7b0 / RS 06bf4000: m_Position and m_Orientation through the integer copiers 06b3a160 /
-// 06b39ec0, the two floats through x87.
+// Position and Orientation as integer copies, the two floats moved as floats.
+// Retail: 0x06bf4000
 unsigned int CServerSetCameraPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -191,7 +196,8 @@ unsigned int CServerSetCameraPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b5f990 / RS 06bf41e0: all integer copies.
+// All integer copies.
+// Retail: 0x06bf41e0
 unsigned int CServerSetCameraPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -203,7 +209,7 @@ unsigned int CServerSetCameraPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x51 USE_ITEM ---
-// RC 06b63850 / RS 06bf9a00.
+// Retail: 0x06bf9a00
 unsigned int CServerUseItemPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -214,7 +220,7 @@ unsigned int CServerUseItemPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b639a0 / RS 06bf9b50.
+// Retail: 0x06bf9b50
 unsigned int CServerUseItemPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -225,13 +231,15 @@ unsigned int CServerUseItemPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x53 FORMATION_UPDATE ---
-// RC ctor 06b4d010 / RS 06be7c30: all four dwords zero.
+// All four dwords zero.
+// Retail: 0x06be7c30
 CServerFormationUpdatePacket::CServerFormationUpdatePacket()
     : CDAPacket(FLPACKET_SERVER_FORMATION_UPDATE), LeaderID(0) {
     Offset = {0.0f, 0.0f, 0.0f};
 }
 
-// RC 06b63d60 / RS 06bfa330: m_Offset through the integer copier 06b3a160.
+// Offset as an integer copy.
+// Retail: 0x06bfa330
 unsigned int CServerFormationUpdatePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -241,7 +249,7 @@ unsigned int CServerFormationUpdatePacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b63eb0 / RS 06bfa480.
+// Retail: 0x06bfa480
 unsigned int CServerFormationUpdatePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -251,12 +259,13 @@ unsigned int CServerFormationUpdatePacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x55 OBJECTCARGOUPDATE ---
-// RC ctor 06b4d160 / RS 06be7da0.
+// Retail: 0x06be7da0
 CServerObjectCargoUpdatePacket::CServerObjectCargoUpdatePacket()
     : CDAPacket(FLPACKET_SERVER_OBJECTCARGOUPDATE), ObjectID(0), ArchID(0), EquipID(0), Count(1), Status(1.0f),
       Mission(0) {}
 
-// RC 06b64040 / RS 06bfb4c0. m_Status goes through x87.
+// Status is moved as a float.
+// Retail: 0x06bfb4c0
 unsigned int CServerObjectCargoUpdatePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -270,7 +279,7 @@ unsigned int CServerObjectCargoUpdatePacket::Encode(unsigned char** bufferHolder
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b64210 / RS 06bfb690.
+// Retail: 0x06bfb690
 unsigned int CServerObjectCargoUpdatePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -284,7 +293,8 @@ unsigned int CServerObjectCargoUpdatePacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x57 SET_MUSIC ---
-// RC 06b645b0 / RS 06bfba30. The float goes through x87.
+// The float is moved as a float.
+// Retail: 0x06bfba30
 unsigned int CServerSetMusicPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -298,7 +308,7 @@ unsigned int CServerSetMusicPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b64780 / RS 06bfbc00.
+// Retail: 0x06bfbc00
 unsigned int CServerSetMusicPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -312,7 +322,7 @@ unsigned int CServerSetMusicPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x4d LOADHINT ---
-// RC 06b42f00 / RS 06bdbc10.
+// Retail: 0x06bdbc10
 CServerLoadHintPacket::~CServerLoadHintPacket() {
     if (Data != nullptr) {
         ::operator delete(Data);
@@ -320,14 +330,15 @@ CServerLoadHintPacket::~CServerLoadHintPacket() {
     }
 }
 
-// RC 06b42f40 (SendServerLoadHint's setter): no null test; a block already held is not released.
+// SendServerLoadHint's setter: no null test; a block already held is not released.
+// Retail: 0x06b42f40
 void CServerLoadHintPacket::SetData(const unsigned char* inData, unsigned int inSize) {
     Data = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
     std::memcpy(Data, inData, inSize);
     Size = inSize;
 }
 
-// RC 06b42f90 / RS 06bdbca0.
+// Retail: 0x06bdbca0
 unsigned int CServerLoadHintPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -338,8 +349,10 @@ unsigned int CServerLoadHintPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b430e0: the body is checked without committing (0x17); a failed allocation returns 5.
-// RS 06bdbdf0: no prior check in retail and no null test. A block already held is overwritten.
+// RemoteClient's original checks the body without moving the cursor (PACKET_DECODE_OVERRUN)
+// and returns PACKET_NO_MEMORY on a failed allocation; RemoteServer's has no prior check and
+// no null test. A block already held is overwritten.
+// Retail: 0x06bdbdf0
 unsigned int CServerLoadHintPacket::Decode(const unsigned char* buffer,
     unsigned int inSize, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), inSize);
@@ -358,10 +371,9 @@ unsigned int CServerLoadHintPacket::Decode(const unsigned char* buffer,
 // Helpers local to this file.
 namespace
 {
-    // The field-wise copy of PayloadServerSetDirective that retail repeats in four places: its
-    // operator= (RC 06b43710 / RS 06bdc400), the sender 06b35f40, and the decoders 06b434d0 /
-    // 06bdc1c0. Every field from +0x00 to +0x90 by integer moves; the padding bytes +0x09..+0x0b
-    // and +0x91..+0x93 are never written.
+    // The field-wise copy of PayloadServerSetDirective that the original repeats in four
+    // places: its operator=, the sender, and the two decoders. Every field by integer moves;
+    // the padding after DockApproachCleared and after GotoDisableAvoidance is never written.
     void RPCServerCopyDirectiveFields(void* destination, const void* source) {
         unsigned char* dst = static_cast<unsigned char*>(destination);
         const unsigned char* src = static_cast<const unsigned char*>(source);
@@ -370,7 +382,8 @@ namespace
     }
 } // namespace
 
-// RC 06b4aca0 / RS 06be57c0: +0x00 and the padding stay as operator new left them.
+// DirectiveKind and the padding stay as operator new left them.
+// Retail: 0x06be57c0
 CServerSetDirectivePacket::CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERVER_SETDIRECTIVE) {
     Directive.Field_0x04 = 0;
     Directive.DockApproachCleared = 0;
@@ -401,14 +414,15 @@ CServerSetDirectivePacket::CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERV
     Directive.GotoDisableAvoidance = 0;
 }
 
-// The copy inlined in the sender RC 06b35f40 (source -> packet +0x20).
+// The sender's copy (source -> Directive).
 void CServerSetDirectivePacket::SetDirective(const PayloadServerSetDirective& source) {
     RPCServerCopyDirectiveFields(&Directive, &source);
 }
 
-// RC 06b43270 / RS 06bdbf60: one 0x94-byte reservation; retail copies the record to a stack
-// temporary field by field and assigns it to the buffer with operator=, which writes the same
-// bytes as the direct field copy here.
+// One reservation of the record's size; the original copies the record to a stack temporary field by
+// field and assigns it to the buffer with operator=, which writes the same bytes as the
+// direct field copy here.
+// Retail: 0x06bdbf60
 unsigned int CServerSetDirectivePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -420,7 +434,8 @@ unsigned int CServerSetDirectivePacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b434d0 / RS 06bdc1c0 (identical): one 0x94-byte reservation and the field copy.
+// One reservation of the record's size and the field copy, the same in both DLLs.
+// Retail: 0x06bdc1c0
 unsigned int CServerSetDirectivePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -432,8 +447,9 @@ unsigned int CServerSetDirectivePacket::Decode(const unsigned char* buffer,
 
 // --- 0x52 PLAYERLIST ---
 
-// RC 06b466a0 / RS 06bf9f40. Retail clears m_PlayerID, then frees m_Name when set and clears
-// the pointer.
+// As in the original, PlayerID is cleared, then Name is freed when set and the pointer
+// cleared.
+// Retail: 0x06bf9f40
 CServerPlayerListPacket::~CServerPlayerListPacket() {
     PlayerID = 0;
     if (Name != nullptr) {
@@ -442,7 +458,8 @@ CServerPlayerListPacket::~CServerPlayerListPacket() {
     }
 }
 
-// RC 06b466f0 (the setter all three senders call); the _wcsdup result is not null-tested.
+// The setter all three senders call; the _wcsdup result is not null-tested.
+// Retail: 0x06b466f0
 void CServerPlayerListPacket::SetEntry(const wchar_t* inName, unsigned int inPlayerID) {
     PlayerID = inPlayerID;
     if (Name != nullptr) {
@@ -454,9 +471,10 @@ void CServerPlayerListPacket::SetEntry(const wchar_t* inName, unsigned int inPla
     }
 }
 
-// RC 06b46730 / RS 06bf9fb0 (identical): m_Kind, m_PlayerID, the byte +0x2c, then the
-// character count as one byte -- the low byte of wcslen + 1 (it wraps for 255+ characters),
-// 0 for a null m_Name -- and, when it is not 0, count * 2 bytes from m_Name.
+// The same in both DLLs: Kind, PlayerID, the byte AlreadyPresent, then the character count
+// as one byte -- the low byte of wcslen + 1 (it wraps for 255+ characters), 0 for a null
+// Name -- and, when it is not 0, count * 2 bytes from Name.
+// Retail: 0x06bf9fb0
 unsigned int CServerPlayerListPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -475,9 +493,9 @@ unsigned int CServerPlayerListPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b46900 / RS 06bfa180. A zero count leaves m_Name as it was. RC checks the body without
-// committing (0x17) before malloc; RS has no prior check in retail. No null test of malloc's
-// result, and a m_Name already held is overwritten, not freed.
+// A zero count leaves Name as it was. No null test of malloc's result, and a Name already
+// held is overwritten, not freed.
+// Retail: 0x06bfa180
 unsigned int CServerPlayerListPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -488,14 +506,14 @@ unsigned int CServerPlayerListPacket::Decode(const unsigned char* buffer,
     if (!stream.Get(&count, 1)) return MarshalError;
     if (count != 0) {
         const unsigned int bytes = (unsigned int)count * 2;
-        // RC checks the body without committing (0x17) before malloc; RS has no prior check in
-        // retail. The port tests the room before allocating in both builds.
+        // RemoteClient's original checks the body without moving the cursor before malloc;
+        // RemoteServer's has no prior check. Here both test the room before allocating.
         if (!RPCWireFits(*this, bytes)) MarshalError = PACKET_DECODE_OVERRUN;
         if (MarshalError != 0) return MarshalError;
         Name = static_cast<wchar_t*>(std::malloc(bytes));
         if (!stream.Get(Name, bytes)) return MarshalError;
-        // SendServerPlayerListAdd (freelancer.exe 005a63b6) runs wcslen on the name; retail does
-        // not terminate it. The port fails a name whose last character is not 0.
+        // SendServerPlayerListAdd in freelancer.exe runs wcslen on the name; the original does
+        // not terminate it. Here a name whose last character is not 0 fails.
         if (Name[count - 1] != L'\0') {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
@@ -506,13 +524,14 @@ unsigned int CServerPlayerListPacket::Decode(const unsigned char* buffer,
 
 // --- 0x48 SETCOLLISIONGROUPS ---
 
-// RC 06b3a360 (SendServerSetCollisionGroups's setter): the list's operator=.
+// SendServerSetCollisionGroups's setter: the list's operator=.
+// Retail: 0x06b3a360
 void CServerSetCollisionGroupsPacket::SetGroups(const std::list<CollisionGroupDesc>& source) {
     Groups = source;
 }
 
-// RC 06b62b20 / RS 06bf8d00; payload helper RC 06b3a180 / RS 06bda4e0, whose nonzero return is
-// returned as is.
+// The payload helper's nonzero return is returned as is.
+// Retail: 0x06bf8d00
 unsigned int CServerSetCollisionGroupsPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -522,8 +541,8 @@ unsigned int CServerSetCollisionGroupsPacket::Encode(unsigned char** bufferHolde
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b62bf0 / RS 06bf8dd0; payload helper RC 06b3a230 / RS 06bda590, whose nonzero return is
-// returned as is.
+// The payload helper's nonzero return is returned as is.
+// Retail: 0x06bf8dd0
 unsigned int CServerSetCollisionGroupsPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -537,15 +556,14 @@ unsigned int CServerSetCollisionGroupsPacket::Decode(const unsigned char* buffer
 // Helpers local to this file.
 namespace
 {
-    // The one-byte quantizer of +0x70: float * float 0.1f (RC 06b6e944 / RS 06c0e278) * double
-    // 255.0 (RC 06b6e390 / RS 06c0e270), truncating _ftol, low byte. Its inverse: the byte
-    // zero-extended * double 2/51 (RC 06b6e948 / RS 06c0e280, 3fa41414'14141414).
+    // The one-byte quantizer of Duration: float * float 0.1f * double 255.0, truncated, low
+    // byte. Its inverse: the byte zero-extended * double 2/51.
     const float RPC_SERVER_SEND_COMM_TENTH = 0.1f;
     const double RPC_SERVER_SEND_COMM_SCALE_255 = 255.0;
     const double RPC_SERVER_SEND_COMM_EXPAND = 2.0 / 51.0;
 
-    // Both products stay in the x87 register (at a 24-bit precision control the first is rounded
-    // by the FMUL itself, as in retail).
+    // Both products stay in extended precision (at a 24-bit precision control the first is
+    // rounded by the multiply itself, as in the original).
     unsigned char RPCServerSendCommQuantize(const float* value) {
         return (unsigned char)(__int64)(
             (double)(*value) * RPC_SERVER_SEND_COMM_TENTH * RPC_SERVER_SEND_COMM_SCALE_255);
@@ -557,7 +575,7 @@ namespace
     }
 } // namespace
 
-// RC 06b4cd10 / RS 06be7910.
+// Retail: 0x06be7910
 CServerSendCommPacket::CServerSendCommPacket()
     : CDAPacket(FLPACKET_SERVER_SENDCOMM), TextIDs(nullptr), ReceiverIsOwnShip(1) {
     Body.PartIDs[0] = 0;
@@ -567,18 +585,18 @@ CServerSendCommPacket::CServerSendCommPacket()
     Body.AccessoryCount = 0;
 }
 
-// RC 06b4cd70 / RS 06be7970.
+// Retail: 0x06be7970
 CServerSendCommPacket::~CServerSendCommPacket() {
     if (TextIDs != nullptr) ::operator delete(TextIDs);
-    // Retail clears the pointer whether or not it was deleted (RC 06b4cd89, RS 06be7989).
+    // As in the original, the pointer is cleared whether or not it was deleted.
     TextIDs = nullptr;
 }
 
-// RC 06b63190 / RS 06bf9370 (they differ only in the constant addresses). Part ids 2 and 3
-// are not sent. The accessory loop is bounded by the signed count alone, re-read each pass:
-// counts above 8 read on past accessoryIDs into the fields that follow and, from 15 on, past
-// the packet (as retail does). The extra-array loop is bounded by the signed byte. The
-// quantized byte is computed before its reservation.
+// The same in both DLLs. Part ids 2 and 3 are not sent. The accessory loop is bounded by the
+// signed count alone, re-read each pass: counts above 8 read on past AccessoryIDs into the
+// fields that follow and, from 15 on, past the packet (as in the original). The TextIDs loop
+// is bounded by the signed byte. The quantized byte is computed before its reservation.
+// Retail: 0x06bf9370
 unsigned int CServerSendCommPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -609,12 +627,13 @@ unsigned int CServerSendCommPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b634b0 / RS 06bf9690. With the costume byte set: part ids 2 and 3 zeroed, and the
-// accessory loop bounded by AccessoryCount re-read each pass -- counts 9..255 wrote on past
-// accessoryIDs in retail (the ninth id lands on AccessoryCount and becomes the new bound); the
-// port fails them. A held extra array is replaced by new((signed) count * 4): RC checks that
-// size without committing (0x17) and returns 5 when new fails; RS does neither in retail; the
-// port checks in both. The last byte is expanded through x87 into +0x70.
+// With the costume byte set: part ids 2 and 3 zeroed, and the accessory loop bounded by
+// AccessoryCount re-read each pass -- in the original counts 9..255 write on past
+// AccessoryIDs (the ninth id lands on AccessoryCount and becomes the new bound); here they
+// fail. A held TextIDs array is replaced by new((signed) count * 4): RemoteClient's original
+// checks that size without moving the cursor and returns PACKET_NO_MEMORY when new fails;
+// RemoteServer's does neither; here both check. The last byte is expanded into Duration.
+// Retail: 0x06bf9690
 unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -629,9 +648,9 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
         Body.PartIDs[3] = 0;
         unsigned char countByte = 0;
         if (!stream.Get(&countByte, 1)) return MarshalError;
-        // Retail stores the byte and reads that many ids into the eight accessoryIDs, re-reading
-        // the bound from the packet (RS 06bf9800, 06bf9839): the ninth id becomes the bound. The
-        // port fails a count above the eight slots.
+        // The original stores the byte and reads that many ids into the eight AccessoryIDs,
+        // re-reading the bound from the packet: the ninth id becomes the bound. Here a count
+        // above the eight slots fails.
         if (countByte > RPC_COSTUME_ACCESSORY_SLOTS) {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
@@ -650,15 +669,17 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
     }
     if (!stream.Get(&CaptionIDs, 4)) return MarshalError;
     if (!stream.Get(&TextCount, 1)) return MarshalError;
-    // The game copies the ids into a record of sixteen (freelancer.exe 0053c044) with no bound.
-    // The port fails a count above sixteen; a negative count fails the room test below.
+    // The game copies the ids into a record of sixteen (ClientSendComm in freelancer.exe)
+    // with no bound. Here a count above sixteen fails; a negative count fails the room test
+    // below.
     if (TextCount > RPC_COMM_TEXT_ID_SLOTS) {
         MarshalError = PACKET_DECODE_OVERRUN;
         return MarshalError;
     }
     const unsigned int extraBytes = (unsigned int)(int)TextCount * 4;
-    // RC checks the size without committing (0x17) and returns 5 on a failed allocation; RS
-    // allocates without a check and without a null test in retail. The port follows RC.
+    // RemoteClient's original checks the size without moving the cursor and returns
+    // PACKET_NO_MEMORY on a failed allocation; RemoteServer's allocates without a check and
+    // without a null test. Here both follow RemoteClient.
     if (!RPCWireFits(*this, extraBytes)) MarshalError = PACKET_DECODE_OVERRUN;
     if (MarshalError != 0) return MarshalError;
     if (TextIDs != nullptr) ::operator delete(TextIDs);
@@ -678,71 +699,74 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
 
 // --- 0x54 MISCOBJUPDATE ---
 
-// RC 06b4d0b0 / RS 06be7cd0.
+// Retail: 0x06be7cd0
 CServerMiscObjUpdatePacket::CServerMiscObjUpdatePacket()
     : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE), Flags(0), PlayerID(0), ObjectID(0), Rank(0),
       SystemID(0), GroupID(0), MissionID(0), MissionSetBy(0), Field_0x50(0),
       Affiliation(NO_AFFILIATION), IDCount(0) {}
 
-// RC 06b45830.
+// Retail: 0x06b45830
 void CServerMiscObjUpdatePacket::SetObjectID(unsigned int value) {
     Flags |= MISC_OBJ_UPDATE_FLAG_OBJECT_ID;
     ObjectID = value;
 }
 
-// RC 06b45840.
+// Retail: 0x06b45840
 void CServerMiscObjUpdatePacket::SetPlayerID(unsigned int value) {
     Flags |= MISC_OBJ_UPDATE_FLAG_PLAYER_ID;
     PlayerID = value;
 }
 
-// RC 06b45850.
+// Retail: 0x06b45850
 void CServerMiscObjUpdatePacket::SetAffiliation(unsigned int value) {
     Flags |= MISC_OBJ_UPDATE_FLAG_AFFILIATION;
     Affiliation = value;
 }
 
-// RC 06b45860.
+// Retail: 0x06b45860
 void CServerMiscObjUpdatePacket::SetGroupID(unsigned int value) {
     Flags |= MISC_OBJ_UPDATE_FLAG_GROUP_ID;
     GroupID = value;
 }
 
-// RC 06b45870.
+// Retail: 0x06b45870
 void CServerMiscObjUpdatePacket::SetMission(unsigned int inMissionID, unsigned int inMissionSetBy) {
     Flags |= MISC_OBJ_UPDATE_FLAG_MISSION;
     MissionID = inMissionID;
     MissionSetBy = inMissionSetBy;
 }
 
-// RC 06b45890 (VC6 basic_string<unsigned short>::assign).
+// The string's assign.
+// Retail: 0x06b45890
 void CServerMiscObjUpdatePacket::SetText(const std::wstring& source) {
     Flags |= MISC_OBJ_UPDATE_FLAG_TEXT;
     Text.assign(source);
 }
 
-// RC 06b45a40.
+// Retail: 0x06b45a40
 void CServerMiscObjUpdatePacket::SetSystemID(unsigned int value) {
     Flags |= MISC_OBJ_UPDATE_FLAG_SYSTEM_ID;
     SystemID = value;
 }
 
-// RC 06b45a50.
+// Retail: 0x06b45a50
 void CServerMiscObjUpdatePacket::SetRank(unsigned short value) {
     Flags |= MISC_OBJ_UPDATE_FLAG_RANK;
     Rank = value;
 }
 
-// RC 06b45a60: idCount keeps the low byte of the size.
+// IDCount keeps the low byte of the size.
+// Retail: 0x06b45a60
 void CServerMiscObjUpdatePacket::AddID(unsigned int id) {
     Flags |= MISC_OBJ_UPDATE_FLAG_IDS;
     IDs.push_back(id);
     IDCount = (unsigned char)IDs.size();
 }
 
-// RC 06b45aa0 / RS 06bfa8e0 (identical). The text length is the low word of the string's
-// length, and that many characters are copied (the reservation is made for 0 as well); the
-// id loop walks the vector, not idCount.
+// The same in both DLLs. The text length is the low word of the string's length, and that
+// many characters are copied (the reservation is made for 0 as well); the id loop walks the
+// vector, not IDCount.
+// Retail: 0x06bfa8e0
 unsigned int CServerMiscObjUpdatePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -784,12 +808,13 @@ unsigned int CServerMiscObjUpdatePacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b45e40 / RS 06bfac80, the same order as Encode. The text goes through a malloc'd buffer
-// of length + 1 characters and is assigned up to the first null. RC checks the length
-// (characters counted as bytes, not * 2) without committing (0x17) and returns 5 when malloc
-// fails; RS does neither in retail. Retail leaks the buffer when the characters overrun the
-// block; the port frees it. The ids are appended (the vector is not cleared first); idCount,
-// re-read each pass, bounds the loop.
+// The same order as Encode. The text goes through a malloc'd buffer of length + 1
+// characters and is assigned up to the first null. RemoteClient's original checks the length
+// (characters counted as bytes, not * 2) without moving the cursor and returns
+// PACKET_NO_MEMORY when malloc fails; RemoteServer's does neither. The original leaks the
+// buffer when the characters overrun the block; here it is freed. The ids are appended (the
+// vector is not cleared first); IDCount, re-read each pass, bounds the loop.
+// Retail: 0x06bfac80
 unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -810,11 +835,11 @@ unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
     if ((Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0) {
         unsigned short length = 0;
         if (!stream.Get(&length, 2)) return MarshalError;
-        // RC counts the characters as bytes in this test (retail RC 06b45e40); the port keeps
-        // that count and tests it in both builds (the 2 * length read below fails on its own).
+        // RemoteClient's original counts the characters as bytes in this test; here that count
+        // is kept and tested in both DLLs (the 2 * length read below fails on its own).
         if (!RPCWireFits(*this, length)) MarshalError = PACKET_DECODE_OVERRUN;
         if (MarshalError != 0) return MarshalError;
-        // The RS copy has no null test.
+        // RemoteServer's original has no null test.
         wchar_t* chars = static_cast<wchar_t*>(std::malloc((unsigned int)length * 2 + 2u));
         if (chars == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Get(chars, (unsigned int)length * 2)) {
@@ -847,21 +872,22 @@ unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
 
 // --- 0x42 CREATESOLAR ---
 
-// RC 06b4c810 / RS 06be7410: the block occupies +0x20..+0x9b; +0xb0 and +0xb4 are left
-// uninitialized.
+// Affiliation and Attitude are left uninitialized.
+// Retail: 0x06be7410
 CServerCreateSolarPacket::CServerCreateSolarPacket()
     : CDAPacket(FLPACKET_SERVER_CREATESOLAR), Destructible(0), MarkedBy(0), NameASize(0), NameA(nullptr),
       NameBSize(0), NameB(nullptr) {}
 
-// RC 06b4c920 / RS 06be7520: nameB (+0xac) then nameA (+0xa4), neither cleared.
+// NameB then NameA, neither cleared.
+// Retail: 0x06be7520
 CServerCreateSolarPacket::~CServerCreateSolarPacket() {
     if (NameB != nullptr) ::operator delete(NameB);
     if (NameA != nullptr) ::operator delete(NameA);
 }
 
-// RC 06b62640 / RS 06bf8820. The block helper's return is discarded; its sticky error stops
-// the first byte. The attitude byte is quantized after affiliation is written and before its
-// own reservation.
+// The block helper's return is discarded; its sticky error stops the first byte. The
+// Attitude byte is quantized after Affiliation is written and before its own reservation.
+// Retail: 0x06bf8820
 unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -881,10 +907,10 @@ unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b62900 / RS 06bf8ae0. The block helper's return is discarded. Outside single player the
-// two name blocks (RC 06b4eb30 / RS 06bec240) have their status discarded and 0 is stored over
-// marshalError (RS 06bf8c2d), so an overrunning name block decodes as success in retail. The
-// port returns the failure.
+// The block helper's return is discarded. Outside single player the original discards the
+// two name blocks' status and stores 0 over MarshalError, so an overrunning name block
+// decodes as success. Here the failure is returned.
+// Retail: 0x06bf8ae0
 unsigned int CServerCreateSolarPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);

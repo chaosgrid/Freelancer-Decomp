@@ -11,27 +11,25 @@
 
 class RPCWireStream;
 
-// The 4-byte object retail allocates with operator new(4): it owns a list of records
-// that is created on the first push_back (RC 06b3a820). Retail's list is VC6
-// std::list<record*>; the port keeps its own std::list of the same record pointers.
-// The destructor is RC 06b3a450 / RS 06bdc790 (every EH funclet runs it on a stack
-// handle): free each record's hardpoint, then the record, then the list.
+// The 4-byte object the original allocates with operator new(4): it owns a list of records
+// that is created on the first push_back. The original's list is a std::list<record*>;
+// here it is a std::list of the same record pointers. The destructor frees each record's
+// hardpoint, then the record, then the list.
 class RPCServerEquipHandle {
 public:
     RPCServerEquipHandle() : Records(nullptr) {}
     ~RPCServerEquipHandle();
     RPCServerEquipHandle(const RPCServerEquipHandle&) = delete;
     RPCServerEquipHandle& operator=(const RPCServerEquipHandle&) = delete;
-    // RC 06b3a820: create the list if absent (allocation failure drops the record),
-    // then append.
+    // Creates the list if absent (allocation failure drops the record), then appends.
     void PushBack(RPCEquipWireRecord* record);
-    // RC 06b3a510 / RS 06bdc850: append a deep copy of every record of source.
+    // Appends a deep copy of every record of source.
     void AppendCopy(const RPCServerEquipHandle& source);
     std::list<RPCEquipWireRecord*>* Records;
 };
 
-// Common base of the equipment-list packets: vtable RC 06b6e0f4, dtor RC 06b4f860.
-// +0x20 holds a pointer to the 4-byte handle, null until something is assigned.
+// Common base of the equipment-list packets. Equipment points to the handle, null until
+// something is assigned.
 class CServerEquipListPacketBase : public CDAPacket {
 public:
     explicit CServerEquipListPacketBase(unsigned int packetTypeID)
@@ -41,15 +39,13 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // RC 06b3c510 (0x24) / 06b3c770 (0x25): allocate the handle if absent, then
-    // append a deep copy of source.
+    // Allocates the handle if absent, then appends a deep copy of source.
     void AssignEquipment(const RPCServerEquipHandle& source);
-    // RS 06bdc770 (0x24) / 06bdce60 (0x25): deep-copy the handle, if any, into dest.
+    // Deep-copies the handle, if any, into dest.
     void ExtractEquipment(RPCServerEquipHandle* dest) const;
     RPCServerEquipHandle* Equipment;
 protected:
-    // RC 06b4f8d0 / RS 06becfb0 and RC 06b4fb10 / RS 06bed1f0 (thiscall on the
-    // packet, running on its marshal scratch).
+    // Run on the packet's marshal state.
     unsigned int EncodeEquipment(RPCWireStream& stream);
     unsigned int DecodeEquipment(RPCWireStream& stream);
 };

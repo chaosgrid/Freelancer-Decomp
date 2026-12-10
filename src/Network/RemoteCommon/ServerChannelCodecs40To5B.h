@@ -10,34 +10,33 @@
 #include "ServerChannelCodecs.h"
 
 // ===== SERVER 0x40..0x5b =====
-// Native SERVER classes of 0x40..0x5b shared by both remote DLLs. RC and RS build the
-// same layouts, constructors and wire bodies for every ID here;
-// a body whose RC and RS listings differ says so at its definition. Constructors write
-// exactly what the native constructors write; the rest stays as retail leaves it.
+// SERVER classes of 0x40..0x5b shared by both remote DLLs, with the same layouts,
+// constructors and wire bodies; a body that differs between the DLLs says so at its
+// definition. Constructors write exactly what the original constructors write; the rest
+// stays as the original leaves it.
 
 // One-scalar and empty bodies. Encode: header, one reserved field, end, stats.
-// 0x40 SETMISSIONFAILURES  RC 06b4c670/06b4c6b0, RS 06be7270/06be72b0; ctor leaves +0x20.
+// 0x40 SETMISSIONFAILURES: the constructor leaves the value unset.
 using CServerSetMissionFailuresPacket = CScalarPacket<FLPACKET_SERVER_SETMISSIONFAILURES, unsigned int, false>;
-// 0x43 SET_STORY_CUE       RC 06b4b5e0/06b4b620, RS 06be6100/06be6140; ctor leaves +0x20.
+// 0x43 SET_STORY_CUE: the constructor leaves the value unset.
 using CServerSetStoryCuePacket = CScalarPacket<FLPACKET_SERVER_SET_STORY_CUE, unsigned int, false>;
-// 0x56 SENDNNMESSAGE       RC 06b4d1c0/06b4d200, RS 06be7e00/06be7e40; ctor zeroes +0x20.
+// 0x56 SENDNNMESSAGE: the constructor zeroes the value.
 using CServerSendNNMessagePacket = CScalarPacket<FLPACKET_SERVER_SENDNNMESSAGE, unsigned int, true>;
-// 0x59 PLAY_SOUND_EFFECT   RC 06b4d3a0/06b4d3e0, RS 06be7fe0/06be8020; ctor leaves +0x20.
+// 0x59 PLAY_SOUND_EFFECT: the constructor leaves the value unset.
 using CServerPlaySoundEffectPacket = CScalarPacket<FLPACKET_SERVER_PLAY_SOUND_EFFECT, unsigned int, false>;
-// 0x5a GFMISSIONVENDORWHYEMPTY  RC 06b4c3f0/06b4c430, RS 06be6ff0/06be7030; one byte, unset.
+// 0x5a GFMISSIONVENDORWHYEMPTY: one byte, unset.
 using CServerGFMissionVendorWhyEmptyPacket = CScalarPacket<FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY, unsigned char, false>;
-// 0x5b MISSIONSAVEA        RC 06b4d440/06b4d480, RS 06be8080/06be80c0; ctor leaves +0x20.
+// 0x5b MISSIONSAVEA: the constructor leaves the value unset.
 using CServerMissionSaveAPacket = CScalarPacket<FLPACKET_SERVER_MISSIONSAVEA, unsigned int, false>;
-// 0x49 SETHULLSTATUS       one float; ctor zeroes +0x20.
+// 0x49 SETHULLSTATUS: one float; the constructor zeroes it.
 using CSetHullStatusPacket = CScalarPacket<FLPACKET_SERVER_SETHULLSTATUS, float>;
-// 0x4c REVERT_CAMERA       RC 06b4b730/06b4b770, RS 06be6250/06be6290; header only.
+// 0x4c REVERT_CAMERA: header only.
 using CServerRevertCameraPacket = CEmptyPacket<FLPACKET_SERVER_REVERT_CAMERA>;
-// 0x58 CANCEL_MUSIC        RC 06b4d300/06b4d340, RS 06be7f40/06be7f80; header only.
+// 0x58 CANCEL_MUSIC: header only.
 using CServerCancelMusicPacket = CEmptyPacket<FLPACKET_SERVER_CANCEL_MUSIC>;
 
-// 0x41 FLPACKET_SERVER_BURNFUSE. RC 06b4c710 / ctor 06b4c750, RS 06be7310 / 06be7350.
-// The argument is ServerBurnFuseInfo (IClientArgs.h). Wire: three dwords, word,
-// two floats (x87 on encode, raw on decode), byte.
+// 0x41 FLPACKET_SERVER_BURNFUSE. The argument is ServerBurnFuseInfo (IClientArgs.h). Wire:
+// three dwords, word, two floats (moved as floats on encode, raw on decode), byte.
 class CServerBurnFusePacket : public CDAPacket {
 public:
     CServerBurnFusePacket();
@@ -51,14 +50,14 @@ public:
     unsigned int SourceID;
     unsigned int ObjectID;
     unsigned int FuseID;
-    unsigned short SubObjID;    // +0x2c  ctor: SUBOBJ_ID_NONE
+    unsigned short SubObjID;    // constructor: SUBOBJ_ID_NONE
     float AtT;
-    float Lifetime;             // +0x34  ctor: -1.0f
-    unsigned char Lit;         // +0x38  raw byte
+    float Lifetime;             // constructor: -1.0f
+    unsigned char Lit;         // raw byte
 };
 
-// 0x44 FLPACKET_SERVER_REQUEST_RETURNED. RC 06b4b0a0 / ctor 06b4b0e0, RS 06be5bc0 /
-// 06be5c00; the ctor writes no payload field. Wire: dword and three bytes (7 bytes).
+// 0x44 FLPACKET_SERVER_REQUEST_RETURNED: the constructor writes no payload field. Wire:
+// dword and three bytes (7 bytes).
 class CServerRequestReturnedPacket : public CDAPacket {
 public:
     CServerRequestReturnedPacket() : CDAPacket(FLPACKET_SERVER_REQUEST_RETURNED) {}
@@ -69,15 +68,14 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerRequestReturnedPacket>(outPacket);
     }
-    unsigned int ObjectID;        // +0x20  SendServerRequestReturned shipID (Server: the requesting object's id)
-    unsigned char RequestType;    // +0x24  A2 low byte; the receiver zero-extends it
-    unsigned char Response;       // +0x25  A3 low byte; the receiver sign-extends it
-    unsigned char DockPort;     // +0x26  A4 low byte; sign-extended. TODO: meaning
+    unsigned int ObjectID;        // SendServerRequestReturned shipID (Server: the requesting object's id)
+    unsigned char RequestType;    // low byte of the second argument; the receiver zero-extends it
+    unsigned char Response;       // low byte of the third argument; the receiver sign-extends it
+    unsigned char DockPort;     // low byte of the fourth argument, sign-extended; meaning not known
 };
 
-// 0x45 FLPACKET_SERVER_SET_MISSION_MESSAGE. RC 06b4b7d0 / ctor 06b4b810 / dtor
-// 06b4b860, RS 06be62f0 / 06be6330 / 06be6360. The ctor zeroes the block; the
-// destructor releases it with operator delete. Wire: type, then the flattened
+// 0x45 FLPACKET_SERVER_SET_MISSION_MESSAGE. The constructor zeroes the block; the destructor
+// releases it with operator delete. Wire: Type, then the flattened
 // SetMissionMessageInfo::Text as a length-prefixed block.
 class CServerSetMissionMessagePacket : public CDAPacket {
 public:
@@ -93,12 +91,11 @@ public:
         return RPCPacketFactory<CServerSetMissionMessagePacket>(outPacket);
     }
     unsigned int TextSize;
-    unsigned char* TextData;      // +0x24  owned, operator new / operator delete
-    unsigned int Type;            // +0x28  SetMissionMessageInfo::Type; ctor leaves it
+    unsigned char* TextData;      // owned, operator new / operator delete
+    unsigned int Type;            // SetMissionMessageInfo::Type; the constructor leaves it
 };
 
-// 0x46 FLPACKET_SERVER_MARKOBJ. RC 06b4b3f0 / ctor 06b4b430, RS 06be5f10 / 06be5f50;
-// the ctor writes no payload field. Wire: dword, byte.
+// 0x46 FLPACKET_SERVER_MARKOBJ: the constructor writes no payload field. Wire: dword, byte.
 class CServerMarkObjPacket : public CDAPacket {
 public:
     CServerMarkObjPacket() : CDAPacket(FLPACKET_SERVER_MARKOBJ) {}
@@ -109,13 +106,13 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerMarkObjPacket>(outPacket);
     }
-    unsigned int ObjectID;        // +0x20  pub::Player::MarkObj obj_id
-    unsigned char MarkType;       // +0x24  low byte of mark_type
+    unsigned int ObjectID;        // pub::Player::MarkObj obj_id
+    unsigned char MarkType;       // low byte of mark_type
 };
 
-// 0x47 FLPACKET_SERVER_CFGINTERFACENOTIFICATION. RC 06b4b490 / ctor 06b4b4d0, RS
-// 06be5fb0 / 06be5ff0; the ctor writes no payload field. Wire: +0x20, the byte +0x28,
-// then +0x24. The sender copies the byte raw; only the receiver normalizes it.
+// 0x47 FLPACKET_SERVER_CFGINTERFACENOTIFICATION: the constructor writes no payload field.
+// Wire: NotifType, the byte Enable, then Param. The sender copies the byte raw; only the
+// receiver normalizes it.
 class CServerCfgInterfaceNotificationPacket : public CDAPacket {
 public:
     CServerCfgInterfaceNotificationPacket() : CDAPacket(FLPACKET_SERVER_CFGINTERFACENOTIFICATION) {}
@@ -128,11 +125,11 @@ public:
     }
     unsigned int NotifType;
     unsigned int Param;
-    unsigned char Enable;        // +0x28  raw byte
+    unsigned char Enable;        // raw byte
 };
 
-// 0x4a FLPACKET_SERVER_SETGUIDEDTARGET. RC 06b4cc30 / ctor 06b4cc70, RS 06be7830 /
-// 06be7870; the ctor zeroes all three fields. Wire: dword, dword, word.
+// 0x4a FLPACKET_SERVER_SETGUIDEDTARGET: the constructor zeroes all three fields. Wire:
+// dword, dword, word.
 class CServerSetGuidedTargetPacket : public CDAPacket {
 public:
     CServerSetGuidedTargetPacket()
@@ -144,17 +141,17 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetGuidedTargetPacket>(outPacket);
     }
-    // TODO: semantic names; SendServerSetGuidedTarget's guidedID, targetID and
-    // targetSubObjID (a word), in this order.
+    // SendServerSetGuidedTarget's guidedID, targetID and targetSubObjID (a word), in this
+    // order; the field names are not known.
     unsigned int GuidedID;
     unsigned int TargetID;
     unsigned short TargetSubObjID;
 };
 
-// 0x4b FLPACKET_SERVER_SET_CAMERA. RC 06b4b680 / ctor 06b4b6c0, RS 06be61a0 / 06be61e0.
-// The ctor zeroes position, seeds the identity quaternion (w = 1.0f) and leaves the two
-// trailing floats. Wire: position (one 12-byte reservation), orientation (one 16-byte
-// reservation), both raw; then the two floats (x87 on encode, raw on decode).
+// 0x4b FLPACKET_SERVER_SET_CAMERA. The constructor zeroes Position, seeds the identity
+// quaternion (w = 1.0f) and leaves the two trailing floats. Wire: Position (one 12-byte
+// reservation), Orientation (one 16-byte reservation), both raw; then the two floats
+// (moved as floats on encode, raw on decode).
 class CServerSetCameraPacket : public CDAPacket {
 public:
     CServerSetCameraPacket();
@@ -167,13 +164,12 @@ public:
     }
     Vector Position;
     Quaternion Orientation;
-    float Fov;                    // +0x3c  pub::Player::SetCamera fov
-    float Aspect;                 // +0x40  pub::Player::SetCamera aspect
+    float Fov;                    // pub::Player::SetCamera fov
+    float Aspect;                 // pub::Player::SetCamera aspect
 };
 
-// 0x51 FLPACKET_SERVER_USE_ITEM. RC 06b4cda0 / ctor 06b4cde0, RS 06be79a0 / 06be79e0;
-// the ctor zeroes all three fields. The argument is PayloadServerUseItem
-// (IClientArgs.h). Wire: dword, word, word.
+// 0x51 FLPACKET_SERVER_USE_ITEM: the constructor zeroes all three fields. The argument is
+// PayloadServerUseItem (IClientArgs.h). Wire: dword, word, word.
 class CServerUseItemPacket : public CDAPacket {
 public:
     CServerUseItemPacket() : CDAPacket(FLPACKET_SERVER_USE_ITEM), ObjectID(0), EquipID(0), Count(0) {}
@@ -189,9 +185,8 @@ public:
     unsigned short Count;
 };
 
-// 0x53 FLPACKET_SERVER_FORMATION_UPDATE. RC 06b4cfd0 / ctor 06b4d010, RS 06be7bf0 /
-// 06be7c30; the ctor zeroes all four dwords. Wire: dword, then offset as one raw
-// 12-byte reservation.
+// 0x53 FLPACKET_SERVER_FORMATION_UPDATE: the constructor zeroes all four dwords. Wire:
+// dword, then Offset as one raw 12-byte reservation.
 class CServerFormationUpdatePacket : public CDAPacket {
 public:
     CServerFormationUpdatePacket();
@@ -202,14 +197,13 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerFormationUpdatePacket>(outPacket);
     }
-    unsigned int LeaderID;        // +0x20  SendServerFormationUpdate leaderID
-    Vector Offset;                // +0x24  SendServerFormationUpdate offset
+    unsigned int LeaderID;        // SendServerFormationUpdate leaderID
+    Vector Offset;                // SendServerFormationUpdate offset
 };
 
-// 0x55 FLPACKET_SERVER_OBJECTCARGOUPDATE. RC 06b4d120 / ctor 06b4d160, RS 06be7d60 /
-// 06be7da0. Carries one EquipDesc: ctor +0x20/+0x24/+0x28 = 0, count = 1, status =
-// 1.0f, mission = 0. Wire: dword, dword, word, word, float (x87 on encode, raw on
-// decode), byte.
+// 0x55 FLPACKET_SERVER_OBJECTCARGOUPDATE. Carries one EquipDesc: the constructor sets
+// ObjectID, ArchID and EquipID to 0, Count = 1, Status = 1.0f, Mission = 0. Wire: dword,
+// dword, word, word, float (moved as a float on encode, raw on decode), byte.
 class CServerObjectCargoUpdatePacket : public CDAPacket {
 public:
     CServerObjectCargoUpdatePacket();
@@ -220,18 +214,17 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerObjectCargoUpdatePacket>(outPacket);
     }
-    unsigned int ObjectID;        // +0x20  SendServerObjectCargoUpdate objectID
-    unsigned int ArchID;          // +0x24  EquipDesc::ArchID
-    unsigned short EquipID;       // +0x28  EquipDesc::Id
-    unsigned short Count;         // +0x2a  low word of EquipDesc::Count
-    float Status;                 // +0x2c  EquipDesc::Health
-    unsigned char Mission;       // +0x30  EquipDesc::bMission, raw byte
+    unsigned int ObjectID;        // SendServerObjectCargoUpdate objectID
+    unsigned int ArchID;          // EquipDesc::ArchID
+    unsigned short EquipID;       // EquipDesc::ID
+    unsigned short Count;         // low word of EquipDesc::Count
+    float Status;                 // EquipDesc::Health
+    unsigned char Mission;       // EquipDesc::Mission, raw byte
 };
 
-// 0x57 FLPACKET_SERVER_SET_MUSIC. RC 06b4d260 / ctor 06b4d2a0, RS 06be7ea0 / 06be7ee0;
-// the ctor writes no payload field. Wire: four dwords, byte, float (x87 on encode, raw
-// on decode). The six values are SendServerSetMusic's arguments after clientID (Server: the
-// Tryptich fields).
+// 0x57 FLPACKET_SERVER_SET_MUSIC: the constructor writes no payload field. Wire: four
+// dwords, byte, float (moved as a float on encode, raw on decode). The six values are
+// SendServerSetMusic's arguments after clientID (Server: the Tryptich fields).
 class CServerSetMusicPacket : public CDAPacket {
 public:
     CServerSetMusicPacket() : CDAPacket(FLPACKET_SERVER_SET_MUSIC) {}
@@ -242,7 +235,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetMusicPacket>(outPacket);
     }
-    // TODO: semantic names of the Tryptich fields.
+    // The names of the Tryptich fields are not known.
     unsigned int SpaceMusic;
     unsigned int DangerMusic;
     unsigned int BattleMusic;
@@ -251,10 +244,9 @@ public:
     float Fade;
 };
 
-// 0x4d FLPACKET_SERVER_LOADHINT. RC 06b4abf0 / ctor 06b4ac30 / deleting dtor
-// 06b43820 (body 06b42f00), RS 06be5710 / 06be5750 / 06bdc510 (body 06bdbc10). Carries
-// one serialized BaseHint: the ctor zeroes all three fields, the destructor frees a
-// non-null block and clears the pointer. Wire: size, kind, then size bytes.
+// 0x4d FLPACKET_SERVER_LOADHINT. Carries one serialized CBaseHint: the constructor zeroes
+// all three fields, the destructor frees a non-null block and clears the pointer. Wire:
+// Size, Kind, then Size bytes.
 class CServerLoadHintPacket : public CDAPacket {
 public:
     CServerLoadHintPacket() : CDAPacket(FLPACKET_SERVER_LOADHINT), Data(nullptr), Size(0), Kind(0) {}
@@ -269,17 +261,16 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerLoadHintPacket>(outPacket);
     }
-    unsigned char* Data;          // +0x20  owned, operator new / operator delete
+    unsigned char* Data;          // owned, operator new / operator delete
     unsigned int Size;
-    unsigned int Kind;            // +0x28  BaseHint::Kind
+    unsigned int Kind;            // the hint's kind
 };
 
-// 0x4e FLPACKET_SERVER_SETDIRECTIVE. RC 06b4ac60 / ctor 06b4aca0 / deleting dtor
-// 06b4ad70, RS 06be5780 / 06be57c0 / 06be5890. Carries one PayloadServerSetDirective at
-// +0x20. The ctor seeds it as Server's default construction does (+0x18 = -1, +0x40 = 3,
-// every other field 0) and leaves +0x00 and the padding bytes. Wire: the 0x94-byte record
-// as one reservation, written and read field by field, so the padding bytes +0x09..+0x0b
-// and +0x91..+0x93 are never touched on either side.
+// 0x4e FLPACKET_SERVER_SETDIRECTIVE. Carries one PayloadServerSetDirective. The
+// constructor seeds it as Server's default construction does (DockPortIndex = -1,
+// GotoMode = 3, every other field 0) and leaves DirectiveKind and the padding bytes. Wire:
+// the whole record as one reservation, written and read field by field, so the padding
+// bytes are never touched on either side.
 class CServerSetDirectivePacket : public CDAPacket {
 public:
     CServerSetDirectivePacket();
@@ -294,13 +285,12 @@ public:
     PayloadServerSetDirective Directive;
 };
 
-// 0x52 FLPACKET_SERVER_PLAYERLIST. RC 06b4cee0 / ctor 06b4cf20 / deleting dtor
-// 06b466d0 (body 06b466a0), RS 06be7ae0 / 06be7b20 / 06be7b60 (body 06bf9f40). One
-// packet type for IClient slots 110 (kind 1), 111 (kind 2) and 112 (kind 0); the ctor
-// seeds kind 3, which the receiver ignores. name is a CRT heap string (_wcsdup by the
-// setter, malloc by the decoder, free by the setter and the destructor). Wire: kind,
-// playerID, the byte +0x2c, a byte count of wide characters (terminator included, 0 for
-// no name), then those characters.
+// 0x52 FLPACKET_SERVER_PLAYERLIST. One packet type for SendServerPlayerListAdd (kind 1),
+// SendServerPlayerListRemove (kind 2) and SendServerPlayerListClear (kind 0); the
+// constructor seeds kind 3, which the receiver ignores. Name is a CRT heap string (_wcsdup
+// by the setter, malloc by the decoder, free by the setter and the destructor). Wire: Kind,
+// PlayerID, the byte AlreadyPresent, a byte count of wide characters (terminator included,
+// 0 for no name), then those characters.
 class CServerPlayerListPacket : public CDAPacket {
 public:
     CServerPlayerListPacket()
@@ -316,22 +306,21 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerPlayerListPacket>(outPacket);
     }
-    unsigned int Kind;            // +0x20  PLAYER_LIST_KIND_* (IClientArgs.h): 0 clear
-                                  //        (SendServerPlayerListClear), 1 entry
-                                  //        (SendServerPlayerListAdd), 2 drop (SendServerPlayerListRemove)
-    wchar_t* Name;                // +0x24  owned, CRT heap
+    // PLAYER_LIST_KIND_* (IClientArgs.h): 0 clear (SendServerPlayerListClear), 1 entry
+    // (SendServerPlayerListAdd), 2 drop (SendServerPlayerListRemove).
+    unsigned int Kind;
+    wchar_t* Name;                // owned, CRT heap
     unsigned int PlayerID;
-    // TODO: meaning. SendServerPlayerListAdd's alreadyPresent byte; Server passes 1 for players already present and 0
-    // for the newcomer, the client tests it against zero. Raw byte here, SETNZ on receive.
+    // SendServerPlayerListAdd's alreadyPresent byte; Server passes 1 for players already
+    // present and 0 for the newcomer, the client tests it against zero. Raw byte here, made
+    // 0 or 1 on receive. Its meaning is not known.
     unsigned char AlreadyPresent;
 };
 
-// 0x48 FLPACKET_SERVER_SETCOLLISIONGROUPS. RC 06b4ca50 / ctor 06b4ca90 / deleting
-// dtor 06b4cb10 (body 06b4cb30), RS 06be7650 / 06be7690 / 06be7710. Holds a
-// std::list<CollisionGroupDesc> at +0x20 (VC6: allocator byte +0x20, head +0x24, size
-// +0x28; the port's list has its own layout). Wire (helpers RC 06b3a180 / 06b3a230, RS
-// 06bda4e0 / 06bda590): the low word of the size, then per node the u16 Id and the float
-// Health (x87 on encode, raw on decode).
+// 0x48 FLPACKET_SERVER_SETCOLLISIONGROUPS. Holds a std::list<CollisionGroupDesc> (with
+// its own layout, not the original one). Wire (RPCWireEncodeCollisionGroups /
+// RPCWireDecodeCollisionGroups): the low word of the size, then per node the u16 ID and
+// the float Health (moved as a float on encode, raw on decode).
 class CServerSetCollisionGroupsPacket : public CDAPacket {
 public:
     CServerSetCollisionGroupsPacket() : CDAPacket(FLPACKET_SERVER_SETCOLLISIONGROUPS) {}
@@ -346,19 +335,18 @@ public:
     std::list<CollisionGroupDesc> Groups;
 };
 
-// The text ids the game's comm record holds (freelancer.exe ClientSendComm, 0053c044).
+// The text ids the game's comm record holds (ClientSendComm in freelancer.exe).
 constexpr int RPC_COMM_TEXT_ID_SLOTS = 16;
 
-// 0x4f FLPACKET_SERVER_SENDCOMM. RC factory 06b4ccd0 / ctor 06b4cd10 / deleting dtor
-// 06b4cd50 (body 06b4cd70), RS 06be78d0 / 06be7910 / 06be7950 (body 06be7970); RC and RS are
-// identical except where Decode says so. Size 0x78, every field at its retail offset. The
-// sender copies at most 8 accessory ids (retail's runs past body.AccessoryIDs onto the members
-// that follow when the count exceeds 8); the decoder fails such a count. The ctor
-// zeroes the four part ids, the accessory count and the owned array pointer and sets +0x74 to
-// 1; the rest is left as operator new leaves it. Wire: three dwords, the byte +0x74; when it
-// is not 0 the part ids 0 and 1, the accessory count as a byte and that many accessory ids;
-// then +0x60, the signed byte count +0x68 and that many dwords of the owned array, the low
-// word of +0x6c, and +0x70 quantized to one byte (x0.1f x255, truncated; expanded x2/51).
+// 0x4f FLPACKET_SERVER_SENDCOMM. The bodies are the same in both DLLs except where Decode
+// says so. The sender copies at most 8 accessory ids (the original runs past
+// Body.AccessoryIDs onto the members that follow when the count exceeds 8); the decoder
+// fails such a count. The constructor zeroes the four part ids, the accessory count and
+// TextIDs and sets ReceiverIsOwnShip to 1; the rest is left as operator new leaves it.
+// Wire: three dwords, the byte ReceiverIsOwnShip; when it is not 0 the part ids 0 and 1,
+// the accessory count as a byte and that many accessory ids; then CaptionIDs, the signed
+// byte count TextCount and that many dwords of TextIDs, the low word of PermutationIDs,
+// and Duration quantized to one byte (x0.1f x255, truncated; expanded x2/51).
 class CServerSendCommPacket : public CDAPacket {
 public:
     CServerSendCommPacket();
@@ -372,31 +360,29 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSendCommPacket>(outPacket);
     }
-    // TODO: semantic names. SendServerSendComm's senderID, receiverID, voiceID in this order.
+    // SendServerSendComm's senderID, receiverID, voiceID in this order; the field names are
+    // not known.
     unsigned int SenderID;
     unsigned int ReceiverID;
     unsigned int VoiceID;
-    Costume Body;                 // +0x2c  SendServerSendComm commCostume (13 dwords by value)
-    unsigned int CaptionIDs;      // +0x60  SendServerSendComm captionIDs
-    unsigned int* TextIDs;     // +0x64  owned array (operator new / operator delete), textIDs
-    signed char TextCount;       // +0x68  its count, signed (MOVSX everywhere), textCount
-    unsigned int PermutationIDs;      // +0x6c  permutationIDs; the wire carries the low word
-    float Duration;             // +0x70  duration; one quantized byte on the wire
-    // TODO: meaning. receiverIsOwnShip's byte, raw; the codec sends the costume only when it is not 0.
+    Costume Body;                 // SendServerSendComm commCostume (13 dwords by value)
+    unsigned int CaptionIDs;      // SendServerSendComm captionIDs
+    unsigned int* TextIDs;     // owned array (operator new / operator delete), textIDs
+    signed char TextCount;       // its count, sign-extended everywhere, textCount
+    unsigned int PermutationIDs;      // permutationIDs; the wire carries the low word
+    float Duration;             // duration; one quantized byte on the wire
+    // receiverIsOwnShip's byte, raw; the codec sends the costume only when it is not 0. Its
+    // meaning is not known.
     unsigned char ReceiverIsOwnShip;
 };
 
-// 0x54 FLPACKET_SERVER_MISCOBJUPDATE. RC factory 06b4d070 / ctor 06b4d0b0 / deleting
-// dtor 06b45810 (body 06b457a0), RS 06be7c90 / 06be7cd0 / 06be7d40 (body 06bfa600). One packet
-// type for the eight IClient slots 113..120; each sender sets one or two flag bits through the
-// setters below (RC 06b45830..06b45a60). The ctor zeroes flags and every scalar, sets
-// affiliation to -1 and leaves the string and the vector empty. VC6 layout: wstring +0x40
-// (_Ptr +0x44, _Len +0x48), +0x50 (ctor 0, never coded), vector +0x58 (_First +0x5c), byte
-// +0x68; the port's std containers have their own layout, so only the scalar offsets before
-// +0x40 are retail's. Wire: flags, then per set bit in this order: 0x08 +0x28, 0x04 +0x24,
-// 0x01 +0x34, 0x02 +0x38 and +0x3c, 0x10 the text (low word of its length, then that many
-// wide characters), 0x20 +0x54, 0x40 the word +0x2c, 0x80 +0x30, 0x100 the byte +0x68 then
-// every element of the vector.
+// 0x54 FLPACKET_SERVER_MISCOBJUPDATE. One packet type for the eight
+// IClient::SendServerMiscObjUpdate senders; each sets one or two flag bits through the
+// setters below. The constructor zeroes Flags and every scalar, sets Affiliation to -1 and
+// leaves the string and the vector empty. Wire: Flags, then per set bit in this order:
+// 0x08 ObjectID, 0x04 PlayerID, 0x01 GroupID, 0x02 MissionID and MissionSetBy, 0x10 Text
+// (low word of its length, then that many wide characters), 0x20 Affiliation, 0x40 the
+// word Rank, 0x80 SystemID, 0x100 the byte IDCount then every element of IDs.
 class CServerMiscObjUpdatePacket : public CDAPacket {
 public:
     CServerMiscObjUpdatePacket();
@@ -416,32 +402,30 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerMiscObjUpdatePacket>(outPacket);
     }
-    unsigned short Flags;         // +0x20  (0x100 is bit 0 of the byte +0x21)
-    // TODO: semantic names; the flag bit that carries each field is proven.
-    unsigned int PlayerID;      // +0x24  0x04 (Rank/PlayerGroup/System playerID)
-    unsigned int ObjectID;      // +0x28  0x08 (ObjectGroup/Affiliation objectID)
-    unsigned short Rank;    // +0x2c  0x40 (Rank rank)
-    unsigned int SystemID;      // +0x30  0x80 (System systemID)
-    unsigned int GroupID;      // +0x34  0x01 (ObjectGroup/PlayerGroup groupID)
-    unsigned int MissionID;      // +0x38  0x02 (Mission missionID)
-    unsigned int MissionSetBy;      // +0x3c  0x02 (Mission missionSetBy)
-    std::wstring Text;            // VC6 +0x40, 0x10 (Motd)
-    unsigned int Field_0x50;      // VC6 +0x50, ctor 0; no coder or setter touches it
-    unsigned int Affiliation;      // VC6 +0x54, 0x20 (Affiliation affiliation); ctor -1
-    std::vector<unsigned int> IDs; // VC6 +0x58, 0x100 (Formation memberIDs)
+    unsigned short Flags;         // 0x100 is bit 0 of the high byte
+    // The flag bit that carries each field is known; the field names are not known.
+    unsigned int PlayerID;      // 0x04 (Rank/PlayerGroup/System playerID)
+    unsigned int ObjectID;      // 0x08 (ObjectGroup/Affiliation objectID)
+    unsigned short Rank;    // 0x40 (Rank rank)
+    unsigned int SystemID;      // 0x80 (System systemID)
+    unsigned int GroupID;      // 0x01 (ObjectGroup/PlayerGroup groupID)
+    unsigned int MissionID;      // 0x02 (Mission missionID)
+    unsigned int MissionSetBy;      // 0x02 (Mission missionSetBy)
+    std::wstring Text;            // 0x10 (Motd)
+    unsigned int Field_0x50;      // constructor 0; no coder or setter touches it
+    unsigned int Affiliation;      // 0x20 (Affiliation affiliation); constructor -1
+    std::vector<unsigned int> IDs; // 0x100 (Formation memberIDs)
     // (names: IClient::SendServerMiscObjUpdate<Name> and its parameter)
-    unsigned char IDCount;        // VC6 +0x68, the low byte of the vector size
+    unsigned char IDCount;        // the low byte of the vector size
 };
 
-// 0x42 FLPACKET_SERVER_CREATESOLAR. RC factory 06b4c7d0 / ctor 06b4c810 / deleting
-// dtor 06b4c900 (body 06b4c920), RS 06be73d0 / 06be7410 / 06be7500 (body 06be7520); RC and
-// RS are instruction-identical apart from helper and constant addresses. The create-object
-// block +0x20..+0x9b is shared with 0x04 CREATESHIP (RPCServerCreateObjectFields).
-// The ctor builds the block, zeroes the two bytes and the two name blocks and leaves +0xb0 /
-// +0xb4; the destructor frees nameB, then nameA, then the block's members. Wire: the block,
-// the two bytes, and outside single player affiliation, attitude as one 127-scaled byte, and
-// the two flattened FmtStr names as length-prefixed blocks. Both ends test SinglePlayer() of
-// their own process.
+// 0x42 FLPACKET_SERVER_CREATESOLAR. The bodies are the same in both DLLs. The create-object
+// block Object is shared with 0x04 CREATESHIP (RPCServerCreateObjectFields). The
+// constructor builds the block, zeroes the two bytes and the two name blocks and leaves
+// Affiliation and Attitude; the destructor frees NameB, then NameA, then the block's
+// members. Wire: the block, the two bytes, and outside single player Affiliation, Attitude
+// as one 127-scaled byte, and the two flattened FmtStr names as length-prefixed blocks.
+// Both ends test SinglePlayer() of their own process.
 class CServerCreateSolarPacket : public CDAPacket {
 public:
     CServerCreateSolarPacket();
@@ -456,14 +440,14 @@ public:
         return RPCPacketFactory<CServerCreateSolarPacket>(outPacket);
     }
     RPCServerCreateObjectFields Object;
-    unsigned char Destructible;     // +0x9c  <- CSolarCreateInfo::bDestructible
-    unsigned char MarkedBy;      // +0x9d  <- CEqObjCreateInfo::bMarkedBy (+0xa8), raw byte
-    unsigned int NameASize;       // +0xa0  Reputation::Vibe::GetName's first FmtStr, flattened
-    unsigned char* NameA;         // +0xa4  owned, operator new / operator delete
-    unsigned int NameBSize;       // +0xa8  its second FmtStr, flattened
-    unsigned char* NameB;         // +0xac  owned
-    unsigned int Affiliation;     // +0xb0  Reputation::Vibe::GetAffiliation out-parameter
-    float Attitude;               // +0xb4  Reputation::Vibe::AttitudeTowards out-parameter
+    unsigned char Destructible;     // <- CSolarCreateInfo::Destructible
+    unsigned char MarkedBy;      // <- CEqObjCreateInfo::MarkedBy, raw byte
+    unsigned int NameASize;       // Reputation::Vibe::GetName's first FmtStr, flattened
+    unsigned char* NameA;         // owned, operator new / operator delete
+    unsigned int NameBSize;       // its second FmtStr, flattened
+    unsigned char* NameB;         // owned
+    unsigned int Affiliation;     // Reputation::Vibe::GetAffiliation out-parameter
+    float Attitude;               // Reputation::Vibe::AttitudeTowards out-parameter
 };
 
 // ===== end SERVER 0x40..0x5b =====

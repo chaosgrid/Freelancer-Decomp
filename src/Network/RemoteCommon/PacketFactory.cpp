@@ -41,7 +41,7 @@ CDAPacket::~CDAPacket() {}
 
 void CDAPacket::Dump(std::ostream& out) const {}
 
-// RC 06b4e7b0 / RS 06bebec0.
+// Retail: 0x06bebec0
 unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
@@ -53,7 +53,8 @@ unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size, u
     return stream.Finish(outLength, false);
 }
 
-// RS 06be12a0: access alone does not register any packet types or add a reference.
+// Access alone does not register any packet types or add a reference.
+// Retail: 0x06be12a0
 CPacketFactory* RPCGetRemotePacketFactory() {
     if (g_RemotePacketFactory == nullptr) {
         g_RemotePacketFactory = new (std::nothrow) CPacketFactory;
@@ -62,8 +63,8 @@ CPacketFactory* RPCGetRemotePacketFactory() {
 }
 
 CPacketFactory::CPacketFactory() {
-    // RS 06be1357: inside construction, as in retail: a throw unwinds the constructed m_Types
-    // map, the refcounted base, then the new-expression's storage.
+    // Inside construction, as in the original: a throw unwinds the constructed m_Types map,
+    // the refcounted base, then the new-expression's storage.
     RPCServerBuildHardpointDictionary();
 }
 
@@ -73,9 +74,9 @@ CPacketFactory::~CPacketFactory() {
     }
 }
 
-// RC 06b3b220, RS 06be14f0 (the same code): a find of the id (0x42 when it is in the map), a new
-// 0x14-byte record with the factory field zeroed, the factory and the name assigned (no null test
-// of the name), then the record stored through the map's operator[].
+// Finds the id first (PACKET_REGISTER_DUPLICATE when it is in the map), then stores a new record
+// with the factory and the name (the name is not tested for null) through the map's operator[].
+// Retail: 0x06be14f0
 int CPacketFactory::RegisterType(unsigned int packetID, const char* name, PacketFactoryFn factory) {
     if (m_Types.find(packetID) != m_Types.end()) {
         return PACKET_REGISTER_DUPLICATE;
@@ -87,7 +88,8 @@ int CPacketFactory::RegisterType(unsigned int packetID, const char* name, Packet
     return 0;
 }
 
-// RS 06be1750, the same body as rpclocal's FUN_06d96300 (src/Network/RPCLocal/Transport.cpp).
+// The same body as rpclocal's packet allocator (src/Network/RPCLocal/Transport.cpp).
+// Retail: 0x06be1750
 int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket) {
     if (outPacket == nullptr) {
         return PACKET_ALLOCATE_NULL_OUT;

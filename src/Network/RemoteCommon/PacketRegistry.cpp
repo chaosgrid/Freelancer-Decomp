@@ -12,8 +12,7 @@
 #include "ServerChannelCodecs20To3F.h"
 #include "ServerChannelCodecs40To5B.h"
 
-// All 21 native COMMON packet types use concrete classes shared by both DLLs.
-// The registrator's native null/return contract is recovered separately.
+// All 21 COMMON packet types use concrete classes shared by both DLLs.
 int RPCRegisterCommonPackets(CPacketFactory* packetFactory) {
     if (packetFactory == nullptr) return 4;
     packetFactory->RegisterType(FLPACKET_COMMON_FIREWEAPON, "FLPACKET_COMMON_FIREWEAPON",
@@ -61,8 +60,9 @@ int RPCRegisterCommonPackets(CPacketFactory* packetFactory) {
     return 0;
 }
 
-// RC 06b49675 / RS 06be4135: the same table in both images. Native registration order;
-// every RegisterType result is ignored.
+// The same table in both DLLs, in the original registration order; every RegisterType result
+// is ignored.
+// Retail: 0x06be4135
 int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
     if (packetFactory == nullptr) {
         return 4;

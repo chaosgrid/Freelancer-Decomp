@@ -8,13 +8,14 @@
 
 #include "EquipmentCodecs.h"
 #include "ServerChannelCodecs.h"
-#include "Common/EquipDesc.h" // EquipDesc, EquipDescVector, StringAlloc (0x24/0x25)
+#include "Common/EquipDesc.h"
 #include <new>
 
 // --- equipment list (0x24 SETEQUIPMENT, 0x25 SETCARGO) ---
 
-// RC 06b3a450 / RS 06bdc790: every record's hardpoint, then the record, then the
-// list (nodes, dummy node, header). The handle pointer itself is left as it is.
+// Frees every record's hardpoint, then the record, then the list (nodes, dummy node, header).
+// The handle pointer itself is left as it is.
+// Retail: 0x06bdc790
 RPCServerEquipHandle::~RPCServerEquipHandle() {
     if (Records == nullptr) return;
     for (std::list<RPCEquipWireRecord*>::iterator it = Records->begin();
@@ -28,8 +29,9 @@ RPCServerEquipHandle::~RPCServerEquipHandle() {
     delete Records;
 }
 
-// RC 06b3a820: the list is created on the first push_back; when that allocation fails the
-// record is dropped.
+// The list is created on the first push_back; when that allocation fails the record is
+// dropped.
+// Retail: 0x06b3a820
 void RPCServerEquipHandle::PushBack(RPCEquipWireRecord* record) {
     if (Records == nullptr) {
         Records = new (std::nothrow) std::list<RPCEquipWireRecord*>();
@@ -38,9 +40,9 @@ void RPCServerEquipHandle::PushBack(RPCEquipWireRecord* record) {
     Records->push_back(record);
 }
 
-// RC 06b3a510 / RS 06bdc850. A record whose allocation fails is skipped. Fields are integer
-// copies (health included); the hardpoint is re-allocated with the record's size and copied up
-// to its terminator, not by size.
+// A record whose allocation fails is skipped. Fields are integer copies (health included); the
+// hardpoint is re-allocated with the record's size and copied up to its terminator, not by size.
+// Retail: 0x06bdc850
 void RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
     if (source.Records == nullptr) return;
     if (Records == nullptr) {
@@ -76,10 +78,11 @@ void RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
     }
 }
 
-// RC 06b38210. End is read once; a record allocation is not checked, so a failure writes
-// through null, reproduced on purpose. Health moves through x87. The hardpoint size is
-// strlen + 1 truncated to 16 bits for both the stored size and the allocation, while the copy
-// runs to the terminator.
+// End is read once; a record allocation is not checked, so a failure writes through null,
+// reproduced on purpose. Health moves through x87. The hardpoint size is strlen + 1 truncated
+// to 16 bits for both the stored size and the allocation, while the copy runs to the
+// terminator.
+// Retail: 0x06b38210
 void RPCServerEquipHandleFromVector(const EquipDescVector* source,
     RPCServerEquipHandle* handle, bool all) {
     const EquipDesc* end = source->End;
@@ -87,8 +90,8 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
         if (!all && desc->Equipped != 0) continue;
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        // Retail's inlined record constructor zeroes every field (RC 06b38210); the copies below
-        // overwrite all but mission and, for internal equipment, hardpointSize and hardpoint.
+        // The original's record constructor zeroes every field; the copies below overwrite all
+        // but Mission and, for internal equipment, HardpointSize and Hardpoint.
         if (record != nullptr) {
             record->ArchID = 0;
             record->Count = 0;
@@ -121,9 +124,10 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
     }
 }
 
-// RS 06bd5130. Reserve(list size) first (Common's vector<EquipDesc> reserve inlined), then one
-// default EquipDesc per non-null record, filled through Common's setters in retail order.
-// Every caller passes a fresh vector, so the native insert never grows it here.
+// Reserves the list size first (Common's vector<EquipDesc> reserve), then appends one default
+// EquipDesc per non-null record, filled through Common's setters in the original order. Every
+// caller passes a fresh vector, so the insert never grows it here.
+// Retail: 0x06bd5130
 void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
     EquipDescVector* dest) {
     const std::list<RPCEquipWireRecord*>* list = handle->Records;
@@ -164,14 +168,15 @@ void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
     }
 }
 
-// RC 06b4f860 (shared by 0x24/0x25 through vtable 06b6e0f4): the handle's contents,
-// then the 4-byte handle itself.
+// Shared by SETEQUIPMENT and SETCARGO: frees the handle's contents, then the handle itself.
+// Retail: 0x06b4f860
 CServerEquipListPacketBase::~CServerEquipListPacketBase() {
     delete Equipment;
 }
 
-// RC 06b3c510 / 06b3c770 (identical bodies). A failed handle allocation leaves the
-// packet without one.
+// The original has the same body for SETEQUIPMENT and SETCARGO. A failed handle allocation
+// leaves the packet without one.
+// Retail: 0x06b3c510
 void CServerEquipListPacketBase::AssignEquipment(const RPCServerEquipHandle& source) {
     if (Equipment == nullptr) {
         Equipment = new (std::nothrow) RPCServerEquipHandle();
@@ -181,17 +186,18 @@ void CServerEquipListPacketBase::AssignEquipment(const RPCServerEquipHandle& sou
     }
 }
 
-// RS 06bdc770 / 06bdce60 (identical bodies).
+// The original has the same body for SETEQUIPMENT and SETCARGO.
+// Retail: 0x06bdc770
 void CServerEquipListPacketBase::ExtractEquipment(RPCServerEquipHandle* dest) const {
     if (Equipment != nullptr) {
         dest->AppendCopy(*Equipment);
     }
 }
 
-// RC 06b3c370 / 06b3c5d0, RS 06bdc590 / 06bdcc80.
+// Retail: 0x06bdc590
 unsigned int CServerEquipListPacketBase::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
-    // A nonzero helper result is returned unchanged without touching marshalError.
+    // A nonzero helper result is returned unchanged without touching MarshalError.
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     const unsigned int result = EncodeEquipment(stream);
@@ -199,7 +205,7 @@ unsigned int CServerEquipListPacketBase::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b3c440 / 06b3c6a0, RS 06bdc660 / 06bdcd50.
+// Retail: 0x06bdc660
 unsigned int CServerEquipListPacketBase::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -208,10 +214,11 @@ unsigned int CServerEquipListPacketBase::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// RC 06b4f8d0 / RS 06becfb0. Wire: u16 count (list size truncated), then per record in list
-// order: count, health (x87), archID, u16 id, byte equipped, byte mission, u16
-// hardpointSize, hardpointSize raw bytes. The walk covers the whole list, not the truncated
-// count. A failed reservation returns 0x16 without rewriting the sticky marshalError.
+// Wire: u16 count (list size truncated), then per record in list order: Count, Health (x87),
+// ArchID, u16 ID, byte Equipped, byte Mission, u16 HardpointSize, HardpointSize raw bytes. The
+// walk covers the whole list, not the truncated count. A failed reservation returns
+// PACKET_ENCODE_OVERFLOW without rewriting the sticky MarshalError.
+// Retail: 0x06becfb0
 unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream) {
     const std::list<RPCEquipWireRecord*>* countList =
         (Equipment != nullptr) ? Equipment->Records : nullptr;
@@ -239,12 +246,13 @@ unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream) 
     return 0;
 }
 
-// RC 06b4fb10 / RS 06bed1f0. The decoded records are appended to whatever handle the packet
-// already has. A record whose allocation fails is skipped; retail links a record only after its
-// last field and leaks it when a field fails; the port links it first, so the packet frees it.
-// Hardpoint body: RC bounds-checks it before the cursor moves and returns 5 on a failed
-// allocation; RS allocates first in retail, with no prior check and no null test; the port
-// follows RC.
+// The decoded records are appended to whatever handle the packet already has. A record whose
+// allocation fails is skipped; the original links a record only after its last field and leaks
+// it when a field fails; here it is linked first, so the packet frees it. Hardpoint body:
+// RemoteClient's original bounds-checks it before the cursor moves and returns PACKET_NO_MEMORY
+// on a failed allocation; RemoteServer's allocates first, with no prior check and no null test;
+// here both follow RemoteClient.
+// Retail: 0x06bed1f0
 unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) {
     unsigned short count;
     if (!stream.Get(&count, 2)) return MarshalError;
@@ -264,8 +272,8 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) 
         record->Mission = 0;
         record->HardpointSize = 0;
         record->Hardpoint = nullptr;
-        // Retail links the record after its last field and leaks it when one fails; the port
-        // links it first, so the packet frees it.
+        // The original links the record after its last field and leaks it when one fails; here
+        // it is linked first, so the packet frees it.
         Equipment->PushBack(record);
         if (!stream.Get(&record->Count, 4)) return MarshalError;
         if (!stream.Get(&record->Health, 4)) return MarshalError;
@@ -274,8 +282,8 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) 
         if (!stream.Get(&record->Equipped, 1)) return MarshalError;
         if (!stream.Get(&record->Mission, 1)) return MarshalError;
         if (!stream.Get(&record->HardpointSize, 2)) return MarshalError;
-        // Retail takes any 16-bit size; the receivers intern the name for the life of the
-        // process. The port fails a hardpoint block above RPC_HARDPOINT_MAX_SIZE.
+        // The original takes any 16-bit size; the receivers intern the name for the life of the
+        // process. Here a hardpoint block above RPC_HARDPOINT_MAX_SIZE fails.
         if (record->HardpointSize > RPC_HARDPOINT_MAX_SIZE) {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
@@ -285,9 +293,9 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) 
         record->Hardpoint = static_cast<char*>(::operator new(record->HardpointSize, std::nothrow));
         if (record->Hardpoint == nullptr) return PACKET_NO_MEMORY;
         if (!stream.Get(record->Hardpoint, record->HardpointSize)) return MarshalError;
-        // Retail (RC 06b4fd4f / RS 06bed1f0) keeps a hardpoint without a terminator, which
+        // The original keeps a hardpoint without a terminator, which
         // RPCServerEquipHandle::AppendCopy then copies to the first zero byte past both blocks
-        // and StringAlloc runs strlen on; the port refuses it with the decoder's overrun error.
+        // and StringAlloc runs strlen on; here it is refused with the decoder's overrun error.
         if (record->HardpointSize != 0 && record->Hardpoint[record->HardpointSize - 1] != '\0') {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;

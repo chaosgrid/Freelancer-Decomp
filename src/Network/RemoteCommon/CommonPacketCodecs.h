@@ -2,16 +2,16 @@
 // RemoteClient.dll and remoteserver.dll and defined in CommonPacketCodecs.cpp.
 //
 // The packet classes keep each retail sender's ownership contract, with native C++ containers
-// instead of VC6 layouts.
+// instead of the original's layouts.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
 #pragma once
 
 #include "RPCWireStream.h"
-#include "Common/INIReader.h" // Vector; packet fields use native C++ containers.
-#include "Common/PhySys.h" // Quaternion; shared Common math type.
-#include "Server/IServerTypes.h" // FireWeaponInfo and the other common call arguments
+#include "Common/INIReader.h"
+#include "Common/PhySys.h"
+#include "Server/IServerTypes.h"
 #include <vector>
 
 // These eight retail classes share the byte-buffer wire body, but their senders
@@ -26,14 +26,14 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
 
-    // The two copy forms preserve the different native RC/RS ownership order.
+    // The two copy forms keep the different ownership order of RemoteClient and RemoteServer.
     void BorrowData(unsigned char* inData, unsigned int size);
     void AdoptData(unsigned char* inData, unsigned int size);
     void CopyData(const void* inData, unsigned int size);
     void CopyDataIfNull(const void* inData, unsigned int size);
 
     unsigned char* Data;
-    unsigned int DataSize; // Native constructor deliberately leaves this unset.
+    unsigned int DataSize; // The constructor leaves this unset, as in the original.
     bool OwnsData;
 private:
     const bool m_NullTerminate;
@@ -67,12 +67,12 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CUpdateObjectPacket>(outPacket);
     }
-    unsigned char State; // TODO: object-update flag semantics.
+    unsigned char State; // The meaning of the flag values is not known.
     unsigned int ObjectID;
     Vector Position;
     Quaternion Orientation;
     float UpdateTime;
-    float Throttle; // TODO: meaning of the fifth quantized float.
+    float Throttle; // The fifth quantized float; its meaning is not known.
 };
 
 class CPlayerTradePacket : public CDAPacket {
@@ -109,7 +109,7 @@ public:
         return RPCPacketFactory<CChatMsgPacket>(outPacket);
     }
     unsigned int TargetID;
-    unsigned int SenderID; // TODO: meaning of the second chat DWORD.
+    unsigned int SenderID; // Its meaning is not known.
     unsigned int DataSize;
     unsigned char* Data;
 };
@@ -129,7 +129,7 @@ public:
     unsigned char* TitleData;
     unsigned int TextSize;
     unsigned char* TextData;
-    unsigned int Buttons; // TODO: semantics of the final dialog DWORD.
+    unsigned int Buttons; // Its meaning is not known.
 };
 
 class CFireWeaponPacket : public CDAPacket {
@@ -210,7 +210,7 @@ private:
     unsigned int m_ObjectID;
     unsigned int m_TradelaneRing1;
     unsigned int m_TradelaneRing2;
-    unsigned char m_MidLane; // TODO: semantics of the fourth value, passed as a bool.
+    unsigned char m_MidLane; // Passed as a bool; its meaning is not known.
 };
 
 class CJettisonCargoPacket : public CDAPacket {
@@ -244,7 +244,7 @@ public:
     CActivateEquipPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATEEQUIP), m_EquipID(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        // RC06b67c60 / RS06bfef50: every failed reservation returns literal 0x16.
+        // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -284,7 +284,7 @@ public:
     CActivateCruisePacket() : CDAPacket(FLPACKET_COMMON_ACTIVATECRUISE) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        // RC06b67f10 / RS06bff200: every failed reservation returns literal 0x16.
+        // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -316,7 +316,7 @@ public:
 private:
     unsigned int m_ObjectID;
     unsigned char m_Active;
-    unsigned char m_DisruptCruise; // TODO: second cruise flag semantics beyond bool normalization.
+    unsigned char m_DisruptCruise; // Its meaning beyond a bool is not known.
 };
 
 class CActivateThrustersPacket : public CDAPacket {
@@ -324,7 +324,7 @@ public:
     CActivateThrustersPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATETHRUSTERS) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        // RC06b686f0 / RS06bff9e0: every failed reservation returns literal 0x16.
+        // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -359,7 +359,7 @@ public:
     CSetTargetPacket() : CDAPacket(FLPACKET_COMMON_SETTARGET), m_SubObjID(0), m_TargetSubObjID(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        // RC06b68980 / RS06bffc70: every failure returns EBP=0x16 (06b689d7).
+        // Every failure returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -404,7 +404,7 @@ public:
     CStopTradeLanePacket() : CDAPacket(FLPACKET_COMMON_STOPTRADELANE), ShipID(0), TradeLaneRing1(0), TradeLaneRing2(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        // RC06b68440 / RS06bff730: every failed reservation returns literal 0x16.
+        // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&ShipID, 4)) return PACKET_ENCODE_OVERFLOW;

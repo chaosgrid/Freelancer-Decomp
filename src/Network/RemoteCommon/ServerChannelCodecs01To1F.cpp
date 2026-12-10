@@ -12,20 +12,21 @@
 #include <string>
 
 // ===== SERVER 0x01..0x1f =====
-// Bodies compiled into both DLLs: each RC/RS pair below differs only in addresses.
+// Bodies compiled into both DLLs, the same in both.
 
 void CConnectResponsePacket::Dump(std::ostream& out) const {
     out << "   Client ID: " << Value << "\n";
 }
 
 void CLoginResponsePacket::Dump(std::ostream& out) const {
-    // Retail selects the unsigned-character inserter, not a decimal integer.
+    // As in the original, the unsigned-character inserter is used, not a decimal integer.
     out << "   Result   : " << Value << "\n";
 }
 
-// RC 06b3e780 / RS 06bdb450 (= rpclocal 06d90480). The count is the low word of the list's
-// size. Retail loads all three entry fields before writing (the error exit pops the unused
-// float); PutFloat loads after the check instead, with the same bytes and error paths.
+// The same as rpclocal's. The count is the low word of the list's size. The original loads all
+// three entry fields before writing (the error exit pops the unused float); PutFloat loads after
+// the check instead, with the same bytes and error paths.
+// Retail: 0x06bdb450
 unsigned int CDAPDamageSpaceObj::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -47,10 +48,11 @@ unsigned int CDAPDamageSpaceObj::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b3e9c0 / RS 06bdb690 (= rpclocal 06d906c0). The decoder APPENDS to the list the ctor
-// built; the count is only the (unsigned) loop bound. Each entry is read into a temporary (Fate
-// byte zero-extended, float through x87) and only then linked in. The byte at +0x30 is stored
-// raw, reproduced on purpose.
+// The same as rpclocal's. The decoder appends to the list the constructor built; the count is
+// only the (unsigned) loop bound. Each entry is read into a temporary (Fate byte zero-extended,
+// float through x87) and only then linked in. Damage.Destroyed is stored raw, reproduced on
+// purpose.
+// Retail: 0x06bdb690
 unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -61,7 +63,7 @@ unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
     unsigned short count = 0;
     if (!stream.Get(&count, 2)) return MarshalError;
     for (unsigned int index = 0; index < (unsigned int)count; ++index) {
-        // Retail seeds the temporary with SUBOBJ_ID_NONE, -1.0f, 0; every field is overwritten
+        // The original seeds the temporary with SUBOBJ_ID_NONE, -1.0f, 0; every field is overwritten
         // below.
         DamageEntry entry;
         if (!stream.Get(&entry.SubObjID, 2)) return MarshalError;
@@ -77,7 +79,7 @@ unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// RC 06b5cf10 / RS 06bf03e0.
+// Retail: 0x06bf03e0
 unsigned int CServerDestroyObjectPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -87,7 +89,7 @@ unsigned int CServerDestroyObjectPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b5d030 / RS 06bf0500.
+// Retail: 0x06bf0500
 unsigned int CServerDestroyObjectPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -96,7 +98,7 @@ unsigned int CServerDestroyObjectPacket::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// RC 06b4b2e0 / RS 06be5e00.
+// Retail: 0x06be5e00
 CServerLaunchPacket::CServerLaunchPacket() : CDAPacket(FLPACKET_SERVER_LAUNCH) {
     Position = {0.0f, 0.0f, 0.0f};
     Orientation.w = 1.0f;
@@ -105,8 +107,8 @@ CServerLaunchPacket::CServerLaunchPacket() : CDAPacket(FLPACKET_SERVER_LAUNCH) {
     Orientation.z = 0.0f;
 }
 
-// RC 06b5e770 / RS 06bf2fc0. m_Position and m_Orientation are each one reservation followed by
-// an integer dword copy (06b3a160 / 06b39ec0).
+// Position and Orientation are each one reservation followed by an integer dword copy.
+// Retail: 0x06bf2fc0
 unsigned int CServerLaunchPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -119,7 +121,7 @@ unsigned int CServerLaunchPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b5e970 / RS 06bf31c0.
+// Retail: 0x06bf31c0
 unsigned int CServerLaunchPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -131,15 +133,17 @@ unsigned int CServerLaunchPacket::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// RC 06b5eb10 / RS 06bf3360: prints m_Position only.
+// Prints Position only.
+// Retail: 0x06bf3360
 void CServerLaunchPacket::Dump(std::ostream& out) const {
     out << "   X: " << Position.x << "\n";
     out << "   Y: " << Position.y << "\n";
     out << "   Z: " << Position.z << "\n";
 }
 
-// RC 06b5fed0 / RS 06bf4aa0. Retail moves the double through the x87 stack after its 8-byte
-// reservation. The destination is cached before the store and the pointer committed after it.
+// The original moves the double through the x87 stack after its 8-byte reservation. The
+// destination is cached before the store and the pointer committed after it.
+// Retail: 0x06bf4aa0
 unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -152,7 +156,8 @@ unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolde
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b5fff0 / RS 06bf4bc0: the double is read back as two integer dwords.
+// The double is read back as two integer dwords.
+// Retail: 0x06bf4bc0
 unsigned int CServerCharSelectVerifiedPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -161,12 +166,12 @@ unsigned int CServerCharSelectVerifiedPacket::Decode(const unsigned char* buffer
     return stream.Finish(outLength, false);
 }
 
-// RC 06b60100 / RS 06bf4cd0.
+// Retail: 0x06bf4cd0
 void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const {
     out << "   RepInstance: " << RepInstance << " time: " << Time << "\n";
 }
 
-// RC 06b5cc60 / RS 06bf0130.
+// Retail: 0x06bf0130
 unsigned int CServerActivateObjectPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -177,7 +182,7 @@ unsigned int CServerActivateObjectPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RC 06b5cdb0 / RS 06bf0280.
+// Retail: 0x06bf0280
 unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -187,9 +192,10 @@ unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// 0x04 CREATESHIP. RS addresses; the RC bodies are identical except the decoder's null test.
+// 0x04 CREATESHIP. The RemoteClient bodies are the same except the decoder's null test.
 
-// RS 06be5340 (the block's members are built by RPCServerCreateObjectFields).
+// The block's members are built by RPCServerCreateObjectFields.
+// Retail: 0x06be5340
 CServerCreateShipPacket::CServerCreateShipPacket()
     : CDAPacket(FLPACKET_SERVER_CREATESHIP), UsingTradelane(0), Throttle(0.0f), OwnerPlayer(0),
       GroupNameID(0), ReputationRank(0), GroupID(0), NameASize(0), NameA(nullptr),
@@ -199,7 +205,7 @@ CServerCreateShipPacket::CServerCreateShipPacket()
     AngularVelocity = {0.0f, 0.0f, 0.0f};
 }
 
-// RS 06bf0c10.
+// Retail: 0x06bf0c10
 CServerCreateShipPacket::~CServerCreateShipPacket() {
     if (DisplayName != nullptr) {
         ::operator delete(DisplayName);
@@ -209,7 +215,7 @@ CServerCreateShipPacket::~CServerCreateShipPacket() {
     if (NameA != nullptr) ::operator delete(NameA);
 }
 
-// RS 06bf0da0 / RC 06b3f9b0.
+// Retail: 0x06bf0da0
 unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -221,7 +227,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     if (OwnerPlayer != 0) flags |= CREATE_SHIP_FLAG_OWNER_PLAYER;                                        // dword test
     if (MarkedBy != 0) flags |= CREATE_SHIP_FLAG_MARKED_BY;
     if (!stream.Put(&flags, 1)) return PACKET_ENCODE_OVERFLOW;
-    // One 12-byte check, then an integer copy (06bda4c0).
+    // One 12-byte check, then an integer copy.
     if (!stream.Put(&Velocity, 12)) return PACKET_ENCODE_OVERFLOW;
     const unsigned char throttleByte = RPCServerQuantize127(&Throttle);
     if (!stream.Put(&throttleByte, 1)) return PACKET_ENCODE_OVERFLOW;
@@ -254,8 +260,9 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RS 06bf12d0 / RC 06b3fee0. Returns the stream error, or 5 when the display name allocation
-// fails (the RS copy has no null test).
+// Returns the stream error, or PACKET_NO_MEMORY when the display name allocation fails
+// (RemoteServer's original has no null test).
+// Retail: 0x06bf12d0
 unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -266,7 +273,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     // The bits only ever SET the bytes.
     if ((flags & CREATE_SHIP_FLAG_USING_TRADELANE) != 0) UsingTradelane = 1;
     if ((flags & CREATE_SHIP_FLAG_MARKED_BY) != 0) MarkedBy = 1;
-    // One 12-byte check, then an integer copy (06bda4c0).
+    // One 12-byte check, then an integer copy.
     if (!stream.Get(&Velocity, 12)) return MarshalError;
     unsigned char throttleByte = 0;
     if (!stream.Get(&throttleByte, 1)) return MarshalError;
@@ -281,13 +288,13 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
         if (!SinglePlayer()) {
             unsigned char length = 0;
             if (!stream.Get(&length, 1)) return MarshalError;
-            // Sign-extended (06bf14e1): a length byte of 0x80 or more is negative.
+            // Sign-extended: a length byte of 0x80 or more is negative.
             DisplayNameLength = (int)(signed char)length;
             const unsigned int bytes = (unsigned int)DisplayNameLength << 1;
-            // RC 06b400fb: the run is checked first (not committed); a failed allocation
-            // returns 5. RS allocates before the check in retail. The port tests the room
-            // before allocating (a length byte of 0x80 or more gives a size of 0xFFFFFF00 or
-            // more and fails).
+            // RemoteClient's original checks the run first without moving the cursor and
+            // returns PACKET_NO_MEMORY on a failed allocation; RemoteServer's allocates before
+            // the check. Here the room is tested before allocating (a length byte of 0x80 or
+            // more gives a size of 0xFFFFFF00 or more and fails).
             if (!RPCWireFits(*this, bytes)) MarshalError = PACKET_DECODE_OVERRUN;
             if (MarshalError != 0) return MarshalError;
             DisplayName = static_cast<wchar_t*>(::operator new(bytes + 2, std::nothrow));
@@ -296,7 +303,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
             DisplayName[DisplayNameLength] = L'\0';
         }
     } else if (!SinglePlayer()) {
-        // RS 06bec240 / RC 06b4eb30: both returns discarded.
+        // Both returns are discarded.
         RPCWireDecodeOwnedBlock(*this, stream, NameASize, NameA);
         RPCWireDecodeOwnedBlock(*this, stream, NameBSize, NameB);
     }
@@ -312,10 +319,10 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
 // ===== end SERVER 0x01..0x1f =====
 
 // ===== SERVER 0x01..0x1f part 2 =====
-// 0x03 CHARACTERINFO. RC and RS bodies are identical except the decoder's room checks and
-// null tests (RC only, followed by the port). Addresses are RS unless marked.
+// 0x03 CHARACTERINFO. The bodies are the same in both DLLs except the decoder's room checks
+// and null tests, which only RemoteClient has; here both follow RemoteClient.
 
-// RS 06bd4ed0.
+// Retail: 0x06bd4ed0
 void RPCServerCostumeBlockFree(RPCServerCostumeBlock* block) {
     if (block->IDs != nullptr) ::operator delete(block->IDs);
     ::operator delete(block);
@@ -329,8 +336,7 @@ RPCServerCharacterRecord::RPCServerCharacterRecord()
     Name.Buffer[0] = '\0';
 }
 
-// +0x274, then +0x278; the members follow in reverse declaration order.
-// Retail: 0x06bdeab2
+// ComCostume, then BaseCostume; the members follow in reverse declaration order.
 RPCServerCharacterRecord::~RPCServerCharacterRecord() {
     if (ComCostume != nullptr) RPCServerCostumeBlockFree(ComCostume);
     if (BaseCostume != nullptr) RPCServerCostumeBlockFree(BaseCostume);
@@ -344,8 +350,7 @@ CDAPCharacterInfo::~CDAPCharacterInfo() {
     }
 }
 
-// CHARACTERINFO id block from an inline Costume (RC 06b355f8, used for record +0x274 <- src+0x274
-// and +0x278 <- src+0x2a8). The new-expression test only skips the zero stores (a null block is
+// CHARACTERINFO id block from an inline Costume (for ComCostume and BaseCostume). The new-expression test only skips the zero stores (a null block is
 // written through, reproduced on purpose); part ids in the order [1],[0],[2],[3]; the accessory
 // copy is not bounded by the eight slots.
 RPCServerCostumeBlock* RPCServerCostumeBlock::FromCostume(const Costume& source) {
@@ -375,9 +380,9 @@ RPCServerCostumeBlock* RPCServerCostumeBlock::FromCostume(const Costume& source)
     return block;
 }
 
-// RS 06bdfdae (+0x274; +0x278 likewise): the new-expression test only skips the zero stores
-// (a null block is written through, reproduced on purpose); the copy is bounded by the
-// DESTINATION's count; the decoder admits at most eight ids.
+// The new-expression test only skips the zero stores (a null block is written through,
+// reproduced on purpose); the copy is bounded by the destination's count; the decoder admits
+// at most eight ids.
 void RPCServerCostumeBlock::Copy(RPCServerCostumeBlock** out,
     const RPCServerCostumeBlock* source) {
     if (source == nullptr) return;
@@ -406,10 +411,10 @@ void RPCServerCostumeBlock::Copy(RPCServerCostumeBlock** out,
     }
 }
 
-// One wire record from one CharacterSet::CharacterInfo (RC 06b353cf). Retail builds it twice:
-// hop 1 here into a stack list, hop 2 (RC 06b42690, = rpclocal 06d955c0) deep-copies every
-// non-null value into the packet and derives +0x260 from the equipment list's size. Every hop
-// re-allocates, so one hop plus that postscript yields the same record.
+// One wire record from one CharacterSet::CharacterInfo. The original builds it twice: first
+// into a stack list, then a deep copy of every non-null value into the packet (the same as
+// rpclocal's) that derives EquipmentCount from the equipment list's size. Every copy
+// re-allocates, so one fill plus that postscript yields the same record.
 void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* source) {
     Name = source->ID;
     IsRestart = source->IsRestart;                     // raw byte
@@ -421,18 +426,18 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
     TimestampHigh = source->TimestampHigh;
     ShipArchetype = source->ShipArchetype;
     Money = (unsigned int)source->Money;
-    SystemID = source->SystemID;                       // <- +0x260
-    VoiceID = source->VoiceID;                        // <- +0x26c
-    Rank = source->Rank;                           // <- +0x270
-    BaseID = source->BaseID;                         // <- +0x264
-    LocationID = source->LocationID;                     // <- +0x268
+    SystemID = source->SystemID;
+    VoiceID = source->VoiceID;
+    Rank = source->Rank;
+    BaseID = source->BaseID;
+    LocationID = source->LocationID;
     HullStatusBits = BitCast<unsigned int>(source->HullStatus);   // integer move
-    NumKills = (unsigned int)source->NumKills;             // <- +0x238
-    NumMissionFailures = (unsigned int)source->NumMissionFailures;   // <- +0x240
-    NumMissionSuccesses = (unsigned int)source->NumMissionSuccesses;  // <- +0x23c
+    NumKills = (unsigned int)source->NumKills;
+    NumMissionFailures = (unsigned int)source->NumMissionFailures;
+    NumMissionSuccesses = (unsigned int)source->NumMissionSuccesses;
     ComCostume = RPCServerCostumeBlock::FromCostume(source->ComCostume);
     BaseCostume = RPCServerCostumeBlock::FromCostume(source->BaseCostume);
-    // One 0x18 record per EquipDesc, no filter.
+    // One record per EquipDesc, no filter.
     for (std::list<EquipDesc>::const_iterator it = source->Equipment.begin();
          it != source->Equipment.end(); ++it) {
         // The new-expression test only skips the zero stores; a null record is written
@@ -454,7 +459,7 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
         e->Health = it->Health;
         e->ID = it->ID;
         e->Equipped = it->Equipped;                             // raw byte
-        // EquipDesc +0x18 (bMission) copied as a raw byte.
+        // EquipDesc::Mission copied as a raw byte.
         e->Mission = it->Mission;
         // Bare new(strlen + 1); the size is stored truncated to a word.
         const unsigned int length = (unsigned int)std::strlen(it->Hardpoint.Value) + 1;
@@ -469,14 +474,13 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
         e->HardpointSize = (unsigned short)length;
         Equipment.PushBack(e);
     }
-    // Hop 2's postscript: +0x260 = low byte of the equipment list size, or 0.
+    // The second copy's postscript: EquipmentCount = low byte of the equipment list size, or 0.
     EquipmentCount = (Equipment.Records != nullptr)
         ? (unsigned char)(Equipment.Records->size() & 0xff) : 0u;
-    // From src+0x254.
     CollisionGroups = source->CollisionGroups;
 }
 
-// HandleCharacterInfo 06bd48e7: one CharacterSet::CharacterInfo from one wire record (the
+// As HandleCharacterInfo does it: one CharacterSet::CharacterInfo from one wire record (the
 // inverse of the sender's permutation).
 void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const {
     dest->ID = Name;
@@ -489,15 +493,15 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
     dest->TimestampHigh = TimestampHigh;
     dest->ShipArchetype = ShipArchetype;
     dest->Money = (int)Money;
-    dest->VoiceID = VoiceID;                                    // -> +0x26c
-    dest->Rank = Rank;                                       // -> +0x270
-    dest->BaseID = BaseID;                                     // -> +0x264
-    dest->LocationID = LocationID;                                 // -> +0x268
-    dest->SystemID = SystemID;                                   // -> +0x260
-    std::memcpy(&dest->HullStatus, &HullStatusBits, sizeof(dest->HullStatus));               // -> +0x244
-    dest->NumKills = (int)NumKills;                 // -> +0x238
-    dest->NumMissionFailures = (int)NumMissionFailures;       // -> +0x240
-    dest->NumMissionSuccesses = (int)NumMissionSuccesses;      // -> +0x23c
+    dest->VoiceID = VoiceID;
+    dest->Rank = Rank;
+    dest->BaseID = BaseID;
+    dest->LocationID = LocationID;
+    dest->SystemID = SystemID;
+    std::memcpy(&dest->HullStatus, &HullStatusBits, sizeof(dest->HullStatus));
+    dest->NumKills = (int)NumKills;
+    dest->NumMissionFailures = (int)NumMissionFailures;
+    dest->NumMissionSuccesses = (int)NumMissionSuccesses;
     // A null block leaves the Costume as constructed; otherwise [1],[0],[3],[2], the count,
     // and an unsigned copy bounded by the count alone in retail; the decoder admits at most
     // eight; the bound re-read from the block every round.
@@ -518,7 +522,7 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
         }
     }
     // Only the handle's list header is tested. Each element is a default EquipDesc appended to
-    // +0x248, then the setters on the appended node.
+    // dest->Equipment, then the setters on the appended node.
     if (Equipment.Records != nullptr) {
         for (std::list<RPCEquipWireRecord*>::const_iterator it =
                  Equipment.Records->begin();
@@ -531,19 +535,19 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
             item.SetID(e->ID);
             item.SetEquipped(e->Equipped);                                // raw byte
             item.SetStatus(e->Health);
-            // The wire byte stored raw into EquipDesc +0x18.
+            // The wire byte stored raw into EquipDesc::Mission.
             std::memcpy(&item.Mission, &e->Mission, sizeof(item.Mission));
             CacheString hardpoint;
             hardpoint.Value = StringAlloc(e->Hardpoint, false);
             item.SetHardpoint(hardpoint);
         }
     }
-    // Onto +0x254.
     dest->CollisionGroups = CollisionGroups;
 }
 
-// RS 06bdfb70 (packet method, = rpclocal 06d94460). The new-expression test only skips the
-// ctor; the copy runs on the result either way (reproduced on purpose).
+// The same as rpclocal's. The new-expression test only skips the constructor; the copy runs on
+// the result either way (reproduced on purpose).
+// Retail: 0x06bdfb70
 void CDAPCharacterInfo::CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest) const {
     for (std::list<RPCServerCharacterRecord*>::const_iterator it = Records.begin();
          it != Records.end(); ++it) {
@@ -573,7 +577,7 @@ void CDAPCharacterInfo::CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest
         RPCServerCostumeBlock::Copy(&to->ComCostume, from->ComCostume);
         RPCServerCostumeBlock::Copy(&to->BaseCostume, from->BaseCostume);
         to->Equipment.AppendCopy(from->Equipment);
-        // +0x260 = low byte of the copied list's size, or 0.
+        // EquipmentCount = low byte of the copied list's size, or 0.
         to->EquipmentCount = (to->Equipment.Records != nullptr)
             ? (unsigned char)(to->Equipment.Records->size() & 0xff) : 0u;
         to->CollisionGroups = from->CollisionGroups;
@@ -584,9 +588,9 @@ void CDAPCharacterInfo::CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest
 // Helpers local to this file.
 namespace
 {
-    // RS 06be0281 (characterName) / 06be02fb (m_Description): the length word in characters is checked; the
-    // 2*length run is counted (the overflow error is recorded) but NOT tested before the copy, so
-    // an oversized string is written past the buffer and the next field fails. Reproduced on
+    // For CharacterName and Description: the length word in characters is checked; the
+    // 2*length run is counted (the overflow error is recorded) but not tested before the copy,
+    // so an oversized string is written past the buffer and the next field fails. Reproduced on
     // purpose.
     bool RPCServerPutWideText(RPCWireStream& stream, const std::wstring& text) {
         const unsigned short length = (unsigned short)(text.size() & 0xffff);
@@ -597,7 +601,7 @@ namespace
         return true;
     }
 
-    // RS 06be0636 (+0x274) and 06be07d6 (+0x278).
+    // For ComCostume and BaseCostume.
     bool RPCServerPutIDBlock(RPCWireStream& stream, const RPCServerCostumeBlock* block) {
         const unsigned char present = (block != nullptr) ? 1u : 0u;
         if (!stream.Put(&present, 1)) return false;
@@ -612,7 +616,7 @@ namespace
     }
 } // namespace
 
-// RS 06be00e0 / RC 06b41aa0.
+// Retail: 0x06be00e0
 unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
     RPCWireStream stream(*this, bufferHolder, capacity);
@@ -689,9 +693,9 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
 // Helpers local to this file.
 namespace
 {
-    // RS 06bdee6f (and the m_Description twin): append(count, ' '), then the 2*count run is counted
-    // (06bdeefc only records the error) and copied over the string anyway (06bdef1f). The port
-    // stops when the run does not fit; the caller returns the stream error.
+    // For CharacterName and Description: append(count, ' '), then the 2*count run is counted;
+    // the original only records the error and copies over the string anyway. Here it stops when
+    // the run does not fit; the caller returns the stream error.
     bool RPCServerGetWideText(RPCWireStream& stream, std::wstring& text) {
         unsigned short length = 0;
         if (!stream.Get(&length, 2)) return false;
@@ -702,10 +706,10 @@ namespace
         return true;
     }
 
-    // RS 06bdf2e6 (+0x274; +0x278 at 06bdf4c1). The new-expression test only skips the zero
-    // stores; a null block is written through, reproduced on purpose. RC 06b40d6f: the array run is
-    // checked (not committed) before the allocation, and a null array returns 5 (the RS copy has
-    // no null test there).
+    // For ComCostume and BaseCostume. The new-expression test only skips the zero stores; a
+    // null block is written through, reproduced on purpose. RemoteClient's original checks the
+    // array run without moving the cursor before the allocation, and a null array returns
+    // PACKET_NO_MEMORY (RemoteServer's has no null test there).
     unsigned int RPCServerGetIDBlock(RPCWireStream& stream, CDAPacket& packet,
         RPCServerCostumeBlock*& out) {
         unsigned char present = 0;
@@ -727,17 +731,17 @@ namespace
         if (!stream.Get(&block->LeftHand, 4)) return packet.MarshalError;
         if (!stream.Get(&block->RightHand, 4)) return packet.MarshalError;
         if (!stream.Get(&block->Count, 4)) return packet.MarshalError;
-        // The receivers copy count ids into a block of count << 2 bytes (RS 06bdfe29) and into
-        // Costume::AccessoryIDs[8] (RS 06bd4a3c, 06bd4ac1), bounded by the count alone. The port
-        // fails a count above the eight slots, which also keeps count << 2 from wrapping.
+        // The receivers copy count ids into a block of count << 2 bytes and into
+        // Costume::AccessoryIDs[8], bounded by the count alone. Here a count above the eight
+        // slots fails, which also keeps count << 2 from wrapping.
         if ((unsigned int)block->Count > RPC_COSTUME_ACCESSORY_SLOTS) {
             packet.MarshalError = PACKET_DECODE_OVERRUN;
             return packet.MarshalError;
         }
         if ((unsigned int)block->Count != 0) {                      // unsigned
             const unsigned int bytes = (unsigned int)block->Count << 2;
-            // RS allocates before the run is checked (never null-tested) in retail; RC checks the run
-            // first. The port tests the room before allocating.
+            // RemoteServer's original allocates before the run is checked (never null-tested);
+            // RemoteClient's checks the run first. Here the room is tested before allocating.
             if (!RPCWireFits(packet, bytes)) packet.MarshalError = PACKET_DECODE_OVERRUN;
             if (packet.MarshalError != 0) return packet.MarshalError;
             block->IDs = static_cast<unsigned int*>(::operator new(bytes, std::nothrow));
@@ -748,9 +752,9 @@ namespace
     }
 } // namespace
 
-// RS 06bdebe0 / RC 06b40500. A failed read returns at once; retail leaks the record being
-// decoded and an equipment record not yet pushed, the port links both first so the packet
-// frees them.
+// A failed read returns at once; the original leaks the record being decoded and an equipment
+// record not yet pushed, here both are linked first so the packet frees them.
+// Retail: 0x06bdebe0
 unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
@@ -761,14 +765,14 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         // new(0x27c); null skips the whole record.
         RPCServerCharacterRecord* record = new (std::nothrow) RPCServerCharacterRecord();
         if (record == nullptr) continue;
-        // Retail links the record after its last field and leaks it when one fails; the port
-        // links it first, so the packet frees it.
+        // The original links the record after its last field and leaks it when one fails; here
+        // it is linked first, so the packet frees it.
         Records.push_back(record);
         unsigned short nameLength = 0;
         if (!stream.Get(&nameLength, 2)) return MarshalError;
-        // RC 06b406c0 consumes the length word and then bounds it (0x4a); RS copies the full
-        // wire length into the 0x200-byte name with no bound (06bded98..06bdedf0). Both builds
-        // bound it here.
+        // RemoteClient's original consumes the length word and then bounds it (error 0x4a);
+        // RemoteServer's copies the full wire length into the 512-byte name with no bound. Here
+        // both bound it.
         if (nameLength >= 0x200u) return 0x4a;
         if (!stream.Get(record->Name.Buffer, nameLength)) return MarshalError;
         record->Name.Buffer[nameLength] = '\0';
@@ -811,7 +815,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
             equipRecord->Mission = 0;
             equipRecord->HardpointSize = 0;
             equipRecord->Hardpoint = nullptr;
-            // Linked first (retail links it after its last field and leaks it on a failure).
+            // Linked first (the original links it after its last field and leaks it on a failure).
             record->Equipment.PushBack(equipRecord);
             if (!stream.Get(&equipRecord->Count, 4)) return MarshalError;
             if (!stream.Get(&equipRecord->Health, 4)) return MarshalError;            // integer move
@@ -820,23 +824,23 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
             if (!stream.Get(&equipRecord->Equipped, 1)) return MarshalError;
             if (!stream.Get(&equipRecord->Mission, 1)) return MarshalError;
             if (!stream.Get(&equipRecord->HardpointSize, 2)) return MarshalError;
-            // Retail takes any 16-bit size; the receivers intern the name for the life of the
-            // process. The port fails a hardpoint block above RPC_HARDPOINT_MAX_SIZE.
+            // The original takes any 16-bit size; the receivers intern the name for the life of
+            // the process. Here a hardpoint block above RPC_HARDPOINT_MAX_SIZE fails.
             if (equipRecord->HardpointSize > RPC_HARDPOINT_MAX_SIZE) {
                 MarshalError = PACKET_DECODE_OVERRUN;
                 return MarshalError;
             }
-            // RC 06b411fc: the run is checked first, a null block returns 5. RS allocates (zero
-            // bytes included) before the check in retail and has no null test. The port tests
-            // the room before allocating.
+            // RemoteClient's original checks the run first and returns PACKET_NO_MEMORY for a
+            // null block; RemoteServer's allocates (zero bytes included) before the check and has
+            // no null test. Here the room is tested before allocating.
             if (!RPCWireFits(*this, equipRecord->HardpointSize)) MarshalError = PACKET_DECODE_OVERRUN;
             if (MarshalError != 0) return MarshalError;
             equipRecord->Hardpoint = static_cast<char*>(::operator new(equipRecord->HardpointSize, std::nothrow));
             if (equipRecord->Hardpoint == nullptr) return PACKET_NO_MEMORY;
             if (!stream.Get(equipRecord->Hardpoint, equipRecord->HardpointSize)) return MarshalError;
-            // AppendCopy (RS 06bdc94f) and StringAlloc copy a hardpoint to its terminator; retail
-            // stores the bytes without looking for one. The port fails a non-empty hardpoint
-            // whose last byte is not 0.
+            // AppendCopy and StringAlloc copy a hardpoint to its terminator; the original stores
+            // the bytes without looking for one. Here a non-empty hardpoint whose last byte is
+            // not 0 fails.
             if (equipRecord->HardpointSize != 0 && equipRecord->Hardpoint[equipRecord->HardpointSize - 1] != '\0') {
                 MarshalError = PACKET_DECODE_OVERRUN;
                 return MarshalError;
@@ -845,10 +849,10 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         unsigned int groupCount = 0;
         if (!stream.Get(&groupCount, 4)) return MarshalError;
         for (unsigned int group = 0; group < groupCount; ++group) {
-            // The node is linked first; its value is the stack pair {count just read, residue}.
-            // The low word is then overwritten, so the pad keeps the count's high half. The
-            // residue is always overwritten by the Health read or the decode fails, so 0 here is
-            // exact.
+            // The node is linked first; as in the original its value is {count just read,
+            // leftover}. The low word is then overwritten, so the pad keeps the count's high half.
+            // The leftover is always overwritten by the Health read or the decode fails, so 0
+            // here is exact.
             CollisionGroupDesc value;
             std::memcpy(&value, &groupCount, sizeof(groupCount));
             value.Health = 0.0f;
@@ -862,7 +866,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// RS 06bdea20 / RC 06b40340.
+// Retail: 0x06bdea20
 void CDAPCharacterInfo::Dump(std::ostream& out) const {
     if (Records.size() != 0) {
         out << "   Num Characters : " << (unsigned int)Records.size() << "\n";

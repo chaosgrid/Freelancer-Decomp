@@ -2,18 +2,18 @@
 // by RemoteClient.dll and remoteserver.dll and defined in ClientPacketCodecs.cpp.
 //
 // The packet classes keep each retail sender's ownership contract, with native C++ containers
-// instead of VC6 layouts.
+// instead of the original's layouts.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
 #pragma once
 
 #include "RPCWireStream.h"
-#include "EquipmentCodecs.h" // One shared owning equipment handle and packet base.
+#include "EquipmentCodecs.h"
 #include "Common/Archetype.h"
-#include "Common/INIReader.h" // Vector; packet fields use native C++ containers.
-#include "Common/PhySys.h" // Quaternion; shared Common math type.
-#include "Server/IServerTypes.h" // CHARACTER_ID has one canonical declaration.
+#include "Common/INIReader.h"
+#include "Common/PhySys.h"
+#include "Server/IServerTypes.h"
 #include <list>
 
 using CRequestChangeCashPacket = CScalarPacket<FLPACKET_CLIENT_REQCHANGECASH, int, false>;
@@ -32,7 +32,7 @@ public:
         return RPCPacketFactory<CSaveGamePacket>(outPacket);
     }
     CharacterID CharID;
-    // Zero from the constructor (retail leaves both uninitialised).
+    // The original leaves both unset; here the constructor zeroes them.
     wchar_t* Description;
     unsigned int DescriptionCount;
 };
@@ -63,7 +63,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CMissionResponsePacket>(outPacket);
     }
-    // TODO: recover the semantic name of the first native DWORD argument.
+    // The meaning of the first DWORD is not known.
     unsigned int OfferID;
     unsigned long OfferKind;
     unsigned char Accepted;
@@ -95,7 +95,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CMunitionCollisionPacket>(outPacket);
     }
-    // TODO: semantic names of the neutral native fields are not yet proven.
+    // The field names are not known.
     unsigned int ProjectileArchID;
     unsigned int AttackerID;
     unsigned int ObjectID;
@@ -113,7 +113,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CObjectCollisionPacket>(outPacket);
     }
-    // TODO: semantic names of the neutral native fields are not yet proven.
+    // The field names are not known.
     unsigned int TargetObjectID;
     unsigned short TargetSubObjID;
     unsigned int ObjectID;
@@ -131,7 +131,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CBadlandsObjectCollisionPacket>(outPacket);
     }
-    // TODO: semantic names of the neutral native fields are not yet proven.
+    // The field names are not known.
     unsigned int BadLandsObjID;
     unsigned short SubObjID;
     unsigned int ObjectID;
@@ -164,7 +164,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CSetManeuverPacket>(outPacket);
     }
-    // TODO: semantic names of the neutral native fields are not yet proven.
+    // The field names are not known.
     unsigned int ShipFrom;
     unsigned int ObjectID;
     unsigned int ManeuverID;
@@ -180,7 +180,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestEventPacket>(outPacket);
     }
-    // TODO: semantic names of the neutral native fields are not yet proven.
+    // The field names are not known.
     unsigned char EventType;
     unsigned int ShipID;
     unsigned int TargetID;
@@ -198,12 +198,13 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestCancelPacket>(outPacket);
     }
-    // TODO: semantic names of the neutral native fields are not yet proven.
+    // The field names are not known.
     unsigned char EventType;
     unsigned int ShipID;
     unsigned int TargetID;
-    unsigned char Field_0x0c; // +0x0c  <- IServer::RequestCancel Arg3 (byte); lands in DOCK_CANCEL msg[2], which Content
-                              // never reads
+    // IServer::RequestCancel's third argument (a byte); it lands in DOCK_CANCEL msg[2], which
+    // Content never reads.
+    unsigned char Field_0x0c;
 };
 
 class CRequestEquipmentPacket : public CServerEquipListPacketBase {
@@ -232,8 +233,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CRequestCollisionGroupsPacket>(outPacket);
     }
-    // Modern allocation and value-initialized partial nodes differ from retail's
-    // uninitialized two-DWORD node copy, including Pad02; retain this explicit gap.
+    // The original appends a copy of an uninitialized two-DWORD node, Pad02 included; here
+    // partial nodes are value-initialized.
     std::list<CollisionGroupDesc> Groups;
 };
 
@@ -398,8 +399,8 @@ public:
         return RPCPacketFactory<CDebugCreateShipPacket>(outPacket);
     }
 
-    // TODO: establish the meaning of these native fields. Offsets describe the
-    // retail payload; this modern owning representation is never copied to wire.
+    // The meaning of the numbered fields is not known. The packet is never copied to the
+    // wire as a whole.
     unsigned int Field_0x00;
     unsigned int Field_0x04;
     unsigned int Field_0x08;
@@ -525,8 +526,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CCreateNewCharacterPacket>(outPacket);
     }
-    // Retail RC uses 24 wchar_t, RS 64 (the sender's buffer). The decoder copies at most
-    // RC's 24; these fields express values, never offsets in a VC6 object representation.
+    // RemoteClient's original holds 24 wchar_t, RemoteServer's 64 (the sender's buffer). The
+    // decoder copies at most 24.
     wchar_t Name[64];
     unsigned int FactionID;
     unsigned int BaseID;
@@ -546,6 +547,6 @@ public:
         return RPCPacketFactory<CClientLoginPacket>(outPacket);
     }
     wchar_t AccountName[256];
-    wchar_t Password[256]; // TODO: semantic identity of the second login string.
+    wchar_t Password[256]; // The meaning of the second login string is not known.
     unsigned char CreateFlag;
 };
