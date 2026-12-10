@@ -1,7 +1,7 @@
 // Declaration of IVP_Message_Router, the IVP library's diagnostic message router with a
 // per-category level table, and of ivp_message, its error-message sink.
 //
-// The retail class name is not in the binary. The layout is in the block below.
+// The original class name is not known.
 //
 // Retail: Common.dll (Ipion physics), the IVP diagnostic message router.
 
@@ -9,52 +9,36 @@
 
 #include <cstdint>
 
-// IVP diagnostic message router (Common.dll, retail class name not in the
-// binary: the IVP code is built without RTTI, vtable 063a5ac4 has no COL).
+// IVP diagnostic message router; the original class name is not known.
 //
-// Layout (0x2008 bytes, the static instance DAT_0658c730 ends at 0658e738):
-//   +0x00 vtable 063a5ac4 {063922a0 Print, 063922e0 scalar deleting dtor}
-//   +0x04 bEnabled          (ctor 063922c0 stores 1)
-//   +0x08 CategoryLevels[0x800] (ctor 063922c0 zeroes them with REP STOSD)
-//
-// Nothing in retail writes a category level: DAT_0658c730 has exactly ten
-// XREFs (the init / atexit pair 06392320 / 06392340 and four
-// IsCategoryEnabled + Report pairs at 0636a05b, 0636c436, 0636c734, 0636c758)
-// and no instruction addresses 0658c738..0658e737. IsCategoryEnabled is
-// therefore always false in retail and no message is ever printed; the call
-// sites are kept anyway because that is what retail executes.
+// Nothing in the original writes a category level, so IsCategoryEnabled is
+// always false and no message is ever printed; the call sites are kept anyway
+// because the original executes them.
 class IVP_Message_Router
 {
 public:
-    // 063922c0 (reached from the static-init entry 06392310 -> 06392320).
+    // Zeroes every category level and sets bEnabled.
     IVP_Message_Router();
 
-    // Slot 0, 063922a0: printf("%s", Text) (format DAT_0639c454); the
-    // category is not read. Declared before the dtor so that it takes slot 0.
+    // printf("%s", Text); the category is not read.
     virtual void Print(int32_t Category, const char* Text);
 
-    // Slot 1, 063922e0: scalar deleting dtor around 06392300, which only
-    // restores the vtable.
     virtual ~IVP_Message_Router();
 
     // Category < 0x800 (signed) && CategoryLevels[Category] != 0
     // && bEnabled != 0.
     int32_t IsCategoryEnabled(int32_t Category) const;
 
-    // Vsprintf into a 0x1000-byte stack buffer, then slot 0
-    // (Category, Buffer). Retail is a cdecl variadic with the router as the
-    // first stack argument -- the MSVC variadic member convention.
+    // Vsprintf into a 0x1000-byte stack buffer, then Print(Category, Buffer).
     void Report(int32_t Category, const char* Format, ...);
 
     int32_t bEnabled;
     int32_t CategoryLevels[0x800];
 };
 
-// DAT_0658c730: constructed by the CRT static-init entry 06392310 and
-// destroyed through the atexit thunk 06392340 (both compiler generated for
-// this global).
+// The single router, constructed and destroyed with the static globals.
 extern IVP_Message_Router G_IVPMessageRouter;
 
-// FUN_06356960, the IVP library's error-message sink (ivp_message_router.cpp). C linkage because the
+// The IVP library's error-message sink (ivp_message_router.cpp). C linkage because the
 // vendored qhull sources call it too (they declare it in src/ThirdParty/qhull/vendor/mem.h).
 extern "C" void ivp_message(const char* Format, ...);

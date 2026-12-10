@@ -1,7 +1,5 @@
 // Declaration of IVP_U_Memory: the bump / chunk arena that the IVP_Environment installs twice.
 //
-// The layout and the retail addresses are in the block below.
-//
 // Retail: Common.dll (Ipion physics), IVP_U_Memory.
 
 #pragma once
@@ -11,33 +9,29 @@
 #include <cstdlib>
 
 // ============================================================================
-// IVP_U_Memory: the 0x14-byte bump/chunk arena installed twice into every
-// IVP_Environment (+0xA0 and +0xA4). The environment constructor splits the
-// caller's Parms->MemoryBlock in half (size SAR 1) and hands one half to each
-// arena through init_mem (FUN_06344010).
-//
-// Layout (FUN_06344010 and FUN_06344130):
-//   +0x00 ChunkListStart : the caller-supplied (or first) chunk; set after
-//                          init_mem and on the reset path.
-//   +0x04 ChunkListHead  : head of the chunk chain; each chunk's first dword
-//                          is the link to the previous head.
-//   +0x08 Cursor         : next free byte, 32-byte aligned; a chunk's payload
-//                          starts at (block + 0x23) & ~0x1F (32-byte header).
-//   +0x0C End            : end of the current chunk's payload.
-//   +0x10 State          : 3 when constructed, 0 once init_mem ran. The
-//                          friction and sim-unit passes use it as a busy
-//                          counter (incremented / decremented around a pass).
-//   +0x12 UsableSize     : Size - 0x20, a 16-bit field in retail too, so a
-//                          block larger than 0xFFFF + 0x20 truncates.
+// IVP_U_Memory: the bump/chunk arena installed twice into every
+// IVP_Environment. The environment constructor splits the caller's
+// Parms->MemoryBlock in half and hands one half to each arena through
+// init_mem.
 // ============================================================================
-// Retail size 0x14.
 struct IVP_U_Memory
 {
+    // The caller-supplied (or first) chunk; set after init_mem and on the
+    // reset path.
     void*    ChunkListStart;
+    // Head of the chunk chain; each chunk's first dword is the link to the
+    // previous head.
     void*    ChunkListHead;
+    // Next free byte, 32-byte aligned; a chunk's payload starts at
+    // (block + 0x23) & ~0x1F (32-byte header).
     char*    Cursor;
+    // End of the current chunk's payload.
     char*    End;
+    // 3 when constructed, 0 once init_mem ran. The friction and sim-unit
+    // passes use it as a busy counter (incremented / decremented around a pass).
     uint16_t State;
+    // Size - 0x20, a 16-bit field as in the original, so a block larger than
+    // 0xFFFF + 0x20 truncates.
     uint16_t UsableSize;
 
     // The constructor is init_object. IVP_Environment's ctor
@@ -48,14 +42,13 @@ struct IVP_U_Memory
     }
 
     // First usable byte of a chunk: past the 32-byte header, rounded up to 32
-    // bytes (inlined at every retail site).
+    // bytes.
     static char* ChunkPayload(void* Chunk)
     {
         return reinterpret_cast<char*>(((uintptr_t)Chunk + 0x23) & ~(uintptr_t)0x1F);
     }
 
-    // FUN_06344000 (`JMP FUN_06344150`): ~IVP_Environment calls it on +0xa0 /
-    // +0xa4 before operator delete, i.e. `delete Arena`.
+    // ~IVP_Environment deletes both arenas through it.
     ~IVP_U_Memory()
     {
         free_mem();
@@ -71,9 +64,8 @@ struct IVP_U_Memory
         UsableSize     = 0;
     }
 
-    // FUN_06344010: installs a caller-supplied block as the arena's current
-    // chunk; a null block allocates the first heap chunk instead
-    // (FUN_063440d0 with size 0).
+    // Installs a caller-supplied block as the arena's current chunk; a null
+    // block allocates the first heap chunk instead (GetMemNewBlock with size 0).
     void init_mem(char* Block, int32_t Size)
     {
         State = 0; // on both paths, before the branch
@@ -120,8 +112,7 @@ struct IVP_U_Memory
         ChunkListHead = ChunkListStart;
     }
 
-    // FUN_06344150 (also reached through the thunk 06344000). The next link
-    // is read first; with UsableSize != 0 the walk stops at ChunkListStart
+    // The next link is read first; with UsableSize != 0 the walk stops at ChunkListStart
     // (the caller's block) without freeing it; every other chunk is freed.
     // Then the four pointers are zeroed.
     void free_mem()
@@ -143,7 +134,7 @@ struct IVP_U_Memory
         ChunkListStart = nullptr;
     }
 
-    // FUN_063440d0: GetMem's slow path. Mallocs (FUN_06343f70) a chunk of
+    // GetMem's slow path. Mallocs a chunk of
     // max(0x7fd8, round32(Size)) payload bytes plus 0x28, links it in front of
     // the chain and hands out its first aligned byte. ChunkListStart is not
     // touched.
@@ -162,9 +153,8 @@ struct IVP_U_Memory
         return Start;
     }
 
-    // FUN_06347380: bump allocation. The new cursor (Cursor + Size + 0x1f) &
-    // ~0x1f is committed when below End (unsigned), else GetMemNewBlock. Several
-    // retail callers inline this (e.g. 063666f0, 06368300, 06368560).
+    // Bump allocation. The new cursor (Cursor + Size + 0x1f) & ~0x1f is
+    // committed when below End (unsigned), else GetMemNewBlock.
     void* GetMem(int Size)
     {
         char* Old = Cursor;

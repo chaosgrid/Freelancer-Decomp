@@ -3,8 +3,6 @@
 //
 // Retail: Common.dll (Ipion physics), IVP_Hash.
 
-// IVP_Hash bodies: 06356a40 / 06356a70 / 06356ac0 / 06356b40. The string compare is FUN_063569e0.
-
 #include "ivp_hash.h"
 
 #include "ivp_crc32.h"
@@ -15,11 +13,11 @@
 // ============================================================================
 // A fixed-key-length chained hash, separate from IVP_VHash_Store
 // (ivp_vhash.cpp): entries own malloc'd copies of their key bytes. It uses the
-// same CRC-32 table (DAT_063edcdc) but over KeyLength bytes, hence its own
+// same CRC-32 table (g_IVP_Crc32Table) but over KeyLength bytes, hence its own
 // loop instead of IVP_Crc32HashKey.
 //
-// Node (KeyLength + 0xc bytes, malloc'd per insert; retail over-allocates by
-// 4 bytes, reproduced):
+// Node (KeyLength + 0xc bytes, malloc'd per insert; over-allocated by 4 bytes,
+// as in the original):
 //   +0x00 Next, +0x04 Value, +0x08 KeyLength raw key bytes.
 // ============================================================================
 
@@ -51,7 +49,8 @@ namespace
     }
 } // namespace
 
-// FUN_06356a40. Buckets = calloc (FUN_06343f80) of BucketCount pointers.
+// Buckets = calloc of BucketCount pointers.
+// Retail: 0x06356a40
 IVP_Hash::IVP_Hash(int32_t Size, int32_t KeySize, unsigned NotFoundValue)
 {
     BucketCount = Size;
@@ -87,10 +86,10 @@ unsigned IVP_Hash::Find(const void* Key)
 {
     const unsigned char* KeyBytes = static_cast<const unsigned char*>(Key);
     const unsigned Hash = HashKeyBytes(KeyBytes, KeyLength);
-    IVP_Hash_Elem* Node = Buckets[Hash % (unsigned)BucketCount]; // unsigned DIV
+    IVP_Hash_Elem* Node = Buckets[Hash % (unsigned)BucketCount]; // unsigned division
     while (Node != nullptr)
     {
-        if (memcmp(Node->KeyBytes(), KeyBytes, (size_t)KeyLength) == 0) // REPE CMPSB
+        if (memcmp(Node->KeyBytes(), KeyBytes, (size_t)KeyLength) == 0)
         {
             return Node->Value;
         }
@@ -100,7 +99,7 @@ unsigned IVP_Hash::Find(const void* Key)
 }
 
 // Head insert with no duplicate check (a repeated key shadows
-// and leaks the earlier node, as in retail).
+// and leaks the earlier node, as in the original).
 // Retail: 0x06356b40
 void IVP_Hash::Add(const void* Key, unsigned Value)
 {
@@ -116,11 +115,12 @@ void IVP_Hash::Add(const void* Key, unsigned Value)
     Node->Value = Value;
 }
 
-// FUN_063569e0. 0 when equal, -1 / 1 at the first differing byte (unsigned).
+// 0 when equal, -1 / 1 at the first differing byte (unsigned).
 // A null first string returns 1 against a non-null second (0 when both are
 // null); a non-null first against a null second returns -1. The loop is the
-// inlined CRT strcmp, two bytes per pass. Caller: LAB_06361580,
+// inlined CRT strcmp, two bytes per pass. Caller:
 // IVP_U_Active_Value_Hash::Compare.
+// Retail: 0x063569e0
 int IVP_CompareStringsNullsLast(const char* First, const char* Second)
 {
     if (First == nullptr)

@@ -10,10 +10,9 @@
 
 static_assert(sizeof(IVP_SurfaceManager_OutList) == 0xc, "the inline buffer starts right after the 12-byte header");
 
-// FUN_0635d3e0 (callers 0634aadb, 0634ab2e, 0634e357, 06350597, 0635abd2,
-// 06362445, 0636247c). The new buffer is OldCapacity*8+8 bytes; the old one is
-// freed (and the field nulled) unless it is null or the inline buffer right
-// after the header.
+// The new buffer is OldCapacity*8+8 bytes; the old one is freed (and the field
+// nulled) unless it is null or the inline buffer right after the header.
+// Retail: 0x0635d3e0
 void IVP_SurfaceManager_OutList::grow()
 {
     void* newBuffer = malloc(static_cast<size_t>(Capacity) * 8 + 8);
@@ -34,7 +33,8 @@ void IVP_SurfaceManager_OutList::grow()
     Elems = newElems;
 }
 
-// FUN_06350590 (caller 0634e223): grow only when Count >= Capacity (signed).
+// Grow only when Count >= Capacity (signed).
+// Retail: 0x06350590
 void IVP_SurfaceManager_OutList::ensure_room()
 {
     if (Count >= Capacity)

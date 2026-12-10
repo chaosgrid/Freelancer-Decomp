@@ -1,9 +1,6 @@
 // Declarations of the IVP active values: named float and int values that notify listeners when
 // they change, and the IVP_U_Active_Value_Manager the environment owns.
 //
-// The retail class map (sizes, constructors, vtables) and the naming conventions are in the block
-// below.
-//
 // Retail: Common.dll (Ipion physics), IVP_U_Active_Value, IVP_U_Active_Float, IVP_U_Active_Int,
 // IVP_U_Active_Terminal_Double, IVP_U_Active_Terminal_Int, IVP_U_Active_Value_Manager.
 
@@ -16,35 +13,10 @@
 #include "ivp_vhash.h"
 
 // ============================================================================
-// IVP active values: named float / int values that notify listeners when they
-// change, and the manager the environment owns at +0x98.
-//
-// Retail has no RTTI for the IVP code; the classes are fixed by their
-// constructors and vtables:
-//
-//   IVP_U_Active_Value            0x0c, ctor FUN_06361e00, vtable 063a57e8
-//                                 (one slot: deleting dtor 06361e30 -> 06361e50)
-//   IVP_U_Active_Float            0x20, ctor FUN_06361e80, vtable 063a57ec
-//                                 (deleting dtor 06361ee0 -> 06361f80, slot 1
-//                                 _purecall)
-//   IVP_U_Active_Int              0x20, ctor FUN_06361f00, vtable 063a57f4
-//                                 (deleting dtor 06361f60 -> 06361ff0, slot 1
-//                                 _purecall)
-//   IVP_U_Active_Terminal_Double  0x28, ctor FUN_06362080, vtables 063a5800
-//                                 (primary) and 063a57fc (at +0x20)
-//   IVP_U_Active_Terminal_Int     0x28, ctor FUN_063620f0, vtables 063a5814
-//                                 (primary) and 063a5810 (at +0x20)
-//   IVP_U_Active_Value_Hash       0x10, IVP_VHash with vtable 063a57a4
-//                                 (compare 06361580, deleting dtor 06361510 ->
-//                                 063614a0)
-//   IVP_U_Active_Value_Manager    0x28, ctor FUN_063615a0, vtable 063a57ac
-//                                 (15 slots)
-//
-// Names: "insert_active_float" / "insert_active_int" are the retail printf
-// strings; "current_time" / "double_null" are the two values the manager
+// Names: "current_time" / "double_null" are the two values the manager
 // creates. The class names and the remaining member names are the IVP SDK's
 // as far as they are known; names marked PORT-LOCAL are descriptive names
-// for slots whose SDK name is not recovered.
+// for functions whose SDK name is not known.
 // ============================================================================
 
 class IVP_Environment;
@@ -52,13 +24,13 @@ class IVP_U_Active_Float;
 class IVP_U_Active_Int;
 class IVP_U_Active_Value_Manager;
 
-// .data:063ee640, initial value -1. Incremented by both terminal setters and
-// read by nothing else in the module. PORT-LOCAL NAME.
+// Starts at -1. Both terminal setters increment it and nothing else in the
+// module reads it. PORT-LOCAL NAME.
 extern int GActiveValueChangeCounter;
 
 // The listeners an active float / int calls when its value changes:
-// FUN_06362060 calls slot 0 of every element with the value as argument.
-// No implementer is ported yet. PORT-LOCAL slot names.
+// FireListeners calls each one with the value as argument. No class
+// implements them. PORT-LOCAL function names.
 class IVP_U_Active_Float_Listener
 {
 public:
@@ -71,10 +43,9 @@ public:
     virtual void ActiveIntChanged(IVP_U_Active_Int* Value) = 0;
 };
 
-// The second base of the terminal values (at +0x20). Its own vtable
-// (063a580c float / 063a5820 int) is a single _purecall slot; the terminal
-// classes override it. The manager queues these sub-objects (slots 6/7) and
-// calls slot 0 on each in slot 8. PORT-LOCAL class and slot names.
+// The second base of the terminal values; the terminal classes implement
+// FireIfChanged. AddDelayedFloat / AddDelayedInt queue these sub-objects and
+// FireDelayed calls FireIfChanged on each. PORT-LOCAL class and function names.
 class IVP_U_Active_Float_Delayed
 {
 public:
@@ -90,13 +61,11 @@ public:
 class IVP_U_Active_Value
 {
 public:
-    char* Name;           // +0x04: FUN_06356920 copy (null for a null name)
-    int32_t ReferenceCount; // +0x08: 0 at construction; the manager's
-                            // insert_active_float adds 1, insert_active_int 2
+    char* Name;           // copy of the constructor's name (null for a null name)
+    // 0 at construction; InsertActiveFloat adds 1, InsertActiveInt 2.
+    int32_t ReferenceCount;
 
-    // FUN_06361e00 (thiscall, RET 4).
     explicit IVP_U_Active_Value(const char* NameIn);
-    // slot 0: FUN_06361e30 (deleting) -> FUN_06361e50.
     virtual ~IVP_U_Active_Value();
 };
 
@@ -104,18 +73,16 @@ class IVP_U_Active_Float : public IVP_U_Active_Value
 {
 public:
     IVP_U_Vector<IVP_U_Active_Float_Listener> Listeners;
-    IVP_U_Active_Value_Manager* Manager;                 // +0x14: set by insert_active_float
-    uint32_t Field_0x18;                                 // +0x18: zeroed by the ctor (FUN_06361e80, .text:06361eb3); no
-                                                         // other access
+    IVP_U_Active_Value_Manager* Manager;                 // set by InsertActiveFloat
+    // Zeroed by the constructor; nothing else touches it.
+    uint32_t Field_0x18;
     float DoubleValue;
 
-    // FUN_06361e80 (thiscall, RET 4).
     explicit IVP_U_Active_Float(const char* NameIn);
-    // slot 0: FUN_06361ee0 (deleting) -> FUN_06361f80; the body is the vector
-    // member's destructor.
+    // The body is the vector member's destructor.
     virtual ~IVP_U_Active_Float() {}
-    // slot 1: _purecall in this class; the terminal returns 0 after printing
-    // its type name. PORT-LOCAL NAME.
+    // Pure in this class; the terminal returns 0 after printing its type
+    // name. PORT-LOCAL NAME.
     virtual int PrintTypeName() = 0;
 
     // Calls every listener, highest index first.
@@ -126,35 +93,31 @@ class IVP_U_Active_Int : public IVP_U_Active_Value
 {
 public:
     IVP_U_Vector<IVP_U_Active_Int_Listener> Listeners;
-    IVP_U_Active_Value_Manager* Manager;               // +0x14: set by insert_active_int
-    uint32_t Field_0x18;                               // +0x18: zeroed by the ctor (FUN_06361f00, .text:06361f33); no
-                                                       // other access
+    IVP_U_Active_Value_Manager* Manager;               // set by InsertActiveInt
+    // Zeroed by the constructor; nothing else touches it.
+    uint32_t Field_0x18;
     int32_t IntValue;
 
-    // FUN_06361f00 (thiscall, RET 4).
     explicit IVP_U_Active_Int(const char* NameIn);
-    // slot 0: FUN_06361f60 (deleting) -> FUN_06361ff0.
     virtual ~IVP_U_Active_Int() {}
-    // slot 1: _purecall. PORT-LOCAL NAME.
+    // Pure in this class. PORT-LOCAL NAME.
     virtual int PrintTypeName() = 0;
 
-    // FUN_06362060 (the same body as the float version, folded by the linker).
+    // The same body as the float version.
     void FireListeners();
 };
 
 class IVP_U_Active_Terminal_Double : public IVP_U_Active_Float, public IVP_U_Active_Float_Delayed
 {
 public:
-    float LastFiredValue; // +0x24: the value the listeners were last told
+    float LastFiredValue; // the value the listeners were last told
 
-    // FUN_06362080 (thiscall, RET 8): DoubleValue = LastFiredValue = Value.
+    // DoubleValue = LastFiredValue = Value.
     IVP_U_Active_Terminal_Double(const char* NameIn, float Value);
-    // slot 0: FUN_063620c0 (deleting) -> FUN_06361f80 directly.
     virtual ~IVP_U_Active_Terminal_Double() {}
     virtual int PrintTypeName() override;
     // PORT-LOCAL NAME.
     virtual void SetDoubleValue(float Value, int32_t bDelayed);
-    // secondary slot 0: LAB_06362160 (this adjusted by -0x20).
     virtual void FireIfChanged() override;
 };
 
@@ -163,19 +126,16 @@ class IVP_U_Active_Terminal_Int : public IVP_U_Active_Int, public IVP_U_Active_I
 public:
     int32_t LastFiredValue;
 
-    // FUN_063620f0 (thiscall, RET 8): IntValue = LastFiredValue = Value.
+    // IntValue = LastFiredValue = Value.
     IVP_U_Active_Terminal_Int(const char* NameIn, int32_t Value);
-    // slot 0: FUN_06362130 (deleting) -> FUN_06361ff0 directly.
     virtual ~IVP_U_Active_Terminal_Int() {}
     virtual int PrintTypeName() override;
     // PORT-LOCAL NAME.
     virtual void SetIntValue(int32_t Value, int32_t bDelayed);
-    // secondary slot 0: LAB_06362180.
     virtual void FireIfChanged() override;
 };
 
-// The name-keyed set both manager hashes use (one vtable for both).
-// Retail size 0x10.
+// The name-keyed set both manager hashes use.
 class IVP_U_Active_Value_Hash : public IVP_VHash
 {
 public:
@@ -184,35 +144,32 @@ public:
     {
     }
 
-    // slot 0: LAB_06361580 (RET 8): FUN_063569e0(Elem0->Name, Elem1->Name) == 0.
+    // IVP_CompareStringsNullsLast(Elem0->Name, Elem1->Name) == 0.
     virtual int Compare(void* Elem0, void* Elem1) override;
-    // slot 1: FUN_06361510 (deleting) -> FUN_063614a0: drops one reference
-    // from every stored value and deletes those that reach zero.
+    // Drops one reference from every stored value and deletes those that
+    // reach zero.
     virtual ~IVP_U_Active_Value_Hash();
 
-    // FUN_06361530 (thiscall, RET 4; the receiver is unused): CRC-32 of the
-    // value's name | 0x80000000.
+    // CRC-32 of the value's name | 0x80000000; the receiver is unused.
     unsigned GetHashIndex(IVP_U_Active_Value* Value);
 };
 
 class IVP_U_Active_Value_Manager
 {
 public:
-    int32_t DeleteOnEnvDelete;                             // +0x04: ctor argument
+    int32_t DeleteOnEnvDelete;                             // constructor argument
     IVP_U_Active_Value_Hash* FloatHash;
     IVP_U_Active_Value_Hash* IntHash;
     IVP_U_Vector<IVP_U_Active_Float_Delayed> DelayedFloats;
     IVP_U_Vector<IVP_U_Active_Int_Delayed> DelayedInts;
-    IVP_U_Active_Terminal_Double* CurrentTime;             // +0x20: "current_time"
-    IVP_U_Active_Value* SearchTemplate;                    // +0x24: lookup key whose
-                                                           // Name is set per lookup
+    IVP_U_Active_Terminal_Double* CurrentTime;             // "current_time"
+    // Lookup key whose Name is set per lookup.
+    IVP_U_Active_Value* SearchTemplate;
 
-    // FUN_063615a0 (thiscall, RET 4).
     explicit IVP_U_Active_Value_Manager(int32_t DeleteOnEnvDeleteIn);
 
-    // slot 0: FUN_063616c0 (deleting) -> FUN_063616e0.
     virtual ~IVP_U_Active_Value_Manager();
-    // `if (+4) delete this`.
+    // `if (DeleteOnEnvDelete) delete this`.
     virtual void EnvironmentWillBeDeleted(IVP_Environment* Environment);
     virtual void InsertActiveFloat(IVP_U_Active_Float* Value);
     // PORT-LOCAL NAME.

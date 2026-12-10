@@ -1,21 +1,14 @@
 // Declaration of IVP_Hash: the IVP SDK's chained hash with a fixed key length.
 //
-// The retail addresses and the layout are in the block below; the bodies are in ivp_hash.cpp.
+// The bodies are in ivp_hash.cpp.
 //
 // Retail: Common.dll (Ipion physics), IVP_Hash.
 
 #pragma once
 
 // ============================================================================
-// IVP_Hash: the IVP SDK's chained hash with a fixed key length. Bodies in
-// ivp_hash.cpp:
-//   06356a40 IVP_Hash(int size, int key_size, void* not_found_value) (thiscall)
-//   06356a70 ~IVP_Hash()                                            (thiscall)
-//   06356ac0 find(const char* key)                                   (thiscall)
-//   06356b40 add(const char* key, void* value)                       (thiscall)
-// Layout (0x10 bytes): +0 key size, +4 bucket count, +8 value returned on a
-// miss, +0xc calloc'd bucket array of chain heads. Callers allocate it with
-// operator new(0x10) or keep it on the stack.
+// IVP_Hash: the IVP SDK's chained hash with a fixed key length. Callers
+// allocate it with operator new or keep it on the stack.
 // ============================================================================
 
 #include <cstdint>
@@ -25,7 +18,6 @@ struct IVP_Hash_Elem;
 class IVP_Hash
 {
 public:
-    // 06356a40
     IVP_Hash(int32_t Size, int32_t KeySize, unsigned NotFoundValue);
 
     ~IVP_Hash();
@@ -40,13 +32,13 @@ public:
     void Add(const void* Key, unsigned Value);
 
 private:
-    int32_t KeyLength;      // +0x00 bytes hashed/compared per key (signed loop tests)
-    int32_t BucketCount;    // +0x04 divisor for `hash % BucketCount` (unsigned DIV)
-    unsigned DefaultValue;  // +0x08 returned by Find on a miss
-    IVP_Hash_Elem** Buckets; // +0x0c chain heads
+    int32_t KeyLength;      // bytes hashed/compared per key (signed loop tests)
+    int32_t BucketCount;    // divisor for `hash % BucketCount` (unsigned division)
+    unsigned DefaultValue;  // returned by Find on a miss
+    IVP_Hash_Elem** Buckets; // chain heads
 };
 
-// FUN_063569e0 (defined in ivp_hash.cpp): three-way compare of two
+// Defined in ivp_hash.cpp: three-way compare of two
 // null-checked strings (-1 / 0 / 1), a null first string sorting after a
 // non-null one. Caller: IVP_U_Active_Value_Hash::Compare (ivp_active_value.cpp).
 int IVP_CompareStringsNullsLast(const char* First, const char* Second);

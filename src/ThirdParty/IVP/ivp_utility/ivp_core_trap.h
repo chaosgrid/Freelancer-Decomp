@@ -7,11 +7,10 @@
 
 #include <cstdint>
 
-// The IVP library's CORE: the ten-byte `MOV dword ptr [0x00000000],0`
-// (c7 05 00 00 00 00 00 00 00 00) that retail compiles into paths which must
-// never run. It is a real store to address zero, so it traps in every build;
-// an assert would vanish under NDEBUG. Execution continues after it only in a
-// debugger that skips the faulting instruction, exactly as in retail.
+// The IVP library's CORE: a store of 0 to address zero that the original
+// compiles into paths which must never run. It traps in every build; an
+// assert would vanish under NDEBUG. Execution continues after it only in a
+// debugger that skips the faulting instruction, as in the original.
 inline void IVP_CoreTrap()
 {
     volatile int32_t* Trap = nullptr;

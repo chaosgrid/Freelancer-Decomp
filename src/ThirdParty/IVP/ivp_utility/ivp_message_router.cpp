@@ -15,8 +15,8 @@
 
 IVP_Message_Router G_IVPMessageRouter;
 
-// 063922c0: vtable 063a5ac4, REP STOSD of 0x800 zero dwords at +8, then
-// [+4] = 1.
+// Zeroes the 0x800 category levels, then sets bEnabled to 1.
+// Retail: 0x063922c0
 IVP_Message_Router::IVP_Message_Router()
 {
     for (int32_t Index = 0; Index < 0x800; ++Index)
@@ -26,8 +26,7 @@ IVP_Message_Router::IVP_Message_Router()
     bEnabled = 1;
 }
 
-// 063922e0 -> 06392300: restores the vtable only; the deleting variant frees
-// through FUN_06391d5a (operator delete).
+// Retail: 0x06392300
 IVP_Message_Router::~IVP_Message_Router()
 {
 }
@@ -58,7 +57,7 @@ int32_t IVP_Message_Router::IsCategoryEnabled(int32_t Category) const
     return 1;
 }
 
-// Vsprintf into a 0x1000-byte stack buffer, then slot 0.
+// Vsprintf into a 0x1000-byte stack buffer, then Print.
 // Retail: 0x06392250
 void IVP_Message_Router::Report(int32_t Category, const char* Format, ...)
 {
@@ -70,18 +69,17 @@ void IVP_Message_Router::Report(int32_t Category, const char* Format, ...)
     Print(Category, Buffer);
 }
 
-// The retail function is FUN_06356960.
-// ivp_message: vsprintf into a 10000-byte stack buffer (stack probe
-// FUN_06391dc0), then OutputDebugStringA.
+// vsprintf into a 10000-byte stack buffer, then OutputDebugStringA.
 //
-// Retail quirks kept: the "ERROR: " prefix is sprintf'd into the same buffer
+// As in the original: the "ERROR: " prefix is sprintf'd into the same buffer
 // address vsprintf then overwrites, so it never reaches the output; and only
 // the first 1000 bytes of the buffer are zeroed.
+// Retail: 0x06356960
 extern "C" void ivp_message(const char* Format, ...)
 {
     char Buffer[10000];
-    memset(Buffer, 0, 1000); // retail only zero-fills the first 0xfa dwords
-    sprintf(Buffer, "ERROR: "); // dead write, as in retail
+    memset(Buffer, 0, 1000); // only the first 1000 bytes, as in the original
+    sprintf(Buffer, "ERROR: "); // dead write, as in the original
     va_list Args;
     va_start(Args, Format);
     vsprintf(Buffer, Format, Args);

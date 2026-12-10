@@ -9,11 +9,11 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_063edcc8, initial value 1: stamped into every new element and incremented, so
-    // equal values come out in insertion order.
+    // Starts at 1: stamped into every new element and incremented, so equal values come
+    // out in insertion order.
     int32_t G_IVP_MinHashCounter = 1;
 
-    // Retail's x87 "below" test: true when A < B or the pair is unordered (NaN).
+    // The original's x87 "below" test: true when A < B or the pair is unordered (NaN).
     bool MinHash_FcomBelow(float A, float B)
     {
         return !(A >= B);
@@ -27,15 +27,15 @@ namespace
         return (((Key * 101u) >> 8) + Key * 1001u) & (Size - 1u);
     }
 
-    // FUN_06343f80 (p_calloc): malloc(Count * Size) then zero-filled.
+    // p_calloc: malloc(Count * Size) then zero-filled.
     IVP_U_Min_Hash_Elem** MinHash_Calloc(uint32_t Count)
     {
         return static_cast<IVP_U_Min_Hash_Elem**>(std::calloc(Count, sizeof(IVP_U_Min_Hash_Elem*)));
     }
 } // namespace
 
-// Retail first runs a power-of-two search loop over size whose result is never
-// used; it is not reproduced.
+// The original first runs a power-of-two search loop over size whose result is
+// never used; it is left out here.
 // Retail: 0x0634d210
 IVP_U_Min_Hash::IVP_U_Min_Hash(uint32_t Size)
     : size(Size)
@@ -49,7 +49,7 @@ IVP_U_Min_Hash::IVP_U_Min_Hash(uint32_t Size)
 // Retail: 0x0634d260
 IVP_U_Min_Hash::~IVP_U_Min_Hash()
 {
-    // Every chain, element by element (FUN_06391d5a).
+    // Every chain, element by element.
     for (uint32_t Bucket = 0; Bucket < size; ++Bucket)
     {
         IVP_U_Min_Hash_Elem* Elem = buckets[Bucket];
@@ -61,7 +61,7 @@ IVP_U_Min_Hash::~IVP_U_Min_Hash()
         }
     }
 
-    // p_free (FUN_06343fb0) and clear.
+    // p_free and clear.
     if (buckets != nullptr)
     {
         std::free(buckets);
@@ -85,7 +85,7 @@ void IVP_U_Min_Hash::add_sort(IVP_U_Min_Hash_Elem* Elem, int32_t Pos)
     uint32_t Level = size >> 1;
     while (Level != 0)
     {
-        Index >>= 1;                            // SAR
+        Index >>= 1;                            // arithmetic shift
         IVP_U_Min_Hash_Elem** const Slot = &stadium[Index];
         IVP_U_Min_Hash_Elem* const Current = *Slot;
         // An occupied slot whose value is not above Value stops the climb.
@@ -119,7 +119,7 @@ void IVP_U_Min_Hash::remove_sort(IVP_U_Min_Hash_Elem* Removed, int32_t Pos)
     uint32_t Level = size >> 1;
     while (Level != 0)
     {
-        Index >>= 1;                            // SAR
+        Index >>= 1;                            // arithmetic shift
         if (stadium[Index] != Removed)
             break;
 

@@ -7,13 +7,14 @@
 // Variables local to this file.
 namespace
 {
-    // DAT_063ee4dc: the generator's only state; never re-seeded.
+    // The generator's only state; never re-seeded.
     unsigned g_IVP_FastRandomSeed = 1;
 } // namespace
 
+// Retail: 0x0635a9e0
 float IVP_FastRandomFloat()
 {
-    // seed *= 75 as retail's three LEA multiplies (3, 5, 5).
+    // seed *= 75 as three multiplies (3, 5, 5), as in the original.
     g_IVP_FastRandomSeed = g_IVP_FastRandomSeed * 3u;
     g_IVP_FastRandomSeed = g_IVP_FastRandomSeed * 5u;
     g_IVP_FastRandomSeed = g_IVP_FastRandomSeed * 5u;

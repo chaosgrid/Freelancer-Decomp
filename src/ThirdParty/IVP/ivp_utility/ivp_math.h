@@ -1,8 +1,9 @@
 // The IVP math types: IVP_U_Point, IVP_U_Matrix3, IVP_U_Matrix and IVP_U_Quat, with their vector,
 // matrix and quaternion operations.
 //
-// Precision convention: a value retail keeps on the x87 stack is `double` here, a value retail
-// spills with FSTP dword is `float`. Every function below names the retail address it ports.
+// Precision convention: a value the original keeps on the x87 stack is `double` here, a value it
+// stores to memory as a float is `float`. Sums are written in the original's evaluation order (it
+// changes the rounding).
 //
 // Retail: Common.dll (Ipion physics), IVP_U_Point, IVP_U_Matrix3, IVP_U_Matrix, IVP_U_Quat.
 
@@ -15,11 +16,6 @@
 
 struct IVP_U_Matrix3;
 struct IVP_U_Matrix;
-
-// Precision convention for this file (retail is VC6 x87 code): a value retail keeps on the
-// x87 stack is `double` here, a value retail spills with FSTP dword is `float`. Sums are
-// written in retail's evaluation order (it changes the rounding). Every function below
-// names the retail address it ports.
 
 // 16-byte 3D point/vector (4th float used for hesse distance or padding)
 struct IVP_U_Point
@@ -72,8 +68,8 @@ struct IVP_U_Point
         return sqrt((X * X + Y * Y) + Z * Z);
     }
 
-    // FUN_06347e90. Normalises when q >= 1e-10f (DAT_063a53d8); less or NaN
-    // leaves the vector alone and returns 0. Returns q * inv unrounded.
+    // Normalises when the squared length q >= 1e-10f; less or NaN leaves the
+    // vector alone and returns 0. Returns q * inv unrounded.
     double real_length_plus_normize()
     {
         const double X = k[0];
@@ -138,7 +134,7 @@ struct IVP_U_Point
     // the lower root uses the float-rounded sqrt.
     void set_quadratic_roots(const IVP_U_Point *coeffs)
     {
-        const double Epsilon = (double)(1e-10f); // DAT_063a53d8
+        const double Epsilon = (double)(1e-10f);
         const float a = coeffs->k[0];
         const float b = coeffs->k[1];
         const float c = coeffs->k[2];
@@ -195,7 +191,7 @@ struct IVP_U_Point
         k[3] = (float)(-((Nz * Z0 + (double)(Ny) * Y0) + (double)(Nx) * X0));
     }
 
-    // No zero-length guard in retail.
+    // No zero-length guard, as in the original.
     void normize_plane()
     {
         const double InvLength = 1.0 / real_length();
@@ -215,10 +211,10 @@ struct IVP_U_Point
         k[1] = -y;
     }
 
-    // FUN_063485e0, defined after IVP_U_Point::calc_cross_product below.
+    // Defined after IVP_U_Point::calc_cross_product below.
     void set_arbitrary_perpendicular_to(const IVP_U_Point *v);
 
-    // FUN_0628bed0 (thiscall this = Out, RET 8), defined below.
+    // This = A x B, defined below.
     void calc_cross_product(const IVP_U_Point* A, const IVP_U_Point* B);
 };
 
@@ -274,8 +270,7 @@ inline void IVP_U_Point::set_arbitrary_perpendicular_to(const IVP_U_Point *v)
     calc_cross_product(this, v);
 }
 
-// 48-byte 3x3 rotation matrix (3 rows of 16-byte IVP_U_Point)
-// Retail size 0x30.
+// 3x3 rotation matrix: three IVP_U_Point rows.
 struct IVP_U_Matrix3
 {
     IVP_U_Point rows[3];
@@ -309,13 +304,12 @@ struct IVP_U_Matrix3
     }
 };
 
-// 64-byte 3x4 transformation matrix
-// Retail size 0x40.
+// 3x4 transformation matrix: rotation plus translation.
 struct IVP_U_Matrix : public IVP_U_Matrix3
 {
-    IVP_U_Point vv; // translation offset at +0x30
+    IVP_U_Point vv; // translation
 
-    // Zeroes all 0x10 dwords (4th floats included), then the identity.
+    // Zeroes all sixteen floats (4th floats included), then the identity.
     void init()
     {
         memset(this, 0, sizeof(IVP_U_Matrix));
@@ -324,8 +318,8 @@ struct IVP_U_Matrix : public IVP_U_Matrix3
         rows[2].k[2] = 1.0f;
     }
 
-    // Out = M * in + vv. Retail rounds the x and y partial sums to
-    // float after every term; z stays extended.
+    // Out = M * in + vv. The x and y partial sums are rounded to float after
+    // every term, as in the original; z stays extended.
     void vmult4(const IVP_U_Point *p_in, IVP_U_Point *p_out) const
     {
         const double X = p_in->k[0];
@@ -357,9 +351,9 @@ struct IVP_U_Matrix : public IVP_U_Matrix3
         p_out->k[2] = (float)((rows[2].k[2] * Dz + rows[1].k[2] * Dy) + rows[0].k[2] * Dx);
     }
 
-    // FUN_063481d0: result = this * mb (rotation), result.vv = this.rot * mb.vv +
-    // this.vv. this.vv is read only after the rows are written; retail callers pass
-    // result == this (06347503) or a separate local (06343da4).
+    // result = this * mb (rotation), result.vv = this.rot * mb.vv + this.vv.
+    // this.vv is read only after the rows are written; callers pass
+    // result == this or a separate local.
     void mmult4(const IVP_U_Matrix *mb, IVP_U_Matrix *result) const
     {
         IVP_U_Point Translation;
@@ -453,8 +447,7 @@ struct IVP_U_Matrix : public IVP_U_Matrix3
     }
 };
 
-// 16-byte Quaternion
-// Retail size 0x10.
+// Quaternion.
 struct IVP_U_Quat
 {
     float x;
@@ -504,7 +497,7 @@ inline void IVP_U_Quat::set_matrix(IVP_U_Matrix3 *out_matrix) const
     out_matrix->rows[2].k[2] = (float)(1.0 - ((double)(YY) + XX));
 }
 
-// FUN_06350df0. dot <= 0 or NaN flips q1's sign; dot >= 0.999f (DAT_063a5630) lerps and
+// dot <= 0 or NaN flips q1's sign; dot >= 0.999f lerps and
 // renormalises with two Newton steps, less or NaN slerps. this == q1 is safe.
 inline void IVP_U_Quat::set_interpolate_quat(const IVP_U_Quat *q0, const IVP_U_Quat *q1, float alpha)
 {
@@ -613,8 +606,8 @@ inline void IVP_U_Quat::normize()
     w = (float)(InvLen * w);
 }
 
-// FUN_06351010: Newton iteration on the float-rounded squared length until
-// |1 - f*f*len| <= 1e-6f (DAT_063a5610); already within (or NaN) leaves the quat alone.
+// Newton iteration on the float-rounded squared length until
+// |1 - f*f*len| <= 1e-6f; already within (or NaN) leaves the quat alone.
 inline void IVP_U_Quat::fast_normize()
 {
     const float LenSq = (float)((((double)(x) * x + (double)(y) * y) +
@@ -711,7 +704,7 @@ inline void IVP_U_Quat::set_inv_mult_quat(const IVP_U_Quat *q1, const IVP_U_Quat
     y = (float)(Ry);
 }
 
-// FUN_06350aa0: per axis sin approximated as s - s^3/6 (DAT_063a5624); w uses the
+// Per axis sin approximated as s - s^3/6; w uses the
 // rounded x, y but the unrounded z.
 inline void IVP_U_Quat::set_fast_rot_vector(const IVP_U_Point *v, float dt)
 {
@@ -735,8 +728,8 @@ inline void IVP_U_Quat::set_fast_rot_vector(const IVP_U_Point *v, float dt)
     w = (float)(sqrt(1.0 - ((S * S + (double)(Sy) * Sy) + (double)(Sx) * Sx)));
 }
 
-// FUN_06350b20: x87 FSIN per axis; a squared length > 1 rescales xyz by
-// 0.997f (DAT_063a5628) / sqrt(len) before w = sqrt(1 - len).
+// x87 sine per axis; a squared length > 1 rescales xyz by
+// 0.997f / sqrt(len) before w = sqrt(1 - len).
 inline void IVP_U_Quat::set_rot_vector(const IVP_U_Point *v, float dt)
 {
     const double Half = (double)(dt) * 0.5;
@@ -764,7 +757,7 @@ inline void IVP_U_Quat::set_rot_vector(const IVP_U_Point *v, float dt)
 static_assert(sizeof(IVP_U_Point) == 0x10, "IVP_U_Point size mismatch");
 
 // Out = 2 * asin(in) per component, each stored before the next is read.
-// CRT asin matches retail _CIasin (same SSE2 core, see X87Trig.h).
+// CRT asin matches the original's _CIasin (same SSE2 core, see X87Trig.h).
 inline void IVP_DoubleAsinVector(const IVP_U_Point *In, IVP_U_Point *Out)
 {
     double A = asin((double)(In->k[0]));

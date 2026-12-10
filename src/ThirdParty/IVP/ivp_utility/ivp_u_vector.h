@@ -1,7 +1,7 @@
 // Declarations of IVP_U_Vector<T>, the IVP SDK's growable pointer array, and the fixed-buffer
 // variant IVP_U_Vector_Fixed<T, N>.
 //
-// The header fields are 16-bit (capacity at +0, count at +2, element pointer at +4), as in retail.
+// The header fields are 16-bit (capacity at +0, count at +2, element pointer at +4), as in the original.
 //
 // Retail: Common.dll (Ipion physics), IVP_U_Vector.
 
@@ -24,8 +24,8 @@ public:
     {
     }
 
-    // FUN_06344cf0 (thiscall, RET 4): memsize = Size, n_elems = 0, elems =
-    // P_MALLOC(Size * 4) (FUN_06343f70) when Size != 0, else null.
+    // memsize = Size, n_elems = 0, elems = malloc(Size * 4) when Size != 0,
+    // else null.
     explicit IVP_U_Vector(int Size)
         : memsize((unsigned short)Size)
         , n_elems(0)
@@ -45,9 +45,7 @@ public:
         Clear();
     }
 
-    // FUN_063449d0 (and the identical instantiation FUN_06369080, the friction
-    // solver's vector destructor run by Unwind@06398580): when elems is not the
-    // inline buffer right after the header, free it if non-null and then --
+    // When elems is not the inline buffer right after the header, free it if non-null and then --
     // unconditionally on that branch -- null elems and zero memsize; n_elems is
     // zeroed on both branches.
     void Clear()
@@ -73,9 +71,7 @@ public:
         elems[n_elems++] = Elem;
     }
 
-    // FUN_06359170: backward linear search, found / not found only. Retail
-    // caller: FUN_063590e0 (add_pushed_core_with_pairs_except, ivp_impact.cpp),
-    // to skip re-adding a pair already present.
+    // Backward linear search, found / not found only.
     bool Contains(T* Elem) const
     {
         for (int I = (int)n_elems - 1; I >= 0; --I)
@@ -86,11 +82,10 @@ public:
         return false;
     }
 
-    // The generic IVP_U_Vector::remove (06355310 and its inlined copies, e.g.
-    // 06348ef0 / 06344260): backward search, then -- with NO not-found test --
-    // n_elems = n_elems - 1 (u16) and the tail shifts down from the found
-    // index while i < n_elems (re-read each pass).
-    // Retail quirk reproduced: an absent Elem gives index -1, so
+    // The SDK's IVP_U_Vector::remove: backward search, then -- with no
+    // not-found test -- n_elems = n_elems - 1 (u16) and the tail shifts down
+    // from the found index while i < n_elems (re-read each pass).
+    // As in the original, an absent Elem gives index -1, so
     // elems[-1] = elems[0] and the whole vector shifts down; an empty vector
     // wraps n_elems to 0xffff. Returns the index (-1 when absent).
     int RemoveElement(T* Elem)
@@ -145,7 +140,7 @@ public:
 
 protected:
     // The inline storage of IVP_U_Vector_Fixed starts right after this 8-byte header;
-    // retail tests `elems == this+8` before freeing.
+    // Clear and Realloc test `elems == this+8` before freeing.
     T** InlineBuffer()
     {
         return reinterpret_cast<T**>(this + 1);
@@ -157,7 +152,7 @@ protected:
     void Realloc()
     {
         unsigned int NewByteCount = ((unsigned int)memsize * 8) + 8;
-        T** NewBuffer = static_cast<T**>(malloc(NewByteCount));                  // FUN_06343f70
+        T** NewBuffer = static_cast<T**>(malloc(NewByteCount));
 
         unsigned short NewMemsize = (unsigned short)((memsize << 1) + 1);
         memsize = NewMemsize;

@@ -9,7 +9,7 @@
 
 // Rounding with `& -Align` is only correct for a power-of-two
 // Align, true at every call site. The 0x65981234 marker at the raw start is
-// never read back. Retail does not test the malloc result.
+// never read back. The malloc result is not tested, as in the original.
 // Retail: 0x06343fc0
 void* __cdecl ivp_malloc_aligned(unsigned Size, unsigned Align)
 {
@@ -20,8 +20,9 @@ void* __cdecl ivp_malloc_aligned(unsigned Size, unsigned Align)
     return Aligned;
 }
 
-// FUN_06343ff0. No null test; every caller tests first (e.g.
-// PhyArch::Part::~Part 0627f9fc, Part::clear 0627fa41).
+// No null test; every caller tests first (e.g. PhyArch::Part::~Part,
+// Part::clear).
+// Retail: 0x06343ff0
 void __cdecl ivp_free_aligned(void* AlignedPtr)
 {
     void* RawPtr = (static_cast<void**>(AlignedPtr))[-1];

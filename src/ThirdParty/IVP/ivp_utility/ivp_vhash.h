@@ -1,8 +1,6 @@
 // Declarations of IVP_VHash, the IVP SDK's open-addressing hash of element pointers, and
 // IVP_VHash_Store.
 //
-// The vtable, the layout and the retail addresses are in the block below.
-//
 // Retail: Common.dll (Ipion physics), IVP_VHash, IVP_VHash_Store.
 
 #pragma once
@@ -10,23 +8,9 @@
 #include <cstdlib>
 
 // ============================================================================
-// IVP_VHash: the IVP SDK's open-addressing hash of element pointers.
-//
-// Abstract base vtable .rdata:063a5648 (two slots):
-//   slot 0  LAB_06391fb0 (_purecall) -- compare(elem0, elem1), TRUE when equal
-//   slot 1  FUN_063522d0 -- scalar deleting destructor -> FUN_063522f0
-// Layout (0x10 bytes):
-//   +0x04 SizeMm          capacity - 1 (used as the index mask)
-//   +0x08 NElemsAndFlags  low 24 bits = element count, top byte = "the element
-//                         array is not owned" (the destructor then leaves it)
-//   +0x0c Elems           calloc'd array of {hash index | 0x80000000, elem}
-//
-// The probe / insert / remove / rehash bodies (FUN_06352580 / 063523d0 /
-// 06352480 / 06352320) are the members below, defined in ivp_vhash.cpp. They
-// dispatch the comparison through slot 0 of the object's own vtable (Compare).
-//
-// The constructor and destructor stay inline here; the destructor below is
-// the non-deleting FUN_063522f0.
+// IVP_VHash: the IVP SDK's open-addressing hash of element pointers. The
+// probe / insert / remove / rehash members are defined in ivp_vhash.cpp and
+// compare elements through the derived class's Compare.
 // ============================================================================
 
 // One slot of IVP_VHash::Elems.
@@ -39,11 +23,15 @@ struct IVP_VHash_Slot
 class IVP_VHash
 {
 public:
-    int SizeMm;              // +0x04
-    unsigned NElemsAndFlags; // +0x08
-    IVP_VHash_Slot* Elems;   // +0x0c
+    // +0x04: capacity - 1, used as the index mask.
+    int SizeMm;
+    // +0x08: low 24 bits = element count, top byte = "the element array is not
+    // owned" (the destructor then leaves it).
+    unsigned NElemsAndFlags;
+    // +0x0c: zeroed array of {hash index | 0x80000000, elem}.
+    IVP_VHash_Slot* Elems;
 
-    // FUN_063522a0: Elems = FUN_06343f80(Size, 8) (zeroed allocation).
+    // Elems is a zeroed array of Size slots.
     explicit IVP_VHash(int Size)
         : SizeMm(Size - 1)
         , NElemsAndFlags(0)
@@ -51,12 +39,11 @@ public:
     {
     }
 
-    // slot 0: retail _purecall in the base.
+    // TRUE when the two elements are equal.
     virtual int Compare(void* Elem0, void* Elem1) = 0;
 
-    // slot 1: FUN_063522d0 -> FUN_063522f0. Stamps the base vtable, then frees
-    // Elems (FUN_06343fb0) unless the top byte of +0x08 is set; Elems is nulled
-    // only on the freeing path.
+    // Frees Elems unless the top byte of NElemsAndFlags is set; Elems is
+    // nulled only on the freeing path.
     virtual ~IVP_VHash()
     {
         if ((NElemsAndFlags & 0xff000000u) == 0 && Elems != nullptr)
@@ -72,8 +59,8 @@ public:
     // Insert (grows to twice the size first at half load).
     void AddElem(void* Elem, unsigned HashIndex);
 
-    // Removes and returns the stored element equal to Elem.
-    // Retail writes to address 0 when the element is absent.
+    // Removes and returns the stored element equal to Elem. The original
+    // writes to address 0 when the element is absent; here it returns null.
     void* RemoveElem(void* Elem, unsigned HashIndex);
 
 protected:
@@ -83,27 +70,18 @@ protected:
 };
 static_assert(sizeof(IVP_VHash) == 0x10, "IVP_VHash is 0x10 bytes");
 
-// FUN_0635d4d0 (thiscall with an unused receiver): CRC-32 (DAT_063edcdc) over the four bytes of Key, OR
-// 0x80000000 -- the called copy of the loop the IVP_VHash_Store members
-// inline. Caller: ivp_cluster_manager.cpp. Defined in ivp_vhash.cpp.
+// CRC-32 over the four bytes of Key, OR 0x80000000 -- the called copy of the
+// loop the IVP_VHash_Store members inline. Caller: ivp_cluster_manager.cpp.
+// Defined in ivp_vhash.cpp.
 unsigned __fastcall IVP_VHash_HashPointer(unsigned Key);
 
 // ============================================================================
-// IVP_VHash_Store: the IVP SDK's key -> value store (no vtable, 0x14 bytes).
-// Robin Hood open addressing over 12-byte entries {hash | 0x80000000, key,
-// value}; the key is hashed through the CRC-32 table DAT_063edcdc. A zero
-// value marks an empty slot.
-// Layout (FUN_063525f0):
-//   +0x00 Size        capacity (power of two)
-//   +0x04 SizeMm      Size - 1, the index mask
-//   +0x08 NElems      occupied entries
-//   +0x0c ElemsStore  calloc'd entry array (FUN_06343f80(Size, 0xc))
-//   +0x10 PreallocatedElemsStore  zeroed by the ctor; the dtor and the grow
-//                     step do not free ElemsStore when it equals this field.
-//                     No other writer is known.
-// Members defined in ivp_vhash.cpp.
-// Users: IVP_Controller_Phantom (ivp_phantom.h, +0x2c / +0x30) and
-// IVP_Core::ObjectHashMap (ivp_core.cpp).
+// IVP_VHash_Store: the IVP SDK's key -> value store. Robin Hood
+// open addressing over entries {hash | 0x80000000, key, value}; the key is
+// hashed through the CRC-32 table g_IVP_Crc32Table. A zero value marks an
+// empty slot. Members defined in ivp_vhash.cpp.
+// Users: IVP_Controller_Phantom (ivp_phantom.h) and IVP_Core::ObjectHashMap
+// (ivp_core.cpp).
 // ============================================================================
 
 // One slot of IVP_VHash_Store::ElemsStore.
@@ -117,37 +95,37 @@ struct IVP_VHash_Store_Slot
 class IVP_VHash_Store
 {
 public:
-    int Size;          // +0x00
-    int SizeMm;        // +0x04
-    int NElems;        // +0x08
-    IVP_VHash_Store_Slot* ElemsStore;  // +0x0c
-    IVP_VHash_Store_Slot* PreallocatedElemsStore; // +0x10
+    int Size;          // +0x00 capacity (power of two)
+    int SizeMm;        // +0x04 Size - 1, the index mask
+    int NElems;        // +0x08 occupied entries
+    IVP_VHash_Store_Slot* ElemsStore;  // +0x0c zeroed entry array
+    // +0x10: zeroed by the constructor; the destructor and Rehash do not free
+    // ElemsStore when it equals this field. Nothing else writes it.
+    IVP_VHash_Store_Slot* PreallocatedElemsStore;
 
-    // FUN_063525f0
     explicit IVP_VHash_Store(int InSize);
 
-    // FUN_06352620. Non-virtual; retail callers run it and then operator
-    // delete (e.g. 063442c0).
+    // Non-virtual; callers run it and then operator delete.
     ~IVP_VHash_Store();
 
-    // FUN_063526d0: unconditional insert of (Key, Value).
+    // Unconditional insert of (Key, Value).
     void AddElem(void* Key, void* Value);
 
-    // FUN_06352720: the raw Robin Hood insert with a caller-supplied hash
-    // index (top bit already set).
+    // The raw Robin Hood insert with a caller-supplied hash index (top bit
+    // already set).
     void AddElem(void* Key, void* Value, unsigned HashIndex);
 
-    // FUN_063527e0: removes Key and returns its value.
+    // Removes Key and returns its value.
     void* RemoveElem(void* Key);
 
-    // FUN_06352830: the raw backward-shift erase with a caller-supplied hash
-    // index; returns the removed value.
+    // The raw backward-shift erase with a caller-supplied hash index; returns
+    // the removed value.
     void* RemoveElem(void* Key, unsigned HashIndex);
 
-    // FUN_06352930: the value stored for Key, or null.
+    // The value stored for Key, or null.
     void* FindElem(void* Key);
 
-    // FUN_06352980: the raw find with a caller-supplied hash index.
+    // The raw find with a caller-supplied hash index.
     void* FindElem(void* Key, unsigned HashIndex);
 
     // Overwrite the value of an existing Key; no insert when

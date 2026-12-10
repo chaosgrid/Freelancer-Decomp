@@ -10,7 +10,7 @@
 #include <cstdlib>
 
 // ============================================================================
-// The CRC-32 table (retail DAT_063edcdc), filled by a dynamic initializer.
+// The CRC-32 table, filled by a dynamic initializer.
 // No load-time reader exists.
 // ============================================================================
 
@@ -44,23 +44,23 @@ namespace
 // IVP_VHash: a Robin Hood value set. Unlike IVP_VHash_Store it stores one
 // element pointer per slot, tagged with a caller-supplied hash.
 //
-// Slot (8 bytes): +0x0 HashIndex (caller's hash | 0x80000000; the OR is
-// applied again at each compare, as in retail), +0x4 Elem (null = empty).
-// The count dword (+0x08) keeps the element count in its low 24 bits and a
+// Each slot holds HashIndex (caller's hash | 0x80000000; the OR is applied
+// again at each compare, as in the original) and Elem (null = empty).
+// NElemsAndFlags keeps the element count in its low 24 bits and a
 // "not owned" flag in its top byte.
 //
 // The Robin Hood carry/swap order and the backward-shift deletion's
-// wraparound refDist follow retail exactly; do not simplify.
+// wraparound refDist follow the original exactly; do not simplify.
 //
-// RemoveElem writes through a null pointer when the element is absent (retail
-// contract-violation crash, reproduced). FindElem returns null instead.
+// The original's RemoveElem writes through a null pointer when the element is
+// absent; here it returns null, as FindElem does.
 // ============================================================================
 
 // Helpers local to this file.
 namespace
 {
-    // Retail's "replace the low 24 bits, keep the flag byte" idiom
-    // (`(new ^ old) & 0xffffff ^ old`), shared by all four count updates.
+    // Replaces the low 24 bits and keeps the flag byte
+    // (`(new ^ old) & 0xffffff ^ old`), shared by the count updates.
     unsigned ReplaceLow24PreserveTopByte(unsigned dwordWithFlags, unsigned newLow24)
     {
         return ((dwordWithFlags ^ newLow24) & 0xffffffu) ^ dwordWithFlags;
@@ -163,8 +163,8 @@ void* IVP_VHash::RemoveElem(void* Elem, unsigned HashIndex)
         slot = &buckets[idx];
         if (slot->Elem == nullptr)
         {
-            // Retail writes to address 0 when the element is absent (063524a0); the port
-            // returns null, as FindElem (FUN_06352580) does at an empty slot.
+            // The original writes to address 0 when the element is absent; here it
+            // returns null, as FindElem does at an empty slot.
             return nullptr;
         }
         if (((slot->HashIndex | 0x80000000u) == HashIndex))
@@ -262,10 +262,6 @@ void* IVP_VHash::FindElem(void* Elem, unsigned HashIndex)
     return slot->Elem;
 }
 
-// FUN_063522f0 (the non-deleting ~IVP_VHash) is IVP_VHash::~IVP_VHash in ivp_vhash.h; the
-// derived FUN_0636cf90 (vtable 063a58f8) is FLedgeSoupPointHash::~FLedgeSoupPointHash in
-// ivp_surface_builder_ledge_soup.cpp.
-
 // The called copy of the CRC-32-over-4-bytes hash IVP_VHash_Store
 // inlines, | 0x80000000. Caller: IVP_Cluster_Manager (ivp_cluster_manager.cpp),
 // feeding IVP_VHash::FindElem.
@@ -280,11 +276,11 @@ unsigned __fastcall IVP_VHash_HashPointer(unsigned Key)
 // hashed through the CRC-32 table above). Layout: see ivp_vhash.h.
 //
 // Find and grow test `value != null` for an occupied slot, insert and erase
-// test `key != null`, as in retail; keys and values are never zero in use.
+// test `key != null`, as in the original; keys and values are never zero in use.
 // ============================================================================
 
-// FUN_063525f0. The array must be zeroed (FUN_06343f80 = calloc): an empty
-// slot is value == 0.
+// The array must be zeroed: an empty slot is value == 0.
+// Retail: 0x063525f0
 IVP_VHash_Store::IVP_VHash_Store(int InSize)
 {
     SizeMm = InSize - 1;
@@ -294,7 +290,7 @@ IVP_VHash_Store::IVP_VHash_Store(int InSize)
     ElemsStore = static_cast<IVP_VHash_Store_Slot*>(calloc(static_cast<size_t>(InSize), sizeof(IVP_VHash_Store_Slot)));
 }
 
-// FUN_06352620 (also reached through thunk_FUN_06352620).
+// Retail: 0x06352620
 IVP_VHash_Store::~IVP_VHash_Store()
 {
     if (ElemsStore != PreallocatedElemsStore && ElemsStore != nullptr)
@@ -384,7 +380,7 @@ void IVP_VHash_Store::AddElem(void* Key, void* Value, unsigned HashIndex)
     slot->hash = HashIndex;
 }
 
-// Returns the removed value (the raw erase's EAX).
+// Returns the value the raw erase removed.
 // Retail: 0x063527e0
 void* IVP_VHash_Store::RemoveElem(void* Key)
 {
@@ -410,11 +406,10 @@ void* IVP_VHash_Store::RemoveElem(void* Key, unsigned HashIndex)
             foundIdx = probe;
             break;
         }
-        // Retail's loop (06352842..06352861) has no exit besides a match and never ends for a
-        // key that is not in the table. The port ends it after Size probes (one full cycle of
-        // the table, as FindElem bounds its own probe) and returns null without changing the
-        // table. The probe must not stop at a slot with a null key: Rehash (FUN_06352650)
-        // re-inserts every slot with a non-null value, including removed slots (key 0, value
+        // The original's loop has no exit besides a match and never ends for a key that is
+        // not in the table. Here it ends after Size probes (one full cycle of the table, as
+        // FindElem bounds its own probe) and returns null without changing the table. The
+        // probe must not stop at a slot with a null key: Rehash re-inserts every slot with a non-null value, including removed slots (key 0, value
         // left over), and the Robin Hood insert can leave such a slot in front of a live key.
         if (++probes >= Size)
             return nullptr;
@@ -478,7 +473,7 @@ void* IVP_VHash_Store::FindElem(void* Key)
 }
 
 // Raw find. The probe count is bounded by the capacity, as in
-// retail.
+// the original.
 // Retail: 0x06352980
 void* IVP_VHash_Store::FindElem(void* Key, unsigned HashIndex)
 {

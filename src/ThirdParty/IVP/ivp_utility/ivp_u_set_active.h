@@ -1,8 +1,6 @@
 // Declaration of IVP_U_Set_Active<T>: the IVP SDK's pointer set with change listeners, used by
 // IVP_Controller_Phantom.
 //
-// The retail instantiations and their vtables are in the block below.
-//
 // Retail: Common.dll (Ipion physics), IVP_U_Set_Active.
 
 #pragma once
@@ -15,45 +13,19 @@
 // ============================================================================
 // IVP_U_Set_Active<T>: the IVP SDK's pointer set with change listeners.
 //
-// Retail builds three instantiations, all inside IVP_Controller_Phantom
-// (FUN_06344710): T = IVP_Mindist_Base (embedded at phantom +0x10),
-// IVP_Real_Object (heap, phantom +0x28) and IVP_Core (heap, phantom +0x34).
-// Each instantiation has TWO vtables, 2 slots each {compare, scalar deleting
-// dtor}, stored in this order by every constructor (:0634474e-:06344767,
-// :0634479e-:063447b7, :06344827-:06344840):
-//   IVP_VHash ctor FUN_063522a0 (vtable 063a5648, abstract compare)
-//   -> vptr := intermediate vtable  (IVP_U_Set_Active_Base<T>)
-//   -> listeners vector ctor FUN_06344cf0(0)
-//   -> vptr := final vtable         (IVP_U_Set_Active<T>)
-// so there is a member-less class layer between IVP_VHash and the set. The
-// destructors (FUN_06344a00 / 06344b50 / 06344c30) store the vtables in the
-// reverse order. Tables (.rdata, compare 06344ab0 in every one):
-//   T                 intermediate (slot 1)     final (slot 1)
-//   IVP_Mindist_Base  063a5408 (06344b10)      063a5410 (06344af0 -> 06344a00)
-//   IVP_Core          063a5420 (06344cd0)      063a5418 (06344c10 -> 06344c30)
-//   IVP_Real_Object   063a5430 (06344bf0)      063a5428 (06344b30 -> 06344b50)
-// The intermediate destructors (06344aa0 / 06344ae0 / 06344ad0) only store
-// their vtable and jump to IVP_VHash's FUN_063522f0.
-// No RTTI: the dword before each vtable is data (063a5404 = 0.01f). The class
-// name IVP_U_Set_Active and the listener interface IVP_Listener_Set_Active<T>
-// are the SDK's (the latter's RTTI type descriptor exists for T =
-// IVP_Real_Object at .data:063eb240); the intermediate layer's name is this
-// port's own.
-//
-// Layout (0x18 bytes, operator new(0x18) at :06344783 / :0634480c):
-//   +0x00 vptr, +0x04..+0x0f IVP_VHash fields,
-//   +0x10 listeners (IVP_U_Vector: memsize +0x10, n_elems +0x12, elems +0x14;
-//         the destructor's inline-buffer test compares elems with +0x18).
+// IVP_Controller_Phantom builds three instantiations: T = IVP_Mindist_Base
+// (embedded in the phantom), IVP_Real_Object and IVP_Core (both on the heap).
+// A member-less class layer, IVP_U_Set_Active_Base<T>, sits between IVP_VHash
+// and the set and supplies Compare. The class name IVP_U_Set_Active and the
+// listener interface IVP_Listener_Set_Active<T> are the SDK's; the
+// intermediate layer's name is this port's own.
 // ============================================================================
 
 template <class T>
 class IVP_U_Set_Active;
 
-// The SDK's IVP_Listener_Set_Active<T>: three pure slots, no destructor slot.
-// Every retail call site pushes the set first:
-//   slot 0 element_added(set, elem)          06344449 `PUSH EBX; PUSH EBP; CALL [EDX]`
-//   slot 1 element_removed(set, elem)        063445c9 `CALL [EDX+0x4]`
-//   slot 2 pset_is_going_to_be_deleted(set)  06344a3f `PUSH ESI; CALL [EDX+0x8]`
+// The SDK's IVP_Listener_Set_Active<T>: three pure functions and no virtual
+// destructor. Every call passes the set first.
 template <class T>
 class IVP_Listener_Set_Active
 {
@@ -63,10 +35,10 @@ public:
     virtual void pset_is_going_to_be_deleted(IVP_U_Set_Active<T>* Set) = 0;
 };
 
-// The pointer hash every IVP_U_Set_Active call site computes inline before
-// FUN_063523d0 / FUN_06352480 (06344407-06344424):
+// The pointer hash every IVP_U_Set_Active call site computes before
+// IVP_VHash::AddElem / RemoveElem:
 //   ((int32)(Key * 1001) >> 16) + Key * 75, top bit set.
-// The shift is SAR (arithmetic) on the 32-bit product.
+// The shift is arithmetic on the 32-bit product.
 inline unsigned IVP_U_Set_Active_Hash_Index(const void* Elem)
 {
     const uint32_t Key = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(Elem));
@@ -84,15 +56,13 @@ public:
     {
     }
 
-    // slot 0, LAB_06344ab0 (RET 8): `XOR EAX,EAX; CMP ECX,EDX; SETZ AL` --
-    // pointer equality.
+    // Pointer equality.
     int Compare(void* Elem0, void* Elem1) override
     {
         return (Elem0 == Elem1) ? 1 : 0;
     }
 
-    // slot 1: 06344b10 / 06344cd0 / 06344bf0 (scalar deleting) over
-    // 06344aa0 / 06344ae0 / 06344ad0 -- nothing beyond ~IVP_VHash.
+    // The destructor does nothing beyond ~IVP_VHash.
 };
 
 template <class T>
@@ -101,18 +71,16 @@ class IVP_U_Set_Active : public IVP_U_Set_Active_Base<T>
 public:
     IVP_U_Vector<IVP_Listener_Set_Active<T>> listeners;
 
-    // Inlined in FUN_06344710 at each construction (see the file head):
-    // IVP_VHash(Size), then the listener vector with size 0 (FUN_06344cf0).
+    // IVP_VHash(Size), then the listener vector with size 0.
     explicit IVP_U_Set_Active(int Size)
         : IVP_U_Set_Active_Base<T>(Size)
         , listeners(0)
     {
     }
 
-    // FUN_06344a00 / 06344b50 / 06344c30: every listener, last first, gets
-    // slot 2 with this set (:06344a25-:06344a43); then the listener vector is
-    // released (member destructor, the inline-buffer test at :06344a4a) and
-    // the base layers run (:06344a77-:06344a7d).
+    // Every listener, last first, gets pset_is_going_to_be_deleted with this
+    // set; then the listener vector is released (member destructor) and the
+    // base layers run.
     ~IVP_U_Set_Active() override
     {
         for (int32_t I = static_cast<int32_t>(listeners.n_elems) - 1; I >= 0; --I)
@@ -121,9 +89,8 @@ public:
         }
     }
 
-    // Inlined by every adder (06344400 :06344407-:0634444c): insert, then
-    // slot 0 on every listener, last first (the count is read once, the
-    // element array on every pass).
+    // Insert, then element_added on every listener, last first (the count is
+    // read once, the element array on every pass).
     void add_element(T* Elem)
     {
         this->AddElem(Elem, IVP_U_Set_Active_Hash_Index(Elem));
@@ -133,10 +100,9 @@ public:
         }
     }
 
-    // Inlined by every remover (06344580 :06344587-:063445cd): remove
-    // (FUN_06352480; retail writes to address 0 when Elem is absent, the port
-    // returns without telling the listeners), then slot 1 on every listener,
-    // last first.
+    // Remove (the original writes to address 0 when Elem is absent; here it
+    // returns without telling the listeners), then element_removed on every
+    // listener, last first.
     void remove_element(T* Elem)
     {
         if (this->RemoveElem(Elem, IVP_U_Set_Active_Hash_Index(Elem)) == nullptr)

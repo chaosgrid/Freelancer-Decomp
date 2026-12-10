@@ -1,21 +1,20 @@
-// IVP_SignedLowByte: the signed low byte of a movement-state dword, for retail's signed compares
-// of IVP_Real_Object::flags and IVP_Core::MovementState.
+// IVP_SignedLowByte: the signed low byte of a movement-state dword, for the original's signed
+// compares of IVP_Real_Object::flags and IVP_Core::MovementState.
 //
-// Port-only: keeps the modern compiler from folding retail's shift-and-compare into a compare of
-// the whole dword.
+// Port-only: keeps the modern compiler from folding the original's shift-and-compare into a
+// compare of the whole dword.
 
 #pragma once
 
 #include <cstdint>
 
-// Retail tests the movement-state byte of IVP_Real_Object::flags (+0x78) and
-// IVP_Core::MovementState (+0x60) as `SHL reg,0x18; CMP reg,imm; Jcc` (signed),
+// The original tests the movement-state byte of IVP_Real_Object::flags and
+// IVP_Core::MovementState as a signed compare of the dword shifted left by 24,
 // i.e. the signed low byte of the dword against imm >> 24. This is that byte.
 //
 // Do not spell it `static_cast<int32_t>(Value << 24) < 0x08000000`: MSVC 14.51
-// (v145) folds that into a signed compare of the whole dword
-// (`CMP dword ptr [flags],8`), dropping the shift, so any value with bits set
-// above the low byte is misread -- a moving body's flags 0x101 compare as
+// (v145) folds that into a signed compare of the whole dword, dropping the
+// shift, so any value with bits set above the low byte is misread -- a moving body's flags 0x101 compare as
 // 257 >= 8, "not moving". See IVP_Sweep_Frame_Cache::Init.
 inline int32_t IVP_SignedLowByte(uint32_t Value)
 {

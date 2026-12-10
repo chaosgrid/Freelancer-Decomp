@@ -12,7 +12,7 @@
 #include "../ivp_physics/ivp_core.h"
 #include "../ivp_physics/ivp_environment.h"
 #include "ivp_crc32.h"
-#include "ivp_hash.h"  // FUN_063569e0, the three-way name compare
+#include "ivp_hash.h"  // IVP_CompareStringsNullsLast, the three-way name compare
 
 // Helpers local to this file.
 namespace
@@ -37,14 +37,15 @@ int GActiveValueChangeCounter = -1;
 // IVP_U_Active_Value
 // ============================================================================
 
-// FUN_06361e00: vtable 063a57e8; Name via FUN_06356920 (null-safe strdup).
+// Name is a copy of NameIn, null for a null name.
+// Retail: 0x06361e00
 IVP_U_Active_Value::IVP_U_Active_Value(const char* NameIn)
     : Name(NameIn != nullptr ? _strdup(NameIn) : nullptr)
     , ReferenceCount(0)
 {
 }
 
-// FUN_06361e50; Name is freed through FUN_06343fb0.
+// Retail: 0x06361e50
 IVP_U_Active_Value::~IVP_U_Active_Value()
 {
     if (Name != nullptr)
@@ -58,7 +59,8 @@ IVP_U_Active_Value::~IVP_U_Active_Value()
 // IVP_U_Active_Float / IVP_U_Active_Int
 // ============================================================================
 
-// FUN_06361e80: vtable 063a57ec; every member zeroed.
+// Every member starts at zero.
+// Retail: 0x06361e80
 IVP_U_Active_Float::IVP_U_Active_Float(const char* NameIn)
     : IVP_U_Active_Value(NameIn)
     , Manager(nullptr)
@@ -77,7 +79,8 @@ void IVP_U_Active_Float::FireListeners()
     }
 }
 
-// FUN_06361f00: as FUN_06361e80 with vtable 063a57f4.
+// As the IVP_U_Active_Float constructor.
+// Retail: 0x06361f00
 IVP_U_Active_Int::IVP_U_Active_Int(const char* NameIn)
     : IVP_U_Active_Value(NameIn)
     , Manager(nullptr)
@@ -86,7 +89,8 @@ IVP_U_Active_Int::IVP_U_Active_Int(const char* NameIn)
 {
 }
 
-// FUN_06362060 (shared body).
+// The same body as IVP_U_Active_Float::FireListeners; both share one address.
+// Retail: 0x06362060
 void IVP_U_Active_Int::FireListeners()
 {
     for (int Index = static_cast<int>(Listeners.n_elems) - 1; Index >= 0; --Index)
@@ -99,7 +103,7 @@ void IVP_U_Active_Int::FireListeners()
 // IVP_U_Active_Terminal_Double
 // ============================================================================
 
-// FUN_06362080: vtables 063a5800 (primary) and 063a57fc (+0x20).
+// Retail: 0x06362080
 IVP_U_Active_Terminal_Double::IVP_U_Active_Terminal_Double(const char* NameIn, float Value)
     : IVP_U_Active_Float(NameIn)
 {
@@ -114,8 +118,8 @@ int IVP_U_Active_Terminal_Double::PrintTypeName()
     return 0;
 }
 
-// When delayed and owned by a manager, queue the +0x20
-// sub-object (manager slot 6), otherwise fire at once.
+// When delayed and owned by a manager, queue the IVP_U_Active_Float_Delayed
+// sub-object through AddDelayedFloat, otherwise fire at once.
 // Retail: 0x063621a0
 void IVP_U_Active_Terminal_Double::SetDoubleValue(float Value, int32_t bDelayed)
 {
@@ -129,8 +133,9 @@ void IVP_U_Active_Terminal_Double::SetDoubleValue(float Value, int32_t bDelayed)
     static_cast<IVP_U_Active_Float_Delayed*>(this)->FireIfChanged();
 }
 
-// LAB_06362160 (secondary slot 0). Equal and unordered both return, so the
-// listeners fire only when the two values are ordered and different.
+// Equal and unordered both return, so the listeners fire only when the two
+// values are ordered and different.
+// Retail: 0x06362160
 void IVP_U_Active_Terminal_Double::FireIfChanged()
 {
     if (!(DoubleValue < LastFiredValue) && !(DoubleValue > LastFiredValue))
@@ -145,7 +150,7 @@ void IVP_U_Active_Terminal_Double::FireIfChanged()
 // IVP_U_Active_Terminal_Int
 // ============================================================================
 
-// FUN_063620f0: vtables 063a5814 (primary) and 063a5810 (+0x20).
+// Retail: 0x063620f0
 IVP_U_Active_Terminal_Int::IVP_U_Active_Terminal_Int(const char* NameIn, int32_t Value)
     : IVP_U_Active_Int(NameIn)
 {
@@ -160,7 +165,7 @@ int IVP_U_Active_Terminal_Int::PrintTypeName()
     return 0;
 }
 
-// As SetDoubleValue, queueing through manager slot 7.
+// As SetDoubleValue, queueing through AddDelayedInt.
 // Retail: 0x06362210
 void IVP_U_Active_Terminal_Int::SetIntValue(int32_t Value, int32_t bDelayed)
 {
@@ -189,7 +194,8 @@ void IVP_U_Active_Terminal_Int::FireIfChanged()
 // IVP_U_Active_Value_Hash
 // ============================================================================
 
-// LAB_06361580: 1 when FUN_063569e0 reports the names equal, else 0.
+// 1 when IVP_CompareStringsNullsLast reports the names equal, else 0.
+// Retail: 0x06361580
 int IVP_U_Active_Value_Hash::Compare(void* Elem0, void* Elem1)
 {
     const IVP_U_Active_Value* Value0 = static_cast<const IVP_U_Active_Value*>(Elem0);
@@ -198,8 +204,9 @@ int IVP_U_Active_Value_Hash::Compare(void* Elem0, void* Elem1)
     return Result == 0 ? 1 : 0;
 }
 
-// FUN_063614a0: every stored value (SizeMm down to 0) loses one reference and
-// is deleted at zero; then the base destructor FUN_063522f0.
+// Every stored value (SizeMm down to 0) loses one reference and is deleted at
+// zero; then the IVP_VHash destructor runs.
+// Retail: 0x063614a0
 IVP_U_Active_Value_Hash::~IVP_U_Active_Value_Hash()
 {
     IVP_VHash_Slot* Entries = Elems;
@@ -217,9 +224,10 @@ IVP_U_Active_Value_Hash::~IVP_U_Active_Value_Hash()
     }
 }
 
-// FUN_06361530 (thiscall, RET 4; the receiver is unused). CRC-32 of the name
-// (IEEE table g_IVP_Crc32Table) | 0x80000000, the IVP_VHash "occupied"
-// marker. Retail has no null-name guard (callers gate on FUN_063569c0 first).
+// The receiver is unused. CRC-32 of the name (IEEE table g_IVP_Crc32Table)
+// | 0x80000000, the IVP_VHash "occupied" marker. No null-name guard, as in the
+// original (the inserters check IVP_StringLengthOrZero first).
+// Retail: 0x06361530
 unsigned IVP_U_Active_Value_Hash::GetHashIndex(IVP_U_Active_Value* Value)
 {
     const unsigned char* s = reinterpret_cast<const unsigned char*>(Value->Name);
@@ -236,8 +244,9 @@ unsigned IVP_U_Active_Value_Hash::GetHashIndex(IVP_U_Active_Value* Value)
 // IVP_U_Active_Value_Manager
 // ============================================================================
 
-// FUN_063615a0: vtable 063a57ac; the hashes are built through FUN_063522a0(0x10);
-// ends with a direct (non-virtual) call of slot 9, FUN_063617b0.
+// Both hashes start with 16 slots; the constructor ends with a direct
+// (non-virtual) call of InitActiveValuesGeneric.
+// Retail: 0x063615a0
 IVP_U_Active_Value_Manager::IVP_U_Active_Value_Manager(int32_t DeleteOnEnvDeleteIn)
     : DeleteOnEnvDelete(DeleteOnEnvDeleteIn)
     , FloatHash(nullptr)
@@ -304,8 +313,8 @@ void IVP_U_Active_Value_Manager::InsertActiveFloat(IVP_U_Active_Float* Value)
     Value->ReferenceCount = Value->ReferenceCount + 1;
 }
 
-// Retail decrements the removed value's reference before its null test, so an
-// absent value writes through null; the port returns for an absent value.
+// The original decrements the removed value's reference before its null test,
+// so an absent value writes through null; here an absent value returns.
 // Retail: 0x06361980
 void IVP_U_Active_Value_Manager::RemoveActiveFloat(IVP_U_Active_Float* Value)
 {
@@ -320,8 +329,8 @@ void IVP_U_Active_Value_Manager::RemoveActiveFloat(IVP_U_Active_Float* Value)
     }
 }
 
-// As InsertActiveFloat on IntHash, except that retail adds 2
-// references, so one RemoveActiveInt never deletes the value.
+// As InsertActiveFloat on IntHash, except that it adds 2 references, as in
+// the original, so one RemoveActiveInt never deletes the value.
 // Retail: 0x063618f0
 void IVP_U_Active_Value_Manager::InsertActiveInt(IVP_U_Active_Int* Value)
 {
