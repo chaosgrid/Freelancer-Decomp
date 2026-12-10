@@ -1,8 +1,7 @@
 // Loaders and lookups of the voice-line duration table and of the voice properties declared
 // in Voices.h.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840); the voice properties are TU63
-// (FUN_06fa6760..FUN_06fa6e50).
+// Retail: Content.dll.
 
 #include "Voices.h"
 
@@ -21,8 +20,8 @@ std::vector<VoiceLine> g_VoiceLines;
 // Helpers local to this file.
 namespace
 {
-    // The ordering inlined in FUN_06f67840's sort (06f67b3d) and FUN_06f67780's search
-    // (06f677e0): VoiceId first, then MsgId, both unsigned.
+    // The order of the duration table, for its sort and its search: VoiceID first, then
+    // MsgID, both unsigned.
     bool VoiceLineLess(VoiceLine const& left, VoiceLine const& right)
     {
         if (left.VoiceID < right.VoiceID)
@@ -61,7 +60,7 @@ int __cdecl LoadVoiceLines(INIReader* reader)
                     duration = reader->GetValueFloat(0);
             }
 
-            // DAT_06fb78f0 (-1.0): only equal skips; unordered inserts.
+            // Only a duration equal to -1.0 skips the line; unordered inserts.
             if (!(duration == -1.0))
             {
                 VoiceLine line;
@@ -94,12 +93,12 @@ float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int co
 }
 
 // ---------------------------------------------------------------------------------------
-// TU63 -- voice properties (g_VoiceProperties is defined in RandomMissionGen.cpp)
+// Voice properties (g_VoiceProperties is defined in RandomMissionGen.cpp)
 // ---------------------------------------------------------------------------------------
 
-// FUN_06fa6760 -- [mVoiceProp] sections; called by LoadContentGameTables (FUN_06efe300) for
-// audio\voices_space_male.ini, voices_space_female.ini, voices_recognizable.ini and
-// missions\voice_properties.ini.
+// [mVoiceProp] sections; LoadContentGameTables calls it for audio\voices_space_male.ini,
+// voices_space_female.ini, voices_recognizable.ini and missions\voice_properties.ini.
+// Retail: 0x06fa6760
 void __cdecl LoadVoiceProperties(INIReader* reader)
 {
     // One GetVoiceID out-slot for all sections.
@@ -110,8 +109,8 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
         if (!reader->IsHeader("mVoiceProp"))
             continue;
 
-        // The record being filled -- an existing element, or a heap record (operator new
-        // 0x1c) that is copied in at the end of the section and freed.
+        // The record being filled -- an existing element, or a heap record that is copied in
+        // at the end of the section and freed.
         VoiceProperties* record = nullptr;
         std::unique_ptr<VoiceProperties> fresh;
         bool existing = false;
@@ -206,7 +205,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
     }
 }
 
-// FUN_06fa6de0; callers in GCS.
+// Retail: 0x06fa6de0
 int VoiceProperties::GetPermutationCount(unsigned int const* nicknameID) const
 {
     std::map<unsigned int, int>::const_iterator it = PermutationCounts.find(*nicknameID);
@@ -215,13 +214,13 @@ int VoiceProperties::GetPermutationCount(unsigned int const* nicknameID) const
     return it->second;
 }
 
-// FUN_06fa6e30; callers in GCS TU25, TU38, TU48.
+// Retail: 0x06fa6e30
 bool VoiceProperties::SupportsRoles(unsigned int mask) const
 {
     return (Flags & mask) == mask;
 }
 
-// FUN_06fa6e50; callers in GCS TU25, TU38, TU48.
+// Retail: 0x06fa6e50
 VoiceProperties* __cdecl FindVoiceProperties(unsigned int const* voiceID)
 {
     for (std::vector<VoiceProperties>::iterator it = g_VoiceProperties.begin();

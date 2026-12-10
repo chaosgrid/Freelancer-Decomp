@@ -6,7 +6,7 @@
 // FindVoiceLineDuration looks a line up. LoadVoiceProperties fills g_VoiceProperties;
 // FindVoiceProperties looks a voice up.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840); the voice properties are TU63.
+// Retail: Content.dll.
 
 #pragma once
 
@@ -15,28 +15,24 @@
 
 class INIReader;
 
-// One [Sound] line, 12 bytes (vector DAT_06fd1ba8..DAT_06fd1bb4), sorted by
-// (VoiceId, MsgId) unsigned.
-// Retail size 0xc.
+// One [Sound] line of the duration table, sorted by (VoiceID, MsgID) unsigned.
 struct VoiceLine
 {
-    unsigned int VoiceID;                                    // +0x00 pub::GetVoiceID of [Voice] nickname
-    unsigned int MsgID;                                      // +0x04 pub::GetNicknameId of msg
+    unsigned int VoiceID;                                    // pub::GetVoiceID of [Voice] nickname
+    unsigned int MsgID;                                      // pub::GetNicknameID of msg
     float Duration;
 };
 
-// DAT_06fd1ba8: constructed by LAB_06f5cbf0, freed by the atexit FUN_06f5cc20.
+// The voice-line durations of every loaded file.
 extern std::vector<VoiceLine> g_VoiceLines;
 
 // Append this file's lines, re-sort the table, return its size.
 int __cdecl LoadVoiceLines(INIReader* reader);
-// The duration of (VoiceId, MsgId), or -1.0f.
+// The duration of (voiceID, msgID), or -1.0f.
 float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int const* msgID);
 
 // ---------------------------------------------------------------------------------------
-// TU63 -- voice properties (missions\voice_properties.ini and the audio\voices_*.ini files).
-// DAT_06fd3d90: vector of 0x1c-byte records, static init LAB_06fa66e0, atexit FUN_06fa6710
-// (record dtor FUN_06fa6d20).
+// Voice properties (missions\voice_properties.ini and the audio\voices_*.ini files).
 // The vector is defined in RandomMissionGen.cpp.
 // ---------------------------------------------------------------------------------------
 // The gender bits of VoiceProperties::Flags ("gender = male / female" of voice_properties.ini).
@@ -48,18 +44,10 @@ enum VoiceGender : unsigned int
 
 struct VoiceProperties
 {
-    unsigned int VoiceID;                           // +0x00 pub::GetVoiceID("voice")
-    unsigned int Flags;                             // +0x04 gender: male 1, female 2;
-                                                    //       supports_roles: combat_lev_1 0x4000,
-                                                    //       combat_lev_2 0x4, combat_lev_3 0xc004,
-                                                    //       scan 0x8, hail_hailee 0x10,
-                                                    //       hail_dock 0x20, dockrequest_dock 0x40,
-                                                    //       dockrequest_docker 0x80, behavior 0x100,
-                                                    //       misc_chatter 0x200, fidget 0x400,
-                                                    //       combat_dock 0x800,
-                                                    //       random_mission_ship 0x1000,
-                                                    //       mission_commission 0x2000
-    std::map<unsigned int, int> PermutationCounts;  // +0x08 nickname id -> permutation count
+    unsigned int VoiceID;                           // pub::GetVoiceID("voice")
+    // VoiceGender bits (gender) and VoiceRole bits (supports_roles).
+    unsigned int Flags;
+    std::map<unsigned int, int> PermutationCounts;  // nickname id -> permutation count
 
     int GetPermutationCount(unsigned int const* nicknameID) const;
     bool SupportsRoles(unsigned int mask) const;
