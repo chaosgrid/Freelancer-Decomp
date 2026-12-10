@@ -4,31 +4,28 @@
 // Declared in Geometry.h (namespace Geometry). A non-ellipsoid zone is culled as its bounding
 // sphere; an ellipsoid is tested against the frustum planes and the swept far cap.
 //
-// Retail: Common.dll, Common\Systems.cpp (0633c6d0 FrustumCull, 0633d770 SphereCull).
+// Retail: Common.dll, Common\Systems.cpp.
 
 #include "ZoneInternal.h"
 #include "Common/Geometry.h"
 
-#include "Math/X87Trig.h" // retail's inline FSIN / FCOS / FPTAN (CullQuatFromAxisAngle, FrustumCull)
+#include "Math/X87Trig.h"
 
 // Helpers local to this file.
 namespace
 {
     // ------------------------------------------------------------------------------------
-    // Frustum / sphere culling: FrustumCull (0633c6d0), SphereCull (0633d770) and their
-    // helpers 0633cb50 / 0633cc20 / 0633d040 / 0633d150 / 0633d1e0 / 0633d5d0 / 0633daa0 /
-    // 0633dd10.
+    // Frustum / sphere culling: FrustumCull, SphereCull and their helpers.
     // ------------------------------------------------------------------------------------
 
-    float const CULL_HALF = 0.5f;          // .rdata:0639c13c (float)
-    float const CULL_HALF_PI = 1.5707964f;  // .rdata:0639f5d4 (float)
-    float const CULL_PI = 3.1415927f;      // .rdata:0639d208 (float)
+    float const CULL_HALF = 0.5f;
+    float const CULL_HALF_PI = 1.5707964f;
+    float const CULL_PI = 3.1415927f;
 
-    // .data:DAT_063edc78: the number of steps of FrustumCull's far-cap sweep, re-read on every
-    // iteration.
+    // The number of steps of FrustumCull's far-cap sweep, re-read on every iteration.
     int g_FrustumCapSteps = 5;
 
-    // FUN_062e0480 / FUN_062e04a0 / FUN_062d3af0: column 0 / 1 / 2 of the frustum matrix.
+    // Column 0 / 1 / 2 of the frustum matrix.
     Vector FrustumColumn(Geometry::Frustum const& frustum, int column)
     {
         Matrix const& rotation = frustum.xform.rotation;
@@ -43,8 +40,8 @@ namespace
 
 } // namespace
 
-// D is computed from the unrounded normalised components. No guard:
-// a zero normal gives inf * 0, as in retail.
+// d is computed from the unrounded normalised components. No guard:
+// a zero normal gives inf * 0, as in the original.
 // Retail: 0x0632f8b0
 void CullPlane::Set(Vector const& point, Vector const& n)
 {
@@ -77,11 +74,12 @@ namespace
         quat.z = scale * axis.z;
     }
 
-    // FUN_0633d040 (cdecl, Out / Quat / V): V rotated by Quat,
-    //   Out = (2W^2 - 1) V + 2 (q . V) q - 2W (V x q)
-    // with retail's float stores: (V x q).z, 2W, the x term of 2W (V x q), the y and z terms
-    // of 2 (q . V) q, the three (2W^2 - 1) V products and the z sum are floats; the rest stays
-    // on the stack.
+    // v rotated by quat,
+    //   out = (2w^2 - 1) v + 2 (q . v) q - 2w (v x q)
+    // with the original's float stores: (v x q).z, 2w, the x term of 2w (v x q), the y and z
+    // terms of 2 (q . v) q, the three (2w^2 - 1) v products and the z sum are floats; the rest
+    // stays on the stack.
+    // Retail: 0x0633d040
     Vector CullQuatRotate(Quaternion const& quat, Vector const& v)
     {
         double const crossX = (double)quat.z * v.y - (double)v.z * quat.y;
@@ -111,9 +109,10 @@ namespace
                           (float)((double)(sumZ) - spinZ));
     }
 
-    // FUN_0633d5d0 (cdecl): FUN_0633d150 and FUN_0633d040 in one body but with its own float
-    // stores -- each term vector is rounded to float, and the dot is summed x, y, z
-    // (FUN_0633d040 sums z, y, x).
+    // CullQuatFromAxisAngle and CullQuatRotate in one body but with its own float stores --
+    // each term vector is rounded to float, and the dot is summed x, y, z (CullQuatRotate
+    // sums z, y, x).
+    // Retail: 0x0633d5d0
     Vector CullRotateAboutAxis(Vector const& v, Vector const& axis, float angle)
     {
         Quaternion quat;
@@ -208,9 +207,9 @@ namespace
     };
 } // namespace
 
-// FUN_0633cb50 (thiscall on the ellipsoid): which side of Plane the ellipsoid lies -- 0 when
-// it straddles (or unordered), 2 behind, 1 in front. The transpose is built with
-// FUN_06284f70.
+// Which side of plane the ellipsoid lies -- PLANE_SIDE_STRADDLE when it straddles (or
+// unordered), PLANE_SIDE_BEHIND behind, PLANE_SIDE_FRONT in front.
+// Retail: 0x0633cb50
 int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
 {
     Matrix transposed;
@@ -237,10 +236,11 @@ int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
 // Helpers local to this file.
 namespace
 {
-    // FUN_0633d1e0 (cdecl): true when the sphere lies wholly on the outer side of one of the six
-    // sides. The sides are built as FUN_0633cc20 builds them, except that cases 2 / 3 / 5 turn
-    // the normal with FUN_0633d5d0 (case 4 keeps FUN_0633d150 + FUN_0633d040). Retail keeps the
-    // six results in a local array nobody reads.
+    // True when the sphere lies wholly on the outer side of one of the six sides. The sides
+    // are built as Geometry::Frustum::GetPlane builds them, except that cases 2 / 3 / 5 turn
+    // the normal with CullRotateAboutAxis (case 4 keeps CullQuatFromAxisAngle +
+    // CullQuatRotate). The original keeps the six results in a local array nobody reads.
+    // Retail: 0x0633d1e0
     bool FrustumCullsSphere(Geometry::Frustum const& frustum, Geometry::Sphere const& sphere)
     {
         Vector const& apex = frustum.xform.translation;
@@ -308,9 +308,10 @@ namespace
 
 } // namespace
 
-// FUN_0633daa0 (thiscall on a frame whose dim holds half extents): signed squared distance
-// from Point to the box surface, negative inside. Inside on all three axes, the axis with
+// On a frame whose dim holds half extents: the signed squared distance from point to the box
+// surface, negative inside. Inside on all three axes, the axis with
 // the largest excess is snapped to the surface. The z coordinate stays on the stack.
+// Retail: 0x0633daa0
 double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
 {
     Vector const delta = MakeVector(point.x - xform.translation.x, point.y - xform.translation.y, point.z - xform.translation.z);
@@ -371,9 +372,9 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
     return value;
 }
 
-// FUN_0633dd10 (thiscall on the ellipsoid): Point's distance outside the surface. dy is
-// rounded to float, dx / dz are not. Within 1e-4 of the centre the result is -(smallest
-// radius).
+// point's distance outside the surface. dy is rounded to float, dx / dz are not. Within 1e-4
+// of the centre the result is -(smallest radius).
+// Retail: 0x0633dd10
 double ZoneEllipsoid::SignedDistance(Vector const& point) const
 {
     double const DX = (double)(point.x) - m_Pos.x;
@@ -420,11 +421,12 @@ namespace
     }
 } // namespace
 
-// .text:0633c6d0: true when the zone lies outside the frustum. A non-ellipsoid is culled as its
-// bounding sphere (FUN_0633d1e0). An ellipsoid behind any side culls; otherwise, unless it
+// True when the zone lies outside the frustum. A non-ellipsoid is culled as its bounding
+// sphere (FrustumCullsSphere). An ellipsoid behind any side culls; otherwise, unless it
 // straddles the far side, it stays. When exactly one of the left / right sides straddles,
 // planes turned step by step around the far edge on that side are tried; the same for top /
 // bottom afterwards.
+// Retail: 0x0633c6d0
 bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const* zone)
 {
     if (zone == nullptr)
@@ -515,7 +517,7 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
 }
 
 // True when the sphere does not reach the zone. The shape is asked again before
-// each test, as retail does.
+// each test, as the original does.
 // Retail: 0x0633d770
 bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* zone)
 {
@@ -545,8 +547,8 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
 
     if (zone->GetShape() == Universe::ZONE_SHAPE_CYLINDER)
     {
-        // Measured as a box of half extents {Size.x, Size.y * 0.5, Size.x}; GetSize is called
-        // three times, as retail does.
+        // Measured as a box of half extents {size.x, size.y * 0.5, size.x}; GetSize is called
+        // three times, as the original does.
         float const dimX = zone->GetSize().x;
         float const dimZ = zone->GetSize().x;
         float const dimY = (float)((double)(zone->GetSize().y) * 0.5);

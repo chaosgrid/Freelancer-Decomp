@@ -1,4 +1,4 @@
-// BASE: the Universe::IBase implementation, one base of the universe.
+// CBase: the Universe::IBase implementation, one base of the universe.
 //
 // Plain accessors for its nickname, system, file, ship and terrain ids and the visit state of its
 // space object. Records are created by the loader in Universe.cpp.
@@ -14,8 +14,8 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/Reputation.h" // Reputation::Vibe static store (FreeStatic / Begin / EndStaticLoad)
-#include "Zone.h"   // ZONE, the concrete IZone
+#include "Common/Reputation.h"
+#include "Zone.h"
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -30,12 +30,12 @@
 #include <vector>
 
 // ============================================================================
-// BASE -- Universe::IBase's implementation (vftable .rdata:063a4d5c)
+// CBase -- Universe::IBase's implementation
 // ============================================================================
 
 namespace CmnUniverse
 {
-    // Inlined in FUN_06337250 (the stack BASE, .text:063386d0).
+    // The original inlines it in LoadUniverseINI (the stack base).
     CBase::CBase()
     {
         NicknameID = 0;
@@ -107,12 +107,14 @@ namespace CmnUniverse
     unsigned CBase::GetTerrainDyna01() const { return TerrainDyna01; }
     // Retail: 0x0633aff0
     unsigned CBase::GetTerrainDyna02() const { return TerrainDyna02; }
-    bool CBase::IsAutosaveForbidden() const { return AutosaveForbidden; } // 0633bac0 byte [+0x6c]
+    // Retail: 0x0633bac0
+    bool CBase::IsAutosaveForbidden() const { return AutosaveForbidden; }
     // Retail: 0x0633bad0
     void CBase::SetSystem(unsigned newSystemID) { SystemID = newSystemID; }
     // Retail: 0x0633baf0
     unsigned CBase::GetSpaceObjectID() const { return SpaceObjectID; }
-    unsigned char CBase::GetSpaceObjectVisit() const { return SpaceObjectVisit; } // 0633bb10 byte [+0x2c]
+    // Retail: 0x0633bb10
+    unsigned char CBase::GetSpaceObjectVisit() const { return SpaceObjectVisit; }
     // Retail: 0x0633bae0
     void CBase::SetSpaceObjectID(unsigned newSpaceObjectID) { SpaceObjectID = newSpaceObjectID; }
     // Retail: 0x0633bb00

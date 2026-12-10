@@ -15,8 +15,8 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/Reputation.h" // Reputation::Vibe static store (FreeStatic / Begin / EndStaticLoad)
-#include "Zone.h"   // ZONE, the concrete IZone
+#include "Common/Reputation.h"
+#include "Zone.h"
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -31,19 +31,17 @@
 #include <vector>
 
 // ============================================================================
-// CSystem -- Universe::ISystem's implementation (vftable .rdata:063a5144)
+// CSystem -- Universe::ISystem's implementation
 // ============================================================================
 
 namespace CmnUniverse
 {
-    // The zone slots CSystem calls go through Universe::IZone's vtable (Universe.h):
-    //   zone vt+0x10 GetPos, vt+0x1c GetProperties, vt+0x30 GetRadius,
-    //   vt+0x34 InZone (CSystem slots 10-12 always pass Margin 0), vt+0x54 HasPhysicalEffect.
+    // The smallest-zone queries below always call IZone::InZone with margin 0.
 
-    // 0x60ad78ec, the starting "best radius" of slots 10-12.
+    // The starting "best radius" of the smallest-zone queries.
     float const NO_ZONE_RADIUS = 1.0e20f;
 
-    // Inlined in FUN_06337250 (the stack CSystem, .text:06337376).
+    // The original inlines it in LoadUniverseINI (the stack system).
     CSystem::CSystem()
         : m_Spatial(nullptr)
         , m_SpaceMusicID(0)
@@ -55,7 +53,7 @@ namespace CmnUniverse
         IDsInfo = 0;
         Visit = 0;
         NavMapScale = 1.0f;
-        // +0x74 (pos) is not written by retail's construction; LoadUniverseINI gives the stack
+        // Pos is not written by the original's construction; LoadUniverseINI gives the stack
         // CSystem the previous block's position (UniverseLoadCarry).
     }
 
@@ -69,7 +67,7 @@ namespace CmnUniverse
         }
     }
 
-    // Slot 0, 062969c0 (ICF-folded getter).
+    // Retail: 0x062969c0
     unsigned CSystem::GetID() const
     {
         return NicknameID;
@@ -82,7 +80,7 @@ namespace CmnUniverse
         return CCommReferrable::GetMsgIDPrefix();
     }
 
-    // Slot 2, 063390f0 (ICF-folded getter).
+    // Retail: 0x063390f0
     char const* CSystem::GetNickname() const
     {
         return Nickname.Value;
@@ -100,7 +98,7 @@ namespace CmnUniverse
         return IDsInfo;
     }
 
-    // Slot 5, 0629ba60 (ICF-folded getter).
+    // Retail: 0x0629ba60
     char const* CSystem::GetFile() const
     {
         return File.Value;
@@ -123,7 +121,7 @@ namespace CmnUniverse
             {
                 Universe::IZone const* zone = it->Zone;
                 SpatialEntry entry;
-                entry.Radius = zone->GetRadius();               // radius first, as retail
+                entry.Radius = zone->GetRadius();               // radius first, as in the original
                 entry.Position = zone->GetPos();
                 entry.Object = const_cast<Universe::IZone*>(zone);
                 SpatialAddObject(m_Spatial, &entry);
@@ -139,7 +137,7 @@ namespace CmnUniverse
         return BuildZoneTree();
     }
 
-    // Property flags at a sphere. Zones whose flags carry any of 0x7fc0 are
+    // Property flags at a sphere. Zones whose flags carry any of ZONE_PROP_OBJECT_ZONE are
     // exclusive -- only the smallest-radius one of them counts (ties keep the first); all other
     // zones' flags are OR-ed together.
     // Retail: 0x0633b0c0
@@ -153,7 +151,7 @@ namespace CmnUniverse
 
         unsigned combined = 0;
         unsigned exclusiveFlags = 0;
-        float exclusiveRadius = 0.0f;              // only read once ExclusiveFlags != 0
+        float exclusiveRadius = 0.0f;              // only read once exclusiveFlags != 0
         unsigned index = 0;
         for (; index < result.Count; ++index)
         {
@@ -200,7 +198,7 @@ namespace CmnUniverse
         return combined;
     }
 
-    // The smallest-radius zone containing Point.
+    // The smallest-radius zone containing point.
     // Retail: 0x0633b350
     Universe::IZone const* CSystem::GetSmallestZoneAt(Vector const* point) const
     {
@@ -235,7 +233,7 @@ namespace CmnUniverse
         return best;
     }
 
-    // As slot 10 for physical zones; the radius test comes before the
+    // As GetSmallestZoneAt for physical zones; the radius test comes before the
     // containment test.
     // Retail: 0x0633b4b0
     Universe::IZone const* CSystem::GetSmallestPhysicalZoneAt(Vector const* point) const
@@ -273,7 +271,7 @@ namespace CmnUniverse
         return best;
     }
 
-    // As slot 11 with a property filter and a query radius of 1.0f.
+    // As GetSmallestPhysicalZoneAt with a property filter and a query radius of 1.0f.
     // Retail: 0x0633b620
     Universe::IZone const* CSystem::GetSmallestZoneWithPropertiesAt(Vector const* point, unsigned mask) const
     {
@@ -316,8 +314,8 @@ namespace CmnUniverse
         return (int)m_Connections.size();
     }
 
-    // Retail returns false on every path, even after the copy (XOR AL,AL);
-    // the port returns true when it copied, as GetSystemObject does. No caller in the game
+    // The original returns false on every path, even after the copy; here it
+    // returns true when it copied, as GetSystemObject does. No caller in the game
     // reads the result.
     // Retail: 0x0633b7b0
     bool CSystem::GetConnection(unsigned index, Universe::SystemConnection* out) const
@@ -340,7 +338,7 @@ namespace CmnUniverse
         return (int)g_SystemObjectPool.size();
     }
 
-    // Slot 15 is called through the vtable, so it reloads the pool when
+    // GetObjectCount is called virtually, so it reloads the pool when
     // needed.
     // Retail: 0x0633b840
     bool CSystem::GetSystemObject(unsigned index, Universe::SystemObject* out) const

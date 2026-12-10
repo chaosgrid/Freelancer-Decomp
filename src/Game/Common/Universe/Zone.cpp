@@ -1,18 +1,19 @@
-// ZONE: the Universe::IZone implementation (a system zone), and the segment clip functions of the
-// zone shapes that ZONE::Intersect calls.
+// CZone: the Universe::IZone implementation (a system zone), and the segment clip functions of
+// the zone shapes that CZone::Intersect calls.
 //
 // A zone has a shape (sphere, ellipsoid, box, cylinder, ring or mesh), a transform, properties
 // and an immersion test for a point. Declared in Zone.h.
 //
-// Floating point: retail evaluates on the x87 stack at 53-bit precision and rounds only where it
-// stores a float. A value retail keeps on the stack is a double here, a value retail stores to a
-// float local is a float, and the slots whose result other slots consume in-register (+0x00,
-// +0x3c, +0x40, +0x48) return double. Comparisons are written (`!(a >= b)` and the like) so that
-// an unordered (NaN) operand takes the same branch as retail.
+// Floating point: the original evaluates on the x87 stack at 53-bit precision and rounds only
+// where it stores a float. A value it keeps on the stack is a double here, a value it stores to
+// a float local is a float, and the functions whose result other functions consume in-register
+// (GetImmersion, GetDistance, GetRadiusAlong, ClassifyPoint) return double. Comparisons are
+// written (`!(a >= b)` and the like) so that an unordered (NaN) operand takes the same branch as
+// in the original.
 //
 // The frustum and sphere culling is in ZoneCull.cpp.
 //
-// Retail: Common.dll, Common\Systems.cpp (RTTI .?AUZONE@@).
+// Retail: Common.dll, Common\Systems.cpp, struct ZONE.
 
 #include "Zone.h"
 
@@ -58,7 +59,7 @@ namespace
 
         if (!(disc > 0.0f))
         {
-            // Tangent. The 0 test uses the unrounded T, the 1 test the float; z's product is
+            // Tangent. The 0 test uses the unrounded t, the 1 test the float; z's product is
             // stored as a float.
             double const t = -(b / a);
             float const TF = (float)t;
@@ -91,8 +92,9 @@ namespace
     }
 
     // The ellipsoid clip. Both ends go into the ellipsoid's local frame
-    // (engine vt+0x38), are divided per axis by the radii, clipped against the unit sphere,
-    // and a hit is scaled back, rotated (engine vt+0x2c) and moved to the ellipsoid.
+    // (EngineTransposeTransform), are divided per axis by the radii, clipped against the unit
+    // sphere, and a hit is scaled back, rotated (EngineTransformMatrix) and moved to the
+    // ellipsoid.
     // Retail: 0x06334d10
     bool ClipSegmentEllipsoid(ZoneFrame const& ellipsoid, ZoneSegment const& segment, Vector& out)
     {
@@ -129,10 +131,10 @@ namespace
     }
 
     // One side-wall pass of the cylinder and ring clips: the roots of the circle equation in
-    // the local XZ plane, kept only when inside the height band. TBest is the best parameter
-    // so far (2.0f, .rdata:063a0498, on entry to the first pass) and is also the upper limit
-    // here. Dy is kept on the stack for the T1 height test and rounded to float for the
-    // following T2 test; when T1 does not count, the T2 test recomputes it unrounded.
+    // the local XZ plane, kept only when inside the height band. tBest is the best parameter
+    // so far (2.0f on entry to the first pass) and is also the upper limit here. dy is kept on
+    // the stack for the t1 height test and rounded to float for the following t2 test; when
+    // t1 does not count, the t2 test recomputes it unrounded.
     void ClipSideWall(float a, double b, double disc, Vector const& ls, Vector const& le, float halfH,
                       float& tBest)
     {
@@ -172,8 +174,8 @@ namespace
             tBest = TF;
     }
 
-    // A cap plane of the cylinder / ring at local height where Num = +-HalfH - LS.y. The > 0
-    // test uses the unrounded T, the TBest test its float.
+    // A cap plane of the cylinder / ring at local height where num = +-halfH - ls.y. The > 0
+    // test uses the unrounded t, the tBest test its float.
     bool CapCrossing(float num, float dirY, Vector const& ls, float dxF, float dzF, float tBest, float& outT,
                      double& outRadialSq)
     {
@@ -268,7 +270,7 @@ namespace
         double const outerDisc = b * b - ((c0 - outer * outer) * a) * 4.0f;
         ClipSideWall(a, b, outerDisc, LS, LE, halfH, tBest);
 
-        // The inner wall with the same B and C0, limited by TBest.
+        // The inner wall with the same b and c0, limited by tBest.
         double const inner = ring.dim[1];
         double const innerDisc = b * b - ((c0 - inner * inner) * a) * 4.0f;
         ClipSideWall(a, b, innerDisc, LS, LE, halfH, tBest);
@@ -299,8 +301,8 @@ namespace
         return true;
     }
 
-    // The face point the box clip builds with three FUN_0628b030 calls: Q = LE - LS,
-    // Q = Q * T, P = LS + Q, each a float store.
+    // The face point of the box clip, built in three steps: q = le - ls, q = q * t,
+    // p = ls + q, each rounded to float.
     Vector BoxFacePoint(Vector const& ls, Vector const& le, float t)
     {
         Vector const q = MakeVector(le.x - ls.x, le.y - ls.y, le.z - ls.z);
@@ -319,8 +321,8 @@ namespace
                                          segment.End.z - box.xform.translation.z);
         Vector const LE = EngineTransposeTransform(box.xform.rotation, endRel);
 
-        // Retail quirk kept: a start inside the box returns the start in the box's LOCAL frame,
-        // not the world. x compares the unrounded half extent.
+        // As in the original, a start inside the box returns the start in the box's local
+        // frame, not in world space. x compares the unrounded half extent.
         double const halfX = (double)(box.dim[0]) * 0.5;
         float const halfXF = (float)(halfX);
         float const halfYF = (float)((double)(box.dim[1]) * 0.5);
@@ -336,7 +338,7 @@ namespace
         Vector const LD = EngineTransposeTransform(box.xform.rotation, along);
         float tBest = 2.0f;
 
-        // X faces. T is NOT compared with TBest.
+        // X faces. t is not compared with tBest.
         {
             double num = 0.0;
             bool face = false;
@@ -359,7 +361,7 @@ namespace
             }
         }
 
-        // Y faces: as X, but the unrounded T must be below TBest.
+        // Y faces: as X, but the unrounded t must be below tBest.
         {
             double num = 0.0;
             bool face = false;
@@ -386,7 +388,7 @@ namespace
             }
         }
 
-        // Z faces. The +Z face adds the Q * T products on the stack to LS and stores the point;
+        // Z faces. The +Z face adds the q * t products on the stack to LS and stores the point;
         // the -Z face stores x and keeps y on the stack.
         if (LD.z > 0.0f)
         {
@@ -432,7 +434,7 @@ namespace
     }
 } // namespace
 
-// Inlined in FUN_06337250 (the stack ZONE, .text:063375cd).
+// The original inlines it in LoadUniverseINI (the stack zone).
 CZone::CZone()
 {
     m_NicknameID = 0;
@@ -450,7 +452,7 @@ CZone::CZone()
     m_Interference = 0.0f;
     m_CachedRadius = -1.0f;
     m_MusicID = 0;
-    m_Spacedust.Clear(); // +0x70
+    m_Spacedust.Clear();
     m_SpacedustMaxParticles = 0;
     m_FogColor = MakeVector(1.0f, 1.0f, 1.0f);
     m_OwnedLootEntry = nullptr;
@@ -458,11 +460,12 @@ CZone::CZone()
     m_Visit = 0x20;
     m_IDsName = 0;
     m_IDsInfo = 0;
-    // (Retail also calls CreateID(0) and drops the result: no effect.)
+    // (The original also calls CreateID(0) and drops the result: no effect.)
 }
 
-// FUN_0633e3f0: memberwise, the mesh handle and loot pointer included -- so every copy's
-// destructor releases them again, as in retail (see InsertZone).
+// Memberwise, the mesh handle and loot pointer included -- so every copy's destructor releases
+// them again, as in the original (see InsertZone).
+// Retail: 0x0633e3f0
 CZone::CZone(CZone const& other) = default;
 
 // Retail: 0x06339010
@@ -473,7 +476,6 @@ CZone::~CZone()
         DALib::g_Engine->ReleaseHandle(m_MeshHandle);
         m_MeshHandle = -1;
     }
-    // FUN_06391d5a is free().
     if (m_OwnedLootEntry != nullptr)
         free(m_OwnedLootEntry);
 }
@@ -516,7 +518,8 @@ unsigned CZone::GetSystem() const
     return SystemID;
 }
 
-// 062d1ae0 (ICF, also slot +0x14) [+0xc]: the orientation and position as one transform.
+// The orientation and position as one transform.
+// Retail: 0x062d1ae0
 Transform const& CZone::GetTransform() const
 {
     // m_Pos follows m_Orientation: the two are read as one Transform.
@@ -529,7 +532,7 @@ Vector const& CZone::GetPos() const
     return m_Pos;
 }
 
-// 062d1ae0 (ICF with slot +0x0c)
+// Retail: 0x062d1ae0
 Matrix const& CZone::GetOrientation() const
 {
     return m_Orientation;
@@ -574,11 +577,12 @@ long CZone::GetMeshHandle() const
 // Retail: 0x06339100
 float CZone::GetRadius() const
 {
-    // The cached value (+0x68) is returned unless it is below 0.0f (a NaN is returned too).
+    // m_CachedRadius is returned unless it is below 0.0f (a NaN is returned too).
     if (!(m_CachedRadius < 0.0f))
         return m_CachedRadius;
 
-    // The sums and square roots stay on the stack and are rounded once when stored to +0x68.
+    // The sums and square roots stay on the stack and are rounded once when stored to
+    // m_CachedRadius.
     double const x = m_Size.x;
     double const y = m_Size.y;
     double const z = m_Size.z;
@@ -598,12 +602,10 @@ float CZone::GetRadius() const
     }
 
     case Universe::ZONE_SHAPE_BOX:
-        // 0.5 is the double .rdata:0639df88.
         m_CachedRadius = (float)(sqrt((x * x + y * y) + z * z) * 0.5);
         break;
 
     case Universe::ZONE_SHAPE_CYLINDER:
-        // 0.25 is the double .rdata:063a0618.
         m_CachedRadius = (float)(sqrt(x * x + (y * y) * 0.25));
         break;
 
@@ -612,7 +614,7 @@ float CZone::GetRadius() const
         break;
 
     default:
-        // Retail caches a stack slot zeroed before the switch.
+        // The original caches a local zeroed before the switch.
         ZoneTypeNotSupported(0x35c);
         m_CachedRadius = 0.0f;
         break;
@@ -623,8 +625,7 @@ float CZone::GetRadius() const
 // Retail: 0x06339220
 bool CZone::InZone(Vector const& point, float margin) const
 {
-    // z's difference is multiplied unrounded by its own float rounding. 1e-4f is
-    // .rdata:063a4ab4.
+    // z's difference is multiplied unrounded by its own float rounding.
     float const dx = point.x - m_Pos.x;
     float const dy = point.y - m_Pos.y;
     double const dzExact = (double)(point.z) - m_Pos.z;
@@ -657,7 +658,7 @@ bool CZone::InZone(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_BOX:
     {
-        // Signed squared distance to the surface (negative inside) against Margin^2.
+        // Signed squared distance to the surface (negative inside) against margin^2.
         ZoneFrame frame = GetZoneFrame(*this);
         frame.dim[0] = m_Size.x * 0.5f;
         frame.dim[1] = m_Size.y * 0.5f;
@@ -711,7 +712,7 @@ bool CZone::InZone(Vector const& point, float margin) const
     }
 
     case Universe::ZONE_SHAPE_MESH:
-        // Both outcomes of retail's mesh-handle test return false.
+        // Both outcomes of the original's mesh-handle test return false.
         return false;
 
     default:
@@ -720,7 +721,7 @@ bool CZone::InZone(Vector const& point, float margin) const
     }
 }
 
-// Slot +0x34 in the zone's XZ plane -- the y difference is 0.0f throughout.
+// InZone in the zone's XZ plane -- the y difference is 0.0f throughout.
 // Retail: 0x06339670
 bool CZone::InZoneXZ(Vector const& point, float margin) const
 {
@@ -754,7 +755,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_BOX:
     {
-        // As slot +0x34, but the frame's position has y = 0 and the squared distance sums
+        // As InZone, but the frame's position has y = 0 and the squared distance sums
         // (dy^2 + dz^2) + dx^2.
         ZoneFrame frame = GetZoneFrame(*this);
         frame.xform.translation.y = 0.0f;
@@ -777,7 +778,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_CYLINDER:
     {
-        // The height test is |0.0| - Margin: the height never excludes the point.
+        // The height test is |0.0| - margin: the height never excludes the point.
         Vector const delta = MakeVector(point.x - m_Pos.x, point.y - m_Pos.y, point.z - m_Pos.z);
         Vector const local = EngineTransposeTransform(m_Orientation, delta);
         if (!((double)m_Size.y * 0.5 >= fabs(0.0) - margin))
@@ -836,9 +837,9 @@ double CZone::GetDistance(Vector const& point) const
     case Universe::ZONE_SHAPE_CYLINDER:
     case Universe::ZONE_SHAPE_BOX:
     {
-        // The cylinder is measured as a box of half extents {Size.x, Size.y * 0.5, Size.x}.
-        // Retail runs the clamp twice: the first pass feeds TransformXform, whose result is
-        // overwritten unread.
+        // The cylinder is measured as a box of half extents {m_Size.x, m_Size.y * 0.5,
+        // m_Size.x}. The original runs the clamp twice: the first pass feeds
+        // EngineTransformXform, whose result is overwritten unread.
         ZoneFrame frame = GetZoneFrame(*this);
         if (m_Shape == Universe::ZONE_SHAPE_CYLINDER)
         {
@@ -891,8 +892,9 @@ double CZone::GetDistance(Vector const& point) const
 
     default:
     {
-        // The length of vt+0x44's surface point relative to Pos, negative when vt+0x34 says
-        // the point is inside. Retail: measured from the zone centre, not from Point.
+        // The length of GetSurfacePoint's result relative to m_Pos, negative when InZone says
+        // the point is inside. As in the original, measured from the zone centre, not from
+        // point.
         Vector const surface = GetSurfacePoint(point);
         Vector const delta = Vec3Sub(surface, m_Pos);
         float const length = (float)(sqrt(((double)(delta.z) * delta.z +
@@ -905,8 +907,8 @@ double CZone::GetDistance(Vector const& point) const
     }
 }
 
-// The radius along a world direction, left on the x87 stack (callers inside ZONE
-// consume it in-register through vt+0x40).
+// The radius along a world direction, left on the x87 stack (callers inside CZone
+// consume it in-register).
 // Retail: 0x06339ff0
 double CZone::GetRadiusAlong(Vector const& direction) const
 {
@@ -1014,8 +1016,8 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
     return MakeVector(offset.x + m_Pos.x, offset.y + m_Pos.y, offset.z + m_Pos.z);
 }
 
-// LAB_0633a6e0. The small-radius tail (LAB_0633aa25) returns a local zeroed at entry, not the
-// float length: 0.0.
+// The small-radius tail returns a local zeroed at entry, not the float length: 0.0.
+// Retail: 0x0633a6e0
 double CZone::ClassifyPoint(Vector const& point) const
 {
     if (m_Shape == Universe::ZONE_SHAPE_BOX)
@@ -1036,7 +1038,7 @@ double CZone::ClassifyPoint(Vector const& point) const
         double const rimZ = local.z * scale;
         Vector tube = MakeVector(local.x - rimX, local.y - rimY,
                                  (float)((double)local.z - rimZ));
-        // Retail sums the length twice (same value): once stored as float, once kept for the
+        // The original sums the length twice (same value): once stored as float, once kept for the
         // test.
         double const tubeLength = sqrt(((double)(tube.y) * tube.y + (double)(tube.z) * tube.z) +
                                        (double)(tube.x) * tube.x);
@@ -1064,8 +1066,8 @@ double CZone::ClassifyPoint(Vector const& point) const
     return lengthF / radius;
 }
 
-// FUN_0633a917 (a tail of slot +0x48 for the box): the squared distance to the surface
-// (negative inside) as a float, then (v + r^2) / r^2 with r = vt+0x30.
+// The box tail of ClassifyPoint: the squared distance to the surface (negative inside) as a
+// float, then (v + r^2) / r^2 with r = GetRadius().
 double CZone::ClassifyBox(Vector const& point) const
 {
     ZoneFrame frame = GetZoneFrame(*this);
@@ -1142,7 +1144,7 @@ float CZone::GetEdgeFraction() const
     return m_EdgeFraction;
 }
 
-// +0x58 is computed once and cached.
+// m_PhysicalEffect is computed once and cached.
 // Retail: 0x0633ad10
 bool CZone::HasPhysicalEffect() const
 {
@@ -1159,19 +1161,19 @@ bool CZone::HasPhysicalEffect() const
     return m_PhysicalEffect != 0;
 }
 
-// 0633ad70 (ICF with Archetype::Asteroid::get_detect_radius) [+0x5c]
+// Retail: 0x0633ad70
 float CZone::GetDragModifier() const
 {
     return m_DragModifier;
 }
 
-// 0633ad80 (ICF with Archetype::Asteroid::get_offset_dist) [+0x60]
+// Retail: 0x0633ad80
 float CZone::GetDamage() const
 {
     return m_Damage;
 }
 
-// 0633ad90 (ICF with Archetype::Asteroid::get_recharge_time) [+0x64]
+// Retail: 0x0633ad90
 float CZone::GetInterference() const
 {
     return m_Interference;
@@ -1227,7 +1229,7 @@ bool CZone::GetSpacedust(char const*& outSpacedust, int& outMaxParticles) const
     return ((m_PropertyFlags >> 0x15) & 1) != 0;
 }
 
-// 06262dd0 (ICF with File::tell) [+0x84]
+// Retail: 0x06262dd0
 CmnAsteroid::LootableZoneEntry* CZone::GetLootableInfo() const
 {
     return m_OwnedLootEntry;

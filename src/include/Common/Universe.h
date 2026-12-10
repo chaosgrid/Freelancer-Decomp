@@ -1,7 +1,7 @@
 // Universe: the star-system and zone database of Common.dll, loaded from the universe ini files.
 //
 // ISystem and IZone describe a system and its zones, and Startup / Shutdown build and free the
-// tables. Maps are the port's std::map, not VC6's. The zone implementation is ZONE
+// tables. Maps are the port's std::map, not VC6's. The zone implementation is CZone
 // (Zone.h). See docs/re/common.md (Universe).
 //
 // Retail: Common.dll, Common\Systems.cpp.
@@ -10,23 +10,20 @@
 
 #include "Exports.h"
 
-// Common.dll Universe::Startup / Shutdown — Systems.cpp. Maps are the port's std::map, not
-// VC6's. See docs/re/common.md (Universe).
-
 #include "FLIDMaker.h"
 #include "INIReader.h"
-#include "Csys.h"          // Matrix / Transform (IZone orientation)
-#include "WeightedVector.h" // IZone::Population
-#include "FixedString.h"         // TString<N> (ISystem::GetMsgIdPrefix, SystemObject)
+#include "Csys.h"
+#include "WeightedVector.h"
+#include "FixedString.h"
 #include "Archetype.h"           // CacheString (IBase / ISystem nickname and file, CZone spacedust)
 
 #include <list>
 
 namespace Geometry { struct Sphere; struct Frustum; } // Geometry.h
 namespace CmnAsteroid { struct LootableZoneEntry; }   // AsteroidSystem.h
-#include "Spatial.h"                           // ISpatialPartition, NewSpatial / FreeSpatial
+#include "Spatial.h"
 
-// ?DaysPerSecond@@3NA — not nested in Universe. Default 1/60 before [Time].
+// Not nested in Universe. Default 1/60 before [Time].
 COMMON_API extern double g_DaysPerSecond;
 
 namespace Archetype
@@ -42,12 +39,12 @@ namespace Archetype
 
 // The bits of the visit byte of a system, zone or solar ([Object] "visit", the player's visit
 // map, Universe::*::GetVisit): what the player knows of it. The client knowledge map ORs the
-// object's own byte with the player's map. Bits 0x20 (ZONE::SetVisit) and 0x40 / 0x80 are
+// object's own byte with the player's map. Bits 0x20 (CZone::SetVisit) and 0x40 / 0x80 are
 // not named.
 enum VisitFlag
 {
     VISIT_SHOWN = 0x01,        // visited / known: shown on the nav map
-    VISIT_EXTRA_INFO = 0x02,    // the base infocard's extra text (Entry->ExtraIds)
+    VISIT_EXTRA_INFO = 0x02,    // the base infocard's extra text (entry->ExtraIDs)
     VISIT_COMMODITIES = 0x04,  // the infocard's commodity list
     VISIT_EQUIPMENT = 0x08,    // the infocard's equipment list (for a zone: its info)
     VISIT_SHIPS = 0x10,        // the infocard's ship list
@@ -57,42 +54,42 @@ namespace Universe
 {
     struct IZone;
 
-    // One jump connection of a system: the 0x20-byte record the universe loader pushes onto
-    // SYSTEM+0x54's vector after every [Object] carrying a `goto` key (FUN_06337250). ISystem
-    // slots 13/14 hand them out;
+    // One jump connection of a system: the record the universe loader adds to the system's
+    // connection list after every [Object] carrying a `goto` key.
+    // ISystem::GetConnectionCount / GetConnection hand them out;
     // Server.dll pub::System::EnumerateConnections is the only reader.
     struct SystemConnection
     {
-        unsigned GotoSystemID;  // +0x00 CreateID(goto value 0)
-        IDString Object;       // +0x04 the [Object] nickname id (ID_String::clear, then set)
-        unsigned ObjectID;      // +0x08 the same nickname id
-        Vector Pos;             // +0x0c the [Object] pos (default -0.1f each)
-        unsigned char Visit;    // +0x18 the [Object] visit byte
-        unsigned GateType;      // +0x1c SolarGateType of the goto object's solar archetype
+        unsigned GotoSystemID;  // CreateID(goto value 0)
+        IDString Object;       // the [Object] nickname id
+        unsigned ObjectID;      // the same nickname id
+        Vector Pos;             // the [Object] pos (default -0.1f each)
+        unsigned char Visit;    // the [Object] visit byte
+        unsigned GateType;      // SolarGateType of the goto object's solar archetype
     };
 
-    // One [Object] record of a system file as FUN_06336380 reads it (memset 0x118, then the
-    // keys below). ISystem slots 15/16 hand them out from the shared object pool; Server.dll
-    // pub::System::EnumerateObjects and pub::GF::GetBasePosition are the readers.
-    // Retail size 0x118.
+    // One [Object] record of a system file as ReadSystemObject reads it (zeroed, then the
+    // keys below). ISystem::GetObjectCount / GetSystemObject hand them out from the shared
+    // object pool; Server.dll pub::System::EnumerateObjects and pub::GF::GetBasePosition are
+    // the readers.
     struct SystemObject
     {
-        FixedString<64> Nickname;   // +0x00 "nickname"
-        Vector Pos;             // +0x44 "pos"
-        unsigned ArchetypeID;   // +0x50 "archetype" (CreateID -> Archetype::GetAsteroidID)
-        int IDsName;            // +0x54 "ids_name"
-        int IDsInfo;            // +0x58 "ids_info" / "ids_info_card" / "infocard_ids"
-        FixedString<32> Reputation; // +0x5c "reputation"
-        unsigned DockWith;      // +0x80 "dock_with"
-        unsigned GotoValue;          // +0x84 "goto"
-        unsigned BaseID;        // +0x88 "base" (0 when get_base fails)
-        FixedString<64> NextRing;   // +0x8c "next_ring"
-        FixedString<64> PrevRing;   // +0xd0 "prev_ring"
-        unsigned char Visit;    // +0x114 "visit"; forced to 1 by a "star" key
+        FixedString<64> Nickname;   // "nickname"
+        Vector Pos;             // "pos"
+        unsigned ArchetypeID;   // "archetype" (CreateID -> Archetype::GetAsteroidID)
+        int IDsName;            // "ids_name"
+        int IDsInfo;            // "ids_info" / "ids_info_card" / "infocard_ids"
+        FixedString<32> Reputation; // "reputation"
+        unsigned DockWith;      // "dock_with"
+        unsigned GotoValue;          // "goto"
+        unsigned BaseID;        // "base" (0 when the base lookup fails)
+        FixedString<64> NextRing;   // "next_ring"
+        FixedString<64> PrevRing;   // "prev_ring"
+        unsigned char Visit;    // "visit"; forced to 1 by a "star" key
     };
 
-    // One entry of SYSTEM+0x80's zone list: the INI_Reader state captured at the zone's
-    // [Zone] header and the zone as it sits in the zone map. FUN_0633e920 appends it only
+    // One entry of a system's zone list: the INIReader state captured at the zone's [Zone]
+    // header and the zone as it sits in the zone map. The universe loader appends it only
     // when the zone map insert succeeded.
     struct SystemZone
     {
@@ -100,57 +97,56 @@ namespace Universe
         IZone const* Zone;
     };
 
-    // Universe::ISystem -- the interface of Common.dll's SYSTEM (RTTI .?AUSYSTEM@@, primary
-    // vftable .rdata:063a5144, 22 slots, no destructor slot). Retail ISystem carries no data;
-    // SYSTEM (src/Game/Common/Universe/UniverseInternal.h, UniverseSystem.cpp) is ISystem + CommReferrable + the tables the
-    // slots hand out. The data members below are the port's storage for the scalar slots
-    // (0, 2, 3, 4, 5, 17, 18/19, 20): they stay on the interface because about seventy
-    // readers across Common, Server and freelancer read them directly. SYSTEM's slots return
-    // exactly these fields, so both paths agree. Slots are named after the field or behaviour
-    // their retail body shows.
+    // Universe::ISystem -- the interface of a star system. The concrete class is
+    // CmnUniverse::CSystem (src/Game/Common/Universe/UniverseInternal.h, UniverseSystem.cpp):
+    // ISystem + CCommReferrable + the tables the functions hand out. The original interface
+    // carries no data; the data members below are the port's storage for the scalar getters:
+    // they stay on the interface because about seventy readers across Common, Server and
+    // freelancer read them directly. CSystem's getters return exactly these fields, so both
+    // paths agree. Functions are named after the field or behaviour their original body shows.
     struct ISystem
     {
-        virtual unsigned GetID() const = 0;                  // +0x00 062969c0  [+0x4c] id
-        // +0x04 0633afa0: thunk to CommReferrable::GetMsgIdPrefix. The same name as
-        // CommReferrable's slot 1, so SYSTEM's one override fills both tables, as in retail.
+        virtual unsigned GetID() const = 0;
+        // Forwards to CCommReferrable::GetMsgIDPrefix. The same name as CCommReferrable's
+        // virtual, so CSystem's one override serves both bases, as in the original.
         virtual FixedString<64> const& GetMsgIDPrefix() const = 0;
-        virtual char const* GetNickname() const = 0;         // +0x08 063390f0  [+0x50] nickname
-        virtual int GetStridName() const = 0;                // +0x0c 0633aff0  [+0x68] strid_name
-        virtual int GetIDsInfo() const = 0;                  // +0x10 0633b000  [+0x6c] ids_info
-        virtual char const* GetFile() const = 0;             // +0x14 0629ba60  [+0x70] file
-        // +0x18 0633b020: the zone list the loader filled (+0x80).
+        virtual char const* GetNickname() const = 0;
+        virtual int GetStridName() const = 0;
+        virtual int GetIDsInfo() const = 0;
+        virtual char const* GetFile() const = 0;
+        // The zone list the loader filled.
         virtual std::list<SystemZone> const* GetZones() const = 0;
-        // +0x1c 0633b030: the zone BSP, built from the zone list on first use.
+        // The zone BSP, built from the zone list on first use.
         virtual ISpatialPartition* GetZoneTree() const = 0;
-        // +0x20 0633b0c0: the property flags at a sphere -- the OR of every touched zone whose
-        // flags carry none of 0x7fc0, plus the flags of the smallest-radius touched zone that
-        // carries some.
+        // The property flags at a sphere -- the OR of every touched zone whose flags carry
+        // none of ZONE_PROP_OBJECT_ZONE, plus the flags of the smallest-radius touched zone
+        // that carries some.
         virtual unsigned GetSphereProperties(Geometry::Sphere const* query) const = 0;
-        // +0x24 0633b230: the OR of the property flags of every zone the sphere touches;
-        // Server's pub::System::GetNestedProperties forwards to it.
+        // The OR of the property flags of every zone the sphere touches; Server's
+        // pub::System::GetNestedProperties forwards to it.
         virtual unsigned GetNestedProperties(Geometry::Sphere const* query) const = 0;
-        // +0x28 0633b350: the smallest-radius zone containing Point.
+        // The smallest-radius zone containing point.
         virtual IZone const* GetSmallestZoneAt(Vector const* point) const = 0;
-        // +0x2c 0633b4b0: as +0x28, among zones with a physical effect.
+        // As GetSmallestZoneAt, among zones with a physical effect.
         virtual IZone const* GetSmallestPhysicalZoneAt(Vector const* point) const = 0;
-        // +0x30 0633b620: as +0x28, among zones whose property flags share a bit with Mask.
+        // As GetSmallestZoneAt, among zones whose property flags share a bit with mask.
         virtual IZone const* GetSmallestZoneWithPropertiesAt(Vector const* point, unsigned mask) const = 0;
-        // +0x34 0633b790: the number of SystemConnection records.
+        // The number of SystemConnection records.
         virtual int GetConnectionCount() const = 0;
-        // +0x38 0633b7b0: copies connection [Index] when it exists and returns true; false out
-        // of range (retail returns false on every path).
+        // Copies connection [index] when it exists and returns true; false out of range (the
+        // original returns false on every path).
         virtual bool GetConnection(unsigned index, SystemConnection* out) const = 0;
-        // +0x3c 0633b7f0: loads the shared object pool from this system's file (FUN_06336750)
-        // unless it already holds it, then the pool's record count.
+        // Loads the shared object pool from this system's file (LoadSystemObjectPool) unless
+        // it already holds it, then the pool's record count.
         virtual int GetObjectCount() const = 0;
-        // +0x40 0633b840: copies object [Index] of the pool; false past either count.
+        // Copies object [index] of the pool; false past either count.
         // Not "GetObject": <wingdi.h> defines that name as a macro.
         virtual bool GetSystemObject(unsigned index, SystemObject* out) const = 0;
-        virtual Vector const* GetPos() const = 0;            // +0x44 0633b010  +0x74 pos
-        virtual unsigned char GetVisit() const = 0;          // +0x48 0633afb0  byte [+0x64] visit
-        virtual void SetVisit(unsigned char newVisit) = 0;   // +0x4c 0633afe0  set [+0x64]
-        virtual float GetNavMapScale() const = 0;            // +0x50 0633afc0  [+0x90] navMapScale
-        virtual unsigned GetSpaceMusic() const = 0;          // +0x54 0633afd0  [+0x94] [Music] space
+        virtual Vector const* GetPos() const = 0;
+        virtual unsigned char GetVisit() const = 0;
+        virtual void SetVisit(unsigned char newVisit) = 0;
+        virtual float GetNavMapScale() const = 0;
+        virtual unsigned GetSpaceMusic() const = 0;          // [Music] space
 
         unsigned NicknameID;
         CacheString Nickname;
@@ -162,60 +158,59 @@ namespace Universe
         Vector Pos;
     };
 
-    // Universe::IBase -- the interface of Common.dll's BASE (vftable .rdata:063a4d5c, 27 slots,
-    // no destructor slot; the universe loader FUN_06337250 builds one per [Base] block of
-    // universe.ini). Every slot is a one-instruction getter/setter of
-    // a BASE field and is named after that field's universe.ini key.
-    // As with ISystem and IZone, the data members stay on the interface in retail BASE's offset
-    // order because readers across Common, Server and freelancer read them directly; the slots
-    // return exactly these fields.
+    // Universe::IBase -- the interface of a base of the universe. The concrete class is
+    // CmnUniverse::CBase; the universe loader builds one per [Base] block of universe.ini.
+    // Every function is a one-instruction getter/setter of a field and is named after that
+    // field's universe.ini key. As with ISystem and IZone, the data members stay on the
+    // interface because readers across Common, Server and freelancer read them directly; the
+    // functions return exactly these fields.
     struct IBase
     {
-        // Slots +0x00..+0x54 are the getters of the [Base] keys.
-        virtual unsigned GetID() const = 0;                 // +0x00 062d1ad0  [+0x04] nickname id
-        virtual char const* GetNickname() const = 0;        // +0x04 062a66a0  [+0x08] nickname
-        virtual int GetStridName() const = 0;               // +0x08 0629fb90  [+0x0c] strid_name
-        virtual char const* GetFile() const = 0;            // +0x0c 06263a70  [+0x10] file
-        virtual unsigned GetSystem() const = 0;             // +0x10 06263bb0  [+0x14] system
-        // +0x14 0633ba50: c_str of the BGCS_base_run_by string (its buffer, or the library's
-        // shared empty string when it never got one).
+        // The getters of the [Base] keys.
+        virtual unsigned GetID() const = 0;
+        virtual char const* GetNickname() const = 0;
+        virtual int GetStridName() const = 0;
+        virtual char const* GetFile() const = 0;
+        virtual unsigned GetSystem() const = 0;
+        // c_str of the BGCS_base_run_by string (its buffer, or the library's shared empty
+        // string when it never got one).
         virtual char const* GetBgcsBaseRunBy() const = 0;
-        virtual unsigned GetShipSml01() const = 0;          // +0x18 063275a0  [+0x30] ship_sml_01
-        virtual unsigned GetShipSml02() const = 0;          // +0x1c 063275c0  [+0x34] ship_sml_02
-        virtual unsigned GetShipSml03() const = 0;          // +0x20 063275e0  [+0x38] ship_sml_03
-        virtual unsigned GetShipMdm01() const = 0;          // +0x24 0626c6b0  [+0x3c] ship_mdm_01
-        virtual unsigned GetShipMdm02() const = 0;          // +0x28 062a6690  [+0x40] ship_mdm_02
-        virtual unsigned GetShipMdm03() const = 0;          // +0x2c 062a33b0  [+0x44] ship_mdm_03
-        virtual unsigned GetShipLrg01() const = 0;          // +0x30 0633ba60  [+0x48] ship_lrg_01
-        virtual unsigned GetShipLrg02() const = 0;          // +0x34 062969c0  [+0x4c] ship_lrg_02
-        virtual unsigned GetShipLrg03() const = 0;          // +0x38 063390f0  [+0x50] ship_lrg_03
-        virtual unsigned GetTerrainTiny() const = 0;        // +0x3c 0633ba70  [+0x54] terrain_tiny
-        virtual unsigned GetTerrainSml() const = 0;         // +0x40 0633ba80  [+0x58] terrain_sml
-        virtual unsigned GetTerrainMdm() const = 0;         // +0x44 0633ba90  [+0x5c] terrain_mdm
-        virtual unsigned GetTerrainLrg() const = 0;         // +0x48 0633baa0  [+0x60] terrain_lrg
-        virtual unsigned GetTerrainDyna01() const = 0;      // +0x4c 0633bab0  [+0x64] terrain_dyna_01
-        virtual unsigned GetTerrainDyna02() const = 0;      // +0x50 0633aff0  [+0x68] terrain_dyna_02
-        virtual bool IsAutosaveForbidden() const = 0;       // +0x54 0633bac0  byte [+0x6c] autosave_forbidden
-        virtual void SetSystem(unsigned newSystemID) = 0;   // +0x58 0633bad0  [+0x14] = arg
-        virtual unsigned GetSpaceObjectID() const = 0;      // +0x5c 0633baf0  [+0x28]
-        virtual unsigned char GetSpaceObjectVisit() const = 0; // +0x60 0633bb10  byte [+0x2c]
-        virtual void SetSpaceObjectID(unsigned newSpaceObjectID) = 0; // +0x64 0633bae0  [+0x28] = arg
-        virtual void SetSpaceObjectVisit(unsigned char newVisit) = 0; // +0x68 0633bb00  byte [+0x2c] = arg
+        virtual unsigned GetShipSml01() const = 0;
+        virtual unsigned GetShipSml02() const = 0;
+        virtual unsigned GetShipSml03() const = 0;
+        virtual unsigned GetShipMdm01() const = 0;
+        virtual unsigned GetShipMdm02() const = 0;
+        virtual unsigned GetShipMdm03() const = 0;
+        virtual unsigned GetShipLrg01() const = 0;
+        virtual unsigned GetShipLrg02() const = 0;
+        virtual unsigned GetShipLrg03() const = 0;
+        virtual unsigned GetTerrainTiny() const = 0;
+        virtual unsigned GetTerrainSml() const = 0;
+        virtual unsigned GetTerrainMdm() const = 0;
+        virtual unsigned GetTerrainLrg() const = 0;
+        virtual unsigned GetTerrainDyna01() const = 0;
+        virtual unsigned GetTerrainDyna02() const = 0;
+        virtual bool IsAutosaveForbidden() const = 0;
+        virtual void SetSystem(unsigned newSystemID) = 0;
+        virtual unsigned GetSpaceObjectID() const = 0;
+        virtual unsigned char GetSpaceObjectVisit() const = 0;
+        virtual void SetSpaceObjectID(unsigned newSpaceObjectID) = 0;
+        virtual void SetSpaceObjectVisit(unsigned char newVisit) = 0;
 
-        unsigned NicknameID;           // +0x04 ID_String "nickname"
-        CacheString Nickname;          // +0x08 StringAlloc'd "nickname"
-        int StridName;                 // +0x0c "strid_name"
-        CacheString File;              // +0x10 StringAlloc'd "file"
-        unsigned SystemID;             // +0x14 ID_String "system"
-        std::string BgcsBaseRunBy;     // +0x18 "BGCS_base_run_by" (a std::string in retail too)
-        // +0x28 / +0x2c: the nickname and the visit byte of the system [Object] that carries
-        // this base (base = this base, ids_name == strid_name), stored through slots 25/26 by
-        // FUN_06337250. The [Base] reader zeroes both.
+        unsigned NicknameID;           // CreateID("nickname")
+        CacheString Nickname;          // StringAlloc'd "nickname"
+        int StridName;                 // "strid_name"
+        CacheString File;              // StringAlloc'd "file"
+        unsigned SystemID;             // CreateID("system")
+        std::string BgcsBaseRunBy;     // "BGCS_base_run_by" (a std::string in the original too)
+        // The nickname and the visit byte of the system [Object] that carries this base (base
+        // = this base, ids_name == strid_name), stored through SetSpaceObjectID /
+        // SetSpaceObjectVisit by the universe loader. The [Base] reader zeroes both.
         unsigned SpaceObjectID;
         unsigned char SpaceObjectVisit;
-        unsigned ShipSml[3];           // +0x30 ship_sml_01..03
-        unsigned ShipMdm[3];           // +0x3c ship_mdm_01..03
-        unsigned ShipLrg[3];           // +0x48 ship_lrg_01..03
+        unsigned ShipSml[3];           // ship_sml_01..03
+        unsigned ShipMdm[3];           // ship_mdm_01..03
+        unsigned ShipLrg[3];           // ship_lrg_01..03
         unsigned TerrainTiny;
         unsigned TerrainSml;
         unsigned TerrainMdm;
@@ -225,7 +220,7 @@ namespace Universe
         bool AutosaveForbidden;
     };
 
-    // Bits of the zone's property flags (ZONE::m_PropertyFlags, IZone::GetProperties). The ini
+    // Bits of the zone's property flags (IZone::m_PropertyFlags, IZone::GetProperties). The ini
     // reader sets Damage / Drag / Interference / Music / Spacedust from the keys of that name;
     // the mask names are the zone keywords of the mission condition Cnd_InZone (OBJECT_ZONE,
     // EXCLUSION_ZONE, NEBULA_ZONE, DUST_ZONE).
@@ -240,9 +235,9 @@ namespace Universe
         ZONE_PROP_SPACEDUST = 0x200000,
         ZONE_PROP_MUSIC = 0x400000,
     };
-    // FUN_063362d0 table PTR_s_sphere_063edb80: name -> int (stricmp); 0 = invalid / miss.
-    // IZone slot +0x18 returns it from Shape (+0x3c). Consumer:
-    // CmnAsteroid::CAsteroidField::load's "exclude_dynamic_asteroids" key.
+    // The [Zone] "shape" values, matched by name without case (ParseZoneShape); 0 = invalid
+    // or unknown. IZone::GetShape returns it. Read by AsteroidField::Load's
+    // "exclude_dynamic_asteroids" key.
     enum ZoneShape
     {
         ZONE_SHAPE_INVALID = 0,
@@ -254,92 +249,88 @@ namespace Universe
         ZONE_SHAPE_MESH = 6,
     };
 
-    // Universe::IZoneImmersion / Universe::IZone -- the interface of Common.dll's ZONE (RTTI
-    // .?AUZONE@@ : .?AUIZone@Universe@@ : .?AUIZoneImmersion@Universe@@, single inheritance,
-    // one vftable .rdata:063a5094 of 37 slots +0x00..+0x90). There is NO destructor slot:
-    // ZONE's destructor FUN_06339010 is non-virtual and is called directly. The concrete class
-    // is ZONE (src/Game/Common/Universe/Zone.h,
-    // src/Game/Common/Universe/Zone.cpp); nothing outside Common.dll constructs one.
+    // Universe::IZoneImmersion / Universe::IZone -- the interface of a zone of a star system.
+    // The destructor is not virtual. The concrete class is CZone
+    // (src/Game/Common/Universe/Zone.h, src/Game/Common/Universe/Zone.cpp); nothing outside
+    // Common.dll constructs one.
     //
-    // Retail interfaces carry no data. The data members below are the port's storage for the
-    // getter slots: they stay on the interface, in retail ZONE's offset order, protected for
-    // ZONE (CZone) and read elsewhere through the non-virtual getters below. Every slot that
-    // returns one of them returns exactly that field, so both paths agree. The offsets in the comments are retail ZONE's.
+    // The original interfaces carry no data. The data members below are the port's storage
+    // for the getters: they stay on the interface, protected for CZone and read elsewhere
+    // through the non-virtual getters below. Every virtual that returns one of them returns
+    // exactly that field, so both paths agree.
     //
-    // Slot names come from the Server.dll pub::Zone export that forwards to the slot (for
-    // example ?InZone@Zone@pub@@ calls slot +0x34 and nothing else) or, where no export
-    // forwards, from the field or behaviour the retail body shows. +0x20 keeps the placeholder
-    // (the meaning of its flag bits is unproven).
+    // Function names come from the Server.dll pub::Zone export that forwards to the function
+    // (for example pub::Zone::InZone calls InZone and nothing else) or, where no export
+    // forwards, from the field or behaviour the original body shows. Slot20 keeps the
+    // placeholder (the meaning of its flag bits is unproven).
     struct IZoneImmersion
     {
-        // +0x00 LAB_0633ac30. 0.0f when Point is outside the bounding sphere (slot +0x30) or
-        // when ClassifyPoint (slot +0x48) is >= 1; otherwise 1.0f, or the edge ramp
-        // (1 - ClassifyPoint) / m_EdgeFraction inside the outer m_EdgeFraction band.
+        // 0.0f when point is outside the bounding sphere (GetRadius) or when ClassifyPoint is
+        // >= 1; otherwise 1.0f, or the edge ramp (1 - ClassifyPoint) / m_EdgeFraction inside
+        // the outer m_EdgeFraction band.
         //
-        // Slots +0x00, +0x3c, +0x40 and +0x48 return double: retail leaves the result on the
-        // x87 stack unrounded and its callers consume it there (for example the nebula
-        // exclusion check FCOMPs slot +0x00 against 1.0 at .text:062bcce6).
+        // GetImmersion, GetDistance, GetRadiusAlong and ClassifyPoint return double: the
+        // original leaves the result on the x87 stack unrounded and its callers consume it
+        // there (for example the nebula exclusion check compares GetImmersion against 1.0).
         virtual double GetImmersion(Vector const& point) const = 0;
     };
 
     struct IZone : IZoneImmersion
     {
-        virtual unsigned GetID() const = 0;                     // +0x04 062d1ad0  [+0x04]
-        virtual unsigned GetSystem() const = 0;                 // +0x08 062a66a0  [+0x08]
-        // +0x0c 062d1ae0: +0x0c, the orientation and position as one transform.
+        virtual unsigned GetID() const = 0;
+        virtual unsigned GetSystem() const = 0;
+        // The orientation and position as one transform.
         virtual Transform const& GetTransform() const = 0;
-        virtual Vector const& GetPos() const = 0;               // +0x10 063390a0  LEA +0x30
-        virtual Matrix const& GetOrientation() const = 0;       // +0x14 062d1ae0  LEA +0x0c
-        virtual unsigned GetShape() const = 0;                  // +0x18 0626c6b0  [+0x3c]
-        virtual unsigned long GetProperties() const = 0;        // +0x1c 062a6690  [+0x40]
-        virtual bool Slot20() const = 0;                        // +0x20 063390b0  flags & 0x18000
-        virtual Vector const& GetFogColor() const = 0;          // +0x24 063390c0  +0x78 property_fog_color
-        virtual Vector GetSize() const = 0;                     // +0x28 063390d0  copy of +0x44
-        virtual long GetMeshHandle() const = 0;                 // +0x2c 063390f0  [+0x50]
-        virtual float GetRadius() const = 0;                    // +0x30 06339100  cached +0x68
+        virtual Vector const& GetPos() const = 0;
+        virtual Matrix const& GetOrientation() const = 0;
+        virtual unsigned GetShape() const = 0;
+        virtual unsigned long GetProperties() const = 0;
+        virtual bool Slot20() const = 0;                        // m_PropertyFlags & 0x18000
+        virtual Vector const& GetFogColor() const = 0;          // property_fog_color
+        virtual Vector GetSize() const = 0;                     // a copy of m_Size
+        virtual long GetMeshHandle() const = 0;
+        virtual float GetRadius() const = 0;                    // cached in m_CachedRadius
 
-        // +0x34 06339220. true when Point is inside the zone grown by Margin.
+        // true when point is inside the zone grown by margin.
         virtual bool InZone(Vector const& point, float margin) const = 0;
-        // +0x38 06339670. InZone's twin in the zone's XZ plane: the height is ignored.
+        // InZone's twin in the zone's XZ plane: the height is ignored.
         virtual bool InZoneXZ(Vector const& point, float margin) const = 0;
-        // +0x3c 06339b00. Signed distance to the surface (negative inside).
+        // Signed distance to the surface (negative inside).
         virtual double GetDistance(Vector const& point) const = 0;
-        // +0x40 06339ff0. Distance from the centre to the surface along a world direction.
+        // Distance from the centre to the surface along a world direction.
         virtual double GetRadiusAlong(Vector const& direction) const = 0;
-        // +0x44 0633a290. The surface point that belongs to Point.
+        // The surface point that belongs to point.
         virtual Vector GetSurfacePoint(Vector const& point) const = 0;
-        // +0x48 0633a6e0. 1.0 on the surface, below 1 inside, above 1 outside.
+        // 1.0 on the surface, below 1 inside, above 1 outside.
         virtual double ClassifyPoint(Vector const& point) const = 0;
-        // +0x4c 0633aa40. First point where Start->End enters the zone.
+        // First point where start->end enters the zone.
         virtual bool Intersect(Vector const& start, Vector const& end, Vector& outHit) const = 0;
 
-        virtual float GetEdgeFraction() const = 0;              // +0x50 0633ac20  [+0x54]
-        virtual bool HasPhysicalEffect() const = 0;             // +0x54 0633ad10  lazy [+0x58]
-        virtual float GetDragModifier() const = 0;              // +0x58 0633ad70  [+0x5c]
-        virtual float GetDamage() const = 0;                    // +0x5c 0633ad80  [+0x60]
-        virtual float GetInterference() const = 0;             // +0x60 0633ad90  [+0x64]
-        // +0x64 0633add0: the number of `faction` population entries.
+        virtual float GetEdgeFraction() const = 0;
+        virtual bool HasPhysicalEffect() const = 0;             // computed once, then cached
+        virtual float GetDragModifier() const = 0;
+        virtual float GetDamage() const = 0;
+        virtual float GetInterference() const = 0;
+        // The number of `faction` population entries.
         virtual int GetPopulationCount() const = 0;
-        // +0x68 0633adf0: population entry [Index] -> {faction id, weight}; false when out of
-        // range.
+        // Population entry [index] -> {faction id, weight}; false when out of range.
         virtual bool GetPopulationEntry(int index, unsigned& outID, float& outWeight) const = 0;
-        virtual WeightedVector<unsigned int> const& GetPopulation() const = 0; // +0x6c 0633ae40
-        virtual bool HasPathLabel() const = 0;                  // +0x70 0633ae50  byte [+0x88] path_label
-        // +0x74 0633ada0: the `music` id (+0x6c) as an ID_String returned through the hidden
-        // result pointer, as slot +0x28 returns its Vector.
+        virtual WeightedVector<unsigned int> const& GetPopulation() const = 0;
+        virtual bool HasPathLabel() const = 0;                  // path_label
+        // The `music` id as an IDString.
         virtual IDString GetMusic() const = 0;
-        // +0x78 0633adb0: the spacedust effect name and spacedust_maxparticles; returns whether
-        // the zone has spacedust (flag 0x200000).
+        // The spacedust effect name and spacedust_maxparticles; returns whether the zone has
+        // spacedust (ZONE_PROP_SPACEDUST).
         virtual bool GetSpacedust(char const*& outSpacedust, int& outMaxParticles) const = 0;
-        virtual CmnAsteroid::LootableZoneEntry* GetLootableInfo() const = 0; // +0x7c 06262dd0 [+0x84]
-        virtual unsigned char GetVisit() const = 0;             // +0x80 0633ae60  byte [+0x9c] visit
-        virtual int GetName() const = 0;                        // +0x84 0633ae80  [+0xa0]
-        virtual int GetIDsInfo() const = 0;                     // +0x88 0633ae90  [+0xa4] ids_info
-        // +0x8c 0633aea0: free the owned record, set +0x84.
+        virtual CmnAsteroid::LootableZoneEntry* GetLootableInfo() const = 0;
+        virtual unsigned char GetVisit() const = 0;             // visit
+        virtual int GetName() const = 0;                        // ids_name
+        virtual int GetIDsInfo() const = 0;                     // ids_info
+        // Frees the owned record, then stores the new one.
         virtual void SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry) = 0;
-        virtual void SetVisit(unsigned char newVisit) = 0;      // +0x90 0633ae70  +0x9c = v | 0x20
+        virtual void SetVisit(unsigned char newVisit) = 0;      // stores newVisit | 0x20
 
-        // Non-virtual reads of the stored fields (the slots above with the same meaning are
+        // Non-virtual reads of the stored fields (the functions above with the same meaning are
         // virtual; these names follow the members).
         unsigned GetNicknameID() const { return m_NicknameID; }
         Matrix const& GetOrientationMatrix() const { return m_Orientation; }
@@ -351,48 +342,48 @@ namespace Universe
         int GetIDsName() const { return m_IDsName; }
 
     protected:
-        unsigned m_NicknameID;               // +0x04 ID_String "nickname"
+        unsigned m_NicknameID;               // CreateID("nickname")
     public:
         unsigned SystemID;
     protected:
-        Matrix m_Orientation;                // +0x0c EulerMatrix("rotate"); identity by default
-        Vector m_Pos;                        // +0x30 "pos" (with Orientation: a Transform)
-        unsigned m_Shape;                    // +0x3c ZoneShape
+        Matrix m_Orientation;                // EulerMatrix("rotate"); identity by default
+        Vector m_Pos;                        // "pos" (with m_Orientation: a Transform)
+        unsigned m_Shape;                    // ZoneShape
         unsigned m_PropertyFlags;
         Vector m_Size;
-        long m_MeshHandle = -1;              // +0x50 Archetype::Load("mesh"); -1 when none
-        float m_EdgeFraction;                // +0x54 clamped to [0, 1]
-        mutable int m_PhysicalEffect = -1;   // +0x58 slot +0x54's cache, -1 until computed
+        long m_MeshHandle = -1;              // Archetype::LoadMesh("mesh"); -1 when none
+        float m_EdgeFraction;                // clamped to [0, 1]
+        mutable int m_PhysicalEffect = -1;   // HasPhysicalEffect's cache, -1 until computed
         float m_DragModifier;
         float m_Damage;
         float m_Interference;
-        mutable float m_CachedRadius = -1.0f;// +0x68 slot +0x30's cache, -1 until computed
+        mutable float m_CachedRadius = -1.0f;// GetRadius's cache, -1 until computed
         unsigned m_MusicID;
         CacheString m_Spacedust;
         int m_SpacedustMaxParticles;
-        Vector m_FogColor;                   // +0x78 property_fog_color / 255
-        CmnAsteroid::LootableZoneEntry* m_OwnedLootEntry = nullptr; // +0x84 slot +0x8c's record (malloc'd)
+        Vector m_FogColor;                   // property_fog_color / 255
+        CmnAsteroid::LootableZoneEntry* m_OwnedLootEntry = nullptr; // SetLootableInfo's record (malloc'd)
         bool m_PathLabel;
-        // +0x8c the faction population: one {MakeId(faction), weight} pair per `faction =`
-        // line (FUN_06337250). Freed by the destructor.
+        // The faction population: one {MakeID(faction), weight} pair per `faction =` line.
+        // Freed by the destructor.
         WeightedVector<unsigned int> m_Population;
         unsigned char m_Visit;
         int m_IDsName;
         int m_IDsInfo;
 
     public:
-        // (No nickname text: retail ZONE keeps only the id at +0x04; get_zone(system, name)
-        // hashes the name it is given.)
+        // (No nickname text: the original keeps only the id; GetZone(system, name) hashes the
+        // name it is given.)
     };
 
-    // listing 06338131: Solar+0x10 objectType bits after GetSolarByName on goto
-    // (SystemConnection::GateType).
+    // The gate kind of a connection's goto object, from the object type bits of its solar
+    // archetype (SystemConnection::GateType).
     enum SolarGateType
     {
         SOLAR_GATE_NONE = 0,
-        SOLAR_GATE_JUMP_GATE = 1,   // JUMP_GATE 0x40
-        SOLAR_GATE_JUMP_HOLE = 2,   // JUMP_HOLE 0x800
-        SOLAR_GATE_AIRLOCK = 3,    // AIRLOCK_GATE 0x400
+        SOLAR_GATE_JUMP_GATE = 1,   // OBJ_JUMP_GATE
+        SOLAR_GATE_JUMP_HOLE = 2,   // OBJ_JUMP_HOLE
+        SOLAR_GATE_AIRLOCK = 3,    // OBJ_AIRLOCK_GATE
     };
 
     COMMON_API bool __cdecl Startup(char const* relPath);
@@ -402,7 +393,8 @@ namespace Universe
     COMMON_API unsigned __cdecl NumSystems();  // retail: num_systems
     COMMON_API unsigned __cdecl GetSystemID(char const* nickname);  // retail: get_system_id
     COMMON_API ISystem const* __cdecl GetSystem(unsigned nicknameID);  // retail: get_system
-    // listing 0xdc650 — IFS GUniverseDirFs +0x84 + _makepath; else memcpy RelPath.
+    // relPath joined to the universe directory's path, or relPath alone without that
+    // directory.
     COMMON_API void __cdecl GetFilename(char* dest, char const* relPath);  // retail: get_filename
     COMMON_API ISystem* __cdecl GetFirstSystem();
     COMMON_API ISystem* __cdecl GetNextSystem();
@@ -413,7 +405,7 @@ namespace Universe
     COMMON_API IBase* __cdecl GetFirstBase();
     COMMON_API IBase* __cdecl GetNextBase();
 
-    // listing 0633c310 / 0633c380. Global map by zone CreateID (system id unused).
+    // Global map by zone CreateID (system id unused).
     COMMON_API IZone const* __cdecl GetZone(unsigned nicknameID);  // retail: get_zone
     // retail: get_zone
     COMMON_API IZone const* __cdecl GetZone(unsigned systemID, char const* nickname);
@@ -424,7 +416,7 @@ namespace Universe
     COMMON_API IZone const* __cdecl FirstZone(unsigned systemID);  // retail: first_zone
     COMMON_API IZone const* __cdecl NextZone(IZone const* current);  // retail: next_zone
 
-    // listing 0633b5e0. Gate map: object CreateID → goto system CreateID.
+    // Gate map: object CreateID -> goto system CreateID.
     COMMON_API unsigned __cdecl GetGateSystem(unsigned nicknameID);  // retail: get_gate_system
 }
 

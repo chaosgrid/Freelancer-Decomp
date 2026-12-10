@@ -2,9 +2,9 @@
 // zones and jump gates.
 //
 // Startup reads the universe file and every system file into the system, base, zone and gate
-// maps; Shutdown clears them. The accessors (get_system, get_base, get_zone, first_zone /
-// next_zone, GetFirst* / GetNext*, get_gate_system, the archetype id lookups) read those maps.
-// CSystem is in UniverseSystem.cpp, BASE in UniverseBase.cpp, ZONE in
+// maps; Shutdown clears them. The accessors (GetSystem, GetBase, GetZone, FirstZone /
+// NextZone, GetFirst* / GetNext*, GetGateSystem, the archetype id lookups) read those maps.
+// CSystem is in UniverseSystem.cpp, CBase in UniverseBase.cpp, CZone in
 // Zone.cpp.
 //
 // Retail: Common.dll, Common\Systems.cpp.
@@ -19,8 +19,8 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/Reputation.h" // Reputation::Vibe static store (FreeStatic / Begin / EndStaticLoad)
-#include "Zone.h"   // ZONE, the concrete IZone
+#include "Common/Reputation.h"
+#include "Zone.h"
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -53,15 +53,15 @@ namespace
     IFileSystem* g_UniverseDirFs = nullptr;
 
 
-    // The universe object DAT_0658a828: the system map at +0x00, the base map at +0x14, the
-    // zone map at +0x28 and the gate map at +0x3c. Retail keeps the records by value in the
-    // map nodes, copied from a stack record through a {id, record} pair (FUN_06337250).
+    // The universe tables: the system, base and zone maps and the gate map. As in the
+    // original, the records sit by value in the map nodes, copied from a stack record through
+    // an {id, record} pair (LoadUniverseINI).
     std::map<unsigned, CSystem> g_Systems;
     std::map<unsigned, CBase> g_Bases;
     std::map<unsigned, CZone> g_Zones;
     std::map<unsigned, unsigned> g_GateSystems;
 
-    // DAT_0658a824 / DAT_0658a820: the GetFirst/GetNext walks. Retail keeps a bare node
+    // The GetFirst/GetNext walks. The original keeps a bare node
     // pointer that starts as 0 and is written only by those four functions, so a GetNext
     // before any GetFirst dereferences it; a value-initialised iterator is the same null node.
     std::map<unsigned, CSystem>::iterator g_SystemWalk;
@@ -70,22 +70,20 @@ namespace
 
 namespace CmnUniverse
 {
-    // The shared [Object] record pool of ISystem slots 15/16: DAT_0658a994..DAT_0658a9a0, a
-    // VC6 vector of 0x118-byte records. Its static constructor LAB_06336330 and atexit
-    // destructor LAB_06336360 are this std::vector's own construction and destruction.
+    // The shared [Object] record pool of ISystem::GetObjectCount / GetSystemObject.
     std::vector<Universe::SystemObject> g_SystemObjectPool;
-    // DAT_0658a9b8: the CSystem whose file the pool currently holds. Retail never resets it.
+    // The CSystem whose file the pool currently holds. Never reset, as in the original.
     CSystem const* g_SystemObjectPoolOwner = nullptr;
 }
 
 // Types and helpers local to this file.
 namespace
 {
-    // Stack slots of FUN_06337250 that outlive one INI section, because retail never
-    // re-initialises them per section: the stack CSystem's position (+0x74; a [System] without
+    // Locals of LoadUniverseINI that outlive one INI section, because the original never
+    // re-initialises them per section: the stack CSystem's position (a [System] without
     // pos / real_pos keeps the previous block's) and the [Object] nickname (an object without a
-    // nickname key uses the previous object's). Their first values are whatever the stack held
-    // (undefined behaviour in retail); the port starts both at zero.
+    // nickname key uses the previous object's). The original starts them with whatever the
+    // stack held; here both start at zero.
     struct UniverseLoadCarry
     {
         Vector SystemPos;
@@ -103,9 +101,9 @@ namespace
         g_UniverseDirFs = nullptr;
     }
 
-    // The four erases Startup, FUN_06337250 and Shutdown make, in this order. Strings are
-    // StringCache pointers and are never freed. Port: the walk iterators are reset too; retail
-    // leaves them pointing into the erased nodes (undefined).
+    // The four erases Startup, LoadUniverseINI and Shutdown make, in this order. Strings are
+    // StringCache pointers and are never freed. The walk iterators are reset too; the original
+    // leaves them pointing into the erased nodes.
     void ClearUniverseTables()
     {
         g_SystemWalk = g_Systems.end();
@@ -150,7 +148,7 @@ namespace
         } while (reader.ReadValue());
     }
 
-    // FUN_06337250's [System] value loop. The "file" key parses that system's own ini on the
+    // LoadUniverseINI's [System] value loop. The "file" key parses that system's own ini on the
     // spot, so its zones and connections are loaded with whatever nickname the block has set by
     // then as their system id.
     void ReadSystemValues(INIReader& reader, CSystem& record, UniverseLoadCarry& carry)
@@ -168,11 +166,10 @@ namespace
             }
             else if (record.ReadCommINIData(reader))
             {
-                // msg_id_prefix -> CommReferrable::m_MsgIDPrefix.
+                // msg_id_prefix -> CCommReferrable::m_MsgIDPrefix.
             }
             else if (reader.IsValue("file"))
             {
-                // +0x70
                 record.File.Value = StringAlloc(reader.GetValueString(), false);
                 LoadSystemFile(record, record.File.Value, carry);
             }
@@ -198,7 +195,7 @@ namespace
             }
             else if (reader.IsValue("pos"))
             {
-                // z is 0.0 (DAT_0639c430) when value 2 is empty.
+                // z is 0.0 when value 2 is empty.
                 record.Pos.x = reader.GetValueFloat(0);
                 record.Pos.y = reader.GetValueFloat(1);
                 if (reader.IsValueEmpty(2))
@@ -215,7 +212,7 @@ namespace
         } while (reader.ReadValue());
     }
 
-    // FUN_06337250 after the [System] value loop. A unique insert (FUN_0633dea0, no overwrite);
+    // LoadUniverseINI after the [System] value loop. A unique insert (no overwrite);
     // the pair is destroyed before the collision error. The msg_id_prefix check runs either
     // way.
     void InsertSystem(CSystem& record)
@@ -241,8 +238,8 @@ namespace
         }
 
         // A system without msg_id_prefix is an error unless it is one of the listed
-        // story/tutorial systems (exact, case-sensitive match). "St03" is listed twice in
-        // retail.
+        // story/tutorial systems (exact, case-sensitive match). "St03" is listed twice, as in
+        // the original.
         if (record.GetMsgIDPrefix().Length != 0)
             return;
 
@@ -276,9 +273,9 @@ namespace
         unsigned Value;
     };
 
+    // Retail: 0x063362d0
     unsigned ParseZoneShape(char const* text)
     {
-        // 063362d0, table 063edb80.
         static ZoneShapeName const SHAPES[] = {
             {"sphere", Universe::ZONE_SHAPE_SPHERE},
             {"ellipsoid", Universe::ZONE_SHAPE_ELLIPSOID},
@@ -307,9 +304,9 @@ namespace
         return Universe::ZONE_SHAPE_INVALID;
     }
 
-    // FUN_06337250 / FUN_06336750 without the universe directory file system. Retail's copy
-    // into the 0x108-byte stack buffer is unbounded (undefined behaviour for a longer name);
-    // the port stops at the buffer.
+    // The path copy of LoadUniverseINI / LoadSystemObjectPool without the universe directory
+    // file system. The original's copy into the stack buffer is unbounded; here it stops at
+    // the end of the buffer.
     void CopyRelPath(char* dest, char const* relFile)
     {
         unsigned index = 0;
@@ -330,7 +327,7 @@ namespace
 
 } // namespace
 
-// FUN_06337250's [Zone] value loop; the caller sets the system id.
+// LoadUniverseINI's [Zone] value loop; the caller sets the system id.
 void CZone::ReadZoneValues(INIReader& reader)
 {
     if (!reader.ReadValue())
@@ -340,7 +337,7 @@ void CZone::ReadZoneValues(INIReader& reader)
     {
         if (reader.IsValue("nickname") || reader.IsValue("name"))
         {
-            // Only the id (ZONE +0x04); the text is not kept.
+            // Only the id; the text is not kept.
             m_NicknameID = CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("pos"))
@@ -395,7 +392,6 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("property_fog_color"))
         {
-            // 1/255 is the double DAT_0639a1b8.
             double const INV255 = 0.00392156862745098;
             m_FogColor.x = (float)(reader.GetValueFloat(0) * INV255);
             m_FogColor.y = (float)(reader.GetValueFloat(1) * INV255);
@@ -446,7 +442,6 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("spacedust"))
         {
-            // +0x70.
             m_Spacedust.Value = StringAlloc(reader.GetValueString(), false);
             m_PropertyFlags |= Universe::ZONE_PROP_SPACEDUST;
         }
@@ -466,7 +461,7 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("visit"))
         {
-            // Through vt+0x90, which ORs in 0x20.
+            // Through SetVisit, which ORs in 0x20.
             SetVisit((unsigned char)reader.GetValueInt(0));
         }
         else if (reader.IsValue("ids_name"))
@@ -482,11 +477,11 @@ void CZone::ReadZoneValues(INIReader& reader)
 
 namespace
 {
-    // FUN_06337250 after the [Zone] value loop. Returns the map's zone, or null when it was not
-    // inserted (empty id, or a duplicate: no overwrite, no error), which decides whether it goes
-    // onto its CSystem's zone list. Retail quirk kept: the pair's destructor (FUN_06339010)
-    // releases the mesh handle the map node still holds, and the stack ZONE's destructor does
-    // again -- a zone mesh is released twice for the one Archetype::Load.
+    // LoadUniverseINI after the [Zone] value loop. Returns the map's zone, or null when it was
+    // not inserted (empty id, or a duplicate: no overwrite, no error), which decides whether it
+    // goes onto its CSystem's zone list. As in the original, the pair's destructor (~CZone)
+    // releases the mesh handle the map node still holds, and the stack zone's destructor does
+    // again -- a zone mesh is released twice for the one Archetype::LoadMesh.
     Universe::IZone* InsertZone(CZone const& record)
     {
         if (record.GetNicknameID() == 0)
@@ -502,9 +497,10 @@ namespace
         return &inserted.first->second;
     }
 
+    // Also inlined in ReadSystemObject.
+    // Retail: 0x0633bb20
     unsigned LookupObjectBaseID(char const* nickname)
     {
-        // 0633bb20 (also inlined at 06336666).
         unsigned nicknameID = CreateID(nickname);
         if (g_Bases.find(nicknameID) == g_Bases.end())
         {
@@ -517,7 +513,7 @@ namespace
 
     unsigned SolarGateTypeFromObjectType(unsigned objectType)
     {
-        // Inlined at 06338131.
+        // Inlined in LoadUniverseINI.
         if ((objectType & OBJ_JUMP_GATE) != 0)
             return Universe::SOLAR_GATE_JUMP_GATE;
         if ((objectType & OBJ_JUMP_HOLE) != 0)
@@ -528,7 +524,7 @@ namespace
     }
 
     // Read one [Object] section of a system file into a pool record. The key
-    // order below is retail's is_value order.
+    // order below is the original's IsValue order.
     // Retail: 0x06336380
     void ReadSystemObject(Universe::SystemObject& record, INIReader& reader)
     {
@@ -542,7 +538,7 @@ namespace
         {
             if (reader.IsValue("nickname"))
             {
-                // TString assignment FUN_06306020 (null -> empty).
+                // FixedString assignment (null -> empty).
                 record.Nickname = reader.GetValueString();
             }
             else if (reader.IsValue("next_ring"))
@@ -610,7 +606,7 @@ namespace
 
     void BuildSystemFilePath(char* fullPath, char const* relFile)
     {
-        // Inlined in FUN_06337250 and FUN_06336750. No absolute-path test (unlike
+        // Inlined in LoadUniverseINI and LoadSystemObjectPool. No absolute-path test (unlike
         // GetFileSysPath).
         if (g_UniverseDirFs != nullptr)
         {
@@ -649,7 +645,6 @@ namespace CmnUniverse
         {
             if (!reader.IsHeader("Object"))
                 continue;
-            // The zero record is the function static DAT_0658a878.
             g_SystemObjectPool.push_back(Universe::SystemObject());
             ReadSystemObject(g_SystemObjectPool.back(), reader);
         }
@@ -660,8 +655,8 @@ namespace CmnUniverse
 // Helpers local to this file.
 namespace
 {
-    // FUN_06337250: one [Object] section of a system file during the universe load. Only the
-    // keys below are read here; the full record is FUN_06336380's job.
+    // LoadUniverseINI: one [Object] section of a system file during the universe load. Only
+    // the keys below are read here; the full record is ReadSystemObject's job.
     void ReadSystemFileObject(INIReader& reader, CSystem& system, UniverseLoadCarry& carry)
     {
         unsigned nicknameID = 0;
@@ -714,7 +709,7 @@ namespace
             else if (reader.IsValue("goto"))
             {
                 // Keyed by the nickname read so far in this object, else the carried one;
-                // inserted without overwrite (FUN_062fbad0).
+                // inserted without overwrite.
                 gotoID = CreateID(reader.GetValueString(0));
                 g_GateSystems.insert(std::pair<unsigned, unsigned>(carriedNickname, gotoID));
                 sawGoto = true;
@@ -725,7 +720,7 @@ namespace
 
         if (sawGoto)
         {
-            // Connection record onto CSystem+0x54 (FUN_0633e770).
+            // A connection record onto the system's connection list.
             IDString archName;
             archName.ID = archetypeID;
             unsigned gateType = Universe::SOLAR_GATE_NONE;
@@ -753,8 +748,8 @@ namespace
                   baseID);
             return;
         }
-        // Only when the base's strid_name equals this object's ids_name; slot 25 (+0x64) takes
-        // the carried nickname and slot 26 (+0x68) the visit byte.
+        // Only when the base's strid_name equals this object's ids_name; SetSpaceObjectID takes
+        // the carried nickname and SetSpaceObjectVisit the visit byte.
         Universe::IBase& base = found->second;
         if (base.GetStridName() != idsName)
             return;
@@ -762,8 +757,8 @@ namespace
         base.SetSpaceObjectVisit(visit);
     }
 
-    // The system-file half of FUN_06337250: every [Object] vibe is allocated first
-    // (FUN_062b8de0), then the file is re-read. A file that does not open is skipped silently.
+    // The system-file half of LoadUniverseINI: every [Object] vibe is allocated first, then
+    // the file is re-read. A file that does not open is skipped silently.
     void LoadSystemFile(CSystem& system, char const* relFile, UniverseLoadCarry& carry)
     {
         char fullPath[PATH_CHARS];
@@ -784,7 +779,7 @@ namespace
                 Universe::SystemZone entry;
                 reader.GetState(entry.ReaderState);
 
-                // The system id is the CSystem's nickname id so far (+0x4c).
+                // The system id is the CSystem's nickname id so far.
                 CZone stack;
                 stack.SystemID = system.NicknameID;
                 stack.ReadZoneValues(reader);
@@ -908,7 +903,7 @@ namespace
         } while (reader.ReadValue());
     }
 
-    // FUN_06337250 after the [Base] value loop: a unique insert (FUN_0633ead0, no overwrite).
+    // LoadUniverseINI after the [Base] value loop: a unique insert (no overwrite).
     void InsertBase(CBase const& record)
     {
         if (!IDIsValid(record.NicknameID))
@@ -931,9 +926,10 @@ namespace
         }
     }
 
-    // FUN_06337250 (thiscall on the universe object DAT_0658a828). Returns the system map's
-    // size, 0 when the file does not open. It also drives the reputation Vibe static store, so
-    // every Vibe allocated while the universe loads is a static entry.
+    // Returns the system map's size, 0 when the file does not open. It also drives the
+    // reputation Vibe static store, so every Vibe allocated while the universe loads is a
+    // static entry.
+    // Retail: 0x06337250
     unsigned LoadUniverseINI(char const* fullPath)
     {
         ClearUniverseTables();
@@ -959,7 +955,7 @@ namespace
             }
             else if (reader.IsHeader("System"))
             {
-                // The stack CSystem's +0x74 position still holds the previous block's (see
+                // The stack CSystem's position still holds the previous block's (see
                 // UniverseLoadCarry).
                 CSystem stack;
                 stack.Pos = carry.SystemPos;
@@ -975,7 +971,7 @@ namespace
             }
         }
 
-        // FUN_06320530, only on the opened path.
+        // Only on the opened path.
         Reputation::Vibe::EndStaticLoad();
 
         return (unsigned)g_Systems.size();
@@ -1018,9 +1014,9 @@ namespace Archetype
 
 namespace Universe
 {
+    // Retail: 0x06337060
     bool __cdecl Startup(char const* relPath)
     {
-        // 06337060. Refcount DAT_0658a9bc.
         if (g_UniverseRefCount == 0)
         {
             ClearUniverseTables();
@@ -1094,9 +1090,10 @@ namespace Universe
         return &found->second;
     }
 
+    // Retail: 0x0633c650
     void __cdecl GetFilename(char* dest, char const* relPath)
     {
-        // 0633c650 (directory file system DAT_0658a9b4). No argument checks.
+        // No argument checks.
         if (g_UniverseDirFs != nullptr)
         {
             char root[PATH_CHARS];
@@ -1107,8 +1104,9 @@ namespace Universe
         strcpy(dest, relPath);
     }
 
-    // 0633c030 / 0633c0a0: post-increment walks -- the element under the walk is returned
-    // and the walk moves to its in-order successor before the return.
+    // Post-increment walks -- the element under the walk is returned and the walk moves to
+    // its in-order successor before the return.
+    // Retail: 0x0633c030
     ISystem* __cdecl GetFirstSystem()
     {
         g_SystemWalk = g_Systems.begin();
@@ -1119,6 +1117,7 @@ namespace Universe
         return current;
     }
 
+    // Retail: 0x0633c0a0
     ISystem* __cdecl GetNextSystem()
     {
         if (g_SystemWalk == g_Systems.end())
@@ -1160,7 +1159,8 @@ namespace Universe
         return &found->second;
     }
 
-    // 0633c230 / 0633c2a0: the same post-increment walks over the base map.
+    // The same post-increment walks over the base map.
+    // Retail: 0x0633c230
     IBase* __cdecl GetFirstBase()
     {
         g_BaseWalk = g_Bases.begin();
@@ -1171,6 +1171,7 @@ namespace Universe
         return current;
     }
 
+    // Retail: 0x0633c2a0
     IBase* __cdecl GetNextBase()
     {
         if (g_BaseWalk == g_Bases.end())
@@ -1180,9 +1181,10 @@ namespace Universe
         return current;
     }
 
+    // Retail: 0x0633c310
     IZone const* __cdecl GetZone(unsigned nicknameID)
     {
-        // 0633c310. No 0x3fffffff mask test.
+        // No VALID_ID_MASK test.
         std::map<unsigned, CZone>::iterator found = g_Zones.find(nicknameID);
         if (found == g_Zones.end())
         {
@@ -1193,9 +1195,10 @@ namespace Universe
         return &found->second;
     }
 
+    // Retail: 0x0633c380
     IZone const* __cdecl GetZone(unsigned systemID, char const* nickname)
     {
-        // 0633c380. SystemId is unused: the lookup is on the global zone map.
+        // systemID is unused: the lookup is on the global zone map.
         (void)systemID;
         char const* name = nickname;
         unsigned nicknameID = CreateID(nickname);
@@ -1237,9 +1240,9 @@ namespace Universe
         return &found->second;
     }
 
+    // Retail: 0x0633c4f0
     IZone const* __cdecl FirstZone(unsigned systemID)
     {
-        // 0633c4f0 (zone list CSystem+0x80).
         std::map<unsigned, CSystem>::iterator found = g_Systems.find(systemID);
         if (found == g_Systems.end())
             return nullptr;
@@ -1248,9 +1251,10 @@ namespace Universe
         return found->second.GetZoneList().front().Zone;
     }
 
+    // Retail: 0x0633c550
     IZone const* __cdecl NextZone(IZone const* current)
     {
-        // 0633c550. The entry is found by zone id, not by pointer.
+        // The entry is found by zone id, not by pointer.
         if (current == nullptr)
             return nullptr;
 
@@ -1275,9 +1279,10 @@ namespace Universe
         return nullptr;
     }
 
+    // Retail: 0x0633c5e0
     unsigned __cdecl GetGateSystem(unsigned nicknameID)
     {
-        // 0633c5e0. Map DAT_0658a868: object id -> goto system.
+        // The gate map: object id -> goto system.
         std::map<unsigned, unsigned>::iterator found = g_GateSystems.find(nicknameID);
         if (found == g_GateSystems.end())
         {

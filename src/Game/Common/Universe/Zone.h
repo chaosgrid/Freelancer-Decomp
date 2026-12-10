@@ -1,22 +1,14 @@
-// ZONE: the one implementation of Universe::IZone in Common.dll (a zone of a star system).
+// CZone: the one implementation of Universe::IZone in Common.dll (a zone of a star system).
 //
-// Common-internal: nothing outside Common.dll constructs, destroys or names a ZONE. The universe
-// loader builds one on its stack per [Zone] block and copies it by value into the zone map, as
-// retail does. Retail keeps the zone's data on ZONE, the port keeps it on IZone, so ZONE adds no
-// members. Bodies are in src/Game/Common/Universe/Zone.cpp.
+// Common-internal: nothing outside Common.dll constructs, destroys or names a CZone; other
+// modules see IZone only (Universe.h). The universe loader builds one on its stack per [Zone]
+// block and copies it by value into the zone map, as the original does. The original keeps the
+// zone's data on ZONE; here it is on IZone (see the comment on IZone), so CZone adds no members.
+// Bodies are in src/Game/Common/Universe/Zone.cpp.
 //
 // Retail: Common.dll, struct ZONE.
 
 #pragma once
-
-// Common.dll ZONE -- the one implementation of Universe::IZone (RTTI .?AUZONE@@ : IZone :
-// IZoneImmersion, vftable .rdata:063a5094, 37 slots). Common-internal: nothing outside
-// Common.dll constructs, destroys or names a ZONE; other modules see IZone only
-// (Universe.h). The universe loader (Universe.cpp) builds one on its stack per
-// [Zone] block and copies it by value into the zone map, as retail does.
-//
-// Retail keeps the zone's data on ZONE; the port keeps it on IZone (see the comment on
-// IZone), so ZONE adds no members of its own. Bodies: src/Game/Common/Universe/Zone.cpp.
 
 #include "Common/Universe.h"
 
@@ -25,11 +17,11 @@ class INIReader;
 struct CZone : Universe::IZone  // retail: ZONE
 {
     CZone();
-    // FUN_0633e3f0: member-wise copy (Zone.cpp).
+    // Member-wise copy.
     CZone(CZone const& other);
-    // Non-virtual, as in retail: the vftable has no destructor slot.
-    // Releases the mesh handle through DALib::g_Engine (vt+0x3c) and frees
-    // the owned loot record; the population buffer goes with IZone::Population.
+    // Non-virtual, as in the original.
+    // Releases the mesh handle through DALib::g_Engine and frees
+    // the owned loot record; the population buffer goes with IZone::m_Population.
     ~CZone();
 
     double GetImmersion(Vector const& point) const override;
@@ -74,6 +66,6 @@ struct CZone : Universe::IZone  // retail: ZONE
     void ReadZoneValues(INIReader& reader);
 
 private:
-    // Slot +0x48's box case (a JZ tail), returned unrounded like the slot.
+    // ClassifyPoint's box case, returned unrounded like ClassifyPoint.
     double ClassifyBox(Vector const& point) const;
 };

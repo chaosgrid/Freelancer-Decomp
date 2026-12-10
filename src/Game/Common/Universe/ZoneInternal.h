@@ -13,7 +13,7 @@
 
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
-#include "Common/Geometry.h" // Geometry::Sphere, ZoneFrame
+#include "Common/Geometry.h"
 #include "Core/GeometryInternal.h"
 #include "X86Math/X86Math.h"
 
@@ -23,35 +23,31 @@
 #include <math.h>
 #include <stdlib.h>
 
-// .data:DAT_0658a9b0 -- Systems.cpp's own 3DMathEngine pointer, fetched through
-// FUN_06391cf0 the first time a zone function needs it (every use site tests it first).
-// Defined in Zone.cpp.
+// Systems.cpp's own 3DMathEngine pointer, fetched through Acquire3DMathEngine the first time a
+// zone function needs it (every use site tests it first).
 inline CI3DMathEngine* g_ZoneMathEngine = nullptr;
 
 char const g_SystemsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
 char const g_ZoneTypeNotSupported[] = "PCI - zone type not supported!\n";
 
 // The segment every clip function takes: {start, end}.
-// Retail size 0x18.
 struct ZoneSegment
 {
     Vector Start;
     Vector End;
 };
 
-// The plane FUN_0632f8b0 builds: unit normal, then the offset along it.
+// A plane as CullPlane::Set builds it: unit normal, then the offset along it.
 struct CullPlane
 {
     Vector Normal;
     float d;
 
-    // The plane through Point with normal N (ZoneCull.cpp).
+    // The plane through point with normal n (ZoneCull.cpp).
     void Set(Vector const& point, Vector const& n);
 };
 
-// The ellipsoid object FUN_06339f20 / FUN_06339fb0 / FUN_0633dc90 / FUN_0633cb50 /
-// FUN_0633dd10 work on (thiscall).
-// Retail size 0x60.
+// The ellipsoid the zone distance, radius and cull functions work on.
 struct ZoneEllipsoid
 {
 private:
@@ -104,8 +100,7 @@ public:
         return r2;
     }
 
-    // FUN_0633dc90: the ellipsoid's radius along a unit local direction. 1e-4 is the double
-    // .rdata:0639c2b8.
+    // The ellipsoid's radius along a unit local direction.
     double RadiusAlong(Vector const& dir) const
     {
         double const a = (double)(m_Radius[0]) * m_Radius[0];
@@ -121,10 +116,10 @@ public:
         return sqrt(product) / sum;
     }
 
-    // FUN_0633cb50: which side of Plane the ellipsoid lies (ZoneCull.cpp).
+    // Which side of plane the ellipsoid lies (ZoneCull.cpp).
     int PlaneSide(CullPlane const& plane) const;
 
-    // Point's distance outside the surface (ZoneCull.cpp).
+    // point's distance outside the surface (ZoneCull.cpp).
     double SignedDistance(Vector const& point) const;
 };
 
@@ -136,7 +131,7 @@ inline CI3DMathEngine* ZoneMathEngine()
     return g_ZoneMathEngine;
 }
 
-// This = {X, Y, Z}.
+// {x, y, z}.
 inline Vector MakeVector(float x, float y, float z)
 {
     Vector result;
@@ -146,19 +141,19 @@ inline Vector MakeVector(float x, float y, float z)
     return result;
 }
 
-// Out = A - B, per component, float stores.
+// a - b, per component, float stores.
 inline Vector Vec3Sub(Vector const& a, Vector const& b)
 {
     return MakeVector(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
-// Out = A + B, per component, float stores.
+// a + b, per component, float stores.
 inline Vector Vec3Add(Vector const& a, Vector const& b)
 {
     return MakeVector(a.x + b.x, a.y + b.y, a.z + b.z);
 }
 
-// Out = V * S, per component, float stores.
+// v * s, per component, float stores.
 inline Vector Vec3Scale(Vector const& v, float s)
 {
     return MakeVector(s * v.x, s * v.y, s * v.z);
@@ -178,7 +173,7 @@ inline double VecLengthSq(Vector const& v)
            (double)v.z * v.z;
 }
 
-// Each component *= S, float stores.
+// Each component *= s, float stores.
 inline void VecScaleInPlace(Vector& v, float s)
 {
     v.x = s * v.x;
@@ -186,7 +181,7 @@ inline void VecScaleInPlace(Vector& v, float s)
     v.z = s * v.z;
 }
 
-// 3DMathEngine vt+0x38 through DAT_0658a9b0: Dst = transpose(M) * Src.
+// transpose(m) * src through the zone math engine.
 inline Vector EngineTransposeTransform(Matrix const& m, Vector const& src)
 {
     Vector dst;
@@ -194,7 +189,7 @@ inline Vector EngineTransposeTransform(Matrix const& m, Vector const& src)
     return dst;
 }
 
-// 3DMathEngine vt+0x2c through DAT_0658a9b0: Dst = M * Src.
+// m * src through the zone math engine.
 inline Vector EngineTransformMatrix(Matrix const& m, Vector const& src)
 {
     Vector dst;
@@ -202,7 +197,7 @@ inline Vector EngineTransformMatrix(Matrix const& m, Vector const& src)
     return dst;
 }
 
-// 3DMathEngine vt+0x28 through DAT_0658a9b0: Dst = frame.Xform.rotation * Src + frame.Xform.translation.
+// frame.xform.rotation * src + frame.xform.translation through the zone math engine.
 inline Vector EngineTransformXform(ZoneFrame const& frame, Vector const& src)
 {
     Vector dst;
@@ -210,7 +205,7 @@ inline Vector EngineTransformXform(ZoneFrame const& frame, Vector const& src)
     return dst;
 }
 
-// Out = transpose(M) * Src through the shared 3DMathEngine.
+// transpose(m) * src through the shared 3DMathEngine.
 inline Vector MathTransposeTransform(Matrix const& m, Vector const& src)
 {
     Vector out;
@@ -218,14 +213,14 @@ inline Vector MathTransposeTransform(Matrix const& m, Vector const& src)
     return out;
 }
 
-// FUN_062dba00 on a frame whose dim holds the half extents.
+// ZoneFrame::ClampPointToBoxSurface on a frame whose dim holds the half extents.
 inline bool ClampToBoxSurface(ZoneFrame& frame, Vector const& src, Vector& dst)
 {
     return frame.ClampPointToBoxSurface(&src, &dst);
 }
 
-// The frame every shape builds from the zone (its 12 dwords at +0x0c); retail's identity
-// initialisation before the copy does not survive.
+// The frame every shape builds from the zone (its orientation and position); the original's
+// identity initialisation before the copy does not survive.
 inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
 {
     ZoneFrame frame;
@@ -242,7 +237,8 @@ inline void ZoneTypeNotSupported(int line)
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_SystemsSource, line, g_ZoneTypeNotSupported);
 }
 
-// The ring's surface scale along a unit tube direction W, inlined in slots +0x44 and +0x48.
+// The ring's surface scale along a unit tube direction w, inlined in GetSurfacePoint and
+// ClassifyPoint.
 inline double RingSurfaceScale(Vector const& size, Vector const& w)
 {
     double const halfH = (double)size.z * 0.5;
