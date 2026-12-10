@@ -79,7 +79,7 @@ private:
     CUIScroll* m_Scroll;                    // "RepairScroll"
     CWinControl* m_ToggleChecks;            // "RepairToggleChecks"
     CWinControl* m_TotalCost;               // "RepairTotalCost"
-    CWinControl* m_RepairText;              // "m_RepairText"
+    CWinControl* m_RepairText;              // "RepairText"
     CWinControl* m_PlayerCash;              // "RepairPlayerCash"
     CWinControl* m_NotEnoughCash;           // "RepairNotEnoughCash"
     int m_Hovered;                         // row under the mouse, -1 none

@@ -67,11 +67,11 @@ private:
     CWinControl* m_ViewName;            // +0x384 "ShipTraderViewName"
     CWinControl* m_ViewClass;           // +0x388 "ShipTraderViewClass"
     CWinControl* m_BuyText;             // +0x38c "ShipTraderBuytext"
-    CWinControl* m_PlayerCash;          // +0x390 "m_PlayerCash"
-    CWinControl* m_WelcomeText;         // +0x394 "m_WelcomeText"
-    CWinControl* m_WelcomeLine;         // +0x398 "m_WelcomeLine"
-    CWinControl* m_WelcomeHelp;         // +0x39c "m_WelcomeHelp"
-    CWinControl* m_ErrorHelp;           // +0x3a0 "m_ErrorHelp"
+    CWinControl* m_PlayerCash;          // +0x390 "PlayerCash"
+    CWinControl* m_WelcomeText;         // +0x394 "WelcomeText"
+    CWinControl* m_WelcomeLine;         // +0x398 "WelcomeLine"
+    CWinControl* m_WelcomeHelp;         // +0x39c "WelcomeHelp"
+    CWinControl* m_ErrorHelp;           // +0x3a0 "ErrorHelp"
     int m_PlayerWorth;                 // +0x3a4 credits + loadout resale + ship resale
     int m_RowPrices[3];                // +0x3a8 hull price + addon prices
     CGoodInfo const* m_RowPackages[3];  // +0x3b4 the package good (null when unknown)

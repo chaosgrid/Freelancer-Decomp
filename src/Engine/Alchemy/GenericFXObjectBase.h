@@ -504,7 +504,7 @@ namespace AlchemyImpl
     };
 
     // FxNode. A plain node has no field/emitter/appearance behaviour, so every inherited
-    // hook is the original's. (The "g_FXNodePropertySet" component is not a node: its
+    // hook is the original's. (The "FxNodePropertySet" component is not a node: its
     // factory builds FxNode's own property set, CFXNodeOwnPropertySet; see
     // ComponentFactory.cpp.)
     class CFXNode final : public CGenericFXObjectBase

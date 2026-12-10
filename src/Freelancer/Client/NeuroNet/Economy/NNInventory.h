@@ -192,17 +192,17 @@ protected:
     // The dealer's "transfer item" panel: CNNDealer's CreateControls builds it; SetProperty
     // INV_PROP_OPEN copies the dealer's pointers into the partner inventory; FillItemRow fills
     // it for the selected row when m_TransferItemMesh..m_TransferItemGoodDeal are all set.
-    CWinControl* m_TransferItemButton;   // "m_TransferItemButton"
-    CWinControl* m_TransferItemView;     // "m_TransferItemView"
-    CWinControl* m_TransferItemMesh;     // "m_TransferItemMesh"
-    CWinControl* m_TransferItemName;     // "m_TransferItemName"
-    CWinControl* m_TransferItemDamage;   // "m_TransferItemDamage" (cargo bar)
-    CWinControl* m_TransferItemPrice;    // "m_TransferItemPrice"
-    CWinControl* m_TransferItemGoodDeal; // "m_TransferItemGoodDeal"
-    // "m_TransferPriceText": CNNDealer's CreateControls stores it on the dealer; not written
+    CWinControl* m_TransferItemButton;   // "TransferItemButton"
+    CWinControl* m_TransferItemView;     // "TransferItemView"
+    CWinControl* m_TransferItemMesh;     // "TransferItemMesh"
+    CWinControl* m_TransferItemName;     // "TransferItemName"
+    CWinControl* m_TransferItemDamage;   // "TransferItemDamage" (cargo bar)
+    CWinControl* m_TransferItemPrice;    // "TransferItemPrice"
+    CWinControl* m_TransferItemGoodDeal; // "TransferItemGoodDeal"
+    // "TransferPriceText": CNNDealer's CreateControls stores it on the dealer; not written
     // by the ctor.
     CWinControl* m_TransferPriceText;
-    CWinControl* m_PlayerTitle;          // "m_PlayerTitle"
+    CWinControl* m_PlayerTitle;          // "PlayerTitle"
     int m_TransferItemUnitPrice;
     int m_TransferItemMaxCount;
     unsigned m_TransferItemArchID;       // an archetype id
@@ -215,7 +215,7 @@ protected:
     CRichTextWin* m_InfoCardValues;      // "InfoCard_Values"
     int m_SelectedIndex;                // -1 = none
     EquipDescList m_SavedLoadout;       // SetProperty INV_PROP_OPEN assigns the player's list
-    CWinControl* m_PlayerCash;           // "m_PlayerCash"
+    CWinControl* m_PlayerCash;           // "PlayerCash"
     unsigned char m_TradePending;
     unsigned char m_CheckHardpointAfterBuy;
     // A good id: written by BuyFromDealer, not by the ctor; RefreshItemList reads it when
@@ -236,13 +236,13 @@ protected:
     CWinControl* m_ItemView[NN_INVENTORY_ROWS];      // "ItemView0%d"
     CWinControl* m_ItemPrice[NN_INVENTORY_ROWS];     // "ItemPrice0%d"
     CWinControl* m_ItemQuantity[NN_INVENTORY_ROWS];  // "ItemQuantity0%d"
-    CWinControl* m_ItemButton[NN_INVENTORY_ROWS];    // "m_ItemButton%d"
-    CWinControl* m_ItemMesh[NN_INVENTORY_ROWS];      // "m_ItemMesh%d"
+    CWinControl* m_ItemButton[NN_INVENTORY_ROWS];    // "ItemButton%d"
+    CWinControl* m_ItemMesh[NN_INVENTORY_ROWS];      // "ItemMesh%d"
     CWinControl* m_ItemGoodDeal[NN_INVENTORY_ROWS];  // "ItemGoodDeal0%d"
-    CWinControl* m_ItemDamage[NN_INVENTORY_ROWS];    // "m_ItemDamage%d"
-    CWinControl* m_EquipToggle[NN_INVENTORY_ROWS];   // "m_EquipToggle%d"
-    CWinControl* m_CargoMissionText[NN_INVENTORY_ROWS]; // "m_CargoMissionText%d" (CreateControls stores it)
-    CWinControl* m_JettisonButton;       // "m_JettisonButton"
+    CWinControl* m_ItemDamage[NN_INVENTORY_ROWS];    // "ItemDamage%d"
+    CWinControl* m_EquipToggle[NN_INVENTORY_ROWS];   // "EquipToggle%d"
+    CWinControl* m_CargoMissionText[NN_INVENTORY_ROWS]; // "CargoMissionText%d" (CreateControls stores it)
+    CWinControl* m_JettisonButton;       // "JettisonButton"
     CWinControl* m_InfoCardBackground;   // "InfoCard_Background"
     CWinControl* m_InfoCardName;         // "InfoCard_Name"
     CRichTextWin* m_InfoCardInfo;        // "InfoCard_Info"
@@ -253,7 +253,7 @@ protected:
     CWinControl* m_FullCargoBar;         // "Full_Cargobar"
     CWinControl* m_SelectedCargoBar;     // "SelectedCargobar"
     CWinControl* m_CloseButton;          // "Inventory_Close" (CreateControls)
-    CWinControl* m_CargoLabel;           // "m_CargoLabel" (CreateControls stores it)
+    CWinControl* m_CargoLabel;           // "CargoLabel" (CreateControls stores it)
     unsigned char m_ShowShipInfoCard;
     // The original has a byte here that ResetFields() and ShowInfoCard() zero; nothing reads
     // it.
@@ -289,8 +289,8 @@ protected:
     CWinControl* m_InfoCardTitle;
     unsigned short m_FocusEquipID;      // SUBOBJ_ID_NONE when unset
     EquipDesc m_EmptyAmmoStandIn;
-    CWinControl* m_TradeRouteText;       // "m_TradeRouteText" (CreateControls stores it)
-    CWinControl* m_TradeRouteButton;     // "m_TradeRouteButton" (CreateControls stores it)
+    CWinControl* m_TradeRouteText;       // "TradeRouteText" (CreateControls stores it)
+    CWinControl* m_TradeRouteButton;     // "TradeRouteButton" (CreateControls stores it)
 
 private:
     CNNInventory(CNNInventory const&) = delete;

@@ -1,4 +1,4 @@
-// Implementation of the [m_ObjList] directives declared in MissionObjList.h: the loader, the
+// Implementation of the [ObjList] directives declared in MissionObjList.h: the loader, the
 // factory, and Parse / Execute / Save of every directive class.
 //
 // Retail: Content.dll.

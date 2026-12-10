@@ -1,4 +1,4 @@
-// CServerFilterDialog: the modal box CPageServerSelect's "m_SetFilter" button opens over the
+// CServerFilterDialog: the modal box CPageServerSelect's "SetFilter" button opens over the
 // server list. It edits the page's CServerFilter in place and keeps a copy to put back on
 // cancel.
 //

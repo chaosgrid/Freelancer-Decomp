@@ -52,7 +52,7 @@ namespace
     // The duration of every slide and scale.
     float const ANIM_SECONDS = 0.3f;
 
-    // The "m_ScaledBackground" mesh of each panel slot.
+    // The "ScaledBackground" mesh of each panel slot.
     char const* const g_ScaledBackgroundMeshes[7] = {
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\navmap_background.cmp",
         "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp",
@@ -269,7 +269,7 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     NNSetVector(&m_PanelOrigin[4], 0.0f, 0.076f, -1.288f);
     NNSetVector(&m_PanelOrigin[5], 0.0f, 0.0f, -1.0f);
     NNSetVector(&m_PanelOrigin[6], 0.0f, 0.0f, -1.0f);
-    // "m_ScaledBackground" positions.
+    // "ScaledBackground" positions.
     NNSetVector(&m_BackgroundPosition[0], 0.0f, 0.07f, -1.47f);
     NNSetVector(&m_BackgroundPosition[1], 0.0f, 0.076f, -1.288f);
     NNSetVector(&m_BackgroundPosition[2], 0.0f, 0.076f, -1.288f);

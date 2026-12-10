@@ -269,7 +269,7 @@ namespace
             fdiv st(0), st(1)
             cmp roundScale, 0
             je LogRetainedProducts
-            // 218e9 stores Scale before discarding the retained sine.
+            // scale is stored before the retained sine is discarded.
             fstp scale
             fstp st(0)
             jmp LogArithmeticDone

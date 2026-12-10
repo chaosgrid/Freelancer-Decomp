@@ -155,7 +155,7 @@ private:
     // one pointer).
     CWireButtonControl* m_GroupButtons[4]; // "IGroup_Btn_Row%d"
     CNNTextControl* m_GroupTexts[4];   // "IGroup_Txt_Row%d"
-    CWinControl* m_SetKeyFrame;        // "m_SetKeyFrame"
+    CWinControl* m_SetKeyFrame;        // "SetKeyFrame"
     CNNTextControl* m_DialogText[3];   // Text1..3
     CWireButtonControl* m_OverwriteButton;
     CWireButtonControl* m_DialogCancelButton;

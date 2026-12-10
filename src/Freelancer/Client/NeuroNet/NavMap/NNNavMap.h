@@ -673,7 +673,7 @@ private:
     float m_ShadeRecheckTimer;              // ctor / RefreshMissionZones 1.0f
     int m_ShadeZoneCount;                   // ctor 0; qualifying zones at the last recheck
     unsigned m_ShadeVBOffset;               // CopyVertices' out offset (DrawZoneShading)
-    CWinControl* m_MissionBriefingText;     // "m_MissionBriefingText" (briefing only)
+    CWinControl* m_MissionBriefingText;     // "MissionBriefingText" (briefing only)
     CWinControl* m_ContinueButton;          // "NavMapContinueButton" (briefing only)
     CWinControl* m_ContinueText;            // "NavMapContinueText" (briefing only)
     unsigned char m_Briefing;               // Create: the MissionBriefing state is active

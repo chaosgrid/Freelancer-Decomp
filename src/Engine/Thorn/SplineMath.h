@@ -192,7 +192,7 @@ namespace ThornSplineMath
             fstp st(3)
             fstp st(0)
             fstp st(0)
-            // Retail unconditionally divides, including a zero norm.
+            // The original divides unconditionally, a zero norm included.
             fdivr one
             fld st(0)
             fmul dword ptr [eax]

@@ -600,7 +600,7 @@ unsigned long DACOM_API CRp9Inner::Release()
     return 0;
 }
 
-// Registers as "g_DirectX9"; the original registers "g_DirectX8".
+// Registers as "DirectX9"; the original registers "DirectX8".
 CRp9Factory::CRp9Factory() : m_RefCount(1), m_Name(g_Rp9ComponentName) {}
 
 Genresult DACOM_API CRp9Factory::QueryInterface(const char* iid, void** out)
@@ -3767,7 +3767,7 @@ Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short
     return GR_OK;
 }
 
-// Registers "g_DirectX9" with the original's priority 0x40000000.
+// Registers "DirectX9" with the original's priority 0x40000000.
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason != DLL_PROCESS_ATTACH)

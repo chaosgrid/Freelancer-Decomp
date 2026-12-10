@@ -1,11 +1,11 @@
-// The [m_ObjList] directives: the commands a mission ini or a guide gives an NPC ship (goto,
+// The [ObjList] directives: the commands a mission ini or a guide gives an NPC ship (goto,
 // dock, formation, ...), one class per directive type.
 //
-// LoadObjList reads an [m_ObjList] section into a list of directives; CreateObjListDirective
+// LoadObjList reads an [ObjList] section into a list of directives; CreateObjListDirective
 // builds one directive per type; CContentShipBase runs them one after the other through
 // Execute. The guides build them through the factory and the setters below. Every class
 // derives from CObjListDirective (ObjListDirective.h) and embeds one pub::AI op. Each class is
-// named after the [m_ObjList] key that creates it.
+// named after the [ObjList] key that creates it.
 //
 // Retail: Content.dll.
 
@@ -26,7 +26,7 @@ class INIReader;
 class CContentShipBase;
 struct Formation;            // Formations.h
 
-// The directive types of CreateObjListDirective, named after the [m_ObjList] keys LoadObjList
+// The directive types of CreateObjListDirective, named after the [ObjList] keys LoadObjList
 // maps to them. OBJLIST_TRACTOR_BEAM has no key (only the patrol guide creates it); the two
 // values below it make nothing.
 enum ObjListDirectiveType
@@ -61,7 +61,7 @@ enum ObjListDirectiveType
 // and OBJLIST_TRACTOR_BEAM; any other type gives null); returns *out != null.
 bool __cdecl CreateObjListDirective(int type, CObjListDirective** out);
 
-// Reads one [m_ObjList] section. *outNickname is CreateID("") first, then the "nickname" key;
+// Reads one [ObjList] section. *outNickname is CreateID("") first, then the "nickname" key;
 // every directive key appends a new directive (its name is the whole line, then its Parse) to
 // list, which holds one reference on it.
 void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
@@ -420,7 +420,7 @@ private:
     char m_BehaviorName[0x20];
 };
 
-// A tractor beam on one target. No [m_ObjList] key creates it; Parse is the base's.
+// A tractor beam on one target. No [ObjList] key creates it; Parse is the base's.
 class CObjListTractorBeam : public CObjListDirective
 {
 public:

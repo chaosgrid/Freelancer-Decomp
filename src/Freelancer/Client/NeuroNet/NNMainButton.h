@@ -64,14 +64,14 @@ public:
     void ResetPanel();
     // Close the open panel (its window gets WIN_MSG_HIDE, the background shrinks).
     void ClosePanel();
-    // Rebuild "m_ScaledBackground" for the open panel at scale.
+    // Rebuild "ScaledBackground" for the open panel at scale.
     void MakeScaledBackground(float scale);
     bool HasActivePanel() const;
     // The group button pair's colour override (red while alert).
     void SetGroupButtonAlert(bool alert);
     // The group button pair's mesh (GroupButtonMesh).
     void SetGroupButtonMesh(int mode);
-    // Delete "m_ScaledBackground".
+    // Delete "ScaledBackground".
     void FreeScaledBackground();
     void SetInfoCardLayout();
     // Write / read m_ForceMissionLog.

@@ -98,7 +98,7 @@ public:
 
 private:
     CWinControl* m_CloseButton;                 // "PlayerInfoCloseButton"
-    CWinControl* m_PlayerStatsTitle;            // "m_PlayerStatsTitle"
+    CWinControl* m_PlayerStatsTitle;            // "PlayerStatsTitle"
     CWinControl* m_FactionFrames[6];            // "PlayerInfoFactionFrame%d"
     CWinControl* m_FactionNames[6];             // "PlayerInfoFactionName%d"
     CWinControl* m_UnfriendlyBars[6];           // "PlayerInfoUnfriendlyBar%d"
@@ -106,7 +106,7 @@ private:
     CUIScroll* m_Scroll;                        // "PlayerInfoScroll"
     CWinControl* m_StatValues[13];              // "PlayerInfoStat%d"
     CWinControl* m_StatHeadings[13];            // "PlayerInfoHeading%d"
-    CRichTextWin* m_FactionInfoCard;            // "m_FactionInfoCard"
+    CRichTextWin* m_FactionInfoCard;            // "FactionInfoCard"
     CWinControl* m_CloseInfocardButton;         // "NavMapCloseInfocardButton"
     CWinControl* m_CloseInfocardText;           // "NavMapCloseInfocardText"
     // The factory payload's low byte, kept in the original's std::vector allocator byte; never

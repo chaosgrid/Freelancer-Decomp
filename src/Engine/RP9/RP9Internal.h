@@ -2,7 +2,7 @@
 // Direct3D 8 renderer, with its factory, state caches, buffers and adapter records.
 //
 // Same DACOM interfaces, IIDs and [RenderPipeline] section as rp8.dll; it registers as
-// "g_DirectX9" (g_Rp9ComponentName). Data that leaves the pipeline keeps its D3D8 shape (the 0x520 adapter record,
+// "DirectX9" (g_Rp9ComponentName). Data that leaves the pipeline keeps its D3D8 shape (the 0x520 adapter record,
 // the 10-dword mode blob, D3DLIGHT8 / D3DMATERIAL8, D3D8 render-state and stage numbering).
 //
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.

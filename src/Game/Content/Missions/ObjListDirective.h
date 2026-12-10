@@ -1,4 +1,4 @@
-// The abstract base of the [m_ObjList] directive objects, kept in the NPC ship's directive list.
+// The abstract base of the [ObjList] directive objects, kept in the NPC ship's directive list.
 //
 // CreateObjListDirective builds the derived classes into CContentShipBase's directive list.
 // The derived classes are in MissionObjList.h; only this base is here because
@@ -17,7 +17,7 @@
 class INIReader;
 class CContentShipBase;
 
-// The base of every [m_ObjList] directive, reference-counted through CContentRefObject.
+// The base of every [ObjList] directive, reference-counted through CContentRefObject.
 class CObjListDirective : public CContentRefObject
 {
 private:
@@ -51,9 +51,9 @@ public:
     }
 };
 
-// A list of [m_ObjList] directives holding one reference on each element. The original keeps
+// A list of [ObjList] directives holding one reference on each element. The original keeps
 // these as bare lists of directive pointers and inlines the reference handling at every use.
-// Used by the mission ship slot, the [m_ObjList] map, the guides' directive lists and
+// Used by the mission ship slot, the [ObjList] map, the guides' directive lists and
 // CContentShipBase's directive queue. Lives here rather than in MissionObject.h so that
 // ContentShipBase.h can hold one.
 class MissionDirectiveList

@@ -144,7 +144,7 @@ struct IComponentFactory : IDAComponent
     virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0;
 };
 
-// "g_RegExp" component: the compiled program is owned; pattern and subject are borrowed.
+// "RegExp" component: the compiled program is owned; pattern and subject are borrowed.
 struct IRegExp : IDAComponent
 {
     // Frees the previous program, regcomp(pattern); true when it compiled.

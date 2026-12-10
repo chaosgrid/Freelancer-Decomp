@@ -25,7 +25,7 @@ namespace AlchemyImpl
     // property hash, the instance name, and an enumeration of the class's property table.
     // Every accessor returns GR_OK on a hash it owns and GR_ALE_CREATE_FAIL on any other.
     // The set's Initialize is called only by the set factories (the live
-    // "g_FXNodePropertySet" one). GetPropertySet hands the set out AddRef'd, and the .ale
+    // "FxNodePropertySet" one). GetPropertySet hands the set out AddRef'd, and the .ale
     // reader / writer call the protocol through it.
     //
     // The original splits each set into an outer COM object and an inner set; here there
@@ -214,7 +214,7 @@ namespace AlchemyImpl
     };
 
     // FxNode's own set: created by CFXNode::CreatePropertySet and by the
-    // "g_FXNodePropertySet" factory. Its bodies are the base set's; its QueryInterface
+    // "FxNodePropertySet" factory. Its bodies are the base set's; its QueryInterface
     // answers to "1.11_IFxNode" and "1.11_IDAComponent" -- a set that does not answer to
     // "1.11_IFxNodePropertySet", as in the original.
     class CFXNodeOwnPropertySet final : public CFXNodePropertySet
