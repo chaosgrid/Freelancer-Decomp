@@ -23,14 +23,14 @@ namespace AlchemyImpl
 
     extern const char g_FXNodeFactory[];
     extern const char g_ALELeaveNode[];
-    // Used as an array bound (char NameBuf[ALE_NAME_MAX]) across translation
+    // Used as an array bound (char name[ALE_NAME_MAX]) across translation
     // units, so it must be a real constant expression, not an extern const.
     constexpr unsigned long ALE_NAME_MAX = 0x100;
 
     // Node_ClassName, the first property of every node's set (NodePropertySet.cpp's base table).
     constexpr unsigned long NODE_CLASS_NAME_HASH = 0xF54EF296;
 
-    // FUN_062013f0 / LAB_06201330 FDUMP - EXE/alchemy.dll exact bytes.
+    // The Alchemy.cpp source path the FDUMP messages name.
     extern const char g_AlchemyCppPath[];
     // ImpFxNode.cpp's __FILE__ (GenericFXObjectBase.cpp, NodePropertySet.cpp).
     extern const char g_ImpFXNodeCppPath[];
@@ -39,8 +39,8 @@ namespace AlchemyImpl
 
 
     // ---- Shared globals -------------------------------------------------
-    // FUN_0623ef70 / IAlchemy+0x14: DAT_06256d68 table (= dacom DAT_065b8530),
-    // case-preserving. NOT IEEE 0xEDB88320. NOT DACOM_CRC::GetCRC32 (lowercase).
+    // The name CRC table (the same table as dacom.dll's), case-preserving. Not the IEEE
+    // 0xEDB88320 table, and not DACOM_CRC::GetCRC32, which lowercases.
     extern unsigned long g_CRC32Table[256];
     extern unsigned char g_CRC32Ready;
     extern char g_ResolvedName[0x100];
@@ -50,19 +50,18 @@ namespace AlchemyImpl
     extern IAlchemy* g_EffectAlchemy;
     extern IFxNodeLibrary* g_EffectNodeLibrary;
     extern IAlchemy* g_InitializedAlchemy;
-    // DAT_06257b9c: IFxRuntime +0x24 LAB_0623b6a0 store / +0x28 LAB_0623b740 get+AddRef.
-    // Client FUN_004f70d0 writes DAT_00674cdc = FUN_004f67e0 (8-byte, vtable 005d98bc).
-    // Not IEngine. Mesh Extra2 is the OUT of factory+0x0C = FUN_004f6810, not this pointer.
+    // The client's mesh factory, stored and handed out (AddRef'd) through IFxRuntime. Not
+    // IEngine. The mesh appearance's Extra2 object is one the factory creates, not this
+    // pointer.
     extern IFxMeshFactory* g_FXMeshFactory;
-    // IFxRuntime Bind* raw stores (no AddRef): DAT_06257b98 (LAB_0623b670, the IAlchemy),
-    // DAT_06257b94 (LAB_0623b680) and DAT_06257b90 (LAB_0623b690, the IFxEffectLibrary).
-    // The particle appearance's child-effect spawn FUN_0622f6a0 / FUN_0622fcf0 reads
-    // b98 and b90 directly.
+    // IFxRuntime's Bind* stores (no AddRef): the IAlchemy, a pointer whose type is not known,
+    // and the IFxEffectLibrary. The particle appearance's child-effect spawn reads
+    // g_RuntimeAlchemy and g_RuntimeEffectLibrary directly.
     extern IAlchemy* g_RuntimeAlchemy;
     extern void* g_RuntimeUnknown;
     extern IFxEffectLibrary* g_RuntimeEffectLibrary;
-    extern CI3DMathEngine* g_G3DMath;    // DAT_06257a6c via FUN_0623e830
-    extern IDAComponent* g_RootNode;  // DAT_062578b0 - GetRootNode / Detach root
+    extern CI3DMathEngine* g_G3DMath;    // filled by Acquire3DMath
+    extern IDAComponent* g_RootNode;  // GetRootNode / detach root
     // ---- CRC / hash / string helpers ------------------------------------
     void EnsureCRC32Table();
     unsigned long HashNameCRC(const char* name);
@@ -75,17 +74,15 @@ namespace AlchemyImpl
     void FdumpDrawContextError(int line, const char* message);
     bool NameEqual(const char* left, const char* right);
 
-    // FUN_06227710: map hit → prototype->vtable[+0x0C](out): the prototype's
-    // IGenericFx::CloneNode.
-    // Entry->Name is the instance-name key (Rec.B), not a DACOM class name.
+    // A node library lookup's hit: the prototype's IGenericFx::CloneNode. The entry's name
+    // is the instance-name key, not a DACOM class name.
     Genresult InstantiateFromNodeLibPrototype(IDAComponent* prototype, IDAComponent** out);
 
     // Defined in GenericFXObjectBase.h, which includes this header.
     class CGenericFXObjectBase;
 
-    // Typed Release-and-null for a smart-pointer member (the FUN_0620a010 /
-    // FUN_06209ff0 / FUN_0620a030 / FUN_0620a0d0 family: release a non-null pointer, null
-    // the slot).
+    // Typed Release-and-null for a smart-pointer member: release a non-null pointer, null
+    // the slot.
     template <typename InterfaceType>
     void ReleaseDescriptorSlot(InterfaceType*& slot)
     {
@@ -104,11 +101,9 @@ namespace AlchemyImpl
     // The module's one lazily created engine (a deviation: retail has one per source file).
     CI3DMathEngine* Shared3DMath();
     CI3DMathEngine* Acquire3DMath();
-    // The node-transform cache (FUN_062400b0 / FUN_062400f0 / FUN_062401a0: node+0x4
-    // flags, +0x1c raw, +0x4c composed, provider +0x80 -> Node_Transform) lives in
+    // The node-transform cache (flags, local and world transforms, Node_Transform) lives in
     // CGenericFXObjectBase (GetNodeTransform / SetNodeTransform / ComposeNodeTransform,
-    // GenericFXObjectBase.h). Retail composes the animated tail as Mul(world, Local)
-    // (0x062402dd).
+    // GenericFXObjectBase.h).
 
 
 } // namespace AlchemyImpl

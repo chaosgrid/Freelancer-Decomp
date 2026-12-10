@@ -9,8 +9,8 @@
 #include <float.h>
 
 // These private numeric kernels use /O2 /Oi /fp:fast in every configuration.
-// The actual MSVC output must inherit the caller's x87 control word: the three
-// math instructions, FILD qword, and one FSTP dword to the final destination.
+// The compiled code must inherit the caller's x87 control word: one x87 instruction per
+// math function, a 64-bit integer load, and one float store to the final destination.
 // The CRT math alternatives change precision or select SSE; unoptimized float
 // assignments can reload an intermediate float and signal a denormal operand.
 #pragma intrinsic(sin, cos, sqrt)
@@ -27,8 +27,8 @@ namespace AlchemyImpl
         return std::cos(angle);
     }
 
-    // 06243c80..06243c88: publish the raw zero after FCOS, before a waiting
-    // store of its result can deliver a pending x87 exception.
+    // The zero is written after the cosine and before its result is stored, so a pending
+    // x87 exception raised by that store finds the zero already in place.
     __declspec(noinline) double ComputeAlchemyFpuCosineAndClear(const double& angle, float& zeroOut)
     {
         const double result = std::cos(angle);
@@ -52,9 +52,10 @@ namespace AlchemyImpl
         out = value;
     }
 
-    // Retail _ftol converts to int64 with x87 RC_CHOP and restores RC only after
-    // successful conversion. A null SSE output leaves MXCSR untouched. Native
-    // __ftol2 alone inherits the old RC on its unmasked exception path.
+    // The original's _ftol converts to int64 with the x87 rounding set to chop and
+    // restores the rounding only after a successful conversion. The null SSE output leaves
+    // MXCSR untouched. __ftol2 alone would keep the old rounding on its unmasked exception
+    // path.
     __declspec(noinline) std::int64_t ConvertAlchemyFpuInteger(const double& value)
     {
         unsigned int savedControl;

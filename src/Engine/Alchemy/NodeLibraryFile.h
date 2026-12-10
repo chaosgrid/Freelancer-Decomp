@@ -28,8 +28,8 @@ namespace AlchemyImpl
     void LinkNodeTree(IDAComponent* parent, IDAComponent* child);
     unsigned long RemapNodeLibHash(unsigned long hash);
     unsigned long RemapNodeLibKind(unsigned long kind, unsigned long versionBits);
-    // The node library's property stream: the loader's loop over FUN_062291a0 and the
-    // save's per-node body of FUN_062281c0 (class name, LAB_06228350 per row, zero type).
+    // The node library's property stream: the loader's per-property loop and the save's
+    // per-node body (class name, one record per row, zero type).
     int ReadNodeLibProperties(ALEChunk* chunk, IFxNodePropertySet* set, unsigned long versionBits);
     int WriteNodeLibProperties(ALEChunk* chunk, IDAComponent* node);
 }

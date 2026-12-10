@@ -8,15 +8,11 @@
 #include "AlDrawContext.h"
 #include "Port/BitCast.h"
 #include "Render/ICamera.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h"
 
-// CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
-// included here rather than in Shared.h to avoid an include cycle.
 #include "GenericFXObjectBase.h"
-#include "FXParticleAppearance.h" // ParticleAppRecord (the g_PoolParticle record)
+#include "FXParticleAppearance.h"
 
-// The concrete ramp classes the node-lib readers construct with `new`, as retail does
-// (FUN_06229eb0 / FUN_06229f00 children, the FUN_06227c70 IAnimatedSingle children).
 #include "Ramp.h"
 
 #include <cmath>
@@ -32,13 +28,12 @@
 namespace AlchemyImpl
 {
     const char g_FXNodeFactory[] = "FxNode";
-    // The misspelt field class name of old effect files and its correction (FixColideTypo).
+    // The misspelt field class name of old effect files and its correction (FixColideFieldAlias).
     static const char g_ColideTypo[] = "FxColideField";
     static const char g_CollideFixed[] = "FxCollideField";
     const char g_ALELeaveNode[] = "..";
-    // FUN_0623ef70 / IAlchemy+0x14 / DAT_06256d68: same 256-dword table as
-    // dacom.dll DAT_065b8530 (NOT IEEE poly 0xEDB88320). Case-preserving —
-    // unlike DACOM_CRC::GetCRC32 which lowercases. VisEffect effect_crc and
+    // The name CRC table, the same 256 entries as dacom.dll's (not the IEEE 0xEDB88320
+    // table). The hash is case-preserving, unlike DACOM_CRC::GetCRC32, which lowercases. VisEffect effect_crc and
     // InsertArchetype keys are this hash of the ALE effect name.
     static const unsigned long g_AlchemyCRC32Table[256] = {
         0x00000000u, 0x09073096u, 0x120E612Cu, 0x1B0951BAu, 0xFF6DC419, 0xF66AF48F, 0xED63A535, 0xE46495A3,
@@ -91,9 +86,10 @@ namespace AlchemyImpl
         g_CRC32Ready = 1;
     }
 
+    // Retail: 0x0623ef70
     unsigned long HashNameCRC(const char* name)
     {
-        // FUN_0623ef70: init 0xFFFFFFFF, table DAT_06256d68, final ~Crc. No lowercase.
+        // Starts at 0xFFFFFFFF, returns ~crc. No lowercasing.
         if (name == nullptr)
             return 0;
         EnsureCRC32Table();
@@ -108,11 +104,11 @@ namespace AlchemyImpl
         return ~crc;
     }
 
-    // The eleven raw slot calls left in this module all reach interfaces this port does not
-    // own, and not one of them is a node: ICamera (+0x0C/+0x10/+0x40) is Common.dll's and only
-    // forward-declared here, the animation object (+0x20/+0x2C) is DALib's, and the "Extra2"
-    // pose pair (+0x0C/+0x10) belongs to a mesh object whose interface has not been recovered.
-    // TODO: each needs its owner to publish, in the sense of docs/cross_dll_protocol.md.
+    // The eleven raw slot calls left in this module all reach interfaces this module does
+    // not own, and not one of them is a node: ICamera is Common.dll's and only
+    // forward-declared here, the animation object is DALib's, and the "Extra2" pose pair
+    // belongs to a mesh object whose interface is not known. Each needs its owner to
+    // publish the interface (docs/cross_dll_protocol.md).
 
     void CopyCString(char* dest, unsigned long destChars, const char* src)
     {
@@ -147,15 +143,15 @@ namespace AlchemyImpl
         CopyCString(name, ALE_NAME_MAX, g_CollideFixed);
     }
 
-    // FUN_062013f0 / LAB_06201330 FDUMP — EXE/alchemy.dll exact bytes.
+    // The Alchemy.cpp source path the FDUMP messages name.
     const char g_AlchemyCppPath[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\Alchemy.cpp";
     const char g_FdumpErrorFmt[] = "%s(%d) : ERROR:General:%s";
     const char g_FdumpWarningFmt[] = "%s(%d) : WARNING:General:%s";
 
-    // Retail loads DACOM's FDUMP pointer and calls through it with no null test (e.g.
-    // MOV EAX,[->FDUMP]; CALL [EAX]); ours is statically initialised to
-    // DefaultFdump (DACOM.cpp), so the port calls it unconditionally too.
+    // The original calls through DACOM's FDUMP pointer with no null test; here it is
+    // statically initialised to DefaultFdump (DACOM.cpp), so it is called unconditionally
+    // too.
     // Retail: 0x06201511
     void FdumpAlchemyError(int line, const char* message)
     {
@@ -178,9 +174,9 @@ namespace AlchemyImpl
         return std::strcmp(left, right) == 0;
     }
 
-    // FUN_06227710 0x0622775e..0x0622776d: the found entry's prototype (+0x10) is called
-    // through its outer +0x0C -- the class's clone (IGenericFx::CloneNode) -- with Out, no
-    // QueryInterface, and that result is returned as is.
+    // The node library lookup's tail: the found entry's prototype is cloned
+    // (IGenericFx::CloneNode) into out, with no QueryInterface, and that result is
+    // returned as is.
     Genresult InstantiateFromNodeLibPrototype(IDAComponent* prototype, IDAComponent** out)
     {
         return AsFXNode(prototype)->CloneNode(out);
@@ -189,18 +185,17 @@ namespace AlchemyImpl
 
     IAlchemy* g_EffectAlchemy = nullptr;
     IFxNodeLibrary* g_EffectNodeLibrary = nullptr;
-    // DAT_06257b9c: IFxRuntime +0x24 LAB_0623b6a0 store / +0x28 LAB_0623b740 get+AddRef.
-    // Client FUN_004f70d0 writes DAT_00674cdc = FUN_004f67e0 (8-byte, vtable 005d98bc).
-    // Not IEngine. Mesh Extra2 is the OUT of factory+0x0C = FUN_004f6810, not this pointer.
+    // The client's mesh factory, stored and handed out (AddRef'd) through IFxRuntime. Not
+    // IEngine. The mesh appearance's Extra2 object is one the factory creates, not this
+    // pointer.
     IFxMeshFactory* g_FXMeshFactory = nullptr;
     IAlchemy* g_RuntimeAlchemy = nullptr;
     void* g_RuntimeUnknown = nullptr;
     IFxEffectLibrary* g_RuntimeEffectLibrary = nullptr;
-    CI3DMathEngine* g_G3DMath = nullptr;    // DAT_06257a6c via FUN_0623e830
-    IDAComponent* g_RootNode = nullptr;  // DAT_062578b0 — GetRootNode / Detach root
-    // FUN_06206c70: identity 3x3 at [0,4,8]=1. FUN_0622ff00 then copies pos
-    // to translation and, if extra+0x6c != 0, calls extra+0x0C. flags&1 quat
-    // from vel is leftover (long acos/sincos). Mesh 0x34 has no extra+0x6c.
+    CI3DMathEngine* g_G3DMath = nullptr;    // filled by Acquire3DMath
+    IDAComponent* g_RootNode = nullptr;  // GetRootNode / detach root
+    // An identity 3x3; a null out is ignored.
+    // Retail: 0x06206c70
     void FillIdentity3X3(Matrix* out)
     {
         if (out == nullptr)
@@ -208,15 +203,15 @@ namespace AlchemyImpl
         MatrixSetIdentity(*out);
     }
 
-    // The lerp every retail field Apply inlines (e.g. radial 0x062366c8): one rounding
-    // per axis, at the float store. Callers never pass null.
+    // The lerp every field's ApplyFieldToVel repeats in place: one rounding per axis, at
+    // the float store. Callers never pass null.
     void LerpVel3(float* vel, const float* target, float alpha)
     {
         LerpVel3(vel, (double)target[0], target[1], target[2], alpha);
     }
 
-    // The same lerp when the x target never left the FPU (radial 0x062366a9 / turbulence
-    // 0x0623e427): x stays double; y and z were rounded to float.
+    // The same lerp when the x target never left the x87 stack (the radial and turbulence
+    // fields): x stays double; y and z were rounded to float.
     void LerpVel3(float* vel, double targetX, float targetY, float targetZ, float alpha)
     {
         vel[0] = (float)((targetX - vel[0]) * alpha + vel[0]);
@@ -225,9 +220,9 @@ namespace AlchemyImpl
     }
 
 
-    // Deviation from retail (docs/deviations.md): retail keeps one lazily filled engine pointer
-    // per source file, each filled by its own Create3DMathEngine call (FUN_0623e830) the first
-    // time that file needs it, and every user inlines the fetch. The port keeps one.
+    // Deviation from the original (docs/deviations.md): the original keeps one lazily
+    // filled engine pointer per source file, each filled by its own Create3DMathEngine call
+    // the first time that file needs it. Here there is one.
     CI3DMathEngine* Shared3DMath()
     {
         static CI3DMathEngine* engine = nullptr;

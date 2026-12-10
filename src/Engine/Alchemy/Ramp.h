@@ -1,5 +1,5 @@
 // The keyed ramps: single-value and colour ramps with their key container, the nested ramps,
-// the animated single, and the IAnimatedTransform composer. Each retail vtable has its own
+// the animated single, and the IAnimatedTransform composer. Each original class has its own
 // class here.
 //
 // The five retail classes and their interfaces are described under "Keyed ramps" in
@@ -15,8 +15,8 @@
 
 namespace AlchemyImpl
 {
-    // GetKeyFactoryName on the flat ramps (06209130 single, 062097b0 colour): a flat ramp
-    // has no key objects to create.
+    // GetKeyFactoryName on the flat ramps (single and colour): a flat ramp has no key
+    // objects to create.
     static const Genresult RAMP_NO_KEY_FACTORY = (Genresult)0xFFFFFFF9;
 
     // The ramp interpolation mode (SetMode / GetMode, and CFXAnimatedSingle::ComputeSlopes):
@@ -35,9 +35,8 @@ namespace AlchemyImpl
         RAMP_MODE_EASE_IN_WHEN_RISING = 6,
     };
 
-    // The key container every ramp embeds at +8: {vptr, Data (+4), ?, LastIndex (+0xC,
-    // count - 1, -1 when empty), Capacity (+0x10)} over 8-byte {float Time; ValueType} keys.
-    // Value moves only; children are AddRef'd / Released by the owning ramp.
+    // The key container every ramp embeds: m_Data, m_LastIndex (count - 1, -1 when empty)
+    // and m_Capacity over {float Time; ValueType} keys. Value moves only; children are AddRef'd / Released by the owning ramp.
     template <typename ValueType>
     class RampKeyVector
     {
@@ -72,9 +71,8 @@ namespace AlchemyImpl
             return m_Data[index];
         }
 
-        // Insertion point of AddKey (06208c90, 062098e0, 06209310, 06207650, 06207e00,
-        // 06206ea0): the first key whose time is greater than Time. Equal and unordered
-        // keep scanning, so a new key lands after keys of the same time.
+        // Insertion point of every AddKey: the first key whose time is greater than time.
+        // Equal and unordered keep scanning, so a new key lands after keys of the same time.
         int UpperBound(float time) const
         {
             int index = 0;
@@ -83,8 +81,7 @@ namespace AlchemyImpl
             return index;
         }
 
-        // The append / insert helpers (FUN_0620c300 / FUN_0620c420 and their per-type
-        // twins): grow when full, shift up, store, bump LastIndex.
+        // Grow when full, shift up, store, bump m_LastIndex.
         void InsertAt(int index, float time, ValueType value)
         {
             Grow();
@@ -99,7 +96,7 @@ namespace AlchemyImpl
             ++m_LastIndex;
         }
 
-        // RemoveKey's memmove of the tail (06208d80 and twins), then LastIndex - 1.
+        // RemoveKey's move of the tail, then m_LastIndex - 1.
         void EraseAt(int index)
         {
             int slot = index;
@@ -111,8 +108,8 @@ namespace AlchemyImpl
             --m_LastIndex;
         }
 
-        // Reset's container half: resize to 0 (LastIndex = -1), then, when Capacity is
-        // non-zero, free Data and zero Data and Capacity (06208c50 and twins).
+        // Reset's container half: resize to 0 (m_LastIndex = -1), then, when m_Capacity is
+        // non-zero, free m_Data and zero m_Data and m_Capacity.
         void Free()
         {
             m_LastIndex = -1;
@@ -124,9 +121,9 @@ namespace AlchemyImpl
             }
         }
 
-        // SetKeyTime's reorder, one algorithm in all five classes (06208e40, 062094c0,
-        // 062078c0, 06208130, 06207110). Returns the key's new index.
-        //   Only NewTime > Old (ordered) goes forward; equal and unordered leave the array
+        // SetKeyTime's reorder, one algorithm in all five classes. Returns the key's new
+        // index.
+        //   Only newTime > oldTime (ordered) goes forward; equal and unordered leave the array
         //   untouched. A neighbour test that is unordered moves the key. A moved key lands
         //   after equal times going forward, before them going backward. The insert never
         //   grows.
@@ -171,9 +168,9 @@ namespace AlchemyImpl
         }
 
     private:
-        // FUN_0620c300's growth: when Count + 1 exceeds Capacity, the new capacity is
-        // Count + max(1, ftol(Count * 0.1f)) (DAT_0624bdc0, multiplied on the x87 stack),
-        // and the old buffer (Capacity keys) is copied over and freed (FUN_0620c3d0).
+        // When count + 1 exceeds m_Capacity, the new capacity is
+        // count + max(1, ftol(count * 0.1f)) (multiplied on the x87 stack), and the old
+        // buffer (m_Capacity keys) is copied over and freed.
         void Grow()
         {
             const int currentCount = m_LastIndex + 1;
@@ -206,14 +203,15 @@ namespace AlchemyImpl
         int m_Capacity;
     };
 
-    // FxRampSingle (vtable 0x0624bbf0). Constructed by FUN_06229eb0 / FUN_062446c0 and
-    // inline in FUN_06208bc0: Mode 4, empty keys, RefCount 1; InvSpan, the cached segment
-    // and the interpolator are left unset by retail until AddKey / SetMode write them (the
-    // port zeroes them). The factory path (06242c90) then calls Initialize.
+    // A keyed single-value ramp. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys and one
+    // reference; the original leaves m_InvSpan, the cached segment and the interpolator
+    // unset until AddKey / SetMode write them, here they start at zero. The factory then
+    // calls Initialize.
+    // Retail: alchemy.dll, class FxRampSingle.
     class CRampSingle final : public IRampSingle
     {
     public:
-        // Returns the x87 ST0 value (53-bit precision control), hence double.
+        // Returns the unrounded x87 value (53-bit precision control), hence double.
         typedef double (*InterpolatorFn)(float a, float b, float t);
 
         CRampSingle();
@@ -238,8 +236,8 @@ namespace AlchemyImpl
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
     private:
-        // The tail AddKey / RemoveKey / SetKeyTime share: cached segment 0, InvSpan 0, and
-        // with two or more keys InvSpan = 1 / (t1 - t0) unless that span is exactly zero.
+        // The tail AddKey / RemoveKey / SetKeyTime share: m_Cache 0, m_InvSpan 0, and with
+        // two or more keys m_InvSpan = 1 / (t1 - t0) unless that span is exactly zero.
         void ResetEvalCache();
 
         unsigned long m_Mode;
@@ -250,8 +248,8 @@ namespace AlchemyImpl
         unsigned long m_RefCount;
     };
 
-    // FxRampColor (vtable 0x0624bc40): FxRampSingle's layout and search with packed
-    // colours (constructed by FUN_06229f00 and inline in FUN_06209240; factory 06242630).
+    // CRampSingle's layout and search over packed colours.
+    // Retail: alchemy.dll, class FxRampColor.
     class CRampColor final : public IRampColor
     {
     public:
@@ -293,26 +291,25 @@ namespace AlchemyImpl
         unsigned long m_RefCount;
     };
 
-    // FxAnimatedSingle (vtable 0x0624bca0; interface and object layout in AlchemyInternal.h,
-    // IFxAnimatedSingle). Every body below is ported from its own slot; the key track's
-    // methods (FUN_06246550 .. FUN_062469f0) are Track's, the segment evaluator
-    // (FUN_06246950) is a private static.
+    // A Hermite-keyed curve with loop behaviour before and after its keys (interface in
+    // AlchemyInternal.h, IFxAnimatedSingle). The key track's methods are Track's; the
+    // segment evaluator is a private static.
+    // Retail: alchemy.dll, class FxAnimatedSingle.
     class CFXAnimatedSingle final : public IFxAnimatedSingle
     {
     public:
         // Retail's 16-byte key record. The value triple the key slots take and return is
-        // {Value, inSlope, outSlope}.
+        // {Value, InSlope, OutSlope}.
         struct Key
         {
             float Value;
             float Time;
             float InSlope;
-            float OutSlope;  // +0xC; the bit pattern 0xFFFFFFFF marks a step (06246987)
+            float OutSlope;  // all bits set marks a step
         };
 
-        // FUN_06243280's 0x14-byte allocation: +0 LoopType (low nibble: behaviour before
-        // the first key, high nibble: after the last), +4 a VC6 std::vector of Key
-        // (allocator byte, begin, end, capacity end), held here as a std::vector.
+        // The key track, allocated on the first AddKey: m_LoopType (low nibble: behaviour
+        // before the first key, high nibble: after the last) and the keys.
         struct Track
         {
             // The track is the curve's own key store; the curve's slots edit it directly.
@@ -324,15 +321,14 @@ namespace AlchemyImpl
 
         public:
             int InsertKey(const Key& key);
-            int SetKeyTime(int index, float newTime);      // 06246660 (thiscall, RET 8)
-            void ComputeSlopes(unsigned long mode);        // 06246550 (thiscall, RET 4)
+            int SetKeyTime(int index, float newTime);
+            void ComputeSlopes(unsigned long mode);
             double Eval(float time);
         };
 
-        // 06209ad0 / 06243390 / 06227cbd (inline): Weight 1.0f, no track, RefCount 1.
+        // Weight 1.0f, no track, one reference.
         CFXAnimatedSingle();
-        // FUN_06242e70 (reached through 06209b10): when a track exists, its key buffer
-        // (FUN_06242ea0) and the track itself are freed.
+        // When a track exists, its keys and the track itself are freed.
         ~CFXAnimatedSingle();
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -368,11 +364,10 @@ namespace AlchemyImpl
     };
 
     // One class template for the two scalar nested ramps (see INestedSingleRamp in
-    // AlchemyInternal.h): FxRampSingleRamp (0x0624bb18) and FxAnimatedSingleRamp
-    // (0x0624bac8) are the same slot bodies compiled twice over a different child class.
-    // Both explicit instantiations live in Ramp.cpp. Object: +4 Mode (every ctor
-    // stores 4 -- FUN_06207490, FUN_06210860, FUN_06210900, the factories 062414e0 /
-    // 06241900), +8 keys of {float Time; child*}, +0x1C RefCount.
+    // AlchemyInternal.h): FxRampSingleRamp and FxAnimatedSingleRamp are the same bodies
+    // compiled twice over a different child class. Both explicit instantiations live in
+    // Ramp.cpp. Every constructor sets mode RAMP_MODE_EASE_IN_OUT; the keys are
+    // {float Time; child*}.
     template <typename TraitsType>
     class CNestedSingleRamp final : public TraitsType::CInterface
     {
@@ -404,7 +399,7 @@ namespace AlchemyImpl
 
     private:
         // Release every stored child (the resize-to-0 half of Reset, and the teardown of
-        // Release at zero -- FUN_0620cf20 / FUN_0620cde0).
+        // Release at zero).
         void ReleaseChildren();
 
         unsigned long m_Mode;
@@ -418,9 +413,7 @@ namespace AlchemyImpl
         typedef IRampSingle CChild;
         static const char* IID() { return Iids::g_RampSingleRamp; }
         static const char* KeyFactoryName() { return "FxRampSingle"; }
-        // Child slot +0x1c.
         static double EvalChild(IRampSingle* child, float time) { return child->Eval(time); }
-        // Child slot +0x10.
         static void CopyChild(IRampSingle* dst, IRampSingle* src) { dst->CopyFrom(src); }
     };
 
@@ -430,9 +423,7 @@ namespace AlchemyImpl
         typedef IFxAnimatedSingle CChild;
         static const char* IID() { return Iids::g_AnimatedSingleRamp; }
         static const char* KeyFactoryName() { return "FxAnimatedSingle"; }
-        // Child slot +0x28.
         static double EvalChild(IFxAnimatedSingle* child, float time) { return child->Eval(time); }
-        // Child slot +0x10.
         static void CopyChild(IFxAnimatedSingle* dst, IFxAnimatedSingle* src) { dst->CopyFrom(src); }
     };
 
@@ -441,8 +432,8 @@ namespace AlchemyImpl
     extern template class CNestedSingleRamp<RampSingleRampTraits>;
     extern template class CNestedSingleRamp<AnimatedSingleRampTraits>;
 
-    // FxRampColorRamp (vtable 0x0624bb68): the FxRampSingleRamp layout over IRampColor*
-    // children (ctor FUN_062108b0 / factory 062416f0: Mode 4, RefCount 1).
+    // The CRampSingleRamp layout over IRampColor children.
+    // Retail: alchemy.dll, class FxRampColorRamp.
     class CRampColorRamp final : public IRampColorRamp
     {
     public:
@@ -478,33 +469,29 @@ namespace AlchemyImpl
         unsigned long m_RefCount;
     };
 
-    // The nested ramps' CreateKeyValue tail (06207be0, 06208450, 06207430): DACOM_Acquire()
-    // then ICOManager +0x0C CreateInstance({8, Name}, Out); its result is returned as-is.
+    // The nested ramps' CreateKeyValue tail: DACOM_Acquire() then
+    // ICOManager::CreateInstance({8, name}, out); its result is returned as is.
     Genresult CreateRampKeyValue(const char* name, IDAComponent** out);
 
-    // The descriptor / property builders' one-key ramp helpers (FUN_06208bc0,
-    // FUN_06209240, FUN_06210900). Each hands its construction reference to *Out, as
-    // retail does.
+    // The descriptor / property builders' one-key ramp helpers. Each hands its
+    // construction reference to *out, as the original does.
     void MakeRampSingle(float value, IRampSingle** out);
     void MakeRampColor(const float* rgb, IRampColor** out);
     void MakeAnimatedSingleRamp(float weight, INestedSingleRamp** out);
-    // The one-key nested scalar ramp every descriptor builder repeats inline (e.g. at
-    // 062324a3).
+    // The one-key nested scalar ramp every descriptor builder repeats inline.
     void MakeRampSingleRamp(float value, INestedSingleRamp** out);
-    // The colour twin (e.g. at 06232408).
+    // The colour twin.
     void MakeRampColorRamp(const float* rgb, IRampColorRamp** out);
 
-    // CFXAnimatedTransform (vtable 0x0624bbb8; interface in AlchemyInternal.h): composes an
-    // animated Translate(3)+Rotate(3)+Scale(3) from 9 fixed per-channel
-    // FxAnimatedSingleRamp children.
+    // Composes an animated Translate(3)+Rotate(3)+Scale(3) from 9 fixed per-channel
+    // CAnimatedSingleRamp children (interface in AlchemyInternal.h).
     class CFXAnimatedTransform final : public IAnimatedTransform
     {
     public:
-        // FUN_06208620 -> FUN_062434c0, then vtable 0x0624bbb8 and RefCount (+0x30) = 1.
         CFXAnimatedTransform();
 
-        // FUN_0620d310 -> 06246194: children 8..0, Release then clear each slot.
-        // The remaining earlier children also unwind through 062461fc/06246214.
+        // Children 8..0, Release then clear each slot; if a Release throws, the remaining
+        // earlier children are still released.
         ~CFXAnimatedTransform() noexcept(false)
         {
             struct ChildCleanup
@@ -537,15 +524,14 @@ namespace AlchemyImpl
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
-        // +0xC FUN_062436a0: rebuilds every channel to a single default key and sets
-        // ChannelFlags = 0x1FF.
+        // Rebuilds every channel to a single default key and sets
+        // m_ChannelFlags = CHANNEL_ALL_IDENTITY.
         Genresult DACOM_API Reset() override;
 
         Genresult DACOM_API CopyFrom(IAnimatedTransform* other) override;
 
         Genresult DACOM_API GetChild(unsigned long index, IDAComponent** out) override;
 
-        // +0x18 FUN_06243850.
         Genresult DACOM_API UpdateChannelFlags() override;
 
         Genresult DACOM_API GetChannelFlags(unsigned long* out) override
@@ -559,8 +545,8 @@ namespace AlchemyImpl
             return m_ChannelFlags == CHANNEL_ALL_IDENTITY ? 1 : 0;
         }
 
-        // +0x24 LAB_062439f0: packs 3 nibbles, no masking on write (matches
-        // retail -- a caller value >0xF bleeds into the adjacent nibble).
+        // Packs 3 nibbles, no masking on write: as in the original, a caller value above
+        // 0xF bleeds into the adjacent nibble.
         Genresult DACOM_API SetPackedModes(unsigned long a, unsigned long b,
                                            unsigned long c) override
         {
@@ -568,8 +554,7 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        // +0x28 LAB_06243a20: unpacks the same 3 nibbles (top/mid/low),
-        // masked 0xF on read; no null tests.
+        // Unpacks the same 3 nibbles (top/mid/low), masked 0xF on read; no null tests.
         Genresult DACOM_API GetPackedModes(unsigned long* a, unsigned long* b,
                                            unsigned long* c) override
         {
@@ -579,24 +564,21 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        // +0x2C LAB_06243a60.
         void DACOM_API Evaluate(float timeA, float timeB, Transform* out) override;
 
-        // +0x30 LAB_06243690: returns 0, no side effect.
+        // Returns GR_OK, no side effect.
         Genresult DACOM_API Slot0x30(unsigned long /*Arg*/) override { return GR_OK; }
 
     private:
         static const unsigned long CHANNEL_COUNT = 9;
-        // Translate X/Y/Z, Rotate X/Y/Z (degrees), Scale X/Y/Z: DAT_062575e8.
+        // Translate X/Y/Z, Rotate X/Y/Z (degrees), Scale X/Y/Z.
         static const float s_ChannelDefaults[CHANNEL_COUNT];
 
-        // FUN_06243c50 (thiscall on the 3x3 block of Out12): the rotation from three
-        // angles in degrees (Evaluate passes child 3, child 5, child 4).
+        // The rotation into a 3x3 block from three angles in degrees (Evaluate passes
+        // child 3, child 5, child 4).
         static void BuildEulerRotation3X3(float* out9, const float& angleA,
                                          const float& angleB, const float& angleC);
 
-        // Retail keeps RefCount at +0x30, after the children; the order here is the
-        // port's own (no raw offset reaches this object).
         unsigned long m_RefCount;
         unsigned long m_PackedModes;
         unsigned long m_ChannelFlags;

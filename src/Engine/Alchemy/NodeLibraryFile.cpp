@@ -8,15 +8,13 @@
 #include "NodeLibraryFile.h"
 #include "Port/BitCast.h"
 #include "Render/ICamera.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h"
 
-// CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
-// included here rather than in NodeLibraryFile.h to avoid an include cycle.
 #include "GenericFXObjectBase.h"
-#include "FXParticleAppearance.h" // ParticleAppRecord (the g_PoolParticle record)
+#include "FXParticleAppearance.h"
 
-// The concrete ramp classes the node-lib readers construct with `new`, as retail does
-// (FUN_06229eb0 / FUN_06229f00 children, the FUN_06227c70 IAnimatedSingle children).
+// The concrete ramp classes the node-lib readers construct with `new`, as the original
+// does.
 #include "Ramp.h"
 
 #include <cmath>
@@ -226,7 +224,7 @@ namespace AlchemyImpl
         return result;
     }
 
-    // FUN_062291a0 case 0x200. Empty children receive a zero key only after
+    // ReadNodeLibProperty's FX_PROP_SINGLE_RAMP_RAMP case. Empty children receive a zero key only after
     // the version-specific read completed; every getter reloads the live key count.
     static void ReadNestedSingleRamp(ALEChunk* chunk, INestedSingleRamp* ramp,
                                       unsigned long versionBits)
@@ -277,7 +275,8 @@ namespace AlchemyImpl
         }
     }
 
-    // FUN_062291a0 case 0x201, with the retail grey default for empty colour tracks.
+    // ReadNodeLibProperty's FX_PROP_COLOR_RAMP_RAMP case, with the original's grey default
+    // for empty colour tracks.
     static void ReadNestedColorRamp(ALEChunk* chunk, IRampColorRamp* ramp,
                                      unsigned long versionBits)
     {
@@ -328,13 +327,13 @@ namespace AlchemyImpl
 
 
     // The helpers below call IGenericFx (AlchemyInternal.h) on the stored node pointer with
-    // no QueryInterface, as retail does (0x0621f537 calls [node+0x2c] directly).
+    // no QueryInterface, as the original does.
     IGenericFx* AsFXNode(void* node)
     {
         return static_cast<IGenericFx*>(node);
     }
 
-    // PUSH child; CALL [child+0x28]; TEST EAX.
+    // Null for a null node.
     // Retail: 0x06201e90
     IDAComponent* CallGetAttachParent(void* node)
     {
@@ -389,7 +388,7 @@ namespace AlchemyImpl
     const unsigned long NODE_LIB_TYPE_KIND_MASK = 0x7FFF;
     const unsigned long NODE_LIB_TYPE_BOOL_SET = 0x8000;
 
-    // LAB_06228d74: DAT_062563a8 pairs until key==0.
+    // The loader's hash remap table: two old property hashes and their replacements.
     unsigned long RemapNodeLibHash(unsigned long hash)
     {
         if (hash == 0xEE1429BA)
@@ -399,7 +398,9 @@ namespace AlchemyImpl
         return hash;
     }
 
-    // LAB_06228da0: version==1.0 remaps 0x100/101/102 → 0x200/201/202 (DAT_06256390).
+    // A version 1.0 file writes FX_PROP_SINGLE_RAMP_RAMP, FX_PROP_COLOR_RAMP_RAMP and
+    // FX_PROP_ANIMATED_SINGLE_RAMP as FX_PROP_SINGLE_RAMP, FX_PROP_COLOR_RAMP and
+    // FX_PROP_ANIMATED_SINGLE.
     unsigned long RemapNodeLibKind(unsigned long kind, unsigned long versionBits)
     {
         if (versionBits != ALE_VERSION10_BITS)
@@ -416,7 +417,7 @@ namespace AlchemyImpl
     static const char g_FXNodeLibraryCppPath[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp";
 
-    // One property; its caller ignores EAX and continues the stream.
+    // One property; its caller continues the stream whatever happens here.
     // Retail: 0x062291a0
     static void ReadNodeLibProperty(ALEChunk* chunk, IFxNodePropertySet* set,
                                     unsigned long hash, unsigned long type,
@@ -521,10 +522,10 @@ namespace AlchemyImpl
     }
 
 
-    // The node library loader's property loop (0x06228d44..0x06228dfd), using its
-    // already-acquired set: {Type u16 (0 or a short read ends it), Hash (a short read ends
-    // it), the hash remap table 0x062563a8, for a 1.0 file the type remap 0x06256390 on
-    // the whole 16-bit type, FUN_062291a0}. Nothing a property does ends the loop.
+    // The node library loader's property loop over its already-acquired set: {type u16
+    // (0 or a short read ends it), hash (a short read ends it), RemapNodeLibHash, for a 1.0
+    // file RemapNodeLibKind on the whole 16-bit type, ReadNodeLibProperty}. Nothing a
+    // property does ends the loop.
     // Returns 0 when a zero type ended it, -1 on a short read.
     int ReadNodeLibProperties(ALEChunk* chunk, IFxNodePropertySet* set, unsigned long versionBits)
     {
@@ -556,16 +557,16 @@ namespace AlchemyImpl
     // Types and helpers local to this file.
     namespace
     {
-        // The context FUN_062281c0 hands LAB_06228350 ([ESP+0x24] = {0, &chunk, set}).
+        // The context WriteNodeLibProperties hands WriteNodeProperty.
         struct NodeWriteContext
         {
             ALEChunk* Chunk;
             IFxNodePropertySet* Set;
         };
 
-        // FUN_0622ace0 (Chunk, Ramp; cdecl): Mode (+0x30) and key count (+0x38) as one
-        // byte each, then per key GetKeyTime (+0x20) and GetKeyValue (+0x24), four bytes
-        // each. Write results are ignored throughout the writer.
+        // The mode and the key count as one byte each, then per key the time and the value,
+        // four bytes each. Write results are ignored throughout the writer.
+        // Retail: 0x0622ace0
         void WriteRampSingleBlock(ALEChunk* chunk, IRampSingle* ramp)
         {
             const unsigned char mode = (unsigned char)ramp->GetMode();
@@ -583,8 +584,7 @@ namespace AlchemyImpl
             }
         }
 
-        // The same over FxRampColor -- Mode +0x34, count +0x3c, GetKeyTime
-        // +0x24, GetKeyRGB +0x28 (twelve bytes).
+        // The same over IRampColor, with GetKeyRGB's twelve bytes per key.
         // Retail: 0x0622ad90
         void WriteRampColorBlock(ALEChunk* chunk, IRampColor* ramp)
         {
@@ -603,10 +603,10 @@ namespace AlchemyImpl
             }
         }
 
-        // FUN_06227950 (Chunk, Single; cdecl): GetWeight (+0x1c), GetKeyCount (+0x14),
-        // GetLoopType (+0x40); the weight (4), the loop type's low word and the count's
-        // low word; per key (u16 index) a zeroed triple, GetKeyTime (+0x2c) and
-        // GetKeyValue (+0x30), then the time (4) and the triple (12).
+        // The weight (4 bytes), the loop type's low word and the key count's low word; per
+        // key (u16 index) a zeroed triple filled by GetKeyValue, then the time (4) and the
+        // triple (12).
+        // Retail: 0x06227950
         void WriteAnimatedSingleBlock(ALEChunk* chunk, IFxAnimatedSingle* single)
         {
             float weight = 0.0f;
@@ -629,10 +629,10 @@ namespace AlchemyImpl
             }
         }
 
-        // The nested writers LAB_06228350 inlines for kinds 0x200 / 0x202 and FUN_06227ef0
-        // for each channel: Mode (+0x30) and count (+0x38) bytes, then per key GetKeyTime
-        // (+0x20), GetKeyValue (+0x24, AddRef'd) -> the time and the child block, and the
-        // child released.
+        // The nested writers of WriteNodeProperty (FX_PROP_SINGLE_RAMP_RAMP /
+        // FX_PROP_ANIMATED_SINGLE_RAMP) and of WriteAnimatedTransformBlock for each
+        // channel: the mode and count bytes, then per key the time and the child block; the
+        // child, AddRef'd by GetKeyValue, is released after.
         void WriteRampSingleRampBlock(ALEChunk* chunk, INestedSingleRamp* ramp)
         {
             const unsigned char mode = (unsigned char)ramp->GetMode();
@@ -671,8 +671,8 @@ namespace AlchemyImpl
             }
         }
 
-        // Kind 0x201 inline (0x06228767): Mode +0x34, count +0x3c, GetKeyTime +0x24,
-        // GetKeyValue +0x28 (AddRef'd), FUN_0622ad90 per child.
+        // FX_PROP_COLOR_RAMP_RAMP: the mode and count bytes, then per key the time and
+        // WriteRampColorBlock of the child (AddRef'd by GetKeyValue, released after).
         void WriteRampColorRampBlock(ALEChunk* chunk, IRampColorRamp* ramp)
         {
             const unsigned char mode = (unsigned char)ramp->GetMode();
@@ -692,11 +692,11 @@ namespace AlchemyImpl
             }
         }
 
-        // FUN_06227ef0 (Chunk, Anim; cdecl): GetPackedModes (+0x28) into header bytes 0..2,
-        // UpdateChannelFlags (+0x18), GetChannelFlags (+0x1c); byte 3 = 0 when the flags
-        // are 0x1ff, else 0x80 (`SETE; DEC; AND 0x80`); the four bytes; then unless the
-        // flags are 0x1ff each of the nine channels (GetChild +0x14, AddRef'd) as a nested
-        // animated-single ramp, released.
+        // GetPackedModes into header bytes 0..2, UpdateChannelFlags, GetChannelFlags; byte
+        // 3 = 0 when the flags are CHANNEL_ALL_IDENTITY, else 0x80; the four bytes; then,
+        // unless the flags are CHANNEL_ALL_IDENTITY, each of the nine channels (GetChild,
+        // AddRef'd) as a nested animated-single ramp, released.
+        // Retail: 0x06227ef0
         void WriteAnimatedTransformBlock(ALEChunk* chunk, IAnimatedTransform* anim)
         {
             unsigned long modes[3] = {0, 0, 0};
@@ -723,12 +723,13 @@ namespace AlchemyImpl
             }
         }
 
-        // LAB_06228350 (Row, Context; cdecl), the save's enumeration callback: Node_ClassName
-        // (0xF54EF296) is skipped (the save writes it before the list); the type is the
-        // row's kind (low word), with 0x8000 when a bool reads non-zero (+0x1c); the type
-        // (2) and hash (4); then per kind the getter and its bytes. Getter results are not
-        // tested and no ramp is null-checked (every row a set enumerates is one its own
-        // getters serve). Always returns 0, so the walk visits every row.
+        // The save's enumeration callback: Node_ClassName is skipped (the save writes it
+        // before the list); the type is the row's kind (low word), with
+        // NODE_LIB_TYPE_BOOL_SET when a bool reads non-zero; the type (2 bytes) and hash
+        // (4); then per kind the getter and its bytes. Getter results are not tested and no
+        // ramp is null-checked (every row a set enumerates is one its own getters serve).
+        // Always returns 0, so the walk visits every row.
+        // Retail: 0x06228350
         int WriteNodeProperty(const NodePropertyRow* row, void* contextRaw)
         {
             if (row->Hash == NODE_CLASS_NAME_HASH)
@@ -840,9 +841,9 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    // FUN_062281c0's per-node body (0x0622826f..0x062282f7): the node's set (outer +0x80),
-    // its Node_ClassName (+0x48) as a string, the set's rows through LAB_06228350
-    // (+0x5c), a zero u16, the set released. Write results are ignored; returns 0.
+    // The save's per-node body: the node's property set, its Node_ClassName as a string,
+    // the set's rows through WriteNodeProperty, a zero u16, the set released. Write
+    // results are ignored; returns 0.
     int WriteNodeLibProperties(ALEChunk* chunk, IDAComponent* node)
     {
         struct PropertySetReference
