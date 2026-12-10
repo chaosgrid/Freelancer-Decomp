@@ -1,6 +1,6 @@
-// The binary RDL streams: BinaryRDLReader turns a stream of records into a
-// RenderDisplayList, BinaryRDLWriter writes one back. The record format is documented on
-// BinaryRDLReader in Common/RenderDisplayList.h.
+// The binary RDL streams: CBinaryRDLReader turns a stream of records into a
+// RenderDisplayList, CBinaryRDLWriter writes one back. The record format is documented on
+// CBinaryRDLReader in Common/RenderDisplayList.h.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 
@@ -21,26 +21,26 @@ namespace
     static_assert(sizeof(RdlRecordHeader) == 8, "FRdlRecordHeader must be 8 bytes");
 
 
-    // The fixed-size records. Type 2 (text) is a header plus Length bytes of NUL-terminated
-    // UTF-16; type 5 (paragraph) is a bare header.
+    // The fixed-size records. RDL_RECORD_TEXT is a header plus Length bytes of NUL-terminated
+    // UTF-16; RDL_RECORD_PARAGRAPH is a bare header.
 #pragma pack(push, 1)
-    struct RdlTraRecord        // type 1, Length 8
+    struct RdlTraRecord        // RDL_RECORD_TRA, Length 8
     {
         RdlRecordHeader Header;
-        unsigned long Attrs;    // +0x08  TRANode +0x04
-        unsigned int Mask;      // +0x0c  TRANode +0x0c
+        unsigned long Attrs;    // +0x08  CTRANode::m_Attrs
+        unsigned int Mask;      // +0x0c  CTRANode::m_Mask
     };
-    struct RdlPositionRecord   // type 4, Length 9
+    struct RdlPositionRecord   // RDL_RECORD_POSITION, Length 9
     {
         RdlRecordHeader Header;
-        unsigned char Flags;    // +0x08  bit 0 relH (+0x04), bit 1 relV (+0x05)
-        float PosV;             // +0x09  PositionNode +0x08
-        float PosH;             // +0x0d  PositionNode +0x0c
+        unsigned char Flags;    // +0x08  bit 0 m_RelH, bit 1 m_RelV
+        float PosV;             // +0x09  CPositionNode::m_PosV
+        float PosH;             // +0x0d  CPositionNode::m_PosH
     };
-    struct RdlStyleRecord      // type 6, Length 2
+    struct RdlStyleRecord      // RDL_RECORD_STYLE, Length 2
     {
         RdlRecordHeader Header;
-        unsigned short StyleID; // +0x08  StyleNode +0x04
+        unsigned short StyleID; // +0x08  CStyleNode::m_StyleID
     };
 #pragma pack(pop)
     static_assert(sizeof(RdlTraRecord) == 0x10, "TRA record is 0x10 bytes");
@@ -48,13 +48,14 @@ namespace
     static_assert(sizeof(RdlStyleRecord) == 0xa, "style record is 0xa bytes");
 } // namespace
 
-// 0x06325ee0 / 0x06325ef0: store the vtable, nothing else.
+// Retail: 0x06325ee0
 CBinaryRDLReader::CBinaryRDLReader() {}
+// Retail: 0x06325ef0
 CBinaryRDLReader::CBinaryRDLReader(const CBinaryRDLReader&) {}
 
-// Type 0, 3 and anything above 6 clear Ok; parsing continues. A record with Length 0
-// is skipped whatever its type. Retail never writes TRANode +0x08 or StyleNode +0x06 here (the
-// port's constructors zero them; neither is read).
+// Record types 0, 3 and anything above RDL_RECORD_STYLE clear ok; parsing continues. A record
+// with Length 0 is skipped whatever its type. CTRANode::m_Unused08 is not written here (the
+// constructors zero it; nothing reads it).
 // Retail: 0x0632a560
 bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned int size)
 {
@@ -67,10 +68,10 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
     const unsigned char* cur = reinterpret_cast<const unsigned char*>(buffer);
     do
     {
-        // Retail (0632a848..0632a860) steps by Length + 8 and takes that from Size without a
-        // test, reads the fixed records' fields whatever Length says and the text to its
-        // terminator; the port returns false at a record that does not fit in the bytes left,
-        // a fixed record shorter than its fields, or a text record without a terminator.
+        // Port-only: the original steps by Length + 8 and takes that from size without a test,
+        // reads the fixed records' fields whatever Length says and the text to its terminator;
+        // here the read returns false at a record that does not fit in the bytes left, a fixed
+        // record shorter than its fields, or a text record without a terminator.
         if (size < sizeof(RdlRecordHeader))
             return false;
         const RdlRecordHeader* const header = reinterpret_cast<const RdlRecordHeader*>(cur);
@@ -149,11 +150,10 @@ bool CBinaryRDLReader::ReadFile(RenderDisplayList&, const char*)
     return false;
 }
 
-// RVA 0xca8a0. Concatenates the text of every type 2 record into Dest, truncating to MaxSize
-// wide characters and always NUL-terminating. Retail quirk: everything except 1..5 -- INCLUDING
-// 6, the StyleNode record the writer emits -- clears the success flag (the jump table covers only
-// 1..5), so a styled message extracts its full text and still returns false. The third
-// parameter is never touched.
+// Concatenates the text of every RDL_RECORD_TEXT record into dest, truncating to maxSize wide
+// characters and always NUL-terminating. As in the original, every record type outside 1..5,
+// including RDL_RECORD_STYLE, the record the writer emits, clears the success flag, so a styled
+// message extracts its full text and still returns false. The third parameter is never touched.
 // Retail: 0x0632a8a0
 bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize,
                                                unsigned int& /*OutSize*/,
@@ -164,8 +164,8 @@ bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize
     unsigned int written = 0;
     bool ok = true;
 
-    // Retail's early-out checks the INPUT buffer size (Size), not the output
-    // capacity (MaxSize) -- an empty input just yields an empty output string.
+    // The early-out checks the input size, not the output capacity maxSize: an empty input
+    // just yields an empty output string.
     if (size == 0)
     {
         outBuf[0] = 0;
@@ -174,10 +174,10 @@ bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize
 
     while (size != 0 && written < maxSize)
     {
-        // Retail (0632a916) steps by Length + 8 and takes that from Size without a test (a
-        // Length of 0xfffffff8 never moves) and runs wcslen on a text record with no bound;
-        // the port ends the walk (false, the text so far kept) at a record that does not fit
-        // in the bytes left or a text record without a terminator.
+        // Port-only: the original steps by Length + 8 and takes that from size without a test
+        // (a Length of 0xfffffff8 never moves) and runs wcslen on a text record with no bound;
+        // here the walk ends (false, the text so far kept) at a record that does not fit in
+        // the bytes left or a text record without a terminator.
         if (size < sizeof(RdlRecordHeader))
         {
             ok = false;
@@ -223,15 +223,17 @@ bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize
     return ok;
 }
 
-// 0x06325f00 / 0x06325f10: store the vtable, nothing else.
+// Retail: 0x06325f00
 CBinaryRDLWriter::CBinaryRDLWriter() {}
+// Retail: 0x06325f10
 CBinaryRDLWriter::CBinaryRDLWriter(const CBinaryRDLWriter&) {}
 
-// Per node, all SEVEN type queries are made before any test, in this order: TRANode,
-// PositionNode, TextNode, RDLRefNode, ParagraphNode, StyleNode, TextPtrNode; the first match in
-// test order wins, and NullNode/JustifyNode/ClipNode/ImageNode/AttribStackNode are skipped without
-// a record. An RDLRefNode recurses through the virtual write_buffer. On overflow OutSize holds the
-// bytes of the records already written. All size arithmetic is 32-bit unsigned.
+// Per node, all seven type queries are made before any test, in this order: CTRANode,
+// CPositionNode, CTextNode, CRDLRefNode, CParagraphNode, CStyleNode, CTextPtrNode; the first
+// match in test order wins, and CNullNode/CJustifyNode/CClipNode/CImageNode/CAttribStackNode are
+// skipped without a record. A CRDLRefNode recurses through the virtual WriteBuffer. On overflow
+// outSize holds the bytes of the records already written. All size arithmetic is 32-bit
+// unsigned.
 // Retail: 0x0632a970
 bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, unsigned int maxSize,
                                    unsigned int& outSize)
@@ -311,7 +313,7 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
             }
             header->Type = RDL_RECORD_TEXT;
             header->Length = recLen;
-            // The string's terminator is copied too (RecLen includes it).
+            // The string's terminator is copied too (recLen includes it).
             const wchar_t* src = asText->m_Text.c_str();
             memcpy(rec + 8, src, recLen);
             written += recLen + 8;

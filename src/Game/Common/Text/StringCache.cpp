@@ -10,7 +10,7 @@
 // Retail: Common.dll, Common\StringCache.cpp.
 
 #include "Common/INIReader.h"
-#include "Common/Archetype.h" // CacheString (clear lives with the StringCache pool)
+#include "Common/Archetype.h" // CacheString (Clear lives with the StringCache pool)
 
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
@@ -26,21 +26,20 @@ namespace
 {
     const char g_StringCacheSourcePath[] = "E:\\FL\\Scratch\\Source\\Common\\StringCache.cpp";
 
-    // StringCache.cpp. One static pool of 0x180000 bytes (.data 0640a810..0658a80f; the overflow
-    // message prints it as 0x600 KB). Byte 0 is the shared empty string: StringAlloc(null / "")
-    // and CacheString::clear both hand it out. Interned strings grow up from the bottom cursor,
-    // temporary ones down from the top cursor; nothing is ever freed or moved, so every pointer
-    // stays valid until the process ends (StringShutdown only drops the index).
+    // One static pool of 0x180000 bytes (the overflow message prints it as 0x600 KB). Byte 0 is
+    // the shared empty string: StringAlloc(null / "") and CacheString::Clear both hand it out.
+    // Interned strings grow up from the bottom cursor, temporary ones down from the top cursor;
+    // nothing is ever freed or moved, so every pointer stays valid until the process ends
+    // (StringShutdown only drops the index).
     const unsigned int STRING_CACHE_POOL_BYTES = 0x180000;
     char g_StringCachePool[STRING_CACHE_POOL_BYTES];
-    unsigned int g_StringCacheBottom = 1;                         // DAT_063edb6c (.data = 1)
-    unsigned int g_StringCacheTop = STRING_CACHE_POOL_BYTES;         // DAT_063edb70 (.data = 0x180000)
-    unsigned int g_StringCacheInternedCount = 1;                  // DAT_063edb74 (.data = 1)
+    unsigned int g_StringCacheBottom = 1;
+    unsigned int g_StringCacheTop = STRING_CACHE_POOL_BYTES;
+    unsigned int g_StringCacheInternedCount = 1;
     unsigned int g_StringCacheTemporaryCount = 0;
 
-    // The intern index (DAT_0658a814): a unique map keyed by the pooled copy, ordered by DACOM
-    // stricmp (06333ea0 find, 06333f30 insert, 06333af0 clear), so interning is
-    // case-insensitive. The mapped value is the pooled pointer itself.
+    // The intern index: a unique map keyed by the pooled copy, ordered by DACOM stricmp, so
+    // interning is case-insensitive. The mapped value is the pooled pointer itself.
     struct StringCacheLess
     {
         bool operator()(char const* left, char const* right) const
@@ -52,16 +51,16 @@ namespace
     typedef std::map<char const*, char*, StringCacheLess> StringCacheIndex;
     StringCacheIndex* g_StringCacheIndex = nullptr;
 
-    // FUN_06333bb0 (thiscall on the StringCache object at DAT_0640a800, which it never reads):
-    // operator new of the index the first time an interned string is requested.
+    // Creates the index the first time an interned string is requested.
+    // Retail: 0x06333bb0
     void EnsureStringCacheIndex()
     {
         if (g_StringCacheIndex == nullptr)
             g_StringCacheIndex = new StringCacheIndex();
     }
 
-    // Shared by StringShutdown and the atexit destructor LAB_06333ac0. The pool and its cursors
-    // stay.
+    // Shared by StringShutdown and the destructor of g_StringCacheOwner. The pool and its
+    // cursors stay.
     void DestroyStringCacheIndex()
     {
         if (g_StringCacheIndex == nullptr)
@@ -70,8 +69,7 @@ namespace
         g_StringCacheIndex = nullptr;
     }
 
-    // The static StringCache object at DAT_0640a800. Its static initializer LAB_06333ab0 only
-    // registers LAB_06333ac0 with atexit; this destructor is that registration.
+    // The static StringCache object; its destructor, run at exit, drops the index.
     struct StringCacheOwner
     {
         ~StringCacheOwner()
@@ -216,14 +214,16 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
     return copy;
 }
 
+// Retail: 0x06333e30
 void CacheString::Clear()
 {
-    // 06333e30: the pool's shared empty string.
+    // The pool's shared empty string.
     Value = g_StringCachePool;
 }
 
+// Retail: 0x06333c70
 void __cdecl StringShutdown()
 {
-    // 06333c70. The pool cursors are not reset, so later StringAlloc calls keep appending.
+    // The pool cursors are not reset, so later StringAlloc calls keep appending.
     DestroyStringCacheIndex();
 }

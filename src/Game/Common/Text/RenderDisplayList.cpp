@@ -1,8 +1,8 @@
 // RenderDisplayList (the rich text display list), StyleCollection, the LayoutRichText layout
-// pass and lex_compare.
+// pass and LexCompare.
 //
-// execute draws or measures the list through a TextRenderContext and update steps its nodes
-// (optimize is empty, as in retail). The node classes are in RDLNodes.cpp, the
+// Execute draws or measures the list through a CTextRenderContext and Update steps its nodes
+// (Optimize is empty, as in the original). The node classes are in RDLNodes.cpp, the
 // readers and writers in XMLReader.cpp and BinaryRDLReader.cpp.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
@@ -22,32 +22,33 @@
 #include <vector>
 #include <windows.h>
 
-// LayoutRichText (.text:06326600). Lays Rdl out into OutRdl as lines no wider than MaxWidth:
-// every committed node is cloned into OutRdl behind a PositionNode that places it. OriginH /
-// OriginV are the H/V origin, bSingleLine is single-line mode (truncate with a "." marker),
-// OutHeight receives the laid-out height, bWordWrap allows word wrap. The result is true when
-// anything was split, deferred or dropped.
+// LayoutRichText. Lays rdl out into outRdl as lines no wider than maxWidth: every committed
+// node is cloned into outRdl behind a CPositionNode that places it. originH / originV are the
+// H/V origin, singleLine is single-line mode (truncate with a "." marker), outHeight receives
+// the laid-out height, wordWrap allows word wrap. The result is true when anything was split,
+// deferred or dropped.
 //
-// The "." is measured in the font of its TRANode {Attrs 0x10, mask 0xff}; in single-line mode a
-// dot narrower than MaxWidth reserves its width. RDLRefNode and StyleNode push a frame over their
-// list and are not laid out themselves. A node that does not fit tries, in order: a word split
-// (flag 0, only with bWordWrap and not bSingleLine), a deferral to the next line (bWordWrap and
-// the line not empty), a hard split (flag 1); a node that cannot be split is committed whole
-// (dropped in single-line mode). Justify 1 centres, 2 right-aligns, anything else is left. Retail clones each
-// node into a temporary before the OutRdl insert (FUN_0632c490) and deletes it after; the port
-// keeps that.
+// The "." is measured in the font of its CTRANode {Attrs 0x10, mask 0xff}; in single-line mode
+// a dot narrower than maxWidth reserves its width. CRDLRefNode and CStyleNode push a frame over
+// their list and are not laid out themselves. A node that does not fit tries, in order: a word
+// split (flag 0, only with wordWrap and not singleLine), a deferral to the next line (wordWrap
+// and the line not empty), a hard split (flag 1); a node that cannot be split is committed
+// whole (dropped in single-line mode). TEXT_JUSTIFY_CENTER centres, TEXT_JUSTIFY_RIGHT
+// right-aligns, anything else is left. As in the original, each node is cloned into a
+// temporary before the outRdl insert (InsertRdlCloneBefore) and the temporary is deleted
+// after.
 // Types and helpers local to this file.
 namespace
 {
-    // One frame of retail's deque (8 bytes): the next list node and the list's sentinel.
+    // One frame of the layout's frame deque: the next list node and the list's sentinel.
     struct FLayoutFrame
     {
         RdlListNode* Cur;
         RdlListNode* End;
     };
 
-    // One line entry (retail payload 0x18 of the 0x20-byte node, copied by FUN_0632d5a0):
-    // VisualSize +0x00, content +0x10, tag byte +0x14 (1 = paragraph end, not emitted).
+    // One line entry: its VisualSize, its content and a tag byte (1 = paragraph end, not
+    // emitted).
     struct FLayoutLineEntry
     {
         VisualSize Size;
@@ -58,9 +59,10 @@ namespace
 
 namespace CmnText
 {
-    // FUN_0632c490: RenderDisplayList insert before Where (a null prev link is replaced by the
-    // new node itself); the payload is FUN_0632d550, a Clone() of *Value. Every caller passes
-    // the list's sentinel, i.e. an append.
+    // RenderDisplayList insert before where (a null prev link is replaced by the new node
+    // itself); the payload is a Clone() of *value. Every caller passes the list's sentinel,
+    // i.e. an append.
+    // Retail: 0x0632c490
     void InsertRdlCloneBefore(RenderDisplayList& rdl, RdlListNode* where, CRDLNode* const& value)
     {
         RdlListNode* const newEntry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
@@ -89,7 +91,8 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     ctx.m_StateStack.push_front(savedState);
     const int fullWidth = maxWidth;
 
-    // Retail builds the TRANode without a ctor call: set_attributes, +0x10 zeroed by hand.
+    // The original builds the CTRANode without a constructor call: SetAttributes, the default
+    // mask zeroed by hand.
     CTextNode ellipsis;
     ellipsis.SetText(L".", -1);
     TextRenderAttributes ellipsisAttrs;
@@ -101,7 +104,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     ctx.GetState(savedState);
     ctx.m_StateStack.push_front(savedState);
     {
-        // TRANode::Execute inlined.
+        // CTRANode::Execute inlined.
         const unsigned long current = ctx.m_CurrentAttrs.Packed;
         const unsigned long defaultValue = ctx.GetDefaultAttributes().Packed;
         const unsigned long defMask = ellipsisAttrNode.GetDefaultMask();
@@ -364,18 +367,18 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     return result;
 }
 
-// Compares the text runs (TextNode / TextPtrNode) of two display lists, raw when
-// bCaseSensitive is set, through towlower otherwise; returns the first difference (unsigned
+// Compares the text runs (CTextNode / CTextPtrNode) of two display lists, raw when
+// caseSensitive is set, through towlower otherwise; returns the first difference (unsigned
 // 16-bit code units subtracted).
-// Retail leaves B's cursor on the run it consumed (it only advances past nodes without text), so
-// every refill of B re-reads the same run and equal texts compare as -1; when B is a proper
-// prefix of A, A's remainder is compared with B again from its start. The port steps B's cursor
-// past a consumed run, so equal texts compare as 0 and A longer than B gives 1.
-// One retail quirk reproduced as it is (deterministic):
-//   * B's end test compares B's cursor with A's sentinel.
-// RETAIL UB, not reproduced: with distinct lists the B walk never meets A's sentinel, so a B
-// with no text left runs onto its own sentinel and dereferences its uninitialised payload.
-// The port also stops at B's own sentinel (same result as reaching the end).
+// The original leaves b's cursor on the run it consumed (it only advances past nodes without
+// text), so every refill of b re-reads the same run and equal texts compare as -1; when b is a
+// proper prefix of a, a's remainder is compared with b again from its start. Here b's cursor
+// steps past a consumed run, so equal texts compare as 0 and a longer than b gives 1.
+// One quirk of the original is kept as it is:
+//   * b's end test compares b's cursor with a's sentinel.
+// Not kept: with distinct lists the original's b walk never meets a's sentinel, so a b with no
+// text left runs onto its own sentinel and dereferences its uninitialised payload. Here the
+// walk also stops at b's own sentinel (same result as reaching the end).
 // Retail: 0x0632a020
 int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive)
 {
@@ -495,8 +498,8 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
             {
                 continue; // B keeps its run
             }
-            // Retail (0632a020) leaves B's cursor on the run it consumed, so every refill
-            // re-reads it and equal texts compare as -1. The port steps past the consumed run.
+            // The original leaves b's cursor on the run it consumed, so every refill re-reads it
+            // and equal texts compare as -1. Here the cursor steps past the consumed run.
             bCur = bCur->Next;
             break; // B's run is dropped
         }
@@ -507,14 +510,13 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
 // StyleCollection -- static style registry.
 // ============================================================================
 
-// Retail .data:06401950 (static initializer 0x0632a1d0, atexit 0x0632a200).
 std::map<unsigned short, StyleCollection::Style> StyleCollection::s_Styles;
 
 // Helpers local to this file.
 namespace
 {
-    // The erase-everything loop retail inlines into set_style(Rdl) and FUN_0632a2f0 (node holder
-    // dtor FUN_0632d6e0). The sentinel stays.
+    // The erase-everything loop the original inlines into SetStyle(id, rdl) and
+    // Style::ResetToAttributes. The sentinel stays.
     void EraseAllStyleNodes(RenderDisplayList& rdl)
     {
         RdlListNode* const sentinel = rdl.GetNodeList();
@@ -537,8 +539,8 @@ namespace
     }
 } // namespace
 
-// Called by set_style(Id, Attrs); retail's name is not recoverable (nothing
-// about Style is exported). No null test of the first clone.
+// Called by SetStyle(id, attrs); the original name is not known (nothing about Style is
+// exported). No null test of the first clone.
 // Retail: 0x0632a2f0
 void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs)
 {
@@ -549,11 +551,12 @@ void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs
     delete firstClone;
 }
 
+// Retail: 0x0632a3f0
 void __cdecl StyleCollection::SetStyle(unsigned short id, const RenderDisplayList& rdl)
 {
-    // RVA 0xCA3F0 (operator[] is FUN_0632c190). Retail reads Rdl's first node before the erase
-    // loop; passing the entry itself (set_style(Id, get_style(Id))) therefore walks freed nodes
-    // in retail. The port reads it after the erase, so that case leaves the entry empty.
+    // Port-only: the original reads rdl's first node before the erase loop, so passing the
+    // entry itself (SetStyle(id, GetStyle(id))) walks freed nodes there. Here it is read after
+    // the erase, so that case leaves the entry empty.
     Style& entry = s_Styles[id];
     EraseAllStyleNodes(entry);
     RdlListNode* const srcSentinel = rdl.GetNodeList();
@@ -568,10 +571,11 @@ void __cdecl StyleCollection::SetStyle(unsigned short id, const TextRenderAttrib
     s_Styles[id].ResetToAttributes(attrs);
 }
 
+// Retail: 0x0632a4d0
 RenderDisplayList& __cdecl StyleCollection::GetStyle(unsigned short id)
 {
-    // RVA 0xCA4D0. A lookup, not operator[]: a miss inserts nothing and returns a
-    // function-local static empty list (.data:06401940, guard bit 0 of DAT_0640194c).
+    // A lookup, not operator[]: a miss inserts nothing and returns a function-local static
+    // empty list.
     std::map<unsigned short, Style>::iterator it = s_Styles.find(id);
     if (it != s_Styles.end())
     {
@@ -581,19 +585,20 @@ RenderDisplayList& __cdecl StyleCollection::GetStyle(unsigned short id)
     return emptyStyle;
 }
 
+// Retail: 0x062a8920
 void __cdecl StyleCollection::RemoveStyle(unsigned short)
 {
-    // 0x062a8920 (ICF-folded empty body). Retail never removes a style.
+    // Never removes a style.
 }
 
 // ============================================================================
-// RenderDisplayList -- linked list of RDLNode pointers, [0] = next, [1] = prev.
+// RenderDisplayList -- linked list of CRDLNode pointers.
 // ============================================================================
 
+// Retail: 0x06325bb0
 RenderDisplayList::RenderDisplayList()
 {
-    // RVA 0xC5BB0 (ordinal 394). Retail leaves the +0x00 allocator byte uninitialised (read
-    // from fresh stack scratch); the port zeroes it.
+    // The original leaves m_Allocator uninitialised; here it is zeroed.
     m_Allocator = 0;
     RdlListNode* const sentinel = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
     sentinel->Next = sentinel;
@@ -602,9 +607,10 @@ RenderDisplayList::RenderDisplayList()
     m_Count = 0;
 }
 
+// Retail: 0x06325be0
 RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
 {
-    // .text:06325be0. No null tests of the head, the source list or the source nodes.
+    // No null tests of the head, the source list or the source nodes.
     m_Allocator = other.m_Allocator;
     RdlListNode* const sentinel = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
     sentinel->Next = sentinel;
@@ -612,7 +618,7 @@ RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
     m_NodeList = sentinel;
     m_Count = 0;
 
-    // Append in order (sentinel[1] is the tail).
+    // Append in order (sentinel->Prev is the tail).
     RdlListNode* const otherSentinel = other.m_NodeList;
     for (RdlListNode* otherCur = otherSentinel->Next; otherCur != otherSentinel; otherCur = otherCur->Next)
     {
@@ -630,9 +636,10 @@ RenderDisplayList::RenderDisplayList(const RenderDisplayList& other)
     }
 }
 
+// Retail: 0x06325d90
 RenderDisplayList::~RenderDisplayList()
 {
-    // .text:06325d90 (node holder dtor FUN_063272c0). +0x00 is not touched.
+    // m_Allocator is not touched.
     RdlListNode* const sentinel = m_NodeList;
     RdlListNode* cur = sentinel->Next;
     while (cur != sentinel)
@@ -655,17 +662,17 @@ RenderDisplayList::~RenderDisplayList()
     m_Count = 0;
 }
 
+// Retail: 0x06325cb0
 RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
 {
-    // .text:06325cb0: VC6 list::operator= over an owning-pointer element whose ASSIGNMENT is a
-    // plain pointer copy. +0x00 is not touched (only the copy constructor copies that byte).
+    // The original is VC6 list::operator= over an owning-pointer element whose assignment is a
+    // plain pointer copy. m_Allocator is not touched (only the copy constructor copies it).
     //
-    // RETAIL UB, not reproduced: step 1 leaks this list's old nodes and leaves both lists
-    // pointing at the same RDLNode objects, so destroying either list later frees nodes the
-    // other still uses (a double delete once both are gone). The port keeps the shape but
-    // makes step 1 deterministic: the old node is deleted and Other's node is cloned into the
-    // slot, so the content after the assignment is what retail's is, without the shared
-    // ownership.
+    // Not kept from the original: its step 1 leaks this list's old nodes and leaves both lists
+    // pointing at the same CRDLNode objects, so destroying either list later frees nodes the
+    // other still uses (a double delete once both are gone). Here step 1 deletes the old node
+    // and clones other's node into the slot, so the content after the assignment is the same,
+    // without the shared ownership.
     if (this == &other)
     {
         return *this;
@@ -704,7 +711,7 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
         cur = next;
     }
 
-    // 3. Clone Other's remainder onto the tail (insert before the sentinel).
+    // 3. Clone other's remainder onto the tail (insert before the sentinel).
     while (otherCur != otherSentinel)
     {
         RdlListNode* const newEntry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
@@ -724,9 +731,10 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
     return *this;
 }
 
+// Retail: 0x06329cd0
 void RenderDisplayList::Execute(CTextRenderContext& ctx, bool draw)
 {
-    // .text:06329cd0. No null tests in retail.
+    // No null tests.
     RdlListNode* const sentinel = m_NodeList;
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
     {
@@ -734,9 +742,10 @@ void RenderDisplayList::Execute(CTextRenderContext& ctx, bool draw)
     }
 }
 
+// Retail: 0x06329d00
 void RenderDisplayList::Update(float dt)
 {
-    // .text:06329d00. No null tests in retail.
+    // No null tests.
     RdlListNode* const sentinel = m_NodeList;
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
     {
@@ -744,15 +753,16 @@ void RenderDisplayList::Update(float dt)
     }
 }
 
+// Retail: 0x06329d30
 void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
                                         float& outHeight, float& outDepth)
 {
-    // .text:06329d30. push_state is inlined with its 0x20-byte record built in the stack
-    // bytes that are then reused as the VisualSize every GetVisualSize below writes into, so
-    // NodeSize starts out as the record: Ascent (+0x08) = the saved PosV. Only Ascent is read.
+    // The original builds the state record PushState saves in the same stack bytes it then
+    // reuses as the VisualSize every GetVisualSize below writes into, so nodeSize starts out
+    // as that record: Ascent holds the saved PosV. Only Ascent is read.
     VisualSize nodeSize;
     nodeSize.Width = (int)ctx.GetCurrentAttributes().Packed;
-    nodeSize.Height = 0; // record +0x04, never written by retail; never read here
+    nodeSize.Height = 0; // never written by the original; never read here
     nodeSize.Ascent = ctx.GetPosV();
     nodeSize.Descent = ctx.GetPosH();
     ctx.PushState();
@@ -771,7 +781,7 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
     {
         CRDLNode* const node = cur->Node;
 
-        // A node whose GetVisualSize writes nothing (RDLRefNode) leaves the previous Ascent in
+        // A node whose GetVisualSize writes nothing (CRDLRefNode) leaves the previous Ascent in
         // place.
         node->GetVisualSize(ctx, nodeSize);
         node->Execute(ctx, false);
@@ -811,14 +821,16 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
     outDepth = maxAscent;
 }
 
+// Retail: 0x062a8920
 void RenderDisplayList::Optimize()
 {
-    // 0x062a8920 (ICF-folded empty body). Retail's optimize does nothing.
+    // Does nothing.
 }
 
+// Retail: 0x06329f30
 int RenderDisplayList::GetElementCount() const
 {
-    // .text:06329f30: the sum of every node's GetElementSize -- not the node count.
+    // The sum of every node's GetElementSize -- not the node count.
     int total = 0;
     RdlListNode* const sentinel = m_NodeList;
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
@@ -830,11 +842,11 @@ int RenderDisplayList::GetElementCount() const
     return total;
 }
 
+// Retail: 0x06329f70
 bool RenderDisplayList::GetElementPos(CTextRenderContext& ctx, int index,
                                          float& outH, float& outV, float& outDepth)
 {
-    // .text:06329f70. The outputs are written and the result is true whether or not Index
-    // was found.
+    // The outputs are written and the result is true whether or not index was found.
     int localPos = 0;
     RdlListNode* const sentinel = m_NodeList;
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)

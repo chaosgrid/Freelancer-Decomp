@@ -21,15 +21,15 @@
 #include <list>
 #include <vector>
 #include <windows.h>
-#include <objbase.h>   // CoCreateInstance, IUnknown -- for the XMLReader::read_buffer/read_file
+#include <objbase.h>   // CoCreateInstance, IUnknown -- for CXMLReader::ReadBuffer / ReadFile
 #include <oleauto.h>   // BSTR/VARIANT, SysAllocStringByteLen family -- same purpose
-#include <comdef.h>    // _bstr_t / _com_issue_error (XMLReader::read_buffer); links comsuppw(d).lib
+#include <comdef.h>    // _bstr_t / _com_issue_error (CXMLReader::ReadBuffer); links comsuppw(d).lib
 
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "oleaut32.lib")
 #pragma comment(lib, "uuid.lib")   // IID_IUnknown's definition lives here
 
-// DAT_063ed98c / PTR_u_gray_063ed9ac: the named colors of the TRA tag's "color=" attribute.
+// The named colors of the TRA tag's "color=" attribute.
 struct RdlxNamedColor
 {
     wchar_t const* Name;
@@ -52,14 +52,13 @@ namespace
     // The MSXML SAX2 interfaces the RDLX parser talks to, hand-declared from Microsoft's public SAX2
     // IDL because sax2.h / msxml2.h are not available in this toolchain.
     // {079AA557-4A18-424A-8EEE-E39F0A8D41B9} CLSID_SAXXMLReader and
-    // {A4F96ED0-F829-476E-81C0-CDC7BD2A0802} IID_ISAXXMLReader (DAT_063ed96c / DAT_063ed97c).
+    // {A4F96ED0-F829-476E-81C0-CDC7BD2A0802} IID_ISAXXMLReader.
     const CLSID CLSID_SAXXMLReader_Rdlx =
         { 0x079aa557, 0x4a18, 0x424a, { 0x8e, 0xee, 0xe3, 0x9f, 0x0a, 0x8d, 0x41, 0xb9 } };
     const IID IID_ISAXXMLReader_Rdlx =
         { 0xa4f96ed0, 0xf829, 0x476e, { 0x81, 0xc0, 0xcd, 0xc7, 0xbd, 0x2a, 0x08, 0x02 } };
 
-    // ISAXAttributes. ParseRdlxTag uses getLength (+0x0C), getLocalName (+0x14) and getValue
-    // (+0x34).
+    // ISAXAttributes. ParseRdlxTag uses getLength, getLocalName and getValue.
     struct ISAXAttributesRdlx : public IUnknown
     {
         virtual HRESULT STDMETHODCALLTYPE getLength(int* pnLength) = 0;
@@ -112,8 +111,8 @@ namespace
         virtual HRESULT STDMETHODCALLTYPE skippedEntity(const wchar_t* pwchName, int cchName) = 0;
     };
 
-    // ISAXXMLReader. XMLReader::read_buffer / read_file use putContentHandler (+0x28), parse
-    // (+0x4c) and parseURL (+0x50). Uncalled slots take IUnknown* for their handler types.
+    // ISAXXMLReader. CXMLReader::ReadBuffer / ReadFile use putContentHandler, parse and
+    // parseURL. Uncalled methods take IUnknown* for their handler types.
     struct ISAXXMLReaderRdlx : public IUnknown
     {
         virtual HRESULT STDMETHODCALLTYPE getFeature(const wchar_t* pwchName, VARIANT_BOOL* pvfValue) = 0;
@@ -137,51 +136,51 @@ namespace
     };
 } // namespace
 
-// The parser state retail's SAX sink carries behind its vtable (layout from XMLReader::
-// read_buffer's stack initialisation, .text:0632ac5a).
+// The parser state the SAX sink carries.
 struct RdlxParseContext
 {
-    ISAXXMLReaderRdlx* Reader;    // +0x04 -- created straight into this slot by CoCreateInstance
-    unsigned char SkipParse;     // +0x08 -- zeroed and never written again; read_buffer / read_file
-                                  //          skip the parse and fail when it is set
-    RenderDisplayList* Rdl;       // +0x0C -- target list new nodes are appended to
-    bool TextNodeOpen;           // +0x10 -- set once a TEXT tag has created its TextNode for the
-                                  //          current RDL; cleared by the matching </TEXT>
+    ISAXXMLReaderRdlx* Reader;    // created straight into this member by CoCreateInstance
+    // Zeroed and never written again; ReadBuffer / ReadFile skip the parse and fail when it is
+    // set.
+    unsigned char SkipParse;
+    RenderDisplayList* Rdl;       // target list new nodes are appended to
+    // Set once a TEXT tag has created its CTextNode for the current RDL; cleared by the
+    // matching </TEXT>.
+    bool TextNodeOpen;
 };
 
-// The three content callbacks of the RDLX sink (vftable .rdata:063a4644): slot 8 startElement
-// (FUN_0632b020), slot 9 endElement (LAB_0632bdd0), slot 10 characters (LAB_0632be60). Retail
-// passes the full SAX argument list; the port passes only the arguments that are read. Every
-// other sink slot is a no-op.
+// The three content callbacks of the RDLX sink: startElement, endElement and characters. The
+// original passes the full SAX argument list; here only the arguments that are read are
+// passed. Every other sink method is a no-op.
 
 // Helpers local to this file.
 namespace
 {
     // startElement: RDL returns at once; TRA, TEXT, PARA, POS, STYLE, JUST, PUSH and POP each append
-    // one node to Ctx.Rdl; any other tag name does nothing.
+    // one node to ctx.Rdl; any other tag name does nothing.
     void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName,
                               unsigned int tagNameLen, ISAXAttributesRdlx* attributes);
 
-    // endElement: only a "TEXT" end tag has an effect (clears Ctx.TextNodeOpen).
+    // endElement: only a "TEXT" end tag has an effect (clears ctx.TextNodeOpen).
     void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName,
                                      unsigned int tagNameLen);
 
-    // characters: appends the run to the last node of Ctx.Rdl when a TEXT tag is open and that node
-    // is a TextNode (RDLNode slot +0x20).
+    // characters: appends the run to the last node of ctx.Rdl when a TEXT tag is open and that node
+    // is a CTextNode.
     void __cdecl ParseRdlxCharacters(RdlxParseContext& ctx, wchar_t const* text,
                                      unsigned int len);
 } // namespace
 
 // ============================================================================
-// ParseRdlxTag (FUN_0632b020). PUSH/POP tags only build an AttribStackNode; the attribute
-// push/pop happens at AttribStackNode::Execute() time.
+// ParseRdlxTag. PUSH/POP tags only build a CAttribStackNode; the attribute push/pop happens at
+// CAttribStackNode::Execute() time.
 // ============================================================================
 
 namespace CmnText
 {
-    // Every append site of the RDLX parser and of BinaryRDLReader::read_buffer: the stack node
-    // is cloned, FUN_0632c490 links a second Clone() of that clone, then the first clone is
-    // deleted.
+    // Every append site of the RDLX parser and of CBinaryRDLReader::ReadBuffer: the stack node
+    // is cloned, InsertRdlCloneBefore links a second Clone() of that clone, then the first clone
+    // is deleted.
     void RdlxAppendNode(RenderDisplayList& rdl, CRDLNode const& node)
     {
         CRDLNode* firstClone = node.Clone();
@@ -203,11 +202,10 @@ namespace
         return 0;
     }
 
-    // Also inlined at every numeric RDLX attribute. Retail copies Len+1
-    // characters (the one after the value, normally the closing quote, too) into an alloca
-    // buffer without a terminator; "0x" is case-sensitive. The port copies the same Len+1
-    // characters and terminates them; retail's parse could run on into uninitialised stack
-    // (undefined behaviour, not reproduced).
+    // Also inlined at every numeric RDLX attribute. The original copies len + 1 characters (the
+    // one after the value, normally the closing quote, too) into an alloca buffer without a
+    // terminator; "0x" is case-sensitive. Here the same len + 1 characters are copied and
+    // terminated; the original's parse could run on into uninitialised stack.
     // Retail: 0x0632bd50
     unsigned long ParseRdlxNumber(wchar_t const* value, int len)
     {
@@ -220,7 +218,7 @@ namespace
     }
 
     // Boolean attribute parser for TRA's bold/italic/underline and POS's relV/relH (inlined at
-    // each site in retail, e.g. near 0632b1f0).
+    // each site in the original).
     bool ParseRdlxBool(wchar_t const* value, int len)
     {
         if (wcsncmp(value, L"true", len) == 0)
@@ -254,7 +252,7 @@ namespace
         }
     }
 
-    // The TRA tag of ParseRdlxTag: a TRANode from mask, def, data, color, font, bold, italic and
+    // The TRA tag of ParseRdlxTag: a CTRANode from mask, def, data, color, font, bold, italic and
     // underline.
     void ParseTraTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
     {
@@ -265,8 +263,8 @@ namespace
 
         auto applyDefaultBit = [&](unsigned int bit)
         {
-            // LAB_0632b543: a value of "default" marks its bit range as applied and inherited,
-            // leaving AttrsIn's bits untouched.
+            // A value of "default" marks its bit range as applied and inherited, leaving
+            // attrsIn's bits untouched.
             mask |= bit;
             defBits |= bit;
         };
@@ -295,8 +293,8 @@ namespace
                 {
                     if (valueLen == 7)
                     {
-                        // #RRGGBB. Retail quirk kept: each channel's two hex digits are
-                        // SWAPPED (second digit in the high nibble) before packing as a
+                        // #RRGGBB. As in the original, each channel's two hex digits are
+                        // swapped (second digit in the high nibble) before packing as a
                         // 0x00BBGGRR COLORREF.
                         unsigned int r2 = RdlxHexNibble(value[2]);
                         unsigned int r1 = RdlxHexNibble(value[1]);
@@ -357,7 +355,7 @@ namespace
             {
                 if (explicitValue)
                 {
-                    // Byte arithmetic (0632b45b): the font index lands in bits 3-7 (1-based,
+                    // Byte arithmetic: the font index lands in bits 3-7 (1-based,
                     // hence -1) and bits 0-2 keep bold/italic/underline; an index of 0 or above
                     // 32 wraps inside bits 3-7 and never reaches the colour bits.
                     unsigned char const fontByte = (unsigned char)ParseRdlxNumber(value, valueLen);
@@ -425,7 +423,7 @@ namespace
         RdlxAppendNode(*rdl, temp);
     }
 
-    // The POS tag: a PositionNode from v, h, relV and relH.
+    // The POS tag: a CPositionNode from v, h, relV and relH.
     void ParsePosTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
     {
         CPositionNode temp;
@@ -454,7 +452,8 @@ namespace
         RdlxAppendNode(*rdl, temp);
     }
 
-    // The STYLE tag: a StyleNode from id. Retail also compares "name" but discards the result.
+    // The STYLE tag: a CStyleNode from id. The original also compares "name" but discards the
+    // result.
     void ParseStyleTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
     {
         CStyleNode temp;
@@ -470,7 +469,7 @@ namespace
         RdlxAppendNode(*rdl, temp);
     }
 
-    // The JUST tag: a JustifyNode from loc's first character (C centre, R right, anything else
+    // The JUST tag: a CJustifyNode from loc's first character (C centre, R right, anything else
     // left); the last loc wins.
     void ParseJustTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
     {
@@ -490,6 +489,7 @@ namespace
         RdlxAppendNode(*rdl, temp);
     }
 
+    // Retail: 0x0632b020
     void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen,
                               ISAXAttributesRdlx* attributes)
     {
@@ -498,7 +498,7 @@ namespace
             return;
         }
 
-        // Ctx.Rdl is dereferenced at each append without a test.
+        // ctx.Rdl is dereferenced at each append without a test.
         RenderDisplayList* rdl = ctx.Rdl;
 
         if (wcsncmp(tagName, L"TRA", tagNameLen) == 0)
@@ -509,7 +509,7 @@ namespace
 
         if (wcsncmp(tagName, L"TEXT", tagNameLen) == 0)
         {
-            // An EMPTY TextNode; ParseRdlxCharacters appends the text.
+            // An empty CTextNode; ParseRdlxCharacters appends the text.
             if (!ctx.TextNodeOpen)
             {
                 CTextNode temp;
@@ -559,10 +559,10 @@ namespace
         }
     }
 
-    // ParseRdlxEndElement (LAB_0632bdd0). "RDL" and "TRA" are compared FIRST, which matters: wcsncmp
-    // over TagNameLen also matches prefixes, so a length of 0 or a name such as "T" stops at those
-    // probes and never clears the flag. The POS/PARA/STYLE probes after TEXT have no effect and are
-    // not reproduced.
+    // "RDL" and "TRA" are compared first, which matters: wcsncmp over tagNameLen also matches
+    // prefixes, so a length of 0 or a name such as "T" stops at those probes and never clears the
+    // flag. The original's POS/PARA/STYLE probes after TEXT have no effect and are left out.
+    // Retail: 0x0632bdd0
     void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen)
     {
         if (wcsncmp(tagName, L"RDL", tagNameLen) == 0)
@@ -575,10 +575,10 @@ namespace
         }
     }
 
-    // ParseRdlxCharacters (LAB_0632be60).
+    // Retail: 0x0632be60
     void __cdecl ParseRdlxCharacters(RdlxParseContext& ctx, wchar_t const* text, unsigned int len)
     {
-        // Ctx.Rdl and the tail pointers are used without a test.
+        // ctx.Rdl and the tail pointers are used without a test.
         RenderDisplayList* rdl = ctx.Rdl;
         if (rdl->GetCount() == 0 || !ctx.TextNodeOpen)
         {
@@ -593,7 +593,7 @@ namespace
             return;
         }
 
-        // Retail inlines the wstring append here; TextNode::append_text does the same.
+        // The original inlines the wstring append here; CTextNode::AppendText does the same.
         asText->AppendText(text, (int)len);
     }
 } // namespace
@@ -602,19 +602,18 @@ CXMLReader::CXMLReader() {}
 CXMLReader::CXMLReader(const CXMLReader&) {}
 
 // ============================================================================
-// XMLReader::read_buffer / read_file (0632ac30 / 0632bf80) drive MSXML2's SAXXMLReader COM
-// object (not a DOM document) with a sink built on their own stack. Neither initialises COM:
-// the calling thread must already have done so, else CoCreateInstance fails and they return
-// false, as in retail.
+// CXMLReader::ReadBuffer / ReadFile drive MSXML2's SAXXMLReader COM object (not a DOM
+// document) with a sink built on their own stack. Neither initialises COM: the calling thread
+// must already have done so, else CoCreateInstance fails and they return false, as in the
+// original.
 // ============================================================================
 
 // Types and helpers local to this file.
 namespace
 {
-    // Retail's base layer of the sink, RTTI .?AVContentHandler@@, vftable .rdata:063a4684 (15
-    // slots): every interface slot is an ICF-folded "return 0" stub (QueryInterface returns S_OK
-    // WITHOUT writing *ppv); slot 14 is the scalar deleting destructor LAB_0632af90. No reference
-    // count: the sink lives on the stack of read_buffer / read_file.
+    // The base layer of the sink: every interface method is a "return 0" stub (QueryInterface
+    // returns S_OK without writing *ppv). No reference count: the sink lives on the stack of
+    // ReadBuffer / ReadFile.
     class CContentHandler : public ISAXContentHandlerRdlx  // retail: ContentHandler
     {
     public:
@@ -637,8 +636,7 @@ namespace
         HRESULT STDMETHODCALLTYPE skippedEntity(const wchar_t*, int) override { return 0; }
     };
 
-    // The sink itself, RTTI .?AVRDLXParser@@, vftable .rdata:063a4644: overrides startElement /
-    // endElement / characters (slots 8/9/10) and the destructor (slot 14, FUN_0632bf60).
+    // The sink itself: overrides startElement / endElement / characters and the destructor.
     class CRDLXParser : public CContentHandler  // retail: RDLXParser
     {
     private:
@@ -646,7 +644,6 @@ namespace
         // and drive the reader through it.
         friend class ::CXMLReader;
 
-        // +0x04..+0x10 behind the vptr.
         RdlxParseContext m_Ctx;
 
     public:
@@ -658,9 +655,9 @@ namespace
             m_Ctx.TextNodeOpen = false;
         }
 
-        // FUN_0632afb0 (body of the slot-14 scalar deleting destructor). The sink owns the
-        // reference CoCreateInstance writes into Ctx.Reader; the Release calls in read_buffer's
-        // epilogues are this destructor inlined.
+        // The sink owns the reference CoCreateInstance writes into m_Ctx.Reader; every exit of
+        // ReadBuffer / ReadFile releases it through this destructor.
+        // Retail: 0x0632afb0
         virtual ~CRDLXParser()
         {
             if (m_Ctx.Reader != nullptr)
@@ -691,7 +688,7 @@ namespace
     };
 } // namespace
 
-// The sink is constructed FIRST and the reader is created straight into its +0x04;
+// The sink is constructed first and the reader is created straight into its m_Ctx.Reader;
 // only the sink's destructor releases it.
 // Retail: 0x0632bf80
 bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
@@ -718,8 +715,8 @@ bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
         return false;
     }
 
-    // A 999-char cap. Retail does not terminate a name that fills the cap (UB in retail); the
-    // port terminates the last slot to stay deterministic.
+    // A 999-char cap. The original does not terminate a name that fills the cap; here the last
+    // slot is terminated.
     wchar_t wideFilename[1000];
     mbstowcs(wideFilename, filename, 0x3e7);
     wideFilename[999] = L'\0';
@@ -727,7 +724,8 @@ bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
     return handler.m_Ctx.Reader->parseURL(wideFilename) == S_OK;
 }
 
-// RVA 0xcc0a0: always false in retail.
+// Always false.
+// Retail: 0x0632c0a0
 bool CXMLReader::ExtractTextFromBuffer(wchar_t* /*Dest*/, unsigned int /*MaxSize*/,
                                          unsigned int& /*OutSize*/,
                                          const char* /*Buffer*/, unsigned int /*Size*/)
@@ -735,9 +733,10 @@ bool CXMLReader::ExtractTextFromBuffer(wchar_t* /*Dest*/, unsigned int /*MaxSize
     return false;
 }
 
+// Retail: 0x0632ac30
 bool CXMLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned int size)
 {
-    // .text:0632ac30. Same sink / reader ownership and result checks as read_file.
+    // Same sink / reader ownership and result checks as ReadFile.
     CRDLXParser handler(rdl);
     HRESULT hr = CoCreateInstance(CLSID_SAXXMLReader_Rdlx, nullptr,
                                   CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER,
@@ -757,7 +756,6 @@ bool CXMLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned
         return false;
     }
 
-    // _bstr_t::Data_t(BSTR, false) is FUN_0632ae70.
     _bstr_t raw(SysAllocStringByteLen(buffer, size), false);
 
     // VC6's inline _variant_t(const _bstr_t&). Retail writes only vt and bstrVal; the reserved
@@ -781,20 +779,21 @@ bool CXMLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned
         _com_issue_error(clearHr);
     }
 
-    // Raw is released next (FUN_0632aed0), then the sink.
+    // raw is released next, then the sink.
     return parseHr == S_OK;
 }
 
 CXMLWriter::CXMLWriter() {}
 CXMLWriter::CXMLWriter(const CXMLWriter&) {}
 
-// RVA 0xcc0b0: always fails in retail.
+// Always fails.
+// Retail: 0x0632c0b0
 bool CXMLWriter::WriteBuffer(const RenderDisplayList&, char*, unsigned int, unsigned int&)
 {
     return false;
 }
 
-// Always fails (ICF stub shared with BinaryRDLWriter::write_file).
+// Always fails (the same body as CBinaryRDLWriter::WriteFile).
 // Retail: 0x0632c0c0
 bool CXMLWriter::WriteFile(const RenderDisplayList&, const char*)
 {

@@ -7,7 +7,7 @@
 COMMON_API char const* __cdecl StringIndex(char const* text, unsigned int index);
 COMMON_API double __cdecl ParseNumber(char const* text);
 // Returns a pointer into Common's static StringCache pool: never null,
-// never freed or moved (null / "" -> the shared empty string; bTemporary == false interns
+// never freed or moved (null / "" -> the shared empty string; temporary == false interns
 // case-insensitively, so equal names share one pointer).
 COMMON_API char* __cdecl StringAlloc(char const* text, bool temporary);
 // Port-only; the original has no such function. Names the client (RemoteClient's connection
@@ -16,20 +16,17 @@ COMMON_API char* __cdecl StringAlloc(char const* text, bool temporary);
 // bytes the game's own data and each client put into the pool.
 COMMON_API void __cdecl StringCacheSetSource(unsigned int clientID);
 
-// ?ValueNum@@YANPBDI@Z. Field Index of a comma-separated value,
-// run through the CRT atof -- NOT through ParseNumber, so no 0x / base-N / char-literal
-// handling here.
+// Field index of a comma-separated value, run through the CRT atof rather than ParseNumber,
+// so no 0x / base-N / char-literal handling here.
 COMMON_API double __cdecl ValueNum(char const* text, unsigned int index);
 
-// ?StringShutdown@@YAXXZ. Retail tears down the StringCache pool.
+// Drops the StringCache intern index; the pool stays.
 COMMON_API void __cdecl StringShutdown();
 
-// Retail ILoadingScreen (PAVILoadingScreen). Slot 0 = thiscall, no extra args
-// (.text:06311430 JMP [vtable+0]). Both retail implementers have exactly two slots
-// (FLServer.exe vtable .rdata:0041d030, Freelancer.exe .rdata:005e448c), so slot 1 belongs to
-// the interface. Its name is unrecoverable: no symbol names it and no retail module calls it
-// through the vtable (Common's only reader of the registered pointer, DAT_063fd2a4, is the
-// slot-0 call; Freelancer.exe runs the same body non-virtually as FUN_00579290).
+// The loading screen RegisterLoadingScreen stores; RefreshLoadingProgress calls Refresh. Both
+// implementers (FLServer.exe, Freelancer.exe) have exactly two virtual functions, so Start
+// belongs to the interface. Its original name is not known: nothing calls it through the
+// interface (Freelancer.exe runs the same body directly).
 class ILoadingScreen
 {
 public:

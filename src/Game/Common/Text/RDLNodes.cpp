@@ -1,8 +1,8 @@
-// RDLNode and its twelve node classes (NullNode through RDLRefNode): the elements of a rich text
-// display list.
+// CRDLNode and its twelve node classes (CNullNode through CRDLRefNode): the elements of a rich
+// text display list.
 //
 // Each node type implements its own sizing, drawing and serialisation; Update is empty for all
-// but RDLRefNode. The list is in RenderDisplayList.cpp.
+// but CRDLRefNode. The list is in RenderDisplayList.cpp.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 
@@ -38,8 +38,8 @@ CRDLNode::~CRDLNode()
 {
 }
 
-// The 24 node-type queries. Every base body is the ICF-folded `return 0` at 0x06325390
-// (ordinals 917-940); each subclass overrides its own pair with 0x06261260 (return this).
+// The 24 node-type queries. Every base body returns null; each subclass overrides its own pair
+// to return this.
 CRDLNode::operator CTextNode*() { return nullptr; }
 CRDLNode::operator const CTextNode*() const { return nullptr; }
 CRDLNode::operator CTRANode*() { return nullptr; }
@@ -90,8 +90,7 @@ CStyleNode::operator const CStyleNode*() const { return this; }
 CRDLRefNode::operator CRDLRefNode*() { return this; }
 CRDLRefNode::operator const CRDLRefNode*() const { return this; }
 
-// Update(float): pure in RDLNode; every node but RDLRefNode exports the ICF-folded empty body
-// at 0x062ed730.
+// Update(float): pure in CRDLNode; every node but CRDLRefNode exports the same empty body.
 void CNullNode::Update(float) {}
 void CTRANode::Update(float) {}
 void CTextNode::Update(float) {}
@@ -104,16 +103,16 @@ void CJustifyNode::Update(float) {}
 void CClipNode::Update(float) {}
 void CStyleNode::Update(float) {}
 
-// --- NullNode ---
+// --- CNullNode ---
 
 CNullNode::CNullNode() : CRDLNode() {}
 CNullNode::CNullNode(const CNullNode& other) : CRDLNode(other) {}
 
 // Every Clone() below is a VC6 new-expression: MSVCRT operator new returns null on failure and
 // the constructor is skipped -- `new (std::nothrow)`.
+// Retail: 0x06328630
 CRDLNode* CNullNode::Clone() const
 {
-    // .text:06328630: operator new(4).
     return new (std::nothrow) CNullNode(*this);
 }
 
@@ -129,55 +128,59 @@ bool CNullNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNo
     outLeft = nullptr; outRight = nullptr; return false;
 }
 
-// --- TRANode ---
+// --- CTRANode ---
 
+// Retail: 0x06328650
 CTRANode::CTRANode() : CRDLNode()
 {
-    // RVA 0xC8650. Attrs starts as DAT_0640957c (DEFAULT_TEXT_ATTRIBS_PACKED), not 0. Unused08 is
-    // left uninitialized by retail (never read anywhere); the port zeroes it.
+    // m_Attrs starts as DEFAULT_TEXT_ATTRIBS_PACKED. The original leaves m_Unused08 unset
+    // (nothing reads it); here it starts at zero.
     m_Attrs.Packed = DEFAULT_TEXT_ATTRIBS_PACKED;
     m_Unused08 = 0;
     m_Mask = 0;
     m_DefaultMask = 0;
 }
 
+// Retail: 0x06328670
 CTRANode::CTRANode(const TextRenderAttributes& inAttrs, unsigned int inMask, unsigned int inDefaultMask)
     : CRDLNode()
 {
-    // RVA 0xC8670. Attrs is masked (NOT a straight copy); +0x08 is not written (the port
-    // zeroes it).
+    // m_Attrs is masked rather than copied. The original leaves m_Unused08 unset; here it is
+    // zeroed.
     m_Mask = inMask;
     m_Attrs.Packed = inAttrs.Packed & inMask;
     m_DefaultMask = inDefaultMask;
     m_Unused08 = 0;
 }
 
+// Retail: 0x06325490
 CTRANode::CTRANode(const CTRANode& other) : CRDLNode(other)
 {
-    // .text:06325490: +0x08 is not copied (the port zeroes it).
+    // m_Unused08 is not copied (here it is zeroed).
     m_Attrs = other.m_Attrs;
     m_Unused08 = 0;
     m_Mask = other.m_Mask;
     m_DefaultMask = other.m_DefaultMask;
 }
 
+// Retail: 0x063254c0
 CTRANode& CTRANode::operator=(const CTRANode& other)
 {
-    // .text:063254c0: +0x08 is not copied; no self test.
+    // m_Unused08 is not copied; no self test.
     m_Attrs = other.m_Attrs;
     m_Mask = other.m_Mask;
     m_DefaultMask = other.m_DefaultMask;
     return *this;
 }
 
+// Retail: 0x063286a0
 void CTRANode::SetAttributes(const TextRenderAttributes& inAttrs, unsigned int inMask)
 {
-    // RVA 0xC86A0. Attrs is masked, as in the 3-arg constructor.
+    // m_Attrs is masked, as in the 3-argument constructor.
     m_Mask = inMask;
     m_Attrs.Packed = inAttrs.Packed & inMask;
 }
 
-// Retail accessors (ICF-folded one-liners): +0x04 attributes, +0x0C mask, +0x10 default mask.
 // Retail: 0x0632e7a0
 const TextRenderAttributes& CTRANode::GetAttributes() { return m_Attrs; }
 // Retail: 0x0629fb90
@@ -189,18 +192,20 @@ unsigned int CTRANode::GetDefaultMask() { return m_DefaultMask; }
 // Retail: 0x06332f50
 void CTRANode::SetDefaultMask(unsigned int inMask) { m_DefaultMask = inMask; }
 
+// Retail: 0x06328710
 CRDLNode* CTRANode::Clone() const
 {
-    // .text:06328710: the 3-argument constructor inlined, not a field copy -- the clone's
-    // attributes are re-masked.
+    // The 3-argument constructor rather than a field copy: the clone's attributes are
+    // re-masked.
     return new (std::nothrow) CTRANode(m_Attrs, m_Mask, m_DefaultMask);
 }
 
+// Retail: 0x063286c0
 void CTRANode::Execute(CTextRenderContext& ctx, bool)
 {
-    // RVA 0xC86C0. m_DefaultMask selects the bits inherited from the context's default
-    // attributes (the attribute-stack top, or m_DefaultAttrs); Mask selects the bits this node
-    // applies at all; bits outside Mask are left untouched in the context.
+    // m_DefaultMask selects the bits inherited from the context's default attributes (the
+    // attribute-stack top, or m_DefaultAttrs); m_Mask selects the bits this node applies at
+    // all; bits outside m_Mask are left untouched in the context.
     unsigned long currentSrc = ctx.GetDefaultAttributes().Packed;
     unsigned long merged = (m_Attrs.Packed & ~m_DefaultMask) | (currentSrc & m_DefaultMask);
     merged &= m_Mask;
@@ -225,7 +230,8 @@ void CTRANode::GetElementPos(int, CTextRenderContext&, int& outPos) const
     outPos = 0;
 }
 
-// RVA 0xC9810 -- ICF-folded with all non-text node SplitAtSize implementations.
+// The same body serves every non-text node's SplitAtSize.
+// Retail: 0x06329810
 bool CTRANode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& outLeft, CRDLNode*& outRight) const
 {
     outLeft = nullptr;
@@ -233,10 +239,9 @@ bool CTRANode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNod
     return false;
 }
 
-// --- TextNode ---
+// --- CTextNode ---
 //
-// Retail keeps one VC6 basic_string<unsigned short> at +0x04; the port holds a std::wstring.
-// The MSVCP60 string calls in the listings are that string's own inlined members.
+// The original keeps one VC6 basic_string<unsigned short>; here it is a std::wstring.
 
 // Retail: 0x06328750
 CTextNode::CTextNode() : CRDLNode()
@@ -248,9 +253,10 @@ CTextNode::CTextNode(const CTextNode& other) : CRDLNode(other), m_Text(other.m_T
 {
 }
 
+// Retail: 0x06328770
 CTextNode::CTextNode(const std::wstring& inText, int len) : CRDLNode()
 {
-    // .text:06328770. The count is clamped to InText.size().
+    // The count is clamped to inText.size().
     if (len < 0)
     {
         len = (int)inText.size();
@@ -280,9 +286,10 @@ CTextNode& CTextNode::operator=(const CTextNode& other)
     return *this;
 }
 
+// Retail: 0x06328a40
 void CTextNode::SetText(const std::wstring& inText, int len)
 {
-    // .text:06328a40. The count is clamped to InText.size().
+    // The count is clamped to inText.size().
     if (len < 0)
     {
         len = (int)inText.size();
@@ -300,16 +307,18 @@ void CTextNode::SetText(const wchar_t* inText, int len)
     m_Text.assign(inText, (std::wstring::size_type)len);
 }
 
+// Retail: 0x06328c60
 void CTextNode::AppendText(const wchar_t* inText, int len)
 {
-    // .text:06328c60. Len is taken as unsigned: a negative Len fails the length check (_Xlen)
-    // the same way std::wstring::append throws length_error.
+    // len is taken as unsigned: a negative len fails the length check the same way
+    // std::wstring::append throws length_error.
     m_Text.append(inText, (std::wstring::size_type)len);
 }
 
+// Retail: 0x06328d30
 void CTextNode::AppendText(const std::wstring& inText, int len)
 {
-    // .text:06328d30. The count is min(InText.size(), unsigned Len).
+    // The count is min(inText.size(), unsigned len).
     m_Text.append(inText, 0, (std::wstring::size_type)len);
 }
 
@@ -319,9 +328,9 @@ const std::wstring& CTextNode::GetText() const
     return m_Text;
 }
 
+// Retail: 0x06329130
 CRDLNode* CTextNode::Clone() const
 {
-    // .text:06329130: operator new(0x14).
     return new (std::nothrow) CTextNode(*this);
 }
 
@@ -343,9 +352,10 @@ void CTextNode::GetElementSize(int& outSize) const
     outSize = (int)m_Text.size();
 }
 
+// Retail: 0x06328e80
 void CTextNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const
 {
-    // .text:06328e80. The bound comes from the virtual GetElementSize.
+    // The bound comes from the virtual GetElementSize.
     int count = 0;
     GetElementSize(count);
     if (index >= 0 && index < count)
@@ -363,10 +373,11 @@ void CTextNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) c
 // Helpers local to this file.
 namespace
 {
-    // FUN_06328f20 (cdecl), shared by TextNode::SplitAtSize and TextPtrNode::SplitAtSize. Unless
-    // SplitFlags bit 0 is set, the fit count is moved back to just after the last whitespace (the
-    // left part keeps it); a run without whitespace fails the split rather than cutting the word.
-    // The only known caller (LayoutRichText, 0x06326cad) passes 0; other flag bits are not read.
+    // Shared by CTextNode::SplitAtSize and CTextPtrNode::SplitAtSize. Unless splitFlags bit 0 is
+    // set, the fit count is moved back to just after the last whitespace (the left part keeps
+    // it); a run without whitespace fails the split rather than cutting the word. The only known
+    // caller (LayoutRichText) passes 0; other flag bits are not read.
+    // Retail: 0x06328f20
     bool SplitTextAtSize(const wchar_t* text, int textLen,
                          const CTextRenderContext& ctx, int maxWidth,
                          unsigned int splitFlags,
@@ -413,15 +424,15 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06328ee0
 bool CTextNode::SplitAtSize(const CTextRenderContext& ctx, int maxSize, unsigned int splitFlags,
                             CRDLNode*& outLeft, CRDLNode*& outRight) const
 {
-    // RVA 0xC8EE0: forwards to FUN_06328f20.
     return SplitTextAtSize(m_Text.c_str(), (int)m_Text.size(),
                            ctx, maxSize, splitFlags, outLeft, outRight);
 }
 
-// --- TextPtrNode ---
+// --- CTextPtrNode ---
 
 // Retail: 0x06329300
 CTextPtrNode::CTextPtrNode() : CRDLNode()
@@ -437,9 +448,10 @@ CTextPtrNode::CTextPtrNode(const CTextPtrNode& other) : CRDLNode(other)
     m_TextLen = other.m_TextLen;
 }
 
+// Retail: 0x06329320
 CTextPtrNode::CTextPtrNode(const wchar_t* text, int len) : CRDLNode()
 {
-    // RVA 0xC9320. A negative Len means wcslen(Text).
+    // A negative len means wcslen(text).
     if (len < 0)
     {
         len = (int)wcslen(text);
@@ -470,10 +482,11 @@ int CTextPtrNode::GetTextLength() const
     return m_TextLen;
 }
 
+// Retail: 0x06329470
 CRDLNode* CTextPtrNode::Clone() const
 {
-    // .text:06329470: the (Text, Len) constructor inlined, not the copy constructor -- a
-    // negative length is replaced by wcslen.
+    // The (text, len) constructor rather than the copy constructor: a negative length is
+    // replaced by wcslen.
     return new (std::nothrow) CTextPtrNode(m_TextPtr, m_TextLen);
 }
 
@@ -492,9 +505,10 @@ void CTextPtrNode::GetElementSize(int& outSize) const
     outSize = m_TextLen;
 }
 
+// Retail: 0x063293e0
 void CTextPtrNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const
 {
-    // .text:063293e0. No null test of m_TextPtr.
+    // No null test of m_TextPtr.
     int count = 0;
     GetElementSize(count);
     if (index >= 0 && index < count)
@@ -509,20 +523,22 @@ void CTextPtrNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos
     }
 }
 
+// Retail: 0x06329440
 bool CTextPtrNode::SplitAtSize(const CTextRenderContext& ctx, int maxSize, unsigned int splitFlags,
                                CRDLNode*& outLeft, CRDLNode*& outRight) const
 {
-    // .text:06329440: forwards to FUN_06328f20.
     return SplitTextAtSize(m_TextPtr, m_TextLen, ctx, maxSize, splitFlags,
                            outLeft, outRight);
 }
 
-// --- AttribStackNode ---
+// --- CAttribStackNode ---
 
-// RVA 0xc94b0: retail default-constructs the operation to 3 (no-op), not 0.
+// The operation starts as 3, which Execute ignores.
+// Retail: 0x063294b0
 CAttribStackNode::CAttribStackNode() : CRDLNode() { m_Operation = (Op)3; }
 
-// RVA 0xc94c0: no validation.
+// No validation.
+// Retail: 0x063294c0
 CAttribStackNode::CAttribStackNode(Op op) : CRDLNode() { m_Operation = op; }
 
 CAttribStackNode::CAttribStackNode(const CAttribStackNode& other) : CRDLNode(other)
@@ -530,9 +546,10 @@ CAttribStackNode::CAttribStackNode(const CAttribStackNode& other) : CRDLNode(oth
     m_Operation = other.m_Operation;
 }
 
+// Retail: 0x06325980
 CAttribStackNode& CAttribStackNode::operator=(const CAttribStackNode& other)
 {
-    // .text:06325980: no self test.
+    // No self test.
     m_Operation = other.m_Operation;
     return *this;
 }
@@ -552,9 +569,10 @@ void CAttribStackNode::SetOperation(Op op)
 // Retail: 0x063295b0
 CRDLNode* CAttribStackNode::Clone() const { return new (std::nothrow) CAttribStackNode(*this); }
 
+// Retail: 0x063294e0
 void CAttribStackNode::Execute(CTextRenderContext& ctx, bool)
 {
-    // .text:063294e0: each case is the matching TextRenderContext call inlined.
+    // Each case is the matching CTextRenderContext call inlined.
     switch ((int)m_Operation)
     {
     case CAttribStackNode::OP_PUSH:
@@ -582,22 +600,25 @@ bool CAttribStackNode::SplitAtSize(const CTextRenderContext&, int, unsigned int,
     l = nullptr; r = nullptr; return false;
 }
 
-// --- ImageNode ---
+// --- CImageNode ---
 
 CImageNode::CImageNode() : CRDLNode() { m_Img = nullptr; }
 CImageNode::CImageNode(const CImageNode& other) : CRDLNode(other) { m_Img = other.m_Img; }
 
+// Retail: 0x063295f0
 CImageNode::CImageNode(CTextRenderContext::CTextImage const* inImg) : CRDLNode() { m_Img = inImg; }
 
-// RVA 0xc9610. Img is non-owning: cleared, not deleted.
+// m_Img is non-owning: cleared, not deleted.
+// Retail: 0x06329610
 CImageNode::~CImageNode()
 {
     m_Img = nullptr;
 }
 
+// Retail: 0x06325980
 CImageNode& CImageNode::operator=(const CImageNode& other)
 {
-    // .text:06325980 (ICF-shared with AttribStackNode/JustifyNode::operator=), no self test.
+    // No self test.
     m_Img = other.m_Img;
     return *this;
 }
@@ -605,9 +626,10 @@ CImageNode& CImageNode::operator=(const CImageNode& other)
 // Retail: 0x063296c0
 CRDLNode* CImageNode::Clone() const { return new (std::nothrow) CImageNode(*this); }
 
+// Retail: 0x06329620
 void CImageNode::Execute(CTextRenderContext& ctx, bool draw)
 {
-    // .text:06329620. No null check of Img.
+    // No null check of m_Img.
     ctx.ExecuteImage(m_Img, draw);
 }
 
@@ -616,9 +638,10 @@ CTextRenderContext::CTextImage const* CImageNode::GetImage() { return m_Img; }
 // Retail: 0x06309b30
 void CImageNode::SetImage(CTextRenderContext::CTextImage const* inImg) { m_Img = inImg; }
 
+// Retail: 0x06329640
 void CImageNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
-    // .text:06329640. Both axes are scaled by the one image scale (DAT_063ed66c).
+    // Both axes are scaled by the one image scale (g_RichTextImageScale).
     if (m_Img == nullptr)
     {
         size.Height = 0;
@@ -645,7 +668,7 @@ bool CImageNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLN
     l = nullptr; r = nullptr; return false;
 }
 
-// --- PositionNode ---
+// --- CPositionNode ---
 
 // Retail: 0x063296f0
 CPositionNode::CPositionNode() : CRDLNode()
@@ -661,9 +684,10 @@ CPositionNode::CPositionNode(const CPositionNode& other) : CRDLNode(other)
     m_PosH = other.m_PosH;
 }
 
+// Retail: 0x06325a20
 CPositionNode& CPositionNode::operator=(const CPositionNode& other)
 {
-    // .text:06325a20: no self test.
+    // No self test.
     m_RelH = other.m_RelH;
     m_RelV = other.m_RelV;
     m_PosV = other.m_PosV;
@@ -693,10 +717,11 @@ void CPositionNode::SetPosV(float v) { m_PosV = v; }
 void CPositionNode::SetRelH(bool rel) { m_RelH = rel; }
 void CPositionNode::SetRelV(bool rel) { m_RelV = rel; }
 
+// Retail: 0x06329830
 CRDLNode* CPositionNode::Clone() const
 {
-    // .text:06329830: the fields are copied UNCONDITIONALLY after the null-checked new -- a
-    // failed allocation writes through null (deterministic fault, reproduced).
+    // The fields are copied unconditionally after the null-checked new: a failed allocation
+    // writes through null, as in the original.
     CPositionNode* const newNode = new (std::nothrow) CPositionNode();
     newNode->m_RelH = m_RelH;
     newNode->m_RelV = m_RelV;
@@ -705,10 +730,11 @@ CRDLNode* CPositionNode::Clone() const
     return newNode;
 }
 
+// Retail: 0x06329780
 void CPositionNode::Execute(CTextRenderContext& ctx, bool)
 {
-    // RVA 0xC9780. The sums are formed in double so an int32 context position is added
-    // without float rounding, as the x87 stack does; V is stored first (Ctx+0x2c, then +0x30).
+    // The sums are formed in double so an int32 context position is added without float
+    // rounding, as the x87 stack does; V is stored first.
     double h = m_PosH;
     if (m_RelH)
         h += (double)ctx.GetPosH();
@@ -740,7 +766,7 @@ bool CPositionNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CR
     l = nullptr; r = nullptr; return false;
 }
 
-// --- ParagraphNode ---
+// --- CParagraphNode ---
 
 CParagraphNode::CParagraphNode() : CRDLNode() {}
 CParagraphNode::CParagraphNode(const CParagraphNode& other) : CRDLNode(other) {}
@@ -748,14 +774,16 @@ CParagraphNode::CParagraphNode(const CParagraphNode& other) : CRDLNode(other) {}
 // Retail: 0x063298b0
 CRDLNode* CParagraphNode::Clone() const { return new (std::nothrow) CParagraphNode(*this); }
 
+// Retail: 0x0628f050
 void CParagraphNode::Execute(CTextRenderContext&, bool)
 {
-    // The ICF-shared empty body at 0x0628f050 (vftable .rdata:063a4298).
+    // Does nothing.
 }
 
+// Retail: 0x06329880
 void CParagraphNode::GetVisualSize(const CTextRenderContext& ctx, VisualSize& size) const
 {
-    // .text:06329880: a line break measures as an empty run one text line tall.
+    // A line break measures as an empty run one text line tall.
     size.Width = 0;
     size.Height = ctx.GetCellHeight();
     ctx.GetFontMetrics(size.Ascent, size.Descent);
@@ -768,10 +796,11 @@ bool CParagraphNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, C
     l = nullptr; r = nullptr; return false;
 }
 
-// --- JustifyNode ---
+// --- CJustifyNode ---
 
-// RVA 0xC98D0. The default argument (TEXT_JUSTIFY_LEFT, 0) is retail's own: its exported
-// `default constructor closure' 0x06325af0 passes 0.
+// The default argument (TEXT_JUSTIFY_LEFT) is the original's own: its exported default
+// constructor closure passes 0.
+// Retail: 0x063298d0
 CJustifyNode::CJustifyNode(TextJustify mode) : CRDLNode()
 {
     m_JustifyMode = mode;
@@ -781,9 +810,10 @@ CJustifyNode::CJustifyNode(const CJustifyNode& other) : CRDLNode(other)
     m_JustifyMode = other.m_JustifyMode;
 }
 
+// Retail: 0x06325980
 CJustifyNode& CJustifyNode::operator=(const CJustifyNode& other)
 {
-    // .text:06325980 (ICF-shared with AttribStackNode/ImageNode::operator=), no self test.
+    // No self test.
     m_JustifyMode = other.m_JustifyMode;
     return *this;
 }
@@ -803,9 +833,10 @@ void CJustifyNode::SetJustify(TextJustify mode)
 // Retail: 0x063298f0
 CRDLNode* CJustifyNode::Clone() const { return new (std::nothrow) CJustifyNode(*this); }
 
+// Retail: 0x063298c0
 void CJustifyNode::Execute(CTextRenderContext&, bool)
 {
-    // RVA 0xC98C0 (ICF-folded to 0x2F050): no-op in retail.
+    // Does nothing.
 }
 
 void CJustifyNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
@@ -819,14 +850,14 @@ bool CJustifyNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRD
     l = nullptr; r = nullptr; return false;
 }
 
-// --- ClipNode ---
+// --- CClipNode ---
 
 CClipNode::CClipNode() : CRDLNode()
 {
     m_ClipRect.left = 0; m_ClipRect.top = 0; m_ClipRect.right = 0; m_ClipRect.bottom = 0;
 }
 
-// RVA 0xC9940: the RECT is stored at +0x04..+0x10.
+// Retail: 0x06329940
 CClipNode::CClipNode(tagRECT const& rect) : CRDLNode()
 {
     m_ClipRect.left = rect.left;
@@ -843,9 +874,10 @@ CClipNode::CClipNode(const CClipNode& other) : CRDLNode(other)
     m_ClipRect.bottom = other.m_ClipRect.bottom;
 }
 
+// Retail: 0x06325b40
 CClipNode& CClipNode::operator=(const CClipNode& other)
 {
-    // .text:06325b40: no self test.
+    // No self test.
     m_ClipRect.left = other.m_ClipRect.left;
     m_ClipRect.top = other.m_ClipRect.top;
     m_ClipRect.right = other.m_ClipRect.right;
@@ -889,11 +921,12 @@ bool CClipNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNo
     l = nullptr; r = nullptr; return false;
 }
 
-// --- StyleNode ---
+// --- CStyleNode ---
 
 CStyleNode::CStyleNode() : CRDLNode() { m_StyleID = 0; }
 
-// RVA 0xC9A10: only the WORD at +0x04 is written.
+// Only the 16-bit id is written.
+// Retail: 0x06329a10
 CStyleNode::CStyleNode(unsigned short id) : CRDLNode()
 {
     m_StyleID = id;
@@ -903,14 +936,15 @@ CStyleNode::CStyleNode(const CStyleNode& other) : CRDLNode(other)
     m_StyleID = other.m_StyleID;
 }
 
+// Retail: 0x06325b90
 CStyleNode& CStyleNode::operator=(const CStyleNode& other)
 {
-    // .text:06325b90: no self test.
+    // No self test.
     m_StyleID = other.m_StyleID;
     return *this;
 }
 
-// Non-const in retail (QAE).
+// Non-const in the original.
 // Retail: 0x06329a30
 unsigned short CStyleNode::GetStyleID() { return m_StyleID; }
 void CStyleNode::SetStyleID(unsigned short id) { m_StyleID = id; }
@@ -934,14 +968,14 @@ bool CStyleNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLN
     l = nullptr; r = nullptr; return false;
 }
 
-// --- RDLRefNode ---
+// --- CRDLRefNode ---
 
 // Retail: 0x06325df0
 CRDLRefNode::CRDLRefNode(RenderDisplayList& ref) : CRDLNode(), m_List(ref)
 {
 }
 
-// Copies the +0x04 reference (the same list, not a copy of it).
+// Copies the reference (the same list, not a copy of it).
 // Retail: 0x06325e10
 CRDLRefNode::CRDLRefNode(const CRDLRefNode& other) : CRDLNode(other), m_List(other.m_List)
 {
@@ -953,9 +987,10 @@ const RenderDisplayList& CRDLRefNode::GetList()
     return m_List;
 }
 
+// Retail: 0x06329b70
 void CRDLRefNode::Update(float dt)
 {
-    // .text:06329b70. No null tests.
+    // No null tests.
     RdlListNode* const sentinel = m_List.GetNodeList();
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
     {
@@ -966,21 +1001,23 @@ void CRDLRefNode::Update(float dt)
 // Retail: 0x06329c40
 CRDLNode* CRDLRefNode::Clone() const { return new (std::nothrow) CRDLRefNode(*this); }
 
+// Retail: 0x06329b40
 void CRDLRefNode::Execute(CTextRenderContext& ctx, bool draw)
 {
-    // .text:06329b40: the referenced list's execute inlined.
+    // The referenced list's Execute inlined.
     m_List.Execute(ctx, draw);
 }
 
+// Retail: 0x0628f050
 void CRDLRefNode::GetVisualSize(const CTextRenderContext&, VisualSize&) const
 {
-    // The ICF-shared empty body at 0x0628f050 (vftable .rdata:063a44c0): Size is left exactly
-    // as the caller had it.
+    // size is left exactly as the caller had it.
 }
 
+// Retail: 0x06329ba0
 void CRDLRefNode::GetElementSize(int& outSize) const
 {
-    // .text:06329ba0: the referenced list's get_element_count inlined.
+    // The referenced list's GetElementCount inlined.
     RdlListNode* const sentinel = m_List.GetNodeList();
     int accum = 0;
     for (RdlListNode* cur = sentinel->Next; cur != sentinel; cur = cur->Next)
@@ -992,10 +1029,10 @@ void CRDLRefNode::GetElementSize(int& outSize) const
     outSize = accum;
 }
 
+// Retail: 0x06329bf0
 void CRDLRefNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const
 {
-    // .text:06329bf0. The three floats are uninitialised stack scratch in retail; the port
-    // zero-initialises them.
+    // The original leaves the three floats uninitialised; here they start at zero.
     float outH = 0.0f;
     float outV = 0.0f;
     float outDepth = 0.0f;

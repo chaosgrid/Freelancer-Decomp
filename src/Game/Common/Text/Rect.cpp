@@ -97,10 +97,11 @@ int Rect::Height() const
     return RectHeight;
 }
 
+// Retail: 0x0631e2a0
 void Rect::GetCenter(int* outX, int* outY) const
 {
-    // RVA 0xBE2A0. Truncating signed division of (2*Left + Width - 1), NOT Left + Width / 2:
-    // they differ by 1 for even sizes.
+    // Truncating signed division of (2 * Left + RectWidth - 1); Left + RectWidth / 2 differs by
+    // 1 for even sizes.
     if (outX)
     {
         *outX = (2 * Left + RectWidth - 1) / 2;
@@ -120,19 +121,21 @@ bool Rect::PointIsInside(int x, int y) const
     return false;
 }
 
+// Retail: 0x0631e320
 bool operator==(Rect const& a, Rect const& b)
 {
-    // RVA 0xBE320. Two null rects compare equal regardless of their other fields.
+    // Two null rects compare equal regardless of their other fields.
     bool const fieldsEqual = (a.Left == b.Left) && (a.Top == b.Top) &&
                               (a.RectWidth == b.RectWidth) && (a.RectHeight == b.RectHeight);
     bool const bothNull = a.Null() && b.Null();
     return fieldsEqual || bothNull;
 }
 
+// Retail: 0x0631e390
 bool operator!=(Rect const& a, Rect const& b)
 {
-    // RVA 0xBE390. Not !(A==B): the "non-empty" test here is > 0 where operator== uses != 0,
-    // which differs for a negative Width or Height.
+    // Not !(a == b): the "non-empty" test here is > 0 where operator== uses != 0, which differs
+    // for a negative RectWidth or RectHeight.
     bool const fieldsDiffer = (a.Left != b.Left) || (a.Top != b.Top) ||
                                (a.RectWidth != b.RectWidth) || (a.RectHeight != b.RectHeight);
     bool const aNonEmpty = (a.RectWidth > 0) && (a.RectHeight > 0);
@@ -140,9 +143,10 @@ bool operator!=(Rect const& a, Rect const& b)
     return fieldsDiffer && (aNonEmpty || bNonEmpty);
 }
 
+// Retail: 0x0631e5f0
 ViewRect __cdecl RectToViewRect(Rect const& in)
 {
-    // 0631e5f0. Right/Bottom are inclusive.
+    // Right/Bottom are inclusive.
     ViewRect out;
     out.Left = in.Left;
     out.Top = in.Top;
@@ -151,9 +155,10 @@ ViewRect __cdecl RectToViewRect(Rect const& in)
     return out;
 }
 
+// Retail: 0x0631e620
 Rect __cdecl ViewRectToRect(ViewRect const& in)
 {
-    // 0631e620, the exact inverse.
+    // The exact inverse.
     Rect out;
     out.Left = in.Left;
     out.Top = in.Top;
@@ -162,9 +167,10 @@ Rect __cdecl ViewRectToRect(ViewRect const& in)
     return out;
 }
 
+// Retail: 0x0631e580
 tagRECT __cdecl RectToRECT(Rect const& in)
 {
-    // 0631e580. Retail: -2, not the -1 of Rect_to_ViewRect.
+    // -2, where RectToViewRect uses -1.
     tagRECT out;
     out.left = in.Left;
     out.top = in.Top;
@@ -173,9 +179,10 @@ tagRECT __cdecl RectToRECT(Rect const& in)
     return out;
 }
 
+// Retail: 0x0631e5b0
 Rect __cdecl RECTToRect(tagRECT const& in)
 {
-    // 0631e5b0. Retail: +2, the inverse of Rect_to_RECT.
+    // +2, the inverse of RectToRECT.
     Rect out;
     out.Left = in.left;
     out.Top = in.top;
