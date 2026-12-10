@@ -2,7 +2,7 @@
 // 0x1203 ConInfoRes and the events 0x1300 ConnectEv, 0x1301 DisconnectEv, 0x1302
 // ConnectFailedEv.
 //
-// Retail: gundll.dll, 0x1000cba0..0x1000db51.
+// Retail: gundll.dll, the connection's message classes.
 
 #include "GunMessages.h"
 
@@ -15,13 +15,13 @@
 // Constants local to this file.
 namespace
 {
-    // Formats of the leaf serialisers (wide strings 0x10050228..0x10050298).
+    // Formats of the leaf serialisers.
     const wchar_t g_FormatStrEmpty[] = L"%hs=\"%ls\" />";
     const wchar_t g_FormatIntOpen[] = L"%hs=\"%d\" >";
     const wchar_t g_FormatIntStrOpen[] = L"%hs=\"%d\" %hs=\"%ls\" >";
     const wchar_t g_FormatIntEmpty[] = L"%hs=\"%d\" />";
 
-    // Element names (.rdata 0x10049eb8..).
+    // Element names.
     const char g_ElementConnect[] = "Connect";
     const char g_ElementConnectRes[] = "ConnectRes";
     const char g_ElementConInfo[] = "ConInfo";
@@ -196,9 +196,10 @@ Failed:
     return result;
 }
 
-// 0x1000d280. When Random fails after AppGuid was found, the original passes AppGuid - a
-// pointer into the document - to operator delete (0x1000d3ac); its header word is two characters
-// of the text, never a valid tag, so nothing is freed.
+// When Random fails after AppGUID was found, AppGUID - a pointer into the document - is passed
+// to GunFree, as in the original; its header word is two characters of the text, never a valid
+// tag, so nothing is freed.
+// Retail: 0x1000d280
 HRESULT __stdcall CGunConInfoMsg::Parse()
 {
     int localeValue = 0;

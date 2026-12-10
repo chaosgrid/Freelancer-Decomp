@@ -1,7 +1,6 @@
 // Tagged process-heap blocks, the library's operator new / delete, fixed-size pools and blobs.
 //
-// Retail: gundll.dll, operator new / delete (0x10001d20..0x10001d8f), heap blocks and pools
-// (0x1000c140..0x1000c64f).
+// Retail: gundll.dll, operator new / delete, heap blocks and pools.
 
 #include "GunMemory.h"
 
@@ -66,9 +65,9 @@ void GunFree(void* data)
     }
 }
 
-// The library's operator new is 0x10001d50 and its operator delete 0x10001d60; the library's own
+// The library's operator new is GunAlloc and its operator delete GunFree; the library's own
 // objects are created with the nothrow form, which returns null as the original does. The other
-// forms forward to the same two functions (port-only: VC6 has one form of each); the throwing
+// forms forward to the same two functions (the original has one form of each); the throwing
 // form throws when the allocation fails.
 void* __cdecl operator new(size_t size)
 {
@@ -123,7 +122,8 @@ void __cdecl operator delete[](void* data, const std::nothrow_t&) noexcept
     GunFree(data);
 }
 
-// 0x1000c140. Retail calls operator delete with null on both paths (0x1000c15e, 0x1000c197).
+// GunFree is called with null on both paths, as in the original.
+// Retail: 0x1000c140
 HRESULT GunCreateBlob(GunBlob** blob, unsigned long length, const void* data)
 {
     GunBlob* const newBlob = static_cast<GunBlob*>(GunAlloc(length + 8));
@@ -275,7 +275,7 @@ void GunPool::FreeTaggedElement(GunPool* pool, void* data)
     pool->Free(header);
 }
 
-// The block is filled with 0xee; its first word links it into Blocks, the elements
+// The block is filled with 0xee; its first word links it into m_Blocks, the elements
 // follow and are pushed onto the free list in address order (so the last one is taken first).
 // Retail: 0x1000c590
 BOOL GunPool::AddBlock()

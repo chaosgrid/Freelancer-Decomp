@@ -1,6 +1,6 @@
 // The CryptoAPI wrappers: key container context and derived symmetric key.
 //
-// Retail: gundll.dll, CryptContext and CryptKey (0x10007470..0x1000806f).
+// Retail: gundll.dll, CryptContext and CryptKey.
 
 #include "Crypto.h"
 
@@ -94,7 +94,7 @@ HRESULT __stdcall CryptContext::GetExchangeKey()
 }
 
 // Blob must not be null; a received ConnectRes always carries one (a missing RSAKey
-// child fails its Parse with 0xC1121C04).
+// child fails its Parse with GUN_E_XML_NOTFOUND).
 // Retail: 0x10007730
 HRESULT __stdcall CryptContext::ImportPublicKey(const GunBlob* blob)
 {
@@ -189,7 +189,8 @@ HRESULT __stdcall CryptKey::DeriveFromData(const BYTE* data, DWORD length)
     return result;
 }
 
-// 0x10007ef0. GetExchangeKey's result is not used (0x10007f0a); the exchange key is read after it.
+// GetExchangeKey's result is not used; the exchange key is read after it.
+// Retail: 0x10007ef0
 HRESULT __stdcall CryptKey::ExportSimpleBlob(GunBlob** blob)
 {
     CryptContext* const owner = m_Context;

@@ -1,7 +1,7 @@
 // The message classes of the host table and the server list: 0x7100 HostData, 0x7200
 // HostDataRes, 0x7104 Page and 0x7204 PageRes.
 //
-// Retail: gundll.dll, 0x10019250..0x1001a8cc.
+// Retail: gundll.dll, the host table and server list message classes.
 
 #include "GunMessages.h"
 
@@ -14,11 +14,11 @@
 // Constants local to this file.
 namespace
 {
-    // Formats of the leaf serialisers (wide strings 0x100505a8, 0x100505f8).
+    // Formats of the leaf serialisers.
     const wchar_t g_FormatPage[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%ls\" />";
     const wchar_t g_FormatPageRes[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%d\" >";
 
-    // Element names (.rdata 0x1004a5cc..).
+    // Element names.
     const char g_ElementHostData[] = "HostData";
     const char g_ElementHostDataRes[] = "HostDataRes";
     const char g_ElementPage[] = "Page";
@@ -346,8 +346,9 @@ HRESULT __stdcall CGunPageResMsg::Init(unsigned long cxIn, HRESULT hrIn, unsigne
     return result;
 }
 
-// 0x1001a640. The row count is written into the slot of the message's own argument
-// (0x1001a685): every path of GunReadRowList that succeeds writes it.
+// The original keeps the row count in the variable of one of its own arguments; every path of
+// GunReadRowList that succeeds writes it.
+// Retail: 0x1001a640
 HRESULT __stdcall CGunPageResMsg::Parse()
 {
     GunRow** rowsValue = nullptr;

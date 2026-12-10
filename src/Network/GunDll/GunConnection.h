@@ -1,4 +1,4 @@
-// The connection object of gundll.dll ("GUN 2.0 API Object", 0x9c bytes): the COM object with its
+// The connection object of gundll.dll ("GUN 2.0 API Object"): the COM object with its
 // eight interfaces and the internal sink of its event queue, the connection handshake with the
 // list server, the host session and the server list requests. Everything runs on the thread
 // that calls the methods; the reader's Read is called from DispatchQueue.
@@ -10,8 +10,7 @@
 // wrapped under the server's key); the server's ConInfoRes makes the status "connected" and
 // queues a ConnectEv for the reader. The server is not authenticated.
 //
-// Retail: gundll.dll, CGunConnection (0x10001560..0x10001d1f, 0x10002880..0x10002ba4,
-// 0x10004790..0x10007450, 0x10008070..0x100080c4).
+// Retail: gundll.dll, CGunConnection.
 
 #pragma once
 
@@ -36,38 +35,34 @@ struct GunBlob;
 struct GunComInit;
 struct GunTransportEvent;
 
-// The ProtoVer of Connect (L"3.3" at 0x10049adc).
+// The ProtoVer of Connect.
 extern const wchar_t g_GunProtocolVersion[];
 
-// The bases are in the original's order: the vtable pointers at +0x00..+0x20 (constructor
-// 0x100015c0). The secondary interfaces reach QueryInterface, AddRef and Release through
-// adjustor thunks (0x10001bd0..0x10001d10); the internal sink is not handed out.
-class CGunConnection : public IGunConnection,    // +0x00 vtable 0x100493e0
-                       public IGunHttp,          // +0x04 vtable 0x100493d0
-                       public IGunAccount,       // +0x08 vtable 0x100493a8
-                       public IGunChat,          // +0x0c vtable 0x10049358
-                       public IGunFriends,       // +0x10 vtable 0x10049320 (14 entries, the
-                                                 //       last NULL: GunFriendsTable)
-                       public IGunHost,          // +0x14 vtable 0x100492e8
-                       public IGunBrowser,       // +0x18 vtable 0x100492cc
-                       public IGunXml,           // +0x1c vtable 0x100492b4
-                       public CGunQueueHandler   // +0x20 vtable 0x100492b0, the internal sink
+// The bases are in the original's order; the internal sink is not handed out.
+class CGunConnection : public IGunConnection,
+                       public IGunHttp,
+                       public IGunAccount,
+                       public IGunChat,
+                       public IGunFriends,       // given a 14th, null entry by GunFriendsTable
+                       public IGunHost,
+                       public IGunBrowser,
+                       public IGunXml,
+                       public CGunQueueHandler   // the internal sink
 {
 public:
     // The class table's create function: a new object, handed out as its IUnknown
     // with one reference. E_OUTOFMEMORY when it cannot be allocated.
     static HRESULT __stdcall CreateInstance(IUnknown** object);
 
-    // 0x100015c0: reference count 1, everything else empty.
+    // Reference count 1, everything else empty.
     CGunConnection();
-    // 0x100016c0: Disconnect, then the queue (the sinks of its release events deleted first), the
+    // Disconnect, then the queue (the sinks of its release events deleted first), the
     // allocator, the COM init object, the sink, the strings, the crypto context, the session key,
-    // the host tables and the lock. The scalar deleting destructor (0x100016a0) is slot +0x24 of
-    // the primary vtable, called by Release.
+    // the host tables and the lock.
     virtual ~CGunConnection();
 
-    // IUnknown and the eight interface ids; E_INVALIDARG for a null Object,
-    // E_NOINTERFACE (Object not written) for any other id.
+    // IUnknown and the eight interface ids; E_INVALIDARG for a null object,
+    // E_NOINTERFACE (object not written) for any other id.
     HRESULT __stdcall QueryInterface(REFIID iid, void** object) override;
     // The count read back after the increment.
     ULONG __stdcall AddRef() override;
@@ -77,8 +72,8 @@ public:
     // IGunConnection (GunDll.h).
     long __stdcall Initialize(GUID* appGUIDIn, const wchar_t* gameVersionIn, unsigned long localeIn,
                               const wchar_t* keyNameIn) override;
-    long __stdcall Connect(const char* host, unsigned short port) override;                // 0x10002980
-    long __stdcall Disconnect() override;                                                 // 0x10002aa0
+    long __stdcall Connect(const char* host, unsigned short port) override;
+    long __stdcall Disconnect() override;
     long __stdcall GetStatus(ConnectStatus* statusOut) override;
     long __stdcall GetLastError() override;
     long __stdcall DispatchQueue(Gun2::IGUNQueueRead* readerIn) override;
@@ -134,13 +129,13 @@ public:
     long __stdcall AcceptAddFriend(ULONG_PTR argument1, ULONG_PTR argument2, ULONG_PTR argument3) override;
 
     // IGunHost (GunHost.cpp, GunDll.h).
-    long __stdcall CreateSession(const wchar_t* sessionName) override;                     // 0x10004790
+    long __stdcall CreateSession(const wchar_t* sessionName) override;
     long __stdcall DestroySession() override;
     long __stdcall AddPlayer(unsigned long playerID, const wchar_t* userName) override;
     long __stdcall RemovePlayer(unsigned long playerID) override;
     long __stdcall GetPlayerCount(unsigned long* count) override;
     long __stdcall EnumPlayers(IGunHostEnum* gunHostEnum) override;
-    long __stdcall SetProperty(unsigned long itemID, const char* key, const wchar_t* value) override;   // 0x100053a0
+    long __stdcall SetProperty(unsigned long itemID, const char* key, const wchar_t* value) override;
     long __stdcall GetProperty(unsigned long itemID, const char* key, wchar_t* buffer,
                                unsigned long size) override;
     long __stdcall DeleteProperty(unsigned long itemID, const char* key) override;
@@ -165,10 +160,10 @@ public:
     // (OnHostDataFlush); any other kind S_OK. The result goes back to the queue's Pop.
     HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override;
 
-    // The allocator (+0x2c) and the event queue (+0x30). On a failure both are
+    // The allocator and the event queue. On a failure both are
     // freed without their destructors and the members are left as they were.
     HRESULT __stdcall CreateQueue();
-    // The COM init object (+0x38), kept only when it starts.
+    // The COM init object, kept only when it starts.
     HRESULT __stdcall InitCom();
     // A received message: ConnectRes and ConInfoRes go to their handlers, HostDataRes
     // is dropped, every other type goes to the reader (dropped when there is none). The message
@@ -176,63 +171,64 @@ public:
     HRESULT __stdcall OnMessage(Gun2::GUNQueueMessage* item);
     // Clears the posted flag and sends the host data when it changed. S_OK.
     HRESULT __stdcall OnHostDataFlush();
-    // 0x10005a90 (__thiscall): frees the host data last sent (+0x94).
+    // Frees the host data last sent (m_LastSentItems).
     void FreeLastSentHostData();
-    // In status 2 the host data is copied (CopyHostTables), compared with the copy
+    // In STATUS_CONNECTED the host data is copied (CopyHostTables), compared with the copy
     // last sent and the difference sent as HostData; the new copy is then kept as the last sent
     // and the changed flag cleared. In any other status the last sent copy is freed. Nothing is
     // sent while there was and is no session.
     HRESULT __stdcall SendHostData();
     // A copy of the session's items in which item 0 also carries the connection's
-    // properties and NumP (the number of players). S_OK and *Copy untouched without a session.
+    // properties and NumP (the number of players). S_OK and *copy untouched without a session.
     HRESULT __stdcall CopyHostTables(GunItemList** copy);
 
     // The message's UTF-8 text sent through the sink, one transport message.
     HRESULT __stdcall SendGunMessage(CGunMessage* message);
-    // Text as UTF-8 with its NUL, encrypted with the session key, in a new blob.
-    // 0xC1120405 without a session key.
+    // text as UTF-8 with its NUL, encrypted with the session key, in a new blob.
+    // GUN_E_NOTCONNECTED without a session key.
     HRESULT __stdcall EncryptString(GunBlob** blob, const wchar_t* text);
-    // 0x10005a40: marks the host data changed and posts one flush item unless one is
+    // Marks the host data changed and posts one flush item unless one is
     // pending. Returns S_OK.
     HRESULT __stdcall ScheduleHostDataFlush();
 
-    // 0x10006ee0: a transport event. Connected: sends Connect. Connect failed / disconnected:
-    // deletes the sink when it is the current one, posts ConnectFailedEv / DisconnectEv and sets
-    // status 4 (with the event's result as the last error) / status 3. Release (port-only,
-    // posted by Disconnect): deletes the closed sink. Other kinds: nothing.
+    // A transport event. Connected: sends Connect. Connect failed / disconnected: deletes the
+    // sink when it is the current one, posts ConnectFailedEv / DisconnectEv and sets
+    // STATUS_FAILED (with the event's result as the last error) / STATUS_DISCONNECTED. Sink
+    // released (posted by Disconnect; the original has no such event): deletes the closed sink.
+    // Other kinds: nothing.
     HRESULT __stdcall OnTransportEvent(const GunTransportEvent* event);
-    // 0x100070b0: ConnectRes. HR < 0: status 4 with HR as the last error. Otherwise the key
+    // ConnectRes. HR < 0: STATUS_FAILED with HR as the last error. Otherwise the key
     // exchange and the ConInfo reply; a failing step leaves the status as it is.
     HRESULT __stdcall OnConnectRes(CGunConnectResMsg* message);
-    // ConInfoRes. HR < 0: status 4 with HR as the last error. Otherwise posts
-    // ConnectEv (Time) and sets status 2 (status 4 when the post fails), then schedules a
-    // HostData flush when a host session exists.
+    // ConInfoRes. HR < 0: STATUS_FAILED with HR as the last error. Otherwise posts
+    // ConnectEv (Time) and sets STATUS_CONNECTED (STATUS_FAILED when the post fails), then
+    // schedules a HostData flush when a host session exists.
     HRESULT __stdcall OnConInfoRes(CGunConInfoResMsg* message);
 
 private:
-    volatile long m_RefCount;                      // +0x24 1 after construction
-    unsigned char m_Initialized;                  // +0x28 set by Initialize
-    CGunAllocator* m_Allocator;                    // +0x2c the event queue's allocator
+    volatile long m_RefCount;                      // 1 after construction
+    unsigned char m_Initialized;                  // set by Initialize
+    CGunAllocator* m_Allocator;                    // the event queue's allocator
     CGunEventQueue* m_EventQueue;
-    Gun2::IGUNQueueRead* m_Reader;                 // +0x34 during DispatchQueue
-    GunComInit* m_ComInit;                        // +0x38 COM initialisation object
-    CNetSinkBase* m_Sink;                          // +0x3c sink of the current DirectPlay connection;
-                                                 // kept after a failed Connect
+    Gun2::IGUNQueueRead* m_Reader;                 // during DispatchQueue
+    GunComInit* m_ComInit;                        // COM initialisation object
+    // Sink of the current DirectPlay connection; kept after a failed Connect.
+    CNetSinkBase* m_Sink;
     IGunConnection::ConnectStatus m_Status;
-    HRESULT m_LastError;                           // +0x44 the failure in status 4
-    GUID m_AppGUID;                                // +0x48 Initialize argument 1
-    wchar_t* m_GameVersion;                        // +0x58 Initialize argument 2, a copy
-    wchar_t* m_AppGUIDText;                        // +0x5c "{...}" of m_AppGUID, sent in ConInfo
-    unsigned long m_Locale;                        // +0x60 Initialize argument 3, sent in ConInfo
-    wchar_t* m_KeyName;                            // +0x64 Initialize argument 4, sent encrypted
-    CryptContext* m_CryptContext;                 // +0x68 created by the first ConnectRes
-    CryptKey* m_SessionKey;                       // +0x6c the RC4 key of the last key exchange
+    HRESULT m_LastError;                           // the failure in STATUS_FAILED
+    GUID m_AppGUID;                                // Initialize argument 1
+    wchar_t* m_GameVersion;                        // Initialize argument 2, a copy
+    wchar_t* m_AppGUIDText;                        // "{...}" of m_AppGUID, sent in ConInfo
+    unsigned long m_Locale;                        // Initialize argument 3, sent in ConInfo
+    wchar_t* m_KeyName;                            // Initialize argument 4, sent encrypted
+    CryptContext* m_CryptContext;                 // created by the first ConnectRes
+    CryptKey* m_SessionKey;                       // the RC4 key of the last key exchange
     CRITICAL_SECTION m_Lock;
     unsigned char m_HostDataDirty;
     unsigned char m_FlushPosted;
-    GunAttributeTable* m_ConnectionAttributes;    // +0x8c GameV and Locale (0x10004790)
-    GunItemList* m_SessionItems;                  // +0x90 the host session; null without one
-    GunItemList* m_LastSentItems;                 // +0x94 the copy of the session last sent
-                                                 // (0x10005d51); freed by Disconnect
-    unsigned char m_HTTPBusy;                     // +0x98 an HTTP request runs (0x10002bfa)
+    GunAttributeTable* m_ConnectionAttributes;    // GameV and Locale (CreateSession)
+    GunItemList* m_SessionItems;                  // the host session; null without one
+    // The copy of the session last sent; freed by Disconnect.
+    GunItemList* m_LastSentItems;
+    unsigned char m_HTTPBusy;                     // an HTTP request runs
 };

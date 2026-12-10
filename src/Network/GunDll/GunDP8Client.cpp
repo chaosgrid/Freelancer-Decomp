@@ -1,7 +1,7 @@
 // The DirectPlay 8 client transport: creation and teardown, the connect, the send of an
 // endpoint's buffer, DirectPlay's message handler and the processing of its messages.
 //
-// Retail: gundll.dll, CDP8Client (0x1002f850..0x10031050).
+// Retail: gundll.dll, class CDP8Client.
 
 // winsock2.h before windows.h (which would bring winsock.h).
 #include <winsock2.h>
@@ -24,7 +24,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The DirectPlay identifiers as the original holds them in .rdata.
+    // The DirectPlay identifiers.
     const GUID GUN_CLSID_DIRECT_PLAY8_CLIENT =
         {0x743f1dc6, 0x5aba, 0x429f, {0x8b, 0xdf, 0xc5, 0x4d, 0x03, 0x25, 0x3d, 0xc2}};
     const GUID GUN_IID_DIRECT_PLAY8_CLIENT =
@@ -39,28 +39,27 @@ namespace
     // CoCreateInstance's context for every DirectPlay object: CLSCTX_ALL (0x17).
     constexpr DWORD GUN_CLASS_CONTEXT = 0x17;
 
-    // Address component names (.data 0x10051548, 0x1005155c) and the dotted form 0x10051568.
+    // Address component names and the dotted form.
     const wchar_t g_GunComponentHostName[] = L"hostname";
     const wchar_t g_GunComponentPort[] = L"port";
     const wchar_t g_GunDottedFormat[] = L"%d.%d.%d.%d";
 
-    // DirectPlay results the transport tells apart (0x1002fd55, 0x1002ff20, 0x1002ff71).
+    // DirectPlay results the transport tells apart.
     constexpr HRESULT GUN_DPN_HOST_REJECTED = (HRESULT)0x80158260;
     constexpr HRESULT GUN_DPN_CONNECTION_LOST = (HRESULT)0x80158270;
     constexpr HRESULT GUN_DPN_HOST_TERMINATED = (HRESULT)0x80158480;
     constexpr HRESULT GUN_DPN_TIMED_OUT = (HRESULT)0x80158630; // DPNERR_TIMEDOUT
     constexpr HRESULT GUN_DPN_USER_CANCEL = (HRESULT)0x80158650;
 
-    // The event-log entry of a failed CoCreateInstance (0x1002fa69): source "GunService"
-    // (.data 0x1005153c), event id 0xC0000008.
+    // The event-log entry of a failed CoCreateInstance: source "GunService", event id 0xC0000008.
     const char g_GunEventSource[] = "GunService";
     constexpr DWORD GUN_EVENT_CREATE_FAILED = 0xc0000008;
 
-    // The size of a buffer's header in front of its data (0x1002fb2e, 0x10030e0b).
+    // The size of a buffer's header in front of its data.
     constexpr unsigned long GUN_BUFFER_HEADER_SIZE = 0x0c;
 
-    // The 16-bit offset of the record loops must move forward. Port: the original keeps going
-    // when it does not (see the callers).
+    // The 16-bit offset of the record loops must move forward; the original keeps going when it
+    // does not (see the callers).
     bool IsProgress(unsigned long offset, unsigned long next)
     {
         return (unsigned short)next > (unsigned short)offset;
@@ -99,9 +98,10 @@ HRESULT __stdcall CGunDP8Client::Create(CGunDP8Client** client, CGunAllocator* n
     return result;
 }
 
-// 0x1002f850. The list's allocator byte is initialised from the low byte of the allocator
-// argument (0x1002f8a2); the list's sentinel is a 12-byte block of operator new (not tested for
-// null). +0x2c and the glue (+0x38) are not set.
+// The list's allocator byte is initialised from the low byte of the allocator argument; the
+// list's sentinel is a 12-byte block of operator new (not tested for null). Field_0x2c and
+// m_Glue are not set.
+// Retail: 0x1002f850
 CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newCallbacks, CGunQueue* newQueue)
 {
     m_Allocator = newAllocator;
@@ -165,11 +165,12 @@ HRESULT __stdcall CGunDP8Client::Init()
     return result;
 }
 
-// 0x1002fab0 (on the send interface). The glue's hook may replace the data; the size handed to
-// DirectPlay is the descriptor's in 16 bits. The buffer's header receives HeaderWord and the
-// endpoint's completion flag and is DirectPlay's context for the send. A failed send frees the
-// buffer. The async handle goes to the pointer the hook set (none does); before the send its
-// variable holds the endpoint (the argument's slot, 0x1002fb4a).
+// On the send interface. The glue's hook may replace the data; the size handed to DirectPlay is
+// the descriptor's in 16 bits. The buffer's header receives headerWord and the endpoint's
+// completion flag and is DirectPlay's context for the send. A failed send frees the buffer. The
+// async handle goes to the pointer the hook set (none does); before the send its variable holds
+// the endpoint, as in the original.
+// Retail: 0x1002fab0
 HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* endpoint, const DPN_BUFFER_DESC* buffer,
                                             unsigned long capacity, unsigned long timeout, unsigned long flags,
                                             unsigned long headerWord)
@@ -198,15 +199,16 @@ HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* endpoint, const 
     return result;
 }
 
-// 0x1002fba0 (on the async interface): runs a queued request and frees it. Async requests are
+// On the async interface: runs a queued request and frees it. Async requests are
 // made only by the async forms of Connect and EnumHosts, which no path of the library uses.
+// Retail: 0x1002fba0
 HRESULT __stdcall CGunDP8Client::OnAsyncOp(void* argument, void* operation)
 {
     (void)argument;
     GunConnectRequest* const request = static_cast<GunConnectRequest*>(operation);
     HRESULT result = E_FAIL;
     if (request->Kind == GUN_REQUEST_ENUMERATION)
-        result = E_NOTIMPL;   // R1: the enumeration 0x10030460 is not rebuilt.
+        result = E_NOTIMPL;   // R1: the enumeration is not rebuilt.
     else if (request->Kind == GUN_REQUEST_CONNECT)
         result = DoConnect(request);
     GunFree(request);
@@ -220,11 +222,11 @@ HRESULT __stdcall CGunDP8Client::OnAsyncOp(void* argument, void* operation)
 // (the rest of the buffer) to the glue. The DirectPlay buffer is returned with ReturnBuffer at
 // the end (at once when the filter replaced the data, whose copy is freed at the end).
 //
-// Another message: CONNECT_COMPLETE (result 0 connected, 2 refused by the host, 1 any other
-// failure; the transport records at the start of the reply data handled, the rest handed to the
-// glue in a record reader), ENUM_HOSTS_RESPONSE, SEND_COMPLETE (the buffer freed) and
-// TERMINATE_SESSION (reason 0 host terminated, 1 connection lost, 2 closed by the library,
-// 3 other) go to the glue. A message body the queue kept (flags exactly 4) is freed at the end.
+// Another message: CONNECT_COMPLETE (result GUN_CONNECT_OK, GUN_CONNECT_REJECTED when refused by
+// the host, GUN_CONNECT_FAILED for any other failure; the transport records at the start of the
+// reply data handled, the rest handed to the glue in a record reader), ENUM_HOSTS_RESPONSE,
+// SEND_COMPLETE (the buffer freed) and TERMINATE_SESSION (a GunTerminateReason) go to the glue. A
+// message body the queue kept (flags exactly GUN_QUEUE_FLAG_KEEP_BODY) is freed at the end.
 // Retail: 0x1002fc00
 HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context)
 {
@@ -251,7 +253,7 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
                     else
                         taken = m_Callbacks->OnReceive(record, this, &m_RecordContext, size - offset, context,
                                                      receive->dpnidSender);
-                    // The original (0x1002fcde) keeps going when the 16-bit offset does not move
+                    // The original keeps going when the 16-bit offset does not move
                     // forward: a transport record of a type from 2 to 999 takes 0 bytes, and a
                     // clock record whose two lengths add up to 0xfff8 takes 0x10000; the loop then
                     // never ends. A record that wraps the offset back makes it handle the buffer
@@ -377,17 +379,18 @@ HRESULT __stdcall CGunDP8Client::EnumHosts(void* arg1, void* arg2, void** asyncO
     return E_NOTIMPL;
 }
 
-// CancelAsyncOperation(Handle, 2), DirectPlay's enumeration cancel.
+// CancelAsyncOperation(handle, 2), DirectPlay's enumeration cancel.
 // Retail: 0x10030160
 HRESULT __stdcall CGunDP8Client::CancelEnum(DWORD handle)
 {
     return m_DirectPlay->CancelAsyncOperation(handle, 2);
 }
 
-// 0x10030180. Every enumeration is cancelled first (handle 0). Without AsyncOut the request is a
-// local and the connect runs at once; with AsyncOut the original queues it as an asynchronous
-// operation (0x100340e0), which no path of the library asks for (R1: not rebuilt). Only the
-// address and the port are copied from HostPort.
+// Every enumeration is cancelled first (handle 0). Without asyncOut the request is a local and
+// the connect runs at once; with asyncOut the original queues it as an asynchronous operation,
+// which no path of the library asks for (R1: not rebuilt). Only the address and the port are
+// copied from hostPort.
+// Retail: 0x10030180
 HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort, const GUID* application,
                                          const GUID* instance, void** asyncOut, DWORD* handleOut)
 {
@@ -426,21 +429,22 @@ void __stdcall CGunDP8Client::Destroy()
     delete this;
 }
 
-// CancelAsyncOperation(Handle, 4), the send cancel.
+// CancelAsyncOperation(handle, 4), the send cancel.
 // Retail: 0x10030330
 HRESULT __stdcall CGunDP8Client::CancelSend(DWORD handle)
 {
     return m_DirectPlay->CancelAsyncOperation(handle, 4);
 }
 
-// CancelAsyncOperation(Handle, 1), the connect cancel.
+// CancelAsyncOperation(handle, 1), the connect cancel.
 // Retail: 0x10030350
 HRESULT __stdcall CGunDP8Client::CancelConnect(DWORD handle)
 {
     return m_DirectPlay->CancelAsyncOperation(handle, 1);
 }
 
-// 0x10030370: GetConnectionInfo and its copy (0x10033580). R1: not rebuilt (no caller).
+// R1: not rebuilt (no caller).
+// Retail: 0x10030370
 HRESULT __stdcall CGunDP8Client::GetConnectionInfo(void* info)
 {
     (void)info;
@@ -494,7 +498,7 @@ CGunQueue* CGunDP8Client::GetQueue()
     return m_Queue;
 }
 
-// 0x10030610. The steps, each ending the connect when it fails (the transport is then closed
+// The steps, each ending the connect when it fails (the transport is then closed
 // with Close, which posts a TERMINATE_SESSION):
 //   1. the device address and the host address (CoCreateInstance, the TCP/IP provider);
 //   2. the host name (from the ANSI text, at most 64 characters, or the dotted IPv4 bytes) and
@@ -505,7 +509,8 @@ CGunQueue* CGunDP8Client::GetQueue()
 //      Connect(application description {0x48, DPNSESSION_CLIENT_SERVER, Instance, Application},
 //      host, device, no security, no credentials, the request's user data, no context, the
 //      handle, flags 0). DPNSUCCESS_PENDING counts as S_OK.
-// The library sets no DirectPlay caps: 0x10030c80, called here with 3000, is empty.
+// The library sets no DirectPlay caps: NoOp, called here with 3000, is empty.
+// Retail: 0x10030610
 HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
 {
     DPN_APPLICATION_DESC desc;
@@ -591,7 +596,7 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
 }
 
 // The averaged round trip: (old + DirectPlay's round trip) / 2; the glue gets half
-// of it plus Value.
+// of it plus value.
 // Retail: 0x100308f0
 void CGunDP8Client::OnLatencyProbe(unsigned long value)
 {
@@ -662,7 +667,7 @@ void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
     if (record->Length > 0)
         reader = new (std::nothrow) CGunRecordReader(data, record->Length, &m_RecordContext, this);
     m_Callbacks->OnClockRecord(record->Phase, head + sizeof(GunClockRecord), reader);
-    // The original (0x10030c68) never frees the reader: every clock record with data leaks it.
+    // The original never frees the reader: every clock record with data leaks it.
     if (reader != nullptr)
         delete reader;
 }
@@ -679,7 +684,8 @@ void __stdcall CGunDP8Client::NoOp(unsigned long value)
 //     by the queue, DPNSUCCESS_PENDING returned: DirectPlay's buffer stays with the library until
 //     HandleEvent returns it;
 //   CONNECT_COMPLETE (the time written over dwSize) and TERMINATE_SESSION: the structure and its
-//     data copied into one allocator block (flag 4), E_OUTOFMEMORY when that fails;
+//     data copied into one allocator block (GUN_QUEUE_FLAG_KEEP_BODY), E_OUTOFMEMORY when that
+//     fails;
 //   ENUM_HOSTS_RESPONSE: the same with the description, its two texts and the response data, the
 //     sender's address AddRef'ed;
 //   SEND_COMPLETE: the buffer freed here unless its completion flag asks for the item (0x14

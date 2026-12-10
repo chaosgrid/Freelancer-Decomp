@@ -3,11 +3,10 @@
 // DllMain keeps the module handle. DllRegisterServer registers nothing (E_FAIL);
 // DllUnregisterServer deletes HKCR\CLSID\{class id}\InprocServer32 and HKCR\CLSID\{class id} of
 // every class of the table; DllCanUnloadNow always answers S_FALSE; DllGetClassObject hands out
-// the class factory. The original's registration helper 0x100012d0 (InprocServer32 and
-// threadingModel values) is called by nothing and has no counterpart here.
+// the class factory. The original's registration helper (InprocServer32 and threadingModel
+// values) is called by nothing and has no counterpart here.
 //
-// Retail: gundll.dll, DllMain and exports (0x10001000..0x1000117f), registry removal
-// (0x10001450..0x10001511).
+// Retail: gundll.dll, DllMain, the exports and the registry removal.
 
 #include "GunClassFactory.h"
 #include "GunMemory.h"
@@ -18,7 +17,7 @@
 #include <new>
 #include <string.h>
 
-// .data 0x10055020: the module handle, written on DLL_PROCESS_ATTACH.
+// The module handle, written on DLL_PROCESS_ATTACH.
 HINSTANCE g_GunModule = nullptr;
 
 // Retail: 0x10001000
@@ -41,7 +40,7 @@ STDAPI DllRegisterServer()
 namespace
 {
     // Under HKEY_CLASSES_ROOT\CLSID (opened with RegCreateKeyExA, KEY_WRITE), deletes
-    // ClassText\InprocServer32 (its result is not tested) and then ClassText. S_OK when the second
+    // classText\InprocServer32 (its result is not tested) and then classText. S_OK when the second
     // deletion succeeds, otherwise E_FAIL.
     // Retail: 0x10001450
     HRESULT __stdcall GunUnregisterInprocServer(const char* classText)
@@ -67,9 +66,9 @@ namespace
     }
 } // namespace
 
-// 0x10001030 (export 2): every class of the table in turn; E_OUTOFMEMORY when the class id's
-// text cannot be made (whatever the reason, 0x10001057), the first failure of the removal
-// otherwise.
+// Every class of the table in turn; E_OUTOFMEMORY when the class id's text cannot be made
+// (whatever the reason), the first failure of the removal otherwise.
+// Retail: 0x10001030
 STDAPI DllUnregisterServer()
 {
     for (unsigned long index = 0; index < sizeof(g_GunClasses) / sizeof(g_GunClasses[0]); ++index)
@@ -93,8 +92,8 @@ STDAPI DllCanUnloadNow()
     return S_FALSE;
 }
 
-// A new class factory for a class of the table, asked for InterfaceId
-// (IClassFactory or IUnknown), then its creation reference released. Object is not written on a
+// A new class factory for a class of the table, asked for interfaceID
+// (IClassFactory or IUnknown), then its creation reference released. object is not written on a
 // failure.
 // Retail: 0x100010b0
 STDAPI DllGetClassObject(REFCLSID classID, REFIID interfaceID, LPVOID* object)

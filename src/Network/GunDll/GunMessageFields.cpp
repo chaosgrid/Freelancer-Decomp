@@ -1,7 +1,6 @@
 // Field encodings of the message classes: binary values, rows, number lists and host data.
 //
-// Retail: gundll.dll, rows (0x1001c190..0x1001c39f), host data object (0x1001b790..0x1001b7ff),
-// field helpers (0x1002af80..0x1002e29f).
+// Retail: gundll.dll, rows, the host data object and the field helpers.
 
 #include "GunMessageFields.h"
 
@@ -25,12 +24,12 @@ namespace
     const wchar_t g_FormatNum[] = L"<%hs %hs=\"%d\" />";
     const char g_EmptyCoded[] = "";
 
-    // The writer state the host data visitors share (0x1002c860 keeps it on its stack).
+    // The writer state the host data visitors share (a local of GunWriteHostItemTable).
     struct WriteContext
     {
-        int MaxChars;       // +0x00 characters left
-        int Written;        // +0x04 characters written
-        wchar_t* Buffer;    // +0x08 null after a failure
+        int MaxChars;       // characters left
+        int Written;        // characters written
+        wchar_t* Buffer;    // null after a failure
     };
 
     // Name="value" for one property.
@@ -118,9 +117,10 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
     return result;
 }
 
-// 0x1002e100. The original decodes into a stack buffer of the value's length (_alloca,
-// 0x1002e158), so a value of about a million characters from a server overflows the stack; the
-// port takes the buffer from the heap.
+// The original decodes into a stack buffer of the value's length (_alloca), so a value of about
+// a million characters from a server overflows the stack; the port takes the buffer from the
+// heap.
+// Retail: 0x1002e100
 HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode* node, const char* childName, GunBlob** blob)
 {
     GunBlob* created = nullptr;
@@ -260,7 +260,8 @@ HRESULT __stdcall GunCopyRow(const GunRow* row, GunRow** copy)
     return result;
 }
 
-// 0x1002d980. The result of GetAttrCount is not tested (0x1002d9a7).
+// The result of GetAttrCount is not tested.
+// Retail: 0x1002d980
 HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode* node, GunRow** row)
 {
     unsigned long count = 0;
@@ -373,7 +374,8 @@ HRESULT __stdcall GunFreeRowList(BOOL fromDocument, GunRow** rows, unsigned long
     return S_OK;
 }
 
-// 0x1002dbe0. A null row cannot be copied (E_INVALIDARG from 0x1001c2d0).
+// A null row cannot be copied (E_INVALIDARG from GunCopyRow).
+// Retail: 0x1002dbe0
 HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned long count)
 {
     HRESULT result = S_OK;
@@ -595,7 +597,7 @@ void GunHostData::Free()
     GunFree(Del);
 }
 
-// 0x1002c860. The walk over the items is ForEach inlined (0x1002c8af..0x1002c90d).
+// Retail: 0x1002c860
 HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                         GunItemList* items)
 {
@@ -663,8 +665,9 @@ HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, c
     return result;
 }
 
-// 0x1002c970. When the list or an item cannot be allocated the original goes on with a null
-// pointer and faults (0x1002cb58, 0x1002cb7c); only an allocation failure leads there.
+// When the list or an item cannot be allocated the null pointer is used all the same and
+// faults, as in the original; only an allocation failure leads there.
+// Retail: 0x1002c970
 HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, GunItemList** items)
 {
     GunItemList* list = GunItemList::Create();
@@ -731,7 +734,7 @@ m_FreeList:
     return result;
 }
 
-// The HostData child is looked up from Parent, the three lists from it.
+// The HostData child is looked up from parent, the three lists from it.
 // Retail: 0x1002d200
 HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                   GunHostData** hostData)
@@ -789,10 +792,10 @@ Failed:
     return result;
 }
 
-// 0x1002ce10. The walk over the items is ForEach with GunItemList::CopyItem inlined: each item
-// is copied with 0x1002cfb0 (the table) and 0x1001bef0 (ForEach with
+// ForEach with GunItemList::CopyItem: each item is copied (the table, then its attributes with
 // GunAttributeTable::CopyAttribute), an item of the same id is replaced. When the copy cannot
-// be allocated the original reads its id through a null pointer (0x1002cf4f).
+// be allocated its id is read through a null pointer, as in the original.
+// Retail: 0x1002ce10
 HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items)
 {
     if (items == nullptr)

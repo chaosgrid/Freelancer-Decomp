@@ -1,6 +1,6 @@
 // The transport's process-heap allocator and the library's single instance of it.
 //
-// Retail: gundll.dll, CAllocator (0x1002f650..0x1002f84f), 0x10008dc0.
+// Retail: gundll.dll, class CAllocator.
 
 #include "GunAllocator.h"
 
@@ -12,14 +12,14 @@
 // Constants local to this file.
 namespace
 {
-    // .data 0x1005152c: {AD27F0E2-CCB6-4A1D-B0C3-879DF73F8C0F}.
+    // The allocator's own interface id.
     const GUID GUN_ALLOCATOR_IID = {0xad27f0e2, 0xccb6, 0x4a1d, {0xb0, 0xc3, 0x87, 0x9d, 0xf7, 0x3f, 0x8c, 0x0f}};
 } // namespace
 
 CGunAllocator* g_GunAllocator = nullptr;
 
-// The object is built in place: the original stores the reference count, the vtable
-// and the heap into the new block without a constructor call.
+// The object is built in place: the original writes the reference count and the heap
+// into the new block without a constructor call.
 // Retail: 0x1002f650
 HRESULT __stdcall CGunAllocator::Create(CGunAllocator** allocator)
 {
@@ -37,7 +37,7 @@ HRESULT __stdcall CGunAllocator::Create(CGunAllocator** allocator)
     return newAllocator != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
-// On a match the object is AddRef'ed and stored; otherwise *Object is cleared.
+// On a match the object is AddRef'ed and stored; otherwise *object is cleared.
 // Retail: 0x1002f6c0
 HRESULT __stdcall CGunAllocator::QueryInterface(REFIID iid, void** object)
 {

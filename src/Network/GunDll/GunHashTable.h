@@ -3,9 +3,9 @@
 //
 // The table is a template over the value and key types; the library has two instantiations,
 // attribute tables (GunAttributeTable, GunAttributes.h) and item lists (GunItemList). The hash
-// and compare functions are __stdcall function pointers held by the table.
+// and compare functions are function pointers held by the table.
 //
-// Retail: gundll.dll, hash tables (0x10006170..0x10006bbf; copies in 0x10004b..0x10004e..).
+// Retail: gundll.dll, hash tables.
 
 #pragma once
 
@@ -17,14 +17,14 @@ template <class ValueType, class KeyType>
 class GunHashTable
 {
 public:
-    // A node, 0x10 bytes from GunHashNodePool. Each bucket is a circular list whose head is a
+    // A node from GunHashNodePool. Each bucket is a circular list whose head is a
     // node of the bucket array itself.
     struct Node
     {
         Node* Next;
         Node* Prev;
         ValueType* Value;
-        unsigned long Bucket; // +0x0c bucket index; bit 31 marks a bucket head and a removed node
+        unsigned long Bucket; // bucket index; bit 31 marks a bucket head and a removed node
     };
 
     static constexpr unsigned long REMOVED_BIT = 0x80000000;
@@ -39,33 +39,30 @@ public:
     typedef bool(__stdcall* VisitFn)(ValueType* value, Node* node, void* context);
     typedef void(__stdcall* DisposeFn)(ValueType* value, void* context);
 
-    // 0x10006170 (attribute tables) / 0x100063b0 (item lists): BucketCount is Size rounded up to
-    // a power of two (one bucket is kept inside the table). Size 0 never ends; a Size above
-    // 0x8000 that is not a power of two gives no buckets and a mask of 0xffff. Unused is not read
-    // (the original pops it, RET 0x14); every caller passes 0x10.
+    // m_BucketCount is size rounded up to a power of two (one bucket is kept inside the table).
+    // A size of 0 never ends; a size above 0x8000 that is not a power of two gives no buckets
+    // and a mask of 0xffff. unused is not read; every caller passes 0x10.
     GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size, unsigned long unused);
-    // 0x10006240 / 0x10006480: returns every node to the pool; values are left alone.
+    // Returns every node to the pool; values are left alone.
     ~GunHashTable();
 
-    // 0x100062a0 (__stdcall, the table as first argument): Visit for every value not removed,
-    // bucket by bucket. Removals during the walk only mark the node (m_IterationDepth).
+    // visit for every value not removed, bucket by bucket. Removals during the walk only mark
+    // the node (m_IterationDepth).
     bool ForEach(VisitFn visit, void* context);
-    // 0x10006320 / 0x100064e0 (__stdcall, the table as first argument): Dispose for every value
-    // (when both are not null), then every node is unlinked and returned, also during a walk.
+    // dispose for every value (when both are not null), then every node is unlinked and
+    // returned, also during a walk.
     void RemoveAll(DisposeFn dispose, void* context);
-    // 0x100066f0 (__stdcall, the table as first argument): marks Node removed and disposes of
-    // its value.
+    // Marks node removed and disposes of its value.
     void MarkRemoved(Node* node, DisposeFn dispose, void* context);
-    // 0x10006ad0 (__stdcall, the table as first argument; item lists): takes the value of Key out
-    // of the table and returns it, null when there is none. Removed nodes met on the way are
-    // unlinked.
+    // Takes the value of key out of the table and returns it, null when there is none; item
+    // lists use it. Removed nodes met on the way are unlinked.
     ValueType* Remove(KeyType key);
 
 protected:
-    // Links a new node for Value at the front of bucket Index (inlined at every insertion of the
-    // original, e.g. 0x100066b9, 0x1001b383). False when the pool has no node.
+    // Links a new node for value at the front of bucket index (inlined at every insertion of
+    // the original). False when the pool has no node.
     bool LinkFront(ValueType* value, unsigned long index);
-    // Unlinks Node and returns it to the pool (inlined, e.g. 0x10006b0d).
+    // Unlinks node and returns it to the pool.
     static void UnlinkAndFree(Node* node);
 
 public:
@@ -73,33 +70,32 @@ public:
 
 protected:
     unsigned short m_BucketCount;
-    unsigned short m_Mask;          // +0x02 BucketCount - 1
-    Node* m_Buckets;               // +0x04 m_InlineBucket when BucketCount < 2
+    unsigned short m_Mask;          // m_BucketCount - 1
+    Node* m_Buckets;               // m_InlineBucket when m_BucketCount < 2
     CompareFn m_Compare;
     HashFn m_Hash;
     TouchFn m_Touch;
     Node m_InlineBucket;
-    long m_Count;                   // +0x24 values in the table
-    long m_IterationDepth;          // +0x28 ForEach calls in progress
+    long m_Count;                   // values in the table
+    long m_IterationDepth;          // ForEach calls in progress
 };
 
-// The 0x3c-byte table object the library allocates: the hash table, a second copy of its hash
+// The table object the library allocates: the hash table, a second copy of its hash
 // and compare functions, and the id of the item the table describes.
 template <class ValueType, class KeyType>
 class GunTable : public GunHashTable<ValueType, KeyType>
 {
 public:
-    // 0x100069f0 (attribute tables; inlined after 0x10006170 / 0x100063b0 elsewhere, e.g.
-    // 0x1000481f). Id is left for the caller. The hash table part is built inline in the original;
-    // the unread fifth argument of the hash table's constructor is given as 0x10.
+    // ID is left for the caller. The unread fifth argument of the hash table's constructor is
+    // given as 0x10.
     GunTable(typename GunHashTable<ValueType, KeyType>::HashFn hashIn,
               typename GunHashTable<ValueType, KeyType>::CompareFn compareIn,
               typename GunHashTable<ValueType, KeyType>::TouchFn touchIn, unsigned short size);
 
-    typename GunHashTable<ValueType, KeyType>::HashFn HashCopy;       // +0x2c written by the constructor
-    typename GunHashTable<ValueType, KeyType>::CompareFn CompareCopy; // +0x30 written by the constructor
-    unsigned long ID;                                           // +0x34 item id (0 for a list)
-    unsigned long Field_0x38;                                   // +0x38 never written or read
+    typename GunHashTable<ValueType, KeyType>::HashFn HashCopy;       // written by the constructor
+    typename GunHashTable<ValueType, KeyType>::CompareFn CompareCopy; // written by the constructor
+    unsigned long ID;                                           // item id (0 for a list)
+    unsigned long Field_0x38;                                   // cleared by Create, never read
 };
 
 template <class ValueType, class KeyType>

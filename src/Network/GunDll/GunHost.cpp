@@ -8,8 +8,7 @@
 // empty value) and Del (the ids of items gone). Items and properties come in hash-table order.
 // The methods the game never calls check the original's preconditions, then return E_NOTIMPL.
 //
-// Retail: gundll.dll, CGunConnection host methods (0x10004790..0x1000601f), HostData difference
-// (0x1001b800..0x1001c17f).
+// Retail: gundll.dll, CGunConnection host methods and the HostData difference.
 
 #include "GunConnection.h"
 #include "GunMemory.h"
@@ -24,22 +23,23 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The argument of the two matching visitors 0x1001c000 / 0x1001c0c0: the table to look in,
-    // the pass, and the callback with its context.
+    // The argument of the two matching visitors GunMatchAttribute and GunMatchItem: the table to
+    // look in, the pass, and the callback with its context.
     template <class ValueType>
     struct GunDiffPass
     {
         typedef bool(__stdcall* Callback)(ValueType* old, ValueType* newObject, void* context);
 
-        void* Other;           // +0x00 the other table; null: nothing matches
-        bool Second;          // +0x04 false: only values without a match are reported, as
-                               // (null, value); true: every value, as (value, match or null)
+        void* Other;           // the other table; null: nothing matches
+        // False: only values without a match are reported, as (null, value); true: every value,
+        // as (value, match or null).
+        bool Second;
         Callback DiffCallback;
         void* Context;
     };
 
-    // 0x10037b0e (_wcsicmp) in the "C" locale, which the library never changes: A-Z are folded
-    // to a-z, nothing else.
+    // _wcsicmp in the "C" locale, which the library never changes: A-Z are folded to a-z,
+    // nothing else.
     int GunWideICmp(const wchar_t* left, const wchar_t* right)
     {
         unsigned int leftChar;
@@ -67,9 +67,10 @@ namespace
         return true;
     }
 
-    // 0x1001be80: one property of a changed item. Added (no old): set with its value; removed
-    // (no new): set with an empty value (L"" at 0x10055024); both: set with the new value unless
-    // the two values are equal apart from the case of A-Z. False when the set fails.
+    // One property of a changed item. Added (no old): set with its value; removed (no new): set
+    // with an empty value; both: set with the new value unless the two values are equal apart
+    // from the case of A-Z. False when the set fails.
+    // Retail: 0x1001be80
     bool __stdcall GunDiffAttribute(GunAttribute* old, GunAttribute* newObject, void* modIn)
     {
         GunAttributeTable* const mod = static_cast<GunAttributeTable*>(modIn);
@@ -85,7 +86,7 @@ namespace
         return result >= 0;
     }
 
-    // The matching visitor of attribute tables: Attribute is looked up by name in
+    // The matching visitor of attribute tables: attribute is looked up by name in
     // the pass's other table and reported to the callback. Always true.
     // Retail: 0x1001c000
     bool __stdcall GunMatchAttribute(GunAttribute* attribute, GunAttributeTable::Node* node, void* passIn)
@@ -101,9 +102,9 @@ namespace
         return true;
     }
 
-    // One item. New (no old): a copy of all its properties into Data->New. Gone (no
-    // new): its id to Data->Del. Both: a table of the properties added, changed or removed
-    // (GunDiffAttribute over the new, then over the old properties) into Data->Mod when it is not
+    // One item. New (no old): a copy of all its properties into data->NewItems. Gone (no
+    // new): its id to data->Del. Both: a table of the properties added, changed or removed
+    // (GunDiffAttribute over the new, then over the old properties) into data->Mod when it is not
     // empty. False when a table cannot be allocated or linked.
     // Retail: 0x1001bc20
     bool __stdcall GunDiffItem(GunAttributeTable* old, GunAttributeTable* newObject, void* dataIn)
@@ -111,7 +112,7 @@ namespace
         GunHostData* const data = static_cast<GunHostData*>(dataIn);
         if (old == nullptr)
         {
-            // The table's +0x38 is not set here (0x1001bc69..0x1001bc8d).
+            // The table's Field_0x38 is not set here.
             GunAttributeTable* const copy = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
             if (copy == nullptr)
                 return false;
@@ -151,7 +152,7 @@ namespace
         return false;
     }
 
-    // The matching visitor of item lists: Item is looked up by id in the pass's
+    // The matching visitor of item lists: item is looked up by id in the pass's
     // other list and reported to the callback. Always true.
     // Retail: 0x1001c0c0
     bool __stdcall GunMatchItem(GunAttributeTable* item, GunItemList::Node* node, void* passIn)
@@ -192,10 +193,11 @@ HRESULT GunHostData::Allocate(unsigned long delCapacity)
     return E_OUTOFMEMORY;
 }
 
-// 0x1001ba60. Without an old list every new item is copied into New (CopyItem 0x10006730);
-// without a new list every old id goes to Del; with both, GunMatchItem runs over the new items
-// (new ones) and then over the old ones (changed and gone). Lists left empty are freed and
-// cleared, and so is Del without ids.
+// Without an old list every new item is copied into NewItems (CopyItem); without a new list
+// every old id goes to Del; with both, GunMatchItem runs over the new items (new ones) and then
+// over the old ones (changed and gone). Lists left empty are freed and cleared, and so is Del
+// without ids.
+// Retail: 0x1001ba60
 HRESULT GunHostData::Compute(GunItemList* old, GunItemList* newObject)
 {
     HRESULT result = Allocate(old != nullptr ? (unsigned long)old->GetCount() : 0);
@@ -245,9 +247,9 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* newObject)
     return result;
 }
 
-// 0x10004790. The order of the checks is the original's. The connection's table (GameV,
-// Locale) is not freed when a later step fails (0x100049c6 frees only the list and item 0): the
-// original leaks it.
+// The order of the checks is the original's. The connection's table (GameV, Locale) is not
+// freed when a later step fails (only the list and item 0 are): the original leaks it.
+// Retail: 0x10004790
 long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
 {
     if (!m_Initialized)
@@ -290,8 +292,9 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
     return result;
 }
 
-// 0x10004b40 (never called by the game). The original frees both tables and posts a flush (the
-// next HostData lists the session's items under Del).
+// Never called by the game. The original frees both tables and posts a flush (the next
+// HostData lists the session's items under Del).
+// Retail: 0x10004b40
 long __stdcall CGunConnection::DestroySession()
 {
     if (m_SessionItems == nullptr)
@@ -299,8 +302,9 @@ long __stdcall CGunConnection::DestroySession()
     return E_NOTIMPL;
 }
 
-// 0x10004eb0 (never called by the game). The original adds item PlayerId with the property User
-// (0xC1120C02 when it exists) and posts a flush.
+// Never called by the game. The original adds item playerID with the property User
+// (GUN_E_PLAYEREXISTS when it exists) and posts a flush.
+// Retail: 0x10004eb0
 long __stdcall CGunConnection::AddPlayer(unsigned long playerID, const wchar_t* userName)
 {
     if (!m_Initialized || m_SessionItems == nullptr)
@@ -310,8 +314,9 @@ long __stdcall CGunConnection::AddPlayer(unsigned long playerID, const wchar_t* 
     return E_NOTIMPL;
 }
 
-// 0x10005160 (never called by the game). The original removes item PlayerId (0xC1120C01 when
-// absent) and posts a flush.
+// Never called by the game. The original removes item playerID (GUN_E_NOPLAYER when absent)
+// and posts a flush.
+// Retail: 0x10005160
 long __stdcall CGunConnection::RemovePlayer(unsigned long playerID)
 {
     if (!m_Initialized || m_SessionItems == nullptr)
@@ -323,7 +328,8 @@ long __stdcall CGunConnection::RemovePlayer(unsigned long playerID)
     return E_NOTIMPL;
 }
 
-// 0x100052b0 (never called by the game). The original writes the number of items minus one.
+// Never called by the game. The original writes the number of items minus one.
+// Retail: 0x100052b0
 long __stdcall CGunConnection::GetPlayerCount(unsigned long* count)
 {
     if (!m_Initialized || m_SessionItems == nullptr)
@@ -333,7 +339,8 @@ long __stdcall CGunConnection::GetPlayerCount(unsigned long* count)
     return E_NOTIMPL;
 }
 
-// 0x100052f0 (never called by the game). The original calls Enum->Player for every player.
+// Never called by the game. The original calls gunHostEnum->Player for every player.
+// Retail: 0x100052f0
 long __stdcall CGunConnection::EnumPlayers(IGunHostEnum* gunHostEnum)
 {
     if (!m_Initialized || m_SessionItems == nullptr)
@@ -343,9 +350,9 @@ long __stdcall CGunConnection::EnumPlayers(IGunHostEnum* gunHostEnum)
     return E_NOTIMPL;
 }
 
-// 0x100053a0. Item 0's keys GameV and Locale belong to the connection's table and are read-only.
-// A value equal to the stored one apart from the case of A-Z (0x10037b0e) changes nothing and
-// posts no flush.
+// Item 0's keys GameV and Locale belong to the connection's table and are read-only. A value
+// equal to the stored one apart from the case of A-Z changes nothing and posts no flush.
+// Retail: 0x100053a0
 long __stdcall CGunConnection::SetProperty(unsigned long itemID, const char* key, const wchar_t* value)
 {
     if (!m_Initialized || m_SessionItems == nullptr)
@@ -368,8 +375,9 @@ long __stdcall CGunConnection::SetProperty(unsigned long itemID, const char* key
     return result;
 }
 
-// 0x10005500 (never called by the game). The original copies the value (item 0 also looks in
-// the connection's table).
+// Never called by the game. The original copies the value (item 0 also looks in the
+// connection's table).
+// Retail: 0x10005500
 long __stdcall CGunConnection::GetProperty(unsigned long itemID, const char* key, wchar_t* buffer, unsigned long size)
 {
     (void)size;
@@ -384,8 +392,10 @@ long __stdcall CGunConnection::GetProperty(unsigned long itemID, const char* key
     return E_NOTIMPL;
 }
 
-// 0x10005610 (never called by the game). The original refuses the connection's keys of item 0
-// (0xC1120C03), GName of item 0 and User of a player (0xC1120C0C), then removes the property.
+// Never called by the game. The original refuses the connection's keys of item 0
+// (GUN_E_READONLYATTRIBUTE), GName of item 0 and User of a player (GUN_E_CANNOTDELETE), then
+// removes the property.
+// Retail: 0x10005610
 long __stdcall CGunConnection::DeleteProperty(unsigned long itemID, const char* key)
 {
     if (!m_Initialized || m_SessionItems == nullptr)
@@ -403,8 +413,9 @@ long __stdcall CGunConnection::DeleteProperty(unsigned long itemID, const char* 
     return E_NOTIMPL;
 }
 
-// 0x10005750 (never called by the game). The original counts the item's properties (item 0
-// also the connection's).
+// Never called by the game. The original counts the item's properties (item 0 also the
+// connection's).
+// Retail: 0x10005750
 long __stdcall CGunConnection::GetPropertyCount(unsigned long itemID, unsigned long* count)
 {
     if (!m_Initialized || m_SessionItems == nullptr)
@@ -416,8 +427,9 @@ long __stdcall CGunConnection::GetPropertyCount(unsigned long itemID, unsigned l
     return E_NOTIMPL;
 }
 
-// 0x10005830 (never called by the game). The original calls Enum->Property for every property
-// of the item.
+// Never called by the game. The original calls gunHostEnum->Property for every property of the
+// item.
+// Retail: 0x10005830
 long __stdcall CGunConnection::EnumProperties(unsigned long itemID, IGunHostEnum* gunHostEnum)
 {
     if (!m_Initialized || m_SessionItems == nullptr)
@@ -493,7 +505,7 @@ HRESULT __stdcall CGunConnection::SendHostData()
 }
 
 // Item 0 of the copy gets the connection's properties (CopyAttribute over the
-// connection's table) and NumP = items - 1. 0xC1120003 when the copy has no item 0.
+// connection's table) and NumP = items - 1. GUN_E_INTERNAL when the copy has no item 0.
 // Retail: 0x10005d90
 HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
 {
@@ -530,8 +542,8 @@ HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
     return result;
 }
 
-// 0x10005a40. The original leaves the item's third word uninitialised (0x10005a53..0x10005a75
-// write the other four); the port writes 0.
+// The original leaves the item's MessageID uninitialised; here it is 0.
+// Retail: 0x10005a40
 HRESULT __stdcall CGunConnection::ScheduleHostDataFlush()
 {
     if (m_FlushPosted)

@@ -1,5 +1,5 @@
 // A transport endpoint: the send buffer of one remote player (for the client: the server) and its
-// send interface, a vtable of twenty __stdcall slots (append, sizes, send options, flush).
+// send interface (append, sizes, send options, flush).
 //
 // The sink appends a message's bytes and flushes them at once, which gives one DirectPlay send
 // per message. The buffer is one allocator block of a 0xc-byte header {owner word, a word the
@@ -7,7 +7,7 @@
 // buffer holds at most 0xfff3 bytes. The flush hands the block to DirectPlay (DPNSEND_NOCOPY),
 // which keeps it until DPN_MSGID_SEND_COMPLETE frees it.
 //
-// Retail: gundll.dll, CEndpoint (0x10033950..0x100340df; send interface vtable 0x1004b130).
+// Retail: gundll.dll, class CEndpoint.
 
 #pragma once
 
@@ -21,73 +21,64 @@ class CGunDP8Sender;
 class CGunEndpoint
 {
 public:
-    // +0x00 0x10033e30 (RET 0x18): appends a record; not reached from the client's paths.
+    // Appends a record; not reached from the client's paths.
     virtual HRESULT __stdcall Slot_0x00(void* out, unsigned long arg2, unsigned long arg3, const void* pieces,
                                         int pieceCount) = 0;
-    // +0x04 0x10033ed0: appends Length bytes of Data to the send buffer, growing it or flushing
-    // first when they do not fit. Out is passed on to the buffer's append (0x10033c10).
+    // Appends length bytes of data to the send buffer, growing it or flushing first when they
+    // do not fit. out is passed on to the buffer's append (AppendBytes).
     virtual HRESULT __stdcall Append(void* out, const void* data, unsigned long length) = 0;
-    // +0x08 0x10033d50: the word 0x14 bytes before the interface.
+    // m_Owner.
     virtual unsigned long __stdcall Slot_0x08() = 0;
-    // +0x0c 0x10033d60 (0x10033ca0)
     virtual unsigned long __stdcall GetCapacity() = 0;
-    // +0x10 0x10033d70 (0x10033cc0): bytes waiting in the send buffer.
+    // Bytes waiting in the send buffer.
     virtual unsigned long __stdcall GetUsed() = 0;
-    // +0x14 0x10033d80 (0x10033ce0)
     virtual unsigned long __stdcall GetFree() = 0;
-    // Setters and getters of four words of the interface, read by the flush 0x10033fd0: +0x08
-    // chooses the send priority (0x10033fed), +0x0c nonzero drops DPNSEND_GUARANTEED
-    // (0x10034012), +0x10 and +0x14 are passed to the send (0x10034028, 0x1003401c).
-    // +0x18 0x10033f30 / +0x1c 0x10033d90
+    // Setters and getters of four send options, read by the flush: the priority chooses the
+    // send priority, a nonzero no-guarantee drops DPNSEND_GUARANTEED, the time-out and the
+    // header word are passed to the send.
     virtual void __stdcall SetPriority(unsigned long value) = 0;
     virtual unsigned long __stdcall GetPriority() = 0;
-    // +0x20 0x10033f40 / +0x24 0x10033da0
     virtual void __stdcall SetNoGuarantee(unsigned long value) = 0;
     virtual unsigned long __stdcall GetNoGuarantee() = 0;
-    // +0x28 0x10033f50 / +0x2c 0x10033db0
     virtual void __stdcall SetTimeout(unsigned long value) = 0;
     virtual unsigned long __stdcall GetTimeout() = 0;
-    // +0x30 0x10033dc0 / +0x34 0x10033dd0
     virtual void __stdcall SetHeaderWord(unsigned long value) = 0;
     virtual unsigned long __stdcall GetHeaderWord() = 0;
-    // +0x38 0x10033f60: sends what the buffer holds; S_OK (0) when it is empty.
+    // Sends what the buffer holds; S_OK when it is empty.
     virtual HRESULT __stdcall Flush() = 0;
-    // +0x3c 0x10033f90: frees the buffer unsent. S_OK.
+    // Frees the buffer unsent. S_OK.
     virtual HRESULT __stdcall Discard() = 0;
-    // +0x40 0x10033fb0 / +0x44 0x10033fc0: nonzero makes Append flush a full buffer instead of
-    // growing it.
+    // Nonzero makes Append flush a full buffer instead of growing it.
     virtual void __stdcall SetAutoFlush(unsigned long value) = 0;
     virtual unsigned long __stdcall GetAutoFlush() = 0;
-    // +0x48 0x10033de0 / +0x4c 0x10033df0: a byte the flush copies into the buffer's header;
-    // nonzero makes the DirectPlay handler queue the send's completion instead of freeing the
-    // buffer at once (0x10030dd7).
+    // A byte the flush copies into the buffer's header; nonzero makes the DirectPlay handler
+    // queue the send's completion instead of freeing the buffer at once.
     virtual void __stdcall SetCompletionFlag(unsigned char value) = 0;
     virtual unsigned char __stdcall GetCompletionFlag() = 0;
 };
 
-// The buffer part of an endpoint (0x18 bytes, vtable 0x1004b12c: the deleting destructor).
+// The buffer part of an endpoint.
 class CGunEndpointBuffer
 {
 public:
-    // 0x10033950: AddRefs Allocator.
+    // AddRefs allocator.
     CGunEndpointBuffer(unsigned long owner, CGunAllocator* allocator);
-    // 0x100339a0: releases the allocator; a buffer still held is not freed. The deleting
-    // destructor is 0x10033980.
+    // Releases the allocator; a buffer still held is not freed.
     virtual ~CGunEndpointBuffer();
 
-    // A new buffer of max(Size, 0x578) bytes (16-bit) behind the 0xc-byte header,
-    // whose first word is Owner. E_INVALIDARG when header and data reach 0x10000 bytes,
-    // E_OUTOFMEMORY when the block cannot be allocated. *Data (when given) is the data start.
+    // A new buffer of max(size, 0x578) bytes (16-bit) behind the 0xc-byte header,
+    // whose first word is m_Owner. E_INVALIDARG when header and data reach 0x10000 bytes,
+    // E_OUTOFMEMORY when the block cannot be allocated. *data (when given) is the data start.
     HRESULT AllocBuffer(unsigned long size, unsigned char** data);
-    // The buffer moved to a block of Size (16-bit) data bytes, its content kept.
+    // The buffer moved to a block of size (16-bit) data bytes, its content kept.
     HRESULT GrowBuffer(unsigned long size, unsigned char** data);
     unsigned char* GetBuffer();
     // Forgets the buffer (after DirectPlay took it, or after it was freed).
     void ResetBuffer();
     // Frees the block and forgets it.
     void FreeBuffer();
-    // Appends the low 16 bits of Length bytes; E_FAIL for none or when they do not
-    // fit. *WritePosition (when given) is where they went, null on E_FAIL.
+    // Appends the low 16 bits of length bytes; E_FAIL for none or when they do not
+    // fit. *writePosition (when given) is where they went, null on E_FAIL.
     HRESULT AppendBytes(unsigned char** writePosition, const void* data, unsigned long length);
     // The capacity, 0x578 without a buffer.
     unsigned short GetCapacity();
@@ -97,30 +88,30 @@ public:
     unsigned long GetFree();
 
 protected:
-    unsigned long m_Owner;               // +0x04 first word of every buffer's header (0 for the client)
+    unsigned long m_Owner;               // first word of every buffer's header (0 for the client)
 
 private:
     CGunAllocator* m_Allocator;
-    unsigned char* m_Data;               // +0x0c the data, 0xc bytes into the block; null without one
+    unsigned char* m_Data;               // the data, 0xc bytes into the block; null without one
     unsigned char* m_WritePosition;
     unsigned short m_Capacity;
 };
 
-// The endpoint (0x38 bytes, vtable 0x1004b180 at +0x00, the send interface at +0x18).
+// The client's endpoint: the send buffer and the send interface.
 class CGunClientEndpoint : public CGunEndpointBuffer, public CGunEndpoint
 {
 public:
-    // 0x10033d00: GUN_PRIORITY_NORMAL, guaranteed off, no auto flush, completion flag 0; the word
-    // at +0x2c is not set.
+    // GUN_PRIORITY_NORMAL, guaranteed off, no auto flush, completion flag 0; m_HeaderWord is not
+    // set.
     CGunClientEndpoint(CGunDP8Sender* sender, unsigned long owner, CGunAllocator* allocator);
-    // 0x10033e00 / 0x10033e20: the buffer part's destructor.
+    // The buffer part's destructor.
     ~CGunClientEndpoint() override;
 
-    // One DirectPlay send of the buffer through Sender, then the buffer is forgotten.
+    // One DirectPlay send of the buffer through m_Sender, then the buffer is forgotten.
     // Flags: DPNSEND_NOCOPY with GUN_PRIORITY_HIGH (0x80), GUN_PRIORITY_LOW (0x40); DPNSEND_GUARANTEED unless
     // m_NoGuarantee. DPNSUCCESS_PENDING counts as S_OK.
     HRESULT SendBuffer();
-    // Grows the buffer for Length more bytes: to used + Length when that is more than
+    // Grows the buffer for length more bytes: to used + length when that is more than
     // half again the capacity, else to half again the capacity.
     HRESULT GrowFor(unsigned long length, unsigned char** data);
 
@@ -147,11 +138,11 @@ public:
     unsigned char __stdcall GetCompletionFlag() override;
 
 private:
-    CGunDP8Sender* m_Sender;             // +0x1c the client's send interface
-    unsigned long m_Priority;            // +0x20 interface +0x08
-    unsigned long m_NoGuarantee;         // +0x24 interface +0x0c
-    unsigned long m_Timeout;             // +0x28 interface +0x10, DirectPlay's send time-out
-    unsigned long m_HeaderWord;          // +0x2c interface +0x14, stored in the header at the send
-    unsigned long m_AutoFlush;           // +0x30 interface +0x18
-    unsigned char m_CompletionFlag;      // +0x34 interface +0x1c
+    CGunDP8Sender* m_Sender;             // the client's send interface
+    unsigned long m_Priority;
+    unsigned long m_NoGuarantee;
+    unsigned long m_Timeout;             // DirectPlay's send time-out
+    unsigned long m_HeaderWord;          // stored in the header at the send
+    unsigned long m_AutoFlush;
+    unsigned char m_CompletionFlag;
 };

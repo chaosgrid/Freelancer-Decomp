@@ -5,7 +5,7 @@
 // the rebuilt set (ViewList 0x7102, HdrRow 0x7103, RowPg 0x7105): they check the original's
 // precondition and return E_NOTIMPL.
 //
-// Retail: gundll.dll, CGunConnection browser methods (0x10006bc0..0x10006e3c).
+// Retail: gundll.dll, CGunConnection browser methods.
 
 #include "GunConnection.h"
 
@@ -13,7 +13,8 @@
 #include "GunDll/Protocol.h"
 #include "Port/TextOrEmpty.h"
 
-// 0x10006bc0 (never called by the game).
+// Never called by the game.
+// Retail: 0x10006bc0
 long __stdcall CGunConnection::RequestViewList(unsigned long cx)
 {
     (void)cx;
@@ -22,7 +23,8 @@ long __stdcall CGunConnection::RequestViewList(unsigned long cx)
     return E_NOTIMPL;
 }
 
-// 0x10006c50 (never called by the game).
+// Never called by the game.
+// Retail: 0x10006c50
 long __stdcall CGunConnection::RequestHeaderRow(unsigned long viewID, unsigned long cx)
 {
     (void)viewID;
@@ -32,8 +34,9 @@ long __stdcall CGunConnection::RequestHeaderRow(unsigned long viewID, unsigned l
     return E_NOTIMPL;
 }
 
-// 0x10006ce0. Needs a sink only, not status 2: a request made while the handshake runs is sent.
-// A null Str is sent as "" (0x10055024).
+// Needs a sink only, not STATUS_CONNECTED: a request made while the handshake runs is sent.
+// A null str is sent as "".
+// Retail: 0x10006ce0
 long __stdcall CGunConnection::RequestPage(unsigned long viewID, unsigned long pageNo, unsigned long num,
                                            const wchar_t* str, unsigned long cx)
 {
@@ -47,7 +50,8 @@ long __stdcall CGunConnection::RequestPage(unsigned long viewID, unsigned long p
     return result;
 }
 
-// 0x10006d90 (never called by the game).
+// Never called by the game.
+// Retail: 0x10006d90
 long __stdcall CGunConnection::RequestRowPage(unsigned long viewID, unsigned long rowID, unsigned long num,
                                               const wchar_t* str, unsigned long cx)
 {

@@ -1,8 +1,6 @@
 // Attribute records, attribute tables and item lists.
 //
-// Retail: gundll.dll, attribute records (0x1001b150..0x1001b7a0), attribute tables
-// (0x10006020..0x10006bbf, 0x1001bef0), name hash 0x1001b030, compare functions
-// 0x10004af0..0x10004b3f.
+// Retail: gundll.dll, attribute records, attribute tables, name hash and compare functions.
 
 #include "GunAttributes.h"
 
@@ -60,8 +58,9 @@ HRESULT GunAttribute::GetValue(wchar_t* buffer, unsigned long size) const
     return S_OK;
 }
 
-// 0x1001b030. The original folds with the C runtime's tolower in the "C" locale (0x10037cc8),
-// which changes A-Z only; characters above 0x7f enter as negative numbers.
+// The original folds with the C runtime's tolower in the "C" locale, which changes A-Z only;
+// characters above 0x7f enter as negative numbers.
+// Retail: 0x1001b030
 unsigned long __stdcall GunHashName(const char* name)
 {
     unsigned long hash = 0;
@@ -102,7 +101,6 @@ GunAttributeTable::~GunAttributeTable()
     RemoveAll(GunDeleteAttribute, nullptr);
 }
 
-// Inlined in the original, e.g. 0x1000484f..0x10004892.
 GunAttributeTable* GunAttributeTable::Create(unsigned long itemID)
 {
     GunAttributeTable* const table = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
@@ -140,7 +138,7 @@ HRESULT GunAttributeTable::SetAttribute(const char* name, const wchar_t* value)
     if (attribute != nullptr)
     {
         // When the new value is too long, the original frees the attribute and leaves it in the
-        // table (0x1001b2fd); a received HostData item that repeats a property with a long value
+        // table; a received HostData item that repeats a property with a long value
         // (GunReadHostItemTable) then frees it a second time. The port keeps the attribute with
         // its old value.
         return attribute->SetValue(value);
@@ -315,7 +313,6 @@ void __stdcall GunDeleteItem(GunAttributeTable* item, void* context)
         delete item;
 }
 
-// Inlined after 0x100063b0 at 0x1000481f.
 GunItemList::GunItemList(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size)
     : GunTable<GunAttributeTable, unsigned long>(hashIn, compareIn, touchIn, size)
 {
@@ -327,7 +324,6 @@ GunItemList::~GunItemList()
     RemoveAll(GunDeleteItem, nullptr);
 }
 
-// Inlined in the original, e.g. 0x100047f1..0x10004833, 0x1002c9bf, 0x1002ce66.
 GunItemList* GunItemList::Create()
 {
     GunItemList* const list = new (std::nothrow) GunItemList(GunHashItemID, GunCompareItemID, nullptr, 8);

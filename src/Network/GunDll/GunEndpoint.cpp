@@ -1,7 +1,7 @@
 // The endpoint: its send buffer in an allocator block, the append and the flush that hands the
 // block to DirectPlay, and the setters and getters of its send interface.
 //
-// Retail: gundll.dll, CEndpoint (0x10033950..0x100340df).
+// Retail: gundll.dll, class CEndpoint.
 
 #include "GunEndpoint.h"
 
@@ -15,9 +15,9 @@
 // Constants local to this file.
 namespace
 {
-    // The header in front of a buffer's data (0x100339c0, 0x1002fb2e).
+    // The header in front of a buffer's data.
     constexpr unsigned long GUN_BUFFER_HEADER_SIZE = 0x0c;
-    // The smallest buffer (0x100339d7).
+    // The smallest buffer.
     constexpr unsigned short GUN_BUFFER_MINIMUM = 0x578;
 } // namespace
 
@@ -39,7 +39,7 @@ CGunEndpointBuffer::~CGunEndpointBuffer()
         m_Allocator->Release();
 }
 
-// Only the low 16 bits of Size count.
+// Only the low 16 bits of size count.
 // Retail: 0x100339c0
 HRESULT CGunEndpointBuffer::AllocBuffer(unsigned long size, unsigned char** newData)
 {
@@ -179,13 +179,13 @@ CGunClientEndpoint::CGunClientEndpoint(CGunDP8Sender* newSender, unsigned long n
     m_Sender = newSender;
 }
 
-// 0x10033e00 (deleting destructor) / 0x10033e20 (jump to 0x100339a0).
+// Retail: 0x10033e20
 CGunClientEndpoint::~CGunClientEndpoint()
 {
 }
 
 // The buffer descriptor is {used, data}; the send also gets the capacity (for the
-// glue's pre-send hook), the time-out, the flags and the word +0x2c. The buffer is forgotten
+// glue's pre-send hook), the time-out, the flags and m_HeaderWord. The buffer is forgotten
 // whatever the result: DirectPlay owns it on success, the client freed it on failure.
 // Retail: 0x10033fd0
 HRESULT CGunClientEndpoint::SendBuffer()

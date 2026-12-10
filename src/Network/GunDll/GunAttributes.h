@@ -4,8 +4,7 @@
 // The host keeps the connection's attributes and one table per item (item 0 the session, items
 // 1..n the players) in an item list; HostData messages carry copies of these tables.
 //
-// Retail: gundll.dll, attribute records (0x1001b150..0x1001b7a0), attribute tables
-// (0x10006020..0x10006bbf), name hash 0x1001b030, compare functions 0x10004af0..0x10004b3f.
+// Retail: gundll.dll, attribute records, attribute tables, name hash and compare functions.
 
 #pragma once
 
@@ -15,92 +14,88 @@
 
 #include <cstddef>
 
-// One attribute, 0x184 bytes (0x1001b150).
+// One attribute.
 struct GunAttribute
 {
-    // 0x1001b150: empty name and value; valueLength is not set.
+    // Empty name and value; ValueLength is not set.
     GunAttribute();
-    // 0x1001b160: Set(Other.Name, Other.Value).
+    // Set(other.Name, other.Value).
     GunAttribute(const GunAttribute& other);
 
-    // E_POINTER for a null name or value; 0xC1120005 when either needs more than
+    // E_POINTER for a null name or value; GUN_E_STRINGTOOLONG when either needs more than
     // 0x80 characters with its NUL.
     HRESULT Set(const char* nameIn, const wchar_t* valueIn);
-    // 0xC1120005 when the value needs more than 0x80 characters with its NUL.
+    // GUN_E_STRINGTOOLONG when the value needs more than 0x80 characters with its NUL.
     HRESULT SetValue(const wchar_t* valueIn);
-    // The value with its NUL into Buffer (Size characters); 0xC1120002 when Size is
-    // below valueLength.
+    // The value with its NUL into buffer (size characters); GUN_E_BUFFERTOOSMALL when size is
+    // below ValueLength.
     HRESULT GetValue(wchar_t* buffer, unsigned long size) const;
 
-    char Name[0x80];            // +0x00 the key, compared case-insensitively
-    unsigned long ValueLength;  // +0x80 characters of Value, the NUL included
+    char Name[0x80];            // the key, compared case-insensitively
+    unsigned long ValueLength;  // characters of Value, the NUL included
     wchar_t Value[0x80];
 };
 
-// 0x1001b030: hash of the first 16 characters of Name, folded to lower case; 0 for null.
+// Hash of the first 16 characters of name, folded to lower case; 0 for null.
 unsigned long __stdcall GunHashName(const char* name);
-// lstrcmpiA(Attribute->Name, Name) == 0.
+// lstrcmpiA(attribute->Name, name) == 0.
 bool __stdcall GunCompareName(GunAttribute* attribute, const char* name);
 // The dispose function of attribute tables; deletes the attribute.
 void __stdcall GunDeleteAttribute(GunAttribute* attribute, void* context);
 
-// An attribute table, 0x3c bytes. An item of an item list is an attribute table whose Id is the
-// item id.
+// An attribute table. An item of an item list is an attribute table whose ID is the item id.
 class GunAttributeTable : public GunTable<GunAttribute, const char*>
 {
 public:
-    // 0x100069f0 with the library's arguments where it creates a table (e.g. 0x10006769,
-    // 0x1000486b): GunHashName, GunCompareName, no touch function, 8 buckets.
+    // The library creates every table with GunHashName, GunCompareName, no touch function and
+    // 8 buckets.
     GunAttributeTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size);
-    // 0x10006020 (copies of the same function at 0x100068d0 and 0x10004d90): deletes every
-    // attribute, then the table.
+    // Deletes every attribute, then the table.
     ~GunAttributeTable();
 
-    // A new table for item ItemID as the original builds it inline (e.g. 0x1000484f..0x10004892):
-    // GunHashName, GunCompareName, no touch function, 8 buckets, +0x38 cleared. Null when it
-    // cannot be allocated.
+    // A new table for item itemID as the original builds it inline: GunHashName,
+    // GunCompareName, no touch function, 8 buckets, Field_0x38 cleared. Null when it cannot be
+    // allocated.
     static GunAttributeTable* Create(unsigned long itemID);
 
-    // 0x1001b280: replaces the value of Name or adds the attribute. When the new value is too
-    // long for an existing attribute, the attribute keeps its old value (the original frees it
-    // and leaves the freed pointer in the table, 0x1001b2fd). 0xC1120003 when no node can be
-    // taken from the pool.
+    // Replaces the value of name or adds the attribute. When the new value is too long for an
+    // existing attribute, the attribute keeps its old value (the original frees it and leaves
+    // the freed pointer in the table). GUN_E_INTERNAL when no node can be taken from the pool.
     HRESULT SetAttribute(const char* name, const wchar_t* value);
-    // *Value points at the stored value. E_POINTER for null arguments, 0xC1120007
-    // when Name is not there.
+    // *value points at the stored value. E_POINTER for null arguments, GUN_E_ATTRIBUTENOTFOUND
+    // when name is not there.
     HRESULT GetAttributePointer(const char* name, const wchar_t** value);
-    // The value into Buffer (Size characters). E_POINTER for a null Name or Buffer,
-    // 0xC1120007 when Name is not there.
+    // The value into buffer (size characters). E_POINTER for a null name or buffer,
+    // GUN_E_ATTRIBUTENOTFOUND when name is not there.
     HRESULT GetAttribute(const char* name, wchar_t* buffer, unsigned long size);
-    // S_OK when Name is there, else 0xC1120007; E_POINTER for null.
+    // S_OK when name is there, else GUN_E_ATTRIBUTENOTFOUND; E_POINTER for null.
     HRESULT HasAttribute(const char* name);
-    // Deletes Name's attribute. E_POINTER for null, 0xC1120007 when not there.
+    // Deletes name's attribute. E_POINTER for null, GUN_E_ATTRIBUTENOTFOUND when not there.
     HRESULT RemoveAttribute(const char* name);
-    // SetAttribute with the decimal text of Value.
+    // SetAttribute with the decimal text of value.
     HRESULT SetAttributeInt(const char* name, int value);
 
-    // A ForEach visitor that copies Attribute into the table Destination, replacing
+    // A ForEach visitor that copies attribute into the table destination, replacing
     // an attribute of the same name. Always true.
     static bool __stdcall CopyAttribute(GunAttribute* attribute, Node* node, void* destination);
-    // 0x1001bef0 (__thiscall): copies every attribute of Source into this table (CopyAttribute
-    // over Source, the walk inlined). E_FAIL when a copy stops the walk, which CopyAttribute
-    // never does.
+    // Copies every attribute of source into this table (CopyAttribute over source). E_FAIL
+    // when a copy stops the walk, which CopyAttribute never does.
     HRESULT CopyFrom(GunAttributeTable* source);
 
-    // The lookup the attribute functions inline (e.g. 0x1001b3eb..0x1001b443): the first value
+    // The lookup the attribute functions inline: the first value
     // not removed whose name matches, after the touch function; null when there is none.
     GunAttribute* Find(const char* name);
 };
 
 // An item id is its own hash.
 unsigned long __stdcall GunHashItemID(unsigned long id);
-// Item->Id == Id.
+// item->ID == id.
 bool __stdcall GunCompareItemID(GunAttributeTable* item, unsigned long id);
 // The dispose function of item lists; deletes the item.
 void __stdcall GunDeleteItem(GunAttributeTable* item, void* context);
 
-// A list of items by id, 0x3c bytes (constructed at 0x1000480d: GunHashItemID, GunCompareItemID,
-// no touch function, 8 buckets).
+// A list of items by id (built with GunHashItemID, GunCompareItemID, no touch function,
+// 8 buckets).
 class GunItemList : public GunTable<GunAttributeTable, unsigned long>
 {
 public:
@@ -108,21 +103,19 @@ public:
     // Deletes every item, then the table (the nodes returned, the buckets freed).
     ~GunItemList();
 
-    // A new item list as the original builds it inline (e.g. 0x100047f1..0x10004833, 0x1002c9bf,
-    // 0x1002ce66): item ids as their own hash, 8 buckets, id 0, +0x38 cleared. Null when it
-    // cannot be allocated.
+    // A new item list as the original builds it inline: item ids as their own hash, 8 buckets,
+    // id 0, Field_0x38 cleared. Null when it cannot be allocated.
     static GunItemList* Create();
 
-    // The lookup of an item the original inlines (e.g. 0x1000541c..0x10005480): the first item
+    // The lookup of an item the original inlines: the first item
     // not removed whose id matches, after the touch function; null when there is none.
     GunAttributeTable* Find(unsigned long itemID);
-    // The insertion the original inlines (e.g. 0x1000495e..0x100049a1): Item at the front of the
+    // The insertion the original inlines: item at the front of the
     // bucket of its id. False when the pool has no node.
     bool Insert(GunAttributeTable* item);
 
-    // 0x10006730: a ForEach visitor of an item list that copies Item, all its attributes
-    // included, into the list Destination, replacing the item of the same id. Always true.
-    // When the copy cannot be allocated, the original reads the id through a null pointer
-    // (0x10006873).
+    // A ForEach visitor of an item list that copies item, all its attributes included, into
+    // the list destination, replacing the item of the same id. Always true. When the copy
+    // cannot be allocated, the id is read through a null pointer, as in the original.
     static bool __stdcall CopyItem(GunAttributeTable* item, Node* node, void* destination);
 };

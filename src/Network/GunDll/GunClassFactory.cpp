@@ -1,6 +1,6 @@
 // The class object of gundll.dll and its class table.
 //
-// Retail: gundll.dll, CGunClassFactory (0x10001180..0x100012bf), class table 0x10050040.
+// Retail: gundll.dll, CGunClassFactory and the class table.
 
 #include "GunClassFactory.h"
 
@@ -8,7 +8,6 @@
 #include "GunMemory.h"
 #include "GunDll/GunDll.h"
 
-// 0x10050040: {&CLSID 0x1005006c, 0x10001560, "GUN 2.0 API Object" 0x10050058, "Both" 0x10050050}.
 const GunClassEntry g_GunClasses[1] = {
     {&CLSID_GunConnection, &CGunConnection::CreateInstance, "GUN 2.0 API Object", "Both"},
 };
@@ -46,7 +45,7 @@ ULONG __stdcall CGunClassFactory::Release()
     return count;
 }
 
-// Object is not written on a failure.
+// object is not written on a failure.
 // Retail: 0x10001240
 HRESULT __stdcall CGunClassFactory::CreateInstance(IUnknown* outer, REFIID iid, void** object)
 {
