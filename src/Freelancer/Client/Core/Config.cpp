@@ -16,8 +16,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-// DAT_00679bc0. Zero-initialised like retail's .bss copy; FUN_005621a0 fills it.
-// (The definition is in Window.cpp.)
+// g_Display starts zero-initialised and LoadStartupConfig fills it. (The definition is in
+// Window.cpp.)
 
 bool g_FpExceptionTrap = false;
 
@@ -35,11 +35,12 @@ unsigned CopyBoundedString(char* dest, unsigned capacity, const char* src)
     return length;
 }
 
-// FUN_005621a0, __thiscall(this = &DAT_00679bc0, ClientCommandLine*), called once from WinMain.
+// Called once from WinMain, on g_Display.
+// Retail: 0x005621a0
 void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
 {
-    // Scatter the 71 descriptors at .data:006143b8 into this+0x28. No bound check: every Index
-    // in the constant table is in range.
+    // Scatter the descriptor defaults into Options. No bound check: every Index in the constant
+    // table is in range.
     for (int row = 0; row < GAME_OPTION_DESC_COUNT; ++row)
         Options[g_GameOptionDescs[row].Index] = g_GameOptionDescs[row].DefaultValue;
 
@@ -187,8 +188,9 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     }
 }
 
-// FUN_004242e0, __thiscall(this = render mode block, ClientCommandLine*). The only caller is
-// InitializeEngine, on its local mode block after PerfOptions.ini has filled it.
+// Works on a render mode block. The only caller is InitializeEngine, on its local mode block
+// after PerfOptions.ini has filled it.
+// Retail: 0x004242e0
 bool DisplaySettings::ApplyCmdlineOverrides(const ClientCommandLine* commandLine)
 {
     bool found = false;

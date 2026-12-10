@@ -4,7 +4,7 @@
 //
 // The entry points and the intro state are declared in DataConfigProgress.h.
 //
-// Retail: freelancer.exe, Client\main.cpp (FUN_005b0c30).
+// Retail: freelancer.exe, Client\main.cpp.
 
 #include "DataConfigProgress.h"
 
@@ -31,18 +31,17 @@
 // Helpers local to this file.
 namespace
 {
-    // .rdata 0x005e6a08, the source path FUN_005b0c30's FDUMP names.
+    // The source path LoadClientINIData's FDUMP names.
     const char g_MainCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
 
-    // Every string field starts {0, ""} (static initializers LAB_00564a60 on); drawScripts is
-    // DAT_00614a9c, 01 in the PE image.
+    // Every string field starts {0, ""}; DrawScripts starts true.
     IntroConfigState g_IntroConfigState = {
         {0u, {0}}, {0u, {0}}, {0u, {0}}, {0u, {0}},
         {{0u, {0}}, {0u, {0}}, {0u, {0}}, {0u, {0}}},
         {0u, {0}}, 0, true};
 
-    // FUN_00564b30 per-key store: a null value clears the field, otherwise FUN_00417c50 copies
-    // at most 0x3f chars and the length is stored in front.
+    // LoadIntroConfigFromINI's per-key store: a null value clears the field, otherwise
+    // CopyBoundedString copies at most 0x3f chars and the length is stored in front.
     void ReadIntroPathValue(INIReader& reader, IntroPathString& field)
     {
         char const* const value = reader.GetValueString();
@@ -55,9 +54,10 @@ namespace
         field.Length = CopyBoundedString(field.Text, 0x40, value);
     }
 
-    // FUN_00564b30 (through a thunk from FUN_005b0c30). No reset on entry: a key the file does
+    // Called from LoadClientINIData. No reset on entry: a key the file does
     // not carry keeps its previous value. An open failure only runs the reader's cleanup: no
     // logo, no pick.
+    // Retail: 0x00564b30
     void LoadIntroConfigFromINI(char const* introINIPath)
     {
         INIReader reader;
@@ -104,7 +104,7 @@ namespace
         g_IntroConfigState.IntroBasePick = (rand() * 3) / 0x8000;
     }
 
-    // One [Data] value of FUN_005b0c30: an is_value chain in retail order. Every key but fonts /
+    // One [Data] value of LoadClientINIData: an IsValue chain in the original order. Every key but fonts /
     // rich_fonts / intro resolves the value with GetFileSysPath(path, value, 0) first; intro
     // resolves against DALib::g_DataFileSystem into a second buffer. Loader results are dropped.
     void LoadClientDataValue(INIReader& reader)
@@ -135,7 +135,7 @@ namespace
         }
         else if (reader.IsValue("effect_shapes"))
         {
-            // FUN_004f7230 -- queued; FUN_004f70d0 drains it at the end of InitializeEngine.
+            // Queued; WarmUpEffectShapes drains it at the end of InitializeEngine.
             GetFileSysPath(path, reader.GetValueString(), nullptr);
             AddEffectShapesFile(path);
         }
@@ -152,7 +152,8 @@ namespace
         }
         else if (reader.IsValue("HUD"))
         {
-            // FUN_004c7370 stores the path only; FUN_004c73d0 instantiates the elements later.
+            // SetHUDINIPath stores the path only; LoadHUDElementsFromINI instantiates the elements
+            // later.
             GetFileSysPath(path, reader.GetValueString(), nullptr);
             SetHUDINIPath(path);
         }
@@ -169,9 +170,10 @@ IntroConfigState const* GetIntroConfigState()
     return &g_IntroConfigState;
 }
 
+// Retail: 0x005b0c30
 bool LoadClientINIData(char const* iniPath)
 {
-    // FUN_005b0c30. Retail also calls FUN_004b6c50 (returns true) and drops the result.
+    // The original also calls a shared body that returns true and drops the result.
     INIReader reader;
     if (!reader.Open(iniPath, false))
         return true;
@@ -191,7 +193,7 @@ bool LoadClientINIData(char const* iniPath)
         else if (reader.IsHeader("Resources"))
         {
             // A failed DLL is reported and the null handle is still pushed onto the ids
-            // module list (FUN_0057d800), so the ids of the DLLs after it keep their index.
+            // module list, so the ids of the DLLs after it keep their index.
             if (reader.ReadValue())
             {
                 do
@@ -214,7 +216,7 @@ bool LoadClientINIData(char const* iniPath)
         }
     }
 
-    // Only after a successful open -- FUN_00427a70.
+    // Only after a successful open.
     char soundCfgPath[MAX_PATH];
     GetFileSysPath(soundCfgPath, "audio\\SoundCFG.ini", nullptr);
     LoadClientSoundCfgINI(soundCfgPath);

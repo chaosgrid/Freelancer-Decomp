@@ -13,18 +13,15 @@
 
 #include "Render/RenderMode.h"
 
-// Recovered from WinMain (FUN_005b2f50).
-
-// FUN_00417c50 -- the exe's bounded string copy: copies min(strlen(Src), Capacity - 1) chars and
-// a terminator into Dest and returns the count copied. A null Src returns 0 and leaves Dest
-// untouched (callers that can see a null clear the buffer themselves). Shared by the options
-// object below and many loaders across the exe.
+// The exe's bounded string copy: copies min(strlen(src), capacity - 1) chars and a terminator
+// into dest and returns the count copied. A null src returns 0 and leaves dest untouched
+// (callers that can see a null clear the buffer themselves). Shared by the options object below
+// and many loaders across the exe.
 unsigned CopyBoundedString(char* dest, unsigned capacity, const char* src);
 
-// The {length, text[0x104]} path buffer the options object keeps its strings in. FUN_00417c50
-// fills Text and the caller stores the returned length in front of it; the accessor retail calls
-// (ICF-folded with MD5Hash::GetStatePtr, 004d9980) returns Text.
-// Retail size 0x108.
+// The {length, text[0x104]} path buffer the options object keeps its strings in.
+// CopyBoundedString fills Text and the caller stores the returned length in front of it; CStr
+// returns Text.
 struct ClientPathString
 {
     unsigned Length;
@@ -35,39 +32,37 @@ struct ClientPathString
 
 struct ClientCommandLine;
 
-// The options object at DAT_00679bc0 (this of FUN_005621a0). Its base is the render mode
-// FUN_004249c0 hands to the pipeline's CreateBuffers as the out mode; the rest is
-// FUN_005621a0's freelancer.ini state. FUN_005621a0 sets the mode to -1, 60, 1024 x 768, -1, -1,
-// 0, interval 1, 2 buffers, SwapFlip 1 (cleared by "+B"), full screen ("F"/"W").
+// The options object g_Display. Its base is the render mode RenderMgrCreateBuffers hands to the
+// pipeline's CreateBuffers as the out mode; the rest is LoadStartupConfig's freelancer.ini state.
+// LoadStartupConfig sets the mode to -1, 60, 1024 x 768, -1, -1, 0, interval 1, 2 buffers,
+// SwapFlip 1 (cleared by "+B"), full screen ("F"/"W").
 struct DisplaySettings : RenderMode
 {
-    // +0x028 .. +0x140: the debug option table FUN_005792b0 reads (DAT_00679be8); written only
-    // by the scatter loop at 0x005621c0. See GameOptions.h.
+    // +0x028 .. +0x140: the debug option table GetGameOption reads; written only by the scatter
+    // loop in LoadStartupConfig. See GameOptions.h.
     int Options[0x46];
-    ClientPathString INIPath;       // +0x140  "Freelancer.ini" (text is DAT_00679d04)
-    ClientPathString DataPath;      // +0x248  "..\\Data" / [Freelancer] data path (DAT_00679e0c)
+    ClientPathString INIPath;       // +0x140  "Freelancer.ini"
+    ClientPathString DataPath;      // +0x248  "..\\Data" / [Freelancer] data path
     ClientPathString MovieFiles[3]; // +0x350  [Startup] movie_file, first three only
-    ClientPathString GateTunnels;   // +0x668  [Data] gateTunnels
-    ClientPathString JumpEffect;    // +0x770  [Data] jumpEffect
-    char PresentWhenInactive;       // +0x878  (DAT_0067a438) cleared by FUN_005621a0 through `this`,
-                                      //         never set in retail (the port: [Developer]
-                                      //         run_when_inactive); ClientWndProc's WM_ACTIVATEAPP
-                                      //         keeps a windowed single-player session
-                                      //         presenting with it
-    char QuickFlag;                  // +0x879  "+Q"/"-Q": set to 1, never read anywhere in the PE
+    ClientPathString GateTunnels;   // +0x668  [Data] gate_tunnels
+    ClientPathString JumpEffect;    // +0x770  [Data] jump_effect
+    // +0x878: cleared by LoadStartupConfig, never set in the original (here: [Developer]
+    // run_when_inactive); ClientWndProc's WM_ACTIVATEAPP keeps a windowed single-player session
+    // presenting with it.
+    char PresentWhenInactive;
+    char QuickFlag;                  // +0x879  "+Q"/"-Q": set to 1, never read
 
-    // FUN_005621a0 -- thiscall on the options object at DAT_00679bc0, argument WinMain's command line.
+    // Called on g_Display with WinMain's command line.
     void LoadStartupConfig(const ClientCommandLine* commandLine);
 
-    // Thiscall on the render mode (the RenderMode base): applies "+B/-B", "+F/-F", "+W", "+M<size>". True if any of those letters was seen.
+    // Works on the RenderMode base: applies "+B/-B", "+F/-F", "+W", "+M<size>". True if any of those letters was seen.
     bool ApplyCmdlineOverrides(const ClientCommandLine* commandLine);
 };
 static_assert(sizeof(DisplaySettings) == 0x87c, "options object ends after +0x879");
 
-// WinMain's command-line block (local_5e4, 0x244 bytes of WinMain's frame). FUN_005b33f0 zeroes
-// Count; FUN_005b3400 copies lpCmdLine into Buffer and splits it in place on " \t", honouring
-// double quotes, appending each token to Argv. Retail bounds neither the token count nor the
-// copied length, and neither does the port.
+// WinMain's command-line block. The constructor zeroes Count; Parse copies lpCmdLine into Buffer
+// and splits it in place on " \t", honouring double quotes, appending each token to Argv.
+// Neither the token count nor the copied length is bounded, as in the original.
 struct ClientCommandLine
 {
     unsigned Count;
@@ -86,26 +81,24 @@ struct ClientGlobals
     HWND Window;
     HMODULE Resources;
     unsigned int PackedVersion;
-    IEnvironment* CurrentState; // DAT_0067ecac — the current client state (IEnvironment.h)
+    IEnvironment* CurrentState; // the current client state (IEnvironment.h)
 };
 
 extern DisplaySettings g_Display;
 extern ClientGlobals g_Client;
 
-// DAT_0067ecbc -- "+X"/"-X" (FUN_005621a0's second command-line loop); WinMain and the frame
-// bracket (FUN_00424f30 / FUN_00425080) gate FUN_005b27c0 on it.
+// "+X"/"-X" (LoadStartupConfig's command-line loop); WinMain and the frame bracket
+// (TryBeginFrame / EndSceneHalf) gate SetFpuExceptionTrap on it.
 extern bool g_FpExceptionTrap;
 
-// DAT_0067ecb4 -- the "WinDebug" root window: InitializeEngine stores
-// FUN_0059db20("WinDebug", "WinDebug", 0, 0), the atexit teardown deletes its tree (FUN_0043d2a0
-// inlined). No WinFactory in the exe registers the class "WinDebug", so the root is always null
-// in retail.
+// The "WinDebug" root window: InitializeEngine stores WinFactoryCreate("WinDebug", "WinDebug", 0,
+// 0), the atexit teardown deletes its tree. No WinFactory in the exe registers the class
+// "WinDebug", so the root is always null.
 struct CWin3D;
 extern CWin3D* g_WinDebugRoot;
 
 bool InitializeEngine(const ClientCommandLine* commandLine);
 void OpenSpewLog();
-// FUN_005b27c0 — developer FPU-exception-trap toggle, "+X"/"-X"-gated (g_FpExceptionTrap).
-// Retail calls this every frame (off in FUN_00424f30, on again in FUN_00425080), not just once at
-// WinMain startup.
+// Developer FPU-exception-trap toggle, "+X"/"-X"-gated (g_FpExceptionTrap). It runs every frame
+// (off in TryBeginFrame, on again in EndSceneHalf), not just once at WinMain startup.
 void SetFpuExceptionTrap(bool enable);

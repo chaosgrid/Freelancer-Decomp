@@ -12,18 +12,16 @@
 #include "Space/PlayerSpawn.h"
 
 #include "Server/Pub.h"
-#include "Server/IServer.h" // IServer::SetInterfaceState (slot 77)
+#include "Server/IServer.h"
 
 #include <cstring>
 
-// The option-table scatter loop is at 0x005621c0 (inside FUN_005621a0).
+// The values themselves live in the options object: DisplaySettings::Options (Globals.h).
+// DisplaySettings::LoadStartupConfig scatters the table below into it before anything reads an
+// option.
 
-// The values themselves live in the options object: DisplaySettings::options (Globals.h), .data
-// 0x00679be8 = 0x00679bc0 + 0x28. FUN_005621a0 (DisplaySettings::DisplaySettings::LoadStartupConfig) scatters the table below into
-// it before anything reads an option.
-
-// The descriptor table at .data 0x006143b8, row for row. Rows are in menu order, not index
-// order; the quirks noted below are retail's and are reproduced deliberately.
+// The descriptor table, row for row. Rows are in menu order, not index order; the quirks noted
+// below are the original's and are kept on purpose.
 const GameOptionDesc g_GameOptionDescs[] =
 {
     {0x00, "[OUTLINES]",                        0, 0},
@@ -124,7 +122,8 @@ const int GAME_OPTION_DESC_COUNT = (int)(sizeof(g_GameOptionDescs) / sizeof(g_Ga
 static_assert(sizeof(g_GameOptionDescs) / sizeof(g_GameOptionDescs[0]) == 0x470 / 0x10,
               "the option descriptor table must have 71 rows, as retail's 0x470 byte span does");
 
-// FUN_005792b0 (signed compare, see the header).
+// Signed compare, see the header.
+// Retail: 0x005792b0
 int GetGameOption(int index)
 {
     if (index >= GAME_OPT_COUNT)
@@ -136,8 +135,7 @@ int GetGameOption(int index)
 // Variables local to this file.
 namespace
 {
-    // .data:00612274. Initialised to 3 in the PE; the writers are FUN_004c8120 / FUN_004c8190
-    // only.
+    // Starts as 3; the writers are SetGameSessionFlags / AssignGameSessionFlags only.
     unsigned g_SessionFlags = SESSION_TARGET_PANEL_EXPANDED | SESSION_STATUS_PANEL_EXPANDED;
 } // namespace
 
@@ -149,8 +147,8 @@ void SetGameSessionFlags(unsigned mask, bool set)
     else
         g_SessionFlags |= mask;
 
-    // The new word in the first dword of a 0x80-byte local, sent with IServer slot 77
-    // (+0x134). The rest of the local is never written.
+    // The new word in the first dword of a 0x80-byte local, sent with
+    // IServer::SetInterfaceState. The rest of the local is never written.
     unsigned char buffer[0x80];
     memcpy(buffer, &g_SessionFlags, sizeof(g_SessionFlags));
     if (g_Server != nullptr)

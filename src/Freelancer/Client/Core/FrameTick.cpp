@@ -54,21 +54,21 @@
 // Variables local to this file.
 namespace
 {
-    // DAT_0067ecb0 -- the IServer* the frame saw last. Only FUN_005b2890 touches it.
+    // The IServer* the frame saw last. Only TickClientFrame touches it.
     IServer* g_FrameLastServer = nullptr;
 } // namespace
 
-// FUN_005b2890, cdecl(double dt) -- WinMain passes FUN_0042d680 read before the message pump.
-// Every state (space LAB_0054b000, GF FUN_00558c10, IntroFocus FUN_00573eb0, MissionBriefing
-// LAB_0043d360) begins, draws and presents its own frame inside its slot 14; the frame function
-// only runs the timers, the disconnect check, the Win3D roots, the local server and the state
-// machine.
+// WinMain passes GetClientFrameTimeCapped read before the message pump. Every state (CSpaceApp,
+// CGF, CIntroFocus, CMissionBriefing) begins, draws and presents its own frame inside its Update;
+// the frame function only runs the timers, the disconnect check, the Win3D roots, the local
+// server and the state machine.
+// Retail: 0x005b2890
 void TickClientFrame(double deltaSeconds)
 {
     if (!ShouldSkipLocalServerTick())
         Timing::UpdateGlobalTime(deltaSeconds);
 
-    // The server pointer changed since the last frame (DAT_0067ecb0 against DAT_0067ecd0).
+    // The server pointer changed since the last frame.
     bool serverChanged = false;
     if (g_FrameLastServer != g_Server)
     {
@@ -76,10 +76,9 @@ void TickClientFrame(double deltaSeconds)
         g_FrameLastServer = g_Server;
     }
 
-    // No quit pending (DAT_0067ecbd), multiplayer, and the server dropped us (DAT_0067ecbe): the
-    // "connection lost" box FUN_00473cb0(0x737, 0, 0) when the connect response had arrived
-    // (DAT_0067ecbf); FUN_005a8260; unless the server select page is up (FUN_00564b20), the
-    // intro mode request 3 (FUN_00564b10) and the quit flag.
+    // No quit pending, multiplayer, and the server dropped us: the "connection lost" box when
+    // the connect response had arrived; the connection shut down; unless the server select page
+    // is up, the intro mode request INTRO_MODE_SERVER_SELECT and the quit flag.
     if (!ClientQuitRequested() && !SinglePlayer() && g_ServerDisconnected)
     {
         if (g_ServerConnected)
@@ -94,21 +93,20 @@ void TickClientFrame(double deltaSeconds)
         }
     }
 
-    // FUN_0059e080(dt) -- the only per-frame Update of the registered Win3D roots (modal
-    // dialogs included); the NN modal loops call it themselves.
+    // The only per-frame Update of the registered Win3D roots (modal dialogs included); the NN
+    // modal loops call it themselves.
     Win3DUpdateAll(deltaSeconds);
 
-    // IServer slot 11 Update and slot 12 ElapseTime, both inside TickLocalServer.
+    // IServer Update and ElapseTime, both inside TickLocalServer.
     TickLocalServer((float)deltaSeconds);
 
-    // NextState 0 = stay; CurrentState is DAT_0067ecac as last read.
+    // CLIENT_STATE_STAY = stay; currentState is g_Client.CurrentState as last read.
     int nextState = CLIENT_STATE_STAY;
     IEnvironment* currentState = g_Client.CurrentState;
     bool forceIntro = false;
 
-    // The server went away this frame while the current state is not the IntroFocus
-    // (FUN_00575430): in multiplayer the menu is asked for server select, then back to the
-    // intro.
+    // The server went away this frame while the current state is not CIntroFocus: in
+    // multiplayer the menu is asked for server select, then back to the intro.
     if (serverChanged && g_Server == nullptr && currentState != GetIntroFocusState())
     {
         if (!SinglePlayer())
@@ -117,8 +115,8 @@ void TickClientFrame(double deltaSeconds)
     }
     else
     {
-        // A live state runs its slot 14 unless a quit is pending; DAT_0067ecac is read again
-        // after it.
+        // A live state runs its Update unless a quit is pending; g_Client.CurrentState is read
+        // again after it.
         if (currentState != nullptr)
         {
             if (ClientQuitRequested())
@@ -131,19 +129,19 @@ void TickClientFrame(double deltaSeconds)
                 currentState = g_Client.CurrentState;
             }
         }
-        // A quit pending now (set before or by the slot 14) forces the intro.
+        // A quit pending now (set before or by the Update) forces the intro.
         if (!forceIntro && ClientQuitRequested())
             forceIntro = true;
     }
 
-    // State 6 is IntroFocus.
+    // CLIENT_STATE_MENU is CIntroFocus.
     if (forceIntro)
     {
         nextState = CLIENT_STATE_MENU;
         SetClientQuitRequested(false);
     }
 
-    // A state queued by FUN_005b2c70 (DAT_0067ecc4) wins and is cleared.
+    // A state queued by QueueLoadGameCharacter wins and is cleared.
     nextState = ConsumePendingClientState(nextState);
 
     if (nextState != CLIENT_STATE_STAY)
@@ -156,9 +154,10 @@ void TickClientFrame(double deltaSeconds)
         PostQuitMessage(0);
 }
 
+// Retail: 0x0041b2e0
 void TickMaterialAnimationPlayback(float deltaSeconds)
 {
-    // FUN_0041b2e0. No null tests: both DALib globals are live from engine init on.
-    DALib::g_TextureLib->TickAllPlayback(0, deltaSeconds);   // slot 0x20 (0, dt)
-    DALib::g_MatAnimLibrary->TickAnimationInstances(-1, deltaSeconds);         // slot 0x18 (-1, dt)
+    // No null tests: both DALib globals are live from engine init on.
+    DALib::g_TextureLib->TickAllPlayback(0, deltaSeconds);
+    DALib::g_MatAnimLibrary->TickAnimationInstances(-1, deltaSeconds);
 }

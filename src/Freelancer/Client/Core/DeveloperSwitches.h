@@ -10,18 +10,18 @@
 
 #pragma once
 
-// nav_map_teleport -- what CNNNavMap's show handler stores to bDebugTeleportMode (+0x818),
-// where retail stores 0 (0x00494627).
+// nav_map_teleport -- what CNNNavMap's show handler stores to m_DebugTeleportMode, where the
+// original stores 0.
 extern unsigned char g_DevNavMapTeleport;
 
-// nav_map_zone_outlines -- what the CNNNavMap constructor stores to bDrawZoneOutlines
-// (+0x898), where retail stores 0 (0x0048e337).
+// nav_map_zone_outlines -- what the CNNNavMap constructor stores to m_DrawZoneOutlines, where
+// the original stores 0.
 extern unsigned char g_DevNavMapZoneOutlines;
 
-// Reads [Developer] of IniPath: nav_map_teleport and nav_map_zone_outlines into the two bytes
-// above, run_when_inactive into g_Display.presentWhenInactive, menu_layout_frames into
-// g_UIPageLayoutFrames (DAT_0067dbc4), and every `option = <name>, <value>` into the value of
-// the option table rows of that name (g_Display.options). WinMain calls it once, after
+// Reads [Developer] of iniPath: nav_map_teleport and nav_map_zone_outlines into the two bytes
+// above, run_when_inactive into g_Display.PresentWhenInactive, menu_layout_frames into
+// g_UIPageLayoutFrames, and every `option = <name>, <value>` into the value of the option table
+// rows of that name (g_Display.Options). WinMain calls it once, after
 // LoadStartupConfig has scattered the option defaults and the spew log is open, before anything
 // reads an option and before the window exists.
 void LoadDeveloperSwitches(const char* iniPath);

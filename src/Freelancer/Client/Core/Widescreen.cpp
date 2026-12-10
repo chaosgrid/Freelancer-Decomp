@@ -1,7 +1,7 @@
 // Port-only: the options page's resolution list, built from the device's modes and the
 // desktop's shape. Declared in Widescreen.h.
 //
-// Port-only: retail writes five fixed 4:3 resolutions (0x004a982f..0x004a98bc).
+// Port-only: the original writes five fixed 4:3 resolutions.
 
 #include "Widescreen.h"
 #include "Globals.h"
@@ -24,7 +24,7 @@ namespace
     // the desktop's shape. 1366x768 and 1360x768 are within 0.4 % of 16:9; 1280x800 is 10 % away.
     constexpr double PREF_DESKTOP_ASPECT_TOLERANCE = 0.01;
 
-    // The original's five resolutions, as Create writes them (0x004a982f..0x004a9889).
+    // The original's five resolutions, as Create writes them.
     int const g_PrefClassicResolutions[5][2] = {
         {0x320, 0x258}, {0x400, 0x300}, {0x480, 0x360}, {0x500, 0x3c0}, {0x640, 0x4b0}};
 

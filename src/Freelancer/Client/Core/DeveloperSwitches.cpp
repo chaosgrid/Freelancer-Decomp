@@ -24,7 +24,7 @@ namespace
 
     // The value into every descriptor row called Name (index 0x2f has two rows). The descriptor
     // table is read only by LoadStartupConfig's scatter, so setting the value right after the
-    // scatter is setting the row's default. Names compare without case, as INI_Reader compares
+    // scatter is setting the row's default. Names compare without case, as INIReader compares
     // section and key names. False when no row has the name.
     bool SetGameOptionByName(const char* name, int value)
     {
@@ -79,7 +79,7 @@ void LoadDeveloperSwitches(const char* iniPath)
             }
             else if (reader.IsValue("run_when_inactive"))
             {
-                // Retail's only store is LoadStartupConfig's 0 (0x00562225).
+                // In the original the only store is LoadStartupConfig's 0.
                 g_Display.PresentWhenInactive = (char)ReadSwitch(reader);
             }
             else if (reader.IsValue("menu_layout_frames"))
@@ -88,7 +88,7 @@ void LoadDeveloperSwitches(const char* iniPath)
             }
             else if (reader.IsValue("option"))
             {
-                // Field 0 lives in the reader's scratch buffer until the next get_value_* call.
+                // Field 0 lives in the reader's scratch buffer until the next GetValue* call.
                 char name[0x40];
                 name[0] = '\0';
                 CopyBoundedString(name, sizeof(name), reader.GetValueString(0));

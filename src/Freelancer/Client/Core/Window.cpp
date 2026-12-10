@@ -4,8 +4,8 @@
 // The globals are declared in Core/Globals.h, the window procedure and the activation tests in
 // Core/RenderMgr.h; the window itself is created and laid out by Core/RenderMgr.cpp.
 //
-// Retail: freelancer.exe, Client\main.cpp (the window procedure LAB_005b2570), with the
-// activation latch of Client\cmn\RenderMgr.cpp (FUN_00424c60).
+// Retail: freelancer.exe, Client\main.cpp (the window procedure), with the activation latch of
+// Client\cmn\RenderMgr.cpp.
 
 #include "Globals.h"
 #include "RenderMgr.h"
@@ -29,44 +29,42 @@ namespace
 {
     void ReleaseRenderDeviceForDeactivate()
     {
-        // DALib::g_Pipeline slot 14 (+0x38) — what LAB_005b26b0 calls before handing the
-        // deactivation on to DefWindowProc.
+        // What the window procedure calls before handing the deactivation on to DefWindowProc.
         if (DALib::g_Pipeline == nullptr)
             return;
         DALib::g_Pipeline->DestroyGPUResources();
     }
 
-    // LAB_005b2570 state.
+    // Window procedure state.
     //
-    // DAT_00615ba8 — the WinMain loop's present gate: `if (DAT_00615ba8) FUN_005b2890(dt);`.
+    // The WinMain loop's present gate: `if (g_PresentAllowed) TickClientFrame(dt);`.
     // WM_ACTIVATEAPP is its only writer.
     bool g_PresentAllowed = true;
-    // DAT_00610865 — "application is active", latched by FUN_00424c60.
+    // "Application is active", latched by OnActivateApp.
     bool g_AppActive = true;
     // Port-only, for [Developer] run_when_inactive: frames are drawn while the application is
     // inactive. Set by OnActivateApp for a windowed single-player game with the switch on;
     // false otherwise, and always false without the switch.
     bool g_DrawWhenInactive = false;
-    // DAT_0067ecc8 / DAT_0067ecc9 — WinMain sets the first once InitializeEngine returns, and
-    // SC_CLOSE sets the second when it arrives before that.
+    // WinMain sets the first once InitializeEngine returns, and SC_CLOSE sets the second when it
+    // arrives before that.
     bool g_QuitDialogReady = false;
     bool g_QuitDialogPending = false;
 
     bool IsSinglePlayerSession()
     {
-        // COMMON.DLL::SinglePlayer — retail default is true.
+        // COMMON.DLL's SinglePlayer — true by default.
         return SinglePlayer();
     }
 
     void OnActivateApp(bool active)
     {
-        // LAB_005b264c. DAT_00615ba9 is the local "active" copy; the derived gate is
-        // DAT_00615ba8, which stays 1 whenever the app is not a fullscreen single-player
-        // session (there is nothing to release then). presentWhenInactive (DAT_0067a438) is
-        // only ever cleared in retail (0x00562225), so its branch never runs there; the port
-        // sets it from freelancer.ini [Developer] run_when_inactive (LoadDeveloperSwitches).
-        // In retail that branch keeps the frame loop running, but FUN_00424f30 still draws no
-        // frame while DAT_00610865 is clear.
+        // The gate g_PresentAllowed stays true whenever the app is not a fullscreen
+        // single-player session (there is nothing to release then). PresentWhenInactive is only
+        // ever cleared in the original, so its branch never runs there; the port sets it from
+        // freelancer.ini [Developer] run_when_inactive (LoadDeveloperSwitches). In the original
+        // that branch keeps the frame loop running, but TryBeginFrame still draws no frame while
+        // g_AppActive is clear.
         const bool fullscreen = g_Display.Fullscreen != 0;
         if (!IsSinglePlayerSession() || (g_Display.PresentWhenInactive != 0 && !fullscreen))
             g_PresentAllowed = true;
@@ -77,9 +75,9 @@ namespace
         g_DrawWhenInactive = g_Display.PresentWhenInactive != 0 && !fullscreen &&
                               IsSinglePlayerSession();
 
-        // FUN_00424c60: a fullscreen surface (DAT_006679f0) re-activated after it
-        // was inactive clears the post-create flag DAT_00610864; then DAT_00610865 latches the
-        // new state and FUN_00420350(bActive, w, h, fullscreen) takes or releases the mouse.
+        // A fullscreen surface re-activated after it was inactive clears g_RenderPostCreate;
+        // then g_AppActive latches the new state and MouseSetEnabled(active, w, h, fullscreen)
+        // takes or releases the mouse.
         if (g_RenderSurfaceFullscreen && !g_AppActive && active)
             g_RenderPostCreate = false;
         g_AppActive = active;
@@ -89,8 +87,8 @@ namespace
 
     bool OnSysCommandClose()
     {
-        // LAB_005b2727: an open NN_Error or NN_NetworkOperation swallows the close; otherwise
-        // FUN_00471f30 raises NN_Exit.
+        // An open NN_Error or NN_NetworkOperation swallows the close; otherwise
+        // RequestClientQuitDialog raises NN_Exit.
         if (!RenderMgrFrameReady())
             return false;
         if (CNNError::Find() != nullptr)
@@ -107,7 +105,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x00615ba8
 bool ClientPresentAllowed()
 {
     return g_PresentAllowed;
@@ -120,13 +117,13 @@ bool ClientAppIsActive()
 
 bool ClientAppDrawsFrames()
 {
-    // Port-only: DAT_00610865, or the run_when_inactive drawing (g_DrawWhenInactive).
+    // Port-only: g_AppActive, or the run_when_inactive drawing (g_DrawWhenInactive).
     return g_AppActive || g_DrawWhenInactive;
 }
 
 void ClientNoteEngineReady()
 {
-    // Inlined in WinMain: DAT_0067ecc8 = 1; if (DAT_0067ecc9) FUN_00471f30(0);
+    // Inlined in WinMain: the ready flag set, then a pending quit dialog raised.
     g_QuitDialogReady = true;
     if (g_QuitDialogPending)
     {
@@ -137,17 +134,17 @@ void ClientNoteEngineReady()
 
 void RequestClientQuitDialog()
 {
-    // FUN_00471f30(0) -- raise the NN_Exit confirmation. Its confirm paths
-    // call DestroyWindow on the game window themselves.
+    // Raise the NN_Exit confirmation. Its confirm paths call DestroyWindow on the game window
+    // themselves.
     NNExitOpen(false);
 }
 
+// Retail: 0x005b2570
 LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    // LAB_005b2570 head. The IME gets first refusal on every message; a true return means it
-    // consumed it, and the LRESULT comes back through the out parameter. Retail hands WndProc
-    // the GLOBAL window handle (DAT_0067eca0) rather than the hwnd it was called with, and
-    // reuses the lparam argument slot as that out parameter.
+    // The IME gets first refusal on every message; a true return means it consumed it, and the
+    // LRESULT comes back through the out parameter. The IME's WndProc gets the global window
+    // handle (g_Client.Window) rather than the hwnd this was called with, as in the original.
     IMEFocus* const ime = IMEFocus::GetSingleton();
     if (ime != nullptr)
     {
@@ -165,8 +162,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         ClientInputOnFocusLost();
         break;
     case WM_ERASEBKGND:
-        // FUN_00425160 returns DAT_00610864; non-zero means "the engine owns the surface, do
-        // not let GDI erase it".
+        // g_RenderPostCreate set means "the engine owns the surface, do not let GDI erase it".
         if (g_RenderPostCreate)
             return 1;
         break;
@@ -175,12 +171,12 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         OnActivateApp(wparam == 1);
         if (!g_AppActive && g_Display.Fullscreen != 0)
         {
-            // DALib::g_Pipeline slot 14 (+0x38) — release the device while minimised.
+            // Release the device while minimised.
             ReleaseRenderDeviceForDeactivate();
         }
         break;
     case WM_NCHITTEST:
-        // LAB_005b26fb — a fullscreen window claims every pixel as client area.
+        // A fullscreen window claims every pixel as client area.
         if (g_Display.Fullscreen != 0)
             return HTCLIENT;
         break;
@@ -197,8 +193,9 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
             return 0;
         break;
     case WM_MOUSEMOVE:
-        // FUN_0041e890, then DefWindowProcA. Retail's WndProc has no WM_LBUTTONDOWN / WM_LBUTTONUP case: buttons arrive through
-        // the DirectInput queue (MouseDispatchEvents, FUN_0041ef20) and the Win3D handler.
+        // ClientInputOnMouseMove, then DefWindowProcA. The original has no WM_LBUTTONDOWN /
+        // WM_LBUTTONUP case: buttons arrive through the DirectInput queue (MouseDispatchEvents)
+        // and the Win3D handler.
         ClientInputOnMouseMove();
         break;
     case WM_CLOSE:

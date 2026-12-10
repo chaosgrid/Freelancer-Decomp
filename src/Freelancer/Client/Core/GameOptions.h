@@ -8,19 +8,14 @@
 
 #pragma once
 
-// The fill loop is at 0x005621c0 (inside FUN_005621a0).
-
-//   * `FUN_005792b0(Index)` is `if (Index < 0x46) return Values[Index]; return 0;` over a
-//     70-entry int array at .data 0x00679be8, +0x28 in the options object at 0x00679bc0 (so the
-//     writer never names 0x00679be8 directly).
+//   * `GetGameOption(index)` is `if (index < GAME_OPT_COUNT) return Options[index]; return 0;`
+//     over the 70-entry int array DisplaySettings::Options.
 //
-//   * The writer is the first loop of `FUN_005621a0` (the options-object init WinMain calls
-//     before RegisterClassA):
-//         for (Off = 0; Off < 0x470; Off += 0x10)
-//             This[*(int*)(0x006143b8 + Off) + 10] = *(int*)(0x006143c0 + Off);
-//     It scatters 0x470 / 0x10 = 71 descriptors into the 70 slots.
+//   * The writer is the first loop of DisplaySettings::LoadStartupConfig (the options-object
+//     init WinMain calls before RegisterClassA). It scatters the 71 descriptors into the 70
+//     slots.
 //
-//   * Each descriptor is 16 bytes: {int Index; char const* Name; int Default; int bSelectable}.
+//   * Each descriptor is {int Index; char const* Name; int DefaultValue; int Selectable}.
 //     The names are the in-game debug options menu: category headers in brackets and the
 //     toggles under them.
 //
@@ -116,8 +111,8 @@ enum GameOption
     GAME_OPT_COUNT                   = 0x46
 };
 
-// One row of the descriptor table at .data 0x006143b8, kept in retail's own row order -- which
-// is menu order, not index order: "SHIP WIRES" is row 18 but index 0x0b, and index 0x2f appears
+// One row of the descriptor table, kept in the original's own row order -- which is menu
+// order, not index order: "SHIP WIRES" is row 18 but index 0x0b, and index 0x2f appears
 // twice.
 struct GameOptionDesc
 {
@@ -131,20 +126,20 @@ struct GameOptionDesc
 extern const GameOptionDesc g_GameOptionDescs[];
 extern const int GAME_OPTION_DESC_COUNT;
 
-// The first loop of FUN_005621a0 -- the scatter of the descriptor defaults into the value array --
-// is DisplaySettings::DisplaySettings::LoadStartupConfig itself (Config.cpp); WinMain runs it before the window class is
+// The scatter of the descriptor defaults into the value array is the first loop of
+// DisplaySettings::LoadStartupConfig (Config.cpp); WinMain runs it before the window class is
 // registered, so it is in effect before anything queries an option.
 
-// Indices from 0x46 give 0. The compare is signed: a negative index reads the
-// options-object fields in front of the array. No caller in the PE passes one.
+// Indices from GAME_OPT_COUNT give 0. The compare is signed: a negative index reads the
+// options-object fields in front of the array. No caller passes one.
 int GetGameOption(int index);
 
 // -------------------------------------------------------------------------------------------
-// Session/game-mode flags word -- .data:00612274. A separate global from the debug option table
-// above (mutated at runtime, no descriptor table).
+// Session/game-mode flags word. A separate global from the debug option table above (mutated at
+// runtime, no descriptor table).
 
 // The bits of the session flags word. The word starts as 3 and is sent to the server (and
-// restored from the save by FUN_004c8190) as the player's interface state.
+// restored from the save by AssignGameSessionFlags) as the player's interface state.
 enum SessionFlag
 {
     SESSION_TARGET_PANEL_EXPANDED = 0x1,   // the HUD target panel is expanded
@@ -153,8 +148,8 @@ enum SessionFlag
     SESSION_FIRST_PERSON = 0x8,           // the player prefers the first person camera
 };
 
-// FUN_004c8120 -- set or clear the bits in Mask, then send the new word to the server through
-// IServer slot 77 SetInterfaceState(DAT_00673344, &word, 4) when DAT_0067ecd0 is set.
+// Sets or clears the bits in mask, then sends the new word to the server through
+// IServer::SetInterfaceState(player connection, &word, 4) when there is a server.
 void SetGameSessionFlags(unsigned mask, bool set);
 
 // Raw overwrite, no broadcast in retail either.

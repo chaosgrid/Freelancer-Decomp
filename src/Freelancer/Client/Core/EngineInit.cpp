@@ -20,8 +20,8 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/Async.h"
-#include "Common/DataConfig.h" // DataConfig::startup, DataConfig::ProgressCB
-#include "Common/Timing.h"     // Timing::init
+#include "Common/DataConfig.h"
+#include "Common/Timing.h"
 #include "DACOM/DACOM.h"
 #include "DataConfigProgress.h"
 #include "Common/Fonts/FontAtlas.h"
@@ -62,7 +62,7 @@
 
 #pragma comment(lib, "winmm.lib")
 
-// DAT_0067ecb4 (.bss 0; declared in Globals.h).
+// Declared in Globals.h.
 CWin3D* g_WinDebugRoot = nullptr;
 
 // Types and helpers local to this file.
@@ -70,11 +70,11 @@ namespace
 {
     const char g_MainCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
 
-    // The message loop FUN_005b1300 inlines after every stage: the body of FUN_005b0b60 except
-    // that WM_QUIT only makes InitializeEngine return 0 -- the exit code is not stored.
+    // The message loop InitializeEngine inlines after every stage: the body of PumpMessages
+    // except that WM_QUIT only makes InitializeEngine return 0 -- the exit code is not stored.
     bool PumpInitMessages()
     {
-        // FUN_0041ef20 drains the DirectInput mouse queue first.
+        // The DirectInput mouse queue is drained first.
         MouseDispatchEvents();
         MSG msg;
         while (PeekMessageA(&msg, nullptr, 0, 0, PM_NOREMOVE))
@@ -93,8 +93,8 @@ namespace
         return true;
     }
 
-    // RTTI .?AUDataConfigPump@@ : DataConfig::ProgressCB, vftable 0x005e6ab8 = {LAB_005b1fe0}.
-    // No data members; InitializeEngine keeps one on the stack for DataConfig::startup.
+    // The progress callback of DataConfig::Startup. No data members; InitializeEngine keeps one
+    // on the stack.
     struct CDataConfigPump : public DataConfig::CProgressCB  // retail: DataConfigPump
     {
         // The value string is not read. The same loop as
@@ -107,8 +107,8 @@ namespace
         }
     };
 
-    // Inlined twice in FUN_005b1300: message ids 0xd7 (pipeline startup) or 0xc9 (no display
-    // mode), with built-in fallbacks; drop the render device, force the cursor visible, show
+    // Inlined twice in InitializeEngine: IDS_ERR_DIRECTX_INIT_FAILED (pipeline startup) or
+    // IDS_ERR_NO_3D_VIDEO_CARD (no display mode), with built-in fallbacks; drop the render device, force the cursor visible, show
     // the box and exit.
     __declspec(noreturn) void ShowEngineFatalError(unsigned int messageIDs)
     {
@@ -126,12 +126,12 @@ namespace
         exit(1);
     }
 
-    // FUN_005b1300's three [Startup] movies: movie.dll's MediaPlayer, linked through its import
-    // library (retail imports MOVIE.DLL statically).
+    // InitializeEngine's three [Startup] movies: movie.dll's MediaPlayer, linked through its
+    // import library (the original imports MOVIE.DLL statically).
     bool PlayStartupMovies()
     {
         MediaPlayer::SetApproach(
-            (MediaPlayer::Approach)0); // DAT_0067eccc, zero .bss, never written
+            (MediaPlayer::Approach)0); // a zero global, never written
         MediaPlayer::Startup();
 
         for (unsigned index = 0; index < 3; ++index)
@@ -140,7 +140,7 @@ namespace
             if (movie.Length == 0)
                 continue;
 
-            // FUN_00402180: _vsnprintf into a 0x2000-byte buffer, "%s\%s" (data path, movie).
+            // _vsnprintf into a 0x2000-byte buffer, "%s\%s" (data path, movie).
             char path[0x2000];
             _snprintf(path, 0x2000, "%s\\%s", g_Display.DataPath.Text, movie.Text);
             MediaPlayer::PlayMovie(g_Client.Window, g_Display.Fullscreen != 0, path);
@@ -167,9 +167,9 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The inlined "append a wide string" block FUN_005b0220 repeats after every string it
-    // fetches: nothing for an empty Source, else grow the text to old + len + 1 (FUN_004142a0),
-    // wcsncpy len chars after the old text, terminate.
+    // The inlined "append a wide string" block BuildLowMachineWarning repeats after every string
+    // it fetches: nothing for an empty source, else grow the text to old + len + 1
+    // (HUDWideText::Reserve), wcsncpy len chars after the old text, terminate.
     void LowMachineWarningAppend(HUDWideText* text, wchar_t const* source)
     {
         int const length = (int)wcslen(source);
@@ -205,7 +205,7 @@ namespace
 
         if (totalPhysMb < 0x78)
         {
-            // Under 120 MB of RAM. The skip flag (DAT_0067a439) ends it here.
+            // Under 120 MB of RAM. The skip flag ends it here.
             if (GetSkipMachineWarnings())
                 goto Done;
             LowMachineWarningAppendIDs(text, IDS_WARN_BELOW_MINIMUM_MEMORY);
@@ -304,7 +304,7 @@ namespace
     }
 } // namespace
 
-// Client/main.cpp InitializeEngine, cdecl(ClientCommandLine*).
+// Client/main.cpp InitializeEngine.
 // Retail: 0x005b1300
 bool InitializeEngine(const ClientCommandLine* commandLine)
 {
@@ -433,12 +433,12 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
     if (!perfOptionsCurrent)
     {
-        CNNPreferences::SeedGraphicsDefaults(); // FUN_004a9380 (result not read)
+        CNNPreferences::SeedGraphicsDefaults(); // result not read
         ApplyChangedPerfOptions();
     }
-    // FUN_005b3ec0 writes [Display] from the options object.
+    // SavePerfOptions writes [Display] from the options object.
     SavePerfOptions("PerfOptions.ini");
-    DALib::g_Alchemy->CreateVertexBuffer(); // +0x34, no null check (retail)
+    DALib::g_Alchemy->CreateVertexBuffer(); // no null check, as in the original
 
     if (!PlayStartupMovies())
         return false;
@@ -470,7 +470,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     // A stack Image shows the picture for two frames, then drops its BigImage. The object
     // itself lives to the end of the function.
     CUIImage splash;
-    Win3DSetViewport(nullptr, g_MainCppPath, 0x3a4);   // FUN_00422610(0, main.cpp, 0x3a4)
+    Win3DSetViewport(nullptr, g_MainCppPath, 0x3a4);
     Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     if (splash.Load(splashPath))
     {
@@ -504,7 +504,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     }
 
     RefreshLoadingProgress();
-    // A stack DataConfigPump pumps messages for every [Data] value DataConfig::startup reads.
+    // A stack CDataConfigPump pumps messages for every [Data] value DataConfig::Startup reads.
     CDataConfigPump pump;
     const int configResult = DataConfig::Startup(g_Display.INIPath.CStr(),
                                                  &Archetype::g_CliObjFactory, &pump);
@@ -521,9 +521,9 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (!PumpInitMessages())
         return false;
 
-    // FUN_00468c20: the compiled-in chat text styles.
+    // The compiled-in chat text styles.
     ChatRegisterTextStyles();
-    // FUN_005b0c30 -- freelancer.ini's client [Data] keys, its [Resources] DLLs and
+    // freelancer.ini's client [Data] keys, its [Resources] DLLs and
     // audio\SoundCFG.ini; the result is not read.
     LoadClientINIData(g_Display.INIPath.CStr());
     if (!PumpInitMessages())
@@ -537,15 +537,15 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (!PumpInitMessages())
         return false;
 
-    // Slot 8 (+0x20, PreInit) of the four client state singletons, a message pump after the
-    // first two. IntroFocus's and SpaceApp's are 0x00401e90, a bare RET.
+    // PreInit of the four client state singletons, a message pump after the first two.
+    // CIntroFocus's and CSpaceApp's are empty.
     GetIntroFocusState()->PreInit();
     if (!PumpInitMessages())
         return false;
     GetSpaceState()->PreInit();
     if (!PumpInitMessages())
         return false;
-    // LAB_00437270 -> FUN_00558850: the location maps, the gf\CharacterInfo.cpp script
+    // CGF's PreInit: the location maps, the gf\CharacterInfo.cpp script
     // database, the "preload =" scripts.
     GetGameflowState()->PreInit();
     GetMissionBriefingState()->PreInit();
@@ -555,7 +555,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     ReinitializeRichTextFonts();
     CDeviceTRC::SetImageRoot(g_Display.DataPath.CStr());
     ChatInit();
-    MenuUIInitToolTipAndRollover(); // FUN_0059db20("ToolTip") + FUN_0059db20("Rollover")
+    MenuUIInitToolTipAndRollover();
     RefreshLoadingProgress();
     WarmUpEffectShapes();
     RefreshLoadingProgress();
@@ -568,10 +568,10 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     return true;
 }
 
-// freelancer.exe FUN_005b73e0. The exe's own copy of the
-// 3DMathEngine acquire -- retail Common.dll has a separate, unexported one (FUN_06391cf0) and
-// does not export it, so each module defines the function Csys.h declares. No cache here:
-// retail's callers keep their own DAT_ statics.
+// The exe's own copy of the 3DMathEngine acquire -- the original Common.dll has a separate one
+// and does not export it, so each module defines the function Csys.h declares. No cache here:
+// the callers keep their own statics.
+// Retail: 0x005b73e0
 CI3DMathEngine* __cdecl Acquire3DMathEngine()
 {
     return Create3DMathEngine();

@@ -2,7 +2,7 @@
 // base and system ids), the rank refresh request, the loadout requests to the server and the
 // CharacterSelect hand-off. Declared in Player.h.
 //
-// Retail: freelancer.exe, Client\nn\Player.cpp (FUN_004c3e10 and neighbours).
+// Retail: freelancer.exe, Client\nn\Player.cpp.
 
 #include "Player.h"
 #include "Common/GoodList.h"
@@ -12,12 +12,12 @@
 #include "Common/NewCharDB.h"
 #include "Common/Reputation.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h" // IServer::SetVisitedState
+#include "Server/IServer.h"
 #include "RPC/IClientArgs.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
-#include "GameFlow/ObjectShip.h" // GFObjectShip (FUN_00446be0) and its equipment entry points
+#include "GameFlow/ObjectShip.h"
 #include "FrameTimer.h"
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
@@ -34,57 +34,54 @@
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_00672960 — client EquipDescList singleton (a std::list<EquipDesc>, as in retail).
+    // Client EquipDescList singleton (a std::list<EquipDesc>, as in the original).
     EquipDescList g_PlayerEquipDescList;
 
-    // DAT_0067296c — collision-group desc list (retail std::list at EquipDescList+0xc area).
+    // Collision-group desc list.
     std::list<CollisionGroupDesc> g_PlayerCollisionGroups;
 
-    // DAT_0067337c — selected ship archetype id.
+    // Selected ship archetype id.
     unsigned g_PlayerShipArchetypeID = 0;
 
-    // DAT_00673380 — relative health scale (1.0 = full). Retail .bss (zero at load); written only
-    // by FUN_004c4a80 (= 0) and FUN_004c4f80.
+    // Relative health scale (1.0 = full). Zero at load; written only by
+    // ClearPlayerShipArchAndHealth (= 0) and SetPlayerHealthScale.
     float g_PlayerHealthScale = 0.0f;
 
-    // DAT_00673364 — credits.
+    // Credits.
     unsigned g_PlayerCredits = 0;
 
-    // DAT_00673368 / DAT_0067336c / DAT_00673370 -- the kill, mission-success and
-    // mission-failure counts IClient slots 78..80 store through FUN_004c4d70 / 80 / 90. The
-    // exe has no reader of any of the three; uninitialised .data, so zero at load.
+    // The kill, mission-success and mission-failure counts three IClient handlers store through
+    // SetPlayerNumKills / SetPlayerMissionSuccesses / SetPlayerMissionFailures. Nothing reads
+    // any of the three; zero at load.
     unsigned g_PlayerNumKills = 0;
     unsigned g_PlayerMissionSuccesses = 0;
     unsigned g_PlayerMissionFailures = 0;
 
-    // DAT_00673360 -- the character's voice (CharacterInfo +0x26c, FUN_004c4660); the ship
-    // spawn reads it into CreateParms::VoiceId (FUN_004c4650).
+    // The character's voice (CharacterInfo::VoiceID); the ship spawn reads it into
+    // CreateParms::VoiceID.
     unsigned g_PlayerVoiceID = 0;
 
-    // DAT_0067338c — the player's rank level (FUN_004c55d0 / FUN_004c55e0); -1 while a
-    // RequestRankLevel answer is pending (FUN_004c55f0).
+    // The player's rank level; -1 while a RequestRankLevel answer is pending
+    // (HUDMessageQueueRequestRankRefresh).
     int g_PlayerRankLevel = 0;
 
-    // DAT_0061226c -- the player's reputation vibe, from the character-select response
-    // (FUN_004c4680); read through FUN_004c4670 into CreateParms::VibeId and the reputation
-    // lookups.
+    // The player's reputation vibe, from the character-select response; read through
+    // GetPlayerRepVibe into CreateParms::VibeID and the reputation lookups.
     int g_PlayerRepVibe = -1;
 
-    // DAT_00673354 / DAT_00673358 — star system / base (FUN_004c4840/4910).
+    // Star system / base.
     unsigned g_PlayerStarSystemID = 0;
     unsigned g_PlayerBaseID = 0;
 
-    // DAT_0067335c -- the location (CharacterInfo +0x268) the character stands in
-    // (FUN_004c4a10 / FUN_004c4a00).
+    // The location (CharacterInfo::LocationID) the character stands in.
     unsigned g_PlayerLocationID = 0;
 
-    // DAT_006732e4..ec / DAT_006732c0..e0 -- the player ship's last position and orientation,
-    // written by the space frame through FUN_004c4a30 / FUN_004c4a60.
+    // The player ship's last position and orientation, written by the space frame through
+    // SetPlayerLastPosition / SetPlayerLastOrientation.
     Vector g_PlayerLastPosition = {};
     float g_PlayerLastOrientation[9] = {};
 
-    // DAT_006728e4 / DAT_00672918 -- the selected character's comm and base Costume
-    // (FUN_004c3d80 / FUN_004c3d20), back to back as in retail.
+    // The selected character's comm and base costume, back to back as in the original.
     struct PlayerCostumes
     {
         Costume Com;
@@ -93,23 +90,22 @@ namespace
     static_assert(sizeof(Costume) == 0x34, "Costume 0x34");
     PlayerCostumes g_PlayerCostumes = {};
 
-    // DAT_00673384 / DAT_00673388 — generation counters bumped by equip/collision sync.
+    // Generation counters bumped by equip/collision sync.
     unsigned g_EquipListGeneration = 0;
     unsigned g_CollisionListGeneration = 0;
 
-    // DAT_006732f0 -- 0x30 bytes up to DAT_00673320: the selected character's name.
+    // The selected character's name.
     wchar_t g_PlayerCharacterName[24] = {};
 
-    // DAT_00673320 -- the player's visit map: system (or object) id -> visit flags (retail VC6
-    // std::map<unsigned, unsigned char>: head DAT_00673324, size DAT_00673330, node key +0xc,
-    // value +0x10). Built by the static initialiser LAB_004c39d0 (FUN_004c5a10) and destroyed by
-    // its atexit entry LAB_004c3a00; a namespace-scope std::map has the same lifetime.
+    // The player's visit map: system (or object) id -> visit flags (a std::map<unsigned,
+    // unsigned char> in the original too). The original builds it in a static initialiser and
+    // destroys it at exit; a namespace-scope std::map has the same lifetime.
     std::map<unsigned, unsigned char> g_PlayerVisitMap;
 
-    // The body FUN_004c3d20 and FUN_004c3d80 share: the four part dwords, the accessory count
-    // (+0x30) stored as it is, then that many accessory dwords from +0x10, the signed loop bound
-    // re-read from the stored count on every pass. No null test, and the accessories past the
-    // count keep their old values. Retail: no clamp to the eight accessory slots; a ninth copies
+    // The body SetPlayerBaseCostume and SetPlayerComCostume share: the four part ids,
+    // AccessoryCount stored as it is, then that many AccessoryIDs, the signed loop bound re-read
+    // from the stored count on every pass. No null test, and the accessories past the count keep
+    // their old values. The original has no clamp to the eight accessory slots; a ninth copies
     // the count over itself and later ones run on past the costume (from the comm costume into
     // the base one).
     void CopyCostume(Costume& out, Costume const& source)
@@ -125,16 +121,18 @@ namespace
             outWords[index] = sourceWords[index];
     }
 
-    // The three members FUN_005aa9c0 writes live on the connect context itself,
-    // g_LoginMgr (DAT_0067e7b8, LoginMgr.h): Characters (+0x1b4), SaveFailureCount
-    // (+0x1cc) and m_CharacterInfoArrived (+0x1d4).
+    // The three members CharacterSelectReceiveCharacterInfo writes live on the login manager
+    // itself, g_LoginMgr (LoginMgr.h): Characters, SaveFailureCount and
+    // m_CharacterInfoArrived.
 } // namespace
 
+// Retail: 0x004c3e10
 unsigned GetPlayerShipArchetypeID()
 {
     return g_PlayerShipArchetypeID;
 }
 
+// Retail: 0x004c4060
 EquipDescList& GetPlayerEquipDescList()
 {
     return g_PlayerEquipDescList;
@@ -152,10 +150,11 @@ unsigned GetPlayerCollisionRevision()
     return g_CollisionListGeneration;
 }
 
+// Retail: 0x004c43d0
 bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                              float health, unsigned char equipped)
 {
-    // FUN_004c43d0 (cdecl). Caller: FUN_004c4540 (ReqModifyPlayerEquip, below).
+    // Caller: ReqModifyPlayerEquip, below.
     EquipDesc* const item = g_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
         return false;
@@ -179,7 +178,7 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
     moved.SetEquipped(equipped);
     int const added = g_PlayerEquipDescList.AddEquipmentItem(moved, ArchIsCombinable(moved.ArchID));
 
-    // The GF ObjectShip singleton (FUN_00446be0, DAT_00668a9c): FUN_00447850 / FUN_004477d0.
+    // The GF ObjectShip singleton: unmount, then mount.
     CObjectShip* const ship = GFObjectShip();
     if (ship == nullptr)
         return true;
@@ -206,14 +205,15 @@ EquipDesc* FindPlayerNonMissionEquip(unsigned archID)
     return nullptr;
 }
 
+// Retail: 0x004c4170
 void AddPlayerEquip(unsigned char unusedFlag, EquipDesc const* desc)
 {
-    // FUN_004c4170 (cdecl). The first argument is never read.
+    // The first argument is never read.
     (void)unusedFlag;
     // Bumped before anything else.
     ++g_EquipListGeneration;
     int const added = g_PlayerEquipDescList.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
-    // FUN_004477d0 on the GF ObjectShip singleton.
+    // Mount on the GF ObjectShip singleton.
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
     {
@@ -223,9 +223,10 @@ void AddPlayerEquip(unsigned char unusedFlag, EquipDesc const* desc)
     }
 }
 
+// Retail: 0x004c4320
 bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count)
 {
-    // FUN_004c4320 (cdecl). The first argument is never read.
+    // The first argument is never read.
     (void)unusedFlag;
     EquipDesc* const item = g_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
@@ -234,7 +235,7 @@ bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count)
     EquipDesc const removed(*item);
     ++g_EquipListGeneration;
     int const removedIndex = g_PlayerEquipDescList.RemoveEquipmentItem(id, count);
-    // FUN_00447850 on the GF ObjectShip singleton, with the call's Count.
+    // Unmount on the GF ObjectShip singleton, with the call's count.
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
     {
@@ -246,7 +247,7 @@ bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count)
 }
 
 // ---------------------------------------------------------------------------------------------
-// The player's loadout requests to the server (0x004c3df0..0x004c4f50)
+// The player's loadout requests to the server
 // ---------------------------------------------------------------------------------------------
 
 // Retail: 0x004c4810
@@ -255,84 +256,92 @@ bool IsPlayerDocked()
     return (GetPlayerBaseID() & 0x3fffffff) != 0;
 }
 
+// Retail: 0x004c4040
 void ReqPlayerEquipment(EquipDescList const* list)
 {
-    // FUN_004c4040 (cdecl): g_Server slot 28 (+0x70); g_Server is not null-tested.
+    // g_Server is not null-tested.
     g_Server->ReqEquipment(*list, GetPlayerConnectionID());
 }
 
+// Retail: 0x004c4540
 bool ReqModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                                 float health, unsigned char equipped)
 {
-    // FUN_004c4540 (cdecl): g_Server slot 32 (+0x80), then the local copy.
+    // The server request, then the local copy.
     g_Server->ReqModifyItem(id, hardpoint->Value, count, health, equipped,
                             GetPlayerConnectionID());
     return ModifyPlayerEquip(id, hardpoint, count, health, equipped);
 }
 
+// Retail: 0x004c3df0
 void ReqPlayerShipArch(unsigned archID)
 {
-    // FUN_004c3df0 (cdecl): g_Server slot 25 (+0x64); g_Server is not null-tested.
+    // g_Server is not null-tested.
     g_Server->ReqShipArch(archID, GetPlayerConnectionID());
 }
 
+// Retail: 0x004c4f50
 void ReqPlayerHullStatus(float health)
 {
-    // FUN_004c4f50 (cdecl): g_Server slot 26 (+0x68); the float goes through as a dword.
+    // The float goes through as a dword.
     g_Server->ReqHullStatus(health, GetPlayerConnectionID());
 }
 
+// Retail: 0x004c3f10
 void ReqPlayerCollisionGroups(std::list<CollisionGroupDesc> const* groups)
 {
-    // FUN_004c3f10 (cdecl): g_Server slot 27 (+0x6c) with the list by reference.
+    // The list goes by reference.
     g_Server->ReqCollisionGroups(*groups, GetPlayerConnectionID());
 }
 
+// Retail: 0x004c4cc0
 void ReqPlayerCash(int cash)
 {
-    // FUN_004c4cc0 (cdecl): g_Server slot 33 (+0x84).
     g_Server->ReqSetCash(cash, GetPlayerConnectionID());
 }
 
+// Retail: 0x004c4d50
 void ReqPlayerSpendCash(int amount)
 {
-    // FUN_004c4d50 (cdecl): g_Server slot 34 (+0x88) with the amount negated.
+    // The amount negated.
     g_Server->ReqChangeCash(-amount, GetPlayerConnectionID());
 }
 
+// Retail: 0x004c4d30
 void ReqPlayerGainCash(int amount)
 {
-    // FUN_004c4d30 (cdecl): g_Server slot 34 (+0x88) with the amount as given.
+    // The amount as given.
     g_Server->ReqChangeCash(amount, GetPlayerConnectionID());
 }
 
+// Retail: 0x004c41d0
 void ReqAddPlayerItemOnHardpoint(unsigned archID, CacheString const* hardpoint, float health)
 {
-    // FUN_004c41d0 (cdecl): g_Server slot 30 (+0x78) -- (ArchId, *Hardpoint, 1, Health, 1,
-    // DAT_00673344).
+    // (archID, *hardpoint, 1, health, 1, player connection).
     g_Server->ReqAddItem(archID, hardpoint->Value, 1, health, true, GetPlayerConnectionID());
 }
 
+// Retail: 0x004c4200
 void ReqAddPlayerMountedCargo(unsigned archID, float health)
 {
-    // FUN_004c4200 (cdecl): slot 30 -- (ArchId, CARGO_BAY_HP_NAME, 1, Health, 1, DAT_00673344).
+    // (archID, CARGO_BAY_HP_NAME, 1, health, 1, player connection).
     g_Server->ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME.Value, 1, health, true,
                          GetPlayerConnectionID());
 }
 
+// Retail: 0x004c4230
 void ReqAddPlayerCargo(unsigned archID, int count, float health)
 {
-    // FUN_004c4230 (cdecl): slot 30 -- (ArchId, CARGO_BAY_HP_NAME, Count, Health, 0,
-    // DAT_00673344).
+    // (archID, CARGO_BAY_HP_NAME, count, health, 0, player connection).
     g_Server->ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME.Value, count, health, false,
                          GetPlayerConnectionID());
 }
 
+// Retail: 0x004c4260
 bool ReqRemovePlayerEquip(unsigned short id, int count)
 {
-    // FUN_004c4260 (cdecl): g_Server slot 31 (+0x7c).
     g_Server->ReqRemoveItem(id, count, GetPlayerConnectionID());
-    // FUN_004c4320's body, inlined in retail.
+    // RemovePlayerEquip's body, inlined in the original.
     return RemovePlayerEquip(0, id, count);
 }
 
@@ -342,34 +351,36 @@ std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList()
     return g_PlayerCollisionGroups;
 }
 
+// Retail: 0x004c3de0
 unsigned const* GetPlayerComCostumeParts()
 {
-    // FUN_004c3de0 hands out &DAT_006728e4 itself.
+    // Hands out the comm costume's own address.
     return g_PlayerCostumes.Com.PartIDs;
 }
 
-// Retail: 0x00672914
 int GetPlayerComCostumeAccessoryCount()
 {
     return (int)g_PlayerCostumes.Com.AccessoryCount;
 }
 
-// Retail: 0x006728f4
 unsigned const* GetPlayerComCostumeAccessories()
 {
     return g_PlayerCostumes.Com.AccessoryIDs;
 }
 
+// Retail: 0x004c4650
 unsigned GetPlayerVoiceID()
 {
     return g_PlayerVoiceID;
 }
 
+// Retail: 0x004c4670
 int GetPlayerRepVibe()
 {
     return g_PlayerRepVibe;
 }
 
+// Retail: 0x004c4f70
 float GetPlayerHealthScale()
 {
     return g_PlayerHealthScale;
@@ -388,7 +399,7 @@ void SetPlayerRankLevel(int level)
 }
 
 // The rank level becomes -1 (pending) and the server is asked for it again;
-// NN_ShipTrader::Update notices the change.
+// CNNShipTrader::Update notices the change.
 // Retail: 0x004c55f0
 void HUDMessageQueueRequestRankRefresh()
 {
@@ -398,11 +409,13 @@ void HUDMessageQueueRequestRankRefresh()
     g_Server->RequestRankLevel(GetPlayerConnectionID(), data, 4);
 }
 
+// Retail: 0x004c4ce0
 unsigned GetPlayerCredits()
 {
     return g_PlayerCredits;
 }
 
+// Retail: 0x004c4830
 unsigned GetPlayerStarSystemID()
 {
     return g_PlayerStarSystemID;
@@ -413,6 +426,7 @@ unsigned GetPlayerBaseID()
     return g_PlayerBaseID;
 }
 
+// Retail: 0x004c4a00
 unsigned GetPlayerLocationID()
 {
     return g_PlayerLocationID;
@@ -424,11 +438,11 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
     if (g_PlayerShipArchetypeID == shipArchID)
         return;
 
-    // No generation counter here (DAT_00673388 is bumped by FUN_004c3f30 and FUN_004c4000
-    // only).
-    // Retail stores an id it cannot resolve after the ERROR (FUN_004c3e20); every later reader
-    // of the player's ship archetype then reads through null. The port keeps the current ship
-    // for such an id.
+    // No generation counter here (the collision revision is bumped by
+    // SyncPlayerCollisionGroupList and SetPlayerCollisionGroupHealth only).
+    // The original stores an id it cannot resolve after the ERROR; every later reader of the
+    // player's ship archetype then reads through null. The port keeps the current ship for such
+    // an id.
     Archetype::CShipArchetype* shipArch = nullptr;
     if ((shipArchID & 0x3fffffff) != 0)
     {
@@ -451,27 +465,29 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
         return;
     ship->SetEquipment(&g_PlayerEquipDescList);
     ship->SetShipArchetype(g_PlayerShipArchetypeID);
-    ship->RebuildModel();                             // FUN_00447210 (tail jump)
+    ship->RebuildModel();
 }
 
+// Retail: 0x004c4070
 void SyncPlayerEquipDescList(EquipDescList const& source)
 {
-    // FUN_004c4070 — the singleton list is emptied first, unconditionally (an inlined erase
-    // loop; there is no EquipDescList::clear export), and only then assigned from Source when
-    // Source is not the singleton itself.
+    // The singleton list is emptied first, unconditionally (an inlined erase loop; there is no
+    // EquipDescList clear export), and only then assigned from source when source is not the
+    // singleton itself.
     g_PlayerEquipDescList.Clear();
     if (&source != &g_PlayerEquipDescList)
         g_PlayerEquipDescList = source;
     ++g_EquipListGeneration;
 }
 
+// Retail: 0x004c3f30
 void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source)
 {
-    // FUN_004c3f30 (cdecl), with VC6 std::list::operator= inlined.
+    // std::list::operator= is inlined in the original.
     if (&source != &g_PlayerCollisionGroups)
         g_PlayerCollisionGroups = source;
     ++g_CollisionListGeneration;
-    // thunk_FUN_00447210 (tail jump).
+    // The model is rebuilt last.
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
         ship->RebuildModel();
@@ -507,11 +523,12 @@ void SetPlayerHealthScale(float scale)
     g_PlayerHealthScale = scale;
 }
 
+// Retail: 0x004c4cf0
 void SetPlayerCredits(unsigned credits, int fromCharacterSelect)
 {
-    // FUN_004c4cf0 (cdecl). Only the low byte of bFromCharacterSelect is tested. Otherwise
-    // (IClient SETCASH) UI sound slot 0x26 plays only when the new amount is greater than the
-    // old one, a signed compare.
+    // Only the low byte of fromCharacterSelect is tested. Otherwise (IClient SETCASH)
+    // UI_SOUND_RECEIVE_MONEY plays only when the new amount is greater than the old one, a
+    // signed compare.
     if (fromCharacterSelect == 0
         && (int)credits > (int)g_PlayerCredits)
         PlayOrRewindUISoundSlot(UI_SOUND_RECEIVE_MONEY);
@@ -539,9 +556,9 @@ void SetPlayerMissionFailures(unsigned failures)
 // Helpers local to this file.
 namespace
 {
-    // The tail FUN_004c4840 and FUN_004c4910 share byte for byte: the system's own visit byte
-    // (ISystem vt+0x48); with neither 0x80 nor 0x01 set, bit 0 is added and the result goes
-    // through the body of FUN_004c4e00 with the server notification on.
+    // The tail SetPlayerStarSystemID and SetPlayerBaseID share byte for byte: the system's own
+    // visit byte (ISystem::GetVisit); with neither 0x80 nor 0x01 set, VISIT_SHOWN is added and
+    // the result goes through the body of SetPlayerVisitFlags with the server notification on.
     void MarkPlayerSystemVisited(unsigned systemID)
     {
         Universe::ISystem const* const system = Universe::GetSystem(systemID);
@@ -562,10 +579,11 @@ void SetPlayerStarSystemID(unsigned systemID)
     MarkPlayerSystemVisited(systemID);
 }
 
+// Retail: 0x004c4910
 void SetPlayerBaseID(unsigned baseID)
 {
-    // FUN_004c4910 (retail takes the id through a pointer). The base's system is IBase vt+0x10;
-    // neither lookup is null-tested, as retail.
+    // The original takes the id through a pointer. Neither lookup is null-tested, as in the
+    // original.
     g_PlayerBaseID = baseID;
     if ((baseID & 0x3fffffff) == 0)
         return;
@@ -574,11 +592,11 @@ void SetPlayerBaseID(unsigned baseID)
     MarkPlayerSystemVisited(g_PlayerStarSystemID);
 }
 
+// Retail: 0x004c4da0
 bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned arg3,
                                unsigned arg4)
 {
-    // FUN_004c4da0: lower_bound (FUN_0052c7a0), then the key test. The third and fourth
-    // arguments are never read.
+    // lower_bound, then the key test. The third and fourth arguments are never read.
     (void)arg3;
     (void)arg4;
     std::map<unsigned, unsigned char>::const_iterator const it = g_PlayerVisitMap.find(id);
@@ -588,22 +606,22 @@ bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned arg3,
     return true;
 }
 
+// Retail: 0x004c4e00
 void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 {
-    // FUN_004c4e00. The find is FUN_00432240.
     std::map<unsigned, unsigned char>::iterator const found = g_PlayerVisitMap.find(id);
     if (found != g_PlayerVisitMap.end() &&
         static_cast<unsigned char>(found->second & flags) == flags)
         return;
 
-    // Insert (FUN_0046d6d0), then a plain store, not an OR with what was there.
+    // Insert, then a plain store, not an OR with what was there.
     std::pair<std::map<unsigned, unsigned char>::iterator, bool> const inserted =
         g_PlayerVisitMap.insert(std::make_pair(id, static_cast<unsigned char>(0)));
     inserted.first->second = flags;
 
     if (!notifyServer)
         return;
-    // IServer vt+0x11c.
+    // One {count, id, flags} record for IServer::SetVisitedState.
     unsigned char record[9];
     int const count = 1;
     memcpy(record, &count, sizeof(count));
@@ -614,20 +632,21 @@ void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 
 void ClearPlayerVisitMap()
 {
-    // The map clear FUN_004c4a80 and FUN_004c4bc0 inline.
+    // The map clear PreConnectReset and TeardownConnectLists inline.
     g_PlayerVisitMap.clear();
 }
 
 void ClearPlayerShipArchAndHealth()
 {
-    // FUN_004c4a80 only: two plain stores, not the setters.
+    // PreConnectReset only: two plain stores, not the setters.
     g_PlayerShipArchetypeID = 0;
     g_PlayerHealthScale = 0.0f;
 }
 
+// Retail: 0x004c4000
 void SetPlayerCollisionGroupHealth(unsigned short id, float health)
 {
-    // FUN_004c4000 (cdecl). The counter is bumped whether or not one matched.
+    // The counter is bumped whether or not one matched.
     for (std::list<CollisionGroupDesc>::iterator it = g_PlayerCollisionGroups.begin();
          it != g_PlayerCollisionGroups.end(); ++it)
     {
@@ -673,26 +692,26 @@ void SetPlayerLastOrientation(float const* orientation)
 
 bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo)
 {
-    // FUN_005ab250's extract tail, after the IServer::CharacterSelect wait succeeds. The
-    // record's retail offsets are on each line.
+    // The extract tail of the login manager's character select, after the
+    // IServer::CharacterSelect wait succeeds.
     if (charInfo == nullptr)
         return false;
 
-    SetPlayerVoiceID(charInfo->VoiceID);                     // +0x26c FUN_004c4660
-    SetPlayerHealthScale(charInfo->HullStatus);              // +0x244 FUN_004c4f80
-    SetPlayerShipArchetypeID(charInfo->ShipArchetype);       // +0x230 FUN_004c3e20
+    SetPlayerVoiceID(charInfo->VoiceID);
+    SetPlayerHealthScale(charInfo->HullStatus);
+    SetPlayerShipArchetypeID(charInfo->ShipArchetype);
 
-    // +0x254 FUN_004c3f30, then +0x248 FUN_004c4070: the record's own EquipDescList is
-    // list-assigned into the client singleton.
+    // The collision groups, then the record's own EquipDescList is list-assigned into the
+    // client singleton.
     SyncPlayerCollisionGroupList(charInfo->CollisionGroups);
     SyncPlayerEquipDescList(charInfo->Equipment);
 
-    SetPlayerCredits((unsigned)charInfo->Money, 1);    // +0x234 FUN_004c4cf0
+    SetPlayerCredits((unsigned)charInfo->Money, 1);
 
-    SetPlayerBaseCostume(charInfo->BaseCostume);             // +0x2a8 FUN_004c3d20
-    SetPlayerComCostume(charInfo->ComCostume);               // +0x274 FUN_004c3d80
+    SetPlayerBaseCostume(charInfo->BaseCostume);
+    SetPlayerComCostume(charInfo->ComCostume);
 
-    unsigned baseID = charInfo->BaseID;                            // +0x264
+    unsigned baseID = charInfo->BaseID;
     if ((baseID & 0x3fffffff) != 0)
     {
         SetPlayerStarSystemID(0);
@@ -701,13 +720,13 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     else
     {
         SetPlayerBaseID(0);
-        SetPlayerStarSystemID(charInfo->SystemID);           // +0x260
+        SetPlayerStarSystemID(charInfo->SystemID);
     }
 
-    SetPlayerLocationID(charInfo->LocationID);               // +0x268 FUN_004c4a10
+    SetPlayerLocationID(charInfo->LocationID);
 
-    // An empty name is the _Nullstr, i.e. L"". Retail copies it with an unbounded wcscpy into the
-    // 24 wchars (005ab364); the port cuts a longer name at 23 characters.
+    // An empty name is the _Nullstr, i.e. L"". The original copies it with an unbounded wcscpy
+    // into the 24 wchars; the port cuts a longer name at 23 characters.
     wchar_t const* const name = charInfo->Name.c_str();
     size_t const nameLength = wcslen(name);
     if (nameLength < 24)
@@ -725,10 +744,10 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
 
 bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo)
 {
-    // Port-only. ApplyCharacterSelectEquipFields (FUN_005ab250's tail) takes the record's
-    // base, or without one its system, and its ship archetype as they are; one the client's
-    // universe or archetype data lacks faults later (FUN_004c4910 reads the base's system
-    // through null, StarSysEnter FUN_005545a0 the system, SpawnPlayerShip the ship).
+    // Port-only. ApplyCharacterSelectEquipFields takes the record's base, or without one its
+    // system, and its ship archetype as they are; one the client's universe or archetype data
+    // lacks faults later (SetPlayerBaseID reads the base's system through null, StarSysEnter the
+    // system, SpawnPlayerShip the ship).
     if ((charInfo->BaseID & 0x3fffffff) != 0)
     {
         if (Universe::GetBase(charInfo->BaseID) == nullptr)
@@ -744,13 +763,14 @@ bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo)
     return true;
 }
 
+// Works on the login manager; reached from the IClient character-info handler.
+// Retail: 0x005aa9c0
 void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
 {
-    // FUN_005aa9c0 (thiscall on DAT_0067e7b8), reached from IClient slot 13 (LAB_005a8220).
     g_LoginMgr.SetCharacterInfoArrived(1);
 
-    // Each record is copied into a fresh one (operator new(0x2dc), the ctor inlined) and
-    // appended (FUN_005ae700). The node's Data is used without a null test.
+    // Each record is copied into a fresh one (the constructor inlined) and appended. The node's
+    // Data is used without a null test.
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (set.Characters.Traverse(node, true))
     {
@@ -782,7 +802,6 @@ void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
         g_LoginMgr.Characters.Append(copy);
     }
 
-    // +0x1cc = the set's +0x14.
     g_LoginMgr.SaveFailureCount = set.SaveFailureCount;
 }
 
@@ -793,8 +812,8 @@ wchar_t* GetPlayerCharacterName()
 
 void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
 {
-    // FUN_005ab380 after its first store (CLoginMgr+0x21c = 1, done by
-    // CLoginMgr::OnCharacterSelectResponse). The response is read without a null test.
+    // CLoginMgr::OnCharacterSelectResponse after its first store (the completion flag). The
+    // response is read without a null test.
     SetPlayerRepVibe(response.VibeHandle);
 
     if (!SinglePlayer())
@@ -802,9 +821,8 @@ void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
         Reputation::Vibe::SetClientID(response.VibeHandle, GetPlayerConnectionID());
     }
 
-    // Both paths store the server time into DAT_0067ecd8 / DAT_0067ecdc, the low and high dwords of
-    // the client clock double FUN_005b2360 advances every frame (FrameTimer.cpp), copied bit
-    // for bit.
+    // Both paths store the server time into the client clock double UpdateClientTiming advances
+    // every frame (FrameTimer.cpp), copied bit for bit.
     double clientTime = 0.0;
     memcpy(&clientTime, &response.ServerTime, sizeof(clientTime));
     SeedClientAccumulatedTime(clientTime);

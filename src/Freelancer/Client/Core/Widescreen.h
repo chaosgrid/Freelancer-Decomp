@@ -2,8 +2,8 @@
 //
 // Retail ships 4:3 only; every camera keeps its horizontal half-angle fixed while the viewport
 // aspect changes, so a wider surface loses picture at the top and bottom ("Vert-"). The port's
-// cameras go "Hor+": the stored horizontal half-angle (+0x98 on the space camera,
-// +0x14 on the room camera) keeps meaning the angle on a 4:3 surface of the same height, and a
+// cameras go "Hor+": the stored horizontal half-angle (HalfFovXDeg on the space camera,
+// m_HalfFovXDeg on the room camera) keeps meaning the angle on a 4:3 surface of the same height, and a
 // camera spanning the full surface width widens its frustum by the factor below. The vertical
 // angle and the Win3D interface stay as on 4:3 and the HUD corner windows are drawn out to the
 // edges (WidescreenHUDShiftScope.h). See docs/deviations.md (WIDESCREEN).
@@ -12,14 +12,15 @@
 
 #pragma once
 
-// The options page lists only 4:3 modes in retail (FUN_004af120 tests Width * 3 == Height * 4).
+// The options page lists only 4:3 modes in the original (FindVideoMode tests width * 3 ==
+// height * 4).
 
 #include "RenderMgr.h"
 
 #include <windows.h>
 #include <string.h>
 
-// The Hor+ factor for a viewport ViewportWidth pixels wide: the surface aspect over 4:3 when the
+// The Hor+ factor for a viewport viewportWidth pixels wide: the surface aspect over 4:3 when the
 // viewport spans the full surface width and the surface is wider than 4:3, otherwise 1. A
 // letterboxed viewport keeps the full width, so the bars crop height and never change the
 // horizontal angle; a sub-viewport (HUD target view, comm window, nav map) keeps retail's maths.
@@ -59,9 +60,9 @@ inline bool WidescreenGetDesktopSize(int* outWidth, int* outHeight)
 
 struct PrefVideoMode;
 
-// Port-only replacement for the five fixed resolutions Create writes (0x004a982f..0x004a98bc:
-// 800x600, 1024x768, 1152x864, 1280x960 and 1600x1200 at 16 bpp, copied to entries 5..9 at
-// 32 bpp). The port lists, in this order:
+// Port-only replacement for the five fixed resolutions Create writes (800x600, 1024x768,
+// 1152x864, 1280x960 and 1600x1200 at 16 bpp, copied to entries 5..9 at 32 bpp). The port
+// lists, in this order:
 //   1. every device resolution of at least 800x600 whose aspect ratio is within
 //      PREF_DESKTOP_ASPECT_TOLERANCE of the desktop's, ascending, including those above the
 //      desktop size; none when the desktop size is unknown or the desktop is narrower than 4:3;

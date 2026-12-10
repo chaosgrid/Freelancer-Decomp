@@ -23,23 +23,23 @@
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
-#include "Shading/Shading.h"   // IMaterialBatcher2::FlushAll
+#include "Shading/Shading.h"
 
 #include <float.h>
 #include <stddef.h>
 #include <string.h>
 #include <windows.h>
 
-// RenderMgr.cpp .data and .bss (declared in RenderMgr.h).
+// RenderMgr.cpp globals (declared in RenderMgr.h).
 int g_FpuPrecisionWanted = 0x35;
 int g_FpuPrecisionFound = 0x18;
-HWND g_RenderMgrWindow = nullptr;          // DAT_006679f4, written by FUN_004246e0
-unsigned g_RenderSurfaceWidth = 0x280;     // DAT_00610850 (initialised .data)
-unsigned g_RenderSurfaceHeight = 0x1e0;    // DAT_00610854 (initialised .data)
+HWND g_RenderMgrWindow = nullptr;          // written by CreateGameWindow
+unsigned g_RenderSurfaceWidth = 0x280;
+unsigned g_RenderSurfaceHeight = 0x1e0;
 bool g_RenderSurfaceFullscreen = false;
-bool g_RenderMgrShuttingDown = false;     // DAT_006679f9, FUN_004247c0's re-entry latch
-bool g_RenderPostCreate = true;           // DAT_00610864 (initialised .data 01h)
-bool g_RenderFrameBegun = false;          // DAT_006679f8 (.data, no initialiser)
+bool g_RenderMgrShuttingDown = false;     // ShutdownRenderMgr's re-entry latch
+bool g_RenderPostCreate = true;
+bool g_RenderFrameBegun = false;
 float g_RenderGamma = 1.3f;
 int g_RenderDither = 1;
 int g_RenderMipFilter = 1;
@@ -51,27 +51,27 @@ namespace
 
     IRenderPipeline* FramePipeline()
     {
-        // Every pipeline call in FUN_00424f30 / FUN_00425080 / FUN_00425140 re-reads the DALib
-        // import -- no null test anywhere.
+        // Every pipeline call in TryBeginFrame / EndSceneHalf / PresentHalf re-reads the DALib
+        // global -- no null test anywhere.
         return DALib::g_Pipeline;
     }
 
-    // FUN_00424f30, cdecl, returns DAT_006679f8.
+    // Returns g_RenderFrameBegun.
+    // Retail: 0x00424f30
     bool TryBeginFrame()
     {
         g_RenderFrameBegun = false;
-        // Retail draws no frame while the application is inactive (DAT_00610865). The port's
+        // The original draws no frame while the application is inactive. The port's
         // ClientAppDrawsFrames also lets an inactive windowed single-player game with
-        // [Developer] run_when_inactive draw; without that switch it is DAT_00610865.
+        // [Developer] run_when_inactive draw; without that switch it is ClientAppIsActive.
         if (!ClientAppDrawsFrames())
             return false;
 
-        // FUN_005b27c0(0) behind DAT_0067ecbc.
         if (g_FpExceptionTrap)
             SetFpuExceptionTrap(false);
 
-        // When the device changed the precision (DAT_0061084c differs from DAT_00610848), the
-        // frame runs with the one the device left (DAT_0061084c).
+        // When the device changed the precision (g_FpuPrecisionFound differs from
+        // g_FpuPrecisionWanted), the frame runs with the one the device left.
         if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
         {
             if (g_FpuPrecisionFound == 24)
@@ -87,7 +87,7 @@ namespace
 
         if (!g_RenderFrameBegun)
         {
-            // Device recovery: FUN_004249c0 recreates the buffers; only a non-negative swap is
+            // Device recovery: RenderMgrCreateBuffers recreates the buffers; only a non-negative swap is
             // followed by BeginScene.
             Sleep(1000);
             if (RenderMgrCreateBuffers(g_RenderMgrWindow, &g_Display, &g_Display))
@@ -100,7 +100,6 @@ namespace
                 return false;
         }
 
-        // colorBpp is DAT_00679bd0, g_RenderDither DAT_0061085c.
         const int ditherEnable = (g_Display.ColorBpp == 16 && g_RenderDither != 0) ? 1 : 0;
         FramePipeline()->SetRenderState(D3DRS_DITHERENABLE, ditherEnable);
         FramePipeline()->SetTextureStageState(0, D3DTSS_MIPFILTER, g_RenderMipFilter);
@@ -108,9 +107,10 @@ namespace
         return g_RenderFrameBegun;
     }
 
-    // FUN_00425080 -- flush the material batcher, EndScene, put the render states the next
-    // frame starts from back, re-arm the FP trap, restore the FPU precision. Unconditional: its
-    // callers only reach it when FUN_00424f30 returned true.
+    // Flush the material batcher, EndScene, put the render states the next frame starts from
+    // back, re-arm the FP trap, restore the FPU precision. Unconditional: its callers only reach
+    // it when TryBeginFrame returned true.
+    // Retail: 0x00425080
     void EndSceneHalf()
     {
         DALib::g_MaterialBatcher->FlushAll(1); // no null test
@@ -125,13 +125,11 @@ namespace
         Win3DSetDepthFunc(4);
         Win3DEnable(WIN3D_CULL_FACE);
 
-        // FUN_005b27c0(1) behind DAT_0067ecbc.
         if (g_FpExceptionTrap)
             SetFpuExceptionTrap(true);
 
-        // When the precision FUN_004249c0 found (DAT_0061084c) differs from the one the renderer
-        // wants (DAT_00610848), put the wanted one back: 24-bit, 53-bit, or the (0, 0) query for
-        // anything else.
+        // When the precision RenderMgrCreateBuffers found differs from the one the renderer
+        // wants, put the wanted one back: 24-bit, 53-bit, or the (0, 0) query for anything else.
         if (g_FpuPrecisionFound == g_FpuPrecisionWanted)
             return;
 
@@ -147,14 +145,15 @@ namespace
     void PresentHalf()
     {
         Win3DOnPresentFrame();
-        // DAT_00610864 = (result == 0), not (result >= 0).
+        // g_RenderPostCreate = (result == 0), not (result >= 0).
         g_RenderPostCreate = FramePipeline()->SwapBuffers() == 0;
     }
 } // namespace
 
+// Retail: 0x00424510
 bool RenderMgrApplyGamma()
 {
-    // FUN_00424510. A null pipeline returns false.
+    // A null pipeline returns false.
     bool ok = false;
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     if (pipe == nullptr)
@@ -174,26 +173,29 @@ bool RenderMgrApplyGamma()
     return ok;
 }
 
+// Retail: 0x004244e0
 void ApplyGammaRampOption(float value)
 {
-    // LAB_004244e0: a value below 0 (or unordered) does nothing; the add is done in double.
+    // A value below 0 (or unordered) does nothing; the add is done in double.
     if (!(value >= 0.0f))
         return;
     g_RenderGamma = (float)((double)value + 1.0);
     RenderMgrApplyGamma();
 }
 
+// Retail: 0x00424630
 void ApplyDitherControlOption(float value)
 {
-    // LAB_00424630: below 0.3 (or unordered) stores 0; the compare is in double.
+    // Below 0.3 (or unordered) stores 0; the compare is in double.
     g_RenderDither = 1;
     if (!((double)value >= 0.3))
         g_RenderDither = 0;
 }
 
+// Retail: 0x004246d0
 void ApplyMipFilterControlOption(float value)
 {
-    // LAB_004246d0: 1 whatever the value.
+    // 1 whatever the value.
     (void)value;
     g_RenderMipFilter = 1;
 }
@@ -274,18 +276,18 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
             _control87(0, 0);
     }
 
-    // FUN_00421620: the full-surface viewport.
+    // The full-surface viewport.
     Win3DSetViewportRect(0, 0, (int)g_RenderSurfaceWidth,
                          (int)g_RenderSurfaceHeight,
                          "E:\\FL\\Scratch\\Source\\Client\\cmn\\RenderMgr.cpp", 0x269);
     InitializeRichText((int)g_RenderSurfaceHeight);
     ReinitializeRichTextFonts();
-    // FUN_004213d0(w, h), both arguments unread: render-state defaults.
+    // Render-state defaults.
     Win3DResetState();
-    // FUN_004180c0(w, h), both arguments unread: font device reset (layout generation bump,
-    // number-face glyphs dropped, GDI scratch rebuilt).
+    // Font device reset (layout generation bump, number-face glyphs dropped, GDI scratch
+    // rebuilt).
     FontDeviceReset();
-    // FUN_0059dcc0(w, h): the UI scene camera viewport {0, 0, w - 1, h - 1}.
+    // The UI scene camera viewport {0, 0, w - 1, h - 1}.
     {
         int viewRect[4];
         viewRect[0] = 0;
@@ -294,8 +296,8 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         viewRect[3] = (int)g_RenderSurfaceHeight - 1;
         Win3DGetCamera()->SetViewportEx(viewRect, 1);
     }
-    // The current client state's slot 11 Resize: SpaceApp.cpp, GF.cpp /
-    // MenuNavState.cpp (shared LAB_00437400), MissionBriefing.cpp.
+    // The current client state's Resize: CSpaceApp, CGF / CIntroFocus (a shared body),
+    // CMissionBriefing.
     if (g_Client.CurrentState != nullptr)
     {
         g_Client.CurrentState->Resize((int)g_RenderSurfaceWidth,
@@ -328,15 +330,15 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
             windowed.Fullscreen = 0;
             SetRenderModeWithFallback(hwnd, &windowed);
         }
-        DALib::g_VertexBuffer->VBMgrReleaseAll();  // +0x10
-        DALib::g_Pipeline->DestroyGPUResources(); // +0x38
+        DALib::g_VertexBuffer->VBMgrReleaseAll();
+        DALib::g_Pipeline->DestroyGPUResources();
     }
     g_RenderMgrShuttingDown = false;
 }
 
-// FUN_004246e0, cdecl(ClassName, Display, Title). A zero width or height in the options object
-// is replaced by 640/480 locally only -- retail never writes it back. The window handle is also
-// stored in RenderMgr's DAT_006679f4.
+// A zero width or height in the options object is replaced by 640/480 locally only -- it is
+// never written back. The window handle is also stored in g_RenderMgrWindow.
+// Retail: 0x004246e0
 HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title)
 {
     const HINSTANCE instance = GetModuleHandleA(nullptr);
@@ -365,8 +367,8 @@ HWND CreateGameWindow(const char* className, DisplaySettings* display, const cha
     return g_RenderMgrWindow;
 }
 
-// FUN_00424870, cdecl(hwnd, fullscreen, width, height): records the
-// surface size and mode, then restyles and resizes the window for it.
+// Records the surface size and mode, then restyles and resizes the window for it.
+// Retail: 0x00424870
 void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height)
 {
     g_RenderSurfaceWidth = width;
@@ -426,12 +428,12 @@ bool RenderMgrFrameReady()
 
 bool RenderMgrFrameReadyToDraw()
 {
-    // Port-only: FUN_00424cb0 with ClientAppDrawsFrames in place of DAT_00610865.
+    // Port-only: RenderMgrFrameReady with ClientAppDrawsFrames in place of ClientAppIsActive.
     return ClientAppDrawsFrames() && g_RenderPostCreate && g_RenderFrameBegun;
 }
 
 // Try the mode; a windowed mode
-// with a non-zero options size then retries with Format 32/24/16 (WantedZ any); after that
+// with a non-zero options size then retries with ColorBpp 32/24/16 (DepthBpp any); after that
 // the options object itself; failing all of it, lay the window out at 640x480 windowed.
 // Retail: 0x00424ce0
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
@@ -469,9 +471,9 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 }
 
 // With a sized mode
-// the ladder is {mode size and Format, 800x600 at that Format, 800x600x16}; without one the
+// the ladder is {mode size and ColorBpp, 800x600 at that ColorBpp, 800x600x16}; without one the
 // first rung is 800x600x16, or 1024x768x32 on an adapter reporting more than 16 MB of video
-// memory (QueryDeviceAbility 3, >> 20) and ability 4. WantedZ is always "any".
+// memory (QueryDeviceAbility 3, >> 20) and ability 4. DepthBpp is always "any".
 // Retail: 0x00424dd0
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
 {
@@ -495,7 +497,7 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
     }
     else
     {
-        // Local.width/height/colorBpp stay unset: every rung below writes them.
+        // local.Width/Height/ColorBpp stay unset: every rung below writes them.
         local.Fullscreen = fullscreen;
         unsigned long videoMemory = 0;
         DALib::g_Pipeline->QueryDeviceAbility(3, &videoMemory);
@@ -554,19 +556,18 @@ void EndClientRenderScene()
 
 void PresentClientRenderFrame()
 {
-    // FUN_00425140 -- every retail caller sits inside its FUN_00424f30 success branch.
+    // Every caller in the original sits inside its BeginClientRenderFrame success branch.
     PresentHalf();
 }
 
 bool BeginClientRenderFrame()
 {
-    // FUN_00424f30; the result is DAT_006679f8 (g_RenderFrameBegun).
+    // The result is g_RenderFrameBegun.
     return TryBeginFrame();
 }
 
 void EndClientRenderFrame()
 {
-    // FUN_00425080 + FUN_00425140 back to back.
     EndSceneHalf();
     PresentHalf();
 }

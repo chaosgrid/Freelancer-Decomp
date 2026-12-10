@@ -1,7 +1,7 @@
 // The window message pump: drains the DirectInput mouse queue and the Windows queue, routing
 // each message through the IME hot-key check and the menu accelerator router before dispatch.
 //
-// Retail: freelancer.exe, Client\main.cpp (FUN_005b0b60).
+// Retail: freelancer.exe, Client\main.cpp.
 
 #include "FrameTimer.h"
 #include "Common/Mouse.h"
@@ -11,13 +11,14 @@
 
 #include <windows.h>
 
-// FUN_005b0b60, cdecl(int* ExitCode): drain the queue with PeekMessage(PM_NOREMOVE) +
-// GetMessage. A hot key IMEFocus claims, or a message the menu accelerator router
-// (FUN_00577850) consumes, skips Translate/Dispatch. WM_QUIT stores its wParam through ExitCode
-// (no null check) and returns false.
+// Drains the queue with PeekMessage(PM_NOREMOVE) + GetMessage. A hot key IMEFocus claims, or a
+// message the menu accelerator router (KeyMapRouteInputMessage) consumes, skips
+// Translate/Dispatch. WM_QUIT stores its wParam through exitCode (no null check) and returns
+// false.
+// Retail: 0x005b0b60
 bool PumpMessages(int* exitCode)
 {
-    // FUN_0041ef20 drains the DirectInput mouse queue first.
+    // The DirectInput mouse queue is drained first.
     MouseDispatchEvents();
     MSG msg;
     while (PeekMessageA(&msg, nullptr, 0, 0, PM_NOREMOVE))

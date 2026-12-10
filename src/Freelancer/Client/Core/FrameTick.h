@@ -5,8 +5,8 @@
 
 #pragma once
 
-void TickClientFrame(double deltaSeconds); // FUN_005b2890
+void TickClientFrame(double deltaSeconds);
 
-// FUN_0041b2e0 (cdecl, dt) -- DALib::g_TextureLib slot 0x20 (0, dt), then DALib::g_MatAnimLibrary
-// slot 0x18 (-1, dt): the streaming-texture and material-animation tick.
+// The streaming-texture and material-animation tick: DALib::g_TextureLib->TickAllPlayback(0, dt),
+// then DALib::g_MatAnimLibrary->TickAnimationInstances(-1, dt).
 void TickMaterialAnimationPlayback(float deltaSeconds);

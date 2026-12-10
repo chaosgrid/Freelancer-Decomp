@@ -21,11 +21,11 @@
 // Types and helpers local to this file.
 namespace
 {
-    bool g_ClientQuitRequested = false; // DAT_0067ecbd (.bss)
-    int g_ScreenShotCounter = 0;         // DAT_006679fc (.bss)
+    bool g_ClientQuitRequested = false;
+    int g_ScreenShotCounter = 0;
 
-    // DAT_0067ea60: one vptr (005e6d20, single slot LAB_005b2440) -- the CEventHandler shape
-    // FUN_00576410 calls through.
+    // The global key-command handler: a CEventHandler whose only function is OnEvent, which
+    // DispatchKeyCommand calls through.
     class CMainCommandHandler : public CEventHandler
     {
     public:
@@ -36,9 +36,10 @@ namespace
 
     };
 
+    // Retail: 0x005b23c0
     CMainCommandHandler::CMainCommandHandler()
     {
-        // FUN_005b23c0: the ids are registered in this order through FUN_005760d0.
+        // The ids are registered in this order.
         static unsigned const IDS[5] = {USER_EXIT_GAME, USER_PAUSE, USER_RESET, USER_FULLSCREEN,
                                          USER_SCREEN_SHOT};
         for (unsigned index = 0; index < 5; ++index)
@@ -47,7 +48,7 @@ namespace
 
     CMainCommandHandler::~CMainCommandHandler()
     {
-        // LAB_005b2550 -> FUN_00576010 runs through the CEventHandler base destructor.
+        // The CEventHandler base destructor unregisters the ids.
     }
 
     // Retail: 0x005b2440
@@ -68,13 +69,13 @@ namespace
             TakeClientScreenShot();
             return true;
         default:
-            // USER_FULLSCREEN (0x17) is registered but retail's switch sends it to the false arm,
-            // like every unlisted id.
+            // USER_FULLSCREEN is registered but the switch sends it to the false arm, like every
+            // unlisted id.
             return false;
         }
     }
 
-    // LAB_005b23a0 (XC 0061013c) constructs it; the atexit LAB_005b2550 destroys it.
+    // Constructed by a static initializer and destroyed at exit.
     CMainCommandHandler g_MainCommandHandler;
 } // namespace
 

@@ -9,7 +9,7 @@
 
 #include <string.h>
 
-// DAT_006143b0 (RegKeyStack.h).
+// The key path every user passes first (RegKeyStack.h).
 char const* g_FreelancerRegKey = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
 
 RegKeyStack::RegKeyStack()
@@ -69,7 +69,7 @@ HKEY RegKeyStack::Open(char const* subKey, REGSAM access)
     return key;
 }
 
-// Inline in FUN_0056daa0 and FUN_00567350.
+// Inline in the character and server tables of the select pages.
 HKEY RegKeyStack::Create(char const* subKey, REGSAM access)
 {
     if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= 32)

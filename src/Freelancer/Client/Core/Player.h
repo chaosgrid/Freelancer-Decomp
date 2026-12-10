@@ -4,8 +4,8 @@
 //
 // SpawnPlayerShip reads the same globals when building CShip::CreateParms.
 //
-// Retail: freelancer.exe, Client\nn\Player.cpp (FUN_004c4670..FUN_004c58b0, CharacterSelect
-// hand-off FUN_005ab250, FUN_0054b520).
+// Retail: freelancer.exe, Client\nn\Player.cpp, with the CharacterSelect hand-off of the login
+// manager.
 
 #pragma once
 
@@ -14,151 +14,150 @@
 
 #include <list>
 
-// --- Getters (retail FUN_004c3e10 / 4060 / 3f00 / 3de0 / 4650 / 4670 / 4f70 / 4830) ---
-unsigned GetPlayerShipArchetypeID();          // FUN_004c3e10 → DAT_0067337c
-EquipDescList& GetPlayerEquipDescList();      // FUN_004c4060 → DAT_00672960
-unsigned GetPlayerEquipRevision();            // FUN_004c4f90 → DAT_00673384
-unsigned GetPlayerCollisionRevision();        // FUN_004c4fa0 → DAT_00673388
-// FUN_004c43d0 (cdecl) -- set the hardpoint / count / health / equipped state of the player's
-// item Id in DAT_00672960 (moving it to another hardpoint re-adds it); false when there is no
-// such item. Bumps DAT_00673384.
+// --- Getters ---
+unsigned GetPlayerShipArchetypeID();
+EquipDescList& GetPlayerEquipDescList();
+unsigned GetPlayerEquipRevision();
+unsigned GetPlayerCollisionRevision();
+// Set the hardpoint / count / health / equipped state of the player's item id in the equipment
+// list (moving it to another hardpoint re-adds it); false when there is no such item. Bumps the
+// equipment revision.
 bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                              float health, unsigned char equipped);
-// FUN_004c45d0 (cdecl) -- the first entry of DAT_00672960 with this archetype id whose
-// bMission (+0x18) is clear; null when there is none. Callers include HUD_Status.
+// The first entry of the equipment list with this archetype id whose Mission flag is clear;
+// null when there is none. Callers include HUD_Status.
 EquipDesc* FindPlayerNonMissionEquip(unsigned archID);
-// FUN_004c4320 (cdecl; the first argument is never read) -- remove Count of the player's item
-// Id from DAT_00672960 (EquipDescList::remove_equipment_item), bumping DAT_00673384; false when
-// there is no such item, then the ObjectShip unmount notify (FUN_00446be0 / FUN_00447850).
-// Callers include the launcher fire and six IClient handlers.
+// (The first argument is never read.) Remove count of the player's item id from the equipment
+// list (EquipDescList::RemoveEquipmentItem), bumping the equipment revision; false when there is
+// no such item, then the GF ObjectShip unmount notify. Callers include the launcher fire and six
+// IClient handlers.
 bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count);
-// FUN_004c4170 (cdecl; the first argument is never read) -- DAT_00673384++, add Desc to
-// DAT_00672960 (combined when arch_is_combinable), then the GF ObjectShip mount notify
-// (FUN_00446be0 / FUN_004477d0). Callers: IClient slots 26 and 86.
+// (The first argument is never read.) Bump the equipment revision, add desc to the equipment
+// list (combined when ArchIsCombinable), then the GF ObjectShip mount notify. Callers: two
+// IClient handlers.
 void AddPlayerEquip(unsigned char unusedFlag, EquipDesc const* desc);
 std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList();
-// The comm Costume DAT_006728e4 (FUN_004c3de0 hands out its address): the four part ids, the
-// accessory count (+0x30, DAT_00672914) and the accessory ids (+0x10).
-unsigned const* GetPlayerComCostumeParts();      // FUN_004c3de0 → &DAT_006728e4
+// The comm costume (GetPlayerComCostumeParts hands out its address): the four part ids, the
+// accessory count and the accessory ids.
+unsigned const* GetPlayerComCostumeParts();
 int GetPlayerComCostumeAccessoryCount();
 unsigned const* GetPlayerComCostumeAccessories();
-unsigned GetPlayerVoiceID();                  // FUN_004c4650 → DAT_00673360
-int GetPlayerRepVibe();                       // FUN_004c4670 → DAT_0061226c
-float GetPlayerHealthScale();                 // FUN_004c4f70 → DAT_00673380
-int GetPlayerRankLevel();                     // FUN_004c55d0 → DAT_0067338c
-void SetPlayerRankLevel(int level);           // FUN_004c55e0 → DAT_0067338c
-// FUN_004c55f0 -- the rank level (DAT_0067338c) = -1, then IServer::RequestRankLevel. Called by
-// the NN_Dealer ctor and NN_ShipTrader::Create.
+unsigned GetPlayerVoiceID();
+int GetPlayerRepVibe();
+float GetPlayerHealthScale();
+int GetPlayerRankLevel();
+void SetPlayerRankLevel(int level);
+// The rank level = -1, then IServer::RequestRankLevel. Called by the CNNDealer constructor and
+// CNNShipTrader::Create.
 void HUDMessageQueueRequestRankRefresh();
-unsigned GetPlayerCredits();                  // FUN_004c4ce0 → DAT_00673364
-unsigned GetPlayerStarSystemID();             // FUN_004c4830 → DAT_00673354
-unsigned GetPlayerBaseID();                   // DAT_00673358 (FUN_004c4910)
-unsigned GetPlayerLocationID();               // FUN_004c4a00 → DAT_0067335c
+unsigned GetPlayerCredits();
+unsigned GetPlayerStarSystemID();
+unsigned GetPlayerBaseID();
+unsigned GetPlayerLocationID();
 
 // --- Setters / sync (CharacterSelect field extractors) ---
 void SetPlayerShipArchetypeID(unsigned shipArchID);
 void SyncPlayerEquipDescList(EquipDescList const& source);
 void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source);
-void SetPlayerBaseCostume(Costume const& source); // FUN_004c3d20 → DAT_00672918
-void SetPlayerComCostume(Costume const& source);  // FUN_004c3d80 → DAT_006728e4
+void SetPlayerBaseCostume(Costume const& source);
+void SetPlayerComCostume(Costume const& source);
 void SetPlayerVoiceID(unsigned voiceID);
 void SetPlayerRepVibe(int vibe);
 void SetPlayerHealthScale(float scale);
 void SetPlayerCredits(unsigned credits, int fromCharacterSelect);
-void SetPlayerNumKills(unsigned kills);           // FUN_004c4d70 → DAT_00673368
-void SetPlayerMissionSuccesses(unsigned successes); // FUN_004c4d80 → DAT_0067336c
-void SetPlayerMissionFailures(unsigned failures); // FUN_004c4d90 → DAT_00673370
+void SetPlayerNumKills(unsigned kills);
+void SetPlayerMissionSuccesses(unsigned successes);
+void SetPlayerMissionFailures(unsigned failures);
 void SetPlayerStarSystemID(unsigned systemID);
 void SetPlayerBaseID(unsigned baseID);
 void SetPlayerLocationID(unsigned locationID);
 
-// The player ship's last position (DAT_006732e4, 3 floats) and orientation (DAT_006732c0,
-// 9 floats), refreshed every space frame from the watched ship.
-float const* GetPlayerLastPosition();                   // FUN_004c4a20
+// The player ship's last position (3 floats) and orientation (9 floats), refreshed every space
+// frame from the watched ship.
+float const* GetPlayerLastPosition();
 void SetPlayerLastPosition(float const* position);
 float const* GetPlayerLastOrientation();
 void SetPlayerLastOrientation(float const* orientation);
 
-// Apply CharacterSelect response fields (FUN_005ab250 extract tail) from one record
-// of the character list (src/include/Server/CharacterSet.h). Returns false if
-// CharInfo is null. Does NOT call IServer::CharacterSelect / wait.
+// Apply CharacterSelect response fields (the extract tail of the login manager's character
+// select) from one record of the character list (src/include/Server/CharacterSet.h). Returns
+// false if charInfo is null. Does NOT call IServer::CharacterSelect / wait.
 bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo);
 
 // Port-only: true when the record's base (or, without one, its system) and its ship archetype
 // (0 = none) are in the client's universe and archetype data.
 bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo);
 
-// FUN_005aa9c0 -- IClient slot 13 (ch2 0x03 FLPACKET_SERVER_CHARACTERINFO) on the
-// connect context DAT_0067e7b8: mark the list as arrived (+0x1d4), append a deep
-// copy of every record to the context's list (+0x1b4) and keep the set's
-// SaveFailureCount (+0x1cc).
+// The IClient handler of FLPACKET_SERVER_CHARACTERINFO on the login manager: mark the list as
+// arrived, append a deep copy of every record to the login manager's list and keep the set's
+// SaveFailureCount.
 void CharacterSelectReceiveCharacterInfo(CharacterSet const& set);
 
-// FUN_005ab380 after the completion flag (CLoginMgr::OnCharacterSelectResponse sets it):
-// the player's reputation vibe, Reputation::Vibe::SetClientID (multiplayer only), the client
-// clock.
+// CLoginMgr::OnCharacterSelectResponse after the completion flag: the player's reputation vibe,
+// Reputation::Vibe::SetClientID (multiplayer only), the client clock.
 struct ServerCharSelectVerifiedInfo;
 void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response);
 
-// DAT_006732f0 -- the name of the selected character (wcscpy'd by FUN_005ab250; read by
-// EnterState case 19 through FUN_005aad30, and directly by three other readers).
+// The name of the selected character (wcscpy'd by ApplyCharacterSelectEquipFields; read by
+// EnterState case 19 and directly by three other readers).
 wchar_t* GetPlayerCharacterName();
 
-// The player's visit map DAT_00673320 (system / object id -> visit flags).
-// FUN_004c4da0 (cdecl, four arguments at all 33 call sites) -- the id's flags into *OutFlags;
-// false (nothing written) when the id has no entry. Arg3 / Arg4 are not read by the body; most
-// callers pass (0, 0), the zone lookups (1, 0) and two callers (0, 1). Their meaning is not
-// recovered.
+// The player's visit map (system / object id -> visit flags).
+// The id's flags into *outFlags; false (nothing written) when the id has no entry. All 33 call
+// sites pass four arguments. arg3 / arg4 are not read by the body; most callers pass (0, 0), the
+// zone lookups (1, 0) and two callers (0, 1). Their meaning is not known.
 bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned arg3,
                                unsigned arg4);
-// FUN_004c4e00 (cdecl) -- unless the entry already carries every bit of Flags, store Flags as
-// the entry's value (a store, not an OR) and, with bNotifyServer, send IServer::SetVisitedState
-// (vt+0x11c) one {count 1, Id, Flags} record.
+// Unless the entry already carries every bit of flags, store flags as the entry's value (a
+// store, not an OR) and, with notifyServer, send IServer::SetVisitedState one
+// {count 1, id, flags} record.
 void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer);
-// The map clear FUN_004c4a80 / FUN_004c4bc0 inline (not a retail function of its own).
+// The map clear PreConnectReset / TeardownConnectLists inline (not a function of its own in the
+// original).
 void ClearPlayerVisitMap();
-// The two stores FUN_004c4a80 inlines: DAT_0067337c = 0 and
-// DAT_00673380 = 0 -- plain stores, not FUN_004c3e20 / FUN_004c4f80. Not a retail function.
+// The two stores PreConnectReset inlines: ship archetype id = 0 and health scale = 0 -- plain
+// stores, not SetPlayerShipArchetypeID / SetPlayerHealthScale. Not a function of its own in the
+// original.
 void ClearPlayerShipArchAndHealth();
-// FUN_004c4000 (cdecl) -- the health of the player's collision group Id in DAT_0067296c, then
-// DAT_00673388++ (also when there is no such group). Caller: IClient slot 63.
+// The health of the player's collision group id, then the collision revision bumped (also when
+// there is no such group). Caller: one IClient handler.
 void SetPlayerCollisionGroupHealth(unsigned short id, float health);
 
-// --- The player's loadout requests at 0x004c4xxx ------------------------------------------
-// Retail places them among the player-state accessors in Player.cpp
-// (FUN_004c43d0 / FUN_004c4f90 / FUN_004c4fa0 are there, next to the counters they touch).
+// --- The player's loadout requests -----------------------------------------------------------
+// The original places them among the player-state accessors in Player.cpp, next to the counters
+// they touch.
 
-// FUN_004c4810 (cdecl) -- the player is docked: (DAT_00673358 & 0x3fffffff) != 0.
+// The player is docked: (base id & 0x3fffffff) != 0.
 bool IsPlayerDocked();
-// FUN_004c4040 (cdecl) -- g_Server->ReqEquipment(*List, DAT_00673344).
+// g_Server->ReqEquipment(*list, player connection).
 void ReqPlayerEquipment(EquipDescList const* list);
-// FUN_004c4540 (cdecl) -- g_Server->ReqModifyItem with the same arguments, then
-// ModifyPlayerEquip (FUN_004c43d0), whose result it returns.
+// g_Server->ReqModifyItem with the same arguments, then ModifyPlayerEquip, whose result it
+// returns.
 bool ReqModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                                 float health, unsigned char equipped);
-// FUN_004c3df0 (cdecl) -- g_Server->ReqShipArch(ArchId, DAT_00673344) (slot 25, +0x64).
+// g_Server->ReqShipArch(archID, player connection).
 void ReqPlayerShipArch(unsigned archID);
-// FUN_004c4f50 (cdecl) -- g_Server->ReqHullStatus(Health, DAT_00673344) (slot 26, +0x68).
+// g_Server->ReqHullStatus(health, player connection).
 void ReqPlayerHullStatus(float health);
-// FUN_004c3f10 (cdecl) -- g_Server->ReqCollisionGroups(*Groups, DAT_00673344) (slot 27, +0x6c).
+// g_Server->ReqCollisionGroups(*groups, player connection).
 void ReqPlayerCollisionGroups(std::list<CollisionGroupDesc> const* groups);
-// FUN_004c4cc0 (cdecl) -- g_Server->ReqSetCash(Cash, DAT_00673344) (slot 33, +0x84).
+// g_Server->ReqSetCash(cash, player connection).
 void ReqPlayerCash(int cash);
-// FUN_004c4d50 (cdecl) -- g_Server->ReqChangeCash(-Amount, DAT_00673344) (slot 34, +0x88).
-// Callers: NN_Repair 0x004b413b, the dealer purchase 0x0047ecd8 (BuyFromDealer).
+// g_Server->ReqChangeCash(-amount, player connection).
+// Callers: CNNRepair, the dealer purchase (BuyFromDealer).
 void ReqPlayerSpendCash(int amount);
-// FUN_004c4d30 (cdecl) -- g_Server->ReqChangeCash(Amount, DAT_00673344) (slot 34, +0x88).
-// Caller: the sale 0x0047efc4 (SellSelected).
+// g_Server->ReqChangeCash(amount, player connection).
+// Caller: the sale (SellSelected).
 void ReqPlayerGainCash(int amount);
-// FUN_004c41d0 (cdecl) -- g_Server->ReqAddItem(ArchId, Hardpoint->Value, 1, Health, true,
-// DAT_00673344) (slot 30, +0x78): one item mounted on Hardpoint.
+// g_Server->ReqAddItem(archID, hardpoint->Value, 1, health, true, player connection): one item
+// mounted on hardpoint.
 void ReqAddPlayerItemOnHardpoint(unsigned archID, CacheString const* hardpoint, float health);
-// FUN_004c4200 (cdecl) -- ReqAddItem(ArchId, EquipDesc::CARGO_BAY_HP_NAME, 1, Health, true,
-// DAT_00673344): one item into the cargo bay, mounted.
+// ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME, 1, health, true, player connection): one
+// item into the cargo bay, mounted.
 void ReqAddPlayerMountedCargo(unsigned archID, float health);
-// FUN_004c4230 (cdecl) -- ReqAddItem(ArchId, EquipDesc::CARGO_BAY_HP_NAME, Count, Health, false,
-// DAT_00673344): Count into the cargo bay, not mounted.
+// ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME, count, health, false, player connection):
+// count into the cargo bay, not mounted.
 void ReqAddPlayerCargo(unsigned archID, int count, float health);
-// FUN_004c4260 (cdecl) -- g_Server->ReqRemoveItem(Id, Count, DAT_00673344) (slot 31, +0x7c), then
-// the local removal FUN_004c4320 (inlined in retail; RemovePlayerEquip here).
+// g_Server->ReqRemoveItem(id, count, player connection), then the local removal (inlined in
+// the original; RemovePlayerEquip here).
 bool ReqRemovePlayerEquip(unsigned short id, int count);

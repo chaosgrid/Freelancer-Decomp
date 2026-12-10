@@ -4,23 +4,23 @@
 //
 // The definitions are in FrameTimer.cpp and MessagePump.cpp.
 //
-// Retail: freelancer.exe, the frame timer (FUN_0042d650..FUN_0042d770) and Client\main.cpp.
+// Retail: freelancer.exe, the frame timer and Client\main.cpp.
 
 #pragma once
 
-bool PumpMessages(int* exitCode); // FUN_005b0b60
+bool PumpMessages(int* exitCode);
 void UpdateClientTiming();
-void TickClientFrameTimer();       // FUN_0042d770 on its own
-void SeedClientAccumulatedTime(double seconds); // FUN_005ab380 -> _DAT_0067ecd8
-// The retail frame-timer accessors around FUN_0042d770 (0042d650..0042d6e0).
-double GetClientFrameTimeCapped();      // FUN_0042d680 — 0.0 while paused
-double GetClientFrameTimeRaw();         // FUN_0042d6a0 — 0.0 while paused
+void TickClientFrameTimer();       // the frame tick on its own
+void SeedClientAccumulatedTime(double seconds); // from the character-select response
+// The frame-timer accessors.
+double GetClientFrameTimeCapped();      // 0.0 while paused
+double GetClientFrameTimeRaw();         // 0.0 while paused
 double GetClientElapsedTime();          // Not pause-gated
 unsigned GetClientFrameCount();
 unsigned long GetClientFrameTimestampMs();
 void PushClientTimingPause();
 void PopClientTimingPause();
-void SetClientServerTickPause(bool pause); // FUN_0042d6f0 — DAT_00667d54
-bool ShouldSkipLocalServerTick();       // FUN_0042d740 — SP && DAT_00667d54 > 0
-bool IsClientServerTickPaused();        // FUN_0042d730 — DAT_00667d54 > 0 (signed, no SP test)
+void SetClientServerTickPause(bool pause);
+bool ShouldSkipLocalServerTick();       // single player and the server tick paused
+bool IsClientServerTickPaused();        // the server tick paused (signed, no single-player test)
 void SetClientFpsCap(float fps);
