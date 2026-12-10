@@ -890,12 +890,12 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         // The colour offsets; the last sample stays unrounded. The original samples the red
         // curve for blue as well and never reads the blue curve, so min_rgb / max_rgb blue
         // have no effect there; here the blue curve is sampled.
-        float const OffsetR0 = static_cast<float>(ColorOffsetR.Sample(T));
-        float const OffsetR1 = static_cast<float>(ColorOffsetR.Sample(Next));
-        float const OffsetG0 = static_cast<float>(ColorOffsetG.Sample(T));
-        float const OffsetG1 = static_cast<float>(ColorOffsetG.Sample(Next));
-        float const OffsetB0 = static_cast<float>(ColorOffsetB.Sample(T));
-        double const OffsetB1 = ColorOffsetB.Sample(Next);
+        float const offsetR0 = (float)m_ColorOffsetR.Sample(t);
+        float const offsetR1 = (float)m_ColorOffsetR.Sample(next);
+        float const offsetG0 = (float)m_ColorOffsetG.Sample(t);
+        float const offsetG1 = (float)m_ColorOffsetG.Sample(next);
+        float const offsetB0 = (float)m_ColorOffsetB.Sample(t);
+        double const offsetB1 = m_ColorOffsetB.Sample(next);
 #else
         // The colour offsets. As in the original, blue reads the red curve (the blue one is
         // built but never sampled); the last sample stays unrounded.

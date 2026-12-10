@@ -1299,39 +1299,39 @@ namespace AlchemyImpl
         // span cannot be 0 here (the search ends with t(i) <= outerTime < t(i+1)).
         // RAMP_MODE_EASE_IN_WHEN_FALLING and RAMP_MODE_EASE_IN_WHEN_RISING compare the byte
         // sums where EvalRGB compares float sums.
-        const double FloorTime = Keys_.At(Index).Time;
-        const double U = (static_cast<double>(OuterTime) - FloorTime) /
-                         (static_cast<double>(Keys_.At(Index + 1).Time) - FloorTime);
-        const double One = kRampOne;
-        double Eased = U;
-        switch (Mode_)
+        const double floorTime = m_Keys.At(index).Time;
+        const double u = ((double)outerTime - floorTime) /
+                         ((double)m_Keys.At(index + 1).Time - floorTime);
+        const double one = RAMP_ONE;
+        double eased = u;
+        switch (m_Mode)
         {
-        case RampModeEaseIn:
-            Eased = U * U;
+        case RAMP_MODE_EASE_IN:
+            eased = u * u;
             break;
-        case RampModeEaseOut:
-            Eased = One - (One - U) * (One - U);
+        case RAMP_MODE_EASE_OUT:
+            eased = one - (one - u) * (one - u);
             break;
-        case RampModeEaseInOut:
-            Eased = U * ((static_cast<double>(kRampThree) - (U + U)) * U);
+        case RAMP_MODE_EASE_IN_OUT:
+            eased = u * (((double)RAMP_THREE - (u + u)) * u);
             break;
-        case RampModeEaseInWhenFalling:
-        case RampModeEaseInWhenRising:
+        case RAMP_MODE_EASE_IN_WHEN_FALLING:
+        case RAMP_MODE_EASE_IN_WHEN_RISING:
         {
-            const long SumNext = RedNext + GreenNext + BlueNext;
-            const long SumFloor = RedFloor + GreenFloor + BlueFloor;
-            const bool bEaseIn = (Mode_ == RampModeEaseInWhenFalling) ? (SumFloor > SumNext)
-                                                                      : (SumNext > SumFloor);
-            Eased = bEaseIn ? U * U : One - (One - U) * (One - U);
+            const long sumNext = redNext + greenNext + blueNext;
+            const long sumFloor = redFloor + greenFloor + blueFloor;
+            const bool easeIn = (m_Mode == RAMP_MODE_EASE_IN_WHEN_FALLING) ? (sumFloor > sumNext)
+                                                                           : (sumNext > sumFloor);
+            eased = easeIn ? u * u : one - (one - u) * (one - u);
             break;
         }
         default:
             break;
         }
-        const long Weight = RampFtol(Eased * kRamp255);
-        const long Red = (((RedNext - RedFloor) * Weight) >> 8) + RedFloor;
-        const long Green = (((GreenNext - GreenFloor) * Weight) >> 8) + GreenFloor;
-        const long Blue = (((BlueNext - BlueFloor) * Weight) >> 8) + BlueFloor;
+        const long weight = RampFtol(eased * RAMP255);
+        const long red = (((redNext - redFloor) * weight) >> 8) + redFloor;
+        const long green = (((greenNext - greenFloor) * weight) >> 8) + greenFloor;
+        const long blue = (((blueNext - blueFloor) * weight) >> 8) + blueFloor;
 #else
         const long red = (((redFloor - redNext) * w) >> 8) + redNext;
         const long green = (((greenFloor - greenNext) * w) >> 8) + greenNext;
@@ -2138,7 +2138,7 @@ namespace AlchemyImpl
             {
                 IDAComponent* entryObject = nullptr;
 #if FL_FIX_FX_ANIMATED_TRANSFORM_KEYS
-                Child->GetKeyValue(KeyIndex, &EntryObject);
+                child->GetKeyValue(keyIndex, &entryObject);
 #else
                 child->GetKeyValue(0, &entryObject);
 #endif

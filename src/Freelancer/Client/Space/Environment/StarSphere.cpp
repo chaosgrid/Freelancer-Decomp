@@ -1531,9 +1531,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                         // The original stores this value into m_IntensityFadeIn and only tests
                         // m_ZoneOcclusionFadeIn; here it goes into m_ZoneOcclusionFadeIn, which
                         // the test and the zone fade read.
-                        this->ZoneOcclusionFadeIn = Reader.get_value_float(0);
-                        if (this->ZoneOcclusionFadeIn == 0.0f)
-                            this->ZoneOcclusionFadeIn = kTinyFade;
+                        m_ZoneOcclusionFadeIn = reader.GetValueFloat(0);
+                        if (m_ZoneOcclusionFadeIn == 0.0f)
+                            m_ZoneOcclusionFadeIn = TINY_FADE;
 #else
                         // As in the original, the value goes into m_IntensityFadeIn, then
                         // m_ZoneOcclusionFadeIn is tested for 0 and only then gets 1e-7f.
@@ -1547,9 +1547,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 #if FL_FIX_STAR_ZONE_FADE_KEYS
                         // Likewise: the original stores into m_IntensityFadeOut, here it goes
                         // into m_ZoneOcclusionFadeOut.
-                        this->ZoneOcclusionFadeOut = Reader.get_value_float(0);
-                        if (this->ZoneOcclusionFadeOut == 0.0f)
-                            this->ZoneOcclusionFadeOut = kTinyFade;
+                        m_ZoneOcclusionFadeOut = reader.GetValueFloat(0);
+                        if (m_ZoneOcclusionFadeOut == 0.0f)
+                            m_ZoneOcclusionFadeOut = TINY_FADE;
 #else
                         // Likewise into m_IntensityFadeOut, testing m_ZoneOcclusionFadeOut.
                         m_IntensityFadeOut = reader.GetValueFloat(0);

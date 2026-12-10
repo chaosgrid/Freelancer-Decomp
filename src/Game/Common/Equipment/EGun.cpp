@@ -79,8 +79,8 @@ double CEGun::CJointChannel::AbsDelta() const
     // The original turns an unlimited joint's delta above pi into pi - delta, a negative value
     // that every "within angle" test accepts. Here the short-way error 2pi - delta is used, as
     // CJointChannel::Tick already turns.
-    if (Joint.bLimited == 0 && kGunPi < Delta)
-        Delta = (double)(kGunTwoPi) - Delta;
+    if (m_Limited == 0 && GUN_PI < delta)
+        delta = (double)(GUN_TWO_PI) - delta;
 #else
     // As in the original, an unlimited joint turns a delta above pi into pi - delta, not
     // 2pi - delta.

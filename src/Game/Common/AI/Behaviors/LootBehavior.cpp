@@ -300,10 +300,10 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
                 if (candidate->GetGoodID(goodID) == 0)
                 {
 #if FL_FIX_NPC_LOOT_SCAN
-                    int GoodIndex = 0;
-                    while (GoodIndex < ListCount && Job.ScanForCargo[GoodIndex] != GoodId)
-                        ++GoodIndex;
-                    if (GoodIndex >= ListCount)
+                    int goodIndex = 0;
+                    while (goodIndex < listCount && job.ScanForCargo[goodIndex] != goodID)
+                        ++goodIndex;
+                    if (goodIndex >= listCount)
                         continue;
 #else
                     int goodIndex = 0;
