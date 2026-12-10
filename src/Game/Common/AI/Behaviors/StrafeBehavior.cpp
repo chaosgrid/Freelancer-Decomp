@@ -9,16 +9,15 @@
 #include "StrafeBehavior.h"
 
 #include "Common/Csys.h"
-#include "Common/IObjInspectImpl.h"          // IObjInspect, IObjRW, ObjRwFromWatchable, ObjInspectOf
-#include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr actually points at
+#include "Common/IObjInspectImpl.h"
+#include "Common/SystemManager.h"
 #include "Common/CmnMisc.h"
-#include "AI/Behavior.h"       // Behavior_GetIfaceMaxScalarAttribute and friends
-#include "Common/AISteer.h"        // GetIfacePositionOrZero, GetObjectTypeOrZero, AITarget,
-                                   // BearingAngleToIface
-#include "Common/IObjDB.h"         // IObjDB::GetZoneDB
+#include "AI/Behavior.h"
+#include "Common/AISteer.h"
+#include "Common/IObjDB.h"
 #include "Common/Universe.h"
 #include "Common/PhySys.h"
-#include "X86Math/X86Math.h"               // CI3DMathEngine::TransformXform
+#include "X86Math/X86Math.h"
 #include "AI/AISteerInternal.h"
 
 #include <cmath>
@@ -26,8 +25,8 @@
 // Helpers local to this file.
 namespace
 {
-    // SelectStrafePoint's inline normalize (062c991d, 062c9c16): (z*z + y*y) + x*x, the
-    // reciprocal kept unrounded, each component rounded once. No zero-length guard, as retail.
+    // SelectStrafePoint's inline normalize: (z*z + y*y) + x*x, the reciprocal kept unrounded,
+    // each component rounded once. No zero-length guard, as in the original.
     void NormalizeInlineX87(Vector& v)
     {
         double const inv = 1.0 / std::sqrt(((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x);
@@ -36,8 +35,8 @@ namespace
         v.z = (float)(v.z * inv);
     }
 
-    // The other normalize shape (062c9a0f, 062c9a61): FUN_06347e60's unrounded
-    // sqrt((x*x + y*y) + z*z), then the same per-component rounding.
+    // The other normalize shape: the vector length's unrounded sqrt((x*x + y*y) + z*z), then
+    // the same per-component rounding.
     void NormalizeByVectorLengthX87(Vector& v)
     {
         double const inv = 1.0 / std::sqrt(((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z);
@@ -46,7 +45,7 @@ namespace
         v.z = (float)(v.z * inv);
     }
 
-    // The SystemManager+0x14fc self record (an AITarget, see AITargetList.cpp).
+    // The system manager's self record (SelfTarget, an AITarget; see AITargetList.cpp).
     AITarget* SelfRecord(SystemManager* sys)
     {
         return &sys->SelfTarget;
@@ -54,10 +53,10 @@ namespace
 } // namespace
 
 // ----------------------------------------------------------------------------
-// FUN_062c9540 (vtable 0639f9dc). MoveIdea +0x70, FaceIdea +0xe8, AfterburnerIdea +0x1a8
-// (EH states 0/1/2 follow the member order). The port zeroes the fields retail leaves to
-// SetContext/OnEngage (+0x2c..+0x6c); every one is written there before a reader runs.
+// The original leaves the fields before m_Move unset until SetContext/OnEngage; here they
+// start at zero. Every one is written there before a reader runs.
 // ----------------------------------------------------------------------------
+// Retail: 0x062c9540
 CStrafeBehavior::CStrafeBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_TriggerRange(0.0f)
@@ -74,14 +73,15 @@ CStrafeBehavior::CStrafeBehavior(int inTypeID)
 {
 }
 
-// FUN_062c95e0: the FaceIdea (+0xfc) and MoveIdea (+0x84) watcher releases are their member
-// destructors; ~Behavior (FUN_062d2080) chains after.
+// The m_Face and m_Move watcher releases are their member destructors; ~CBehavior chains
+// after.
+// Retail: 0x062c95e0
 CStrafeBehavior::~CStrafeBehavior()
 {
 }
 
 // ----------------------------------------------------------------------------
-// The ideas get the raw Owner/Sys arguments, FaceIdea first.
+// The ideas get the raw owner/sys arguments, m_Face first.
 // ----------------------------------------------------------------------------
 // Retail: 0x062c9660
 bool CStrafeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
@@ -128,10 +128,9 @@ int CStrafeBehavior::OnEvaluateReadiness(float unused)
         if (target != nullptr &&
             (GetObjectTypeOrZero(target) & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) == 0)
         {
-            // FUN_062ca1b0 (AITarget::GetFlags, latch +0x7d).
             if ((SelfRecord(sys)->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) != 0)
             {
-                // DAT_0639fa48 = 400.0f; unordered takes it too.
+                // Target speed squared <= 400; unordered takes it too.
                 Vector const velocity = target->GetVelocity();
                 double const speedSq =
                     ((double)velocity.x * velocity.x + (double)velocity.y * velocity.y) +
@@ -163,7 +162,7 @@ void CStrafeBehavior::OnEngage()
     IObjInspect const* const owner = m_OwnerContext;
     SystemManager* const sys = m_SysMgr;
 
-    // Step starts at 0.1f and grows by 0.1f (DAT_0639d20c) after each call; the 10.0 bound
+    // step starts at 0.1f and grows by 0.1f after each call; the 10.0 bound
     // is tested before the result against pi/2.
     float step = 0.1f;
     float angular = 0.0f;
@@ -179,7 +178,7 @@ void CStrafeBehavior::OnEngage()
             break;
     }
 
-    // FUN_062e5af0 (engine speed), times (Step + 1.0).
+    // The engine speed, times (step + 1.0).
     float const speed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_ENGINE);
     m_TriggerRange = (float)((double)speed *
                                         ((double)step + 1.0));
@@ -193,7 +192,7 @@ void CStrafeBehavior::OnEngage()
     Vector const column2 = MatrixColumn2(xform.rotation);
     m_StrafeDir = Vector{ -column2.x, -column2.y, -column2.z };
 
-    // Personality.strafeParams (Sys+0x16c8/+0x16cc/+0x16d0).
+    // The personality's StrafeParams.
     pub::AI::Personality::StrafeUseStruct const& params = sys->PersonalityData.StrafeParams;
     m_StrafeDistance = params.StrafeRunAwayDistance;
     m_AttackThrottle = params.StrafeAttackThrottle;
@@ -229,8 +228,9 @@ int CStrafeBehavior::OnUpdate()
 
     m_Move.PublishTargetID(target->GetID());
 
-    // Needs type bits 0x70000 clear on the target and set on the self record, and target
-    // speed squared <= 400 (unordered continues); otherwise 3.
+    // Needs OBJ_FIGHTER / OBJ_FREIGHTER / OBJ_GUNBOAT clear on the target and set on the self
+    // record, and target speed squared <= 400 (unordered continues); otherwise
+    // BEHAVIOR_UPDATE_ABORTED.
     if ((GetObjectTypeOrZero(target) & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) != 0 ||
         (SelfRecord(sys)->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) == 0)
     {
@@ -256,24 +256,22 @@ int CStrafeBehavior::OnUpdate()
 
     if (m_StrafeMode == STRAFE_MODE_ATTACK)
     {
-        // MoveIdea scale by the unrounded bearing to the target, split at pi/8 (>= and
-        // unordered take the far value).
+        // m_Move's throttle by the unrounded bearing to the target, split at pi/8 (>= and
+        // unordered take m_TurnThrottle).
         double const bearing = BearingAngleToIface(m_OwnerContext, target);
         if (bearing < 0.39269909262657166)
             m_Move.SetThrottle(m_AttackThrottle);
         else
             m_Move.SetThrottle(m_TurnThrottle);
 
-        // Ahead = Transform * (0, 0, m_ForwardExtent * 1.2). Retail fetches the transform
-        // through slot 4 (get_orientation), ICF-folded with slot 3 get_transform, and
-        // TransformXform reads its translation at +0x24; the port asks slot 3 explicitly.
+        // ahead = transform * (0, 0, m_ForwardExtent * 1.2).
         Vector const local{ 0.0f, 0.0f,
                             (float)((double)m_ForwardExtent * 1.2) };
         Transform const& xform = sys->SelfTarget.Iface->GetTransform();
         Vector ahead{ 0.0f, 0.0f, 0.0f };
         Acquire3DMathEngine()->TransformXform(ahead, xform, local);
 
-        // DAT_0639f7a4 = 10000.0f.
+        // A ray 10000 units backward from ahead.
         Matrix const& orientation = sys->SelfTarget.Iface->GetOrientation();
         Vector const column2 = MatrixColumn2(orientation);
         Vector const backward{ -column2.x, -column2.y, -column2.z };
@@ -297,7 +295,7 @@ int CStrafeBehavior::OnUpdate()
             gap = Vector{ selfPos.x - targetPos.x, selfPos.y - targetPos.y, selfPos.z - targetPos.z };
         }
 
-        // The inlined 0x5f3759df fast length on the unrounded squared length; >= skips.
+        // The fast length of the unrounded squared length; >= skips.
         double const gapSq = ((double)gap.z * gap.z + (double)gap.y * gap.y)
                            + (double)gap.x * gap.x;
         double const gapLength = CmnAiSteer::InlineFastLength(gapSq);
@@ -307,7 +305,7 @@ int CStrafeBehavior::OnUpdate()
     }
     else if (m_StrafeMode == STRAFE_MODE_RUN_AWAY)
     {
-        // Toward = (TargetPos - SelfPos) / fast length; only the length is stored to float.
+        // toward = (targetPos - selfPos) / fast length; only the length is stored to float.
         Vector const& targetPos = target->GetPosition();
         Vector toward{ targetPos.x - selfPos.x, targetPos.y - selfPos.y, targetPos.z - selfPos.z };
         double const towardSq = ((double)toward.z * toward.z
@@ -319,7 +317,7 @@ int CStrafeBehavior::OnUpdate()
         toward.y = (float)(toward.y * inv);
         toward.z = (float)(toward.z * inv);
 
-        // Only a strictly negative facing dot continues (DAT_0639c430 = 0.0 double).
+        // Only a strictly negative facing dot continues.
         Matrix const& orientation = sys->SelfTarget.Iface->GetOrientation();
         Vector const column2 = MatrixColumn2(orientation);
         Vector const backward{ -column2.x, -column2.y, -column2.z };
@@ -328,7 +326,7 @@ int CStrafeBehavior::OnUpdate()
                             + (double)backward.x * toward.x;
         if (facing < 0.0)
         {
-            // FUN_062e6010(Target) + m_StrafeDistance, strictly less than Length.
+            // The target's extent + m_StrafeDistance, strictly less than length.
             double const reach = (double)Behavior_GetIfaceMaxScalarAttribute(target) +
                                  (double)m_StrafeDistance;
             if (reach < (double)length)
@@ -347,8 +345,8 @@ int CStrafeBehavior::OnUpdate()
 }
 
 // ----------------------------------------------------------------------------
-// Retail null-tests neither m_SysMgr, the watched object nor the sub-object
-// centre receiver.
+// As in the original, neither m_SysMgr, the watched object nor the sub-object centre
+// receiver is null-tested.
 // ----------------------------------------------------------------------------
 // Retail: 0x062c9810
 void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* target)
@@ -357,17 +355,17 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
 
     if (mode == STRAFE_MODE_RUN_AWAY)
     {
-        // This ship (SystemManager::Watcher's object).
+        // This ship (the system manager's owner object).
         Vector const selfPos = sys->OwnerObject()->GetPosition();
 
         Vector const targetPos = target->GetPosition();
 
-        // FUN_062e6010: max(physical radius, atmosphere range).
+        // max(physical radius, atmosphere range).
         float const targetExtent = Behavior_GetIfaceMaxScalarAttribute(target);
 
         Vector const delta{ selfPos.x - targetPos.x, selfPos.y - targetPos.y, selfPos.z - targetPos.z };
 
-        // Summed in double and rounded once; the float copy seeds the 0x5f3759df guess.
+        // Summed in double and rounded once; the float copy seeds the fast inverse square root.
         float const deltaLenSq =
             (float)(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
 
@@ -384,8 +382,8 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
         }
         else
         {
-            // cross(ToTarget, (0,1,0)) with the multiplications by 1 folded and the ones by
-            // 0.0f (DAT_06399408) kept.
+            // cross(toTarget, (0,1,0)) with the multiplications by 1 left out and the ones by
+            // 0.0f kept.
             m_StrafeDir = Vector{ toTarget.y * 0.0f - toTarget.z,
                                   toTarget.z * 0.0f - toTarget.x * 0.0f,
                                   toTarget.x - toTarget.y * 0.0f };
@@ -406,7 +404,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
 
         sys->SelfTarget.RefreshPos();
 
-        // Radius times the double 5.0 (DAT_0639fa58).
+        // Radius times 5.0 as a double.
         m_Move.SetArrivalRange((float)((double)sys->SelfTarget.CachedRadius * 5.0));
 
         m_StrafeMode = mode;
@@ -419,14 +417,14 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
         GetIfacePositionOrZero(&targetPos, const_cast<IObjInspect*>(target));
         m_StrafePoint = targetPos;
 
-        // This ship's own interface (Sys+0x1580).
+        // This ship's own interface (SelfTarget.Iface).
         IObjInspect const* const selfExternal = sys->SelfTarget.Iface;
         unsigned short subtargetID = 0;
         selfExternal->GetSubtarget(subtargetID);
 
         if (subtargetID != SUBOBJ_ID_NONE)
         {
-            // Retail asks a second time and uses the second answer.
+            // As in the original, asks a second time and uses the second answer.
             unsigned short subtargetIDAgain = 0;
             selfExternal->GetSubtarget(subtargetIDAgain);
 
@@ -447,7 +445,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
                 Vector backward{ 0.0f, 0.0f, 0.0f };
                 backward = -column2;
 
-                // Summed in double against 0.2 (DAT_0639fa50); only strictly greater aims at
+                // Summed in double against 0.2; only strictly greater aims at
                 // the subtarget.
                 double const facing =
                     ((double)backward.z * toward.z + (double)backward.y * toward.y) + (double)backward.x * toward.x;
@@ -457,7 +455,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
         }
 
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-        m_Move.SetArrivalRange(1.0f);             // ICF fold 062a66b0
+        m_Move.SetArrivalRange(1.0f);
         m_Move.SetPosition(m_StrafePoint);
         m_Face.SetPosition(m_StrafePoint);
     }

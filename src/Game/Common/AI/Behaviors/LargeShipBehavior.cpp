@@ -9,14 +9,14 @@
 
 #include "LargeShipBehavior.h"
 #include "Common/AISteer.h"
-#include "AI/AITargetList.h"   // SystemManagerTimerTable::BuildAITargetList / GetAITargetList (FUN_062e7580)
+#include "AI/AITargetList.h"
 #include "Common/SystemManager.h"
 #include "Common/INIReader.h"
 #include "AI/AISteerInternal.h"
 
-#include <cmath>  // sqrtf, for the two places retail uses a real FSQRT rather than the bit-hack
+#include <cmath>
 
-// FUN_062cfe20. Move is a MoveIdea (FUN_062d4e60), Face a FaceIdea (FUN_062d6750).
+// Retail: 0x062cfe20
 CLargeShipBehavior::CLargeShipBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_AverageGunRange(1500.0f)
@@ -28,16 +28,16 @@ CLargeShipBehavior::CLargeShipBehavior(int inTypeID)
 {
 }
 
-// FUN_062cfec0 (scalar deleting FUN_062cfea0): Face's watcher (+0xbc) is cleared before
-// Move's (+0x44); ~Behavior (FUN_062d2080) chains after.
+// Face's watcher is cleared before Move's; ~CBehavior chains after.
+// Retail: 0x062cfec0
 CLargeShipBehavior::~CLargeShipBehavior()
 {
     m_Face.ClearWatcher();
     m_Move.ClearWatcher();
 }
 
-// Retail does not test the BindContext result before binding the ideas
-// (they run with whatever +0x14/+0x24 hold); it only returns it.
+// As in the original, the ideas are bound whether or not BindContext succeeds (with whatever
+// m_OwnerContext and m_SysMgr hold); the result is only returned.
 // Retail: 0x062cff40
 bool CLargeShipBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -55,13 +55,12 @@ void CLargeShipBehavior::OnEngage()
 {
     CBehavior::OnEngage();
 
-    // Retail calls the ICF fold named TextRenderContext::set_origin_h with pi (0x40490fdb),
-    // restoring MoveIdea's ctor default.
+    // pi, restoring CMoveIdea's constructor default.
     m_Move.SetMaxThrustBearing(3.14159274f);
 
     SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
-    // FUN_062eb5a0 (ComputeGunRangeStats): the average, not the max.
+    // Keeps the average gun range, not the maximum.
     float outAverage = 0.0f;
     float outMax = 0.0f;
     if (m_SysMgr->GunGroups.ComputeGunRangeStats(&outAverage, &outMax))
@@ -84,7 +83,7 @@ int CLargeShipBehavior::OnEvaluateReadiness(float value)
     (void)value;   // argument unread
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
 
-    // The mask is tested on the out-parameter; get_type's return value is discarded.
+    // The mask is tested on the out-parameter; GetType's return value is discarded.
     unsigned objectType = 0;
     m_OwnerContext->GetType(objectType);
     if ((objectType & OBJ_CRUISER) != 0)
@@ -102,21 +101,10 @@ int CLargeShipBehavior::OnEvaluateReadiness(float value)
     return mode;
 }
 
-// ============================================================================
-// Update()'s AITarget helpers. Update()'s on-stack scratch is one ordinary AITarget
-// (0x88 bytes): the two arguments are pushed before the `LEA ECX,[ESP+0x60]`, so it and the
-// later `LEA ECX,[ESP+0x58]` are the same base. AITarget::Init (FUN_062d09b0) and
-// RefreshPos (FUN_062c47c0) are in AITargetList.cpp.
-// ============================================================================
-
-// ----------------------------------------------------------------------------
-// Slot 7, LAB_062d0050.
-//
-// The byte the m_ThreatCooldown clamp writes ([ESP+0x27], read at 062d0274 as [ESP+0x2b] after
-// a PUSH) gates the second half of the avoidance scan: while m_ThreatCooldown has not run down
-// this tick, retail averages the hostile-contact positions and stops, committing both ideas
-// instead of steering (bThreatCooldownExpired below).
-// ----------------------------------------------------------------------------
+// While m_ThreatCooldown has not run down this tick, the avoidance scan only averages the
+// hostile-contact positions and commits both ideas instead of steering
+// (threatCooldownExpired below). AITarget::Init and RefreshPos are in AITargetList.cpp.
+// Retail: 0x062d0050
 int CLargeShipBehavior::Update()
 {
     IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
@@ -126,13 +114,13 @@ int CLargeShipBehavior::Update()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // attitudeRefIface is the behaviour's own threat source, Iface the current target.
-    // Deviation: zero-initialised where retail leaves the unused slices indeterminate; every
-    // field read below is set by Init or one of the lazy refreshes.
+    // AttitudeRefIface is the behavior's own threat source, Iface the current target. The
+    // original leaves the unused parts uninitialised; here they start at zero. Every field
+    // read below is set by Init or one of the lazy refreshes.
     AITarget scratch = {};
     scratch.Init(m_OwnerContext, handle);
 
-    // Clamped at zero (DAT_0639c430 = 0.0 double).
+    // Clamped at zero.
     bool threatCooldownExpired = false;
     m_ThreatCooldown -= m_DeltaTime;
     if (m_ThreatCooldown <= 0.0f)
@@ -158,7 +146,7 @@ int CLargeShipBehavior::Update()
         return BEHAVIOR_UPDATE_RUNNING;  // early return: this path skips the shared tail's tick calls
     }
 
-    // A separate cooldown gates the avoidance scan (DAT_06399408 = 0.0f).
+    // A separate cooldown gates the avoidance scan.
     m_AvoidanceScanCooldown -= m_DeltaTime;
     if (m_AvoidanceScanCooldown < 0.0f)
     {
@@ -166,7 +154,7 @@ int CLargeShipBehavior::Update()
 
         SystemManager* const sys = m_SysMgr;
 
-        // The owning ship's own world position; no null test, as retail.
+        // The owning ship's own world position; no null test, as in the original.
         Vector const selfPos = sys->OwnerObject()->GetPosition();
 
         // Rebuilt (or reused within one IBehaviorManager tick), see AITargetList.h.
@@ -182,13 +170,11 @@ int CLargeShipBehavior::Update()
             float attitudeHigh = 0.0f;
             elem->GetCachedRange(&attitude, &attitudeHigh);
 
-            // DAT_0639f540 = -0.6f here, not the -0.2f the other consumer uses. Iface is
+            // -0.6 here; the other consumer of the cached attitude uses -0.2. Iface is
             // dereferenced with no null test.
             if (!(attitude <= -0.6f))
                 continue;
 
-            // Retail dispatches slot +0x10 (folded with get_transform) and reads
-            // Transform+0x24.
             Vector const& pos = elem->Iface->GetTransform().translation;
             hostileCentre.x += pos.x;
             hostileCentre.y += pos.y;
@@ -223,8 +209,8 @@ int CLargeShipBehavior::Update()
                         continue;
                     }
 
-                    // Exact equality on the whole flags dword (CMP, not TEST); retail repeats
-                    // the inlined GetFlags before each test.
+                    // Exact equality on the whole flags value, not a mask test; GetFlags runs
+                    // again before each test, as in the original.
                     if (elem->GetFlags() != OBJ_CRUISER)
                     {
                         if (elem->GetFlags() != OBJ_TRANSPORT)
@@ -249,7 +235,7 @@ int CLargeShipBehavior::Update()
                         continue;
                     }
 
-                    ++nearbyCount;  // retail increments before the refresh
+                    ++nearbyCount;  // counted before the refresh
                     elem->RefreshPos();
                     nearbyCentre.x += elem->CachedPos.x;
                     nearbyCentre.y += elem->CachedPos.y;
@@ -267,7 +253,7 @@ int CLargeShipBehavior::Update()
                                (float)(nearbyCentre.y * invNearby - selfPos.y),
                                (float)(nearbyCentre.z * invNearby - selfPos.z));
 
-                    // A real FSQRT here, not the fast length. x*inv stays unrounded; y*inv and
+                    // The exact square root here, not the fast length. x*inv stays unrounded; y*inv and
                     // z*inv are stored to float before their own * 500.
                     double const invLen = 1.0 / std::sqrt(((double)awayDir.x * awayDir.x
                                                            + (double)awayDir.z * awayDir.z)
@@ -289,8 +275,8 @@ int CLargeShipBehavior::Update()
                     m_AvoidanceGoalPos = hostileCentre;
                 }
 
-                // Hold the goal within +/-50 units of our own altitude (DAT_0639e6d4); the
-                // bounds stay unrounded for the compares.
+                // Hold the goal within +/-50 units of our own altitude; the bounds stay
+                // unrounded for the compares.
                 double const ceiling = (double)selfPos.y + 50.0;
                 if (ceiling < m_AvoidanceGoalPos.y)
                 {
@@ -349,8 +335,8 @@ int CLargeShipBehavior::Update()
                         }
                     }
 
-                    // Retail renormalises the ray in place on every qualifying iteration
-                    // (idempotent after the first); one rounding per component.
+                    // As in the original, the ray is renormalised in place on every qualifying
+                    // iteration (idempotent after the first); one rounding per component.
                     double const rayInv = 1.0 / std::sqrt(((double)rayDir.x * rayDir.x
                                                            + (double)rayDir.y * rayDir.y)
                                                           + (double)rayDir.z * rayDir.z);
@@ -361,7 +347,7 @@ int CLargeShipBehavior::Update()
                     elem->RefreshPos();
                     float const limit = elem->CachedRadius + 500.0f;
                     float hit = 0.0f;
-                    elem->RefreshPos();  // retail's own second, redundant refresh
+                    elem->RefreshPos();  // a second, redundant refresh, as in the original
 
                     // Already inside the candidate's clearance envelope: latch "blocked" and
                     // stop steering this tick. The differences stay unrounded, summed (z, y, x).
@@ -374,9 +360,7 @@ int CLargeShipBehavior::Update()
                         continue;
                     }
 
-                    // FUN_062df830. Retail passes the radius by address (`float const&`); the
-                    // port's plain `float` parameter computes the same thing.
-                    elem->RefreshPos();  // retail's own third refresh
+                    elem->RefreshPos();  // a third refresh, as in the original
                     if (!RaySphereIntersect(selfPos, rayDir, elem->CachedPos, limit, &hit))
                     {
                         continue;
@@ -398,8 +382,8 @@ int CLargeShipBehavior::Update()
                     m_AvoidanceGoalPos.z = (float)((double)scaledZ + selfPos.z);
                 }
 
-                // Retail re-tests bBlocked separately because LAB_062d0905 is also reached
-                // directly when the candidate list is empty.
+                // Steer toward the goal unless blocked; when blocked, commit both ideas
+                // instead.
                 if (!blocked)
                 {
                     m_Move.SetArrivalRange(250.0f);
@@ -429,7 +413,7 @@ int CLargeShipBehavior::Update()
         }
     }
 
-    // LAB_062d0972, the shared tail. Both results are discarded.
+    // The shared tail. Both results are discarded.
     m_Face.Update(m_DeltaTime);
     m_Move.Update(m_DeltaTime);
 

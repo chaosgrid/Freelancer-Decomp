@@ -1,4 +1,4 @@
-// The Idle behavior: holds the ship idle; each tick only runs an IdleIdea.
+// The Idle behavior: holds the ship idle; each tick only runs a CIdleIdea.
 //
 // The class is declared in IdleBehavior.h.
 //
@@ -6,20 +6,20 @@
 
 #include "IdleBehavior.h"
 
-// FUN_062cd530 (vtable .rdata:0639fc5c).
+// Retail: 0x062cd530
 CIdleBehavior::CIdleBehavior(int inTypeID)
     : CBehavior(inTypeID)
-    , m_Idle()   // FUN_062d9b10, IdleIdea's ctor
+    , m_Idle()
 {
 }
 
-// Scalar deleting FUN_062c7090 (shared by 7 vtables) only chains to ~Behavior; no
-// IdleBehavior-specific cleanup.
+// Only chains to ~CBehavior; there is no own cleanup.
 CIdleBehavior::~CIdleBehavior()
 {
 }
 
-// Slot 1, LAB_062cd590. The idea is bound only when BindContext (FUN_062d2090) succeeds.
+// The idea is bound only when BindContext succeeds.
+// Retail: 0x062cd590
 bool CIdleBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
     bool const ok = BindContext(owner, manager, sys);
@@ -28,7 +28,8 @@ bool CIdleBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     return ok;
 }
 
-// Slot 3, LAB_062cd5d0: jumps to Behavior's slot 3 (FUN_062d20d0).
+// Only runs CBehavior::OnEngage.
+// Retail: 0x062cd5d0
 void CIdleBehavior::ResetTickState()
 {
     CBehavior::OnEngage();
@@ -37,7 +38,7 @@ void CIdleBehavior::ResetTickState()
 // Retail: 0x062cd5e0
 void CIdleBehavior::Disengage()
 {
-    m_Idle.Commit();     // IdleIdea's Commit is a bare RET
+    m_Idle.Commit();     // CIdleIdea::Commit does nothing
     CBehavior::OnDisengage();
 }
 
@@ -65,8 +66,8 @@ int CIdleBehavior::Update()
     return m_UpdateResult;
 }
 
-// ICF-shared with FormationBehavior::OnApplyDirective; reproduced as
-// its own method rather than a cast to that unrelated type.
+// Accepts every directive; the original shares this body with CFormationBehavior's
+// directive handler.
 // Retail: 0x062cd630
 bool CIdleBehavior::RequestFlag()
 {

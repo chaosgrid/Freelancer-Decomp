@@ -1,35 +1,33 @@
 // The Trail behavior: the ship tails a target at a set distance, matching its throttle.
 //
-// The class is declared in TrailBehavior.h. It owns a MatchThrottle2, Face, Move and
-// Afterburner idea; OnApplyDirective takes a DirectiveTrailOp.
+// The class is declared in TrailBehavior.h. It owns a CMatchThrottle2Idea, a CFaceIdea, a
+// CMoveIdea and a CAfterburnerIdea; OnApplyDirective takes a CDirectiveTrailOp.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class TrailBehavior.
 
 #include "TrailBehavior.h"
 
-#include "Common/AISteer.h"        // AITarget, GetIfaceVectorMagnitude, GetIfacePositionOrZero,
-                                   // ClampedDot3, BearingAngleToIface, IsAlignedAndOutsideHeadingCone,
-                                   // GetInterceptClearanceOfIface, GetObjectTypeOrZero
+#include "Common/AISteer.h"
 #include "Common/Csys.h"
-#include "Common/IObjInspectImpl.h"          // IObjInspect, IObjRW, IBehaviorManager, ObjInspectOf, ObjRwFromWatchable
+#include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/PubAI.h"
-#include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr points at
-#include "X86Math/X86Math.h"               // CI3DMathEngine::TransformMatrix (+0x2c)
+#include "Common/SystemManager.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstring>
 
-#include "Math/X87Trig.h" // X87CosF (retail FCOS in the ctor and OnEngage)
+#include "Math/X87Trig.h"
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // Helpers local to this file.
 namespace
 {
-    // .data:DAT_063fc538, the 3DMathEngine pointer OnUpdate fetches lazily through FUN_06391cf0.
+    // The 3DMathEngine pointer OnUpdate fetches lazily through Acquire3DMathEngine.
     CI3DMathEngine* g_TrailMathEngine = nullptr;
 
-    // SystemManager+0x14fc, the owner's own AITarget record.
+    // The owner's own AITarget record (SelfTarget).
     AITarget* NavOf(SystemManager* sys)
     {
         return &sys->SelfTarget;
@@ -45,8 +43,8 @@ namespace
         return sys->SelfTarget.Iface->IsPlayer();
     }
 
-    // The [-1, 1] clamp SetDirection applies to both axes (062cb1d7); NaN becomes -1. Retail's
-    // third compare re-tests the lower bound where it can no longer hold.
+    // The [-1, 1] clamp SetDirection applies to both axes; NaN becomes -1. The original's third
+    // compare re-tests the lower bound where it can no longer hold.
     float ClampUnit(float value)
     {
         if (!(value > -1.0f))
@@ -58,23 +56,23 @@ namespace
 } // namespace
 
 // ----------------------------------------------------------------------------
-// FUN_062ca350.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ca350
 CTrailBehavior::CTrailBehavior(int inTypeID)
     : CBehavior(inTypeID)
-    , m_MatchThrottle()               // FUN_062d5aa0
-    , m_Face()                        // FUN_062d6750
-    , m_Move()                        // FUN_062d4e60
-    , m_Afterburner()                 // FUN_062da500
-    , m_DirectiveTarget()             // retail then runs a no-op set_pointer guard
+    , m_MatchThrottle()
+    , m_Face()
+    , m_Move()
+    , m_Afterburner()
+    , m_DirectiveTarget()
     , m_LeaderID(0)
-    , m_HasDirectiveTarget(0)     // not written by retail's ctor; SetContext clears it
+    , m_HasDirectiveTarget(0)     // the original leaves it unset until SetContext
     , m_TrailOffset(0.0f)
     , m_TrailDistance(50.0f)
-    , m_Lagging(0)                // not written by retail's ctor; OnEngage clears it
-    , m_FacingCos(X87CosF(0.5235987901687622))   // FCOS, then stored to float
-    , m_LagTimer(0.0f)             // not written by retail's ctor; OnEngage clears it
-    , m_AxisTimer(0.0f)            // not written by retail's ctor; OnEngage clears it
+    , m_Lagging(0)                // the original leaves it unset until OnEngage
+    , m_FacingCos(X87CosF(0.5235987901687622))   // x87 cosine, then stored to float
+    , m_LagTimer(0.0f)             // the original leaves it unset until OnEngage
+    , m_AxisTimer(0.0f)            // the original leaves it unset until OnEngage
     , m_LagTime(2.5f)
     , m_AxisPause(5.0f)
     , m_AxisTime(3.0f)
@@ -82,9 +80,9 @@ CTrailBehavior::CTrailBehavior(int inTypeID)
     , m_BreakAfterburner(0)
     , m_MaxTurnThrottle(1.0f)
     , m_AxisArmed(0)
-    , m_SightTimer(0.0f)           // not written by retail's ctor; OnEngage clears it
+    , m_SightTimer(0.0f)           // the original leaves it unset until OnEngage
     , m_SightTime(4.0f)
-    , m_TrailExtent(0.0f)          // not written by retail's ctor; OnUpdate writes it
+    , m_TrailExtent(0.0f)          // the original leaves it unset until OnUpdate
     , m_DirectionSet(0)
     , m_DirectionX(0.0f)
     , m_DirectionY(0.0f)
@@ -94,8 +92,8 @@ CTrailBehavior::CTrailBehavior(int inTypeID)
 {
 }
 
-// FUN_062ca4c0 (scalar deleting FUN_062ca4a0): the four set_pointer(0) calls are the members'
-// own watcher destructors, then ~Behavior (FUN_062d2080).
+// The four watcher releases are the members' own destructors; ~CBehavior runs after.
+// Retail: 0x062ca4c0
 CTrailBehavior::~CTrailBehavior()
 {
 }
@@ -109,11 +107,11 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     if (!ok)
         return ok;
 
-    // Every idea gets (Object = +0x14, Handle = +0x24, Context = Manager). Results unread.
+    // Every idea gets (m_OwnerContext, m_SysMgr, manager). Results unread.
     m_HasDirectiveTarget = 0;
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_MatchThrottle.SetContext(m_OwnerContext, m_SysMgr, manager);
-    m_MatchThrottle.SetMaxBearing(3.14159274f);                       // ICF fold 063275d0
+    m_MatchThrottle.SetMaxBearing(3.14159274f);
     m_MatchThrottle.SetCatchUpRange(m_CatchUpRange);
     if (!m_OwnerContext->IsPlayer())
         m_MatchThrottle.SetAllowAfterburner(true);
@@ -142,7 +140,7 @@ void CTrailBehavior::OnEngage()
 
     if (OwnShipIsPlayer(m_SysMgr))
     {
-        // The owner's own cruise state into m_MatchThrottle's +0x38.
+        // The owner's own cruise state into m_MatchThrottle's match-cruise flag.
         bool cruise = false;
         m_OwnerContext->IsCruiseActive(cruise);
         m_MatchThrottle.SetMatchCruise(cruise);
@@ -166,7 +164,7 @@ void CTrailBehavior::OnEngage()
         m_LeaderID = 0;
     }
 
-    // The personality's TrailUseStruct (Sys+0x16ac).
+    // The personality's TrailUseStruct.
     pub::AI::Personality::TrailUseStruct const& p = TrailParamsOf(m_SysMgr);
     m_FacingCos = X87CosF((double)p.TrailLockConeAngle);
     m_LagTime = p.TrailBreakTime;
@@ -208,11 +206,11 @@ int CTrailBehavior::OnEvaluateReadiness(float unused)
         IObjRW* const leader = sys->Targeting.GetTarget();
         if (leader != nullptr)
         {
-            // FUN_062e61a0 on a fresh GetTarget(); less or unordered leaves.
+            // The speed of a fresh GetTarget(); less than 20 or unordered leaves.
             if (GetIfaceVectorMagnitude(sys->Targeting.GetTarget()) >= 20.0f)
             {
-                // A 0x380000 leader type gives up at once.
-                unsigned leaderType = 0;                            // not pre-set in retail
+                // An OBJ_CRUISER / OBJ_TRANSPORT / OBJ_CAPITAL leader gives up at once.
+                unsigned leaderType = 0;                            // the original leaves it unset
                 leader->GetType(leaderType);
                 if ((leaderType & (OBJ_CRUISER | OBJ_TRANSPORT | OBJ_CAPITAL)) != 0)
                 {
@@ -221,7 +219,7 @@ int CTrailBehavior::OnEvaluateReadiness(float unused)
                 }
                 if ((NavOf(sys)->GetFlags() & OBJ_SHIP_MASK) != 0)
                     result = BEHAVIOR_READINESS_WEIGHTED;
-                // FUN_062e1aa0 against pi/2 (.rdata:0639f5d4); >= or unordered falls through.
+                // The bearing against pi/2; >= or unordered falls through.
                 if (BearingAngleToIface(leader, m_OwnerContext) < 1.5707964f)
                 {
                     m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
@@ -257,19 +255,19 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
     if (inLane)
         return EVAL_SKIP;
 
-    // get_type must succeed and name a ship-class type outside 0x200000.
-    unsigned targetType = 0;                                        // not pre-set in retail
+    // GetType must succeed and name a ship-class type other than OBJ_CAPITAL.
+    unsigned targetType = 0;                                        // the original leaves it unset
     if (target->GetType(targetType) != 0)
         return EVAL_SKIP;
     if ((targetType & OBJ_SHIP_MASK) == 0 || (targetType & OBJ_CAPITAL) != 0)
         return EVAL_SKIP;
 
-    // Behaviors 0xe, 0x11 and 8 cannot be trailed.
+    // A target running BEHAVIOR_GUIDE, BEHAVIOR_FOLLOW or BEHAVIOR_LAUNCH cannot be trailed.
     int const targetBehavior = target->GetBehaviorID();
     if (targetBehavior == BEHAVIOR_GUIDE || targetBehavior == BEHAVIOR_FOLLOW || targetBehavior == BEHAVIOR_LAUNCH)
         return EVAL_SKIP;
 
-    // FUN_062e6200 re-reads the type the null-safe way.
+    // GetObjectTypeOrZero re-reads the type the null-safe way.
     unsigned const typeAgain = GetObjectTypeOrZero(target);
     if ((typeAgain & OBJ_SHIP_MASK) == 0 || (typeAgain & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
         return EVAL_SKIP;
@@ -284,7 +282,7 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
 void CTrailBehavior::PostUpdate()
 {
     if (m_MatchThrottleDriving != 0)
-        m_MatchThrottle.SyncCruise(m_DeltaTime);                        // idea slot 2
+        m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
 
 // ----------------------------------------------------------------------------
@@ -320,7 +318,7 @@ int CTrailBehavior::OnUpdate()
             return BEHAVIOR_UPDATE_FINISHED;
         }
         leader = sys->Targeting.GetTarget();
-        // An AI owner gives up on a target slower than 20 (FUN_062e61a0; unordered stays).
+        // An AI owner gives up on a target slower than 20 (unordered stays).
         if (!OwnShipIsPlayer(sys) && leader != nullptr &&
             GetIfaceVectorMagnitude(sys->Targeting.GetTarget()) < 20.0f)
         {
@@ -335,7 +333,7 @@ int CTrailBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // Every idea watches the leader's id; a new leader re-engages (virtual slot 3).
+    // Every idea watches the leader's id; a new leader re-engages (OnEngage).
     m_MatchThrottle.PublishTargetID(leader->GetID());
     m_Face.PublishTargetID(leader->GetID());
     m_Move.PublishTargetID(leader->GetID());
@@ -403,9 +401,9 @@ int CTrailBehavior::OnUpdate()
                 m_Afterburner.Update(m_DeltaTime);
             m_Face.Update(m_DeltaTime);
             m_Move.SetMode(MOVE_MODE_ENGINE);
-            m_Move.SetThrottle(1.0f);                                  // ICF fold 062a33e0
+            m_Move.SetThrottle(1.0f);
             m_Move.SetDirectionFrom(&sys->SelfTarget.Iface->GetTransform().rotation);
-            m_Move.SetMaxThrustBearing(3.14159274f);                           // ICF fold 063275f0
+            m_Move.SetMaxThrustBearing(3.14159274f);
             m_Move.Update(m_DeltaTime);
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
@@ -424,7 +422,7 @@ int CTrailBehavior::OnUpdate()
         }
 
         // Once the leader has stayed in sight m_SightTime seconds, tell the content callback
-        // (IBehaviorManager+0x110, ContentCallback slot 3).
+        // (CContentCallback::ShipInSightsEvent).
         if (m_Lagging != 0)
         {
             bool const wasBelow = m_SightTimer < m_SightTime;
@@ -444,7 +442,7 @@ int CTrailBehavior::OnUpdate()
 
     // The trail point, m_TrailOffset behind the leader along its own axis.
     if (!OwnShipIsPlayer(sys))
-        m_TrailDistance = TrailParamsOf(sys).TrailDistance;        // Sys+0x16c4
+        m_TrailDistance = TrailParamsOf(sys).TrailDistance;
     m_TrailOffset = static_cast<float>(
         static_cast<double>(Behavior_GetIfaceMaxScalarAttribute(leader)) + m_TrailDistance);
     m_TrailExtent = static_cast<float>(
@@ -453,7 +451,7 @@ int CTrailBehavior::OnUpdate()
     bool ownCruise = false;                                        // never read again
     m_OwnerContext->IsCruiseActive(ownCruise);
 
-    Matrix const leaderRotation = leader->GetTransform().rotation; // FUN_062e61f0, the 3x3 only
+    Matrix const leaderRotation = leader->GetTransform().rotation; // the 3x3 only
     Vector leaderCenter;
     GetIfacePositionOrZero(&leaderCenter, leader);
 
@@ -470,8 +468,8 @@ int CTrailBehavior::OnUpdate()
     trailPoint.y = offset.y + leaderCenter.y;
     trailPoint.z = offset.z + leaderCenter.z;
 
-    // The MatchThrottle2Idea drives when the leader flies the same way and the own ship lies
-    // outside its forward cone (FUN_062e5190 with cos 0).
+    // m_MatchThrottle drives when the leader flies the same way and the own ship lies outside
+    // its forward cone (IsAlignedAndOutsideHeadingCone with cos 0).
     m_MatchThrottleDriving = IsAlignedAndOutsideHeadingCone(NavOf(sys), leader, 0.0f) ? 1 : 0;
     CBaseIdea* driver;
     if (m_MatchThrottleDriving != 0)
@@ -485,12 +483,13 @@ int CTrailBehavior::OnUpdate()
         m_Move.SetThrottle(1.0f);
         m_Move.SetWatchObject(leader);
         m_Move.SetMaxThrustBearing(3.14159274f);
-        m_Move.SetArrivalRange(m_TrailDistance);                          // ICF fold 062a66b0
+        m_Move.SetArrivalRange(m_TrailDistance);
         driver = &m_Move;
     }
     driver->Update(m_DeltaTime);
 
-    // FUN_062e4bb0 for effect, unless a player owner has the camera-level status cleared.
+    // GetInterceptClearanceOfIface for its side effects, unless a player owner has the
+    // camera-level status cleared.
     if (!OwnShipIsPlayer(sys) || m_BehaviorMgr->GetCameraLevelStatus())
         (void)GetInterceptClearanceOfIface(NavOf(sys), leader);
 
@@ -541,8 +540,8 @@ void CTrailBehavior::SetDirection(Vector const& dir)
     m_DirectionZ = 0.0f;
     m_DirectionY = -dir.x;
 
-    // FUN_062d4b20. Only a strictly positive factor rescales, by 1/factor kept on the x87
-    // stack.
+    // Only a strictly positive turn sensitivity factor rescales, by 1/factor kept unrounded
+    // (x87).
     float const factor = m_BehaviorMgr->GetTurnSensitivityFactor();
     if (factor > 0.0f)
     {
@@ -559,8 +558,9 @@ void CTrailBehavior::SetDirection(Vector const& dir)
 }
 
 // ----------------------------------------------------------------------------
-// Slot 14, LAB_062cb2a0: forwards to MatchThrottle2Idea::SetMatchCruise (FUN_062d6700).
+// Forwards to CMatchThrottle2Idea::SetMatchCruise.
 // ----------------------------------------------------------------------------
+// Retail: 0x062cb2a0
 void CTrailBehavior::SetCruise(bool on)
 {
     m_MatchThrottle.SetMatchCruise(on);

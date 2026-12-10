@@ -1,14 +1,13 @@
-// LootBehavior: the AI behavior (type 16, "Loot") that flies to a loot object and collects it.
+// CLootBehavior: the AI behavior (BEHAVIOR_LOOT) that flies to a loot object and collects it.
 //
-// Holds a MoveIdea at +0x2c, a FaceIdea at +0xa4 and the loot-target slot at +0x174; the factory
-// allocates 0x180 bytes. The RTTI and vtable notes are below the includes.
+// Holds a CMoveIdea, a CFaceIdea and the loot-target slot.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LootBehavior.
 
 #pragma once
 
 #include "Common/Exports.h"
-#include "AI/Behavior.h"  // Behavior
+#include "AI/Behavior.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 
@@ -18,69 +17,50 @@ class IBehaviorManager;
 class SystemManager;
 struct IObjRW;
 
-// ============================================================================
-// LootBehavior -- behavior type 16 ("Loot", g_DescLoot in BehaviorTypes.cpp), factory body
-// .text:062d1df7 (`PUSH 0x180; CALL operator_new; ... CALL FUN_062ce400`). RTTI: the COL at
-// vftable-4 of .rdata:0639fdbc names ".?AVLootBehavior@@", single inheritance from Behavior.
-//
-// Constructor FUN_062ce400 builds MoveIdea +0x2c (FUN_062d4e60, EH 0) and FaceIdea +0xa4
-// (FUN_062d6750, EH 1), the loot-target slot at +0x174 (EH 4), the vptr and its scalars.
-//
-// Vtable .rdata:0639fdbc, 27 slots. Overrides of Behavior's table:
-//    0  FUN_062ce4a0  scalar-deleting dtor around FUN_062ce4c0
-//    1  LAB_062ce550  SetContext
-//    3  LAB_062cd5d0  OnEngage (`JMP FUN_062d20d0`, shared with IdleBehavior)
-//    4  FUN_062ce660  OnDisengage
-//    5  FUN_062ce6b0  OnEvaluateReadiness
-//    7  LAB_062ceb50  OnUpdate
-//   10  FUN_062cedd0  OnApplyDirective
-// ============================================================================
 class CLootBehavior : public CBehavior  // retail: LootBehavior
 {
 public:
-    // The +0x174 record FUN_062ce870 receives by pointer: the loot object being collected and
-    // a byte at +8 that OnApplyDirective sets and the search / release paths clear.
-    // Retail size 0xc.
+    // The loot-target record AcquireLootTarget fills: the loot object being collected and a
+    // flag that OnApplyDirective sets and the search / release paths clear.
     struct FLootTarget
     {
         BaseWatcher Watcher;
         unsigned char Directed;
     };
 
-    // FUN_062ce400 (.text:062ce400-062ce48f).
     explicit CLootBehavior(int inTypeID);
-    // FUN_062ce4c0: set_pointer(0) on +0x174, +0xb8 (FaceIdea's watcher), +0x40 (MoveIdea's)
-    // -- the members' own destructors -- then FUN_062d2080.
+    // The members' own destructors clear m_Target's, m_Face's and m_Move's watchers;
+    // ~CBehavior runs after.
     ~CLootBehavior() override;
 
     CLootBehavior(CLootBehavior const&) = delete;
     CLootBehavior& operator=(CLootBehavior const&) = delete;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
-    // Slot 3, LAB_062cd5d0: `JMP FUN_062d20d0`.
+    // Only runs CBehavior::OnEngage.
     void OnEngage() override;
     void OnDisengage() override;
-    // Slot 5, FUN_062ce6b0 (RET 4, argument unread). Result stored at +0x0c.
+    // The argument is unused. The result is stored in m_Readiness.
     int OnEvaluateReadiness(float unused) override;
-    // Result stored at +0x10 (except the "collected" exit).
+    // The result is stored in m_UpdateResult (except on the "collected" exit).
     int OnUpdate() override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
-    // FUN_062ce740 (RET 4, non-virtual): true unless the loot object is a nearly-empty
-    // container already claimed by another ship's LootBehavior.
+    // True unless the loot object is a nearly-empty container already claimed by another
+    // ship's CLootBehavior.
     bool IsLootUnclaimed(IObjRW* loot);
-    // FUN_062ce870 (RET 4, non-virtual): pick the nearest collectable loot into Slot.
+    // Picks the nearest collectable loot into slot.
     bool AcquireLootTarget(FLootTarget* slot);
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    // ---- LootBehavior's own fields ----
+    // ---- CLootBehavior's own fields ----
     CMoveIdea m_Move;
     CFaceIdea m_Face;
-    unsigned char m_HasTractor;   // +0x164, SetContext: the owner carries tractor equipment
-    float m_TractorReach;          // +0x168, SetContext: tractor range * 0.75
-    unsigned char m_Flag16c;          // +0x16c, ctor 1; OnApplyDirective copies DirectiveTractorBeamOp::m_Field10; no
-                                    // reader
-    // The original has a float here (+0x170) that the constructor sets to 13.0f; nothing reads it.
+    unsigned char m_HasTractor;   // SetContext: the owner carries tractor equipment
+    float m_TractorReach;          // SetContext: tractor range * 0.75
+    // 1 at first; a refused OnApplyDirective copies CDirectiveTractorBeamOp::Field10 into it.
+    // Nothing reads it.
+    unsigned char m_Flag16c;
+    // The original has a float here that the constructor sets to 13; nothing reads it.
     FLootTarget m_Target;
 };

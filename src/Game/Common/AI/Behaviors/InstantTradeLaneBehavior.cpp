@@ -1,17 +1,17 @@
 // The InstantTradeLane behavior: the state machine that puts an NPC ship into a trade lane at
 // its entrance ring and takes it out at the exit ring.
 //
-// The class is declared in InstantTradeLaneBehavior.h; it calls go_tradelane and
-// request_exit_tradelane on the ship.
+// The class is declared in InstantTradeLaneBehavior.h; it calls GoTradelane on the owner and
+// RequestExitTradelane on the ship.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class InstantTradeLaneBehavior.
 
 #include "InstantTradeLaneBehavior.h"
-#include "Common/Object.h"  // CObject::ObjectClass
-#include "Common/SystemManager.h"  // SystemManager::Thrust -- TurnOff
+#include "Common/Object.h"
+#include "Common/SystemManager.h"
 
-// FUN_062cee50. Behavior's ctor FUN_062d2020 runs first. Deviation: retail then installs the
-// two vtables and writes nothing else; the port zero-initialises every field.
+// The original leaves the fields unset; here they start at zero.
+// Retail: 0x062cee50
 CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_LaneState(ITL_STATE_START)
@@ -26,13 +26,13 @@ CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int inTypeID)
 {
 }
 
-// Scalar deleting FUN_062c7090 (ICF-shared) only chains to ~Behavior; this class owns no
-// watchers.
+// Only chains to ~CBehavior; this class owns no watchers.
 CInstantTradeLaneBehavior::~CInstantTradeLaneBehavior()
 {
 }
 
-// Slot 1, LAB_062cee70. The fields are cleared only when BindContext (FUN_062d2090) succeeds.
+// The fields are cleared only when BindContext succeeds.
+// Retail: 0x062cee70
 bool CInstantTradeLaneBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
     bool const installed = BindContext(owner, manager, sys);
@@ -81,9 +81,9 @@ void CInstantTradeLaneBehavior::RequestExitTradeLane()
 
         CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
 
-        // Retail calls CShip::request_exit_tradelane on both paths, i.e. with a null `this`
-        // whenever cobject() is null or fails the class test (a fault, 062cef87); the port
-        // calls it only for a ship, as OnDisengage of the base follower does (062cb627).
+        // The original calls CShip::RequestExitTradelane even when the owner is no ship, with a
+        // null `this`; here it is called only for a ship, as
+        // CBaseFollowerBehavior::OnDisengage does.
         if (ship != nullptr)
             ship->RequestExitTradelane();
     }
@@ -105,8 +105,8 @@ int CInstantTradeLaneBehavior::UpdateMode()
 
         if (m_EntranceRing != nullptr)
         {
-            // Retail tests only the sign bit of the out-parameter's low byte (`TEST AL,AL;
-            // JNS`); get_type's return value is discarded.
+            // The type is tested through the out-parameter; GetType's return value is
+            // discarded.
             unsigned subObjectType = 0;
             m_EntranceRing->GetType(subObjectType);
             if ((subObjectType & OBJ_TRADELANE_RING) != 0)
@@ -138,8 +138,7 @@ int CInstantTradeLaneBehavior::Update()
         return m_UpdateResult;
     }
 
-    // States above 6 join case 1. The vtable calls below are on m_OwnerContext (ECX is never
-    // reloaded after the guard), not on this object.
+    // States above ITL_STATE_FAILED run like state 1.
     switch (m_LaneState)
     {
     case ITL_STATE_START:
@@ -168,10 +167,9 @@ int CInstantTradeLaneBehavior::Update()
 
     case ITL_STATE_ENTER:
     {
-        // IObjAffect slot 25 on m_OwnerContext+4.
         int const affectResult = m_OwnerContext->GoTradelane(m_EntranceRing, m_ExitRing, true, m_LaneSpeed);
 
-        // Zero is success; the failure path still returns 1.
+        // Zero is success; the failure path still returns BEHAVIOR_UPDATE_RUNNING.
         if (affectResult != 0)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -179,8 +177,8 @@ int CInstantTradeLaneBehavior::Update()
             return BEHAVIOR_UPDATE_RUNNING;
         }
 
-        // FUN_062d4520 with Extra 0 and Duration 0.0f: m_OwnerContext's formation followers get
-        // notification 0 at once. No null test on the manager.
+        // With a zero delay the owner's formation followers get the notification at once. No
+        // null test on the manager.
         m_BehaviorMgr->QueueNotification(m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
 
         m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
@@ -192,8 +190,8 @@ int CInstantTradeLaneBehavior::Update()
     case ITL_STATE_LEFT_LANE:
     case ITL_STATE_FAILED:
     {
-        // Retail picks the constant at the case label, before the virtual OnDisengage call,
-        // so it must not be re-derived from m_LaneState afterwards.
+        // The result is picked before the virtual OnDisengage call and is not re-derived from
+        // m_LaneState afterwards.
         pub::AI::DirectiveResult const directiveResult = (m_LaneState == ITL_STATE_FAILED)
                                                              ? pub::AI::DIRECTIVE_RESULT_FAILED
                                                              : pub::AI::DIRECTIVE_RESULT_COMPLETED;
@@ -215,8 +213,8 @@ int CInstantTradeLaneBehavior::Update()
     }
 }
 
-// Slot 10, LAB_062cf0f0. Both lookups (FUN_062e74a0) go through the m_SysMgr (+0x24), not
-// the manager at +0x20.
+// Both lookups go through m_SysMgr's timer table.
+// Retail: 0x062cf0f0
 bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradelaneOp const* op)
 {
     m_StateFlags &= ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
@@ -236,7 +234,7 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
     return m_EntranceRing != nullptr;
 }
 
-// Proceeds only for Tag 4 with a zero first payload byte.
+// Acts only on an EVENT_TRADELANE event whose EnteringLane is zero (the ship left a lane).
 // Retail: 0x062cf1d0
 void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* event)
 {
@@ -253,13 +251,12 @@ void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* ev
     if (m_EntranceRing == nullptr)
         return;
 
-    // Retail uses its own incoming parameter slot as the id scratch.
     unsigned savedID = m_EntranceRing->GetID();
     (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &savedID, 0);
 }
 
-// IObjAffect::RequestCB override, the secondary vtable's single slot (LAB_062cf150); retail
-// recovers the outer object from the adjusted `this`.
+// IObjAffect::CRequestCB override: the answer to the lane request.
+// Retail: 0x062cf150
 bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, int arg3)
 {
     m_Flag55 = 0;
@@ -273,11 +270,12 @@ bool CInstantTradeLaneBehavior::OnResult(int /*requestType*/, int /*response*/, 
 
     m_LaneState = ITL_STATE_FAILED;
 
-    // Retail also re-tests m_Flag55 here, which is dead since it was just zeroed; only m_LaneRequestActive
-    // gates the block.
+    // The original also tests m_Flag55 here, which is always zero at this point; only
+    // m_LaneRequestActive gates the block.
     if (m_LaneRequestActive != 0)
     {
-        // Same (2, &SavedId, 0) shape as HandleTargetEvent; both calls unguarded in retail.
+        // The same cancel as in HandleTargetEvent; no null test on m_EntranceRing, as in the
+        // original.
         unsigned savedID = m_EntranceRing->GetID();
         (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &savedID, 0);
 

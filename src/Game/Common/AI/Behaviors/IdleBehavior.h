@@ -1,87 +1,53 @@
-// IdleBehavior: the AI behavior that idles or loiters.
+// CIdleBehavior: the AI behavior that idles or loiters.
 //
-// A direct child of Behavior, not of BaseFollowerBehavior; it embeds an IdleIdea at +0x2c and has
-// size 0x40. The RTTI and constructor notes are below the includes.
+// A direct child of CBehavior, not of CBaseFollowerBehavior; it embeds a CIdleIdea.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class IdleBehavior.
 
 #pragma once
 
 #include "Common/Exports.h"
-#include "AI/Behavior.h"  // Behavior
+#include "AI/Behavior.h"
 #include "AI/Ideas/Idea.h"
 
 #include <cstddef>
 
-// ============================================================================
-// IdleBehavior -- AI "idle/loiter" state (Behavior family)
-// ============================================================================
-//
-// RTTI: COL .rdata:0x063a904c -> ".?AVIdleBehavior@@" (.data:0x063ebf94), CHD
-// 0x063a903c numBaseClasses = 2: a direct child of Behavior, not of
-// BaseFollowerBehavior (whose children Formation/Follow have 3).
-//
-// Slot 10 (LAB_062cd630, `OR byte[this+0x28],0x2; MOV AL,1; RET 4`) is the same
-// address as FormationBehavior's slot 10; reproduced as RequestFlag() rather than a
-// cast between the unrelated types.
-//
-// Constructor FUN_062cd530: FUN_062d2020, then the IdleIdea at +0x2c (FUN_062d9b10),
-// then the vptr. Retail size 0x40.
-// ============================================================================
-
 class CIdleBehavior : public CBehavior  // retail: IdleBehavior
 {
 public:
-    // Retail's ctor argument is the behavior type id (6, "Idle"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
+    // inTypeID is the behavior type id (BEHAVIOR_IDLE), forwarded to CBehavior's constructor.
     explicit CIdleBehavior(int inTypeID);
     ~CIdleBehavior() override;
 
-    // ------------------------------------------------------------------
-    // Vtable (.rdata:0x0639fc5c, 27 slots). Own entries:
-    //   0  FUN_062c7090  scalar-deleting dtor (shared by 7 vtables; no own cleanup)
-    //   1  LAB_062cd590  SetContext
-    //   3  LAB_062cd5d0  `JMP FUN_062d20d0` (Behavior::OnEngage)
-    //   4  FUN_062cd5e0  Disengage
-    //   5  LAB_062ce3c0  SetModeFromFlags (ICF-shared with 0639fd60 / 0639ffb0)
-    //   7  FUN_062cd600  Update
-    //  10  LAB_062cd630  RequestFlag
-    // The rest are Behavior's entries or ICF stubs.
-    // ------------------------------------------------------------------
-
-    // Slot 1, LAB_062cd590: BindContext (FUN_062d2090); on success
-    // m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager).
+    // BindContext; on success also binds m_Idle to the owner, m_SysMgr and the manager.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
-    // Slot 3, LAB_062cd5d0: Behavior::OnEngage.
+    // Only runs CBehavior::OnEngage.
     void ResetTickState();
 
-    // Slot 4, FUN_062cd5e0: m_Idle.Commit(), then Behavior::OnDisengage.
+    // m_Idle.Commit(), then CBehavior::OnDisengage.
     void Disengage();
 
-    // Slot 5, LAB_062ce3c0: Readiness = Flag29 ? 3 : 1, returned.
+    // m_Readiness = BEHAVIOR_READINESS_DISABLED when m_Disabled is set, else
+    // BEHAVIOR_READINESS_WEIGHTED; returns it.
     int SetModeFromFlags();
 
-    // Slot 7, FUN_062cd600: m_OwnerContext null -> m_UpdateResult = 3; else
-    // m_Idle.Update(m_DeltaTime) (result discarded) and m_UpdateResult = 1.
+    // Without an owner context, BEHAVIOR_UPDATE_ABORTED; otherwise runs
+    // m_Idle.Update(m_DeltaTime) (result discarded) and returns BEHAVIOR_UPDATE_RUNNING.
     int Update();
 
-    // Slot 7: IBehaviorManager::UpdateBehaviorTick dispatches through vtable +0x1c.
+    // Called by IBehaviorManager::UpdateBehaviorTick.
     int OnUpdate() override { return Update(); }
 
-    // Slot 10, LAB_062cd630: Flags28 |= 0x2, return true (argument unread).
+    // Sets BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED and returns true.
     bool RequestFlag();
 
-    // Slots 4/5/10 as overrides; 5 and 10 are `RET 4` with the argument unread.
+    // The readiness and directive arguments are unused.
     void OnDisengage() override { Disengage(); }
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
     bool OnApplyDirective(pub::AI::CBaseOp const*) override { return RequestFlag(); }
 
 public:
-    // ------------------------------------------------------------------
-    // Fields; +0x04..+0x29 is Behavior's.
-    // ------------------------------------------------------------------
-
 private:
     CIdleIdea m_Idle;
 };
