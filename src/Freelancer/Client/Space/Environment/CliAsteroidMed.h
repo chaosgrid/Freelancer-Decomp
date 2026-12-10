@@ -1,17 +1,9 @@
-// The client asteroid field's cube map (FCliAsteroid +0x08) and the MedAsteroid game object each
-// live CmnAsteroid asteroid of a field cube gets on the client.
+// The client asteroid field's cube map (CliAsteroid::m_CubeMapStorage) and the game object
+// (CCliMedAsteroidGameobj) each live CmnAsteroid asteroid of a field cube gets on the client.
 //
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
 #pragma once
-
-//   MedAsteroid : GameObject   ctor inlined in FUN_00524cb0, 0xac bytes
-//                              IObjRW 005dca14 (112 slots), IObjAffect 005dc994 (GameObject's
-//                              entries), CBase 005dc98c -> FUN_00524e90 (body FUN_00524ec0 =
-//                              the vtables reset, then GameObject's FUN_005394b0)
-// RTTI .?AVMedAsteroid@CliAsteroid@@ (COL 005ee020). It adds no data: operator new(0xac) is
-// GameObject's size, and bWatchListed (+0xa8) carries the CmnAsteroid bInstantKill flag.
-// Slots other than 91, 104, 107, 108 and the new 111 are GameObject's (vtable 005de7ec).
 
 #include "Space/Objects/GameObj.h"
 #include "Common/AsteroidSystem.h"
@@ -21,48 +13,45 @@
 
 struct CliAsteroid;
 
+// The game object of one live asteroid in an active field cube. It adds no data to
+// CClientGameobj; m_WatchListed carries the CmnAsteroid instant-kill flag.
 class CCliMedAsteroidGameobj : public CClientGameobj
 {
 public:
-    // Inlined in FUN_00524cb0: FUN_005392d0(8), then MedAsteroid's three vtables.
     CCliMedAsteroidGameobj();
-    // FUN_00524ec0 (this = the CBase sub-object), deleting wrapper FUN_00524e90: only the
-    // vtables reset and the base destructor.
+    // Only the base destructor.
     ~CCliMedAsteroidGameobj() override;
 
-    // 91 +0x16c FUN_00524ee0: CObject::Find(Id, CAsteroid 0x1003) into Object,
-    // CBase::advise(true) only when found; returns Object != 0.
+    // CObject::Find(id, CObject::CLASS_ASTEROID) into m_Object, Advise(true) only when found;
+    // returns m_Object != nullptr.
     bool Find(unsigned const& id) override;
-    // 104 +0x1a0 LAB_00524f20: an instant-kill asteroid (bWatchListed) touched by a ship
-    // ((class & 0x503) == 0x503) explodes at the contact point; anything else goes to
-    // GameObject's handler with the same arguments.
+    // An instant-kill asteroid (m_WatchListed) touched by a ship (CObject::CLASS_SHIP)
+    // explodes at the contact point; anything else goes to CClientGameobj's handler with the
+    // same arguments.
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
                  void const* d) override;
-    // 107 +0x1ac LAB_00524f80: an ordinary asteroid reports through GameObject's handler; an
-    // instant-kill one sends IServer::SPBadLandsObjCollision -- in multiplayer only for
-    // objects the local player owns.
+    // An ordinary asteroid reports through CClientGameobj's handler; an instant-kill one sends
+    // IServer::SPBadLandsObjCollision -- in multiplayer only for objects the local player owns.
     void ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d) override;
-    // 108 +0x1b0 FUN_00525040: explode once (no action pending) with the explosion archetype,
-    // whose process must be 2; FDUMP warnings otherwise.
+    // Explode once (no action pending) with the explosion archetype, whose process must be
+    // PROCESS_NONE; FDUMP warnings otherwise.
     void Explode(Vector const* pos) override;
-    // 111 +0x1bc LAB_005250f0: Out[0] = 0, Out[1] = 0xffff; returns Out. The four arguments
-    // after Out are not read. No freelancer.exe call site reaches it through an asteroid (the
-    // vt+0x1bc callers are Solar's).
+    // out[0] = 0, out[1] = 0xffff; returns out. The four arguments after out are not read. No
+    // freelancer.exe call site reaches it through an asteroid (the callers are Solar's).
     virtual unsigned short* Slot1bc(unsigned short* out, unsigned a, unsigned b, unsigned c,
                                     unsigned d);
 };
 
-// The slot-111 body MedAsteroid and DynamicAsteroid share.
+// The Slot1bc body CCliMedAsteroidGameobj and CCliDynamicAsteroidGameobj share.
 unsigned short* CliAsteroidSlot1BcBody(unsigned short* out);
 
 // The value of the field's cube map: one CmnAsteroid cube as the client last saw it, and the
-// MedAsteroid gameobjs of its live asteroids. Retail value 0x50 bytes (node +0x10 .. +0x5f).
+// CCliMedAsteroidGameobj objects of its live asteroids.
 struct CliAsteroidCube
 {
-    // Inlined in FCliAsteroid::Update: the inner map (FUN_004b6800), CubeId = 0, cubeSize = 0xfa;
-    // Cube, Orient and Pos are left as the stack held them.
+    // CubeID = 0, CubeSize = 0xfa; Cube, Orient and Pos are left uninitialised.
     CliAsteroidCube();
-    // FUN_00526a40 -- memberwise.
+    // Memberwise.
     CliAsteroidCube(CliAsteroidCube const& other) = default;
     // Every asteroid still in the map gets MarkForRemoval(true) in map order (the
     // ObjDB reap deletes them later), then the inner map is destroyed.
@@ -71,21 +60,20 @@ struct CliAsteroidCube
     CliAsteroidCube& operator=(CliAsteroidCube const&) = delete;
 
     // One CmnAsteroid change event for this cube: an active cube creates the
-    // MedAsteroid for a new asteroid id, an inactive one releases it (FDUMP warnings for a
+    // CCliMedAsteroidGameobj for a new asteroid id, an inactive one releases it (FDUMP warnings for a
     // duplicate / an unknown id).
     void ApplyEvent(CmnAsteroid::AsteroidMarker const* event);
 
-    CmnAsteroid::AsteroidCube* Cube;   // +0x00  find_cube
-    unsigned long CubeID;               // +0x04  CAsteroidCube::get_id
-    Matrix Orient;                      // +0x08  the cube's +0x0c (9 dwords)
-    Vector Pos;                         // +0x2c  the cube's +0x30
-    int CubeSize;                       // +0x38  the field's +0x20
-    // +0x3c: retail VC6 std::map<unsigned long, MedAsteroid*> (node 0x18: key +0x0c, value
-    // +0x10). The port keeps a std::map of its own (no retail ABI).
+    CmnAsteroid::AsteroidCube* Cube;   // FindCube
+    unsigned long CubeID;               // AsteroidCube::GetID
+    Matrix Orient;                      // the cube's orientation
+    Vector Pos;                         // the cube's position
+    int CubeSize;                       // the field's m_CubeSize
+    // The CCliMedAsteroidGameobj objects by asteroid id.
     std::map<unsigned long, CCliMedAsteroidGameobj*> Asteroids;
 };
 
-// FCliAsteroid +0x08 -- retail VC6 std::map<unsigned long (cube id), value 0x50>, head at
-// +0x0c, size at +0x18. The port constructs a std::map in the same 0x14 bytes.
+// CliAsteroid::m_CubeMapStorage: the cubes by cube id. A std::map constructed in place in
+// the 0x14 bytes the original's map takes.
 typedef std::map<unsigned long, CliAsteroidCube> CliAsteroidCubeMap;
 

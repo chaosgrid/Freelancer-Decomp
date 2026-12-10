@@ -1,5 +1,5 @@
-// The asteroid field's cube map and the MedAsteroid game object each live asteroid of a field
-// cube gets on the client.
+// The asteroid field's cube map and the game object (CCliMedAsteroidGameobj) each live asteroid
+// of a field cube gets on the client.
 //
 // The classes are declared in CliAsteroidMed.h.
 //
@@ -8,10 +8,10 @@
 #include "CliAsteroidMed.h"
 
 #include "CliAsteroid.h"
-#include "Space/Effects/Action_Explode.h"   // Action_Explode (FUN_005361e0)
+#include "Space/Effects/Action_Explode.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"  // IServer::SPBadLandsObjCollision (slot 54)
+#include "Server/IServer.h"
 #include "Server/IServerTypes.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
@@ -25,7 +25,7 @@
 // Helpers local to this file.
 namespace
 {
-    // .rdata:005dc47c -- CliAsteroid.cpp's FDUMP file argument.
+    // CliAsteroid.cpp's FDUMP file argument.
     char const g_CliAsteroidSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp";
 
     static_assert(sizeof(CliAsteroidCubeMap) <= sizeof(CliAsteroid::m_CubeMapStorage),
@@ -34,20 +34,22 @@ namespace
 } // namespace
 
 // ===========================================================================
-// MedAsteroid
+// CCliMedAsteroidGameobj
 // ===========================================================================
 
 CCliMedAsteroidGameobj::CCliMedAsteroidGameobj()
     : CClientGameobj(ClientGameobjKind::MED_ASTEROID)
 {
-    // bWatchListed (+0xa8) is not written here; ApplyEvent stores the instant-kill byte into it
-    // after PostCreateInit (slot 92) has already read it.
+    // m_WatchListed is not written here; ApplyEvent stores the instant-kill byte into it
+    // after PostCreateInit has already read it.
 }
 
+// Retail: 0x00524ec0
 CCliMedAsteroidGameobj::~CCliMedAsteroidGameobj()
 {
 }
 
+// Retail: 0x00524ee0
 bool CCliMedAsteroidGameobj::Find(unsigned const& id)
 {
     // The exe imports the reference overload of CObject::Find and passes the slot's own
@@ -58,21 +60,21 @@ bool CCliMedAsteroidGameobj::Find(unsigned const& id)
     return m_Object != nullptr;
 }
 
+// Retail: 0x00524f20
 void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
                                      void const* d)
 {
-    // Retail also tests Other's CBase (+0xc), never null for a live Other. class & 0x503 is a
-    // CShip.
+    // The original also tests other's CBase, never null for a live object.
     if (m_WatchListed != 0 && other != nullptr && other->GetObject() != nullptr &&
         IsObjectClass(other->GetObject(), CObject::CLASS_SHIP))
     {
         Explode(&contact->Point);
         return;
     }
-    // Retail tail-jumps to GameObject's FUN_00539cd0.
     CClientGameobj::OnSurfaceCollisionHit(contact, b, other, d);
 }
 
+// Retail: 0x00524f80
 void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
                                      void const* d)
 {
@@ -85,8 +87,8 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     if (other->GetID() == 0)
         return;
 
-    // In multiplayer only an Other the local player owns reports -- its class & 3 object's
-    // OwnerPlayer (+0xb4), or the player connection id (FUN_0054bb00) when the narrow fails.
+    // In multiplayer only an object the local player owns reports -- its CSimple's owner
+    // player, or the player connection id when it is no CSimple.
     if (!SinglePlayer())
     {
         CObject* const otherObj = other->GetObject();
@@ -99,8 +101,8 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
             return;
     }
 
-    // No null test of the server interface. Retail leaves the word at +0x0a as the stack held
-    // it; the port zeroes it.
+    // No null test of the server interface. The original leaves Pad_0x0a uninitialised; here
+    // it is zero.
     SPBadLandsObjCollisionInfo info;
     info.BadLandsObjID = GetID();
     info.ObjectID = other->GetID();
@@ -110,6 +112,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
         ->SPBadLandsObjCollision(info, GetPlayerConnectionID());
 }
 
+// Retail: 0x00525040
 void CCliMedAsteroidGameobj::Explode(Vector const* pos)
 {
     if (m_Actions.GetActionCount() != 0)
@@ -176,7 +179,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
     std::map<unsigned long, CCliMedAsteroidGameobj*>::iterator const it =
         Asteroids.find(event->AsteroidID);
 
-    if (event->CubeActive) // +0x0c
+    if (event->CubeActive)
     {
         if (it != Asteroids.end())
         {
@@ -189,7 +192,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
             event->AsteroidID, med));
         med->Find(event->ObjID);
         med->PostCreateInit();
-        // The instant-kill byte is stored after PostCreateInit, as retail.
+        // The instant-kill byte is stored after PostCreateInit, as in the original.
         med->SetWatchListed(event->InstantKill ? 1 : 0);
         ClientObjDB_RegisterGameobj(med, false);
         return;
@@ -206,7 +209,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
 }
 
 // ===========================================================================
-// The field's cube map (FCliAsteroid +0x08)
+// The field's cube map (CliAsteroid::m_CubeMapStorage)
 // ===========================================================================
 
 CliAsteroidCubeMap& CliAsteroid::CubeMap()
@@ -217,13 +220,12 @@ CliAsteroidCubeMap& CliAsteroid::CubeMap()
 // Retail: 0x005274a0
 void CliAsteroid::CubeMapConstruct()
 {
-    // Retail's allocator bytes (+0x08, +0x09), the byte at +0x14 and the head node -- one
-    // std::map here.
     new (m_CubeMapStorage) CliAsteroidCubeMap();
 }
 
+// Retail: 0x00527310
 void CliAsteroid::CubeMapDestruct()
 {
-    // Each pair's destructor (FUN_00522480) runs the value's FUN_00524af0.
+    // Each pair's destructor runs ~CliAsteroidCube.
     CubeMap().~CliAsteroidCubeMap();
 }

@@ -5,12 +5,12 @@
 
 #pragma once
 
-// The tint clamp FUN_0054d970 / FUN_0054fee0 inline six times (1.0f at DAT_005c75dc): only
-// "less" keeps V; greater, equal and NaN store 1.0. There is no lower bound.
+// The tint clamp the two ApplyTints functions use six times each: only "less" keeps v;
+// greater, equal and NaN store 1.0. There is no lower bound.
 float ClampTintUpper(float v);
 
-// (int)V: truncation toward zero (cvttss2si).
+// (int)v: truncation toward zero.
 int FloatToIntTrunc(float v);
 
-// MSVCRT _ftol (FUN_005b7ec0): truncation toward zero; the callers keep the low dword.
+// The MSVCRT _ftol conversion: truncation toward zero; the callers keep the low 32 bits.
 int AsteroidFtol(double x);

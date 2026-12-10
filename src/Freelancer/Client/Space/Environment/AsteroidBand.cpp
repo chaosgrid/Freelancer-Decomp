@@ -4,14 +4,14 @@
 //
 // The class is declared in CliAsteroid.h.
 //
-// Retail: freelancer.exe, Client\Space\AsteroidBand (FUN_0054c630..FUN_0054d920 and neighbours).
+// Retail: freelancer.exe, Client\Space\AsteroidBand.
 
 #include "CliAsteroid.h"
 #include "CliAsteroidInternal.h"
 #include "AsteroidBillboardBatch.h"
 #include "CliDynamicAsteroidGameobj.h"
 #include "CliAsteroidMed.h"
-#include "NebulaEffect.h" // g_CloudsMath (DAT_00679860), read by the band rings (FUN_0054c8b0)
+#include "NebulaEffect.h" // g_CloudsMath, read by BuildExclusionRings
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Common/Archetype.h"
@@ -26,7 +26,7 @@
 #include "Render/IMesh.h"
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
-#include "Render/Slots.h"      // Render::PipelineState
+#include "Render/Slots.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"
 #include "StarSys.h"
@@ -44,12 +44,12 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_006140a4 — two-sided band light soft threshold.
+    // Two-sided band light soft threshold.
     constexpr float BAND_LIGHT_SOFT = 0.75f;
-    // DAT_005c7f68 (0x3b808081), 1/255 as a float.
+    // 1/255 as a float.
     constexpr float BAND_INV255 = 0.003921569f;
-    // MSVC's signed `n % 2 == 0` idiom, as in FUN_0054c8b0: mask 0x80000001, and for a
-    // negative value dec / or 0xfffffffe / inc.
+    // MSVC's signed `n % 2 == 0` idiom, as in BuildExclusionRings: mask 0x80000001, and for a
+    // negative value decrement, or with 0xfffffffe, increment.
     bool BandDiffIsEven(int diff)
     {
         unsigned u = (unsigned)diff & 0x80000001;
@@ -59,10 +59,10 @@ namespace
     }
 } // namespace
 
-// FUN_0054c580 (thiscall on the band), in retail store order. It writes nothing else:
-// m_AmbientIntensity, m_Lit, m_UpdateCount and the pad bytes after m_OffsetPercent keep whatever
-// the storage held -- ParseINI sets m_AmbientIntensity / RenderParts / m_Lit / m_UpdateCount
-// when a section is read.
+// It writes nothing else: m_AmbientIntensity, m_Lit, m_UpdateCount and the pad bytes after
+// m_OffsetPercent keep whatever the storage held -- ParseINI sets m_AmbientIntensity /
+// m_RenderParts / m_Lit / m_UpdateCount when a section is read.
+// Retail: 0x0054c580
 void AsteroidBand::Init()
 {
     m_TintedDiffuse[0] = 1.0f;
@@ -97,7 +97,7 @@ void AsteroidBand::Init()
     m_MaxAlpha = 1.0f;
 }
 
-// FUN_0054d970(band, diffuse_tint, ambient_tint)
+// Retail: 0x0054d970
 void AsteroidBand::ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient)
 {
     ColorRGB const* const cs = &m_ColorShift;
@@ -117,8 +117,9 @@ void AsteroidBand::SetAmbientIncrease(ColorRGB const* rgb)
     m_AmbientIncrease.b = rgb->b;
 }
 
-// FUN_0054c630 — [Band] / ExclusionBand value keys into the band; `shape` is looked up in
-// the field's own ShapeDB through FUN_00512660 (cmn\ShapeDB.h:0xf2 on a miss).
+// [Band] / [ExclusionBand] value keys into the band; `shape` is looked up in the field's own
+// ShapeDB (an FDUMP from cmn\ShapeDB.h on a miss).
+// Retail: 0x0054c630
 void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
     m_Lit = 0; // the pad bytes after it untouched
@@ -138,7 +139,7 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("texture_aspect"))
         {
-            // 1.15 as a double (DAT_005e0ac0), rounded to float once.
+            // 1.15 as a double, rounded to float once.
             m_TextureAspect =
                 (float)((double)reader.GetValueFloat(0) * 1.15);
         }
@@ -195,8 +196,8 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
 }
 
 // Free the band's particles and pieces; both pointers and both counts
-// cleared. No null test of the band, as retail: the callers (the field destructor and
-// ClearExclusionBands after a null test, and the embedded +0xfc band) never pass null.
+// cleared. No null test of the band, as in the original: the callers (the field destructor and
+// ClearExclusionBands after a null test, and the embedded m_Band) never pass null.
 // Retail: 0x0054c600
 void AsteroidBand::FreeRingMesh()
 {
@@ -208,8 +209,9 @@ void AsteroidBand::FreeRingMesh()
     m_RenderParts = 0;
 }
 
-// FUN_0054d920 (thiscall on the band) — a piece's centre. Index - FirstPiece, a negative
-// result clamped to 0; nothing is tested for null.
+// A piece's centre. pieceIndex - FirstPiece, a negative result clamped to 0; nothing is
+// tested for null.
+// Retail: 0x0054d920
 float* AsteroidBand::GetPiecePos(int pieceIndex, float* outXYZ)
 {
     int rel = pieceIndex - FirstPiece;
@@ -222,7 +224,8 @@ float* AsteroidBand::GetPiecePos(int pieceIndex, float* outXYZ)
     return outXYZ;
 }
 
-// FUN_0054d950 (thiscall on the band) — a piece's radius, same index clamp, no null test.
+// A piece's radius, same index clamp, no null test.
+// Retail: 0x0054d950
 float AsteroidBand::GetPieceRadius(int pieceIndex)
 {
     int rel = pieceIndex - FirstPiece;
@@ -231,14 +234,14 @@ float AsteroidBand::GetPieceRadius(int pieceIndex)
     return m_Pieces[rel].Radius;
 }
 
-// FUN_0054cfb0 (thiscall on the band) — bake each particle's two lit colours from up to four
-// directional lights near the zone. Retail tests nothing for null (the port tests only the
-// zone, below); with no light at all m_Lit stays clear. x87 intermediates are modelled as
-// doubles where retail keeps them unrounded.
+// Bake each particle's two lit colours from up to four directional lights near the zone.
+// Nothing but the zone is tested for null (below); with no light at all m_Lit stays clear.
+// x87 intermediates are kept as doubles where the original keeps them unrounded.
+// Retail: 0x0054cfb0
 void AsteroidBand::BakeLighting()
 {
-    // Retail has no test: an exclusion band whose zone was not found (logged at load) has
-    // no ring and nothing to light; the port returns.
+    // The original has no test: an exclusion band whose zone was not found (logged at load)
+    // has no ring and nothing to light; here it returns.
     if (m_Zone == nullptr)
         return;
 
@@ -262,8 +265,8 @@ void AsteroidBand::BakeLighting()
     ambient.b = static_cast<float>(
         (static_cast<double>(blue255) + m_AmbientIncrease.b) * m_TintedAmbient.b);
 
-    // Type 3 lights only, at most four: direction (normalised, no zero guard) then colour.
-    // The sample's result is not read, and every sample adds to Ambient.
+    // LIGHT_DIRECTIONAL lights only, at most four: direction (normalised, no zero guard) then
+    // colour. The sample's result is not read, and every sample adds to ambient.
     float lights[4][6];
     int dirCount = 0;
     for (int i = 0; i < lightCount && dirCount < 4; ++i)
@@ -328,8 +331,8 @@ void AsteroidBand::BakeLighting()
     m_Lit = 1;
 }
 
-// FUN_0054c420 (thiscall on one particle) -- the particle's fade and facing flag from the
-// camera position and the band's four squared fade distances. No null tests.
+// No null tests.
+// Retail: 0x0054c420
 void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float nearSq, float farSq, float outerSq)
 {
     float* const newFade = &this->Fade;
@@ -342,7 +345,7 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
     double const distSq = (static_cast<double>(dx) * dx + static_cast<double>(dz) * dz) +
                           static_cast<double>(dy) * dy;
 
-    // bInside is set only by the inner branch. Each compare is ordered (NaN takes the
+    // inside is set only by the inner branch. Each compare is ordered (NaN takes the
     // "else" way).
     bool inside = false;
     if (distSq > nearSq)
@@ -378,7 +381,7 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
     double const inv = 1.0 / sqrt(distSq);
     double const dot = (dz * inv * n->z + dy * inv * n->y) + dx * inv * n->x;
     Facing = (dot > 0.0) ? 1 : 0;
-    // |Dot| rounded to float; 0.3 at DAT_005d3e08, 0.5 at DAT_005c75e0, 5 at DAT_005e0a60.
+    // |dot| rounded to float.
     float const absDot = static_cast<float>(fabs(dot));
     if (absDot < 0.3f)
     {
@@ -389,10 +392,10 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
         *newFade = (absDot - 0.3f) * *newFade * 5.0f;
 }
 
-// FUN_0054d410 (thiscall on the band) -- the band's per-frame update from FCliAsteroid::Update:
-// the lighting baked on the second call (m_UpdateCount counts up while m_Lit is clear), then,
-// unless MaxAlpha is below 0.001 (DAT_005c75f8), every particle's fade against the squares
-// of the four fade distances.
+// The band's per-frame update from CliAsteroid::Update: the lighting baked on the second call
+// (m_UpdateCount counts up while m_Lit is clear), then, unless m_MaxAlpha is below 0.001,
+// every particle's fade against the squares of the four fade distances.
+// Retail: 0x0054d410
 void AsteroidBand::Update(Vector const* camPos)
 {
     if (m_Lit == 0)
@@ -419,21 +422,22 @@ void AsteroidBand::Update(Vector const* camPos)
         particles[index].UpdateFade(camPos, aSq, bSq, cSq, dSq);
 }
 
-// FUN_0054d4e0 (thiscall on the band) — Win3D triangle-pair quads for one piece index.
-// Retail's first stack argument (the camera position FCliAsteroid::DrawFarPiece passes) is
-// never read, so the port drops it. Nothing is tested for null.
+// Win3D triangle-pair quads for one piece index. The original also takes the camera position
+// from CliAsteroid::DrawFarPiece and never reads it; that argument is dropped. Nothing is
+// tested for null.
+// Retail: 0x0054d4e0
 void AsteroidBand::DrawPiece(int pieceIndex)
 {
     if (m_Lit == 0)
         BakeLighting();
 
-    // Rel = piece - FirstPiece; >= RenderParts or < 0 -> 0.
+    // rel = pieceIndex - FirstPiece; >= m_RenderParts or < 0 -> 0.
     int rel = pieceIndex - FirstPiece;
     int const renderParts = this->m_RenderParts;
     if (rel >= renderParts || rel < 0)
         rel = 0;
 
-    // 0.01f at DAT_005c99c8; NaN goes on.
+    // NaN goes on.
     float const maxAlpha = this->m_MaxAlpha;
     if (maxAlpha < 0.01f)
         return;
@@ -573,13 +577,13 @@ void AsteroidBand::DrawPiece(int pieceIndex)
     Win3DEnd();
 }
 
-// FUN_0054c8b0 (thiscall on the band) — builds the particle ring around the zone: the count
-// from zone size * pi / (texture_aspect * height), positions on an ellipse in the zone's XZ
-// plane rotated by its orientation, per-particle normals, then render_parts pieces. Retail
-// tests nothing for null; the port tests the zone and the particle allocation (below). x87
-// intermediates are modelled as doubles where retail keeps them unrounded. Both allocations
-// use the nothrow form: VC6's operator new returns null on failure (a negative count)
-// instead of throwing.
+// Builds the particle ring around the zone: the count from zone size * pi / (texture_aspect *
+// height), positions on an ellipse in the zone's XZ plane rotated by its orientation,
+// per-particle normals, then render_parts pieces. The original tests nothing for null; here
+// the zone and the particle allocation are tested (below). x87 intermediates are kept as
+// doubles where the original keeps them unrounded. Both allocations use the nothrow form:
+// VC6's operator new returns null on failure (a negative count) instead of throwing.
+// Retail: 0x0054c8b0
 void AsteroidBand::BuildExclusionRings()
 {
     if (this->m_Particles != nullptr)
@@ -588,7 +592,7 @@ void AsteroidBand::BuildExclusionRings()
     m_Lit = 0;
     m_UpdateCount = 0;
 
-    // Retail has no test (it faults at Zone->GetSize()): an exclusion band whose zone was
+    // The original has no test (it faults at GetSize()): an exclusion band whose zone was
     // not found (logged at load) gets no ring: no particles and no pieces.
     if (this->m_Zone == nullptr)
     {
@@ -618,7 +622,6 @@ void AsteroidBand::BuildExclusionRings()
         for (int i = 0; i < pointCount; ++i)
         {
             AsteroidBandParticle* const part = &particles[i];
-            // Two FUN_00422b80 vectors, then three single stores.
             part->ColorFront[0] = 1.0f;
             part->ColorFront[1] = 1.0f;
             part->ColorFront[2] = 1.0f;
@@ -632,7 +635,7 @@ void AsteroidBand::BuildExclusionRings()
     }
     this->m_Particles = particles;
 
-    // Retail has no test (it writes Part->Pos through the null pointer below): a failed
+    // The original has no test (it writes Pos through the null pointer below): a failed
     // allocation (an absurd count from the band's data) leaves the band without a ring.
     if (particles == nullptr)
     {
@@ -661,8 +664,8 @@ void AsteroidBand::BuildExclusionRings()
     if (size.z < 0.1f)
         size.z = size.x;
 
-    // The ring radii, each rounded to float. Retail also computes the y radius and never
-    // reads it.
+    // The ring radii, each rounded to float. The original also computes the y radius and
+    // never reads it.
     float const offset = this->m_Offset;
     float radiusX = 0.0f;
     float radiusZ = 0.0f;
@@ -681,8 +684,7 @@ void AsteroidBand::BuildExclusionRings()
     AsteroidBandParticle* part = particles;
     for (int i = 0; i < m_ParticleCount; ++i, ++part)
     {
-        // (I / count) * 2pi, unrounded; cos and sin of the same angle (6.2831855f at
-        // DAT_005da774).
+        // (i / count) * 2pi, unrounded; cos and sin of the same angle.
         double const angle =
             ((double)i / m_ParticleCount) * 6.28318548f;
         Vector local;
@@ -690,7 +692,8 @@ void AsteroidBand::BuildExclusionRings()
         local.y = 0.0f;
         local.z = (float)(sin(angle) * radiusZ);
         part->Pos = local;
-        // Retail tests DAT_00679860 inside the loop and acquires it when still null.
+        // g_CloudsMath is tested inside the loop and acquired when still null, as in the
+        // original.
         if (g_CloudsMath == nullptr)
             g_CloudsMath = Acquire3DMathEngine();
         Vector world;
@@ -702,8 +705,8 @@ void AsteroidBand::BuildExclusionRings()
     }
 
     // Each normal: up x (next - this) plus up x (this - previous), each normalised, then the
-    // sum normalised (no zero guards). Retail keeps the products with its 0.0 constant
-    // (DAT_005c7474), so a NaN offset stays NaN; the roundings follow its stores.
+    // sum normalised (no zero guards). The products with 0.0 are kept, as in the original,
+    // so a NaN offset stays NaN; the roundings follow the original's stores.
     for (int i = 1; i <= m_ParticleCount; ++i)
     {
         int const count = m_ParticleCount;
@@ -768,7 +771,7 @@ void AsteroidBand::BuildExclusionRings()
         (unsigned)m_RenderParts * sizeof(AsteroidBandPiece), std::nothrow));
 
     // Even pieces: count / render_parts rounded to float once (no zero test), the running sum
-    // unrounded; each end is the sum + 0.0001f (DAT_005db098), truncated.
+    // unrounded; each end is the sum + 0.0001f, truncated.
     float const step =
         (float)((double)m_ParticleCount / m_RenderParts);
     double acc = 0.0;

@@ -2,12 +2,12 @@
 //
 // The data and its readers are described in MissionCreatedSolars.h.
 //
-// Retail: freelancer.exe, the MissionCreatedSolars loader (static init LAB_00476bf0).
+// Retail: freelancer.exe, the MissionCreatedSolars loader.
 
 #include "MissionCreatedSolars.h"
 
 #include "Common/FLIDMaker.h"
-#include "Common/INIReader.h"   // INI_Reader
+#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 
 std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
