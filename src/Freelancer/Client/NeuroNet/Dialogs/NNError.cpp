@@ -7,14 +7,14 @@
 #include "Core/RenderMgr.h"
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"  // IServer
-#include "Common/Fonts/FontString.h"        // FontString (+0x28 m_LayoutGen, +0x30 m_MultiLine)
-#include "Core/FrameTimer.h"         // PumpMessages, GetClientFrameTimeCapped, timing pause
+#include "Server/IServer.h"
+#include "Common/Fonts/FontString.h"
+#include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
 #include "Common/Mouse.h"
 #include "Network/LoginMgr.h"
 #include "NeuroNet/NNModal.h"
-#include "Interface/Controls/NNTextControl.h"    // CNNTextControl::GetFontString (+0x334)
+#include "Interface/Controls/NNTextControl.h"
 #include "Interface/Win3D.h"
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
@@ -24,15 +24,13 @@
 #include <stdlib.h>
 #include <windows.h>
 
-// Retail DAT_0066db70 -- WINFACTORY<NN_Error> static (LAB_004724d0 -> FUN_00474880; Create
-// FUN_004748f0; atexit LAB_004724f0 -> FUN_00579380).
 CWinfactory<CNNError> g_NNErrorFactory("NN_Error");
 
 // Helpers local to this file.
 namespace
 {
-    // DAT_0066dc04 -- zeroed by every NN_Error dismiss path and read by FUN_00473e00. Nothing
-    // writes anything else to it, so FUN_00473e00's result is always true.
+    // Zeroed by every NN_Error dismiss path and read by RunModalMessage. Nothing writes
+    // anything else to it, so RunModalMessage's result is always true.
     int g_NNErrorPending = 0;
 
     char const g_ErrorFrameMesh[] = "Interface\\NeuroNet\\errorexplanation.cmp";
@@ -40,7 +38,6 @@ namespace
 
 CNNError::CNNError()
 {
-    // Inlined in FUN_004748f0.
     PushClientTimingPause();
     g_ModalCaptureCount = g_ModalCaptureCount + 1;
 }
@@ -68,7 +65,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     Vector textPosition = {0.0f, 0.0f, -1.0f};
     m_Text = CreateTextControl("Text", "SubHeader", &textPosition, nullptr, 0.53f,
                              0.1335f, 1.25f, 0, FONT_ALIGN_CENTER, 0, 0);
-    // Text's Font::String goes multi-line (re-laid out) unless it already is. No null test.
+    // The text's FontString goes multi-line (re-laid out) unless it already is. No null test.
     FontString* const textFont = m_Text->GetFontString();
     textFont->EnableMultiLine();
 
@@ -86,7 +83,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     m_Title = CreateTextControl("ErrorDialogTitle", "PageHeader", &titlePosition, nullptr,
                               0.45f, 0.06f,
                               1.2f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER, 0, 1);
-    // The same Font::String poke on the title.
+    // The same FontString change on the title.
     FontString* const titleFont = m_Title->GetFontString();
     titleFont->EnableMultiLine();
 
@@ -121,9 +118,10 @@ void CNNError::Draw()
     CWinControl::Draw();
 }
 
+// Retail: 0x00472940
 bool CNNError::KeyEvent(unsigned key, unsigned char* modifiers)
 {
-    // LAB_00472940: only with modifier bit 1 set, Escape or Enter dismisses.
+    // Only with WIN3D_KEY_PRESSED set, Escape or Enter dismisses.
     if ((*modifiers & WIN3D_KEY_PRESSED) == 0)
         return false;
     if (key != VK_ESCAPE && key != VK_RETURN)
@@ -132,9 +130,10 @@ bool CNNError::KeyEvent(unsigned key, unsigned char* modifiers)
     return true;
 }
 
+// Retail: 0x00472880
 intptr_t CNNError::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_00472880: every message returns 0 without reaching WinControl's switch.
+    // Every message returns 0 without reaching WinControl's switch.
     (void)b;
     if (msg == WIN_NOTIFY_CLICK)
     {
@@ -151,9 +150,10 @@ intptr_t CNNError::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Retail: 0x004727f0
 bool CNNError::OnEvent(unsigned msgID)
 {
-    // LAB_004727f0: 0xf or 0x11 dismisses; anything else is not handled.
+    // USER_CANCEL or USER_ENTER dismisses; anything else is not handled.
     if (msgID != USER_CANCEL && msgID != USER_ENTER)
         return false;
     Dismiss();
@@ -163,7 +163,7 @@ bool CNNError::OnEvent(unsigned msgID)
 // Helpers local to this file.
 namespace
 {
-    // The head FUN_00473c00 and FUN_00473cb0 share.
+    // The head Open and RunModal share.
     void RaiseWithIDs(unsigned ids, CWin3D* parent)
     {
         if (Win3DFindByClassName("NN_Error") != nullptr)

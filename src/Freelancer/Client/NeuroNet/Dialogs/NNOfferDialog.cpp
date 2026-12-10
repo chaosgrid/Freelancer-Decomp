@@ -5,7 +5,7 @@
 
 #include "NNOfferDialog.h"
 
-#include "Common/Fonts/IDsRdl.h"         // RdlAppendNode, AppendTextMaybeXMLRdl (FUN_0057e2c0)
+#include "Common/Fonts/IDsRdl.h"
 #include "NeuroNet/Missions/KnowledgeMap.h"
 #include "Common/MiscUtil.h"
 #include "NeuroNet/NNModal.h"
@@ -23,8 +23,6 @@
 #include <stdint.h>
 #include <wchar.h>
 
-// Retail DAT_00672108 -- WINFACTORY<NN_OfferDialog> static (LAB_004a60f0 -> FUN_004a6960; Create
-// FUN_004a69d0; atexit LAB_004a6110 -> FUN_00579380).
 CWinfactory<CNNOfferDialog> g_NNOfferDialogFactory("NN_OfferDialog");
 
 // Constants local to this file.
@@ -50,8 +48,8 @@ CNNOfferDialog::CNNOfferDialog()
     , m_Close2Button(nullptr)
     , m_CloseText(nullptr)
 {
-    // Inlined into FUN_004a69d0 (0x004a6a09). Retail leaves the other members to Create / Open,
-    // which write them before anything reads them; the port zeroes them here.
+    // The original leaves the other members to Create / Open, which write them before anything
+    // reads them; here they start zeroed.
     g_NNScreenUp = true;
 }
 
@@ -61,9 +59,10 @@ CNNOfferDialog::~CNNOfferDialog()
     g_NNScreenUp = false;
 }
 
+// Retail: 0x004a61b0
 bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004a61b0 (RET 8). NewParent is not read: Win3D::Create gets the window's own +0x04.
+    // newParent is not read: CWin3D::Create gets the window's own m_Parent.
     (void)newParent;
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
@@ -128,13 +127,14 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
 
     RegisterEvent(USER_CANCEL);
 
-    // FUN_004b5060 with the window's own +0x04 parent.
+    // CWin3D::Create with the window's own parent.
     return CWin3D::Create(m_Parent, data);
 }
 
+// Retail: 0x004a6590
 intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_004a6590 (RET 0xc). Nothing reaches WinControl's switch.
+    // Nothing reaches WinControl's switch.
     (void)b;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
@@ -169,7 +169,7 @@ bool CNNOfferDialog::OnEvent(unsigned msgID)
 void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingleButton,
                          NNOfferDialogCallback inCallback, void* inContext)
 {
-    // Every offer type but 1 marks the text's places known.
+    // Every offer type but OFFER_DIALOG_BRIBE marks the text's places known.
     if (type != 1)
         KnowledgeMapRevealFmtStr(text);
     m_Context = inContext;
@@ -188,7 +188,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingl
     m_OfferText->ClearContent();
     m_OfferText->AppendContent(body);
 
-    // A stack table; Type is not range-checked.
+    // A stack table; type is not range-checked.
     unsigned const titleIDs[5] = {0x546, 0x650, 0x547, 0x651, 0x651};
     m_Title->SetProperty(TEXT_PROP_SET_IDS, titleIDs[type], 0);
 
@@ -212,8 +212,8 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingl
         m_CloseText->ShowAndActivate();
     }
 
-    // A single button: Accept moves to {0, -0.21, 0} (property 7 reads the old offset, 6 sets
-    // the new) and its text by the same amount. Each difference and sum is stored as a float.
+    // A single button: Accept moves to {0, -0.21, 0} (WIN_PROP_GET_OFFSET reads the old offset,
+    // WIN_PROP_OFFSET sets the new) and its text by the same amount. Each difference and sum is stored as a float.
     if (!inSingleButton)
         return;
 

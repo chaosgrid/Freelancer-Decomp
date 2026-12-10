@@ -7,16 +7,6 @@
 
 #pragma once
 
-// RTTI .?AVMsgWin@@ : RichTextWin; the instance is DAT_0066da80. FUN_0046b580
-// (ChatCreateMsgWin) builds it through WINFACTORY<MsgWin> DAT_0066d47c (create
-// FUN_0046c110, operator_new(0x4a0)).
-//
-// vftable 0x005cffc4 (48 slots); scalar deleting dtor FUN_0046c4a0. The IDataViewOwner face at
-// +0x7c keeps WinControl's entries.
-//
-// Layout: +0x000 RichTextWin (0x498), +0x498 ChatDisplaySnapshot* (DAT_0066da68, the store's
-// Recent), +0x49c the snapshot generation last shown. Size 0x4a0.
-
 #include "ChatInit.h"
 #include "Interface/Controls/RichDisplay.h"
 
@@ -26,7 +16,7 @@ public:
     CMsgWin();
     ~CMsgWin() override;
 
-    // slot 4 FUN_0053f330 (RichTextWin has LAB_0057aa80) -- always false: never picked.
+    // Always false: never picked.
     bool HitTest(Vector const* ray) override;
 
     // Post the "lost / new affiliation" notices for the local client

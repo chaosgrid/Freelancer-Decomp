@@ -5,10 +5,10 @@
 
 #include "NNPrompt.h"
 
-#include "Core/ClientState.h"       // CallClientStateUpdateSlot (DAT_0067ecac vftable[14])
+#include "Core/ClientState.h"
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"  // IServer
+#include "Server/IServer.h"
 #include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Mouse.h"
@@ -25,8 +25,6 @@
 #include <wchar.h>
 #include <windows.h>
 
-// Retail DAT_0066db44 -- WINFACTORY<NN_Prompt> static (LAB_004729d0 -> FUN_004749c0; Create
-// FUN_00474a30; atexit LAB_004729f0 -> FUN_00579380).
 CWinfactory<CNNPrompt> g_NNPromptFactory("NN_Prompt");
 
 // Constants local to this file.
@@ -47,7 +45,6 @@ CNNPrompt::CNNPrompt()
     , m_PromptNo(nullptr)
     , m_PromptYes(nullptr)
 {
-    // Inlined into FUN_00474a30 (0x00474a68).
     g_ModalCaptureCount = g_ModalCaptureCount + 1;
 }
 
@@ -58,9 +55,10 @@ CNNPrompt::~CNNPrompt()
     Win3DSetKeyFocus(nullptr);
 }
 
+// Retail: 0x00472ab0
 bool CNNPrompt::Create(CWin3D* newParent, void* data)
 {
-    // FUN_00472ab0 (RET 8). Win3D's Create runs first, with a null payload.
+    // CWin3D::Create runs first, with a null payload.
     if (!CWin3D::Create(newParent, nullptr))
         return false;
 
@@ -98,14 +96,14 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         m_PromptEdit->SetFixedStyle(true);
         m_PromptEdit->SetIMEEnabled(false);
 
-        // Retail's clone-into-list idiom (FUN_0046c800 clones again; the first clone is
-        // deleted), onto the +0x4fc fixed-style list.
+        // The original's clone-into-list idiom (the clone is cloned again and the first one
+        // deleted), onto the fixed-style list.
         {
             CStyleNode const style(TEXT_STYLE_BODY);
             RdlAppendClone(m_PromptEdit->GetFixedStyle(), style);
         }
 
-        // The +0x4dc prefix list.
+        // The prefix list.
         RdlClear(m_PromptEdit->GetPrefix());
 
         {
@@ -122,13 +120,13 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         m_PromptEdit->Activate();
     }
 
-    // A non-zero payload[0] replaces the default OK / Yes tool tip.
+    // A non-zero YesToolTipIDs replaces the default OK / Yes tool tip.
     int yesToolTip = (m_Mode == PROMPT_MODE_TEXT_ENTRY) ? 0xd48 : 0;
     if (payload->YesToolTipIDs != 0)
         yesToolTip = payload->YesToolTipIDs;
     int const noToolTip = payload->NoToolTipIDs;
 
-    // The boxes (FUN_005a1950), half extents {0.05, 0.017, 0}.
+    // The boxes, half extents {0.05, 0.017, 0}.
     Vector const buttonExtents = {0.05f, 0.017f, 0.0f};
     if (m_Mode == PROMPT_MODE_TEXT_ENTRY)
     {
@@ -181,13 +179,12 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
 void CNNPrompt::Draw()
 {
     Win3DFlushBeforeOverlayDraw();
-    CWinControl::Draw();            // tail call FUN_005a0760
+    CWinControl::Draw();
 }
 
 void CNNPrompt::CopyEditText()
 {
-    // Port-only helper for the copy retail inlines at six sites (e.g. 0x004730a4), in three
-    // spellings that all make *m_EditText the buffer.
+    // The copy every close path makes: *m_EditText becomes the edit's text.
     if (m_PromptEdit == nullptr || m_EditText == nullptr)
         return;
     wchar_t buffer[0x400];
@@ -197,7 +194,7 @@ void CNNPrompt::CopyEditText()
 
 void CNNPrompt::Close()
 {
-    ReleaseMouse(); // slot 33 (+0x84)
+    ReleaseMouse();
     CWin3D::DeleteTree(this);
 }
 
@@ -233,9 +230,10 @@ bool CNNPrompt::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return true;
 }
 
+// Retail: 0x00473420
 intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_00473420 (RET 0xc): every path returns 0 and none reaches WinControl's switch.
+    // Every path returns 0 and none reaches WinControl's switch.
     (void)b;
     if (msg == WIN_PROP_PLACE_AT_OFFSET)
     {
@@ -281,7 +279,7 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return 0;
     }
 
-    // Close's steps; here retail calls FUN_0043d2a0(this) rather than inlining it.
+    // Close's steps.
     ReleaseMouse();
     CWin3D::DeleteTree(this);
     return 0;
@@ -305,9 +303,10 @@ void CNNPrompt::SetPromptIDs(unsigned ids, unsigned short styleID)
     }
 }
 
+// Retail: 0x004738e0
 void CNNPrompt::SetPromptRdl(RenderDisplayList const* text, unsigned short styleID)
 {
-    // FUN_004738e0 (RET 8). Text is not null-tested.
+    // text is not null-tested.
     if (m_PromptText == nullptr)
         return;
     m_PromptText->ClearContent();
@@ -316,10 +315,10 @@ void CNNPrompt::SetPromptRdl(RenderDisplayList const* text, unsigned short style
     m_PromptText->AppendContent(*text);
 }
 
+// Retail: 0x00473970
 void CNNPrompt::SetButtonRdl(int which, RenderDisplayList const* caption)
 {
-    // FUN_00473970 (RET 8). Neither the box nor its caption window (*(box + 0x394)) is
-    // null-tested.
+    // Neither the box nor its caption window is null-tested.
     CRichTextWireButtonControl* button = nullptr;
     if (which == 0)
         button = m_PromptYes;
@@ -332,7 +331,7 @@ void CNNPrompt::SetButtonRdl(int which, RenderDisplayList const* caption)
     captionWin->ClearContent();
     CStyleNode style(TEXT_STYLE_BUTTON);
     captionWin->AppendNode(style);
-    CJustifyNode justify(TEXT_JUSTIFY_CENTER);       // JustifyNode(1)
+    CJustifyNode justify(TEXT_JUSTIFY_CENTER);
     captionWin->AppendNode(justify);
     captionWin->AppendContent(*caption);
 }
@@ -340,8 +339,8 @@ void CNNPrompt::SetButtonRdl(int which, RenderDisplayList const* caption)
 // Helpers local to this file.
 namespace
 {
-    // Port-only helper for the head the three entry points inline (e.g. 0x00473f7c). A prompt
-    // that is already up is reused as it is; the payload then goes nowhere.
+    // The head the three entry points share. A prompt that is already up is reused as it is;
+    // the payload then goes nowhere.
     CNNPrompt* RaisePrompt(NNPromptPayload* payload)
     {
         CWin3D* found = Win3DFindByClassName("NN_Prompt");
@@ -356,7 +355,7 @@ namespace
         dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
     }
 
-    // Port-only helper for the modal pump the three entry points inline (e.g. 0x00474034).
+    // The modal pump the three entry points share.
     bool PumpWhilePromptUp(bool updateServer)
     {
         int exitCode = 0;
@@ -369,7 +368,7 @@ namespace
             if (!PumpMessages(&exitCode))
                 return false;
             if (updateServer)
-                g_Server->Update(); // +0x2c, no null test
+                g_Server->Update(); // no null test
             else
                 WaitForClientRunPermission();
             double const delta = GetClientFrameTimeCapped();

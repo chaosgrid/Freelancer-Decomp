@@ -5,7 +5,7 @@
 
 #include "NNConfirm.h"
 
-#include "Common/Fonts/FontString.h"        // FontString (+0x28 m_LayoutGen, +0x30 m_MultiLine)
+#include "Common/Fonts/FontString.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -20,8 +20,6 @@
 #include <stdio.h>
 #include <wchar.h>
 
-// Retail DAT_00671ee8 -- WINFACTORY<NN_Confirm> static (LAB_004882d0 -> FUN_00488db0; Create
-// FUN_00488e20; atexit LAB_004882f0 -> FUN_00579380).
 CWinfactory<CNNConfirm> g_NNConfirmFactory("NN_Confirm");
 
 // Constants local to this file.
@@ -39,13 +37,13 @@ CNNConfirm::CNNConfirm()
     , m_YesText(nullptr)
     , m_NoText(nullptr)
 {
-    // Inlined in FUN_00488e20; Create writes every field before anything reads it (the port
-    // zeroes them above).
+    // Create writes every field before anything reads it; here they also start null.
 }
 
+// Retail: 0x00488320
 CNNConfirm::~CNNConfirm()
 {
-    // FUN_00488320. No FUN_00577c30 here -- Create pushed no input focus.
+    // No HUDPopInputFocus here -- Create pushed no input focus.
     g_ModalCaptureCount = g_ModalCaptureCount - 1;
     Win3DSetKeyFocus(nullptr);
 }
@@ -56,7 +54,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     NNConfirmPayload const* const payload = static_cast<NNConfirmPayload const*>(data);
     wchar_t const* const question = payload->Text;
 
-    // FUN_00423b30: the frame position, component-wise sum.
+    // The frame position, a component-wise sum.
     float const base[3] = {-0.018f, 0.0f, -1.0f};
     float const delta[3] = {0.02f, 0.015f, 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -75,7 +73,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
                              0.4f, 0.12f, 1.0f, IDS_ACCEPT, FONT_ALIGN_CENTER, 0,
                              0);
 
-    // The text's Font::String goes multi-line (re-laid out) unless it already is. No null test
+    // The text's FontString goes multi-line (re-laid out) unless it already is. No null test
     // on the text.
     FontString* const font = m_Text->GetFontString();
     font->EnableMultiLine();
@@ -125,17 +123,19 @@ void CNNConfirm::Draw()
     CWinControl::Draw();
 }
 
+// Retail: 0x004887d0
 bool CNNConfirm::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // LAB_004887d0: 0xf003 / 0xf004 go on to slot 42 with A and B; always false.
+    // WIN_MSG_ESCAPE / WIN_MSG_ENTER go on to SetProperty with a and b; always false.
     if (msg == WIN_MSG_ESCAPE || msg == WIN_MSG_ENTER)
         SetProperty((int)msg, a, b);
     return false;
 }
 
+// Retail: 0x00488800
 intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_00488800. Every path returns 0; nothing reaches WinControl's switch.
+    // Every path returns 0; nothing reaches WinControl's switch.
     (void)b;
     if (msg == WIN_NOTIFY_CLICK)
     {
@@ -162,7 +162,7 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (msg == WIN_MSG_ESCAPE)
     {
-        // The Event::Handler face's slot 0 with 0xf -- "no".
+        // OnEvent with USER_CANCEL -- "no".
         OnEvent(0xf);
         return 0;
     }
@@ -190,7 +190,7 @@ bool CNNConfirm::OnEvent(unsigned msgID)
 // Helpers local to this file.
 namespace
 {
-    // The tail FUN_004889e0 and FUN_00488a80 share.
+    // The tail NNConfirmOpen and NNConfirmOpenFormatted share.
     CWin3D* RaiseConfirm(CWin3D* parent, NNConfirmPayload* payload)
     {
         if (Win3DFindByClassName("NN_Confirm") != nullptr)
@@ -225,8 +225,8 @@ void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* sty
     GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format, 0x400);
     swprintf(formatted, 0x400, format, name);
 
-    // A null Style becomes "ConfirmPlayerText" (DAT_00611aec); retail's following
-    // "null -> ConfirmText" test can no longer hold.
+    // A null style becomes "ConfirmPlayerText"; the original's following
+    // "null -> ConfirmText" test can never hold.
     NNConfirmPayload payload;
     payload.Text = formatted;
     payload.Style = style;

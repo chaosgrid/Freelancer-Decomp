@@ -5,11 +5,11 @@
 
 #include "ChatControl.h"
 
-#include "MsgWin.h"          // MsgWin (m_HistoryDisplay, DAT_0066da80)
-#include "ChatTextInputDisplay.h"       // ChatTextInputDisplay ("CTID")
+#include "MsgWin.h"
+#include "ChatTextInputDisplay.h"
 #include "Interface/Controls/NNButtonControl.h"
-#include "Common/Fonts/IDsRdl.h"               // LoadIDsTextIntoRdl, LoadIDsIntoRdl, RdlRemoveLastParagraph, RdlAppendNode, RdlClear
-#include "NeuroNet/NNGroupControl.h"      // CNNGroupControl::m_GroupMembers (DAT_0066da84 +0x340)
+#include "Common/Fonts/IDsRdl.h"
+#include "NeuroNet/NNGroupControl.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
@@ -25,47 +25,45 @@
 
 #include <vector>
 
-// Retail DAT_0066d450 -- WINFACTORY<ChatControl> (initializer LAB_00464d90).
 CWinfactory<CChatControl> g_ChatControlFactory("ChatControl");
 
 // Types and helpers local to this file.
 namespace
 {
-    // The CRT initializers LAB_0045fc50..LAB_0045fd50, in table order. Only DAT_0066d4d8 and
-    // DAT_0066d4a8..DAT_0066d4b8 are read (by Create); the rest are read only by the next
-    // initializer.
+    // The panel layout values, in the original's initializer order. Create reads only the
+    // history width and the Broadcast and Private list positions and widths; the
+    // g_ChatUnused values feed only the initializers after them.
     float g_ChatHistoryWidth = 0.46f;
     float g_ChatUnused4d4 = 0.8f * -0.5f;
     float g_ChatUnused4d0 = g_ChatUnused4d4;
-    float g_ChatUnused4cc = (float)((double)0.6f * 0.7);   // DAT_0066d4cc
+    float g_ChatUnused4cc = (float)((double)0.6f * 0.7);
     float g_ChatUnused4c8 = -0.45f;
     float g_ChatUnused4c4 = (float)((double)0.46f +
                                                (double)(-0.05f) -
-                                               (double)0.35f);        // DAT_0066d4c4
+                                               (double)0.35f);
     float g_ChatUnused4c0 = g_ChatUnused4c4;
-    float g_ChatUnused4bc = (float)(0.2 - (double)(g_ChatUnused4cc * 0.5f)); // DAT_0066d4bc
+    float g_ChatUnused4bc = (float)(0.2 - (double)(g_ChatUnused4cc * 0.5f));
     float g_ChatBroadcastWidth = 0.35f;
     float g_ChatBroadcastX = -0.45f;
     float g_ChatPrivateWidth = 0.35f;
     float g_ChatPrivateX = -0.45f;
     float g_ChatPrivateY = (float)((double)0.215f - 0.075 -
-                                              (double)0.03f);         // DAT_0066d4a8
+                                              (double)0.03f);
 
-    // DAT_005cef38 -- the column header IDS, in column order.
+    // The column header IDS, in column order.
     unsigned const g_ChatHeaderIDs[4] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};
-    // DAT_005cef48 -- the private list's first four column edges.
+    // The private list's first four column edges.
     float const g_ChatPrivateColumnEdges[4] = {0.0f, 0.086143f, 0.163329f, 0.234f};
     wchar_t const g_ChatGap[] = L"  ";
 
-    // DAT_0067ed80 (guard DAT_0067ed78 bit 0, atexit IDPMsgHandler::OnDisconnect -- an empty
-    // body): the zero record both lists fall back to when a name has no player info.
+    // The zero record both lists fall back to when a name has no player info.
     ChatPlayerInfo* ChatZeroPlayerInfo()
     {
         static ChatPlayerInfo zero = {0u, 0u, 0u};
         return &zero;
     }
 
-    // The inlined FUN_0046cd50 on the table's +0x18 map: the value, or the zero record.
+    // The player info for key, or the zero record.
     ChatPlayerInfo* ChatControlInfoFor(ChatChannelTable* table, unsigned key)
     {
         ChatPlayerInfo* const found = table->FindPlayerInfo(ChatID(key));
@@ -102,9 +100,10 @@ namespace
         return (int)(ea->Info->Rank - eb->Info->Rank);
     }
 
+    // Retail: 0x00466730
     int __cdecl ChatCompareSystemAsc(void const* a, void const* b)
     {
-        // LAB_00466730 -- FUN_00466770 on DAT_0066da70 for B first, then A.
+        // The system name of b is looked up first, then that of a.
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
         RenderDisplayList* const nameB = ChatGetSystemName(eb->Info->SystemID);
@@ -148,7 +147,7 @@ namespace
 
     typedef int(__cdecl* ChatCompareFn)(void const*, void const*);
 
-    // PTR_LAB_006115a8 (direction byte non-zero) / PTR_LAB_006115b8 (zero), by sort column.
+    // The comparators by sort column: ascending for a non-zero direction byte, descending for zero.
     ChatCompareFn const g_ChatCompareAsc[4] = {ChatCompareNameAsc, ChatCompareGroupAsc,
                                                ChatCompareRankAsc, ChatCompareSystemAsc};
     ChatCompareFn const g_ChatCompareDesc[4] = {ChatCompareNameDesc, ChatCompareGroupDesc,
@@ -168,7 +167,7 @@ namespace
             static_cast<CChatControl*>(context)->FillPrivate(firstItem, visibleRows);
     }
 
-    // Create's row payload loop, inlined twice there.
+    // Create's row payload loop, run for both lists.
     void ChatControlSeedRowPayloads(CUIScrollTable* list, unsigned rowCount)
     {
         for (unsigned row = 0; row < rowCount; ++row)
@@ -195,6 +194,7 @@ void CChatControl::RefreshAll()
 
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x00464dc0
 CChatControl::CChatControl()
     : m_TableGeneration(0)
     , m_GroupColorImage(nullptr)
@@ -212,8 +212,7 @@ CChatControl::CChatControl()
     , m_PrivateList(nullptr)
     , m_BtnCCClose(nullptr)
 {
-    // FUN_00464dc0. The five image pointers (+0x394..+0x3a4) are not written by retail; the
-    // port starts them null.
+    // The original leaves the five image pointers unset; here they start null.
     m_SortAscending[0] = 0;
     m_SortAscending[1] = 0;
     m_SortAscending[2] = 0;
@@ -225,9 +224,10 @@ CChatControl::~CChatControl()
 {
 }
 
+// Retail: 0x004670c0
 bool CChatControl::Create(CWin3D* newParent, void* data)
 {
-    // LAB_004670c0 -- FUN_004b5060(NewParent, 0); Data is not passed on.
+    // data is not passed on to the base.
     (void)data;
     if (!CWin3D::Create(newParent, nullptr))
         return false;
@@ -387,15 +387,16 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Retail: 0x00467030
 void CChatControl::Destroy()
 {
-    // FUN_00467030 -- DeviceTRC slot 11 (+0x2c) destroy_image, the TRC fetched each time.
+    // The private list's text render context is fetched again for each image.
     m_PrivateList->GetDeviceTRC()->DestroyImage(m_UpPipImage);
     m_PrivateList->GetDeviceTRC()->DestroyImage(m_DownPipImage);
     m_PrivateList->GetDeviceTRC()->DestroyImage(m_GroupColorImage);
     m_PrivateList->GetDeviceTRC()->DestroyImage(m_SystemColorImage);
     m_PrivateList->GetDeviceTRC()->DestroyImage(m_InactiveColorImage);
-    CWinControl::Destroy();  // tail jump FUN_0059fb60
+    CWinControl::Destroy();
 }
 
 // Retail: 0x00468260
@@ -406,12 +407,13 @@ void CChatControl::Update()
         RefreshAll();
         m_TableGeneration = m_Table->Generation;
     }
-    CWin3D::Update();    // tail jump FUN_005a17b0
+    CWin3D::Update();
 }
 
+// Retail: 0x00468310
 void CChatControl::RefreshCounts()
 {
-    // FUN_00468310 -- None is skipped; byte 2 set counts a channel, clear a player.
+    // CHAT_ID_NONE is skipped; a key with byte 2 set counts as a channel, otherwise as a player.
     unsigned players = 0;
     unsigned channels = 0;
     if (m_Table != nullptr)
@@ -438,9 +440,9 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     if (m_Table == nullptr)
         return;
 
-    ChatID const current = g_ChatInputTarget;     // DAT_0066d3fc, read once
+    ChatID const current = g_ChatInputTarget;     // read once
 
-    // The channel entries, alloca'd in retail.
+    // The channel entries; the original allocates them on the stack.
     std::vector<ChatControlEntry> entries(m_Table->Names.size());
     int count = 0;
     for (ChatChannelTable::NameMap::const_iterator it = m_Table->Names.begin();
@@ -601,7 +603,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 // Retail: 0x00465ab0
 void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled)
 {
-    ChatID const current = g_ChatInputTarget;     // DAT_0066d3fc, read once
+    ChatID const current = g_ChatInputTarget;     // read once
     unsigned char const enabledByte = enabled ? 1 : 0;
     UIFastTableCell* cell = nullptr;
 
@@ -655,7 +657,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
                                                              : TEXT_STYLE_ROW_DETAIL);
     wchar_t buffer[64];
 
-    // Column 1 -- GroupId, or the "None" text when zero.
+    // Column 1 -- GroupID, or the "None" text when zero.
     if (m_PrivateList->GetCell(detail, 1, &cell))
     {
         RenderDisplayList& text = cell->Source;
@@ -703,8 +705,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         m_PrivateList->SetCellSpanToEnd(detail, 2, false);
         m_PrivateList->InvalidateCell(detail, 2);
     }
-    // Column 3 -- the system name (FUN_00466770 inlined), only while the DAT_0066da70 cache
-    // exists.
+    // Column 3 -- the system name, only while g_ChatSystemNameCache exists.
     if (m_PrivateList->GetCell(detail, 3, &cell))
     {
         RenderDisplayList& text = cell->Source;
@@ -739,13 +740,13 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     if (m_Table == nullptr)
         return;
 
-    // Retail reads the group size from DAT_0066da84 without a null test.
+    // As in the original, the group size is read from g_ChatGroupControl without a null test.
     unsigned const ownKey = GetPlayerConnectionID() & 0xffff;
     unsigned const groupSize = (unsigned)g_ChatGroupControl->GetGroupMembers().size();
 
-    // Retail alloca(Names.size() * 12) and places the others from index GroupSize + 1, which can
-    // run past that block when the group set holds ids the name map lacks; the port sizes the
-    // buffer for the worst case and zero-fills it.
+    // The original allocates Names.size() entries on the stack and places the others from
+    // index groupSize + 1, which can run past that block when the group set holds ids the name
+    // map lacks; here the buffer is sized for the worst case and zero-filled.
     std::vector<ChatControlEntry> entries(m_Table->Names.size() + groupSize + 1);
     for (size_t index = 0; index < entries.size(); ++index)
     {
@@ -830,7 +831,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     }
     m_PrivateList->ClearSelection();
 
-    // Two table rows per entry from FirstItem / 2.
+    // Two table rows per entry from firstItem / 2.
     unsigned index = (unsigned)firstItem >> 1;
     unsigned row = 1;
     if ((int)index < total)
@@ -925,10 +926,9 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             return true;
 
         g_ChatInputTarget = target;
-        CWin3D* const found = Win3DFindByName("CTID");   // FUN_0059da10, name 0x005cf04c
+        CWin3D* const found = Win3DFindByName("CTID");
         if (found != nullptr)
         {
-            // FUN_0045eaf0(&target) + FUN_0057d330 on the input line.
             CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(found);
             line->SetTarget(target);
             line->RebuildDisplay();

@@ -2,26 +2,11 @@
 // console, universe or a player) and a drawn background, which sends the typed line to the
 // chosen chat target.
 //
-// RTTI ChatTextInputDisplay : RichTextEditWin. ChatBackground, the background, is defined in
-// ChatTextInputDisplay.cpp.
+// ChatBackground, the background, is defined in ChatTextInputDisplay.cpp.
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class ChatTextInputDisplay.
 
 #pragma once
-
-// Retail addresses:
-//   WINFACTORY<ChatTextInputDisplay> DAT_0066d920, static init LAB_0045e270; Create
-//   FUN_0046be00: operator_new(0x5a8); vftable 0x005cfec4 (53 slots), scalar deleting dtor
-//   FUN_0046c620.
-//
-// Layout past RichTextEditWin (retail offsets, kept for reference only -- the port's
-// RichTextEditWin holds current-STL containers):
-//   +0x530 ChatChannelTable* Table        +0x534 int m_TableGeneration
-//   +0x538 m_DrawBackground                 +0x539 m_CloseAfterSend
-//   +0x53c ChatBackground (vftable 0x005cef80; dtor FUN_0045e3c0 / scalar FUN_0045e3e0)
-//   +0x564 BinaryRDLWriter                 +0x568 CHAT_ID Target
-//   +0x56c / +0x578 / +0x584 / +0x590 / +0x59c the target prefix RDLs (IDS 0x6003b "system",
-//          0x6003a "local", 0x60039 "group", 0x60038 "console", 0x6003c "universe").
 
 #include "Interface/Controls/RichDisplay.h"
 
@@ -31,25 +16,21 @@
 
 class ChatChannelTable;
 
-// vftable 0x005cef80 (slot 0 FUN_0045e3c0, scalar deleting around the dtor FUN_0045e3e0) -- the
-// textured background quad behind the input line. Only ever embedded, never deleted through the
-// vtable here, so the port holds it without one.
+// The textured background quad behind the input line, only ever embedded in it.
 struct ChatBackground
 {
     ChatBackground();
-    // FUN_0045e3e0: with a loaded texture, TextureLib slot 14 (+0x38)(TextureId) and
-    // FUN_0041c830(libraryHandle); loaded = 0; the name string destroyed.
+    // With a loaded texture, releases the texture record and the texture library; Loaded = 0.
     ~ChatBackground();
 
-    // FUN_0045e470 (RET 0xc) -- draw the tiled quad at the placement (Win3D +0x3c) with the
-    // control's normalised width and height; false (no draw) with a zero tile size or no
-    // texture. The one caller (0x0045f5c7) ignores the result.
+    // Draw the tiled quad at the placement with the control's normalised width and height;
+    // false (no draw) with a zero tile size or no texture. The one caller ignores the result.
     bool Draw(Transform const* placement, float width, float height);
 
-    std::string Name;               // +0x04 (+0x540) -- "ChatBackground"
+    std::string Name;               // "ChatBackground"
     unsigned char Loaded;
-    int LibraryHandle;              // +0x18 (+0x554) -- -1 until loaded
-    void* TextureID;                // +0x1c (+0x558) -- TextureLib slot 12 out (texture record)
+    int LibraryHandle;              // -1 until loaded
+    void* TextureID;                // the texture record FindTextureByCRC returns
     float TileWidth;
     float TileHeight;
 
@@ -61,7 +42,6 @@ private:
 class CChatTextInputDisplay : public CRichTextEditWin  // retail: ChatTextInputDisplay
 {
 public:
-    // FUN_0046be40
     CChatTextInputDisplay();
     ~CChatTextInputDisplay() override;
 
@@ -69,13 +49,12 @@ public:
     void Update() override;
     void Draw() override;
     bool OnKeyDown(HUDCmdRecord const* record) override;
-    // slot 51 LAB_0045f6a0 / slot 52 LAB_0045f6b0 -- (un)register event 0x14
+    // (Un)register USER_PAUSE.
     void OnActivated() override;
     void OnDeactivating() override;
-    // Event::Handler face FUN_0045f6c0 (RET 4)
     bool OnEvent(unsigned msgID) override;
 
-    // The prefix, fixed style and frame colour for Id.
+    // The prefix, fixed style and frame colour for id.
     void SetTarget(ChatID const& id);
     // Down: the next player / channel.
     void NextTarget();
@@ -92,11 +71,11 @@ private:
     ChatBackground m_Background;
     CBinaryRDLWriter m_Writer;
     ChatID m_Target;
-    RenderDisplayList m_PrefixSystem;     // +0x56c -- CHAT_ID_CHANNEL1
-    RenderDisplayList m_PrefixLocal;      // +0x578 -- CHAT_ID_CHANNEL2
-    RenderDisplayList m_PrefixGroup;      // +0x584 -- CHAT_ID_CHANNEL3
-    RenderDisplayList m_PrefixConsole;    // +0x590 -- CHAT_ID_NONE
-    RenderDisplayList m_PrefixUniverse;   // +0x59c -- CHAT_ID_CHANNEL0
+    RenderDisplayList m_PrefixSystem;     // CHAT_ID_CHANNEL1
+    RenderDisplayList m_PrefixLocal;      // CHAT_ID_CHANNEL2
+    RenderDisplayList m_PrefixGroup;      // CHAT_ID_CHANNEL3
+    RenderDisplayList m_PrefixConsole;    // CHAT_ID_NONE
+    RenderDisplayList m_PrefixUniverse;   // CHAT_ID_CHANNEL0
 
 private:
     CChatTextInputDisplay(CChatTextInputDisplay const&) = delete;

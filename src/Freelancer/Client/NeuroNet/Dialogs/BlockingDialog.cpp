@@ -12,13 +12,11 @@
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 
-// Retail DAT_0066db9c -- WINFACTORY<BlockingDialog> static (LAB_00472150).
 CWinfactory<CBlockingDialog> g_BlockingDialogFactory("BlockingDialog");
 
 CBlockingDialog::CBlockingDialog()
     : CursorDrawFlag(1)
 {
-    // Inlined in FUN_004747c0.
     PushClientTimingPause();
     g_ModalCaptureCount = g_ModalCaptureCount + 1;
 }

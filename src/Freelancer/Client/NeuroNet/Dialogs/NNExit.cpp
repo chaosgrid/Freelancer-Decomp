@@ -4,9 +4,9 @@
 
 #include "NNExit.h"
 
-#include "Core/Globals.h"            // g_Client.window (DAT_0067eca0)
+#include "Core/Globals.h"
 #include "Interface/EventHandler.h"
-#include "Common/Mouse.h"      // MouseSetCursor, Get/SetClientMouseCursorDrawFlag
+#include "Common/Mouse.h"
 #include "GameFlow/NavBar.h"
 #include "NeuroNet/NNPause.h"
 #include "NeuroNet/NNMainButton.h"
@@ -22,8 +22,6 @@
 #include <stdio.h>
 #include <windows.h>
 
-// Retail DAT_0066db08 -- WINFACTORY<NN_Exit> static (LAB_00471740 -> FUN_00471fb0; Create
-// FUN_00472020; atexit LAB_00471760 -> FUN_00579380).
 CWinfactory<CNNExit> g_NNExitFactory("NN_Exit");
 
 // Constants local to this file.
@@ -38,7 +36,7 @@ CNNExit::CNNExit()
     , m_ResultArg(nullptr)
     , m_Immediate(0)
 {
-    // Inlined in FUN_00472020. Nothing else is written before Create.
+    // Nothing else is written before Create.
 }
 
 // Retail: 0x00471790
@@ -50,8 +48,7 @@ CNNExit::~CNNExit()
 // Retail: 0x00471810
 bool CNNExit::Create(CWin3D* newParent, void* data)
 {
-    //
-    // Close NN_MainButton's panel unless something holds it open (DAT_0066d359).
+    // Close NN_MainButton's panel unless something holds it open.
     if (g_NNKeepPanelOpen == 0)
         NNMainButtonOnModalOpen();
     CNavBar::CloseBarService(true);
@@ -81,7 +78,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     // Two buttons side by side. The row coordinate i * step - origin is rounded to float; the
     // box and the caption add their offsets to it as the X component.
     float const ROW_STEP = 0.2f;
-    float const ROW_ORIGIN = 0.22999999f;     // DAT_005d0438, one ulp below 0.23f
+    float const ROW_ORIGIN = 0.22999999f;     // one ulp below 0.23f
     float const BOX_OFFSET = 0.13f;
     float const CAPTION_OFFSET = 0.13000001f;
     for (int index = 0; index < 2; ++index)
@@ -128,9 +125,10 @@ void CNNExit::Close(int result)
     CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x00471e00
 void CNNExit::Update()
 {
-    // FUN_00471e00 -- no WinControl Update call. With +0x338 set the dialog confirms at once:
+    // No WinControl Update call. With m_Immediate set the dialog confirms at once:
     // the same sequence as the confirm button, DestroyWindow included.
     if (m_Immediate == 0)
         return;
@@ -147,9 +145,10 @@ void CNNExit::Draw()
     CWinControl::Draw();
 }
 
+// Retail: 0x00471cb0
 intptr_t CNNExit::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_00471cb0. Nothing reaches WinControl's switch: every path returns 0 here.
+    // Nothing reaches WinControl's switch: every path returns 0 here.
     (void)b;
     if (msg == WIN_NOTIFY_CLICK)
     {

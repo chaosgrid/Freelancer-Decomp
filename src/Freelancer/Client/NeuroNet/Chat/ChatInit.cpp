@@ -10,21 +10,21 @@
 #include "Core/Player.h"
 #include "Common/EqObjArchetype.h"
 #include "MsgWin.h"
-#include "ChatTextInputDisplay.h"          // ChatTextInputDisplay ("CTID")
+#include "ChatTextInputDisplay.h"
 #include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"
-#include "Common/Fonts/IDsStrings.h"              // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "Common/Fonts/IDsStrings.h"
 #include "NeuroNet/NNGroupControl.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Space/PlayerSpawn.h"             // GetPlayerConnectionID (DAT_00673344)
+#include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Win3D.h"
 
-#include "Common/Archetype.h"          // Archetype::Ship (Root +0x14 ids_name)
+#include "Common/Archetype.h"
 #include "Common/Reputation.h"
 #include "Common/CmnMisc.h"
-#include "Common/Universe.h"           // Universe::get_system / get_base, Archetype::GetShip
+#include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
@@ -44,11 +44,9 @@ ChatID g_ChatInputTarget;
 // Helpers local to this file.
 namespace
 {
-    // The compiled-in chat text styles FUN_00468c20 registers. Each is a TextRenderAttributes
-    // seeded by its own CRT initializer (LAB_0045df30 .. LAB_0045e250, XC table 0x0060f43c..
-    // 0x0060f4a0): byte +0 = the flags byte, the dword at +1 = (old & 0xff000000) | RGB over
-    // zeroed .data -- so Packed = flags | RGB << 8. Retail spaces them 8 bytes apart; only the
-    // first dword is ever read (StyleCollection::set_style copies Packed).
+    // The compiled-in chat text styles ChatRegisterTextStyles registers. Packed holds the flags
+    // byte in its low byte and the RGB colour above it (flags | RGB << 8);
+    // StyleCollection::SetStyle copies Packed.
     TextRenderAttributes g_ChatStyleAttrs_d5ec = {0xffffff10};
     TextRenderAttributes g_ChatStyleAttrsConsole = {0x1dbf3b16u};
     TextRenderAttributes g_ChatStyleAttrsUniverse = {0xffffff00};
@@ -76,7 +74,7 @@ namespace
     TextRenderAttributes g_ChatStyleAttrs_686c = {0xe0c38728};
     TextRenderAttributes g_ChatStyleAttrsCardTitle = {0xe0c38701};
 
-    // FUN_00468c20's colour copy: bytes 0..2 of a palette colour into bytes 1..3 of the
+    // ChatRegisterTextStyles' colour copy: bytes 0..2 of a palette colour into bytes 1..3 of the
     // attributes; the flags byte stays.
     void ChatStyleTakeColor(TextRenderAttributes& attrs, unsigned long rgba)
     {
@@ -111,8 +109,8 @@ void ChatRegisterTextStyles()
     StyleCollection::SetStyle(TEXT_STYLE_ROW_DETAIL_SELECTED, g_ChatStyleAttrsRowDetailSelected);
     StyleCollection::SetStyle(0x867f, g_ChatStyleAttrs_867f);
 
-    // Four styles take the HUD chrome colour (DAT_00679bb4), and one more reuses the body
-    // record (DAT_0066d95c) with the pulse amber (DAT_00679ba4).
+    // Four styles take the HUD chrome colour, and one more reuses the body record with the
+    // pulse amber.
     unsigned long const chrome = (unsigned long)g_HUDChromeColorRGBA[0] |
                                  ((unsigned long)g_HUDChromeColorRGBA[1] << 8) |
                                  ((unsigned long)g_HUDChromeColorRGBA[2] << 16);
@@ -126,7 +124,7 @@ void ChatRegisterTextStyles()
     ChatStyleTakeColor(g_ChatStyleAttrsBody, g_NNPaletteAmber);
     StyleCollection::SetStyle(TEXT_STYLE_BODY_HIGHLIGHT, g_ChatStyleAttrsBody);
 
-    // Style 0x4433 is a list; retail clones each node twice and deletes the first clone.
+    // TEXT_STYLE_LIST is a list; the original clones each node twice and deletes the first clone.
     RenderDisplayList style;
     {
         TextRenderAttributes attrs;
@@ -157,7 +155,7 @@ RenderDisplayList g_ChatPrefixDepartingPlayer;
 RenderDisplayList g_ChatPrefixNewAffiliation;
 RenderDisplayList g_ChatPrefixLostAffiliation;
 
-// DAT_0066d8e4 -- ChatTextInputDisplay's Draw builds "chat.txm" under it.
+// CChatTextInputDisplay::Draw builds the "chat.txm" path under it.
 std::string g_ChatImageRoot;
 
 // Helpers local to this file.
@@ -168,11 +166,10 @@ namespace
     RenderDisplayList g_ChatServerMotd;
     int g_ChatServerMotdVersion = 0;
 
-    // DAT_0066da30 -- static initializer LAB_0045ded0: DAT_005ceedc (0.46) * DAT_005cef60 (-0.5),
-    // the input line's X. (LAB_0045def0 copies it into DAT_0066da2c, which nothing reads.)
+    // The input line's X: half its width (0.46), negated.
     float const CHAT_INPUT_X = 0.46f * -0.5f;
 
-    // The clock()/1000*1000 stamp every chat path computes (0x10624dd3 multiply = signed /1000).
+    // The clock()/1000*1000 stamp every chat path computes (signed division by 1000).
     int ChatNowMsRounded()
     {
         int const ticks = (int)clock();
@@ -184,8 +181,8 @@ namespace
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_NNChatCpp, line, message);
     }
 
-    // FUN_004690c0's prefix idiom (four times): StyleNode 0x3ea8, then the IDS text with its
-    // trailing paragraph stripped, or JustifyNode(1) + the debug text.
+    // ChatInit's prefix idiom (four times): a CStyleNode of TEXT_STYLE_NOTICE, then the IDS text
+    // with its trailing paragraph stripped, or CJustifyNode(1) and the debug text.
     void BuildPrefix(RenderDisplayList& prefix, unsigned ids, wchar_t const* debugText)
     {
         CStyleNode style(TEXT_STYLE_NOTICE);
@@ -209,8 +206,7 @@ namespace
         cache = nullptr;
     }
 
-    // The first step of FUN_00466770 / FUN_0046b6e0 / FUN_0046b8b0: FUN_00432240 find; a hit
-    // returns the node's list.
+    // The first step of the three name lookups: a hit returns the cached list, a miss null.
     RenderDisplayList* CacheFindName(std::map<unsigned, RenderDisplayList*>& cache, unsigned id)
     {
         std::map<unsigned, RenderDisplayList*>::iterator const found = cache.find(id);
@@ -219,9 +215,9 @@ namespace
         return nullptr;
     }
 
-    // The miss path of the same three: a new list filled from Ids (bHaveIds false = no object)
-    // with the "????" fallback, inserted under Id. The object lookup happens after the find and
-    // the allocation in retail, and the callers keep that order.
+    // The miss path of the same three: name filled from ids (haveIDs false: no object) with
+    // the "????" fallback, inserted under id. As in the original, the callers look the object up
+    // after the find and the allocation.
     RenderDisplayList* CacheNewName(std::map<unsigned, RenderDisplayList*>& cache, unsigned id,
                                     RenderDisplayList* name, bool haveIDs, unsigned ids)
     {
@@ -231,12 +227,12 @@ namespace
             CTextPtrNode unknown(L"????", -1);
             RdlAppendNode(*name, unknown.Clone());
         }
-        // FUN_0046d6d0 insert {Id, 0}, then the node's value = the list.
+        // Insert under id, then set the value to the list.
         cache[id] = name;
         return name;
     }
 
-    // The RDLRef + ParagraphNode pair both rebuilds append per message.
+    // The CRDLRefNode and CParagraphNode pair both rebuilds append per message.
     void AppendMessageLine(RenderDisplayList& display, RenderDisplayList& body)
     {
         CRDLRefNode ref(body);
@@ -245,7 +241,8 @@ namespace
         RdlAppendNode(display, para.Clone());
     }
 
-    // FUN_0046a4d0 / FUN_0046a770 body: prefix ref + TextNode(Name), then commit.
+    // The body of ChatPostLostAffiliation / ChatPostNewAffiliation: a reference to the prefix
+    // and a CTextNode of the name, then commit.
     void PostNotice(RenderDisplayList& prefix, wchar_t const* name)
     {
         ChatMessageEntry* const entry = ChatAcquireEntry();
@@ -262,15 +259,14 @@ namespace
 
 ChatMessageEntry* ChatScratchEntry()
 {
-    // DAT_0066d440 under the DAT_0066d44c bit-0 guard; atexit LAB_00468bf0 destroys it.
     static ChatMessageEntry scratch;
     return &scratch;
 }
 
+// Retail: 0x00468a80
 ChatMessageEntry* ChatAcquireEntry()
 {
-    // FUN_00468a80, also inlined at every site: the scratch entry is constructed whether or not
-    // it is returned.
+    // The scratch entry is constructed whether or not it is returned.
     ChatMessageEntry* const scratch = ChatScratchEntry();
     if (g_ChatMessageStore != nullptr)
         return g_ChatMessageStore->Acquire();
@@ -414,10 +410,11 @@ void ChatMessageStore::RecycleOldest()
     RebuildRecent();
 }
 
+// Retail: 0x004683b0
 ChatMessageEntry* ChatMessageStore::Acquire()
 {
-    // FUN_004683b0 (FUN_0046a300 inlined). The pool is preloaded with Capacity entries and an
-    // entry only ever moves between the two lists, so the front always exists.
+    // The pool is preloaded with capacity entries and an entry only ever moves between the two
+    // lists, so the front always exists.
     if (Free.empty() && !Active.empty())
         RecycleOldest();
     ChatMessageEntry* const entry = Free.front();
@@ -428,9 +425,10 @@ ChatMessageEntry* ChatMessageStore::Acquire()
     return entry;
 }
 
+// Retail: 0x004684e0
 void ChatMessageStore::RebuildRecent()
 {
-    // FUN_004684e0: walk newest -> oldest while the message is within MaxAgeMs and no more than
+    // Walk newest -> oldest while the message is within MaxAgeMs and no more than
     // MaxCount have been kept; LastClockMs ends on the oldest kept stamp (or now).
     int const nowMs = ChatNowMsRounded();
     LastClockMs = nowMs;
@@ -502,7 +500,7 @@ void ChatInit()
 {
     g_ChatImageRoot.assign("Interface\\NeuroNet\\Chat\\");
 
-    // The three name caches (FUN_004c5a10).
+    // The three name caches.
     g_ChatSystemNameCache = new std::map<unsigned, RenderDisplayList*>();
     g_ChatShipArchNameCache = new std::map<unsigned, RenderDisplayList*>();
     g_ChatBaseNameCache = new std::map<unsigned, RenderDisplayList*>();
@@ -521,8 +519,8 @@ void ChatInit()
 
     g_ChatChannelTable = new ChatChannelTable();
 
-    // Three channel names. The IDS text goes in as loaded (no FUN_0057eb40) and only when it
-    // loaded -- no debug fallback here.
+    // Three channel names. The IDS text goes in as loaded (its trailing paragraph is not
+    // stripped) and only when it loaded -- no debug fallback here.
     {
         RenderDisplayList label;
         if (LoadIDsIntoRdl(IDS_SYSTEM_CHANNEL, label))
@@ -649,7 +647,7 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
         ChatCommitEntries();
     }
 
-    // Retail reloads DAT_0066da7c and looks the key up again.
+    // As in the original, g_ChatChannelTable is read again and the key looked up again.
     table = g_ChatChannelTable;
     ChatChannelTable::NameMap::iterator it = table->Names.find(key.ID);
     if (it == table->Names.end())
@@ -696,38 +694,38 @@ void ChatSetPlayerSystemID(unsigned playerID, unsigned value)
     ++g_ChatChannelTable->Generation;
 }
 
+// Retail: 0x0046b400
 RenderDisplayList* ChatFindPlayerName(unsigned playerID)
 {
-    // FUN_0046b400: the argument dword is the key as passed (no FUN_0046ad40 here).
+    // The argument is the key as passed (no ChatIDForPlayer here).
     return g_ChatChannelTable->FindName(ChatID(playerID));
 }
 
+// Retail: 0x0046a4d0
 void ChatPostLostAffiliation(wchar_t const* name)
 {
-    // FUN_0046a4d0 -- prefix DAT_0066d400.
     PostNotice(g_ChatPrefixLostAffiliation, name);
 }
 
+// Retail: 0x0046a770
 void ChatPostNewAffiliation(wchar_t const* name)
 {
-    // FUN_0046a770 -- prefix DAT_0066d40c.
     PostNotice(g_ChatPrefixNewAffiliation, name);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Windows
 
+// Retail: 0x0046a480
 bool ChatIsInputOpen()
 {
-    // FUN_0046a480. The name is the string at 0x005cf04c
-    // ("CTID").
     return Win3DFindByName("CTID") != nullptr;
 }
 
 // Retail: 0x0046a3c0
 void ChatSetInputOpen(bool open)
 {
-    CWin3D* input = Win3DFindByName("CTID");   // FUN_0059da10, name at 0x005cf04c
+    CWin3D* input = Win3DFindByName("CTID");
     if (open)
     {
         if (input == nullptr)
@@ -758,9 +756,8 @@ void ChatSetInputOpen(bool open)
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_0066d3f8: the chat key-command handler (vftable 005cfe7c, static initializer
-    // LAB_0046a0a0).
-    unsigned const CHAT_OPEN_COMMAND = 0x5d; // the key command id FUN_0046a0c0 registers
+    // The chat key-command handler.
+    unsigned const CHAT_OPEN_COMMAND = 0x5d; // the key command id the handler registers
 
     class CChatCommandHandler : public CEventHandler
     {
@@ -802,7 +799,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The body FUN_0046b170 and FUN_0046b2b0 share.
+    // The body ChatResetForDisconnect and ChatResetForConnect share.
     void ChatResetMultiplayerState()
     {
         if (SinglePlayer())
@@ -826,7 +823,7 @@ namespace
         if (g_ChatMessageStore != nullptr)
             g_ChatMessageStore->DiscardAll();
 
-        g_ChatInputTarget = CHAT_ID_CHANNEL1;   // DAT_0066d3fc = DAT_0066da40
+        g_ChatInputTarget = CHAT_ID_CHANNEL1;
         CWin3D* const input = Win3DFindByName("CTID");
         if (input != nullptr)
         {
@@ -856,9 +853,10 @@ void ChatGroupTradeRequestReceived(unsigned shipID)
         g_ChatGroupControl->AddTradeRequest(shipID);
 }
 
+// Retail: 0x0046b520
 void ChatGroupTradeRequestRemoved(unsigned shipID)
 {
-    // FUN_0046b520. Nothing found: no refresh.
+    // Nothing found: no refresh.
     CNNGroupControl* const group = g_ChatGroupControl;
     if (group == nullptr)
         return;
@@ -879,9 +877,9 @@ void ChatSetServerMotd(const wchar_t* text)
 // ---------------------------------------------------------------------------------------------
 // Name caches
 
+// Retail: 0x0046b6a0
 RenderDisplayList* ChatGetSystemName(unsigned systemID)
 {
-    // FUN_0046b6a0 -> FUN_00466770 on DAT_0066da70.
     RenderDisplayList* const cached = CacheFindName(*g_ChatSystemNameCache, systemID);
     if (cached != nullptr)
         return cached;
@@ -891,9 +889,9 @@ RenderDisplayList* ChatGetSystemName(unsigned systemID)
                         system != nullptr ? (unsigned)system->GetStridName() : 0);
 }
 
+// Retail: 0x0046b6c0
 RenderDisplayList* ChatGetShipArchName(unsigned shipArchID)
 {
-    // FUN_0046b6c0 -> FUN_0046b6e0 on DAT_0066da74.
     RenderDisplayList* const cached = CacheFindName(*g_ChatShipArchNameCache, shipArchID);
     if (cached != nullptr)
         return cached;
@@ -903,9 +901,9 @@ RenderDisplayList* ChatGetShipArchName(unsigned shipArchID)
                         ship != nullptr ? (unsigned)ship->IDsName : 0);
 }
 
+// Retail: 0x0046b890
 RenderDisplayList* ChatGetBaseName(unsigned baseID)
 {
-    // FUN_0046b890 -> FUN_0046b8b0 on DAT_0066da78.
     RenderDisplayList* const cached = CacheFindName(*g_ChatBaseNameCache, baseID);
     if (cached != nullptr)
         return cached;

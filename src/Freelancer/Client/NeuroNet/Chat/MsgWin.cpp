@@ -11,7 +11,7 @@
 #include "Interface/WinFactory.h"
 #include "Interface/Win3D.h"
 
-#include "Common/Reputation.h"         // the changed-affiliation map, Vibe::GetAffiliation, GetName
+#include "Common/Reputation.h"
 
 #include <ctime>
 #include <map>
@@ -32,9 +32,9 @@ void ChatShowMsgWin(bool show)
     }
 }
 
+// Retail: 0x0046b650
 void ChatDestroyMsgWin()
 {
-    // FUN_0046b650: FUN_0043d2a0 inlined on DAT_0066da80.
     if (g_ChatMsgWin == nullptr)
         return;
     CWin3D::DeleteTree(g_ChatMsgWin);
@@ -65,14 +65,12 @@ void ChatPlaceMsgWinForTrade(int mode)
 // ---------------------------------------------------------------------------------------------
 // MsgWin
 
-// DAT_0066d47c -- static initializer LAB_00464d60.
 CWinfactory<CMsgWin> g_MsgWinFactory("MsgWin");
 
 CMsgWin::CMsgWin()
     : m_Snapshot(nullptr)
     , m_SnapshotGeneration(0)
 {
-    // Inlined in FUN_0046c110.
 }
 
 // Retail: 0x0046c4c0
@@ -84,9 +82,8 @@ CMsgWin::~CMsgWin()
 
 bool CMsgWin::HitTest(Vector const* /*Ray*/)
 {
-    // Slot 4 of vftable 0x005cffc4 is FUN_0053f330 (returns false), not BaseRichTextWin's
-    // LAB_0057aa80: the chat message window is never picked, so the mouse goes through it to
-    // space.
+    // Unlike CBaseRichTextWin, the chat message window is never picked, so the mouse goes
+    // through it to space.
     return false;
 }
 
@@ -162,7 +159,6 @@ void ChatCreateMsgWin()
     g_ChatMsgWin = static_cast<CMsgWin*>(WinFactoryCreate("MsgWin", "MsgWin", nullptr, nullptr));
     if (g_ChatMsgWin != nullptr)
     {
-        // DAT_005ceec4 / DAT_005ceec8, then DAT_005ceebc / DAT_005ceec0.
         Vector const position = {-0.51f, 0.25f, -1.0f};
         g_ChatMsgWin->SetPosition(&position);
         g_ChatMsgWin->SetNormSize(1.0f, 0.39f);
