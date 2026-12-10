@@ -319,8 +319,8 @@ struct PlayerData {
     // record, FDUMP in MP. Defined in PlayerData.cpp.
     bool DestroyCharacter(CharacterID const& id, unsigned int sessionID);
 
-    // Outside single player, IClient::PushToClient(ClientID, a null packet).
-    // Defined in PlayerData.cpp.
+    // Outside single player, IClient::PushToClient(ClientID, a null packet), which the
+    // MP transport takes as the order to disconnect the client. Defined in PlayerData.cpp.
     void SendClientNullPacket();
 
     // The character's name from its reputation vibe, or the ">>>BAD   NAME<<<"

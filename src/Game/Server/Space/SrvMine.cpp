@@ -20,6 +20,14 @@
 #include <cfloat>
 #include <cmath>
 
+namespace
+{
+    // The object types a mine reacts to: ships, and every solar but moons, planets, suns
+    // and waypoints.
+    const unsigned int MINE_INTRUDER_TYPES =
+        OBJ_SHIP_MASK | (OBJ_SOLAR_NO_WAYPOINT_MASK & ~(OBJ_MOON | OBJ_PLANET | OBJ_SUN));
+} // namespace
+
 // ---------------------------------------------------------------------------
 // The seek timer starts at FLT_MAX, everything else at zero.
 // ---------------------------------------------------------------------------
@@ -160,9 +168,10 @@ bool CSrvMine::Update(float dt)
             if (cm->IsOwnerSafe())
                 exempt = cm->GetOwner();
 
-            // Closest intruder of type mask 0x7ffdf8; its position lands in m_Target.
+            // Closest intruder of MINE_INTRUDER_TYPES; its position lands in m_Target.
             CSimple* closest = nullptr;
-            PhySys::GetClosestPhantomIntruderPos(m_Phantom, 0x7ffdf8, exempt, closest, m_Target);
+            PhySys::GetClosestPhantomIntruderPos(m_Phantom, MINE_INTRUDER_TYPES, exempt, closest,
+                                                 m_Target);
             if (closest != nullptr)
             {
                 Archetype::CMineArchetype const* const arch =

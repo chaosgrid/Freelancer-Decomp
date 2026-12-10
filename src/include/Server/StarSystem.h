@@ -738,7 +738,7 @@ public:
     //   CSrvShip::TickJettison          (mode 1, count 1)
     //   the CSrvEqObj cargo dump        (mode 2)
     //   CSrvEqObj::DropLoot             (mode 2)
-    //   the CSrvEqObj equipment destruction, twice (1 when the cause is 0x16, else 2)
+    //   the CSrvEqObj equipment destruction, twice (1 when the cause is CARGO_POD_JETTISON, else 2)
     // records is only read. The name is the port's.
     // ------------------------------------------------------------------
     void CreateLoot(unsigned int sourceObjID, int mode, FLootRecord const* records, int count);

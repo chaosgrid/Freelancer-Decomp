@@ -98,11 +98,11 @@ SERVER_API void __cdecl GetCostumeByID(int id, Costume& outCostume) {
     GetCostumeDescriptions()->GetCostume(id, outCostume);
 }
 
-// A hit returns the record's first field. No null tests.
+// A hit returns the record's ID. No null tests.
 // Retail: 0x06d17e90
 SERVER_API int __cdecl GetBodyPart(const char* name, int typeID) {
     Bodypart const* bp = GetCostumeDescriptions()->FindBodypart(typeID, name);
-    if (bp) return *(int const*)bp;
+    if (bp) return (int)bp->ID;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find bodypart %s\n",
           "E:\\FL\\Scratch\\Source\\Server\\gf\\pubGF.cpp", 0x78, name);
     return 0;
@@ -112,7 +112,7 @@ SERVER_API int __cdecl GetBodyPart(const char* name, int typeID) {
 // Retail: 0x06d17ee0
 SERVER_API int __cdecl GetAccessory(const char* name) {
     Accessory const* acc = GetCostumeDescriptions()->FindAccessory(name);
-    if (acc) return *(int const*)acc;
+    if (acc) return (int)acc->ID;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find accessory %s\n",
           "E:\\FL\\Scratch\\Source\\Server\\gf\\pubGF.cpp", 0x87, name);
     return 0;

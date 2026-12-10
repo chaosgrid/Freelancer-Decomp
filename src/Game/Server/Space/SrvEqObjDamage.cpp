@@ -23,6 +23,14 @@
 #include <list>
 #include <vector>
 
+namespace
+{
+    // DamageCause values below this are hits from the world (COLLISION up to ZONE_DAMAGE);
+    // the ones above are repairs, decay, fuses and bookkeeping. A burning death fuse holds
+    // off the world hits.
+    const int WORLD_DAMAGE_CAUSE_END = 0x10;
+} // namespace
+
 // The damage list of the hull, every equipment item and every arch group; ships
 // and solars share this override.
 //
@@ -160,7 +168,8 @@ bool CSrvEqObj::InflictEquipDamage(char const* hardpoint, float damage, bool can
         return true;
     }
 
-    // The remainder, only while above 0.
+    // As in the original and in InflictGroupDamage, the remainder (hit points - damage) is
+    // what is passed on, and only while it stays above 0.
     float const remainder = equip->GetHitPoints() - damage;
     if (remainder > 0.0f)
         DamageEquip(equip, remainder, out);
@@ -1017,9 +1026,8 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
     bool destroyed = false;
     if (newHitPts != current)
     {
-        // A burning death fuse keeps low-cause damage from destroying the group
-        // outright.
-        bool const fuseHolds = IsDeathFuseBurning() && (int)out.Cause < 0x10;
+        // A burning death fuse keeps world damage from destroying the group outright.
+        bool const fuseHolds = IsDeathFuseBurning() && (int)out.Cause < WORLD_DAMAGE_CAUSE_END;
 
         // <= 0 AND unordered go to the destroy unless the fuse holds.
         if (!(newHitPts > 0.0f) && !fuseHolds)
@@ -1211,10 +1219,10 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
         GetOwnerSystem()->DamageObject(this, &damage);
     }
 
-    // A burning death fuse holds off causes below 0x10.
+    // A burning death fuse holds off world damage.
     if (damage.Destroyed &&
         !IsDamageBlocked(damage) &&
-        !(IsDeathFuseBurning() && (int)damage.Cause < 0x10) &&
+        !(IsDeathFuseBurning() && (int)damage.Cause < WORLD_DAMAGE_CAUSE_END) &&
         !IsDestroyed() &&
         !Ceqobj()->GetWeaponsOffline())
     {
@@ -1471,9 +1479,9 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
                     entry.HitPts, group->GetID(), damage.InflictorID);
     }
 
-    // A burning death fuse keeps low-cause groups attached: the entry's fate
+    // A burning death fuse keeps groups hit by world damage attached: the entry's fate
     // is cleared.
-    if (IsDeathFuseBurning() && (int)damage.Cause < 0x10)
+    if (IsDeathFuseBurning() && (int)damage.Cause < WORLD_DAMAGE_CAUSE_END)
         entry.Fate = DamageEntry::SubObjFate::NONE;
 
     group->SetHitPoints(entry.HitPts);

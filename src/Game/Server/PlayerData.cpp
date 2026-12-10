@@ -31,9 +31,8 @@
 #include <cstddef>
 
 // Outside single player, IClient::PushToClient(ClientID, a null packet), with no null test
-// on the interface. Callers: BaseExit's two refusals and LocationExit's refusal. What the
-// MP transport does with a null packet is not known, so the name only says what the code
-// does.
+// on the interface. Callers: BaseExit's two refusals and LocationExit's refusal. RemoteClient's
+// PushToClient takes a null packet as the order to disconnect that client.
 // Retail: 0x06d48d20
 void PlayerData::SendClientNullPacket() {
     if (SinglePlayer()) return;
@@ -42,7 +41,7 @@ void PlayerData::SendClientNullPacket() {
 
 // PlayerData::LoginAccount -- only caller PlayerDB::LoadUserData. A locked account returns
 // LOGIN_ACCOUNT_LOCKED, a banned one LOGIN_BANNED. The name copy is an unbounded wcscpy.
-// Result 6 unless the directory is accessible; every saved character loaded
+// LOGIN_NO_CHARACTER unless the directory is accessible; every saved character loaded
 // (LoadSavedCharacter) makes it LOGIN_ACCEPTED. In single player a missing Restart.fl is
 // created and loaded; in MP the login is logged and the account's directory path stored
 // with no null test. The account is looked up a second time at the end (CreateAccount may
@@ -66,7 +65,7 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
         account->ClientID = sessionID;
     wcscpy(AccountName, info.AccountName);
 
-    unsigned char result = 6;
+    unsigned char result = LOGIN_NO_CHARACTER;
     if (_access(accountDir, 6) == 0) {
         char searchPattern[260];
         _makepath(searchPattern, nullptr, accountDir, "*", "fl");
@@ -278,7 +277,9 @@ bool PlayerData::CheckPositionBound(Vector const* position) {
     double const y = position->y;
     double const z = position->z;
     double const distSq = x * x + y * y + z * z;
-    if (!(distSq > 562500000000.0))
+    // A ship may be up to 750000 units from the system origin.
+    double const MAX_DISTANCE_SQUARED = 750000.0 * 750000.0;
+    if (!(distSq > MAX_DISTANCE_SQUARED))
         return true;
     shipObj->Destroy(DESTROY_FUSE, ShipObjectID);
     return false;
@@ -356,10 +357,10 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
         info->TimestampLow = saved.TimestampLow;
         info->TimestampHigh = saved.TimestampHigh;
 
-        // The autosave's description becomes L"" and its strid 0x65c.
+        // The autosave's description becomes L"" and its strid AUTOSAVE_DESCRIP_STRID.
         if (info->IsAutoSave != 0) {
             info->Description = L"";
-            info->DescripStrID = 0x65c;
+            info->DescripStrID = CharacterSet::CharacterInfo::AUTOSAVE_DESCRIP_STRID;
         }
 
         info->ShipArchetype = saved.ShipArchetype;
@@ -684,13 +685,14 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
 }
 
 // PlayerData::ShouldQueueVisit -- false when the flags, ORed with the map's entry for key,
-// have both 0x10 and 0x08. Callers pass the solar's id and CSolar::GetVisitValue().
+// have both VISIT_SHIPS and VISIT_EQUIPMENT. Callers pass the solar's id and
+// CSolar::GetVisitValue().
 // Retail: 0x06d4b200
 bool PlayerData::ShouldQueueVisit(unsigned int key, unsigned char flags) const {
     std::map<unsigned int, unsigned char>::const_iterator found = VisitMap.find(key);
     if (found != VisitMap.end())
         flags = (unsigned char)(flags | found->second);
-    if ((flags & 0x10) != 0 && (flags & 0x08) != 0)
+    if ((flags & VISIT_SHIPS) != 0 && (flags & VISIT_EQUIPMENT) != 0)
         return false;
     return true;
 }
@@ -754,9 +756,9 @@ void PlayerData::FlushPendingVisits() {
 // Helpers local to this file.
 namespace {
 
-    // The cash ceiling, 999999999; every arithmetic path in TotalEquipmentValue saturates
-    // at it.
-    int const CASH_CEILING = 0x3b9ac9ff;
+    // The cash ceiling: GetCash, SetCash and AdjustCash clamp to it, and every arithmetic
+    // path in TotalEquipmentValue saturates at it.
+    int const CASH_CEILING = 999999999;
 
     HPAttachmentType const* GunSpecialChain(unsigned int& outCount) {
         // In store order.
@@ -1313,8 +1315,8 @@ int PlayerData::GetCash() const {
     int cash = Cash;
     if (cash < 0)
         return 0;
-    if (cash > 999999999)
-        cash = 999999999;
+    if (cash > CASH_CEILING)
+        cash = CASH_CEILING;
     return cash;
 }
 
@@ -1326,8 +1328,8 @@ void PlayerData::SetCash(int cash) {
         return;
     if (cash < 0)
         cash = 0;
-    else if (cash > 999999999)
-        cash = 999999999;
+    else if (cash > CASH_CEILING)
+        cash = CASH_CEILING;
     Cash = cash;
     g_ClientInterface->SendServerSetCash(ClientID, cash);
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
@@ -1344,8 +1346,8 @@ void PlayerData::AdjustCash(int amount, bool countEarned) {
         return;
     if (newCash < 0)
         newCash = 0;
-    else if (newCash > 999999999)
-        newCash = 999999999;
+    else if (newCash > CASH_CEILING)
+        newCash = CASH_CEILING;
     Cash = newCash;
     g_ClientInterface->SendServerSetCash(ClientID, newCash);
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);

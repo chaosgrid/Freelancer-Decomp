@@ -6,7 +6,7 @@
 // member order and values; its strings are std::wstring and its lists std::list, so its layout
 // differs from the original one.
 //
-// Retail: Server.dll, class CharacterSet.
+// Retail: Server.dll, class CCharacterSet (RTTI OwnerList<CCharacterSet::CharacterInfo>).
 
 #pragma once
 
@@ -45,14 +45,17 @@ public:
 // it at character select.
 struct CharacterSet::CharacterInfo
 {
-    CharacterID ID;                 // the SavedCharacters key
+    // The description string id every autosave record gets in place of its own.
+    enum : unsigned int { AUTOSAVE_DESCRIP_STRID = 0x65c };
+
+    CharacterID ID;                // the SavedCharacters key
     // stricmp(FileName, "Restart.fl") == 0 and stricmp(FileName, "AutoSave.fl") == 0.
     // Also the first two keys of the list's sort order.
     unsigned char IsRestart;
     unsigned char IsAutoSave;
     std::wstring Name;
     std::wstring Description;        // L"" for the autosave
-    unsigned int DescripStrID;       // 0x65c for the autosave
+    unsigned int DescripStrID;       // AUTOSAVE_DESCRIP_STRID for the autosave
     // A FILETIME, compared with CompareFileTime.
     unsigned int TimestampLow;       // dwLowDateTime
     unsigned int TimestampHigh;      // dwHighDateTime

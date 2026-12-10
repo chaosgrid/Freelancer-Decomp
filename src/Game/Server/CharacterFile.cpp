@@ -132,7 +132,7 @@ unsigned int CostumeTarget::FindAccessoryID(char const* name, char const* file) 
 // ---------------------------------------------------------------------------
 // One `log` line back into a FmtStr -- the inverse of the writer
 // Server_FormatMissionLogEntry ("%u, %u" then ", %u, %u, %u" per Val, recursing for
-// tag 0x21).
+// TAG_FMT_STR).
 // ---------------------------------------------------------------------------
 // Retail: 0x06d4ca60
 FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index) {
@@ -148,8 +148,8 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index) {
         int const tag = reader.GetValueInt(index++);
         unsigned char const flags = (unsigned char)reader.GetValueInt(index++);
         void* dataPointer = reinterpret_cast<void*>((intptr_t)data);
-        if ((short)tag == 0x21) {
-            // The Val below owns it (FmtStr::Val::~Val deletes a tag-0x21 subtree).
+        if ((short)tag == FmtStr::TAG_FMT_STR) {
+            // The Val below owns it (FmtStr::Val::~Val deletes a TAG_FMT_STR subtree).
             dataPointer = new FmtStr(ReadMissionLogEntry(reader, index));
         }
         FmtStr::Val* node = new FmtStr::Val((unsigned short)tag, dataPointer, flags);
@@ -794,10 +794,10 @@ namespace
     // The recursive formatter for one FmtStr `log =` line: "id, count" then
     // ", data, tag, flags" per Val. The original also takes an argument that is only
     // handed to the recursive call, never read; here it is dropped.
-    // A nested FmtStr (tag 0x21) follows a bare ',' with no space, as in saved character
+    // A nested FmtStr (TAG_FMT_STR, 33) follows a bare ',' with no space, as in saved character
     // files (`..., 33, 0,327682, 2, ...`).
     // The destination is SerializeToFile's 0x1000-byte stack buffer. As in the original,
-    // neither its size, nor a null subtree on a 0x21 node, nor the chain against the count
+    // neither its size, nor a null subtree on a TAG_FMT_STR node, nor the chain against the count
     // taken first is checked.
     // Retail: 0x06d4cc20
     void Server_FormatMissionLogEntry(char* out, FmtStr const& entry) {

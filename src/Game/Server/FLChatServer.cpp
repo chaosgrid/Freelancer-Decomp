@@ -63,6 +63,9 @@ namespace
     const unsigned int CHAT_ID_SYSTEM   = 0x00010001;
     const unsigned int CHAT_ID_LOCAL    = 0x00010002;
     const unsigned int CHAT_ID_GROUP    = 0x00010003;
+
+    // The most members a group takes; invite and join refuse a full group.
+    const unsigned int MAX_GROUP_MEMBERS = 8;
 } // namespace
 // PlayerGroup.cpp's CPlayerGroup senders use the same global, hence extern.
 extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;
@@ -166,7 +169,7 @@ namespace
             ChatGroup_Send(inviterSlot.ClientID, BaseGroupMessage::JOIN_FAILED_MISSION, inviteeSlot.ClientID);
             return;
         }
-        if (group->GetMemberCount() >= 8) {
+        if (group->GetMemberCount() >= MAX_GROUP_MEMBERS) {
             ChatGroup_Send(inviter, BaseGroupMessage::GROUP_FULL, inviterSlot.ClientID);  // group full
             return;
         }
@@ -215,7 +218,7 @@ namespace
             ChatGroup_Send(joinerSlot.ClientID, BaseGroupMessage::JOIN_FAILED_MISSION, joinerSlot.ClientID);
             return;
         }
-        if (group->GetMemberCount() >= 8) {
+        if (group->GetMemberCount() >= MAX_GROUP_MEMBERS) {
             ChatGroup_Send(joiner, BaseGroupMessage::GROUP_NOW_FULL, inviterSlot.ClientID);
             return;
         }

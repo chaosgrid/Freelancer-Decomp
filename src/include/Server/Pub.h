@@ -506,7 +506,6 @@ SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsigned int& outConnectedSystemID);
 SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType);
-SERVER_API bool __cdecl SinglePlayer();
 SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& systemID);
 SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& baseID);
 SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int maxLen, const unsigned int& systemID);
@@ -770,8 +769,6 @@ namespace SpaceObj {
     SERVER_API int __cdecl JettisonEquipment(const unsigned int& objID,
                                              const unsigned short& equipID, const int& quantity);
 } // namespace SpaceObj
-
-SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int terminalIndex);
 
 // 0 found, -2 the archetype failed to load, -3 no such hardpoint.
 SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID, Vector& outPos,

@@ -435,8 +435,8 @@ bool CSrvGameObject::IsInDamageCallback() const
 
 // The flush SetInDamageCallback and SetRelativeHealth share: a fresh DamageList gets a
 // copy of m_PendingDamage's entries and its four scalars; m_PendingDamage's entries are
-// erased (Count back to 0, Destroyed not reset), and the copy goes through
-// ApplyDamageList.
+// erased (Count back to 0), and the copy goes through ApplyDamageList. As in the original,
+// m_PendingDamage.Destroyed is never reset, so every later flush carries the destroy again.
 void CSrvGameObject::FlushPendingDamage(DamageList& pending)
 {
     DamageList local;

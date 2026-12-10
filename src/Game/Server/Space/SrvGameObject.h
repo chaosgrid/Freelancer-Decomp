@@ -358,7 +358,7 @@ public:
     virtual void ClearServerEquip();
     // Re-ignites the burning copy of fuseID if there is one; otherwise copies the
     // prototype out of ServerFuseDB into m_Fuses, binds this object as owner, raises
-    // controller event 0x38 the first time a death fuse is lit, applies the lifetime
+    // the controller's DEATH_FUSE_LIT event the first time a death fuse is lit, applies the lifetime
     // override and ignites it. Broadcasts through the star system when the ignition took.
     // Returns whether a fuse was found.
     virtual bool LightFuse(unsigned int sourceID, IDString const& fuseID,
@@ -466,7 +466,7 @@ private:
     // The fuses lit on this object (LightFuse).
     std::list<CServerFuse> m_Fuses;
     // Set by LightFuse the first time a fuse with CServerFuse::m_HasDestroyRoot is lit;
-    // gates controller event 0x38.
+    // gates the controller's DEATH_FUSE_LIT event.
     unsigned char m_DeathFuseLit;
 
 public:
@@ -556,7 +556,7 @@ class CSrvLauncher : public CServerEquip  // retail: SrvLauncher
 public:
     CSrvLauncher(CEquip* inEquip, CSrvEqObj* inOwner);
 
-    // CELauncher::Fire(target) must answer 9, then the shot is paid for
+    // CELauncher::Fire(target) must answer FIRE_OK, then the shot is paid for
     // (ConsumeFireResources), counted and launched.
     virtual bool Fire(Vector const& target) = 0;
     // Fires straight along the barrels -- Fire at GetAvgBarrelPosWS + GetAvgBarrelDirWS *
@@ -774,7 +774,7 @@ public:
     //    re-enables collisions, queues the dock exit and clears both.
     //  * CStarSystem::CompleteDock arms it with the id of the dock object (station, jump
     //    gate, jump hole) the ship docked with and stores the delay: 0 normally, 12 seconds
-    //    when GetTypeBits() has bit 0x40 or bit 0x800 set.
+    //    when the dock object's GetTypeBits() has OBJ_JUMP_GATE or OBJ_JUMP_HOLE.
     //  * RequestReturned owns m_DockInUse and m_PendingRequest: without a pending request
     //    it answers the client directly (FLPACKET_SERVER_REQUEST_RETURNED) and sets
     //    m_DockInUse; with one it calls its OnResult and clears both on a false answer.
@@ -786,7 +786,9 @@ public:
     //    * dt, and m_AccumulatedDamageTime, which accumulates dt. Once m_AccumulatedDamage
     //    is non-zero and m_AccumulatedDamageTime > 1.0 the accumulated damage is divided by
     //    the total max hit points and, above 1%, applied through ApplyDamageRatio;
-    //    m_AccumulatedDamage is then zeroed. Nothing ever resets m_AccumulatedDamageTime.
+    //    m_AccumulatedDamage is then zeroed. As in the original, nothing ever resets
+    //    m_AccumulatedDamageTime, so after the first second accumulated damage applies on
+    //    every tick that pushes the ratio above 1%.
     //
     // Names for what the original leaves anonymous are the port's own.
     unsigned int DockedObjID;            // the dock object's id; 0 == the live path
