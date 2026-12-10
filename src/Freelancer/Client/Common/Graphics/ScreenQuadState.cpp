@@ -3,7 +3,7 @@
 //
 // The batching scheme and the retail state it mirrors are described in ScreenQuadState.h.
 //
-// Retail: freelancer.exe, the screen-quad cluster (00402d30..004032a0).
+// Retail: freelancer.exe, the screen-quad functions.
 
 #include "ScreenQuadState.h"
 #include "Port/BitCast.h"
@@ -11,7 +11,7 @@
 #include "Common/Csys.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
-#include "Core/RenderMgr.h"        // g_RenderSurfaceWidth / g_RenderSurfaceHeight (DAT_00610850 / 854)
+#include "Core/RenderMgr.h"        // g_RenderSurfaceWidth / g_RenderSurfaceHeight
 #include "Render/IRenderPipeline.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "OpenGL.h"
@@ -26,8 +26,8 @@
 #include <utility>
 #include <windows.h>
 
-// DAT_006101d8 -- the default texture frame {no texture, u0 0, v0 0, u1 1, v1 1} (.data, never
-// written); see the header.
+// The default texture frame {no texture, u0 0, v0 0, u1 1, v1 1}, never written; see the
+// header.
 unsigned long const g_ScreenQuadDefaultFrame[5] = {0u, 0u, 0u, 0x3f800000u, 0x3f800000u};
 
 // Types and helpers local to this file.
@@ -35,7 +35,7 @@ namespace
 {
     static const unsigned SCREEN_QUAD_FVF = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1;
 
-    // FVF 0x1C4 vertex — FUN_004042c0 expand shape (8 dwords / 0x20).
+    // One SCREEN_QUAD_FVF vertex, as ScreenQuadBatchNode::Flush writes it.
     struct ScreenQuadGPUVert
     {
         float x;
@@ -48,9 +48,8 @@ namespace
         float v;
     };
 
-    // Retail material node — exactly 0x28 (FUN_00403160 / FUN_00402ed0).
-    // +0x08/+0x0c/+0x10 = AABB record buffer (stride 0x2C); +0x14/+0x18/+0x1c =
-    // rotated FVF verts (stride 0x20); +0x20 texture key; +0x24 blend.
+    // A material node: the axis-aligned records and the rotated vertices queued for one
+    // texture and blend.
     struct ScreenQuadBatchNode
     {
         ScreenQuadBatchNode* Next;
@@ -64,17 +63,17 @@ namespace
         void* TextureHandle;
         ScreenQuadBlend BlendMode;
 
-        // Every dword zeroed, then +0xc and +0x18 zeroed again.
+        // Every field zeroed, then RecordCount and RotVertCount zeroed again.
         void Init();
-        // FUN_004031e0 -- the two buffers freed; the fields are not cleared.
+        // The two buffers freed; the fields are not cleared.
         void ReleaseBuffers();
         // Draw the node's records and rotated vertices.
         void Flush(IRenderPipeline* pipe, IVertexBufferManager* vbm, IRPIndexBuffer* ib,
                    IRPDraw* draw);
     };
 
-    // DAT_00616498 batch container (map value body). Free list at +0x00,
-    // live list at +0x0c, current at +0x18, 5-dword material key at +0x1c.
+    // The batch container of one material-list key: the free and live node lists, the current
+    // node and the 5-dword material key.
     struct ScreenQuadBatchContainer
     {
         ScreenQuadBatchNode* FreeHead;
@@ -84,39 +83,38 @@ namespace
         ScreenQuadBatchNode* LiveTail;
         int LiveCount;
         ScreenQuadBatchNode* Current;
-        unsigned MatKey[5];             // +0x1c..+0x2c (key[0]=tex; [1..4]=UV floats)
-        int Sentinel;                   // +0x30 = -1
+        unsigned MatKey[5];             // [0] texture, [1..4] the UV floats
+        int Sentinel;                   // -1
 
-        // FUN_00403200 -- live nodes moved to the free list, then every free node freed.
+        // Live nodes moved to the free list, then every free node freed.
         void Destroy();
-        // FUN_004045d0 (RET 0xc) -- take Frame as the key and make a node of its texture
-        // current (found among the live nodes when Find, else a new one).
+        // Take frame as the key and make a node of its texture current (found among the live
+        // nodes when find is set, else a new one).
         ScreenQuadBatchNode* BeginBatch(unsigned long const* frame, ScreenQuadBlend blendMode, bool find);
     };
 
-    // DAT_00616498 -- the container of the current material key inside the map DAT_00616478
-    // (defined below, after the container destructor), or null.
+    // The container of the current material key inside g_BatchMap (defined below, after the
+    // container destructor), or null.
     ScreenQuadBatchContainer* g_ActiveContainer = nullptr;
 
-    // DAT_00616474 — FUN_00402d30 material-list key; change nulls DAT_00616498.
+    // The material-list key ScreenQuadSetMaterialKey sets; a change nulls g_ActiveContainer.
     unsigned long g_MaterialListKey = 0;
-    // DAT_00616490 — default key restored by FUN_00402d50 / FUN_00403ea0 epilogue.
+    // The default key ScreenQuadResetDrawBatchCache and the end of ScreenQuadFlush restore.
     unsigned long g_MaterialListKeyDefault = 0;
 
-    // DAT_00616494 — lazy 3DMathEngine (FUN_005b73e0 CreateInstance "3DMathEngine").
+    // The lazily acquired 3DMathEngine.
     CI3DMathEngine* g_ScreenQuadMath = nullptr;
 
 
     CI3DMathEngine* AcquireScreenQuadMath()
     {
-        // FUN_005b73e0 → CreateInstance("3DMathEngine"); cached as DAT_00616494.
         if (g_ScreenQuadMath == nullptr)
             g_ScreenQuadMath = Acquire3DMathEngine();
         return g_ScreenQuadMath;
     }
 
-    // FUN_00403160 (thiscall on the node) -- every dword zeroed, then +0xc and +0x18 zeroed
-    // again. No null check in retail.
+    // Every field zeroed, then RecordCount and RotVertCount zeroed again. No null check.
+    // Retail: 0x00403160
     void ScreenQuadBatchNode::Init()
     {
         Next = nullptr;
@@ -133,17 +131,18 @@ namespace
         RotVertCount = 0;
     }
 
-    // FUN_004031e0 (thiscall on the node) -- the fields are not cleared (the sole caller
-    // FUN_00403190 frees the node next). No null check in retail.
+    // The fields are not cleared (the sole caller, DestroyFreeList, frees the node next). No
+    // null check.
+    // Retail: 0x004031e0
     void ScreenQuadBatchNode::ReleaseBuffers()
     {
         operator delete(RotatedVerts);
         operator delete(Records);
     }
 
-    // FUN_00402ed0 (thiscall on the free list at container+0) -- the free head, or a new node
-    // zeroed as FUN_00403160; a failed new returns 0 (the VC6 operator new returns null, hence
-    // nothrow here).
+    // The free head, or a new node zeroed by Init; a failed new returns null (the original's
+    // operator new returns null, hence nothrow here).
+    // Retail: 0x00402ed0
     ScreenQuadBatchNode* AllocBatchNode(ScreenQuadBatchContainer* pool)
     {
         ScreenQuadBatchNode* node = pool->FreeHead;
@@ -167,8 +166,8 @@ namespace
         return node;
     }
 
-    // FUN_00404580 (thiscall on the free list at container+0, RET 4) -- a null node is ignored
-    // (the only check retail makes).
+    // A null node is ignored (the only check the original makes).
+    // Retail: 0x00404580
     void SpliceOntoFreeList(ScreenQuadBatchContainer* pool, ScreenQuadBatchNode* node)
     {
         if (node == nullptr)
@@ -190,8 +189,9 @@ namespace
         pool->FreeCount += 1;
     }
 
-    // FUN_00404d90 (thiscall on a {head, tail, count} list, RET 4; here the live list at
-    // container+0xc). No null checks in retail.
+    // The original works on any {head, tail, count} list; here it is the live list. No null
+    // checks.
+    // Retail: 0x00404d90
     void UnlinkFromLiveList(ScreenQuadBatchContainer* pool, ScreenQuadBatchNode* node)
     {
         if (node->Prev == nullptr)
@@ -205,7 +205,8 @@ namespace
         pool->LiveCount -= 1;
     }
 
-    // FUN_00403190 (thiscall on the free list). No null check in retail.
+    // No null check.
+    // Retail: 0x00403190
     void DestroyFreeList(ScreenQuadBatchContainer* pool)
     {
         while (pool->FreeHead != nullptr)
@@ -225,9 +226,9 @@ namespace
         }
     }
 
-    // FUN_00403200 (thiscall on the container) -- live nodes moved to the free list (inline
-    // FUN_00404d90 / FUN_00404580), then every free node freed. No null check, and +0x18 is
-    // left as it is.
+    // Live nodes moved to the free list (UnlinkFromLiveList / SpliceOntoFreeList), then every
+    // free node freed. No null check, and Current is left as it is.
+    // Retail: 0x00403200
     void ScreenQuadBatchContainer::Destroy()
     {
         while (LiveHead != nullptr)
@@ -254,11 +255,10 @@ namespace
         }
     }
 
-    // The value of one DAT_00616478 map node: the container at node+0x10. Its destructor is the
-    // map's value destructor FUN_00405820 = FUN_004032a0. Retail inserts a copy of a temporary
-    // (FUN_004045b0 / the inline copy in FUN_00402f40); constructing the entry in place gives the
-    // same value. The key words +0x1c..+0x2c of that temporary are never initialised in retail;
-    // every insert path overwrites them from DAT_006101d8 before they are read.
+    // The value of one g_BatchMap node. The original inserts a copy of a temporary;
+    // constructing the entry in place gives the same value. The original leaves the key words
+    // of that temporary unset; every insert path overwrites them from g_ScreenQuadDefaultFrame
+    // before they are read.
     struct ScreenQuadBatchEntry
     {
         ScreenQuadBatchContainer Container;
@@ -286,13 +286,12 @@ namespace
         ScreenQuadBatchEntry& operator=(ScreenQuadBatchEntry const&) = delete;
     };
 
-    // DAT_00616478 -- std::map<material-list key, container> (head DAT_0061647c, size
-    // DAT_00616488). Static init LAB_00402c10 / atexit LAB_00402c40.
+    // The batch containers by material-list key.
     std::map<unsigned long, ScreenQuadBatchEntry> g_BatchMap;
 
 
-    // FUN_00404d50 as the insert paths use it (the live list at container+0xc, before node 0):
-    // Node goes to the live tail.
+    // The node goes to the live tail.
+    // Retail: 0x00404d50
     void AppendToLiveList(ScreenQuadBatchContainer* pool, ScreenQuadBatchNode* node)
     {
         ScreenQuadBatchNode* const oldTail = pool->LiveTail;
@@ -306,8 +305,8 @@ namespace
         pool->LiveCount += 1;
     }
 
-    // FUN_004045d0 (thiscall on a container, RET 0xc: frame, blend, bFind) -- the body
-    // FUN_00402e30 inlines after FUN_00402f40.
+    // The body ScreenQuadBeginBatchFrame runs after EnsureBatchContainer.
+    // Retail: 0x004045d0
     ScreenQuadBatchNode* ScreenQuadBatchContainer::BeginBatch(unsigned long const* frame,
                                                               ScreenQuadBlend blendMode, bool find)
     {
@@ -340,13 +339,14 @@ namespace
         return Current;
     }
 
-    // FUN_00402f40 -- DAT_00616498, found or inserted.
+    // g_ActiveContainer, found or inserted.
+    // Retail: 0x00402f40
     ScreenQuadBatchContainer* EnsureBatchContainer()
     {
         if (g_ActiveContainer != nullptr)
             return g_ActiveContainer;
 
-        // FUN_00404f20; an existing entry for the key is left untouched.
+        // An existing entry for the key is left untouched.
         std::pair<std::map<unsigned long, ScreenQuadBatchEntry>::iterator, bool> const inserted =
             g_BatchMap.try_emplace(g_MaterialListKey);
         ScreenQuadBatchContainer* const c = &inserted.first->second.Container;
@@ -359,7 +359,7 @@ namespace
             c->MatKey[index] = (unsigned)g_ScreenQuadDefaultFrame[index];
         void* const texture = reinterpret_cast<void*>((uintptr_t)c->MatKey[0]);
 
-        // FUN_004045d0's search inlined (a new entry has no nodes).
+        // BeginBatch's search inlined (a new entry has no nodes).
         if (c->Current != nullptr && c->Current->TextureHandle != texture)
         {
             c->Current = c->LiveHead;
@@ -380,9 +380,8 @@ namespace
         return c;
     }
 
-    // The container's UV rect, key words +0x20..+0x2c, read as dwords (FUN_004034a0,
-    // FUN_004038f0). The container always exists when these are read (FUN_00402f40 never
-    // returns null).
+    // The container's UV rect, key words 1..4, read as floats. The container always exists
+    // when these are read (EnsureBatchContainer never returns null).
     float BatchU0(ScreenQuadBatchContainer* c)
     {
         return BitCast<float>(c->MatKey[1]);
@@ -399,8 +398,7 @@ namespace
     {
         return BitCast<float>(c->MatKey[4]);
     }
-    // The record append retail inlines (FUN_004038f0, FUN_004034a0, LAB_004137a0). The capacity
-    // compare is signed.
+    // The record append the original inlines into its callers. The capacity compare is signed.
     void AppendRecordToNode(ScreenQuadBatchNode* node, ScreenQuadRecord const& record)
     {
         int const count = node->RecordCount;
@@ -418,8 +416,8 @@ namespace
         node->Records[count] = record;
     }
 
-    // One FVF 0x1c4 vertex of an axis-aligned record, as FUN_004042c0 writes it: Z = +0x10,
-    // RHW = +0x14, the colour dword +0x28 copied raw, specular 0.
+    // One SCREEN_QUAD_FVF vertex of an axis-aligned record, as Flush writes it: z and rhw from
+    // the record, the colour dword copied raw, specular 0.
     void WriteRecordVertex(ScreenQuadGPUVert* out, ScreenQuadRecord const& rec, float x, float y,
                            float u, float v)
     {
@@ -433,8 +431,8 @@ namespace
         out->v = v;
     }
 
-    // FUN_004042c0 (thiscall on a node, RET 0x10: pipeline, vertex-buffer manager, index buffer,
-    // draw). No argument is null-checked in retail.
+    // No argument is null-checked.
+    // Retail: 0x004042c0
     void ScreenQuadBatchNode::Flush(IRenderPipeline* pipe, IVertexBufferManager* vbm,
                                     IRPIndexBuffer* ib, IRPDraw* draw)
     {
@@ -513,8 +511,8 @@ namespace
         pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     }
 
-    // FUN_00403ea0's drain loop (inlined twice): FUN_004042c0 runs with the DALib globals (not
-    // the caller's pipeline); the freed nodes keep their counts.
+    // ScreenQuadFlush's drain loop: Flush runs with the DALib globals (not the caller's
+    // pipeline); the freed nodes keep their counts.
     void FlushContainer(ScreenQuadBatchContainer* c)
     {
         IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -542,17 +540,18 @@ ScreenQuadRenderStateSaver::ScreenQuadRenderStateSaver(IRenderPipeline* inPipe, 
     Pipe->SetRenderState((D3DRENDERSTATETYPE)State, value);
 }
 
+// Retail: 0x00405840
 ScreenQuadRenderStateSaver::~ScreenQuadRenderStateSaver()
 {
-    // FUN_00405840 (inlined at most sites).
     Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
 }
 
+// Retail: 0x00404670
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
                      float span)
 {
-    // FUN_00404670 (cdecl). No guard on Span: retail divides by it as given. Every compare's
-    // unordered outcome is retail's (NaN edges pass both rejection tests).
+    // No guard on span: retail divides by it as given. Every compare's unordered outcome is
+    // retail's (NaN edges pass both rejection tests).
     if (*edge1 < lo)
         return 0;
     if ((double)(*edge0) >= (double)hi)
@@ -572,7 +571,7 @@ int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, flo
     double const deltaHi = (double)hi - (double)(*edge1);
     if (!(deltaHi < 0.0))
         return result;
-    // Uses the Attr0 written above.
+    // Uses the attr0 written above.
     *edge1 = (float)(deltaHi + (double)(*edge1));
     *attr1 = (float)(
         ((double)(*attr1) - (double)(*attr0)) *
@@ -581,9 +580,10 @@ int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, flo
     return -1;
 }
 
+// Retail: 0x00402d30
 void ScreenQuadSetMaterialKey(unsigned long key)
 {
-    // FUN_00402d30. The previous key's container keeps its queued nodes in the map until a
+    // The previous key's container keeps its queued nodes in the map until a
     // flush names that key.
     if (g_MaterialListKey != key)
     {
@@ -592,8 +592,9 @@ void ScreenQuadSetMaterialKey(unsigned long key)
     }
 }
 
-// FUN_00402d50 (sole caller the font shutdown FUN_004174a0). Retail bug kept: with the default
-// key already current, DAT_00616498 is left pointing into the freed node when it was set.
+// Sole caller: the font shutdown. As in the original: with the default key already current,
+// g_ActiveContainer is left pointing into the freed node when it was set.
+// Retail: 0x00402d50
 void ScreenQuadResetDrawBatchCache()
 {
     g_BatchMap.clear();
@@ -607,7 +608,7 @@ void ScreenQuadResetDrawBatchCache()
 // Helpers local to this file.
 namespace
 {
-    // One of FUN_004038f0's two quads (bulb, glow): nothing unless the horizontal radius is
+    // One of ScreenQuadEnqueueFlare's two quads (bulb, glow): nothing unless the horizontal radius is
     // above 1 (unordered skips) and the three colour bytes sum (unsigned) above 1. The colour
     // is 0xFFrrggbb from the components' low bytes.
     void EnqueueFlareQuad(ScreenQuadBatchContainer* c, int const* rect, float const* color,
@@ -657,24 +658,24 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004038f0
 unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
                                      ColorRGB const* glowColor, float bulbSize, float glowSize)
 {
-    // FUN_004038f0 (cdecl). Sole caller FUN_004fdda0. No argument is null-checked in retail.
+    // No argument is null-checked.
     Transform const* const view = cam->GetViewTransform();
     CI3DMathEngine* const math = AcquireScreenQuadMath();
     Vector camSpace;
     math->TransformXform(camSpace, *view, *position);
 
-    // Depth z - z * 0.001 (double DAT_005c75f8), stored as a float; only in front of the near
+    // Depth z - z * 0.001 (0.001 as a double), stored as a float; only in front of the near
     // plane (unordered continues).
     float const depth = (float)((double)camSpace.z -
                                            (double)camSpace.z * 0.001);
     if ((double)depth - (double)cam->GetZNear() >= 0.0)
         return 0;
 
-    // DAT_005c7500 = -1. Each screen scale goes through a float temporary, in retail's call
-    // order (slot 11, 8, 12, 8).
+    // Each screen scale goes through a float temporary, in the original's call order.
     float const invDepth = (float)(-1.0 / (double)depth);
     float const xScaleOverNear = (float)cam->GetXScaleOverNear();
     float const scaleX =
@@ -694,12 +695,11 @@ unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, Color
     float const glowRadiusY =
         (float)std::fabs(perDepthY * (double)glowSize);
 
-    // Culled when both horizontal radii are below 1 (DAT_005c75dc; unordered continues). The
-    // bulb one is compared unrounded, off the FPU.
+    // Culled when both horizontal radii are below 1 (unordered continues). The bulb one is
+    // compared unrounded.
     if (bulbRadiusXOnFpu < 1.0 && (double)glowRadiusX < 1.0)
         return 0;
 
-    // DAT_005c75e0 = 0.5f.
     int const* const rect = cam->GetViewport();
     double const halfSpanX = (double)(rect[2] - rect[0]) * (double)0.5f;
     float const screenX = (float)(
@@ -713,7 +713,7 @@ unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, Color
     float const depthA = (float)(
         1.0 - (double)cam->GetZNear() * (double)invDepth);
 
-    // FUN_00402f40, once for both quads.
+    // EnsureBatchContainer, once for both quads.
     ScreenQuadBatchContainer* const c = EnsureBatchContainer();
 
     EnqueueFlareQuad(c, rect, &bulbColor->r, bulbRadiusX, bulbRadiusY, screenX, screenY, depthA,
@@ -725,22 +725,23 @@ unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, Color
     return 1;
 }
 
+// Retail: 0x00402e30
 void ScreenQuadBeginBatchFrame(unsigned long const* frame, ScreenQuadBlend blendMode, bool find)
 {
-    // FUN_00402e30 = FUN_00402f40, then the body FUN_004045d0 has as a container method.
     EnsureBatchContainer()->BeginBatch(frame, blendMode, find);
 }
 
 void ScreenQuadAppendRecord(ScreenQuadRecord const& record)
 {
-    // See the header: the node FUN_00402e30 returned is the container's current node.
+    // See the header: the node ScreenQuadBeginBatchFrame selected is the container's current
+    // node.
     AppendRecordToNode(EnsureBatchContainer()->Current, record);
 }
 
+// Retail: 0x004034a0
 void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long argb, float size,
                            float angle, int /*Unused*/)
 {
-    // FUN_004034a0. Retail's FUN_00403350 writes into stack and reused argument slots.
     float screenX = 0.0f;
     float screenY = 0.0f;
     float halfW = 0.0f;
@@ -756,10 +757,10 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
     float const u1 = BatchU1(c);
     float const v1 = BatchV1(c);
 
-    // |Angle| above 1e-5 (DAT_005c75f0) rotates; NaN does not.
+    // |angle| above 1e-5 rotates; NaN does not.
     if (!(std::fabs(static_cast<double>(angle)) > 1.0e-5))
     {
-        // Each edge + 0.5 (DAT_005c75e8).
+        // Each edge + 0.5.
         float x0 = static_cast<float>(static_cast<double>(screenX) - halfW + 0.5);
         float x1 = static_cast<float>(static_cast<double>(screenX) + halfW + 0.5);
         float y0 = static_cast<float>(static_cast<double>(screenY) - halfH + 0.5);
@@ -876,10 +877,10 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
     }
 }
 
-// DAT_0061648c -- the static initializer LAB_00402c00 stores -1; never written again.
+// Starts at -1; never written again.
 unsigned long g_ScreenQuadCurrentListKey = 0xffffffff;
 
-// FUN_00403ea0 (cdecl: pipeline, list key).
+// Retail: 0x00403ea0
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 {
     // Three savers on the caller's pipeline, restored in reverse order at the end.
@@ -892,16 +893,15 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     pipe->SetRenderState(D3DRS_COLORVERTEX, 1);
     pipe->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
-    // Stage 0 type 0xb = 0 (the table loop leaves the register at 0).
     pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    // DAT_005c7568 on stage 0.
+    // The stage 0 table.
     pipe->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     pipe->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     pipe->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
     pipe->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
     pipe->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
     pipe->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-    // DAT_005c75a0 on stage 1.
+    // The stage 1 table.
     pipe->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
     pipe->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     pipe->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
@@ -914,8 +914,8 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 
     if (key == g_ScreenQuadCurrentListKey)
     {
-        // The current container, created on demand (FUN_00404f00 / FUN_00404e40); a new entry
-        // is given the default frame through FUN_004045d0(DAT_006101d8, 0, 1).
+        // The current container, created on demand; a new entry is given the default frame
+        // through BeginBatch.
         if (g_ActiveContainer == nullptr)
         {
             std::pair<std::map<unsigned long, ScreenQuadBatchEntry>::iterator, bool> const
@@ -928,7 +928,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     }
     else
     {
-        // FUN_00432240 (find); no entry -> nothing drawn.
+        // No entry -> nothing drawn.
         std::map<unsigned long, ScreenQuadBatchEntry>::iterator const found =
             g_BatchMap.find(key);
         if (found != g_BatchMap.end())
@@ -939,7 +939,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 
-    // DAT_00616498 is nulled only on a change.
+    // g_ActiveContainer is nulled only on a change.
     if (g_MaterialListKey != g_MaterialListKeyDefault)
     {
         g_MaterialListKey = g_MaterialListKeyDefault;
@@ -947,19 +947,18 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     }
 }
 
-// DAT_006101ec -- .data byte, initial 1, never written; sole reader FUN_00404720. Set: the
-// big-image tiles are drawn with stage 0 MAGFILTER / MINFILTER forced to point.
+// Starts at 1, never written; sole reader ScreenQuadDrawBigImageTile. Set: the big-image tiles
+// are drawn with stage 0 MAGFILTER / MINFILTER forced to point.
 unsigned char g_BigImageTilePointFilter = 1;
 
+// Retail: 0x00404720
 void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packedColor,
                                         float* destXy, float* uvQuad)
 {
-    // FUN_00404720 (cdecl). No argument is checked. The glMatrixMode(0x1701) call before it is
-    // the empty RET at 0x00401e90.
+    // No argument is checked. The original's glMatrixMode call before the push does nothing.
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
-    // EH states 0..2.
     ScreenQuadRenderStateSaver const saverA(DALib::g_Pipeline, 0x88, 0);
     ScreenQuadRenderStateSaver const saverB(DALib::g_Pipeline, 0x8b, -1);
     ScreenQuadRenderStateSaver const saverC(DALib::g_Pipeline, 0x16, 1);
@@ -970,14 +969,14 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     DALib::g_Pipeline->SetRenderState(D3DRS_COLORVERTEX, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    // DAT_005c7568 on stage 0.
+    // The stage 0 table.
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-    // DAT_005c75a0 on stage 1.
+    // The stage 1 table.
     DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
     DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
     DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
@@ -999,7 +998,6 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
         DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
     }
 
-    // EH states 3, 4.
     ScreenQuadRenderStateSaver const saverD(DALib::g_Pipeline, 0x17, 8);
     ScreenQuadRenderStateSaver const saverE(DALib::g_Pipeline, 0xe, 0);
 
@@ -1038,7 +1036,6 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
         float const hiY = (float)(int)(g_RenderSurfaceHeight - 1);
         if (ScreenQuadClip1D(&y0, &y1, &v0, &v1, 0.0f, hiY, spanY) != 0)
         {
-            // FUN_00404ce0(node + 8, 1).
             ScreenQuadRecord rec;
             rec.x0 = x0;
             rec.y0 = y0;
@@ -1057,14 +1054,14 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
         }
     }
 
-    // DAT_005c7558, then the filters back.
+    // The colour-vertex and address states back, then the filters.
     DALib::g_Pipeline->SetRenderState(D3DRS_COLORVERTEX, 0);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, savedStage0Type10);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, savedStage0Type11);
 
-    // FUN_00422ab0; the savers then restore in reverse order.
+    // The savers then restore in reverse order.
     Win3DPopProjection();
 }
 
@@ -1083,7 +1080,7 @@ unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position,
     if ((double)camSpace.z - (double)cam->GetZNear() >= 0.0)
         return 0;
 
-    // DAT_005c7500 = -1; each value stored as a float.
+    // Each value stored as a float.
     float const invDepth = (float)(-1.0 / (double)camSpace.z);
     *outInvDepth = invDepth;
     float const xScaleOverNear = (float)cam->GetXScaleOverNear();
@@ -1091,7 +1088,7 @@ unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position,
     float const yScaleOverNear = (float)cam->GetYScaleOverNear();
     float const scaleY = (float)((double)cam->GetZNear() * yScaleOverNear);
 
-    // DAT_005c75e0 = 0.5f. Culled when the horizontal extent (unrounded) is below 1.
+    // Culled when the horizontal extent (unrounded) is below 1.
     double const halfW = (double)scaleX * (double)invDepth *
                          (double)size * (double)0.5f;
     *outHalfW = (float)halfW;

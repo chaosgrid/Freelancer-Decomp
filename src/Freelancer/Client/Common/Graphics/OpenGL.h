@@ -14,9 +14,8 @@
 // else that would have been a glBegin/glVertex/glEnd block. Vertices are accumulated into two
 // static buffers and handed to the pipeline in one draw call at glEnd.
 //
-// The vertex format is settled by the FVF retail passes, 0x142 = XYZ | DIFFUSE | TEX1, which is
-// twelve bytes of position, four of packed colour and eight of texture coordinate -- 24 bytes,
-// exactly the stride the accumulator walks (0x18).
+// The vertex format is XYZ | DIFFUSE | TEX1: twelve bytes of position, four of packed colour
+// and eight of texture coordinate, 24 bytes per vertex.
 //
 // Buffer sizes are retail's: 0x3000 vertices and 0x3000 indices.
 
@@ -24,8 +23,8 @@ struct CSpaceCamera;
 
 // The primitive modes glBegin takes. These are Win3D's own numbering, NOT OpenGL's -- glEnd
 // maps them onto D3D primitive types, and two of them are emulated rather than mapped:
-// LineLoop becomes a line strip plus one closing line, and Quads is turned into a triangle list
-// through a generated index buffer.
+// WIN3D_LINE_LOOP becomes a line strip plus one closing line, and WIN3D_QUADS is turned into a
+// triangle list through a generated index buffer.
 enum Win3DPrimitive
 {
     WIN3D_POINTS        = 1,
@@ -39,17 +38,16 @@ enum Win3DPrimitive
     WIN3D_POLYGON       = 9
 };
 
-// FUN_00421670. Starts a primitive. Note the vertex counter is reset only when the buffer is
-// not locked -- retail's DAT_006168ac -- so a locked buffer accumulates across begins.
+// Starts a primitive. The vertex counter is reset only when the buffer is not locked, so a
+// locked buffer accumulates across begins.
 void Win3DBegin(int primitiveMode);
 
 // Adds a vertex at the current colour and texture coordinate. Silently drops the
 // vertex when either buffer is full, and warns once a second while it is dropping them.
 void Win3DVertex3f(float x, float y, float z);
 
-// Sets the current colour from four floats in 0..1. Each component is scaled,
-// converted with ftol and CLAMPED to 0..255 -- retail clamps after the conversion, not before,
-// so an out-of-range float saturates rather than wrapping.
+// Sets the current colour from four floats in 0..1. Each component is scaled, truncated to an
+// integer and then clamped to 0..255, so an out-of-range float saturates rather than wrapping.
 void Win3DColor4f(float r, float g, float b, float a);
 
 // The three-float form, clamped like Win3DColor4f; the alpha byte is 0xff.
@@ -73,11 +71,11 @@ void Win3DColor4Ubv(const unsigned char* rgba);
 void Win3DTexCoord2f(float u, float v);
 
 // Packs four 0..1 floats into a D3DCOLOR the same way Win3DColor4f does and sets
-// it as pipeline state 8 -- the clear colour, not the current vertex colour.
+// it as Render::PIPELINE_STATE_CLEAR_COLOR -- the clear colour, not the current vertex colour.
 void Win3DSetPipelineClearColor(float r, float g, float b, float a);
 
-// FUN_004215e0 -- the glClear translation. Retail only looks at bits 0x4000 (colour) and 0x0100
-// (depth); every other bit is ignored. They map to D3DCLEAR_TARGET (1) and D3DCLEAR_ZBUFFER (2).
+// The glClear translation. Only WIN3D_CLEAR_COLOUR and WIN3D_CLEAR_DEPTH are looked at; every
+// other bit is ignored. They map to D3DCLEAR_TARGET and D3DCLEAR_ZBUFFER.
 enum Win3DClearBits
 {
     WIN3D_CLEAR_COLOUR = 0x4000,
@@ -86,8 +84,8 @@ enum Win3DClearBits
 
 void ClearWin3DBuffers(unsigned int bits);
 
-// FUN_00564f90 (cdecl, R,G,B,A bytes) -- sets the clear colour (each byte times 1/255), then
-// clears both the colour and depth buffers.
+// Sets the clear colour from R, G, B, A bytes (each byte times 1/255), then clears both the
+// colour and depth buffers.
 void ClearWin3DBuffersToColor(unsigned char const* rgba);
 
 // Ends the primitive and issues the draw.
@@ -105,7 +103,8 @@ enum Win3DCapability
     WIN3D_TEXTURE2D = 0xde1
 };
 
-// D3DBLEND factors, for the blend-func setter below. Five and six are the pair the fade uses.
+// D3DBLEND factors, for the blend-func setter below. WIN3D_BLEND_SRC_ALPHA and
+// WIN3D_BLEND_INV_SRC_ALPHA are the pair the fade uses.
 enum Win3DBlendFactor
 {
     WIN3D_BLEND_ONE         = 2,
@@ -113,9 +112,9 @@ enum Win3DBlendFactor
     WIN3D_BLEND_INV_SRC_ALPHA = 6
 };
 
-// FUN_00421dd0 / FUN_00421ed0. Note both always write ALL THREE depth states when handed
-// GL_DEPTH_TEST, not just the enable -- which is why the depth cache lives in this module and
-// the two setters below re-apply from it.
+// Both always write ALL THREE depth states when handed WIN3D_DEPTH_TEST, not just the enable
+// -- which is why the depth cache lives in this module and the two setters below re-apply
+// from it.
 void Win3DEnable(int capability);
 void Win3DDisable(int capability);
 
@@ -124,34 +123,33 @@ void Win3DDisable(int capability);
 // flag. Retail's glBindTexture.
 void Win3DBindTexture(void* textureHandle);
 
-// FUN_004223d0 / FUN_00422410. Texture stage 0's D3DTSS_MAGFILTER/MINFILTER, linear or point.
-// FUN_004223d0 is retail's __fastcall form that hands its single argument straight back --
-// kept so a caller can chain it inline the way retail's call sites do.
+// Texture stage 0's D3DTSS_MAGFILTER/MINFILTER, linear or point. The linear form hands its
+// single argument straight back, so a caller can chain it inline the way the original call
+// sites do.
 void* Win3DSetTextureFilterLinear(void* passThrough);
 void Win3DSetTextureFilterPoint();
 
 // The depth compare function (a D3DCMPFUNC), plus the same re-apply.
 void Win3DSetDepthFunc(int compareFunc);
 // D3DRS_SRCBLEND / D3DRS_DESTBLEND, and re-applies D3DRS_ALPHABLENDENABLE from
-// the cached flag. The arguments are D3D blend factors: 5 is SRCALPHA and 6 is INVSRCALPHA,
-// which is the pair the fade uses.
+// the cached flag. The arguments are D3D blend factors (Win3DBlendFactor).
 void Win3DSetBlendFunc(int sourceFactor, int destFactor);
 
 // D3DRS_ZWRITEENABLE, plus a re-apply of the cached ZFUNC and ZENABLE.
 void Win3DSetDepthWrite(int enabled);
 
-// FUN_00422610. Sets the pipeline viewport from a camera's ViewRect, or to the whole surface
-// when Cam is null. The file and line are retail's own diagnostic arguments.
+// Sets the pipeline viewport from a camera's viewport rect, or to the whole surface when cam
+// is null. The file and line are the original's own diagnostic arguments.
 struct ICamera;
 void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine);
 
 // Answers GL_VIEWPORT (0xba2) out of the state Win3DSetViewport last installed;
-// any other query id is ignored. Out4[1] is the flipped Y origin, not Top itself, as retail.
+// any other query id is ignored. out4[1] is the flipped Y origin, not the top itself, as retail.
 void Win3DGetViewport(int query, int* out4);
 
-// FUN_00421620 (cdecl X, Y, Width, Height, SourceFile, SourceLine) -- retail's glViewport:
-// stores the four values where Win3DGetViewport reads them and hands the pipeline the rectangle
-// with Y flipped back, (X, SurfaceHeight - Y - Height, Width, Height). Y is the flipped origin a
+// The original's glViewport: stores the four values where Win3DGetViewport reads them and
+// hands the pipeline the rectangle with y flipped back, (x, surfaceHeight - y - height, width,
+// height). y is the flipped origin a
 // GL_VIEWPORT query returned, so a query / set pair restores a viewport exactly (the
 // ShipViewControl draw does that).
 void Win3DSetViewportRect(int x, int y, int width, int height, const char* sourceFile,
@@ -178,17 +176,17 @@ void Win3DSetOrtho2D();
 // kind 2. Unlike the ortho setter it does NOT touch the modelview.
 void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farPlane);
 
-// FUN_00422910 (cdecl Camera) -- Win3DSetPerspective from the camera's getters, called in the
+// Win3DSetPerspective from the camera's getters, called in the
 // order far, near, aspect, fov. SceneObjDraw.cpp keeps a private copy (with null guards
 // retail lacks).
 void Win3DApplyCameraPerspective(ICamera* camera);
 
-// FUN_00422950 (cdecl) -- the camera's perspective, then its view copied into DAT_006648dc;
-// pipeline state 7 is READ: non-zero sends the copy through SetModelview, zero sets an identity
-// view and the camera's view as the world.
+// The camera's perspective, then its view copied into g_Win3DModelview;
+// Render::PIPELINE_STATE_VIEWSPACE_LIGHTS is READ: non-zero sends the copy through
+// SetModelview, zero sets an identity view and the camera's view as the world.
 void Win3DApplyCamera(ICamera* camera);
 
-// FUN_00422a70 / FUN_00422ab0. Save and restore the whole projection -- cache included when the
+// Save and restore the whole projection -- cache included when the
 // cache is on (kind + the four or six cached params, replayed through Win3DSetPerspective or
 // Win3DSetProjection on pop) or the raw 4x4 matrix via the pipeline's own Get/SetProjection when
 // the cache is off. Retail's glPushAttrib(GL_TRANSFORM_BIT) / glPopAttrib pair for this emulator.
@@ -200,23 +198,24 @@ void Win3DPopProjection();
 // empty accumulator, identity modelview, no cached projection.
 void Win3DResetState();
 
-// FUN_004214a0 — called just before SwapBuffers: zeroes the projection set/skip counters and
-// latches DAT_00610844 from game option LIKE_PETAL (0x3e).
+// Called just before SwapBuffers: zeroes the projection set/skip counters and turns the
+// projection cache on unless the game option GAME_OPT_LIKE_PETAL is set.
 void Win3DOnPresentFrame();
 
-// The modelview the emulator hands to the pipeline at glEnd (retail's .data 0x006648dc).
+// The modelview the emulator hands to the pipeline at Win3DEnd.
 // Exposed because the projection setter is what writes it and glEnd is what reads it.
 extern Transform g_Win3DModelview;
 
-// Write identity 3x3 into *Out (nine floats, no translation).
+// Write identity 3x3 into *out (nine floats, no translation).
 void Win3DIdentityRotation3X3(Matrix* out);
 
-// g_Win3DModelview = ObjectOrNull ? view(vt+0x40) * Xform : Xform;
-// pipeline state 7 set -> SetModelview, else SetView(view or identity) + SetWorld(Xform).
-// ObjectOrNull is a camera (TexturePanelsDrawPiece) or null (DrawClouds, the UI tables).
+// g_Win3DModelview = objectOrNull ? view * xform : xform;
+// Render::PIPELINE_STATE_VIEWSPACE_LIGHTS set -> SetModelview, else SetView(view or identity)
+// + SetWorld(xform). objectOrNull is a camera (TexturePanelsDrawPiece) or null (DrawClouds, the
+// UI tables).
 void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform);
 
-// A GLU-style sphere helper from the same retail source file. Fills OutPoints
+// A GLU-style sphere helper from the same retail source file. Fills outPoints
 // (Cols*Rows*3 floats) with a UV-sphere point grid: Rows rings from pole to pole (phi 0..pi) of
 // Cols points each (theta 0..2pi), at Radius.
 //
@@ -231,43 +230,43 @@ void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows);
 // rows, one column) as a line strip. Disables WIN3D_TEXTURE2D first.
 void Win3DDrawSphereGrid(const float* points, int cols, int rows);
 
-// FUN_00423180 (cdecl) -- a wireframe sphere: the points into the static 0x3000-byte buffer
-// DAT_006649c8, the modelview from Camera and Xform, then Win3DDrawSphereGrid. Caller:
-// HUD_Target's target view (16 x 16).
+// A wireframe sphere: the points into a static buffer of 0x400 points, the modelview from
+// camera and xform, then Win3DDrawSphereGrid. Caller: the HUD's target view (16 x 16).
 void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, int cols, int rows);
 
-// FUN_00423b30 / FUN_00423b60 (cdecl Out, A, B): Out = A + B / Out = A - B, each component
-// rounded to float. Out may alias an input (all loads precede the stores).
+// out = a + b / out = a - b, each component rounded to float. out may alias an input (all
+// loads precede the stores).
 void Win3DVec3Add(Vector* out, Vector const* a, Vector const* b);
 void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b);
 
-// The argument of the fuzzy-line drawers, 0x50 bytes. Retail has no name for it; the only
-// builder is the tractor beam draw (LAB_00512da0).
+// The argument of the fuzzy-line drawers. The original has no name for it; the only builder
+// is the tractor beam draw.
 struct Win3DFuzzyLine
 {
-    unsigned char Curved;   // +0x00 0 = a straight line, else the arc
-    void* Texture;           // +0x04 ITextureLibrary2 record (a shape's TextureRef::Texture); null
-                             //       = an untextured line strip
+    unsigned char Curved;   // 0 = a straight line, else the arc
+    // ITextureLibrary2 record (a shape's TextureRef::Texture); null = an untextured line strip.
+    void* Texture;
     Vector Start;
-    Vector End;            // +0x14 the straight line's end; the arc ends at Control + (End -
-                             //       Control) rescaled to |Start - Control|
-    Vector Control;        // +0x20 the arc's centre (read only when curved)
-    Vector EyePos;         // +0x2c the camera position the textured quads turn towards
-    ColorRGB Color;          // +0x38 Win3DColor3f
-    float Width;             // +0x44 segment length, and the arc's chord for the step angle
-    float JitterScale;       // +0x48 RandomVector radius = jitterScale * Width
-    float SideScale;         // +0x4c straight line only: the quad's side-vector scale
+    // The straight line's end; the arc ends at Control + (End - Control) rescaled to
+    // |Start - Control|.
+    Vector End;
+    Vector Control;        // the arc's centre (read only when curved)
+    Vector EyePos;         // the camera position the textured quads turn towards
+    ColorRGB Color;          // Win3DColor3f
+    float Width;             // segment length, and the arc's chord for the step angle
+    float JitterScale;       // RandomVector radius = JitterScale * Width
+    float SideScale;         // straight line only: the quad's side-vector scale
 };
 
-// FUN_00423be0 (cdecl Line). A jittered line from Start to End in segments of about Width: a
-// line strip when Texture is null, otherwise one camera-facing textured quad per segment
-// (additive blend 2/2). Hands the whole record to Win3DDrawFuzzyArc when curved is set.
+// A jittered line from Start to End in segments of about Width: a line strip when Texture is
+// null, otherwise one camera-facing textured quad per segment (additive blend, ONE / ONE).
+// Hands the whole record to Win3DDrawFuzzyArc when Curved is set.
 void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line);
 
-// FUN_004231f0 (cdecl Line). The curved sibling: the arc about Control from Start through the
+// The curved sibling: the arc about Control from Start through the
 // angle to End, stepped by quaternion rotations of (Start - Control), jittered the same way.
 void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line);
 
-// FUN_00423b90 (cdecl Out, Matrix, Source) -- TransformMatrix through the engine cached in
-// DAT_006679d8, into a local that is then copied to Out.
+// TransformMatrix through the lazily acquired math engine, into a local that is then copied to
+// out.
 void Win3DTransformByMatrix(Vector& out, Matrix const& mat, Vector const& source);

@@ -21,76 +21,72 @@ namespace Archetype
 
 class INIReader;
 
-// Retail VisEffect (Client\cmn\VisEffectArch.cpp), 0x38 bytes, held by value in the map
-// DAT_00667df0. Default state from the map's node build (FUN_0042eaa0):
-// both vectors empty, has_alpha 0, RefCount 0, aleHandle -1. Retail offsets in the comments;
-// the port's layout is its own (no VC6 ABI), and the ale name is held in a buffer rather than
-// as a StringAlloc'd CacheString.
+// A VisEffect (Client\cmn\VisEffectArch.cpp): an Alchemy effect with its textures, held by
+// value in g_VisEffects. Default state: both vectors empty, HasAlpha false, RefCount 0,
+// ALEHandle -1. The ale name is held in a buffer rather than as a StringAlloc'd CacheString.
 struct VisEffectArch
 {
-    // +0x00  CacheString: the StringAlloc'd nickname FUN_0042dc40 stores; the node build clears
-    // it first (the port's "").
+    // The StringAlloc'd nickname VisEffectLoadSection stores; "" until then.
     char const* Nickname = "";
-    char AlchemyPath[MAX_PATH];      // +0x08  "alchemy", StringAlloc'd
-    unsigned long EffectCRC = 0;     // +0x04  "effect_crc" bit pattern (may be negative in source)
-    std::vector<std::string> Textures; // +0x0c..+0x18  "textures", one per key
-    bool HasAlpha = false;          // +0x1c  bit 0, "has_alpha"
+    char AlchemyPath[MAX_PATH];      // "alchemy"
+    unsigned long EffectCRC = 0;     // "effect_crc" bit pattern (may be negative in the ini)
+    std::vector<std::string> Textures; // "textures", one per key
+    bool HasAlpha = false;          // "has_alpha"
     int RefCount = 0;
-    int ALEHandle = -1;              // +0x24  FUN_00401160 handle, -1 = not loaded
-    std::vector<Archetype::CliMaterialEntry*> TextureSlots; // +0x28..+0x34  FUN_0041aa50 entries
+    int ALEHandle = -1;              // ALELibLoad handle, -1 = not loaded
+    // Archetype::ResolveMaterialEntry entries, one per resolved texture name.
+    std::vector<Archetype::CliMaterialEntry*> TextureSlots;
 
     VisEffectArch() = default;
-    // FUN_0042edb0 (the map node pair's destructor, VisEffect at pair + 4): a VisEffect still
-    // referenced gives back its texture slots and its .ale use first. Runs from the map's
-    // teardown (atexit LAB_0042d920 in retail), so the material cache (MaterialLib.cpp) and
-    // the ALE registry must still be alive then -- see the note on g_VisEffects.
+    // A VisEffect still referenced gives back its texture slots and its .ale use first. Runs
+    // from the map's teardown at exit, so the material cache (MaterialLib.cpp) and the ALE
+    // registry must still be alive then -- see the note on g_VisEffects.
     ~VisEffectArch();
     // Only ever built in place in g_VisEffects; a copy would release the same slots twice.
     VisEffectArch(VisEffectArch const&) = delete;
     VisEffectArch& operator=(VisEffectArch const&) = delete;
 
-    // FUN_0042e080 (thiscall) -- VisEffectArch AddRef. On the first reference (RefCount <= 0) the
-    // texture libraries are (re)resolved when their count differs from the texture names, and the
-    // .ale is loaded through FUN_00401160. The count goes up on every path. True only when this call
-    // loaded the .ale successfully.
+    // On the first reference (RefCount <= 0) the texture libraries are (re)resolved when their
+    // count differs from the texture names, and the .ale is loaded through ALELibLoad. The
+    // count goes up on every path. True only when this call loaded the .ale successfully.
     bool AddRef();
 
-    // FUN_0042e160 (thiscall) -- VisEffectArch Release. At zero: release every texture slot
-    // (FUN_0041b030) and the .ale (FUN_00401300), handle back to -1; true only then.
+    // At zero: release every texture slot and the .ale (ALELibRelease), handle back to -1;
+    // true only then.
     bool Release();
 
 private:
     // Resolve one material-cache entry per texture name, in order;
     // false for an empty list.
     bool LoadTextures();
-    // Inlined in FUN_0042e080 and FUN_0042e160: FUN_0041b030 on every slot.
+    // Archetype::ReleaseMaterialEntrySlot on every slot.
     void ReleaseTextures();
 };
 
-// Client\cmn\ALELib.cpp: .ale files by name (map DAT_00616440, compared with stricmp), each
-// with a use count and the handle handed out from DAT_006101d0 (starts at 1).
-// FUN_00401160 -- empty name -> -1; known name -> ++count, its handle; otherwise, with
-// DALib::g_Alchemy present, open the file through DALib::g_Data, g_Alchemy LoadNodeLibrary +
-// g_FxEffectLibrary LoadALE, and register it with count 1 and a fresh handle. -1 on failure.
+// Client\cmn\ALELib.cpp: .ale files by name (compared with stricmp), each with a use count and
+// a handle from a counter that starts at 1.
+// ALELibLoad: empty name -> -1; known name -> ++count, its handle; otherwise, with
+// DALib::g_Alchemy present, open the file through DALib::g_DataFileSystem, DALib::g_Alchemy
+// LoadNodeLibrary + DALib::g_FxEffectLibrary LoadALE, and register it with count 1 and a fresh
+// handle. -1 on failure.
 int ALELibLoad(char const* aleName);
 // -1 for handle -1 or an unknown handle; otherwise --count (an ERROR FDUMP
 // when it drops below zero) and the new count. Nothing is unloaded at zero.
 int ALELibRelease(int handle);
-// FUN_00401380 (ALELib::Shutdown, WinMain teardown) -- a WARNING FDUMP for every
-// name whose count is still positive, then the registry emptied. Nothing is unloaded from
+// WinMain teardown: a WARNING FDUMP for every name whose count is still positive, then the registry emptied. Nothing is unloaded from
 // Alchemy. Returns how many names were still in use.
 int ALELibShutdown();
 
-// Retail Effect record (EffectArch.cpp) — operator_new(0x58) in FUN_0040eac0.
+// An Effect record (EffectArch.cpp): ties a visual, a sound and a light together.
 struct EffectArch
 {
-    int EffectType;                      // +0x00  EFT_* index
-    unsigned NicknameID;                 // +0x04  CreateID
+    int EffectType;                      // EffectTypeIndexFromName index
+    unsigned NicknameID;                 // CreateID
     VisEffectArch* VisEffect;
-    char const* VisEffectName;           // +0x0C  CacheString: the found VisEffect's first field
+    char const* VisEffectName;           // the found VisEffect's Nickname
     VisEffectArch* VisGeneric;
     BeamEffectArch* VisBeam;
-    Archetype::ISound* SndEffect;        // +0x18  SoundArch* (LookupClientSoundArch / FUN_0042ae40)
+    Archetype::ISound* SndEffect;        // LookupClientSoundArch result
     unsigned LgtEffectLen;
     char LgtEffect[0x20];
     float LgtRangeScale;
@@ -100,43 +96,42 @@ struct EffectArch
     unsigned char LgtColorG;
     unsigned char LgtColorB;
     unsigned char LgtColorA;
-    unsigned char Flags;                 // +0x50  retail 'flags' (FUN_0040e6e0's warning);
-                                         // EFFECT_ARCH_FLAG_LOOPING is the only bit set
-    unsigned char FlagsHigh[3];          // +0x51  the flags dword's upper bytes, always 0
+    // 'flags' in Merge's warning; EFFECT_ARCH_FLAG_LOOPING is the only bit set.
+    unsigned char Flags;
+    unsigned char FlagsHigh[3];          // the flags dword's upper bytes, always 0
     int RefCount;
 
-    // FUN_0040e250 (thiscall) -- EffectArch's constructor (also inlined in FUN_0040eac0): only
-    // the fields below are written; +0x21..+0x3f stay as they were.
+    // EffectArch's constructor: only the fields below are written; LgtEffect past its first
+    // byte stays as it was.
     void Construct();
 
-    // FUN_0040e2a0 (thiscall) -- EffectArch's destructor (inlined in FUN_0040eac0 and
-    // FUN_0040ef30): with references still out, a warning, then every one of them dropped.
+    // EffectArch's destructor: with references still out, a warning, then every one of them
+    // dropped.
     void Destruct();
 
-    // FUN_0040e960 (thiscall, RET 4; the stack argument is never read) -- EffectArch::AddRef:
-    // VisEffect +0x08 through FUN_0042e080, SoundArch +0x18 through its slot 3 (+0x0c), then
-    // ++RefCount (+0x54).
+    // The argument is never read. VisEffect through VisEffectArch::AddRef, SndEffect through
+    // AcquireClientSoundArch, then ++RefCount.
     void AddRef(unsigned unusedArg);
 
-    // FUN_0040e990 (thiscall) -- EffectArch::Release: VisEffect through FUN_0042e160, SoundArch
-    // through slot 4 (+0x10), then --RefCount.
+    // VisEffect through VisEffectArch::Release, SndEffect through ReleaseClientSoundArch, then
+    // --RefCount.
     void Release();
 
     // One INI value into an open [Effect] arch; true for
     // every key it knows (a failed lookup included), false otherwise.
     bool ParseValue(INIReader* reader);
 
-    // FUN_0040e6e0 (thiscall on the registered arch, RET 4) -- a reload's copy of an [Effect]
-    // merged into the registered one: every field that differs is warned about, then copied.
+    // A reload's copy of an [Effect] merged into the registered one: every field that differs
+    // is warned about, then copied.
     void Merge(EffectArch const* incoming);
 
     // The colour bytes from LgtColorR on (R, G, B, A).
     unsigned char const* GetLgtColor() const { return &LgtColorR; }
 
 private:
-    // The four bytes +0x4c..+0x4f as the one dword FUN_0040e6e0 compares and prints.
+    // The four colour bytes as the one dword Merge compares and prints.
     unsigned ColorDword() const;
-    // The dword +0x50..+0x53 FUN_0040e6e0 compares and copies.
+    // Flags and FlagsHigh as the one dword Merge compares and copies.
     unsigned FlagsDword() const;
 };
 
@@ -144,22 +139,20 @@ private:
 // effect players hand it to the sound's SetLooping.
 static unsigned char const EFFECT_ARCH_FLAG_LOOPING = 1;
 
-// FUN_0040eac0 (cdecl Path, bReload; caller the [Data] effects = key, with 0) --
-// binds the g_FXRuntime once (FUN_0042e290), then reads [Effect] (new EffectArch into the
-// DAT_006164b0 registry; a repeated nickname is merged through FUN_0040e6e0 when bReload,
-// else warned about and dropped), [EffectLOD] (FUN_0042dae0), [EffectType] (FUN_004fd5a0),
-// [VisEffect] (FUN_0042dc40) and [BeamSpear] / [BeamBolt] (FUN_0042e850). Returns how many
-// EffectArchs the registry gained.
+// Called for the [Data] effects = key, with reload false. Binds the FX runtime once, then
+// reads [Effect] (a new EffectArch into the registry; a repeated nickname is merged through
+// EffectArch::Merge when reload is set, else warned about and dropped), [EffectLOD]
+// (LoadEffectLODSection), [EffectType] (LoadEffectTypeSection), [VisEffect] and [BeamSpear] /
+// [BeamBolt]. Returns how many EffectArchs the registry gained.
 int EffectArchLoadINI(char const* path, bool reload);
 
-// FUN_0040ef30 (WinMain teardown) -- every registered EffectArch destroyed and
-// freed, the registry emptied, then FUN_0042e2f0 unbinds the g_FXRuntime.
+// WinMain teardown: every registered EffectArch destroyed and freed, the registry emptied,
+// then the FX runtime unbound.
 void EffectArchShutdown();
 
 VisEffectArch* FindVisEffectByNickname(char const* nickname);
 BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname);
-// FUN_0040f080 (cdecl) -- the EffectArch registered under *NicknameId (retail std::map
-// DAT_006164b0 lower_bound + key compare), null when there is none. Retail takes the key by
+// The EffectArch registered under *nicknameID, null when there is none. The key is taken by
 // pointer; every caller passes the address of a CreateID value.
 EffectArch* FindEffectArch(unsigned const* nicknameID);
 

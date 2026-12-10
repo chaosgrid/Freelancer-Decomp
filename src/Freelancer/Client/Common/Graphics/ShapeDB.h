@@ -5,18 +5,17 @@
 
 #pragma once
 
-// Retail keeps shapes in ShapeDB objects -- a std::map<TString<24>, shape> compared with
+// Shapes are kept in ShapeDB objects -- a std::map<FixedString<24>, shape> compared with
 // _stricmp, plus a last-found cache -- and there are several of them, each filled by
-// FUN_00425b30 from its own INI:
+// ShapeDB::Load from its own INI:
 //
-//   DAT_00616728  mouse.ini                        (FUN_0041e5c0; cleared 0041e727)
-//   DAT_00673520  [HUD] shapes =                   (FUN_004c73d0; cleared by FUN_004c77a0)
-//   DAT_00674f24  every [Data] effect_shapes =     (FUN_004f70d0; cleared by FUN_004f7140)
-//   DAT_006750a0  solar\StarArch.ini               (FUN_00510f90; cleared 00511010)
-//   DAT_006798ac  the system's [TexturePanels]     (00553e49; cleared 00554c63)
-//   DAT_00679a2c  Interface\ButtonTextures.ini     (00559df6; cleared 00559d9c)
-//   DAT_0067d9c8  Interface\UI\UITextures.ini      (FUN_00595420; cleared by LAB_00595400)
-//   nebula +0x04, TexturePanels +0x04, asteroid field +0xe0, nav map +0x880 (per object)
+//   g_MouseShapeDB         mouse.ini
+//   g_HUDShapeDB           [HUD] shapes =
+//   g_EffectShapeDB        every [Data] effect_shapes =
+//   g_StarSphereShapeDB    solar\StarArch.ini
+//   g_UIShapeDB            Interface\UI\UITextures.ini
+//   (held elsewhere)       the system's [TexturePanels], Interface\ButtonTextures.ini
+//   per object             nebula, TexturePanels, asteroid field, nav map
 //
 // The INI understands two section types:
 //
@@ -36,44 +35,41 @@
 class INIReader;
 struct IFileSystem;
 
-// Retail's texture reference, 8 bytes: the ITextureLibrary2 record Slot12 hands out plus the
-// alpha-probe cache FUN_00552420 fills. Default constructor: the static initializer
-// LAB_004cc950; destructor FUN_00426de0 / LAB_004cc970; copy constructor FUN_00426f80 (takes a
-// reference). Retail declares no assignment.
-// Retail size 0x8.
+// A texture reference: the ITextureLibrary2 record FindTextureByCRC hands out plus an
+// alpha-probe cache. The copy constructor takes a reference; there is no assignment.
 struct TextureRef
 {
-    void* Texture; // +0x00 ITextureLibrary2 texture record* (Slot12 OutTex)
-    int AlphaCache;   // +0x04 FUN_00552420 cache (-1 = unprobed; 0/1 = has-alpha)
+    void* Texture; // ITextureLibrary2 texture record (FindTextureByCRC's out value)
+    int AlphaCache;   // alpha-probe cache (-1 = unprobed; 0/1 = has-alpha)
 
     TextureRef();
     TextureRef(TextureRef const& other);
     ~TextureRef();
     TextureRef& operator=(TextureRef const& other) = delete;
 
-    // Release the current record, then look Name up through Slot12 with its CRC32;
+    // Release the current record, then look name up through FindTextureByCRC with its CRC32;
     // FDUMP an error when it is not defined. Returns whether a record is now held.
     bool Load(char const* name);
 
     // Swap the record a reference holds: release the old one, store the new one and
-    // take a reference on it (slot +0x34).
+    // take a reference on it (CreatePlaybackGroup).
     void SetTexture(void* texture);
 
-    // TextureLib Slot22(Ref->Texture, Frame, out5); returns out5[0], the GPU
+    // DALib::g_TextureLib->GetTextureFrame(Texture, frame, out5); returns out5[0], the GPU
     // handle, or null when no record is held.
     void* GetGPUHandle(int frame = 0) const;
 };
 
-// The shape record, 0x30 bytes: the texture reference at +0, then what FUN_004256c0 stores. Its
-// copy is TextureRef's copy plus a member-wise copy of the rest.
+// The shape record: the texture reference, then what SetRect stores. Its copy is TextureRef's
+// copy plus a member-wise copy of the rest.
 struct TexShape : TextureRef
 {
     float u0;
     float v0;
     float u1;
     float v1;
-    int PixelW;    // +0x18 ftol(w)
-    int PixelH;    // +0x1c ftol(h)
+    int PixelW;    // (int)w
+    int PixelH;    // (int)h
     float ScaleU;
     float ScaleV;
     float OffsetU;
@@ -87,12 +83,11 @@ struct TexShape : TextureRef
 };
 
 // The three spellings of the header path the inlined ShapeDB::Find FDUMPs with.
-extern char const g_ShapeDBHeaderFull[];  // s_E:\FL\...\cmn\ShapeDB.h (005c95c8)
-extern char const g_ShapeDBHeaderLower[]; // s_cmn\shapedb.h (005d3c00)
-extern char const g_ShapeDBHeader[];      // s_cmn\ShapeDB.h (005da4a0)
+extern char const g_ShapeDBHeaderFull[];
+extern char const g_ShapeDBHeaderLower[];
+extern char const g_ShapeDBHeader[];
 
-// The map comparator: retail's lower_bound (FUN_004206c0) and key test (FUN_00420690) both call
-// MSVCRT _stricmp on the key text.
+// The map comparator: _stricmp on the key text.
 struct ShapeKeyLess
 {
     bool operator()(FixedString<24> const& a, FixedString<24> const& b) const;
@@ -107,23 +102,23 @@ public:
     ShapeDB(ShapeDB const& other) = delete;
     ShapeDB& operator=(ShapeDB const& other) = delete;
 
-    // __thiscall, RET 8. Loads one shapes INI (resolved against BaseDir when it
-    // is given) and returns the number of shapes the DB now holds.
+    // Loads one shapes INI (resolved against baseDir when it is given) and returns the number
+    // of shapes the DB now holds.
     int Load(char const* path, IFileSystem* baseDir);
 
     // Release every shape's record, empty the map, reset the last-found cache.
     void Clear();
 
-    // FUN_00426e20 -- the shape under Key, inserted with a null record when it is missing.
-    // Does not touch the last-found cache.
+    // The shape under key, inserted with a null record when it is missing. Does not touch the
+    // last-found cache.
     TexShape* FindOrCreate(FixedString<24> const& key);
 
-    // The ShapeDB.h:0xf2 find every caller inlines: TString<24> key (FUN_004205c0), cache test
-    // (FUN_00420690), else lower_bound (FUN_004206c0) and store the cache; a miss FDUMPs a
-    // warning with SourceFile and returns null.
+    // The ShapeDB.h:0xf2 find every caller inlines in the original: the FixedString<24> key, the
+    // last-found cache test, else a map lookup that stores the cache; a miss FDUMPs a warning
+    // with sourceFile and returns null.
     TexShape* Find(char const* name, char const* sourceFile = g_ShapeDBHeader);
 
-    // Retail reads `[this + 0x10]`, the map size.
+    // The number of shapes in the map.
     unsigned Count() const;
 
 private:
@@ -135,13 +130,13 @@ private:
     void ReadShapeSection(INIReader& reader, LoadState& state);
 
     ShapeMap m_Shapes;
-    // Retail +0x14, an iterator whose end() means "no cache"; null plays end() here.
+    // The original keeps an iterator whose end() means "no cache"; null plays end() here.
     ShapeMap::value_type* m_LastFound;
 };
 
-// Owners whose layout is still a raw byte image keep the DB in the bytes retail gives it
-// (nebula +0x04, TexturePanels +0x04, asteroid field +0xe0; retail's ShapeDB is 0x18 bytes) and
-// construct / destroy it in place, where retail's own constructor and destructor do.
+// Owners whose layout is still a raw byte image (nebula, TexturePanels, asteroid field) keep the
+// DB in the 0x18 bytes the original gives it and construct / destroy it in place, where the
+// original's own constructor and destructor do.
 int const SHAPE_DB_STORAGE_BYTES = 0x18;
 ShapeDB* ShapeDBConstructAt(void* storage);
 void ShapeDBDestructAt(void* storage);
@@ -158,7 +153,7 @@ extern ShapeDB g_UIShapeDB;
 void AddEffectShapesFile(char const* path);
 // Empty that queue (WinMain teardown), strings not freed.
 void ClearEffectShapesFiles();
-// FUN_004f70d0 -- load every queued file into g_EffectShapeDB, then create the FLFxMeshFactory
-// (FLFXMesh.h, DAT_00674cdc) and hand it to IFxRuntime::BindMeshFactory. Returns the last
+// Load every queued file into g_EffectShapeDB, then create the FLFX mesh factory
+// (g_FLFXMeshFactory, FLFXMesh.h) and hand it to IFxRuntime::BindMeshFactory. Returns the last
 // Load result.
 int WarmUpEffectShapes();

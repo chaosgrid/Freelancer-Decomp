@@ -9,7 +9,7 @@
 
 #include "Core/GameOptions.h"
 #include "Space/Cameras/SpaceCamera.h"
-#include "Space/HUD/WidescreenHUDShiftScope.h"    // WidescreenHUDShearModelview (port-only)
+#include "Space/HUD/WidescreenHUDShiftScope.h"    // WidescreenHUDShearModelview
 #include "Common/ClientMath.h"
 #include "Interface/Win3D.h"
 
@@ -54,28 +54,27 @@ namespace
         TSS_ALPHA_ARG2 = 6
     };
 
-    // .rdata 0x005c96c0 -- what a textured stage is set to: MODULATE of the texture against the
-    // vertex diffuse, on both colour and alpha.
+    // What a textured stage is set to: MODULATE of the texture against the vertex diffuse, on
+    // both colour and alpha.
     const int g_StageTextured[6] = {D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_DIFFUSE,
                                    D3DTOP_MODULATE, D3DTA_TEXTURE, D3DTA_DIFFUSE};
 
-    // .rdata 0x005c96f8 -- and what an untextured stage is set to: DISABLE.
+    // What an untextured stage is set to: DISABLE.
     const int g_StageDisabled[6] = {D3DTOP_DISABLE, D3DTA_TEXTURE, D3DTA_CURRENT,
                                    D3DTOP_DISABLE, D3DTA_TEXTURE, D3DTA_CURRENT};
 
     // XYZ | DIFFUSE | TEX1.
     const unsigned WIN3D_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
 
-    // DAT_006168a4 / DAT_006168b0: retail keeps the capacities as globals, but every writer
-    // stores 0x3000, so a constant is the same value.
+    // The original keeps the capacities in globals, but every writer stores 0x3000, so a
+    // constant gives the same value.
     const int MAX_VERTICES = 0x3000;
     const int MAX_INDICES = 0x3000;
 
     // The quad path caps the index count it will triangulate.
     const unsigned MAX_QUAD_INDICES = 0xaaa;
 
-    // The accumulator. Retail's vertex buffer is .data 0x006168b8 with a 0x18 stride, and the
-    // index buffer is .data 0x0065e8b8, sixteen bits per entry.
+    // The accumulator: the vertex buffer and its index buffer of sixteen-bit entries.
     struct Win3DVertex
     {
         float         x;
@@ -95,22 +94,20 @@ namespace
     int           g_IndexCount = 0;
     unsigned char g_BufferLocked = 0;
 
-    // DAT_00616898 / DAT_0061689c / DAT_006168a0 -- the current vertex attributes. Only the
-    // colour setters write the colour.
+    // The current vertex attributes. Only the colour setters write the colour.
     unsigned long g_CurrentColour = 0;
     float         g_CurrentU = 0.0f;
     float         g_CurrentV = 0.0f;
 
-    // DAT_006648d0 / DAT_006648d4 -- whether a texture is bound, and which.
+    // Whether a texture is bound, and which.
     unsigned char g_TextureBound = 0;
     void*         g_BoundTexture = nullptr;
 
-    // DAT_006648d8 -- the lighting flag glEnd installs while it draws.
+    // The lighting flag Win3DEnd installs while it draws.
     unsigned char g_Lighting = 0;
 
-    // DAT_006648b8..DAT_006648cc -- the cached render state the setters below re-apply alongside
-    // the one they change. Initial values from the static initializer LAB_00421160, the same ones
-    // Win3DResetState restores.
+    // The cached render state the setters below re-apply alongside the one they change. The
+    // initial values are the same ones Win3DResetState restores.
     int           g_AlphaBlendEnable = 0;
     int           g_SrcBlend = 2;
     int           g_DestBlend = 2;
@@ -128,7 +125,7 @@ namespace
 
     const int PROJECTION_PARAM_COUNT = 6;
 
-    // DAT_00610844 -- 1 in .data, so the cache is on out of the box.
+    // Starts at 1, so the cache is on from the start.
     unsigned char g_ProjectionCacheEnabled = 1;
 
     int   g_ProjectionKind = 0;
@@ -140,15 +137,14 @@ namespace
     // storing the first four slots.
     const int PROJECTION_KIND_PERSPECTIVE = 1;
 
-    // DAT_00664928 / DAT_0066492c / DAT_00664948 -- Win3DPushProjection's shadow copy: the saved
-    // cache kind (0 = "nothing saved" / "matrix path"), the saved cache params, and the raw
+    // Win3DPushProjection's shadow copy: the saved cache kind (0 = "nothing saved" / "matrix path"), the saved cache params, and the raw
     // projection matrix saved when the cache is off.
     int   g_SavedProjectionKind = 0;
     float g_SavedProjectionParams[PROJECTION_PARAM_COUNT] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     float g_SavedProjectionMatrix[16] = {};
 
-    // DAT_00664994..DAT_006649a0 -- the last viewport Win3DSetViewport installed, kept only for
-    // Win3DGetViewport. The stored Y is the flipped origin, as retail.
+    // The last viewport Win3DSetViewport installed, kept only for Win3DGetViewport. The stored
+    // Y is the flipped origin, as retail.
     int g_ViewportLeft = 0;
     int g_ViewportFlippedTop = 0;
     int g_ViewportWidth = 0;
@@ -191,15 +187,14 @@ namespace
         {
             pipe->SetTextureStageTexture(0, nullptr);
             ApplyStageTable(pipe, 0, g_StageDisabled);
-            // The stale handle is dropped (retail stores the table loop's zero terminator); the
-            // bound flag stays set.
+            // The stale handle is dropped; the bound flag stays set.
             g_BoundTexture = nullptr;
             return;
         }
 
         pipe->SetTextureStageTexture(0, g_BoundTexture);
 
-        // Stage state 0xb (D3D8 D3DTSS_TEXCOORDINDEX) is set to 0 before the table runs.
+        // D3DTSS_TEXCOORDINDEX is set to 0 before the table runs.
         pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
         ApplyStageTable(pipe, 0, g_StageTextured);
 
@@ -222,12 +217,11 @@ namespace
         return value;
     }
 
-    // DAT_006679d8 -- Win3DTransformByMatrix's lazily acquired 3DMathEngine.
+    // Win3DTransformByMatrix's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_TransformMathEngine = nullptr;
 
     // Acquired when still null -- the test-and-fill the fuzzy arc repeats inline
     // before calling the engine directly.
-    // Retail: 0x006679d8
     CI3DMathEngine* TransformMathEngine()
     {
         if (g_TransformMathEngine == nullptr)
@@ -241,10 +235,11 @@ Transform g_Win3DModelview = {Matrix(1.0f, 0.0f, 0.0f,
                                      0.0f, 0.0f, 1.0f),
                               {0.0f, 0.0f, 0.0f}};
 
+// Retail: 0x004213d0
 void Win3DResetState()
 {
-    // FUN_004213d0 (cdecl; the caller's surface width and height are not read). The same stores
-    // as the static initializer LAB_00421160.
+    // The original takes the surface width and height and reads neither. The same stores as
+    // the static initializer.
     g_SrcBlend = 2;
     g_DestBlend = 2;
     g_PrimitiveMode = -1;
@@ -272,9 +267,10 @@ void Win3DIdentityRotation3X3(Matrix* out)
     MatrixSetIdentity(*out);
 }
 
+// Retail: 0x004215e0
 void ClearWin3DBuffers(unsigned int bits)
 {
-    // FUN_004215e0. No null test on the pipeline.
+    // No null test on the pipeline.
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
     unsigned long clearFlags = (bits & WIN3D_CLEAR_COLOUR) != 0 ? D3DCLEAR_TARGET : 0u;
@@ -304,9 +300,8 @@ void Win3DVertex3f(float x, float y, float z)
 {
     if (g_IndexCount >= MAX_INDICES || g_VertexCount >= MAX_VERTICES)
     {
-        // The vertex is dropped; a function-static rate limiter (DAT_00616878 / DAT_0061687c)
-        // warns at most once per second of client time. Only a strictly greater gap warns
-        // (unordered skips).
+        // The vertex is dropped; a function-static rate limiter warns at most once per second
+        // of client time. Only a strictly greater gap warns (unordered skips).
         static float lastWarnTime = 0.0f;
         static float warnInterval = 1.0f;
         const double now = GetClientElapsedTime();
@@ -334,9 +329,10 @@ void Win3DVertex3f(float x, float y, float z)
     vertex.v = g_CurrentV;
 }
 
+// Retail: 0x00421bd0
 void Win3DColor4f(float r, float g, float b, float a)
 {
-    // FUN_00421bd0. Retail scales by 255 and packs ARGB.
+    // Scales by 255 and packs ARGB.
     const int red = ScaleClampToByte(r);
     const int green = ScaleClampToByte(g);
     const int blue = ScaleClampToByte(b);
@@ -379,9 +375,10 @@ void Win3DSetPipelineClearColor(float r, float g, float b, float a)
     pipe->SetPipelineState(Render::PIPELINE_STATE_CLEAR_COLOR, (int)packed);
 }
 
+// Retail: 0x00421a70
 void Win3DColor3Ub(unsigned char r, unsigned char g, unsigned char b)
 {
-    // FUN_00421a70: alpha 0xff with the three components shifted in under it.
+    // Alpha 0xff with the three components shifted in under it.
     g_CurrentColour = (((unsigned long)r | 0xffffff00) << 8 |
                        (unsigned long)g) << 8 |
                       (unsigned long)b;
@@ -444,12 +441,12 @@ void Win3DEnable(int capability)
         return;
 
     case WIN3D_CULL_FACE:
-        // D3DCULL_CW (2). glDisable writes 1 (NONE) into the same state.
+        // D3DCULL_CW. Win3DDisable writes D3DCULL_NONE into the same state.
         pipe->SetRenderState(RS_CULL_MODE, D3DCULL_CW);
         return;
 
     case WIN3D_LIGHTING_CAP:
-        // No pipeline call -- the flag is only read by glEnd.
+        // No pipeline call -- the flag is only read by Win3DEnd.
         g_Lighting = 1;
         return;
 
@@ -459,7 +456,7 @@ void Win3DEnable(int capability)
         return;
 
     case WIN3D_TEXTURE2D:
-        // A flag only; the stage apply in glEnd acts on it.
+        // A flag only; the stage apply in Win3DEnd acts on it.
         g_TextureBound = 1;
         return;
 
@@ -470,9 +467,10 @@ void Win3DEnable(int capability)
     }
 }
 
+// Retail: 0x00421ed0
 void Win3DDisable(int capability)
 {
-    // FUN_00421ed0, the mirror image.
+    // The mirror image of Win3DEnable.
     IRenderPipeline* const pipe = GetPipeline();
 
     switch (capability)
@@ -495,7 +493,7 @@ void Win3DDisable(int capability)
         return;
 
     case WIN3D_FOG:
-        // Seven fog states zeroed in this order. glEnable has no fog case.
+        // Seven fog states zeroed in this order. Win3DEnable has no fog case.
         pipe->SetRenderState(D3DRS_FOGENABLE, 0);
         pipe->SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
         pipe->SetRenderState(D3DRS_FOGVERTEXMODE, 0);
@@ -522,9 +520,10 @@ void Win3DDisable(int capability)
     }
 }
 
+// Retail: 0x004223d0
 void* Win3DSetTextureFilterLinear(void* passThrough)
 {
-    // FUN_004223d0. Stage 0's MAG/MIN filter, both to D3DTEXF_LINEAR (3).
+    // Stage 0's MAG/MIN filter, both to D3DTEXF_LINEAR.
     IRenderPipeline* const pipe = GetPipeline();
     const int TSS_MAG_FILTER = 0xd;
     const int TSS_MIN_FILTER = 0xe;
@@ -534,9 +533,10 @@ void* Win3DSetTextureFilterLinear(void* passThrough)
     return passThrough;
 }
 
+// Retail: 0x00422410
 void Win3DSetTextureFilterPoint()
 {
-    // FUN_00422410. The mirror image, D3DTEXF_POINT (1).
+    // The mirror image, D3DTEXF_POINT.
     IRenderPipeline* const pipe = GetPipeline();
     const int TSS_MAG_FILTER = 0xd;
     const int TSS_MIN_FILTER = 0xe;
@@ -556,9 +556,11 @@ void Win3DSetDepthFunc(int compareFunc)
     pipe->SetRenderState(RS_Z_ENABLE, g_DepthTest != 0 ? 1 : 0);
     pipe->SetRenderState(RS_Z_WRITE_ENABLE, g_DepthWrite);
 }
+
+// Retail: 0x004220c0
 void Win3DSetBlendFunc(int sourceFactor, int destFactor)
 {
-    // FUN_004220c0. Also re-applies the alpha-blend enable from the cache.
+    // Also re-applies the alpha-blend enable from the cache.
     g_SrcBlend = sourceFactor;
     g_DestBlend = destFactor;
 
@@ -581,16 +583,17 @@ void Win3DSetDepthWrite(int enabled)
     pipe->SetRenderState(RS_Z_WRITE_ENABLE, g_DepthWrite);
 }
 
+// Retail: 0x00422610
 void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine)
 {
-    // FUN_00422610. Nothing consumes the file and line.
+    // Nothing reads the file and line.
     (void)sourceFile;
     (void)sourceLine;
 
     IRenderPipeline* const pipe = GetPipeline();
 
-    // No camera: the whole surface, DAT_00610850 / DAT_00610854 (the size ApplyGameWindowLayout
-    // recorded, not the requested display mode).
+    // No camera: the whole surface (the size ApplyGameWindowLayout recorded, not the requested
+    // display mode).
     int left = 0;
     int top = 0;
     int width = (int)g_RenderSurfaceWidth;
@@ -617,9 +620,10 @@ void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine)
     pipe->SetViewportRect(left, top, width, height);
 }
 
+// Retail: 0x00422390
 void Win3DGetViewport(int query, int* out4)
 {
-    // FUN_00422390. The out array is written untested.
+    // The out array is written untested.
     if (query != WIN3D_QUERY_VIEWPORT)
         return;
 
@@ -629,10 +633,11 @@ void Win3DGetViewport(int query, int* out4)
     out4[3] = g_ViewportHeight;
 }
 
+// Retail: 0x00421620
 void Win3DSetViewportRect(int x, int y, int width, int height, const char* sourceFile,
                           int sourceLine)
 {
-    // FUN_00421620. The stores come first, then the pipeline with the flipped Y.
+    // The stores come first, then the pipeline with the flipped Y.
     (void)sourceFile;
     (void)sourceLine;
     g_ViewportLeft = x;
@@ -652,10 +657,11 @@ void Win3DSetOrtho2DForCamera(CSpaceCamera* cam)
     Win3DSetProjection(0.0f, width, height, 0.0f, -1.0f, 1.0f);
 }
 
+// Retail: 0x004221f0
 void Win3DSetProjection(float left, float right, float bottom, float top, float nearPlane,
                         float farPlane)
 {
-    // FUN_004221f0. The modelview reset comes FIRST, before any cache test.
+    // The modelview reset comes FIRST, before any cache test.
     TransformSetIdentity(g_Win3DModelview);
 
     IRenderPipeline* const pipe = GetPipeline();
@@ -702,9 +708,10 @@ void Win3DSetProjection(float left, float right, float bottom, float top, float 
     pipe->SetOrtho(left, right, bottom, top, nearPlane, farPlane);
 }
 
+// Retail: 0x004225e0
 void Win3DSetOrtho2D()
 {
-    // FUN_004225e0: the recorded surface size, y DOWN.
+    // The recorded surface size, y down.
     Win3DSetProjection(0.0f, (float)(int)g_RenderSurfaceWidth,
                        (float)(int)g_RenderSurfaceHeight, 0.0f, -1.0f,
                        1.0f);
@@ -714,27 +721,25 @@ void Win3DSetOrtho2D()
 // Variables local to this file.
 namespace
 {
-    // DAT_00664988 -- FUN_00422690's own lazily acquired 3DMathEngine (FUN_005b73e0).
+    // Win3DBindModelview's own lazily acquired 3DMathEngine.
     CI3DMathEngine* g_Win3DModelviewMath = nullptr;
 } // namespace
 
+// Retail: 0x00422690
 void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform)
 {
-    // FUN_00422690. ObjectOrNull is a camera-shaped object: its vt+0x40 is the view transform
-    // getter.
-
     Transform local;
     Transform const* src = xform;
-    // Port-only: without a camera the matrix is the modelview as it stands (the Win3D camera
-    // is the identity), so a shifted HUD window's shear goes onto it here (retail passes Xform
-    // through unchanged).
+    // Without a camera the matrix is the modelview as it stands (the Win3D camera is the
+    // identity), so a shifted HUD window's shear goes onto it here; the original passes xform
+    // through unchanged.
     Transform sheared;
     if (objectOrNull == nullptr &&
         WidescreenHUDShearModelview(xform, &sheared))
         src = &sheared;
     if (objectOrNull != nullptr)
     {
-        // Local = MulTransform(view, Xform).
+        // local = MulTransform(view, xform).
         Transform const* const view =
             (objectOrNull)->GetViewTransform();
         if (g_Win3DModelviewMath == nullptr)
@@ -743,10 +748,9 @@ void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform)
         src = &local;
     }
 
-    // Into DAT_006648dc.
     g_Win3DModelview = *src;
 
-    // GetPipelineState(7), out preset 1.
+    // The pipeline-state query, its out value seeded with 1.
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     int viewspace = 1;
     pipe->GetPipelineState(PIPELINE_STATE_VIEWSPACE, &viewspace);
@@ -770,13 +774,14 @@ void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform)
         TransformSetIdentity(ident);
         pipe->SetView(&ident);
     }
-    // SetWorld with the caller's Xform, not the product.
+    // SetWorld with the caller's xform, not the product.
     pipe->SetWorld(objectOrNull == nullptr ? src : xform);
 }
 
+// Retail: 0x00422820
 void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farPlane)
 {
-    // FUN_00422820. No modelview reset here, unlike the ortho setter.
+    // No modelview reset here, unlike the ortho setter.
     IRenderPipeline* const pipe = GetPipeline();
 
     if (g_ProjectionCacheEnabled != 0)
@@ -804,9 +809,10 @@ void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farP
     pipe->SetPerspective(fovDeg, aspect, nearPlane, farPlane);
 }
 
+// Retail: 0x00422910
 void Win3DApplyCameraPerspective(ICamera* camera)
 {
-    // FUN_00422910: the four getters in retail's call order.
+    // The four getters in the original's call order.
     const float farPlane = camera->GetZFar();
     const float nearPlane = camera->GetZNear();
     const float aspect = camera->GetAspect();
@@ -814,9 +820,10 @@ void Win3DApplyCameraPerspective(ICamera* camera)
     Win3DSetPerspective(fovDeg, aspect, nearPlane, farPlane);
 }
 
+// Retail: 0x00422950
 void Win3DApplyCamera(ICamera* camera)
 {
-    // FUN_00422950. No null checks: retail dereferences the camera and the pipeline
+    // No null checks: retail dereferences the camera and the pipeline
     // unconditionally. SetWorld gets the camera's own view pointer.
     float const zFar = camera->GetZFar();
     float const zNear = camera->GetZNear();
@@ -842,9 +849,10 @@ void Win3DApplyCamera(ICamera* camera)
     pipe->SetWorld(view12);
 }
 
+// Retail: 0x00422a70
 void Win3DPushProjection()
 {
-    // FUN_00422a70. With the cache on, the cache's kind and params; with it off, the pipeline's
+    // With the cache on, the cache's kind and params; with it off, the pipeline's
     // 4x4 projection matrix.
     if (g_ProjectionCacheEnabled != 0)
     {
@@ -902,7 +910,7 @@ void Win3DEnd()
 
     if (g_VertexCount > 0)
     {
-        // The vertex colour drives the diffuse material (.rdata 0x005c9698).
+        // The vertex colour drives the diffuse material.
         pipe->SetRenderState(RS_COLOR_VERTEX, 1);
         pipe->SetRenderState(RS_DIFFUSE_MATERIAL_SOURCE, D3DMCS_COLOR1);
 
@@ -1016,7 +1024,7 @@ void Win3DEnd()
 // Constants local to this file.
 namespace
 {
-    // Retail's two 256-entry stack tables, indexed 1..Cols.
+    // The size of the two 256-entry tables, indexed 1..cols.
     const int MAX_SPHERE_COLS = 256;
 } // namespace
 
@@ -1067,9 +1075,10 @@ void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows)
     } while (rowsLeft != 0);
 }
 
+// Retail: 0x004230c0
 void Win3DDrawSphereGrid(const float* points, int cols, int rows)
 {
-    // FUN_004230c0 (cdecl). Untextured.
+    // Untextured.
     Win3DDisable(WIN3D_TEXTURE2D);
 
     // Skip the first ring (the pole row) and draw every ring up to but not including the last as
@@ -1091,7 +1100,7 @@ void Win3DDrawSphereGrid(const float* points, int cols, int rows)
         } while (ringsLeft != 0);
     }
 
-    // Every longitude line: all Rows points of one column, as a line strip.
+    // Every longitude line: the points of one column in every row, as a line strip.
     if (cols <= 0)
         return;
 
@@ -1112,10 +1121,10 @@ void Win3DDrawSphereGrid(const float* points, int cols, int rows)
     } while (colsLeft != 0);
 }
 
+// Retail: 0x00423180
 void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, int cols, int rows)
 {
-    // FUN_00423180. DAT_006649c8 is a function static with an empty destructor; 0x3000 bytes,
-    // 0x400 points.
+    // A function static of 0x400 points.
     static float points[0xc00];
     Win3DBuildSpherePoints(points, radius, cols, rows);
     Win3DBindModelview(camera, xform);
@@ -1141,8 +1150,8 @@ void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b)
 // Helpers local to this file.
 namespace
 {
-    // DAT_005c9804 (1.25f) and DAT_005c9800 (1.2f): how far past the segment's half-length the
-    // straight and the curved drawer stretch each quad.
+    // How far past the segment's half-length the straight and the curved drawer stretch each
+    // quad.
     constexpr float FUZZY_LINE_QUAD_SCALE = 1.25f;
     constexpr float FUZZY_ARC_QUAD_SCALE = 1.2f;
 
@@ -1164,7 +1173,7 @@ namespace
                                     (double)d->y * e->x);
     }
 
-    // Common's RandomVector(Radius) added to P.
+    // Common's RandomVector(radius) added to p.
     void FuzzyJitter(Vector* out, Vector const* p, float radius)
     {
         Vector const offset = RandomVector(radius);
@@ -1172,7 +1181,7 @@ namespace
         Win3DVec3Add(out, p, &offsetXyz);
     }
 
-    // Scale V in place by Wanted / |V|, each product rounded to float.
+    // Scale v in place by wanted / |v|, each product rounded to float.
     void FuzzyRescale(Vector* v, float wanted)
     {
         double const scale = (double)wanted / LengthX87(*v);
@@ -1298,7 +1307,7 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
         Win3DVec3Sub(&fromCur, &mid, &cur);
         FuzzyRescale(&side, (float)(FuzzyInlineLength(&fromCur) * 0.5));
 
-        // Along = (Cur - Mid) * 1.25, Side * 1.25 * sideScale.
+        // along = (cur - mid) * 1.25, side * 1.25 * SideScale.
         Vector back;
         Win3DVec3Sub(&back, &cur, &mid);
         Vector const along = {back.x * FUZZY_LINE_QUAD_SCALE, back.y * FUZZY_LINE_QUAD_SCALE,
@@ -1330,7 +1339,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
     if (FuzzyInlineLength(&toEnd) < 0.001)
         return;
 
-    // ToEnd rescaled to the start radius.
+    // toEnd rescaled to the start radius.
     float const jitter = line->JitterScale * line->Width;
     FuzzyRescale(&toEnd, radius);
 
@@ -1368,7 +1377,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 
     if (line->Texture == nullptr)
     {
-        // Start, the Count - 1 rotated and jittered interior points, and Control + ToEnd as a
+        // Start, the count - 1 rotated and jittered interior points, and Control + toEnd as a
         // line strip.
         Win3DDisable(WIN3D_TEXTURE2D);
         Win3DDisable(WIN3D_BLEND);
@@ -1391,7 +1400,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
             rotation.y = vec.y;
             rotation.z = vec.z;
 
-            // Through DAT_006679d8 directly.
+            // Through the shared math engine directly.
             Matrix mat;
             TransformMathEngine()->QuaternionToMatrix(mat, rotation);
             Vector rotated;
@@ -1465,7 +1474,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
         Win3DVec3Sub(&fromCur, &mid, &cur);
         FuzzyRescale(&side, (float)FuzzyInlineLength(&fromCur));
 
-        // Along = (Cur - Mid) * 1.2, Side * 1.2 (no sideScale).
+        // along = (cur - mid) * 1.2, side * 1.2 (no SideScale).
         Vector back;
         Win3DVec3Sub(&back, &cur, &mid);
         Vector const along = {back.x * FUZZY_ARC_QUAD_SCALE, back.y * FUZZY_ARC_QUAD_SCALE,
@@ -1489,11 +1498,11 @@ void Win3DTransformByMatrix(Vector& out, Matrix const& mat, Vector const& source
     out = result;
 }
 
-// FUN_00564f90 lies outside this file's address range (0x004213d0..0x00423be0), next to the
-// Pages / image functions at 0x00565010..; its retail source file is not known.
+// The original does not lie with the rest of OpenGL.cpp; its source file is not known.
+// Retail: 0x00564f90
 void ClearWin3DBuffersToColor(unsigned char const* rgba)
 {
-    // FUN_00564f90. Each byte times the double 1/255, rounded to float.
+    // Each byte times the double 1/255, rounded to float.
     double const scale = 1.0 / 255.0;
     Win3DSetPipelineClearColor((float)(rgba[0] * scale), (float)(rgba[1] * scale),
                                (float)(rgba[2] * scale), (float)(rgba[3] * scale));

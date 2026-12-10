@@ -3,7 +3,7 @@
 //
 // The structure is described in SwappedMaterial.h.
 //
-// Retail: freelancer.exe, Client\cmn\SwappedMaterial.cpp (0042cc10..0042d4f0).
+// Retail: freelancer.exe, Client\cmn\SwappedMaterial.cpp.
 
 #include "SwappedMaterial.h"
 
@@ -21,9 +21,8 @@ namespace
     char const* const g_NoDtName = "%s(%d) : *** ERROR: Cannot find Dt_name parameter in material %s";
     char const* const g_NoMaterial = "%s(%d) : *** ERROR: cannot find material name %s\n";
 
-    // Slot 12 writes straight into the member (retail passes its address), so a miss leaves the
-    // member as it was. Slot 12 reads only the key's CRC; retail leaves the name as whatever the
-    // stack held, it is null here.
+    // FindTextureByCRC writes straight into the member, so a miss leaves the member as it was.
+    // It reads only the key's CRC; the original leaves the name unset, here it is null.
     void FindTextureRecord(char const* name, void** out)
     {
         NameKey query = {};
@@ -31,8 +30,8 @@ namespace
         DALib::g_TextureLib->FindTextureByCRC(&query, out);
     }
 
-    // The record destructor FUN_0042cd00 / FUN_0042d1d0 inline: Saved (FUN_0042cfd0), then
-    // Default and Current (FUN_0042d030 / FUN_0042d090).
+    // The record destructor CaptureOriginal and SetDtName inline: the three payloads, in this
+    // order.
     void ReleasePropertyRecord(ShadingPropertyRecord& record)
     {
         record.Maximum.ReleaseOwnedPayload();
@@ -40,8 +39,8 @@ namespace
         record.Current.ReleaseOwnedPayload();
     }
 
-    // The material search FUN_0042cd00 / FUN_0042d1d0 inline: a prefix match (_strnicmp over
-    // Name's length) in MaterialLib group 0.
+    // The material search CaptureOriginal and SetDtName inline: a prefix match (_strnicmp over
+    // name's length) in DALib::g_MaterialLib group 0.
     IMaterial* FindMaterial(char const* name)
     {
         int count = 0;
@@ -59,7 +58,7 @@ namespace
         return nullptr;
     }
 
-    // 8 bytes against "Dt_name" (0x005ca818), the terminator included.
+    // 8 bytes against "Dt_name", the terminator included.
     bool IsDtName(char const* parameterName)
     {
         return memcmp(parameterName, "Dt_name", sizeof("Dt_name")) == 0;
@@ -86,9 +85,10 @@ void SwappedMaterial::Reset()
     Swapped = 0;
 }
 
+// Retail: 0x0042cc50
 void SwappedMaterial::Release()
 {
-    // FUN_0042cc50. A swap is undone first.
+    // A swap is undone first.
     if (Swapped != 0)
     {
         SetDtName(OriginalTexture);
@@ -131,7 +131,7 @@ bool SwappedMaterial::CaptureOriginal()
     if (material == nullptr)
         return false;
 
-    // The string (type 7) Dt_name is kept.
+    // The string (MATERIAL_PARAM_TEXTURE_NAME) Dt_name is kept.
     unsigned long parameterCount = 0;
     material->GetParameterCount(&parameterCount);
     bool found = false;
@@ -170,8 +170,8 @@ void SwappedMaterial::SetDtName(char const* textureName)
         return;
     }
 
-    // Every string Dt_name parameter becomes a ProcessHeap copy of TextureName (none when
-    // TextureName is null).
+    // Every string Dt_name parameter becomes a ProcessHeap copy of textureName (none when
+    // textureName is null).
     unsigned long parameterCount = 0;
     material->GetParameterCount(&parameterCount);
     bool found = false;
@@ -209,7 +209,7 @@ void SwappedMaterial::SetDtName(char const* textureName)
     if (!found)
         g_Fdump(FDUMP_ERROR, g_NoDtName, g_SwappedMaterialCpp, 0xd4, MaterialName);
 
-    // Slot 6 with (0, 1.0f).
+    // ApplyVerify with (null, 1.0f).
     material->ApplyVerify(nullptr, reinterpret_cast<void*>(0x3f800000));
     material->Release();
 }
@@ -223,9 +223,10 @@ bool SwappedMaterial::Init(char const* newMaterialName)
     return result;
 }
 
+// Retail: 0x0042d4f0
 void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
 {
-    // FUN_0042d4f0. Undo an earlier swap first.
+    // Undo an earlier swap first.
     if (Swapped != 0)
     {
         SetDtName(OriginalTexture);

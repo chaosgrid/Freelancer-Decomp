@@ -26,8 +26,8 @@
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_0061649c -- this unit's lazily filled CI3DMathEngine (FUN_00405fb0, FUN_00406230 and
-    // FUN_00406510 are its only users).
+    // This file's lazily filled CI3DMathEngine (BuildFromWire, BuildFromMesh and
+    // PartCache::Draw are its only users).
     CI3DMathEngine* g_PartCacheMath = nullptr;
 
     CI3DMathEngine* PartCacheMath()
@@ -49,8 +49,8 @@ namespace
         }
     }
 
-    // The stack holder FUN_00405b10 keeps its QueryInstance results in: EH-registered, so its
-    // destructor (FUN_00526a20) also runs on the unwind path.
+    // The holder PartCache::Build keeps its QueryInstance results in; its destructor releases
+    // them on every path.
     struct PartComHolder
     {
         IDAComponent* Ptr = nullptr;
@@ -113,7 +113,8 @@ void CopyTransform12(Transform* dest, Transform const* source)
     *dest = *source;
 }
 
-// FUN_004058b0 (thiscall, no test of the entry): free +4, clear it, free +0xc, clear it.
+// No test of the entry: the vertices and the indices freed and cleared.
+// Retail: 0x004058b0
 void PartCacheEntry::Destroy()
 {
     operator delete(m_Vertices);
@@ -136,8 +137,9 @@ void PartCacheEntry::Construct()
     m_Field1A = 0;
 }
 
-// FUN_004058e0 (thiscall, no test of the cache): the count-prefixed entry array through the
-// vector destructor iterator (FUN_004058b0 per 0x1c record), then the merged index buffer.
+// No test of the cache: the count-prefixed entry array (Destroy on every record), then the
+// merged index buffer.
+// Retail: 0x004058e0
 void PartCache::Clear()
 {
     PartCacheEntry* entries = this->m_Entries;
@@ -158,7 +160,8 @@ void PartCache::Clear()
     m_MergedIndices = nullptr;
 }
 
-// FUN_00405fb0 (thiscall on the entry, RET 8: Wire, Xform). The wire is used untested.
+// The wire is used untested.
+// Retail: 0x00405fb0
 void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
 {
     unsigned char* headerBytes = static_cast<unsigned char*>(wire->GetMeshData());
@@ -251,16 +254,16 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
     operator delete(remap);
 }
 
-// FUN_00406230 (thiscall on the entry, RET 8: Mesh, Xform). Run twice: a counting pass (no
-// index buffer yet) and a filling pass. The Cell* locals are out-arguments the code never
-// reads.
+// Run twice: a counting pass (no index buffer yet) and a filling pass. The cell* locals are
+// out-arguments the code never reads.
+// Retail: 0x00406230
 unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
 {
     unsigned short* remap = nullptr;
     unsigned returnCursor = 0;
     unsigned compacted = 0;
     unsigned writeCursor = 0;
-    Vector* positions = nullptr;         // written only by the prologue
+    Vector* positions = nullptr;         // written only by the first block below
 
     // Only while IndexCount is set and the index buffer is not.
     if (this->m_IndexCount != 0 && m_Indices == nullptr)
@@ -325,8 +328,8 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
             unsigned pair = 0;
             do
             {
-                // Unless byte +0x1b is set, a pair weight at or below the DOUBLE 0.1
-                // (DAT_005c7720) leaves the group; greater and unordered go on.
+                // Unless m_SkipWeightTest is set, a pair weight at or below the double 0.1
+                // leaves the group; greater and unordered go on.
                 if (m_SkipWeightTest == 0)
                 {
                     double const weight = (double)weights[weightIndex[pair]];
@@ -412,8 +415,8 @@ void PartCacheEntry::Activate(unsigned tag)
         m_Vertices[vertIndex].Tag = tag;
 }
 
-// FUN_00405930 (thiscall, RET 8: Instance, bRecurseChildren). No test of the cache or of
-// DALib::g_Engine.
+// No test of the cache or of DALib::g_Engine.
+// Retail: 0x00405930
 void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
 {
     const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
@@ -448,8 +451,9 @@ void PartCache::ClearHiddenActive()
     }
 }
 
-// FUN_00405a00 (thiscall, RET 0xc: Instance, bRecurseChildren, Tag). Returns whether any
-// record matched. No test of the cache, of the vertex array or of DALib::g_Engine.
+// Returns whether any record matched. No test of the cache, of the vertex array or of
+// DALib::g_Engine.
+// Retail: 0x00405a00
 bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag)
 {
     const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
@@ -479,7 +483,7 @@ bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsig
     return foundFlag;
 }
 
-// FUN_00405b10 (thiscall on the cache, RET 8: Instance, Tag).
+// Retail: 0x00405b10
 bool PartCache::Build(InstanceIndex instance, unsigned tag)
 {
     const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
@@ -489,7 +493,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
 
     IEngine* engine = DALib::g_Engine;
 
-    // FUN_004058e0's body inlined.
+    // Clear()'s body inlined.
     if (this->m_Entries != nullptr)
     {
         unsigned* prefix = reinterpret_cast<unsigned*>(this->m_Entries) - 1;
@@ -553,7 +557,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     CopyTransform12(&worldXform, transformPtr);
 
     {
-        // EH states 1 and 2: FUN_00526a20 release-and-clear holders, destroyed Mesh first.
+        // Release-and-clear holders; mesh is destroyed first.
         PartComHolder wire;
         if (engine->QueryInstance(entries[0].m_InstanceID, Iids::g_VMeshWire,
                                   reinterpret_cast<void**>(&wire.Ptr)) >= 0)
@@ -632,14 +636,14 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
 // Helpers local to this file.
 namespace
 {
-    // DAT_005c7608 / DAT_005c7628 / DAT_005c7640: {render state, value} pairs ended by state 0.
+    // {render state, value} pairs ended by state 0.
     unsigned long const g_PartDrawStatesOff[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                                 D3DRS_ALPHABLENDENABLE, 0, 0};
     unsigned long const g_PartDrawColourVertexOn[] = {D3DRS_COLORVERTEX, 1,
                                                      D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1,
                                                      0};
     unsigned long const g_PartDrawColourVertexOff[] = {D3DRS_COLORVERTEX, 0, 0};
-    // DAT_005c7650: {texture stage state, value} pairs for stage 0, ended by type 0.
+    // {texture stage state, value} pairs for stage 0, ended by type 0.
     unsigned long const g_PartDrawStage0[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
                                              D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                              D3DTSS_COLORARG2, D3DTA_CURRENT,
@@ -647,7 +651,7 @@ namespace
                                              D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                              D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    // FUN_00406510's loops: the first pair's state is an immediate, then [cursor + 8] until 0.
+    // PartCache::Draw's table loop: every pair set until the zero state.
     void PartDrawApplyStates(IRenderPipeline* pipeline, unsigned long const* table)
     {
         unsigned long state = table[0];
@@ -673,7 +677,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     }
 
     // The result of the lock is not tested. Only the source-block fields below are ever written
-    // (retail's normal and texcoord streams stay as the stack left them).
+    // (the normal and texcoord streams stay unset, as in the original).
     RpVertexSrcDesc source;
     source.Flags = RP_VERTEX_SRC_INTERLEAVED;
     source.Position.ByteSize = 0xc;
@@ -757,8 +761,8 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
         stage += 2;
     }
 
-    // Pipeline state 7 (seeded 1 before the query) picks one combined modelview or a separate
-    // world and view.
+    // Render::PIPELINE_STATE_VIEWSPACE_LIGHTS (seeded 1 before the query) picks one combined
+    // modelview or a separate world and view.
     int combined = 1;
     DALib::g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &combined);
     if (combined != 0)

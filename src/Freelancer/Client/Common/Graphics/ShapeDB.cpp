@@ -33,23 +33,21 @@ char const g_ShapeDBHeader[] = "cmn\\ShapeDB.h";
 // Helpers local to this file.
 namespace
 {
-    // .rdata 005c999c -- every FDUMP in FUN_004255c0 and FUN_00425b30 names this file.
+    // Every FDUMP in TextureRef::Load and ShapeDB::Load names this file.
     char const g_ShapeDBCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\ShapeDB.cpp";
 
-    // DAT_005c865c, the empty string retail passes both to INI_Reader::log_link and as the
-    // "%s" context argument of the loader's messages.
+    // The empty string passed both to INIReader::LogLink and as the "%s" context argument of
+    // the loader's messages.
     char const g_Empty[] = "";
 
-    // FUN_004256c0 constants.
+    // TexShape::SetRect constants.
     float const ZERO = 0.0f;
     float const ONE = 1.0f;
-    float const HALF = 0.5f;     // DAT_005c75e0 (and an immediate 0x3f000000)
+    float const HALF = 0.5f;
     float const UV_INSET = 0.01f;
 
 
-    // The `[Data] effect_shapes =` queue, a VC6 vector<CacheString> at DAT_00674f14..20.
-    // CacheString is one pointer; FUN_004f7230 overwrites it with the StringAlloc result, so the
-    // element is exactly that pointer.
+    // The `[Data] effect_shapes =` queue of StringAlloc'd paths.
     std::vector<char const*> g_EffectShapeFiles;
 } // namespace
 
@@ -61,7 +59,7 @@ ShapeDB g_UIShapeDB;
 
 // ---------------------------------------------------------------- texture reference
 
-// LAB_004cc950 (the static initializer of the HUD's DAT_00673570): alphaCache = -1, Texture = 0.
+// AlphaCache = -1, Texture = null.
 TextureRef::TextureRef() : Texture(nullptr), AlphaCache(-1)
 {
 }
@@ -76,7 +74,7 @@ TextureRef::TextureRef(TextureRef const& other)
     AlphaCache = other.AlphaCache;
 }
 
-// FUN_00426de0 (also inlined as LAB_004cc970 and into the node destructor FUN_00420cb0).
+// Retail: 0x00426de0
 TextureRef::~TextureRef()
 {
     if (Texture != nullptr)
@@ -138,8 +136,8 @@ void TextureRef::SetTexture(void* value)
 void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, float upperLeftV,
                         float lowerRightU, float lowerRightV)
 {
-    // No check of either the record or the result. Deviation: retail leaves the out block
-    // uninitialised; the port zeroes it so a failed call reads 0.
+    // No check of either the record or the result. The original leaves the out block unset;
+    // here it starts at zero, so a failed call reads 0.
     unsigned long frame[5] = {0, 0, 0, 0, 0};
     DALib::g_TextureLib->GetTextureFrame(Texture, 0, frame);
 
@@ -239,10 +237,11 @@ unsigned ShapeDB::Count() const
 }
 
 
+// Retail: 0x00426e20
 TexShape* ShapeDB::FindOrCreate(FixedString<24> const& key)
 {
-    // Inserted through FUN_00427250. Deviation: retail's value is a stack local with only the
-    // record cleared; the port's is TexShape() -- alphaCache -1, the rest zero.
+    // The original's value is a local with only the texture record cleared; here it is
+    // TexShape(): AlphaCache -1, the rest zero.
     ShapeMap::value_type entry(key, TexShape());
     std::pair<ShapeMap::iterator, bool> const result = m_Shapes.insert(entry);
     return &result.first->second;
@@ -291,7 +290,7 @@ void ShapeDB::Clear()
 }
 
 
-// The locals of FUN_00425b30 that live across its header loop: what one section of a shapes INI
+// The locals of ShapeDB::Load that live across its header loop: what one section of a shapes INI
 // leaves for the sections after it.
 struct ShapeDB::LoadState
 {
@@ -307,14 +306,13 @@ struct ShapeDB::LoadState
 // Retail: 0x00425b30
 int ShapeDB::Load(char const* path, IFileSystem* baseDir)
 {
-    // A function-local static vector of the texture groups this call loaded (guard
-    // DAT_00667a1c, storage DAT_00667a0c..18, freed at exit by LAB_00426e00).
+    // A function-local static vector of the texture groups this call loaded.
     static std::vector<int> loadedGroups;
 
     INIReader reader;
     ITextureLibrary2* const library = DALib::g_TextureLib;
 
-    // Generic slot 4 is saved, cleared for the load and restored at the end.
+    // TEXTURE_SLOT_LOD_SIZE_LIMIT is saved, cleared for the load and restored at the end.
     unsigned long savedSizeLimit = 0;
     library->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedSizeLimit);
     library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, 0);
@@ -363,7 +361,7 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     return (int)Count();
 }
 
-// Part of FUN_00425b30: the values of one [Texture] section. The shape the last
+// Part of ShapeDB::Load: the values of one [Texture] section. The shape the last
 // `shape_name` made stays current for a following `dim` until the section ends (Load's
 // currentShape, cleared on every header).
 void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
@@ -393,8 +391,8 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             if (DALib::g_DataFileSystem->CreateInstance(&desc,
                                             reinterpret_cast<void**>(&archive)) == GR_OK)
             {
-                // The group is queued whatever the result. Deviation: retail's group
-                // local is uninitialised; the port starts it at -1.
+                // The group is queued whatever the result. The original leaves the group
+                // local unset; here it starts at -1.
                 int group = -1;
                 state.Library->LoadTextureGroup(archive, &group);
                 state.LoadedGroups->push_back(group);
@@ -550,7 +548,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             }
             else
             {
-                // The last four read 0.0 (DAT_005c8ba8) when empty.
+                // The last four read 0.0 when empty.
                 float values[8];
                 for (unsigned index = 0; index < 4; ++index)
                     values[index] = reader.GetValueFloat(index);
@@ -575,7 +573,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
     }
 }
 
-// Part of FUN_00425b30: one [Shape] section, its values gathered, then the shape made from
+// Part of ShapeDB::Load: one [Shape] section, its values gathered, then the shape made from
 // the current texture.
 void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
 {
@@ -630,7 +628,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
         }
         else if (reader.IsValue("lower_right"))
         {
-            // Both components + 1.0 (DAT_005c89b8).
+            // Both components + 1.0.
             lowerRightU = reader.GetValueFloat(0) + 1.f;
             lowerRightV = reader.GetValueFloat(1) + 1.f;
         }
@@ -666,7 +664,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
     }
     else
     {
-        // The same find-or-insert as FUN_00426e20, inlined.
+        // The original inlines FindOrCreate here.
         FixedString<24> key;
         key = shapeName.Data;
         TexShape* const shape = FindOrCreate(key);
@@ -725,6 +723,7 @@ void ClearEffectShapesFiles()
 }
 
 
+// Retail: 0x004f70d0
 int WarmUpEffectShapes()
 {
     int result = 0;
