@@ -5,7 +5,8 @@
 // way and every other code of that switch as a generic message from g_GunMessageClasses, so the
 // reader receives an object of the right type code for every element the original accepts.
 //
-// Retail: gundll.dll, 0x10008de0, 0x10008e60, factory 0x10008f80, name lookup 0x1001b110.
+// Retail: gundll.dll, the message factory, its name lookup, the parse and the serialisation of a
+// message.
 
 #include "MessageFactory.h"
 
@@ -69,10 +70,11 @@ CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* docume
     }
 }
 
-// 0x10008e60. The text is converted into Size characters and parsed as Size characters long
-// (0x10008eb8). When the converted text is shorter - a NUL byte inside the data, or characters of
-// several bytes - a value or text running to its end makes the original lexer read the
-// uninitialised rest of that block; the port clears the rest first.
+// The text is converted into size characters and parsed as size characters long. When the
+// converted text is shorter - a NUL byte inside the data, or characters of several bytes - a
+// value or text running to its end makes the original lexer read the uninitialised rest of that
+// block; the port clears the rest first.
+// Retail: 0x10008e60
 HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMessage** message)
 {
     wchar_t* wide = nullptr;

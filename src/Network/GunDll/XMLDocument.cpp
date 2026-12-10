@@ -2,7 +2,7 @@
 // through, the tree writer, and the element building the parse handler calls.
 // Declared in XMLDocument.h.
 //
-// Retail: gundll.dll, 0x1001cca0 and 0x1001d100..0x1001dadf.
+// Retail: gundll.dll, the XML document.
 
 #include "XMLDocument.h"
 
@@ -18,7 +18,7 @@
 // Constants local to this file.
 namespace
 {
-    // The format and length table of the tree writer (.data 0x10050cd0): each entry a format and
+    // The format and length table of the tree writer: each entry a format and
     // the characters it adds besides its strings. The formats of the first four entries are
     // XMLWriter.h's g_XMLFormatOpen, g_XMLFormatStringAttr, g_XMLFormatEmptyEnd and
     // g_XMLFormatTagEnd.
@@ -336,8 +336,9 @@ int __stdcall CXmlDocument::MeasureNode(CXmlDocument* document, FXMLNode* node)
     return size;
 }
 
-// 0x1001d740. The space left for children and siblings is computed from MaxChars and what this
-// call has written, as the original does (0x1001d87a..0x1001d88f).
+// The space left for children and siblings is computed from maxChars and what this call has
+// written, as the original does.
+// Retail: 0x1001d740
 HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node, wchar_t* buffer, int maxChars,
                                           int* length)
 {
@@ -444,7 +445,7 @@ HRESULT __stdcall CXmlDocument::AddNode(CXmlDocument* document, FXMLNode** nodeO
         return S_OK;
     }
     // A second root, or a parent without a root. The arrays are freed here and again by
-    // StartElement (0x1001ce8b); the lexer reads one element only, so no input reaches this.
+    // StartElement; the lexer reads one element only, so no input reaches this.
     node->Free();
     GunFree(node);
     return E_INVALIDARG;

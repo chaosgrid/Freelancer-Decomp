@@ -2,7 +2,7 @@
 // for every received type without a class of its own. The message classes on Freelancer's
 // paths are in GunConnectMessages.cpp and GunHostMessages.cpp.
 //
-// Retail: gundll.dll, base classes (0x1001c3a0..0x1001ca6f).
+// Retail: gundll.dll, the message base classes.
 
 #include "GunMessages.h"
 
@@ -19,15 +19,14 @@
 // Helpers local to this file.
 namespace
 {
-    // .bss 0x10055058 / 0x1005505c / 0x10055060: the spin lock, its owner and the 0xffff-character
-    // buffer every message is serialised into.
+    // The spin lock, its owner and the 0xffff-character buffer every message is serialised into.
     volatile LONG g_SerialLock = 0;
     DWORD g_SerialOwner = 0;
     wchar_t g_SerialBuffer[0x10000];
 
     const int SERIAL_CHARS = 0xffff;
 
-    // Formats of the base classes' open tags (wide strings 0x10050c24, 0x10050c3c).
+    // Formats of the header attributes in the base classes' open tags.
     const wchar_t g_FormatCx[] = L"%hs=\"0x%x\" ";
     const wchar_t g_FormatCxHr[] = L"%hs=\"0x%x\" %hs=\"0x%x\" ";
 
@@ -48,7 +47,8 @@ void GunInitSerialLock()
 // Types and helpers local to this file.
 namespace
 {
-    // 0x1001c470: the static initialiser that runs GunInitSerialLock when the library loads.
+    // The static initialiser that runs GunInitSerialLock when the library loads.
+    // Retail: 0x1001c470
     struct SerialLockInit
     {
         SerialLockInit()
@@ -107,7 +107,8 @@ HRESULT __stdcall CGunMessage::Parse()
 }
 
 // The spin waits with Sleep(0) (its counter starts and stays at 0). A serialiser
-// failing with anything but 0xC1120002 is not noticed; the text is then converted as it stands.
+// failing with anything but GUN_E_BUFFERTOOSMALL is not noticed; the text is then converted as
+// it stands.
 // Retail: 0x1001c490
 HRESULT __stdcall CGunMessage::Render()
 {
@@ -143,7 +144,7 @@ HRESULT __stdcall CGunMessage::Render()
             {
                 GunFree(utf8);
                 // The original keeps the freed pointer here and frees it again when the next
-                // call fails (0x1001c5dd); that call fails only when memory runs out.
+                // call fails; that call fails only when memory runs out.
                 utf8 = nullptr;
                 result = GunWideToUTF8Alloc(g_SerialBuffer, &utf8, &written);
                 if (result < 0)

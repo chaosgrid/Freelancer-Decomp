@@ -1,8 +1,7 @@
 // The XML reader: lexer and grammar, and the handler that builds the element tree of a
 // document (XMLDocument.cpp).
 //
-// Retail: gundll.dll, driver and handler (0x1001cb50, 0x1001ccc0..0x1001d0ff), lexer
-// (0x1002e2a0..0x1002ef2f).
+// Retail: gundll.dll, the XML reader: driver, handler and lexer.
 
 #include "XMLParser.h"
 
@@ -18,11 +17,11 @@
 // Types and helpers local to this file.
 namespace
 {
-    // .bss 0x10075068: 0x101 classes, filled once by GunXMLInitCharClasses (flag 0x1007546e).
+    // 0x101 classes, filled once by GunXMLInitCharClasses (g_XMLCharClassReady).
     int g_XMLCharClass[0x101];
     bool g_XMLCharClassReady = false;
 
-    // .bss 0x1007546c: the character the cursor points at once the text is used up.
+    // The character the cursor points at once the text is used up.
     wchar_t g_XMLEndOfText = 0;
 
     enum XMLCharClass
@@ -37,7 +36,8 @@ namespace
         XML_CLASS_NUL = 7,
     };
 
-    // One entity of 0x10050c70: the characters after '&' (';' included) and what they stand for.
+    // One entity the reader decodes: the characters after '&' (';' included) and what they stand
+    // for.
     struct FXMLEntity
     {
         wchar_t Name[8];
@@ -53,36 +53,36 @@ namespace
     };
 } // namespace
 
-// The handler of parse events, vtable 0x1004a918. Holds the stack of open element names
-// (0x80 entries) and the document being built.
+// The handler of parse events. Holds the stack of open element names (0x80 entries) and the
+// document being built.
 class CXmlSaxHandler
 {
 public:
     CXmlSaxHandler();
 
-    // +0x00 0x1001cd10: converts the names to ANSI and decodes the values in place, pushes the
-    // element and adds it to the document. Count is the number of name and value entries
-    // (two per attribute); Starts and Lengths come from the lexer.
+    // Converts the names to ANSI and decodes the values in place, pushes the element and adds it
+    // to the document. count is the number of name and value entries (two per attribute);
+    // starts and lengths come from the lexer.
     virtual HRESULT __stdcall StartElement(wchar_t* name, unsigned long nameLength, unsigned long count,
                                            wchar_t** starts, unsigned long* lengths);
-    // +0x04 0x1001cec0: pops the element; for an end tag (NameLength not 0) its name must equal
-    // the open one, compared case-sensitively (0xC1121C02).
+    // Pops the element; for an end tag (nameLength not 0) its name must equal the open one,
+    // compared case-sensitively (GUN_E_XML_TAGMISMATCH).
     virtual HRESULT __stdcall EndElement(wchar_t* name, unsigned long nameLength);
-    // +0x08 0x1001cf70: decodes the text in place and stores it in the current element.
+    // Decodes the text in place and stores it in the current element.
     virtual HRESULT __stdcall Text(wchar_t* start, unsigned long length);
 
     static HRESULT __stdcall SetDocument(CXmlSaxHandler* handler, CXmlDocument* document);
-    // 0xC1121C02 while an element is still open.
+    // GUN_E_XML_TAGMISMATCH while an element is still open.
     static HRESULT __stdcall Finish(CXmlSaxHandler* handler);
 
 private:
     CXmlDocument* m_Document;
-    char* m_Stack[0x80];             // +0x08 names of the open elements
+    char* m_Stack[0x80];             // names of the open elements
     unsigned long m_Depth;
 
-    // 0xC1121C05 when 0x80 elements are open.
+    // GUN_E_XML_NESTING when 0x80 elements are open.
     HRESULT Push(char* name);
-    // 0xC1121C02 when no element is open.
+    // GUN_E_XML_TAGMISMATCH when no element is open.
     HRESULT Pop(char** name);
 };
 
@@ -119,14 +119,14 @@ enum XMLLexState : unsigned long
     XML_STATE_NAME = 9,          // a name inside a tag
 };
 
-// The lexer and grammar, 0x440 bytes, built on the stack of GunXMLParse.
+// The lexer and grammar, built on the stack of GunXMLParse.
 class XMLLexer
 {
 public:
     XMLLexer();
     // E_INVALIDARG for a null handler; fills the character classes once.
     HRESULT Init(CXmlSaxHandler* handlerIn);
-    // Parses Length characters of Text (Length 0: nothing, S_OK).
+    // Parses length characters of text (length 0: nothing, S_OK).
     HRESULT Parse(wchar_t* text, int length);
     // Line and column of the last failure.
     HRESULT GetErrorPos(int* line, int* column);
@@ -134,34 +134,34 @@ public:
 private:
     XMLLexState m_State;
     wchar_t* m_Base;
-    wchar_t* m_Cursor;              // +0x08 the end sentinel once the text is used up
+    wchar_t* m_Cursor;              // the end sentinel once the text is used up
     int m_Length;
     int m_Index;
     int m_Line;
     int m_LineStart;
     int m_ErrorLine;
     int m_ErrorColumn;
-    int m_Token;                    // +0x24 the token the grammar looks at
+    int m_Token;                    // the token the grammar looks at
     CXmlSaxHandler* m_Handler;
     wchar_t* m_TokenStart;
     int m_TokenLength;
-    wchar_t* m_Starts[0x80];        // +0x34 attribute names and values of the element
+    wchar_t* m_Starts[0x80];        // attribute names and values of the element
     unsigned long m_Lengths[0x80];
-    unsigned long m_Count;          // +0x434 entries in Starts / Lengths
+    unsigned long m_Count;          // entries in m_Starts / m_Lengths
     wchar_t* m_ElementName;
     unsigned long m_ElementLength;
 
-    // 0x1002e3a0: records the position; returns Result.
+    // Records the position; returns result.
     HRESULT Fail(HRESULT result);
-    // Steps back one character (inlined by every scanner, e.g. 0x1002e465..0x1002e483).
+    // Steps back one character (written inline in every scanner of the original).
     void Unget();
 
-    int ScanPunct();              // 0x1002e3e0 XML_STATE_TAG, punctuation
+    int ScanPunct();              // XML_STATE_TAG, punctuation
     int ScanAfterOpen();
     int ScanAfterSlash();
     int ScanValue();
     int ScanCloseQuote();
-    int ScanSpace(XMLLexState nextState); // 0x1002e580 both whitespace states
+    int ScanSpace(XMLLexState nextState); // both whitespace states
     int ScanName();
     int ScanContent();
     int ScanText();
@@ -174,20 +174,19 @@ private:
     HRESULT ElementHead(int tokenIn);
     HRESULT ElementTail(int tokenIn);
     HRESULT Content(int tokenIn);
-    HRESULT TextContent(int tokenIn);     // 0x1002eb50
+    HRESULT TextContent(int tokenIn);
     HRESULT Children(int tokenIn);
-    HRESULT ChildElement(int tokenIn);    // 0x1002ec10
+    HRESULT ChildElement(int tokenIn);
     HRESULT AttrList(int tokenIn);
     HRESULT AttrNext(int tokenIn);
     HRESULT AttrName(int tokenIn);
     HRESULT AttrEquals(int tokenIn);
     HRESULT AttrValue(int tokenIn);
-    HRESULT EndTag(int tokenIn);          // 0x1002ee70
+    HRESULT EndTag(int tokenIn);
     HRESULT EndTagClose(int tokenIn);
 };
 
-// 0x1002e870: the character classes of the lexer (.bss 0x10075068): 0 whitespace, 1 < > = /,
-// 2 letters, 3 digits, 4 '"', 5 '_', 6 anything else, 7 NUL.
+// Fills the character classes of the lexer (XMLCharClass).
 void GunXMLInitCharClasses();
 
 // ---------------------------------------------------------------------------------------------
@@ -234,10 +233,11 @@ HRESULT CXmlSaxHandler::Pop(char** name)
     return S_OK;
 }
 
-// 0x1001cd10. The NUL written behind each name and value replaces a character the lexer has
-// already passed. Every attribute name is checked with the element name's length (0x1001cdc9
-// reloads it), so only the element name is held to 0x7e characters; a longer attribute name
-// fails in the ANSI conversion instead (its 0x80-byte buffer).
+// The NUL written behind each name and value replaces a character the lexer has already passed.
+// Every attribute name is checked with the element name's length, so only the element name is
+// held to 0x7e characters; a longer attribute name fails in the ANSI conversion instead (its
+// 0x80-byte buffer).
+// Retail: 0x1001cd10
 HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long nameLength, unsigned long count,
                                                wchar_t** starts, unsigned long* lengths)
 {
@@ -332,7 +332,7 @@ HRESULT __stdcall CXmlSaxHandler::Text(wchar_t* start, unsigned long length)
     return CXmlDocument::SetNodeText(m_Document, start);
 }
 
-// Text[Length] is NUL (the handler writes it first), so the comparisons never read
+// text[length] is NUL (the handler writes it first), so the comparisons never read
 // past it.
 // Retail: 0x1001cfb0
 HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsigned long* outLength)
@@ -459,8 +459,9 @@ HRESULT XMLLexer::GetErrorPos(int* lineOut, int* columnOut)
     return S_OK;
 }
 
-// 0x1002e3a0. For a syntax error the original also copies up to 15 characters from the cursor
-// into a local buffer that nothing reads (0x1002e3ca); that copy is left out.
+// For a syntax error the original also copies up to 15 characters from the cursor into a local
+// buffer that nothing reads; that copy is left out.
+// Retail: 0x1002e3a0
 HRESULT XMLLexer::Fail(HRESULT result)
 {
     m_ErrorLine = m_Line;
@@ -793,7 +794,8 @@ HRESULT XMLLexer::Content(int tokenIn)
     }
 }
 
-// 0x1002eb50. The handler's result for text is not used (0x1002eb8f returns 0).
+// The handler's result for text is not used.
+// Retail: 0x1002eb50
 HRESULT XMLLexer::TextContent(int tokenIn)
 {
     if (tokenIn == XML_TOKEN_OPEN)
@@ -825,9 +827,10 @@ HRESULT XMLLexer::Children(int tokenIn)
     return Fail(GUN_E_XML_SYNTAX);
 }
 
-// 0x1002ec10. The original calls Children for the next sibling (0x1002ec44), which calls this
-// function again: two calls deeper per sibling, so some 40,000 siblings from a server exhaust a
-// 1 MB stack. The port takes the siblings in a loop that does what Children does.
+// The original calls Children for the next sibling, which calls this function again: two calls
+// deeper per sibling, so some 40,000 siblings from a server exhaust a 1 MB stack. The port takes
+// the siblings in a loop that does what Children does.
+// Retail: 0x1002ec10
 HRESULT XMLLexer::ChildElement(int tokenIn)
 {
     for (;;)
@@ -936,8 +939,9 @@ HRESULT XMLLexer::AttrValue(int tokenIn)
     return S_OK;
 }
 
-// 0x1002ee70. "</" not followed by a name is recorded as an error but returns S_OK without
-// closing the element (0x1002eea7); the open element then fails Finish.
+// "</" not followed by a name is recorded as an error but returns S_OK without closing the
+// element; the open element then fails Finish.
+// Retail: 0x1002ee70
 HRESULT XMLLexer::EndTag(int tokenIn)
 {
     if (tokenIn != XML_TOKEN_END_OPEN)
@@ -950,12 +954,12 @@ HRESULT XMLLexer::EndTag(int tokenIn)
     }
     const int after = NextToken();
     m_Token = after;
-    // The name is taken after the next token (0x1002eeb4): when that token is '"' or "/>" its
-    // start has replaced the name's while the length is still the name's, and the handler
-    // writes its NUL (0x1001cf13) at that start plus the length. At index Length or Length + 1
-    // the write lands in the 'ZEnd' word that follows the text in the same block, and the
-    // original goes on; beyond that it damages the heap. The port refuses an end tag whose
-    // write would leave the block with 0xC1121C02.
+    // The name is taken after the next token: when that token is '"' or "/>" its start has
+    // replaced the name's while the length is still the name's, and the handler writes its NUL
+    // at that start plus the length. At index m_Length or m_Length + 1 the write lands in the
+    // 'ZEnd' word that follows the text in the same block, and the original goes on; beyond
+    // that it damages the heap. The port refuses an end tag whose write would leave the block
+    // with GUN_E_XML_TAGMISMATCH.
     if (m_TokenStart - m_Base + m_TokenLength >= m_Length + 2)
         return GUN_E_XML_TAGMISMATCH;
     const HRESULT result = m_Handler->EndElement(m_TokenStart, m_TokenLength);
@@ -982,9 +986,9 @@ HRESULT XMLLexer::EndTagClose(int tokenIn)
 // Driver
 // ---------------------------------------------------------------------------------------------
 
-// 0x1001cb50. Without bTakeText the original frees, after a failed allocation of the document,
-// a pointer from an uninitialised stack slot (0x1001cb91, 0x1001cc78); the library always passes
-// true, and the port starts that pointer at null.
+// Without takeText the original frees, after a failed allocation of the document, a pointer it
+// never set; the library always passes true, and the port starts that pointer at null.
+// Retail: 0x1001cb50
 HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocument** documentOut,
                               int* errorLine, int* errorColumn)
 {

@@ -2,8 +2,7 @@
 // pump; the derived sink's reports to the connection's queue) and the client glue between a sink
 // and its DirectPlay client.
 //
-// Retail: gundll.dll, client glue (0x100080d0..0x1000846f, 0x10008c00..0x10008dbf), sink base
-// (0x10008900..0x100089df), derived sink (0x1000c960..0x1000cb9f).
+// Retail: gundll.dll, the client glue, the sink base and the derived sink.
 
 #include "NetGlue.h"
 
@@ -42,7 +41,8 @@ CNetSinkBase::~CNetSinkBase()
     GunFree(Field_0x04);
 }
 
-// 0x10008940. The append's out argument is this function's own Sink argument slot (0x1000895d).
+// The append's out argument starts as the sink itself.
+// Retail: 0x10008940
 HRESULT __stdcall CNetSinkBase::Send(const char* bytes, unsigned long length)
 {
     if (m_Endpoint == nullptr)
@@ -138,9 +138,10 @@ HRESULT __stdcall CNetSink::Slot_0x14(unsigned long value)
     return GunPostTransportEvent(m_Queue, 4, this, (HRESULT)value);
 }
 
-// 0x100080d0. The client's Connect gets the host, {0, Port}, the application and the instance
-// GUID (.data 0x1005502c), no async request and no handle. On a failure the glue block is freed
-// (no destructor), the client closed and deleted, the queue released.
+// The client's Connect gets the host, {0, port}, the application and g_GunInstanceGUID, no
+// async request and no handle. On a failure the glue block is freed (no destructor), the client
+// closed and deleted, the queue released.
+// Retail: 0x100080d0
 HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* host, unsigned long port,
                                          GUID application, CNetSinkBase* sink)
 {
@@ -210,7 +211,7 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
     return GUN_E_CONNECTFAILED;
 }
 
-// From the caller (bFromTransport false) the connect is cancelled when a handle is
+// From the caller (fromTransport false) the connect is cancelled when a handle is
 // held and the client closed (DirectPlay's Close(0); a TERMINATE_SESSION is posted to the
 // transport queue). Inside Pump only the request is noted. Otherwise the glue drains the
 // transport queue (the posted TERMINATE_SESSION reports the end to the sink; kept RECEIVE buffers
@@ -304,7 +305,8 @@ unsigned long __stdcall CNetClientGlue::CCallbacks::OnReceive(const unsigned cha
 }
 
 // The connect handle is cleared and the reply data's records are dispatched first.
-// Unless the glue is closed, the sink gets S_OK, 0xC1120401 (failed) or E_ACCESSDENIED (refused);
+// Unless the glue is closed, the sink gets S_OK, GUN_E_CONNECTFAILED (failed) or E_ACCESSDENIED
+// (refused);
 // on a failure the sink's pointers are cleared before and the glue closes itself after.
 // Retail: 0x10008c00
 void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long asyncHandle, unsigned long result,

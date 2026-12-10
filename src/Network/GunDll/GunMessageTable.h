@@ -11,8 +11,7 @@
 // of every child named Child (array at a, count at c; Kind Str, Num, Room, UserItemId,
 // UserModeLocation, ViewDesc or Row). The header fields Cx and HR are given by the header kind.
 //
-// Retail: gundll.dll, factory 0x10008f80 (sizes, verified case by case against its allocations),
-// classes 0x1000c980..0x1002ddff (messages.txt section 3).
+// Retail: gundll.dll, the message factory and the message classes.
 
 #pragma once
 
@@ -27,9 +26,9 @@ enum GunMessageDirection : unsigned char
 // The base class a message derives from, which decides its header attributes.
 enum GunMessageBase : unsigned char
 {
-    GUN_BASE_NONE,      // 0x1001c9a0 / 0x1001c9e0: no header attribute
-    GUN_BASE_CX,        // 0x1001c6e0 / 0x1001c720: Cx at +0x1c
-    GUN_BASE_CX_HR,      // 0x1001c820 / 0x1001c870: Cx at +0x1c, HR at +0x20
+    GUN_BASE_NONE,      // CGunMessageEvent: no header attribute
+    GUN_BASE_CX,        // CGunMessageCx: Cx
+    GUN_BASE_CX_HR,      // CGunMessageCxHr: Cx and HR
 };
 
 struct GunMessageClass

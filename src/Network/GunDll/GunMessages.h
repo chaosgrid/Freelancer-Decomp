@@ -3,13 +3,11 @@
 // generic message the factory builds for every other type a server can send.
 //
 // A message is built either locally (constructor, then its Init function, then sent) or from a
-// received document (constructor with the document, then Parse). The vtable is {Serialize,
-// deleting destructor, Parse}; Serialize and Parse are __stdcall with the message first, the
-// destructor __thiscall, as in the original. Strings of a parsed message point into the
-// document; a locally built message owns copies.
+// received document (constructor with the document, then Parse). Strings of a parsed message
+// point into the document; a locally built message owns copies.
 //
-// Retail: gundll.dll, base classes (0x1001c3a0..0x1001ca6f), message classes 0x1100..0x1302
-// (0x1000cba0..0x1000db51), 0x7100 / 0x7200 / 0x7104 / 0x7204 (0x10019250..0x1001a8cc).
+// Retail: gundll.dll, the message base classes and the message classes 0x1100..0x1302, 0x7100,
+// 0x7200, 0x7104 and 0x7204.
 
 #pragma once
 
@@ -24,23 +22,24 @@
 class CXmlDocument;
 struct FXMLNode;
 
-// The 0x10075060 the original passes as the node of every document call: never written, so
-// always the root element.
+// The node every document call gets: the original passes a variable that is never written, so
+// it is always the root element.
 inline FXMLNode* const g_RootNode = nullptr;
 
-// The base, vtable 0x1004a8a8 (slot 0 is _purecall in the original).
+// The base of every message: its type, the ready flag, the received document and the cached
+// UTF-8 text.
 class CGunMessage
 {
 public:
-    // 0x1001c3f0: a message built locally.
+    // A message built locally.
     explicit CGunMessage(unsigned long typeIn);
-    // 0x1001c3a0: a received message; it owns Document.
+    // A received message; it owns the document.
     CGunMessage(unsigned long typeIn, CXmlDocument* documentIn);
 
-    // Slot 0: writes the element into Buffer (MaxChars characters); Length receives the
-    // characters written. 0xC1120002 when it does not fit.
+    // Writes the element into buffer (maxChars characters); length receives the characters
+    // written. GUN_E_BUFFERTOOSMALL when it does not fit.
     virtual HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) = 0;
-    // Slot 1: 0x1001c3d0 / destructor 0x1001c420: frees the document and the cached text.
+    // Frees the document and the cached text.
     virtual ~CGunMessage();
     // Marks the message ready.
     virtual HRESULT __stdcall Parse();
@@ -48,8 +47,9 @@ public:
     // Serialises the message (from its document when it has one) into the shared
     // buffer under the spin lock and keeps the text as UTF-8 with its NUL.
     HRESULT __stdcall Render();
-    // The UTF-8 text into Buffer (Size bytes); Length receives the bytes, the NUL
-    // included. 0xC1120008 before the message is ready, 0xC1120002 when Buffer is too small.
+    // The UTF-8 text into buffer (size bytes); length receives the bytes, the NUL included.
+    // GUN_E_NOTINITIALIZED before the message is ready, GUN_E_BUFFERTOOSMALL when buffer is too
+    // small.
     HRESULT __stdcall GetBytes(char* buffer, unsigned long size, unsigned long* length);
     // "<Name ".
     HRESULT __stdcall WriteOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
@@ -71,17 +71,13 @@ private:
     unsigned long m_TextLength;      // +0x18 bytes of Text, the NUL included
 };
 
-// No header attribute, vtable 0x1004a8cc.
+// A message without header attributes.
 class CGunMessageEvent : public CGunMessage
 {
 public:
-    // 0x1001c9a0
     explicit CGunMessageEvent(unsigned long typeIn);
-    // 0x1001c9e0
     CGunMessageEvent(unsigned long typeIn, CXmlDocument* documentIn);
-    // 0x1001c9c0 / 0x1001ca00
     ~CGunMessageEvent() override;
-    // 0x1001ca20 (a jump to 0x1001c460)
     HRESULT __stdcall Parse() override;
     // There is no header to set; returns S_OK.
     HRESULT __stdcall SetHeader(unsigned long unused);
@@ -89,15 +85,12 @@ public:
     HRESULT __stdcall WriteEventOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 };
 
-// Cx header, vtable 0x1004a8b4.
+// A message with the Cx header attribute.
 class CGunMessageCx : public CGunMessage
 {
 public:
-    // 0x1001c6e0
     explicit CGunMessageCx(unsigned long typeIn);
-    // 0x1001c720
     CGunMessageCx(unsigned long typeIn, CXmlDocument* documentIn);
-    // 0x1001c700 / 0x1001c750
     ~CGunMessageCx() override;
     // Ready, then Cx (hexadecimal, required).
     HRESULT __stdcall Parse() override;
@@ -109,15 +102,12 @@ private:
     unsigned long m_Cx;
 };
 
-// Cx and HR header, vtable 0x1004a8c0.
+// A message with the Cx and HR header attributes.
 class CGunMessageCxHr : public CGunMessage
 {
 public:
-    // 0x1001c820
     explicit CGunMessageCxHr(unsigned long typeIn);
-    // 0x1001c870
     CGunMessageCxHr(unsigned long typeIn, CXmlDocument* documentIn);
-    // 0x1001c850 / 0x1001c8a0
     ~CGunMessageCxHr() override;
     // Ready, then Cx and HR (hexadecimal, both required).
     HRESULT __stdcall Parse() override;
@@ -135,13 +125,13 @@ private:
     HRESULT m_HR;                    // +0x20
 };
 
-// 0x1100 Connect, vtable 0x10049638, 0x24 bytes: <Connect Cx="0x%x" ProtoVer="%ls" />
+// 0x1100 Connect: <Connect Cx="0x%x" ProtoVer="%ls" />
 class CGunConnectMsg : public CGunMessageCx
 {
 public:
-    CGunConnectMsg();                                    // 0x1000cba0
-    explicit CGunConnectMsg(CXmlDocument* documentIn);   // 0x1000cbe0
-    ~CGunConnectMsg() override;                          // 0x1000cbc0 / 0x1000cd00
+    CGunConnectMsg();
+    explicit CGunConnectMsg(CXmlDocument* documentIn);
+    ~CGunConnectMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
     // Copies m_ProtoVer.
@@ -151,16 +141,16 @@ private:
     wchar_t* m_ProtoVer;
 };
 
-// 0x1103 ConInfo, vtable 0x10049650, 0x30 bytes:
+// 0x1103 ConInfo:
 // <ConInfo Cx="0x%x" Locale="%d" AppGuid="%ls" ><CdKey Val=""/><Random Val=""/></ConInfo>
 class CGunConInfoMsg : public CGunMessageCx
 {
 public:
-    CGunConInfoMsg();                                    // 0x1000d110
-    explicit CGunConInfoMsg(CXmlDocument* documentIn);   // 0x1000d160
-    ~CGunConInfoMsg() override;                          // 0x1000d140 / 0x1000d3e0
+    CGunConInfoMsg();
+    explicit CGunConInfoMsg(CXmlDocument* documentIn);
+    ~CGunConInfoMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
-    HRESULT __stdcall Parse() override;                                                // 0x1000d280
+    HRESULT __stdcall Parse() override;
     // Copies the two blobs and m_AppGUID.
     HRESULT __stdcall Init(unsigned long cxIn, int localeIn, const GunBlob* cdKeyIn, const wchar_t* appGUIDIn,
                            const GunBlob* randomIn);
@@ -172,14 +162,14 @@ private:
     GunBlob* m_Random;
 };
 
-// 0x1200 ConnectRes, vtable 0x10049644, 0x2c bytes:
+// 0x1200 ConnectRes:
 // <ConnectRes Cx="0x%x" HR="0x%x" Random="%d" ><RSAKey Val=""/></ConnectRes>
 class CGunConnectResMsg : public CGunMessageCxHr
 {
 public:
-    CGunConnectResMsg();                                    // 0x1000ce10
-    explicit CGunConnectResMsg(CXmlDocument* documentIn);   // 0x1000ce50
-    ~CGunConnectResMsg() override;                          // 0x1000ce30 / 0x1000cff0
+    CGunConnectResMsg();
+    explicit CGunConnectResMsg(CXmlDocument* documentIn);
+    ~CGunConnectResMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
     // Copies the key blob.
@@ -193,13 +183,13 @@ private:
     GunBlob* m_RsaKey;
 };
 
-// 0x1203 ConInfoRes, vtable 0x1004965c, 0x28 bytes: <ConInfoRes Cx="0x%x" HR="0x%x" Time="%d" />
+// 0x1203 ConInfoRes: <ConInfoRes Cx="0x%x" HR="0x%x" Time="%d" />
 class CGunConInfoResMsg : public CGunMessageCxHr
 {
 public:
-    CGunConInfoResMsg();                                    // 0x1000d5c0
-    explicit CGunConInfoResMsg(CXmlDocument* documentIn);   // 0x1000d600
-    ~CGunConInfoResMsg() override;                          // 0x1000d5e0 / 0x1000d6e0
+    CGunConInfoResMsg();
+    explicit CGunConInfoResMsg(CXmlDocument* documentIn);
+    ~CGunConInfoResMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn, int timeIn);
@@ -210,13 +200,13 @@ private:
     int m_Time;
 };
 
-// 0x1300 ConnectEv, vtable 0x10049668, 0x20 bytes: <ConnectEv Time="%d" />
+// 0x1300 ConnectEv: <ConnectEv Time="%d" />
 class CGunConnectEvMsg : public CGunMessageEvent
 {
 public:
-    CGunConnectEvMsg();                                    // 0x1000d760
-    explicit CGunConnectEvMsg(CXmlDocument* documentIn);   // 0x1000d7a0
-    ~CGunConnectEvMsg() override;                          // 0x1000d780 / 0x1000d880
+    CGunConnectEvMsg();
+    explicit CGunConnectEvMsg(CXmlDocument* documentIn);
+    ~CGunConnectEvMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long unused, int timeIn);
@@ -225,70 +215,70 @@ private:
     int m_Time;
 };
 
-// 0x1301 DisconnectEv, vtable 0x10049674, 0x1c bytes: <DisconnectEv />
+// 0x1301 DisconnectEv: <DisconnectEv />
 class CGunDisconnectEvMsg : public CGunMessageEvent
 {
 public:
-    CGunDisconnectEvMsg();                                    // 0x1000d900
-    explicit CGunDisconnectEvMsg(CXmlDocument* documentIn);   // 0x1000d940
-    ~CGunDisconnectEvMsg() override;                          // 0x1000d920 / 0x1000d9b0
+    CGunDisconnectEvMsg();
+    explicit CGunDisconnectEvMsg(CXmlDocument* documentIn);
+    ~CGunDisconnectEvMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long unused);
 };
 
-// 0x1302 ConnectFailedEv, vtable 0x10049680, 0x1c bytes: <ConnectFailedEv />
+// 0x1302 ConnectFailedEv: <ConnectFailedEv />
 class CGunConnectFailedEvMsg : public CGunMessageEvent
 {
 public:
-    CGunConnectFailedEvMsg();                                    // 0x1000da30
-    explicit CGunConnectFailedEvMsg(CXmlDocument* documentIn);   // 0x1000da70
-    ~CGunConnectFailedEvMsg() override;                          // 0x1000da50 / 0x1000dae0
+    CGunConnectFailedEvMsg();
+    explicit CGunConnectFailedEvMsg(CXmlDocument* documentIn);
+    ~CGunConnectFailedEvMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long unused);
 };
 
-// 0x7100 HostData, vtable 0x10049a64, 0x24 bytes:
+// 0x7100 HostData:
 // <HostData Cx="0x%x" ><HostData >...</HostData> </HostData>
 class CGunHostDataMsg : public CGunMessageCx
 {
 public:
-    CGunHostDataMsg();                                    // 0x10019250
-    explicit CGunHostDataMsg(CXmlDocument* documentIn);   // 0x10019290
-    ~CGunHostDataMsg() override;                          // 0x10019270 / 0x100193e0
+    CGunHostDataMsg();
+    explicit CGunHostDataMsg(CXmlDocument* documentIn);
+    ~CGunHostDataMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
-    // Keeps a deep copy of Data.
+    // Keeps a deep copy of data.
     HRESULT __stdcall Init(unsigned long cxIn, const GunHostData* data);
 
 private:
     GunHostData* m_HostData;
 };
 
-// 0x7200 HostDataRes, vtable 0x10049a70, 0x24 bytes: <HostDataRes Cx="0x%x" HR="0x%x" />
+// 0x7200 HostDataRes: <HostDataRes Cx="0x%x" HR="0x%x" />
 class CGunHostDataResMsg : public CGunMessageCxHr
 {
 public:
-    CGunHostDataResMsg();                                    // 0x100194f0
-    explicit CGunHostDataResMsg(CXmlDocument* documentIn);   // 0x10019530
-    ~CGunHostDataResMsg() override;                          // 0x10019510 / 0x100195b0
+    CGunHostDataResMsg();
+    explicit CGunHostDataResMsg(CXmlDocument* documentIn);
+    ~CGunHostDataResMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn);
 };
 
-// 0x7104 Page, vtable 0x10049a94, 0x30 bytes:
+// 0x7104 Page:
 // <Page Cx="0x%x" Vid="%d" PageNo="%d" Num="%d" Str="%ls" />
 class CGunPageMsg : public CGunMessageCx
 {
 public:
-    CGunPageMsg();                                    // 0x10019900
-    explicit CGunPageMsg(CXmlDocument* documentIn);   // 0x10019950
-    ~CGunPageMsg() override;                          // 0x10019930 / 0x10019b20
+    CGunPageMsg();
+    explicit CGunPageMsg(CXmlDocument* documentIn);
+    ~CGunPageMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
-    // Copies Str.
+    // Copies strIn.
     HRESULT __stdcall Init(unsigned long cxIn, int vidIn, int pageNoIn, int numIn, const wchar_t* strIn);
 
 private:
@@ -298,16 +288,16 @@ private:
     wchar_t* m_Str;
 };
 
-// 0x7204 PageRes, vtable 0x10049ac4, 0x38 bytes:
+// 0x7204 PageRes:
 // <PageRes Cx="0x%x" HR="0x%x" Cnt="%d" Vid="%d" VIdx="%d" VTotal="%d" ><Row A=""... />...</PageRes>
 class CGunPageResMsg : public CGunMessageCxHr
 {
 public:
-    CGunPageResMsg();                                    // 0x1001a520
-    explicit CGunPageResMsg(CXmlDocument* documentIn);   // 0x1001a570
-    ~CGunPageResMsg() override;                          // 0x1001a550 / 0x1001a790
+    CGunPageResMsg();
+    explicit CGunPageResMsg(CXmlDocument* documentIn);
+    ~CGunPageResMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
-    HRESULT __stdcall Parse() override;                                                // 0x1001a640
+    HRESULT __stdcall Parse() override;
     // Copies the rows.
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn, unsigned long rowCountIn, GunRow* const* rowsIn,
                            int vidIn, int vIdxIn, int vTotalIn);
@@ -323,7 +313,7 @@ private:
 };
 
 // The game reads a delivered message and the rows of a PageRes directly through the views of
-// GunDll.h (freelancer.exe 0x005ab590: +0x04, +0x08, +0x24, +0x28, row columns 1..5).
+// GunDll.h (ready flag, type, row count, rows, row columns 1..5).
 struct CGunMessage::LayoutCheck
 {
     static_assert(offsetof(CGunMessage, m_Ready) == offsetof(Gun2::GUNMessage, Ready), "message ready flag");
@@ -352,8 +342,8 @@ static_assert(offsetof(GunRow, ColumnCount) == offsetof(Gun2::GUNServerRow, Colu
 // Port-only: a received message of a type whose class the port does not rebuild (every type of
 // the original's factory except the eight above; g_GunMessageClasses). It has the original's
 // type code and header (Cx, Cx and HR, or none, read as the original's base class reads them)
-// and is as large as the largest original class, 0x3c bytes; everything behind the header is
-// zero. Serialize writes the header only: "<Element header... />".
+// and is as large as the largest original class; everything behind the header is zero.
+// Serialize writes the header only: "<Element header... />".
 class CGunGenericEventMsg : public CGunMessageEvent
 {
 public:
@@ -362,7 +352,7 @@ public:
     HRESULT __stdcall Parse() override;
 
 private:
-    unsigned long m_Fields[8];       // +0x1c..+0x3c zero
+    unsigned long m_Fields[8];       // zero
 };
 
 class CGunGenericCxMsg : public CGunMessageCx
@@ -373,7 +363,7 @@ public:
     HRESULT __stdcall Parse() override;
 
 private:
-    unsigned long m_Fields[7];       // +0x20..+0x3c zero
+    unsigned long m_Fields[7];       // zero
 };
 
 class CGunGenericCxHrMsg : public CGunMessageCxHr
@@ -384,8 +374,8 @@ public:
     HRESULT __stdcall Parse() override;
 
 private:
-    unsigned long m_Fields[6];       // +0x24..+0x3c zero
+    unsigned long m_Fields[6];       // zero
 };
 
-// 0x1001c480 (run at load by 0x1001c470): clears the serialisation spin lock and its owner.
+// Clears the serialisation spin lock and its owner; runs when the library loads.
 void GunInitSerialLock();

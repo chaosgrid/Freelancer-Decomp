@@ -5,55 +5,55 @@
 // Copies are allocated with GunAlloc and freed with GunFree. Conversion failures are returned as
 // HRESULT_FROM_WIN32(GetLastError()), which is 0 when the last error is 0.
 //
-// Retail: gundll.dll, string helpers (0x10001d90..0x1000287f), GunStrICmp (0x10037bf0).
+// Retail: gundll.dll, the string helpers and GunStrICmp.
 
 #pragma once
 
 #include <windows.h>
 
-// A copy of Text; null for null Text or when the allocation fails.
+// A copy of text; null for null text or when the allocation fails.
 char* GunStrDupA(const char* text);
-// A copy of Text; null for null Text or when the allocation fails.
+// A copy of text; null for null text or when the allocation fails.
 wchar_t* GunStrDupW(const wchar_t* text);
 
-// Text into Buffer (Size bytes) in the ANSI code page; 0xC112000C when a character
-// has no ANSI form. Length, when not null, receives the bytes written, the NUL included.
+// text into buffer (size bytes) in the ANSI code page; GUN_E_UNCONVERTIBLE when a character
+// has no ANSI form. length, when not null, receives the bytes written, the NUL included.
 HRESULT GunWideToAnsi(const wchar_t* text, char* buffer, int size, int* length);
-// 0x10001f90: converts Text in place to ANSI (the bytes overwrite the start of Text). Length is
-// Text's length in characters and must be below 0x7f (0xC1120005); NarrowLength receives the bytes
-// written, the NUL included. Does nothing for null Text.
+// Converts text in place to ANSI (the bytes overwrite the start of text). length is text's
+// length in characters and must be below 0x7f (GUN_E_STRINGTOOLONG); narrowLength receives the
+// bytes written, the NUL included. Does nothing for null text.
 HRESULT GunNarrowInPlace(wchar_t* text, unsigned long length, unsigned long* narrowLength);
 
-// 0x10002020: Text into Buffer (Size bytes) as UTF-8; 0xC1120002 when Buffer is too small.
-// Length receives the bytes written, the NUL included.
+// text into buffer (size bytes) as UTF-8; GUN_E_BUFFERTOOSMALL when buffer is too small.
+// length receives the bytes written, the NUL included.
 HRESULT GunWideToUTF8(const wchar_t* text, char* buffer, int size, int* length);
-// Text as UTF-8 in a new block. Length, when not null, receives the bytes, the NUL
-// included. S_OK and nothing written for null Text.
+// text as UTF-8 in a new block. length, when not null, receives the bytes, the NUL
+// included. S_OK and nothing written for null text.
 HRESULT GunWideToUTF8Alloc(const wchar_t* text, char** utf8, int* length);
-// 0x100021d0: Text (UTF-8, NUL-terminated) as UTF-16 in a new block of Capacity characters.
-// S_OK and nothing written for null Text.
+// text (UTF-8, NUL-terminated) as UTF-16 in a new block of capacity characters.
+// S_OK and nothing written for null text.
 HRESULT GunUTF8ToWide(const char* text, int capacity, wchar_t** wide);
 
-// 0x10002260: the "{...}" form of Guid in the ANSI code page, in a new block. *Text is written,
-// null when the copy fails (E_OUTOFMEMORY).
+// The "{...}" form of guid in the ANSI code page, in a new block. *text is written, null when
+// the copy fails (E_OUTOFMEMORY).
 HRESULT GunGUIDToAnsiAlloc(const GUID* guid, char** text);
-// The "{...}" form of Guid in a new block. *Text is written, null when the copy fails
+// The "{...}" form of guid in a new block. *text is written, null when the copy fails
 // (E_OUTOFMEMORY).
 HRESULT GunGUIDToWideAlloc(const GUID* guid, wchar_t** text);
 
-// A decimal number; 0xC112000C for anything but digits and one '-'.
+// A decimal number; GUN_E_UNCONVERTIBLE for anything but digits and one '-'.
 HRESULT GunParseDecimalW(const wchar_t* text, int* value);
-// 0x100025a0: a hexadecimal number; 0xC112000C for anything but digits, A-F, a-f and 'x'.
+// A hexadecimal number; GUN_E_UNCONVERTIBLE for anything but digits, A-F, a-f and 'x'.
 HRESULT GunParseHexW(const wchar_t* text, int* value);
 
-// The bytes coded in Text (64-character coding) into Buffer (Size bytes); Length
-// receives the bytes written. 0xC112000C for a character outside the alphabet or left-over bits
-// that are not zero, 0xC1120002 when Buffer is too small.
+// The bytes coded in text (64-character coding) into buffer (size bytes); length
+// receives the bytes written. GUN_E_UNCONVERTIBLE for a character outside the alphabet or
+// left-over bits that are not zero, GUN_E_BUFFERTOOSMALL when buffer is too small.
 HRESULT GunDecodeText(const wchar_t* text, unsigned char* buffer, int size, int* length);
-// Length bytes of Data in the 64-character coding into Buffer (Size bytes, the NUL
-// included); 0xC1120002 when Buffer is too small.
+// length bytes of data in the 64-character coding into buffer (size bytes, the NUL
+// included); GUN_E_BUFFERTOOSMALL when buffer is too small.
 HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigned long length);
 
-// 0x10037bf0 in the "C" locale (the library never calls setlocale): case-insensitive compare that
-// folds A-Z only. Returns 0 for equal names.
+// The runtime library's case-insensitive compare in the "C" locale (the library never calls
+// setlocale): folds A-Z only. Returns 0 for equal names.
 int GunStrICmp(const char* left, const char* right);

@@ -1,6 +1,6 @@
 // Bounded formatting and the escaping of attribute values.
 //
-// Retail: gundll.dll, 0x1001c660, 0x1001dae0, 0x1002af80.
+// Retail: gundll.dll, the XML writer primitives.
 
 #include "XMLWriter.h"
 
@@ -14,8 +14,8 @@
 // Helpers local to this file.
 namespace
 {
-    // The entity texts of 0x1002af80 (0x10049ae4..0x10049b08) and of 0x1001dae0 (0x1004a924..
-    // 0x1004a948): the same strings in two places.
+    // The entity texts; the original keeps the same strings in two places, one for GunXMLEscape
+    // and one for GunXMLEscapeTree.
     const wchar_t g_EntityQuot[] = L"&quot;";
     const wchar_t g_EntityAmp[] = L"&amp;";
     const wchar_t g_EntityLt[] = L"&lt;";
@@ -96,8 +96,8 @@ HRESULT __stdcall GunXMLEscape(const wchar_t* text, wchar_t** escaped)
     return S_OK;
 }
 
-// 0x1001dae0. A null Text writes null through Escaped without testing it (0x1001daff); the tree
-// writer never passes one.
+// A null text writes null through escaped without testing it; the tree writer never passes one.
+// Retail: 0x1001dae0
 HRESULT __stdcall GunXMLEscapeTree(CXmlDocument* document, const wchar_t* text, wchar_t** escaped,
                                    unsigned long* lengthOut)
 {

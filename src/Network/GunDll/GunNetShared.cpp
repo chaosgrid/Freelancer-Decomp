@@ -2,7 +2,7 @@
 // the copy of a DirectPlay message, the synthetic end of session, the endpoint list, the event
 // log writer and the address reader.
 //
-// Retail: gundll.dll, 0x10033230..0x100338ef, 0x10034340..0x100343df.
+// Retail: gundll.dll.
 
 #include "GunNetShared.h"
 
@@ -26,7 +26,8 @@ GunTransportClock g_GunTransportClock;
 // Types and helpers local to this file.
 namespace
 {
-    // 0x10033290: the CRT static initialiser that runs GunClockInit when the library loads.
+    // The CRT static initialiser that runs GunClockInit when the library loads.
+    // Retail: 0x10033290
     struct GunClockInitializer
     {
         GunClockInitializer()
@@ -37,8 +38,7 @@ namespace
 
     GunClockInitializer g_GunClockInitializer;
 
-    // The event-log types by HRESULT severity (.rdata 0x1004b11c): success, informational,
-    // warning, error.
+    // The event-log types by HRESULT severity: success, informational, warning, error.
     const WORD g_GunEventTypes[4] = {EVENTLOG_SUCCESS, EVENTLOG_INFORMATION_TYPE, EVENTLOG_WARNING_TYPE,
                                    EVENTLOG_ERROR_TYPE};
 
@@ -70,7 +70,7 @@ unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CG
     }
 }
 
-// 0x10033290 / 0x100332a0
+// Retail: 0x100332a0
 void GunClockInit()
 {
     g_GunTransportClock.Offset = 0.0;
@@ -80,7 +80,6 @@ void GunClockInit()
     QueryPerformanceCounter(&g_GunTransportClock.Base);
 }
 
-// Inline in 0x100309b0 (0x100309e8..0x10030ad9, 0x10030af4..0x10030be5).
 double GunClockNow()
 {
     LARGE_INTEGER counter;
@@ -269,7 +268,7 @@ void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list)
 }
 
 // The loop stops at the first record of a type of 1000 or above, or when the 16-bit
-// offset reaches *Size.
+// offset reaches *size.
 // Retail: 0x100337b0
 void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size, CGunDP8Client* client,
                                         GunRecordContext* context, unsigned long time)
@@ -285,7 +284,7 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
             if (*reinterpret_cast<const unsigned short*>(record) > 999)
                 break;
             const unsigned long next = offset + GunHandleTransportRecord(record, client, context, time);
-            // The original (0x100337ee) keeps going when the 16-bit offset does not move forward
+            // The original keeps going when the 16-bit offset does not move forward
             // (a record of a type from 2 to 999, or a clock record whose lengths add up to
             // 0xfff8): the loop never ends. The port takes the rest of the data as consumed.
             if (!IsProgress(offset, next))
@@ -298,8 +297,8 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
         } while (low < *size);
     }
     unsigned long taken = (unsigned short)offset;
-    // The original subtracts the 16-bit offset from *Size even when the last record claimed more
-    // than the data holds (0x10033804); the size then wraps and the glue's reader reads past the
+    // The original subtracts the 16-bit offset from *size even when the last record claimed more
+    // than the data holds; the size then wraps and the glue's reader reads past the
     // data. The port takes the data as consumed then.
     if (all || taken > *size)
         taken = *size;
@@ -316,7 +315,7 @@ void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunR
     const unsigned long value = *reinterpret_cast<const unsigned long*>(record + 4) - time + now;
     if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
         context->Client->OnLatencyProbe(value);
-    // GUN_RECORD_CONTEXT_PEER (0x100362d0) is not rebuilt (R1).
+    // The peer transport (GUN_RECORD_CONTEXT_PEER) is not rebuilt (R1).
 }
 
 // Retail: 0x10033860
@@ -327,7 +326,7 @@ void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRe
     (void)time;
     if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
         context->Client->OnClockRecord(record);
-    // GUN_RECORD_CONTEXT_PEER (0x10036900) is not rebuilt (R1).
+    // The peer transport (GUN_RECORD_CONTEXT_PEER) is not rebuilt (R1).
 }
 
 // Retail: 0x10033890
@@ -368,7 +367,7 @@ void __stdcall CGunRecordReader::Dispatch(CGunRecordSink* sink, unsigned long ti
             taken = sink->OnRecord(record, m_Client, m_Context,
                                    (unsigned short)((unsigned short)m_Size - (unsigned short)offset),
                                    time);
-        // The original (0x100343c6) keeps going when the 16-bit offset does not move forward; the
+        // The original keeps going when the 16-bit offset does not move forward; the
         // loop then never ends. The port stops there.
         if (!IsProgress(offset, offset + taken))
             break;

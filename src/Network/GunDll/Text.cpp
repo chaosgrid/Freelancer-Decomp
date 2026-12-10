@@ -1,7 +1,7 @@
 // String copies, code page conversions, GUID strings, number parsing, the 64-character coding
 // and the case-insensitive compare of names.
 //
-// Retail: gundll.dll, string helpers (0x10001d90..0x1000287f), GunStrICmp (0x10037bf0).
+// Retail: gundll.dll, the string helpers and GunStrICmp.
 
 #include "Text.h"
 
@@ -57,7 +57,8 @@ HRESULT GunWideToAnsi(const wchar_t* text, char* buffer, int size, int* length)
     return S_OK;
 }
 
-// 0x10001f90. The XML reader uses it to compare element names as ANSI (0x1001cd10, 0x1001cec0).
+// The XML reader uses it to compare element names as ANSI.
+// Retail: 0x10001f90
 HRESULT GunNarrowInPlace(wchar_t* text, unsigned long length, unsigned long* narrowLength)
 {
     unsigned long written = 0;
@@ -75,7 +76,8 @@ HRESULT GunNarrowInPlace(wchar_t* text, unsigned long length, unsigned long* nar
     return result;
 }
 
-// 0x10002020. The last error is read twice, as the original does (0x1000204c, 0x1000205c).
+// The last error is read twice, as the original does.
+// Retail: 0x10002020
 HRESULT GunWideToUTF8(const wchar_t* text, char* buffer, int size, int* length)
 {
     const int written = WideCharToMultiByte(CP_UTF8, 0, text, -1, buffer, size, nullptr, nullptr);
@@ -111,7 +113,8 @@ HRESULT GunWideToUTF8Alloc(const wchar_t* text, char** utf8, int* length)
     return result;
 }
 
-// 0x100021d0. The receive path passes the byte count of the text as Capacity (0x10008e60).
+// The receive path (GunParseMessage) passes the byte count of the text as capacity.
+// Retail: 0x100021d0
 HRESULT GunUTF8ToWide(const char* text, int capacity, wchar_t** wide)
 {
     if (text == nullptr)
@@ -129,7 +132,8 @@ HRESULT GunUTF8ToWide(const char* text, int capacity, wchar_t** wide)
     return result;
 }
 
-// 0x10002260. Used only by DllUnregisterServer (0x10001030).
+// Used only by DllUnregisterServer.
+// Retail: 0x10002260
 HRESULT GunGUIDToAnsiAlloc(const GUID* guid, char** text)
 {
     char ansi[40];
@@ -194,9 +198,10 @@ HRESULT GunParseDecimalW(const wchar_t* text, int* value)
     return S_OK;
 }
 
-// 0x100025a0. A-F and a-f both count as c - 0x57, which is right for a-f only (A is -22); 'x'
-// multiplies by sixteen and adds the last digit again ("0x1f" is 0x1f, "1x" is 0x11). The value
-// wraps around on overflow. Writers of the protocol use lower case "0x%x" (0x1001c7a0).
+// A-F and a-f both count as c - 0x57, which is right for a-f only (A is -22); 'x' multiplies by
+// sixteen and adds the last digit again ("0x1f" is 0x1f, "1x" is 0x11). The value wraps around on
+// overflow. Writers of the protocol use lower case "0x%x".
+// Retail: 0x100025a0
 HRESULT GunParseHexW(const wchar_t* text, int* value)
 {
     unsigned long accumulated = 0;
@@ -267,7 +272,7 @@ HRESULT GunDecodeText(const wchar_t* text, unsigned char* buffer, int size, int*
 }
 
 // Three bytes give four characters, a last group of one or two bytes two or three;
-// each group must leave room for the NUL. The NUL is written also for Length 0, whatever Size is.
+// each group must leave room for the NUL. The NUL is written also for length 0, whatever size is.
 // Retail: 0x10002790
 HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigned long length)
 {
@@ -299,8 +304,8 @@ HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigne
             return GUN_E_BUFFERTOOSMALL;
         for (unsigned long digit = 0; digit < count + 1; ++digit)
         {
-            // The original checks each digit against the alphabet's size (0x10002835); a six-bit
-            // digit always passes.
+            // The original checks each digit against the alphabet's size; a six-bit digit always
+            // passes.
             if (digits[digit] >= 0x40)
                 return E_INVALIDARG;
             *out++ = g_GunTextAlphabet[digits[digit]];
@@ -310,6 +315,7 @@ HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigne
     return S_OK;
 }
 
+// Retail: 0x10037bf0
 int GunStrICmp(const char* left, const char* right)
 {
     int leftChar;

@@ -7,8 +7,7 @@
 // head {type, state byte at +2, 16-bit offset at +4, 16-bit length at +6} and its data), any
 // other type is application data that runs to the end of the buffer.
 //
-// Retail: gundll.dll, 0x10033230..0x100338ef, 0x10034340..0x100343df, the clock .data
-// 0x10075470..0x10075497.
+// Retail: gundll.dll.
 
 #pragma once
 
@@ -29,11 +28,11 @@ enum GunRecordContextKind : unsigned long
     GUN_RECORD_CONTEXT_PEER = 2,   // the peer transport (not rebuilt)
 };
 
-// The context a record handler gets (the client's +0x3c).
+// The context a record handler gets; the client holds one.
 struct GunRecordContext
 {
     GunRecordContextKind Kind;
-    CGunDP8Client* Client;     // +0x04 the transport that received the record
+    CGunDP8Client* Client;     // the transport that received the record
 };
 
 // The type word at the head of a transport record (GunHandleTransportRecord).
@@ -62,8 +61,8 @@ struct GunClockRecord
 
 static_assert(sizeof(GunClockRecord) == 8, "clock record head");
 
-// The receiver of application records in reply data (the glue's interface at +0x18, vtable
-// 0x1004953c): slot 0, RET 0x18. Returns the bytes taken in its low 16 bits.
+// The receiver of application records in reply data (an interface of the glue). Returns the
+// bytes taken in its low 16 bits.
 class CGunRecordSink
 {
 public:
@@ -72,17 +71,17 @@ public:
                                              unsigned long time) = 0;
 };
 
-// A reader of records in a block of data (0x14 bytes, vtable 0x1004b21c), made for the data of a
-// CONNECT_COMPLETE, an ENUM_HOSTS_RESPONSE or a clock record.
+// A reader of records in a block of data, made for the data of a CONNECT_COMPLETE, an
+// ENUM_HOSTS_RESPONSE or a clock record.
 class CGunRecordReader
 {
 public:
     CGunRecordReader(const unsigned char* data, unsigned long size, GunRecordContext* context,
                      CGunDP8Client* client);
 
-    // Hands every record to Sink (types of 1000 and above, with the length
+    // Hands every record to sink (types of 1000 and above, with the length
     // of the rest in 16 bits) or to GunHandleTransportRecord (the others), until the 16-bit
-    // offset reaches Size.
+    // offset reaches m_Size.
     virtual void __stdcall Dispatch(CGunRecordSink* sink, unsigned long time);
 
 private:
@@ -97,55 +96,55 @@ private:
 // 0 bytes taken.
 unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CGunDP8Client* client,
                                                  GunRecordContext* context, unsigned long time);
-// 0x10033810 (__thiscall on the record): the probe's word at +4 minus Time plus timeGetTime()
-// goes to the client (Kind 0, 0x100308f0) or the peer (Kind 2, 0x100362d0, not rebuilt).
+// The probe's 32-bit word 4 bytes into the record, minus time, plus timeGetTime() goes to the
+// client (GUN_RECORD_CONTEXT_CLIENT) or the peer (GUN_RECORD_CONTEXT_PEER, not rebuilt).
 void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunRecordContext* context,
                         unsigned long time);
-// 0x10033860 (__thiscall on the record): the record goes to the client (Kind 0, 0x100309b0) or
-// the peer (Kind 2, 0x10036900, not rebuilt).
+// The record goes to the client (GUN_RECORD_CONTEXT_CLIENT) or the peer
+// (GUN_RECORD_CONTEXT_PEER, not rebuilt).
 void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRecordContext* context,
                       unsigned long time);
-// The transport records at the start of *Data (types below 1000) handled, *Data and
-// *Size moved past them.
+// The transport records at the start of *data (types below 1000) handled, *data and
+// *size moved past them.
 void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size, CGunDP8Client* client,
                                         GunRecordContext* context, unsigned long time);
 
-// The transport clock (.data 0x10075470..0x10075497): seconds from QueryPerformanceCounter,
-// pulled back towards timeGetTime() when the two drift apart by more than half a second.
+// The transport clock: seconds from QueryPerformanceCounter, pulled back towards timeGetTime()
+// when the two drift apart by more than half a second.
 struct GunTransportClock
 {
     LARGE_INTEGER Frequency;
     LARGE_INTEGER Base;
     double Offset;
-    DWORD LastTick;            // 0x10075488 timeGetTime() of the last check
-    double Last;               // 0x10075490 the clock at the last check
+    DWORD LastTick;            // timeGetTime() of the last check
+    double Last;               // the clock at the last check
 };
 
 extern GunTransportClock g_GunTransportClock;
 
-// 0x100332a0 (run by the static initialiser 0x10033290 when the library loads).
+// Starts the clock at zero; runs when the library loads.
 void GunClockInit();
-// The clock's value (inline in 0x100309b0 twice): when more than a second passed since the last
+// The clock's value: when more than a second passed since the last
 // check, the drift against timeGetTime() is measured and, beyond half a second, taken out of the
 // offset and the counter base read again.
 double GunClockNow();
 
-// 0x10033480: Size bytes of Message and the blocks its Count pointer fields point to, copied into
-// one allocator block; the pointer fields of Message itself (DirectPlay's structure) are first
-// set to the copies' places in the block. Null when the block cannot be allocated.
+// size bytes of message and the blocks its count pointer fields point to, copied into one
+// allocator block; the pointer fields of message itself (DirectPlay's structure) are first set
+// to the copies' places in the block. Null when the block cannot be allocated.
 struct GunMessagePiece
 {
-    void** Field;              // the pointer field in Message
+    void** Field;              // the pointer field in the message
     unsigned long Size;        // bytes it points to
 };
 void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMessagePiece* pieces, int count,
                                   CGunAllocator* allocator);
 
-// Posts a TERMINATE_SESSION with result 0x80158650 to Queue (kind 50001, the message
-// copied by the queue).
+// Posts a TERMINATE_SESSION with result 0x80158650 to queue (kind GUN_TRANSPORT_MESSAGE, the
+// message copied by the queue).
 void __stdcall GunPostTerminateSession(CGunEventQueue* queue);
 
-// The client's endpoint list (+0x1c): a VC6 std::list of endpoints (one allocator byte, the
+// The client's endpoint list: a VC6 std::list of endpoints (one allocator byte, the
 // sentinel node, the size), which the original writes out inline. The client creates and
 // destroys it explicitly at the original's points (Init in its constructor, DeleteAll and
 // Destroy in its destructor); the list has no constructor or destructor of its own.
@@ -159,18 +158,18 @@ struct GunEndpointNode
 class GunEndpointList
 {
 public:
-    // 0x1002f8a2..0x1002f8c3: the allocator byte, a sentinel (a 12-byte block of operator new,
-    // not tested for null) linked to itself, size 0.
+    // The allocator byte, a sentinel (a 12-byte block of operator new, not tested for null)
+    // linked to itself, size 0.
     void Init(unsigned char allocator);
-    // 0x1002f920..: until the list is empty, the first node's endpoint is deleted (when not
-    // null) and the node unlinked.
+    // Until the list is empty, the first node's endpoint is deleted (when not null) and the
+    // node unlinked.
     void DeleteAll();
     // The nodes left unlinked front first, then the sentinel freed; head null, size 0.
     void Destroy();
-    // A node for Endpoint behind the last node (or linked to itself when the sentinel has no
+    // A node for endpoint behind the last node (or linked to itself when the sentinel has no
     // predecessor); a 12-byte block of operator new, not tested for null.
     void PushBack(class CGunClientEndpoint* endpoint);
-    // Unlinks Node, frees it and counts it off.
+    // Unlinks node, frees it and counts it off.
     void Unlink(GunEndpointNode* node);
 
     GunEndpointNode* GetHead() const { return m_Head; }
@@ -178,25 +177,25 @@ public:
     class CGunClientEndpoint* FrontEndpoint() const { return m_Head->Next->Endpoint; }
 
 private:
-    unsigned char m_Allocator;   // +0x00 the list's allocator object (empty)
+    unsigned char m_Allocator;   // the list's allocator object (empty)
     GunEndpointNode* m_Head;
     unsigned long m_Size;
 };
 
-// A new endpoint (Sender, Owner, Allocator) at the end of List; *Out (when given) its
+// A new endpoint (sender, owner, allocator) at the end of list; *out (when given) its
 // send interface. E_OUTOFMEMORY when the endpoint cannot be allocated.
 HRESULT __stdcall GunAddEndpoint(CGunEndpoint** out, GunEndpointList* list, class CGunDP8Sender* sender,
                                  unsigned long owner, CGunAllocator* allocator);
-// Unlinks and frees the node of Endpoint (the sentinel itself when no node holds it),
+// Unlinks and frees the node of endpoint (the sentinel itself when no node holds it),
 // then deletes the endpoint. No path of the library calls it.
 void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list);
 
-// One event-log entry from Source (RegisterEventSourceA on this computer), its type
-// from the HRESULT's severity, the two strings First and Second.
+// One event-log entry from source (RegisterEventSourceA on this computer), its type
+// from the HRESULT's severity, the two strings first and second.
 void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* first, const char* second);
 
 // The IPv4 bytes and the port of a DirectPlay address ("hostname" in dotted form,
-// "port"), into Out[0..3] and the word at Out + 4.
+// "port"), into out->Address and out->Port.
 HRESULT __stdcall GunAddressToHostPort(struct IDirectPlay8Address* address, GunHostPort* out);
 // "%d.%d.%d.%d" read with swscanf into four bytes (0 for missing parts).
 void __stdcall GunParseIPv4W(const wchar_t* text, unsigned char* out);
