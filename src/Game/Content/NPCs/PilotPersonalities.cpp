@@ -1,9 +1,5 @@
 // Loader and lookups of the pilot personalities declared in PilotPersonalities.h.
 //
-// The std::map instantiations retail emits for the seventeen maps (_Insert / _Buynode / _Erase
-// / _Lrotate / _Rrotate / iterator steps) and the per-map construct / atexit-destroy thunks
-// are the std::map objects themselves.
-//
 // Retail: Content.dll.
 
 #include "PilotPersonalities.h"
@@ -21,32 +17,29 @@ namespace
 {
     typedef pub::AI::Personality Personality;
 
-    // Value of a DAT_06fd0aa0 node (node+0x10, 0x11 dwords), filled by
-    // FUN_06f3cc10 in the order of its locals local_50..local_10.
-    // Retail size 0x44.
+    // Value of a g_Pilots node: the block references of one [Pilot], filled by LoadPilot.
     struct PilotRefs
     {
-        IDString Inherit;           // +0x00 inherit
-        IDString EvadeDodge;        // +0x04 evade_dodge_id
-        IDString EvadeBreak;        // +0x08 evade_break_id
-        IDString BuzzHeadToward;    // +0x0C buzz_head_toward_id
-        IDString BuzzPassBy;        // +0x10 buzz_pass_by_id
-        IDString Trail;             // +0x14 trail_id
-        IDString Strafe;            // +0x18 strafe_id
-        IDString EngineKill;        // +0x1C engine_kill_id
-        IDString Repair;            // +0x20 repair_id
-        IDString Gun;               // +0x24 gun_id
-        IDString Mine;              // +0x28 mine_id
-        IDString Missile;           // +0x2C missile_id
-        IDString DamageReaction;    // +0x30 damage_reaction_id
-        IDString MissileReaction;   // +0x34 missile_reaction_id
-        IDString Countermeasure;    // +0x38 countermeasure_id
-        IDString Formation;         // +0x3C formation_id
-        IDString Job;               // +0x40 job_id
+        IDString Inherit;           // inherit
+        IDString EvadeDodge;        // evade_dodge_id
+        IDString EvadeBreak;        // evade_break_id
+        IDString BuzzHeadToward;    // buzz_head_toward_id
+        IDString BuzzPassBy;        // buzz_pass_by_id
+        IDString Trail;             // trail_id
+        IDString Strafe;            // strafe_id
+        IDString EngineKill;        // engine_kill_id
+        IDString Repair;            // repair_id
+        IDString Gun;               // gun_id
+        IDString Mine;              // mine_id
+        IDString Missile;           // missile_id
+        IDString DamageReaction;    // damage_reaction_id
+        IDString MissileReaction;   // missile_reaction_id
+        IDString Countermeasure;    // countermeasure_id
+        IDString Formation;         // formation_id
+        IDString Job;               // job_id
     };
 
-    // Retail construction order (_initterm 06fcdca0.., one construct/atexit
-    // thunk pair per map): pilots first, Job last.
+    // Construction order of the original: pilots first, Job last.
     std::map<unsigned int, PilotRefs> g_Pilots;
     std::map<unsigned int, Personality::EvadeDodgeUseStruct> g_EvadeDodgeBlocks;
     std::map<unsigned int, Personality::EvadeBreakUseStruct> g_EvadeBreakBlocks;
@@ -65,17 +58,17 @@ namespace
     std::map<unsigned int, Personality::FormationUseStruct> g_FormationBlocks;
     std::map<unsigned int, Personality::JobStruct> g_JobBlocks;
 
-    // .rdata DAT_06fb6060: degrees -> radians (a float multiply).
+    // Degrees -> radians (a float multiply).
     float const DEG_TO_RAD = 0.017453292f;
 
-    // DAT_06fd0ab8: FUN_06f3c9b0 copies the weapon-type parameter here and
+    // LoadAttackPreference copies the weapon-type parameter here and
     // _strupr's it before the strstr tests.
     char g_AttackPreferenceWeapons[256];
 
     typedef Personality::JobStruct JobStruct;
 
-    // .rdata 06fb95e8..06fb97b8: 12 records of {char Name[0x20]; int classID;}
-    // (stride 0x24), read by attack_order (06f3c190) and FUN_06f3c9b0.
+    // The 12 ship class names, read by attack_order (LoadJobBlock) and
+    // LoadAttackPreference.
     struct ShipClassName
     {
         char const* Name;
@@ -97,11 +90,11 @@ namespace
         { "ANYTHING", JobStruct::ATTACK_CLASS_ANYTHING },
     };
 
-    // JobStruct +0x10: attack preference records {class, range, weapon flags},
-    // stride 0xC, terminated by class 0xC.
+    // The attack preference records of a JobStruct {class, range, weapon flags},
+    // terminated by ATTACK_CLASS_END.
     typedef Personality::JobStruct::AttackPreference AttackPreference;
 
-    // Also inlined at every other TRUE/FALSE key of the block loaders.
+    // The other TRUE/FALSE keys of the block loaders write the same test out.
     // Retail: 0x06f3c970
     bool ParseTrueFalse(char const* text)
     {
@@ -110,7 +103,7 @@ namespace
         return _stricmp(text, "FALSE") != 0;
     }
 
-    // JobBlock EASIEST..HARDEST keys (inlined in FUN_06f3c190).
+    // JobBlock EASIEST..HARDEST keys.
     int ParseToughness(char const* text)
     {
         if (_stricmp(text, "EASIEST") == 0)
@@ -714,7 +707,7 @@ namespace
     }
 
     // One attack_preference line "<class>, <range>, <weapon types>"
-    // into record Index.
+    // into record index.
     // Retail: 0x06f3c9b0
     void LoadAttackPreference(Personality::JobStruct* job, INIReader* reader, int index)
     {
@@ -750,8 +743,8 @@ namespace
         records[index + 1].ShipClass = JobStruct::ATTACK_CLASS_END;
     }
 
-    // attack_subtarget_order token list -> JobStruct +0xAC ints,
-    // terminated by 7.
+    // attack_subtarget_order token list -> JobStruct::AttackSubtargetOrder,
+    // terminated by ATTACK_SUBTARGET_END.
     // Retail: 0x06f3cad0
     void LoadAttackSubtargetOrder(Personality::JobStruct* job, char* text)
     {
@@ -893,7 +886,7 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // One [Pilot] section into DAT_06fd0aa0.
+    // One [Pilot] section into g_Pilots.
     // Retail: 0x06f3cc10
     void LoadPilot(INIReader* reader)
     {
@@ -1216,8 +1209,8 @@ bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality
     if (found == g_JobBlocks.end())
         return false;
 
-    // force_attack_formation (+0x134) only replaces ours when the block set it
-    // (+0x135); after a copy with +0x135 set, +0x135 stays 1.
+    // force_attack_formation only replaces ours when the block set it
+    // (ForceAttackFormationSet); after a copy with it set, it stays 1.
     Personality::JobStruct job = found->second;
     bool forceAttackFormationSet = false;
     unsigned char forceAttackFormation = job.ForceAttackFormation;

@@ -2,7 +2,7 @@
 // [NPCShipArch]), NPC character descriptions (missions\specific_npc.ini [NPC], mbases.ini
 // [GF_NPC]), mission [NPC] blocks and the space_costume value.
 //
-// The name part of the same translation unit is NpcNames.h.
+// The NPC name builder is in NpcNames.h.
 //
 // Retail: Content.dll.
 
@@ -17,18 +17,18 @@
 
 class INIReader;
 
-// Value of an npcships map node (node+0x10, 0x28 bytes), filled by FUN_06f32510.
+// Value of an npcships map node, filled by LoadNpcShipArchs.
 struct NpcShipArch
 {
-    IDString Nickname;                   // +0x00 nickname (also the map key)
-    unsigned int ShipArchetype;           // +0x04 shipArchetype, pub::GetShipID
-    unsigned int Loadout;                 // +0x08 loadout, pub::GetLoadoutID
-    IDString Pilot;                      // +0x0C pilot
-    int StateGraph;                       // +0x10 state_graph, pub::StateGraph::GetStateGraph
-    std::vector<unsigned int> NpcClasses; // +0x14 npc_class ids, unique, file order
-    int Level;                            // +0x24 level
+    IDString Nickname;                   // nickname (also the map key)
+    unsigned int ShipArchetype;           // ship_archetype, pub::GetShipID
+    unsigned int Loadout;                 // loadout, pub::GetLoadoutID
+    IDString Pilot;                      // pilot
+    int StateGraph;                       // state_graph, pub::StateGraph::GetStateGraph
+    std::vector<unsigned int> NpcClasses; // npc_class ids, unique, file order
+    int Level;                            // level
 
-    // The per-section defaults (inlined in FUN_06f32510).
+    // The per-section defaults.
     NpcShipArch();
 
     int GetLevel() const;
@@ -36,15 +36,13 @@ struct NpcShipArch
 
 typedef std::map<unsigned int, NpcShipArch> NpcShipArchMap;
 
-// DAT_06fd0830: the npcships table. Constructed by the _initterm thunk
-// LAB_06f32440 (FUN_06f1d4f0), destroyed by the atexit thunk FUN_06f32470.
+// The npcships table.
 extern NpcShipArchMap g_NpcShipArchs;
 
-// FUN_06f32510 (cdecl): walk every header of an opened ini; each [NPCShipArch]
-// section is read into one NpcShipArch and inserted under its nickname id
-// (unique insert: a duplicate nickname keeps the first entry). Called with
-// &g_NpcShipArchs by LoadContentGameTables and with a mission's own map by
-// 06f18910.
+// Walk every header of an opened ini; each [NPCShipArch] section is read into one
+// NpcShipArch and inserted under its nickname id (unique insert: a duplicate nickname keeps
+// the first entry). Called with &g_NpcShipArchs by LoadContentGameTables and with a
+// mission's own map by the mission loader.
 void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map);
 
 // Called by UnloadContentGameTables.
@@ -54,29 +52,28 @@ void __cdecl ClearNpcShipArchs();
 NpcShipArch* __cdecl FindNpcShipArch(unsigned int const* id, NpcShipArchMap* map);
 
 // The first entry, in key order, whose ShipArchetype is
-// ShipArchetype; &value, or null.
+// shipArchetype; &value, or null.
 NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipArchMap* map);
 
 // The space_costume value "head, body, accessory..." of the
-// current INI_Reader line. Accessories are appended (the count is not reset). true
+// current INIReader line. Accessories are appended (the count is not reset). true
 // when both head and body resolved.
 bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader);
 
-// 0x44-byte NPC character description: a [NPC] block of missions\specific_npc.ini
-// (StoryLauncher FUN_06ea6ff0) or a [GF_NPC] block of a base's mbases.ini
-// (FUN_06eaa9f0 area).
+// NPC character description: a [NPC] block of missions\specific_npc.ini (StoryLauncher) or a
+// [GF_NPC] block of a base's mbases.ini.
 struct NpcCharacterDesc
 {
-    Costume Appearance;        // +0x00 head/body/lefthand/righthand, accessories
-    unsigned int Voice;        // +0x34 voice, pub::GetVoiceID
-    int IndividualName;        // +0x38 individual_name
-    unsigned int Affiliation;  // +0x3C affiliation, pub::Reputation::GetReputationGroup
-    IDString Nickname;        // +0x40 nickname
+    Costume Appearance;        // head/body/lefthand/righthand, accessories
+    unsigned int Voice;        // voice, pub::GetVoiceID
+    int IndividualName;        // individual_name
+    unsigned int Affiliation;  // affiliation, pub::Reputation::GetReputationGroup
+    IDString Nickname;        // nickname
 
     NpcCharacterDesc();
 
     // One key of the current line; false for an unknown key.
-    // nickname also writes OutNickname->Id.
+    // nickname also writes outNickname->ID.
     bool ParseValue(INIReader* reader, IDString* outNickname);
 
     bool IsComplete() const;
@@ -84,35 +81,33 @@ struct NpcCharacterDesc
 
 typedef std::map<unsigned int, NpcCharacterDesc> NpcCharacterDescMap;
 
-// DAT_06fd081c: the specific NPC table filled by StoryLauncher (FUN_06ea6ff0,
-// missions\specific_npc.ini) and read by TU23. Constructed by the _initterm thunk
-// LAB_06f32be0 (FUN_06f32ce0), destroyed by the atexit thunk FUN_06f32c10.
+// The specific NPC table filled by StoryLauncher (missions\specific_npc.ini).
 extern NpcCharacterDescMap g_SpecificNpcs;
 
 // Parse the rest of the current section.
 bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc, INIReader* reader);
 
-// 0x4c-byte mission [NPC] block (mission ini FUN_06eb84c0; random mission runtime).
+// Mission [NPC] block (mission ini; random mission runtime).
 struct MsnNpc
 {
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    unsigned int Affiliation;  // +0x00 affiliation, pub::Reputation::GetReputationGroup
-    int IndividualName;        // +0x04 individual_name
-    IDString NpcShipArch;     // +0x08 npc_ship_arch
-    // The original has an ID_String here (+0x0C) that the constructor clears; nothing reads it.
-    Costume Appearance;        // +0x10 space_costume
-    unsigned int Voice;        // +0x44 voice, pub::GetVoiceID
-    IDString Nickname;        // +0x48 nickname
+    // Unused members of the original are left out; the note below marks them.
+    unsigned int Affiliation;  // affiliation, pub::Reputation::GetReputationGroup
+    int IndividualName;        // individual_name
+    IDString NpcShipArch;     // npc_ship_arch
+    // The original has an IDString here that the constructor clears; nothing reads it.
+    Costume Appearance;        // space_costume
+    unsigned int Voice;        // voice, pub::GetVoiceID
+    IDString Nickname;        // nickname
 
     MsnNpc();
 };
 
-// NPC name helpers. pub::Reputation::GetName fills two FmtStr (First, Second)
+// NPC name helpers. pub::Reputation::GetName fills two FmtStr (first, second)
 // whose mad-lib ids 0x3f17..0x3f24 select the name pattern; these pick the
-// appended values (FmtStr::Val::Data of the Nth node) out of them. All cdecl.
+// appended values (FmtStr::Val::Value of the Nth node) out of them.
 struct FmtStr;
 
-// True for the Second mad-lib ids that carry these values.
+// True for the second mad-lib ids that carry these values.
 bool __cdecl GetSecondNameValues(FmtStr const* first, FmtStr const* second, int* outA, int* outB);
 
 bool __cdecl GetSecondNameThirdValue(FmtStr const* first, FmtStr const* second, int* out);
@@ -121,9 +116,9 @@ bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* second, int* o
 
 bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* second, int* out);
 
-// *Out in 1..5; returns false.
+// *out in 1..5; returns false.
 bool __cdecl RollNpcNameValue(FmtStr const* first, FmtStr const* second, int* out);
 
-// Read the rest of the current [NPC] section into Npc. true
+// Read the rest of the current [NPC] section into npc. true
 // when a nickname was read.
 bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader);

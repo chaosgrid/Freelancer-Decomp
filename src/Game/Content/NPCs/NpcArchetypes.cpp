@@ -1,10 +1,6 @@
 // Loaders and lookups for the NPC ship archetypes, NPC character descriptions, mission [NPC]
 // blocks and space_costume declared in NpcArchetypes.h.
 //
-// The std::map instantiations retail emits for the two tables (insert FUN_06f32d50, _Insert
-// FUN_06f32f60, _Buynode FUN_06f331b0, iterator step FUN_06f331d0, pair copy FUN_06f33230, map
-// ctor FUN_06f32ce0, _Tidy LAB_06f32c20) are the std::map objects below.
-//
 // Retail: Content.dll.
 
 #include "NpcArchetypes.h"
@@ -234,7 +230,7 @@ bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc,
 // Helpers local to this file.
 namespace
 {
-    // FmtStr::Val::Value of a value node read as the dword retail loads ([node+4]).
+    // FmtStr::Val::Value of a value node read as an int, as the original loads it.
     int NameValue(FmtStr::Val const* node)
     {
         return (int)node->Value;
@@ -242,7 +238,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f322a0
-bool __cdecl GetSecondNameValues(FmtStr const* /*First*/, FmtStr const* second, int* outA, int* outB)
+bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second, int* outA, int* outB)
 {
     *outB = 1;
     *outA = 1;
@@ -273,7 +269,7 @@ bool __cdecl GetSecondNameValues(FmtStr const* /*First*/, FmtStr const* second, 
 }
 
 // Retail: 0x06f32320
-bool __cdecl GetSecondNameThirdValue(FmtStr const* /*First*/, FmtStr const* second, int* out)
+bool __cdecl GetSecondNameThirdValue(FmtStr const* /*first*/, FmtStr const* second, int* out)
 {
     *out = 1;
     if (second->GetMadLibID() != 0x3f1a && second->GetMadLibID() != 0x3f1c)
@@ -283,7 +279,7 @@ bool __cdecl GetSecondNameThirdValue(FmtStr const* /*First*/, FmtStr const* seco
 }
 
 // Retail: 0x06f32350
-bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*Second*/, int* out)
+bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*second*/, int* out)
 {
     *out = 1;
     switch (first->GetMadLibID())
@@ -304,7 +300,7 @@ bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*Second*/, in
 }
 
 // Retail: 0x06f323c0
-bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*Second*/, int* out)
+bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*second*/, int* out)
 {
     *out = -1;
     switch (first->GetMadLibID())
@@ -325,7 +321,7 @@ bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*Second*/
 }
 
 // Retail: 0x06f32420
-bool __cdecl RollNpcNameValue(FmtStr const* /*First*/, FmtStr const* /*Second*/, int* out)
+bool __cdecl RollNpcNameValue(FmtStr const* /*first*/, FmtStr const* /*second*/, int* out)
 {
     *out = RandomIndex(5) + 1;
     return false;
@@ -351,7 +347,7 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
 {
     npc->Voice = 0;
 
-    // A length + char[0x50] stack string in retail; the voice name is truncated to 0x4f.
+    // A fixed 0x50-char string in the original; the voice name is truncated to 0x4f.
     char voiceName[0x50];
     voiceName[0] = '\0';
 
@@ -365,7 +361,7 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
         }
         else if (reader->IsValue("space_costume"))
         {
-            // FUN_06f31390 inlined without its result.
+            // The ParseSpaceCostume body, without its result.
             npc->Appearance.PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(0), 1);
             npc->Appearance.PartIDs[1] = pub::GF::GetBodyPart(reader->GetValueString(1), 0);
             for (unsigned int index = 2; !reader->IsValueEmpty(index); ++index)

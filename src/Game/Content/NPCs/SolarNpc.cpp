@@ -7,7 +7,7 @@
 #include "Bases/BaseDB.h"
 #include "PilotPersonalities.h"
 #include "Universe/SystemInfo.h"
-#include "Core/StaticIDs.h"     // TU24's 16 static-init thunks 06ed5390-06ed5570
+#include "Core/StaticIDs.h"
 #include "Core/ContentInternal.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -15,7 +15,7 @@
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 
-// "base" only takes the first one; read_comm_ini_data runs before "pilot" and
+// "base" only takes the first one; ReadCommINIData runs before "pilot" and
 // "behavior".
 // Retail: 0x06ed5590
 bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
@@ -59,7 +59,7 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     return result;
 }
 
-// Inlined in FUN_06ed5720 (the base ctor's unused argument is the Group local).
+// Built inline by the CSolarNpc ctor.
 CSolarNpcReputation::CSolarNpcReputation(char const* nickname, unsigned int const& group)
 {
     pub::Reputation::GetReputation(m_Reputation, nickname);
@@ -119,7 +119,8 @@ void CSolarNpc::DeleteReputationHandle()
     ReputationHandle = nullptr;
 }
 
-// FUN_06ed5960 (result dropped).
+// The result is dropped.
+// Retail: 0x06ed5960
 void CSolarNpc::SubmitPersonalityState(bool submit)
 {
     if (ReputationHandle == nullptr || !submit || m_StateGraph == -1)

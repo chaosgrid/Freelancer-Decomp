@@ -5,9 +5,9 @@
 #include "ContentSpaceObj.h"
 #include "Core/ContentPlayerState.h"
 #include "Universe/SystemInfo.h"
-#include "Core/StaticIDs.h"   // TU20's 16 static-init thunks 06eb6c00-06eb6de0
+#include "Core/StaticIDs.h"
 #include "Server/Pub.h"
-#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::Destroy, DestroyType
+#include "Server/SpaceObjInfo.h"
 
 // Nickname chars past [0] are left as they are.
 // Retail: 0x06eb7260
@@ -16,7 +16,7 @@ CContentSpaceObjParams::CContentSpaceObjParams()
     Nickname.Clear();
 }
 
-// FUN_06f28e10 (ICF-shared releasing-handle dtor) on +0.
+// Releases ReputationHandle.
 CContentSpaceObjParams::~CContentSpaceObjParams()
 {
     if (ReputationHandle != nullptr)
@@ -26,7 +26,7 @@ CContentSpaceObjParams::~CContentSpaceObjParams()
     }
 }
 
-// Inlined in FUN_06f73680.
+// Runs at the head of the CContentShipParams copy.
 CContentSpaceObjParams::CContentSpaceObjParams(CContentSpaceObjParams const& other)
     : ReputationHandle(other.ReputationHandle)
     , Base(other.Base)
@@ -60,7 +60,8 @@ CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
     }
 }
 
-// FUN_06eb7230. ReputationHandle is not released here.
+// ReputationHandle is not released here.
+// Retail: 0x06eb7230
 CContentSpaceObj::~CContentSpaceObj() = default;
 
 // Only the first match is sent and erased.
@@ -75,7 +76,6 @@ void CContentSpaceObj::SendPendingComm(unsigned int unused1, unsigned int key, u
         if (it->Key != key)
             continue;
 
-        // SendComm = FUN_06f72930.
         System->SendComm(SpaceObjID, it->TargetID, it->TextID, 0, 0, nullptr, 0.5f);
         PendingComms.erase(it);
         return;
@@ -133,14 +133,16 @@ void CContentSpaceObj::GetOrientation(Matrix* out) const
     *out = orientation;
 }
 
-// FUN_06eb7170 (status dropped).
+// The status is dropped.
+// Retail: 0x06eb7170
 void CContentSpaceObj::GetMotion(Vector& outLinear, Vector& outAngular) const
 {
     pub::SpaceObj::GetMotion(SpaceObjID, outLinear, outAngular);
 }
 
-// FUN_06eb7280 (FLT_MAX = DAT_06fb4650). The last free slot wins over the oldest; x87:
-// unordered times are skipped.
+// The minimum starts at FLT_MAX. The last free slot wins over the oldest; x87: unordered
+// times are skipped.
+// Retail: 0x06eb7280
 bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out)
 {
     float minTime = 3.40282347e+38f;
@@ -178,7 +180,8 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
     return true;
 }
 
-// FUN_06f34670 (result dropped).
+// The result is dropped.
+// Retail: 0x06f34670
 void CContentSpaceObj::DestroySpaceObj()
 {
     pub::SpaceObj::Destroy(SpaceObjID, DESTROY_VANISH);

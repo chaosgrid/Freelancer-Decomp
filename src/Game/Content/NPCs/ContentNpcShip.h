@@ -1,17 +1,15 @@
 // The NPC ship: every ship Content creates for a mission, an encounter or the population.
 //
-// It is the TU50 ship base plus a pub::AI::ContentCallback at +0x174 (the AI reports tether /
-// lead / flee / combat events there), an optional TU37 guide at +0x178 and its own copy of the
-// pilot personality. TU53's NPC ship event list DAT_06fd1bd8 is in NpcShipEventList.h.
-// Retail class sizes: parameters 0x504 (ctor FUN_06f33500), ship 0x5b0. No
-// RTTI in Content; the class names are the port's.
+// It is the ship base plus a pub::AI::CContentCallback (the AI reports tether / lead / flee /
+// combat events there), an optional guide and its own copy of the pilot personality. The NPC
+// ship event list is in NpcShipEventList.h. The class names are the port's.
 //
 // Retail: Content.dll.
 
 #pragma once
 
 #include "ContentShipBase.h"
-#include "Guides/Guides.h"             // GuideDescHandle (the +0xfc member)
+#include "Guides/Guides.h"             // GuideDescHandle
 #include "Common/FLIDMaker.h"
 #include "Common/PubAI.h"
 #include "Common/Reputation.h"
@@ -21,15 +19,15 @@
 #include <list>
 #include <vector>
 
-class CContentGuide;            // Guides.h (TU37 guide, vtable base 06fb8240)
-struct CGuideDesc;              // Guides.h (TU37 guide description, vtable 06fb8224)
+class CContentGuide;            // Guides.h
+struct CGuideDesc;              // Guides.h
 class CGuideDescBase;           // Guides.h (head of CGuideDesc and of the [MetaBehavior] objects)
-struct NpcShipArch;            // NpcArchetypes.h (TU42)
+struct NpcShipArch;            // NpcArchetypes.h
 struct CContentPlayerState;     // ContentPlayerState.h
 class CContentNpcShip;
 
 // CContentNpcShipParams::CreationType / CContentNpcShip::m_CreationKind: what created the ship
-// (get_creation_type maps it to the ContentCallback enum).
+// (GetCreationType maps it to the CContentCallback enum).
 enum NpcCreationKind
 {
     NPC_CREATION_MISSION = 0,         // a mission script ship (CMissionObject spawn)
@@ -37,85 +35,79 @@ enum NpcCreationKind
     NPC_CREATION_ENCOUNTER = 2        // the parameter block's default
 };
 
-// Parameter block of an NPC ship (0x504). The default ctor FUN_06f33500 builds the TU50
-// block (see CContentShipParams), then the members below with their ctor values.
+// Parameter block of an NPC ship. The default ctor builds the CContentShipParams block, then
+// the members below with their ctor values.
 struct CContentNpcShipParams : public CContentShipParams
 {
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    unsigned char ExcludeFromShipCount = 0;             // +0x78 -> ship +0x5a8
-    unsigned int Loadout = 0;                            // +0x7c ShipInfo::LoadoutID; arch +8
-    std::vector<pub::SpaceObj::CargoDesc> Cargo;         // +0x80 copied into ShipInfo::Cargo
-    Matrix Orientation;                                  // +0x90 identity
+    // Unused members of the original are left out; the notes below mark them.
+    unsigned char ExcludeFromShipCount = 0;             // -> ship m_ExcludeFromShipCount
+    unsigned int Loadout = 0;                            // ShipInfo::LoadoutID; NpcShipArch::Loadout
+    std::vector<pub::SpaceObj::CargoDesc> Cargo;         // copied into ShipInfo::Cargo
+    Matrix Orientation;                                  // identity
     Vector Position;
-    int StateGraph = -1;                                 // +0xc0 arch +0x10; -1 -> "NOTHING"
-    // +0xc4: the ctor zeroes the four parts and the count only; the accessories are copied
-    // up to AccessoryCount. Filled by FUN_06f34a80 (FactionProps).
+    int StateGraph = -1;                                 // NpcShipArch::StateGraph; -1 -> "NOTHING"
+    // The ctor zeroes the four parts and the count only; the accessories are copied up to
+    // AccessoryCount. Filled by ApplyNpcShipFaction.
     Costume CommCostume;
-    unsigned int Voice = 0;                              // +0xf8 ShipInfo::VoiceId
-    // +0xfc: one reference held (AddRef FUN_06f21fd0, Release FUN_06f28e10). Any guide
-    // description: an CGuideDesc from the encounter / random mission code, or a [MetaBehavior]
-    // object from the mission ship spawn (TU38); the ship ctor hands it to CreateGuide.
+    unsigned int Voice = 0;                              // ShipInfo::VoiceID
+    // One reference held. Any guide description: a CGuideDesc from the encounter / random
+    // mission code, or a [MetaBehavior] object from the mission ship spawn; the ship ctor
+    // hands it to CreateGuide.
     GuideDescHandle GuideDesc;
-    IDString Pilot;                                     // +0x100 cleared
-    float Longevity = -1.0f;                             // +0x104 DAT_06fb956c -> ship +0x1bc
-    float InitialLifeTime = 24.0f;                       // +0x108 -> ship +0x1c8
-    // The original has a float here (+0x10c) that the constructor sets to 500 and the copy
+    IDString Pilot;                                     // cleared
+    float Longevity = -1.0f;                             // -> ship Longevity
+    float InitialLifeTime = 24.0f;                       // -> ship LifeTime
+    // The original has a float here that the constructor sets to 500 and the copy
     // constructor copies; nothing reads it.
-    int DockIndex = -1;                                // +0x110 TODO: no reader in TU43
-    // +0x114: an object id; when set, the guide starts only if the object's type has a bit
-    // of 0xc40.
+    int DockIndex = -1;                                // read by the dock launch queue
+    // An object id; when set, the guide starts only if the object is a jump gate, an airlock
+    // gate or a jump hole.
     unsigned int GuideTargetID = 0;
-    std::list<unsigned int> LabelIDs;                 // +0x118 -> ship +0x17c
+    std::list<unsigned int> LabelIDs;                 // -> ship m_LabelIDs
     pub::AI::Personality PilotPersonality;
-    unsigned int CreationType = NPC_CREATION_ENCOUNTER;                       // +0x4fc -> ship +0x1b4
-    int Level = 0;                                       // +0x500 arch +0x24; ShipInfo +0xbc
+    unsigned int CreationType = NPC_CREATION_ENCOUNTER;                       // -> ship m_CreationKind
+    int Level = 0;                                       // NpcShipArch::Level; ShipInfo::ReputationRank
 
-    // FUN_06f33500.
     CContentNpcShipParams();
-    // Copy, inlined in TU58 FUN_06f732e0: the TU50 block (FUN_06f73680), then every member.
+    // Copy: the CContentShipParams block, then every member.
     CContentNpcShipParams(CContentNpcShipParams const& other);
     CContentNpcShipParams& operator=(CContentNpcShipParams const&) = delete;
-    // FUN_06ef4bb0; the TU50 block dtor (FUN_06ef4ab0 body) is inlined.
     ~CContentNpcShipParams();
 };
 
-// Fill Params from an npcships.ini arch (null: nothing). Pilot
-// overrides the arch pilot and Job selects a JobBlock (both optional).
+// Fill params from an npcships.ini arch (null: nothing). pilot overrides the arch pilot and
+// job selects a JobBlock (both optional).
 void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* arch,
                               IDString* pilot, IDString const* job);
-// The arch *ArchId of g_NpcShipArchs through ApplyNpcShipArch; true
+// The arch *archID of g_NpcShipArchs through ApplyNpcShipArch; true
 // when the arch exists.
 bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int const* archID,
                                   IDString* pilot, IDString const* job);
-// FUN_06f34a80 (cdecl): costume and voice of FactionId's faction properties (TU48).
-// Gender goes to the costume pick as is and to the voice pick as (Gender != 1) + 1.
-// Gender is a costume skeleton gender: FUN_06f4f430 matches it against
-// pub::GF::GetCostumeSkeletonGender, and 1 is male (FUN_06f51520 takes the male first names).
+// Costume and voice of factionID's faction properties. gender goes to the costume pick as is
+// and to the voice pick as (gender != GENDER_MALE) + 1. gender is a costume skeleton gender:
+// the costume pick matches it against pub::GF::GetCostumeSkeletonGender, and the name pick
+// takes the male first names for GENDER_MALE.
 bool __cdecl ApplyNpcShipFaction(unsigned int factionID, int gender, CContentNpcShipParams* params);
 
-// Retail vtables: primary 06fb95a0 {sdd 06f33d00, 06ea1460, 06f33cf0, 06f57c30, 06f57c40,
-// 06f33e70, 06f341f0}; DirectiveCallback at +0x118 06fb959c {06f33f90}; ContentCallback at
-// +0x174 06fb9574 {06f34240, 06f34250, 06f34400, 06f34000, 06f34ce0, 06fa8f2a (Common's
-// information_request), 06f34ad0, 06f34090, 06f34050, 06f34cb0}.
+// An NPC ship: the ship base with the AI content callbacks, an optional guide, the flee
+// destination and the comm-line count.
 class CContentNpcShip : public CContentShipBase, public pub::AI::CContentCallback
 {
 public:
-    // FUN_06f336a0.
     explicit CContentNpcShip(CContentNpcShipParams const* params);
-    // FUN_06f34680 (called by the deleting dtor 06f33d00).
     ~CContentNpcShip() override;
 
     bool IsNpcShip() override;
     virtual pub::AI::Personality* GetPersonality();
-    // Up to MaxCount scan_for_cargo archetypes of the faction properties
-    // into Out; returns the count.
+    // Up to maxCount scan_for_cargo archetypes of the faction properties
+    // into out; returns the count.
     virtual int GetScanForCargo(unsigned int* out, int maxCount);
 
-    // DirectiveCallback slot 0, 06f33f90.
+    // CDirectiveCallback.
     void OnDirectiveComplete(int completedBehavior, int directiveResult) override;
 
-    // ContentCallback. follow_event (06f34240) and information_request (the Common import
-    // 06fa8f2a) keep the inline bodies of PubAI.h.
+    // CContentCallback. FollowEvent and InformationRequest keep the inline bodies of
+    // PubAI.h.
     void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status,
                              Vector const& position) override;
     void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
@@ -129,37 +121,37 @@ public:
     void CombatDriftEvent() override;
     CreationType GetCreationType() override;
 
-    // Owned by the SpacePop controller (ControllerId == DAT_06fd0e64).
+    // Owned by the SpacePop controller (GetControllerID() == g_SpacePopControllerID).
     bool IsSpacePopShip() const;
     // Flee to a position.
     void SetFleePosition(Vector const* position, float const* distance);
     // Flee from / to an object.
     void SetFleeObject(unsigned int const* objectID, float const* distance, bool dock);
-    // FUN_06f33f20; only caller the GCS player hail conversation.
+    // Only caller the GCS player hail conversation.
     void SetLastHailPlayer(CContentPlayerState* player);
     // No flee destination.
     void ClearFlee();
-    // FUN_06f33fd0: when set, the event list stops this ship's timer (FUN_06f68600). While
-    // set the tether / lead callbacks do nothing.
+    // When set, the event list stops this ship's timer. While set the tether / lead callbacks
+    // do nothing.
     void SetCommMuted(bool value);
     bool IsCommMuted() const;
-    // FUN_06f34100: a comm line of this ship ended (SpaceSupport msg 0xb via the event list).
+    // A comm line of this ship ended (a SpaceSupport message via the event list).
     void OnCommLineDone();
-    // Move the ship to System (null: out of every system) at Position /
-    // Orientation (either may be null).
+    // Move the ship to newSystem (null: out of every system) at position /
+    // orientation (either may be null).
     void Relocate(CSystemInfo* newSystem, Vector const* position, Matrix const* orientation);
-    // Replace the guide by one built from Desc.
+    // Replace the guide by one built from desc.
     void SetGuideFromDesc(CGuideDescBase* desc, bool start);
     // Replace the guide (null: cancel and drop it).
     void SetGuide(CContentGuide* newGuide, bool start, bool reset);
-    // Forward an event to the guide's HandleEvent (slot 7); drop the guide when
+    // Forward an event to the guide's HandleEvent; drop the guide when
     // it is done.
     void ForwardToGuide(pub::Controller::Message msgID, void const* parms);
     // The guide's type, 0 without a guide.
     int GetGuideType() const;
     CContentGuide* GetGuide() const;
-    // Whether m_LabelIDs holds labelID. Retail writes this walk out at each use (the list
-    // iterator increment FUN_06f68e30), like MissionSolar::HasLabel / MissionLoot::HasLabel.
+    // Whether m_LabelIDs holds labelID. The original writes this walk out at each use, like
+    // the HasLabel of the mission solar and mission loot.
     bool HasLabel(unsigned int labelID) const
     {
         std::list<unsigned int>::const_iterator it = m_LabelIDs.begin();
@@ -182,54 +174,52 @@ public:
     void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.ID = id; }
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    // +0x178: ref-holding; the dtor's unwind map (FuncInfo 06fc3b8c) releases it after
-    // LabelIds and before the TU50 base.
+    // Unused members of the original are left out; the notes below mark them.
+    // Ref-holding; the dtor releases it after m_LabelIDs and before the ship base.
     ContentGuideHandle m_Guide;
-    std::list<unsigned int> m_LabelIDs;           // +0x17c params +0x118. TODO: meaning
-    // +0x188 flee destination kind read by request_flee_destination: 0 ask the guide,
-    // 1 position (+0x190), 2 / 3 object (+0x19c).
+    std::list<unsigned int> m_LabelIDs;           // params LabelIDs; the labels HasLabel tests
+    // The flee destination kind RequestFleeDestination reads.
     enum FleeState
     {
         FLEE_STATE_GUIDE = 0,
         FLEE_STATE_POSITION = 1,
-        FLEE_STATE_OBJECT = 2,        // SetFleeObject without bDock: answers FLEE_DEST_OBJECT
-        FLEE_STATE_DOCK = 3           // SetFleeObject with bDock: answers FLEE_DEST_DOCK
+        FLEE_STATE_OBJECT = 2,        // SetFleeObject without dock: answers FLEE_DEST_OBJECT
+        FLEE_STATE_DOCK = 3           // SetFleeObject with dock: answers FLEE_DEST_DOCK
     };
     int m_FleeState = FLEE_STATE_GUIDE;
-    float m_FleeDistance = 0.0f;                     // +0x18c returned as OutFloat
+    float m_FleeDistance = 0.0f;                     // returned as outFloat
     Vector m_FleePosition;
     unsigned int m_FleeObjectID = 0;
-    // +0x1a0: the player that hailed this ship last (GCS type 5 compares it with the hailing
-    // player state); +0x1a8 the game time of that hail.
+    // The player that hailed this ship last (GCS type 5 compares it with the hailing player
+    // state); m_LastHailTime is the game time of that hail.
     CContentPlayerState* m_LastHailPlayer = nullptr;
     double m_LastHailTime = -1.0;
-    bool m_CommMuted = false;                      // +0x1b1 see SetCommMuted
-    // +0x1b4 params +0x4fc, mapped by get_creation_type (the name CreationType is taken by
-    // ContentCallback's enum).
+    bool m_CommMuted = false;                      // see SetCommMuted
+    // params CreationType, mapped by GetCreationType (the name CreationType is taken by
+    // CContentCallback's enum).
     unsigned int m_CreationKind;
-    // +0x1b8: 5 from the ctor and from the event list's timer; each call-back comm line that
-    // has played counts it down, at 0 the owning controller gets GUIDE_NOT_FOLLOWED.
+    // 5 from the ctor and from the event list's timer; each call-back comm line that has
+    // played counts it down, at 0 the owning controller gets GUIDE_NOT_FOLLOWED.
     int m_CommLinesLeft = 5;
 public:
-    // +0x1bc params +0x104: the life LifeTime is refilled to while a player is near or the
+    // params Longevity: the life LifeTime is refilled to while a player is near or the
     // ship flies in a formation; -1 = never expires (CSystemInfo::UpdateNpcShipLives).
     float Longevity;
 private:
-    // The original has a float here (+0x1c0) that the constructor copies from the parameters'
+    // The original has a float here that the constructor copies from the parameters'
     // unused float; nothing reads it.
-    unsigned int m_Loadout;                          // +0x1c4 params +0x7c
+    unsigned int m_Loadout;                          // params Loadout
 public:
-    // +0x1c8 params +0x108: the remaining life; run down by UpdateNpcShipLives at
+    // params InitialLifeTime: the remaining life; run down by UpdateNpcShipLives at
     // GetNpcShipLifeRate, the ship is destroyed when it drops below 0.
     float LifeTime;
 private:
-    IDString m_PilotID;                             // +0x1cc cleared. TODO: writer
+    IDString m_PilotID;                             // cleared by the ctor; nothing writes it
     pub::AI::Personality m_Personality;
-    // +0x5a8 params +0x78: when set, CountNpcShipsNear (FUN_06f67440, the encounter density
-    // count) skips the ship. Only the params ctor writes it in the port (0).
+    // params ExcludeFromShipCount: when set, CountNpcShipsNear (the encounter density count)
+    // skips the ship. Only the params ctor writes it here (0).
     unsigned char m_ExcludeFromShipCount;
-    // +0x5ac cleared by the ctor; the only writer is EncounterParameters::Spawn: the
+    // Cleared by the ctor; the only writer is EncounterParameters::Spawn: the
     // [EncounterParameters] nickname id of the encounter that spawned the ship. Content has
     // no reader.
     IDString m_EncounterParamsID;

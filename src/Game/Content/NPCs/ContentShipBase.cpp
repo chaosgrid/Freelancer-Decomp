@@ -7,14 +7,14 @@
 #include "SpaceSupport/DockQueues.h"
 #include "Missions/MissionObjList.h"
 #include "Missions/ObjListDirective.h"
-#include "Core/ContentRef.h"          // RefHandle (AdvanceDirective's Next)
+#include "Core/ContentRef.h"
 #include "Core/ContentPlayerState.h"
 #include "RandomMissions/RandomMissionDB.h"
-#include "Core/StaticIDs.h"  // TU50's 16 static-init thunks 06f56f50-06f57130
+#include "Core/StaticIDs.h"
 #include "Core/ContentInternal.h"
 #include "Server/Pub.h"
 
-// Retail does not write +0x164 (see ContentShipBase.h).
+// The original leaves m_CurrentDirective unset (see ContentShipBase.h).
 // Retail: 0x06f571a0
 CContentShipBase::CContentShipBase(CContentShipParams const* params)
     : CContentSpaceObj(params)
@@ -29,8 +29,9 @@ CContentShipBase::CContentShipBase(CContentShipParams const* params)
     m_CurrentDirective = m_Directives.Items.end();
 }
 
-// FUN_06f33d20; the members (queued directives released without a null check), then the TU20
-// dtor FUN_06eb7230, follow.
+// The members (queued directives released without a null check), then the CContentSpaceObj
+// dtor, follow.
+// Retail: 0x06f33d20
 CContentShipBase::~CContentShipBase()
 {
     if (m_ActiveDirective != nullptr)
@@ -78,7 +79,7 @@ void CContentShipBase::OnDirectiveComplete(int completedBehavior, int directiveR
         AdvanceDirective();
 }
 
-// The handle is not null-tested; a failed GetRank leaves Rank uninitialised.
+// The handle is not null-tested; a failed GetRank leaves rank uninitialised.
 // Retail: 0x06f33e40
 int CContentShipBase::GetReputationRank() const
 {
@@ -159,7 +160,7 @@ bool CContentShipBase::HasClassID(unsigned int const* classID) const
     return false;
 }
 
-// FUN_06f575d0 (FindShipClass = FUN_06f58080; the FUN_06f575a0 loop is inlined).
+// Retail: 0x06f575d0
 bool CContentShipBase::IsInShipClass(unsigned int const* shipClassID) const
 {
     std::vector<unsigned int>* members = FindShipClass(shipClassID);
@@ -173,8 +174,8 @@ bool CContentShipBase::IsInShipClass(unsigned int const* shipClassID) const
     return false;
 }
 
-// FUN_06f57640 (used by the GCS combat conversation). The first member is read without a size
-// test.
+// Used by the GCS combat conversation. The first member is read without a size test.
+// Retail: 0x06f57640
 CContentShipBase* CContentShipBase::GetFormationLeader()
 {
     if (m_FormationSlot == 0 || m_FormationID == NO_FORMATION_ID)
@@ -228,15 +229,16 @@ void CContentShipBase::CancelDirectives()
     m_CurrentDirective = items.end();
 }
 
-// FUN_06f577d0 (no null check).
+// No null check.
+// Retail: 0x06f577d0
 void CContentShipBase::AddDirective(CObjListDirective* directive)
 {
     m_Directives.Items.push_back(directive);
     directive->AddRef();
 }
 
-// No set_directive_priority here. The second release + clear pass over the now
-// empty list is retail's, kept.
+// No SetDirectivePriority here. The second release + clear pass over the now
+// empty list is kept as in the original.
 // Retail: 0x06f57840
 void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newList, int inPriority)
 {
@@ -262,7 +264,7 @@ void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newLis
     AdvanceDirective();
 }
 
-// Next is a ref-holding local, released on every exit.
+// next is a ref-holding local, released on every exit.
 // Retail: 0x06f57b00
 void CContentShipBase::AdvanceDirective()
 {
@@ -307,13 +309,14 @@ void CContentShipBase::RestartDirectives()
     AdvanceDirective();
 }
 
-// FUN_06f579c0. Same double release + clear pass as SetDirectives. A leading type 0x13
-// directive gets this ship's docking target written into it, although the directive object is
-// shared with the leader.
-// Type 0x13 is answered by two classes (LAB_06f250a0 is in both the Dock vtable 06fb8ff0 and the
-// InstantTradelane vtable 06fb8fd4), and retail writes raw offsets +0x118/+0x120/+0x124. For an
-// InstantTradelane +0x124 lies past the 0x124-byte object. Deviation: the port does not
+// Same double release + clear pass as SetDirectives. A leading OBJLIST_DOCK directive gets
+// this ship's docking target written into it, although the directive object is shared with
+// the leader.
+// OBJLIST_DOCK is answered by two classes, CObjListDock and CObjListInstantTradelane, and the
+// original writes the Dock fields at fixed offsets into either. For a
+// CObjListInstantTradelane the last of them lies past the object; the port does not
 // reproduce that heap write.
+// Retail: 0x06f579c0
 void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
 {
     pub::AI::CDirectiveCancelOp op;

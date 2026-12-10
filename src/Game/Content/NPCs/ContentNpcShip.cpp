@@ -7,20 +7,20 @@
 #include "ContentNpcShip.h"
 #include "SpaceSupport/NpcShipEventList.h"
 #include "Bases/BaseDB.h"
-#include "Core/ContentInternal.h"      // g_SpaceSupportControllerID, g_ContentNextUniqueID, GetContentGameTime
-#include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
+#include "Core/ContentInternal.h"
+#include "Core/ContentPlayerState.h"
 #include "SpaceSupport/DockQueues.h"
 #include "FactionProps.h"
 #include "Comms/Gcs.h"
-#include "Guides/Guides.h"               // CContentGuide, CGuideDesc, CreateGuide
-#include "Missions/MissionObjList.h"       // CreateObjListDirective, the TU40 directive classes
+#include "Guides/Guides.h"
+#include "Missions/MissionObjList.h"
 #include "NpcArchetypes.h"
 #include "Missions/ObjListDirective.h"
 #include "PilotPersonalities.h"
 #include "SpaceSupport/SpacePop.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"
-#include "Core/StaticIDs.h"     // TU43's 16 static-init thunks 06f33300-06f334e0
+#include "Core/StaticIDs.h"
 #include "Common/NewCharDB.h"
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
@@ -31,9 +31,9 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_06f34100's read for GetType 5: the dword at a fixed byte offset of the directive,
-    // whichever of the three classes that report 5 it is (no cast in retail). MissionObjList.h
-    // pins the members at that offset with static_asserts.
+    // OnCommLineDone's read for OBJLIST_GOTO_VEC: the dword at a fixed byte offset of the
+    // directive, whichever of the three classes that report that type it is (no cast in the
+    // original). MissionObjList.h pins the members at that offset with static_asserts.
     unsigned int ReadDirectiveDword(CObjListDirective const* directive, size_t offset)
     {
         unsigned int value;
@@ -63,7 +63,7 @@ CContentNpcShipParams::CContentNpcShipParams()
                          0.0f, 0.0f, 1.0f);
 }
 
-// Inlined in TU58 FUN_06f732e0; members copied in declaration order.
+// Members copied in declaration order.
 CContentNpcShipParams::CContentNpcShipParams(CContentNpcShipParams const& other)
     : CContentShipParams(other)
     , ExcludeFromShipCount(other.ExcludeFromShipCount)
@@ -87,8 +87,9 @@ CContentNpcShipParams::CContentNpcShipParams(CContentNpcShipParams const& other)
 {
 }
 
-// FUN_06ef4bb0. The retail steps are the member destructors in reverse declaration order:
-// LabelIds (+0x118), Pilot, guideDesc (FUN_06f28e10), Cargo (+0x80), then the base.
+// The member destructors run in reverse declaration order: LabelIDs, Pilot, GuideDesc,
+// Cargo, then the base.
+// Retail: 0x06ef4bb0
 CContentNpcShipParams::~CContentNpcShipParams() = default;
 
 // Retail: 0x06f348f0
@@ -177,8 +178,8 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     m_PilotID.Clear();
     m_EncounterParamsID.Clear();
 
-    // The TU20 base copied the handle raw; the NPC ship takes a reference (released by the
-    // dtor). No null check.
+    // The CContentSpaceObj base copied the handle raw; the NPC ship takes a reference
+    // (released by the dtor). No null check.
     ReputationHandle->AddRef();
 
     pub::SpaceObj::ShipInfo info;
@@ -195,7 +196,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     info.CostumeLeftHand = 0;
     info.CostumeRightHand = 0;
     for (int index = 0; index < 8; ++index)
-        info.CostumeAccessory[index] = 0;   // retail leaves these unset (FUN_06eac5b0)
+        info.CostumeAccessory[index] = 0;   // the original leaves these unset
     info.CostumeAccessoryCount = 0;
     info.VibeGroupID = -1;
     info.VoiceID = 0;
@@ -222,7 +223,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     else
         info.DockingBaseID = 0;
 
-    // A new CargoDesc per cargo entry (MetaList node reuse through FreeList inlined).
+    // A new CargoDesc per cargo entry.
     for (std::vector<pub::SpaceObj::CargoDesc>::const_iterator cargo = params->Cargo.begin();
          cargo != params->Cargo.end(); ++cargo)
     {
@@ -238,7 +239,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     for (int index = 0; index < info.CostumeAccessoryCount; ++index)
         info.CostumeAccessory[index] = params->CommCostume.AccessoryIDs[index];
 
-    // FUN_06f33f80, no null check on the handle.
+    // No null check on the handle.
     info.VibeGroupID = params->ReputationHandle->GetReputation();
     info.VoiceID = params->Voice;
     info.ReputationRank = (unsigned int)params->Level;
@@ -297,7 +298,6 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
             bool start = true;
             if (params->GuideTargetID != 0)
             {
-                // The out-parameter is the stack slot that held the zero priority.
                 unsigned int targetType = 0;
                 pub::SpaceObj::GetType(params->GuideTargetID, targetType);
                 if ((targetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
@@ -313,7 +313,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
                     m_Guide = nullptr;
                 }
             }
-            // CreateGuide is FUN_06f05f00; no null check before Start().
+            // No null check before Start().
             if (desc->Type != GUIDE_TYPE_NONE)
             {
                 CreateGuide(desc, &m_Guide.Pointer);
@@ -329,9 +329,9 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     m_FleeDistance = 0.0f;
 }
 
-// FUN_06f34680; deleting dtor 06f33d00. The reputation handle is released first (no null
-// check); then the member destructors of LabelIds (+0x17c) and Guide (+0x178), as the unwind
-// map FuncInfo 06fc3b8c orders them; the TU50 part (FUN_06f33d20, inlined) is the base dtor.
+// The reputation handle is released first (no null check); then the member destructors of
+// m_LabelIDs and m_Guide, then the base dtor.
+// Retail: 0x06f34680
 CContentNpcShip::~CContentNpcShip()
 {
     ReputationHandle->Release();
@@ -367,7 +367,7 @@ int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
     return count;
 }
 
-// FUN_06f33f90; the base handling is FUN_06f57820.
+// Retail: 0x06f33f90
 void CContentNpcShip::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
     CContentShipBase::OnDirectiveComplete(completedBehavior, directiveResult);
@@ -375,7 +375,7 @@ void CContentNpcShip::OnDirectiveComplete(int completedBehavior, int directiveRe
         m_Guide->OnDirectivesDone(completedBehavior, directiveResult);
 }
 
-// Unlike lead_object_event, the early returns skip the controller message too.
+// Unlike LeadObjectEvent, the early returns skip the controller message too.
 // Retail: 0x06f34250
 void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status,
                                           Vector const& position)
@@ -393,22 +393,22 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     unsigned int voice = 0;
     pub::SpaceObj::GetVoiceID(shipID, voice);
 
-    // On a failed pick LineId stays 0.
+    // On a failed pick lineID stays 0.
     FixedString<0x40> line;
     line.Clear();
     switch ((int)status)
     {
-    case TETHER_ENTER_NEAR:     // "bc_enter_near_teth" (PTR 06fce5a0)
+    case TETHER_ENTER_NEAR:     // "bc_enter_near_teth"
         if (PickVoiceLine("bc_enter_near_teth", "", voice, &line) == 0)
             lineID = pub::GetNicknameID(line.Data);
         g_NpcShipEvents.StartTimer(this, 1.0f);
         break;
-    case TETHER_ENTER_FAR:     // "bc_enter_far_teth" (PTR 06fce5a4)
+    case TETHER_ENTER_FAR:     // "bc_enter_far_teth"
         if (PickVoiceLine("bc_enter_far_teth", "", voice, &line) == 0)
             lineID = pub::GetNicknameID(line.Data);
         g_NpcShipEvents.StartTimer(this, 1.0f);
         break;
-    case TETHER_EXIT_FAR:     // "bc_exit_far_teth" (PTR 06fce5a8)
+    case TETHER_EXIT_FAR:     // "bc_exit_far_teth"
         if (PickVoiceLine("bc_exit_far_teth", "", voice, &line) == 0)
             lineID = pub::GetNicknameID(line.Data);
         g_NpcShipEvents.SetCommLine(this, lineID);
@@ -430,7 +430,8 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     pub::Controller::_SendMessage(controller, pub::Controller::Message::TETHER_OBJECT, &msg);
 }
 
-// LAB_06f34400 (jump table 06f34644). The controller message goes out on every path.
+// The controller message goes out on every path.
+// Retail: 0x06f34400
 void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
                                         float value, Vector const& position)
 {
@@ -518,8 +519,8 @@ void CContentNpcShip::ShipInSightsEvent(Uint objectID)
                                   &msg);
 }
 
-// m_FleeState 0 asks the guide; when it answers, a goto directive to the
-// destination becomes the active directive. ObjectId is not read.
+// FLEE_STATE_GUIDE asks the guide; when it answers, a goto directive to the
+// destination becomes the active directive. objectID is not read.
 // Retail: 0x06f34ce0
 bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
                                                FleeDestinationType& outType,
@@ -536,7 +537,7 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
             result = m_Guide->RequestFleeDestination(outType, outPosition, outParam, outFloat);
             if (result)
             {
-                // Other kinds leave the destination unset in retail.
+                // The original leaves the destination unset for other kinds; here it is zero.
                 Vector destination;
                 destination = {0.0f, 0.0f, 0.0f};
                 int kind = (int)outType;
@@ -552,8 +553,7 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
                         destination = outPosition;
                     }
                 }
-                // Ref-holding local (EH state 0 of FuncInfo LAB_06faebf8); FUN_06f24870(5)
-                // makes a GotoVec, set with FUN_06f26460 (no null check; -1.0f DAT_06fb9570).
+                // A ref-holding local; the new GotoVec is set without a null check.
                 RefHandle<CObjListDirective> directive;
                 CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
                 static_cast<CObjListGotoVec*>(directive.Pointer)
@@ -666,7 +666,7 @@ void CContentNpcShip::SetFleeObject(unsigned int const* objectID, float const* d
     m_FleeState = dock ? FLEE_STATE_DOCK : FLEE_STATE_OBJECT;
 }
 
-// FUN_06f33f20; the game time is FUN_06efec10.
+// Retail: 0x06f33f20
 void CContentNpcShip::SetLastHailPlayer(CContentPlayerState* player)
 {
     m_LastHailTime = GetContentGameTime();
@@ -696,14 +696,18 @@ bool CContentNpcShip::IsCommMuted() const
     return m_CommMuted;
 }
 
-// FUN_06f34100. The counter starts at 5 whenever NpcShipEventList::StartTimer mutes the ship;
-// each comm line that SetCommLine registered (the tether and lead lines that call the player
-// back) counts it down when it has played. At 0 the ship's controller gets GUIDE_NOT_FOLLOWED,
-// which fails the mission, with the failure text of the first directive. Retail reads that
-// dword at an offset chosen by the type code alone: 3, 4 and 7 are the m_FailTextID of
-// GotoShip, GotoSpline and Follow; 5 is reported by GotoVec and also by Guide and GuideShip
-// (shared vtable entry 06ee99a0), whose +0x17c is m_Op.GotoParams.tetherFarRange (float
-// bits); no directive reports 8 or 9, so the m_FailTextID of Guide and GuideShip is never read.
+// The counter starts at 5 whenever NpcShipEventList::StartTimer mutes the ship; each comm
+// line that SetCommLine registered (the tether and lead lines that call the player back)
+// counts it down when it has played. At 0 the ship's controller gets GUIDE_NOT_FOLLOWED,
+// which fails the mission, with the failure text of the first directive. The original reads
+// that dword at an offset chosen by the type code alone: OBJLIST_GOTO_SHIP,
+// OBJLIST_GOTO_SPLINE and OBJLIST_FOLLOW give the m_FailTextID of CObjListGotoShip,
+// CObjListGotoSpline and CObjListFollow; OBJLIST_GOTO_VEC is reported by CObjListGotoVec and
+// also by CObjListGuide and CObjListGuideShip, whose dword there is the float
+// m_Op.GotoParams.tetherFarRange read as an integer; no directive reports OBJLIST_GUIDE or
+// OBJLIST_GUIDE_SHIP, so the m_FailTextID of CObjListGuide and CObjListGuideShip is never
+// read.
+// Retail: 0x06f34100
 void CContentNpcShip::OnCommLineDone()
 {
     --m_CommLinesLeft;
@@ -757,10 +761,10 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
         pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SYSTEM_EXIT, &msg);
     }
 
-    // Retail leaves the locals unset when no Position / Orientation is given; the port starts
-    // them at zero / identity. Never read: the only callers passing null (TU38 06f14a67 /
-    // 06f14b26) also pass no system, and pub::SpaceObj::Relocate ignores them for system 0.
-    // RelocateShip (TU53 FUN_06f67740) is pub::SpaceObj::Relocate plus the dock queues.
+    // The original leaves the locals unset when no position / orientation is given; here they
+    // start at zero / identity. Never read: the only callers passing null also pass no
+    // system, and pub::SpaceObj::Relocate ignores them for system 0.
+    // RelocateShip is pub::SpaceObj::Relocate plus the dock queues.
     Vector localPosition;
     localPosition = {0.0f, 0.0f, 0.0f};
     Matrix localOrientation(1.0f, 0.0f, 0.0f,

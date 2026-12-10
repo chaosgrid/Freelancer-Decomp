@@ -3,15 +3,15 @@
 // Retail: Content.dll.
 
 #include "CombatReputation.h"
-#include "Core/StaticIDs.h"     // TU56's 16 static-init thunks 06f6fd90-06f6ff70
-#include "ContentShipBase.h"         // CContentShipBase (m_FormationID, HasField120, Slot08)
+#include "Core/StaticIDs.h"
+#include "ContentShipBase.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "FactionProps.h"
 #include "ContentSpaceObj.h"
-#include "ContentNpcShip.h"              // CContentNpcShip::m_CreationKind (+0x1b4)
+#include "ContentNpcShip.h"
 #include "SpaceSupport/SpacePop.h"
-#include "SpaceSupport/SpacePaths.h"           // FastLength (the 0x5f3759df length)
+#include "SpaceSupport/SpacePaths.h"           // FastLength
 #include "Universe/SystemInfo.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
@@ -27,20 +27,21 @@
 // Types and helpers local to this file.
 namespace
 {
-    // One entry of the heartbeat's scan table (0xe4 bytes in retail): one object found
-    // around a player. +0x20..+0x5f of the retail entry are never referenced and are not kept.
+    // One entry of the heartbeat's scan table: one object found around a player. The
+    // original entry has more bytes after Reputation that nothing references; they are not
+    // kept.
     struct NpcReputationScanEntry
     {
-        unsigned char Valid;          // +0x00 (ctor 1)
-        unsigned int SpaceObjID;       // +0x04 (ctor 0)
-        Vector Position;               // +0x08 pub::SpaceObj::GetLocation (not initialised)
-        unsigned int Type;             // +0x14 (ctor 0) pub::SpaceObj::GetType
-        unsigned int Affiliation;      // +0x18 (ctor -1)
-        int Reputation;                // +0x1c (ctor -1)
-        unsigned char Player;         // +0x60 (ctor 0) the ship of a player of the system
-        float Attitudes[32];           // +0x64 (ctor 0) towards the entry of the same index
+        unsigned char Valid;
+        unsigned int SpaceObjID;
+        Vector Position;               // pub::SpaceObj::GetLocation (not initialised)
+        unsigned int Type;             // pub::SpaceObj::GetType
+        unsigned int Affiliation;
+        int Reputation;
+        unsigned char Player;         // the ship of a player of the system
+        float Attitudes[32];           // towards the entry of the same index
 
-        // FUN_06f70530 (a _initterm entry).
+        // Retail: 0x06f70530
         NpcReputationScanEntry()
             : Valid(1)
             , SpaceObjID(0)
@@ -54,11 +55,10 @@ namespace
         }
     };
 
-    // DAT_06fd1d58: 32 entries, filled per player by FUN_06f70580.
+    // 32 entries, filled per player by UpdateNpcReputations.
     NpcReputationScanEntry g_NpcReputationScan[32];
 
-    // DAT_06fd1d50: the attitude FUN_06f70580 sets, copied from DAT_06fbbd7c by the _initterm
-    // entry LAB_06f70570.
+    // The attitude UpdateNpcReputations sets.
     float g_NpcAllyHostileAttitude = -0.6f;
 
     void SendDamageReputation(unsigned int provoked, ObjectDamagedMessage const& event,
@@ -73,7 +73,7 @@ namespace
         pub::Controller::_SendMessage(controller, pub::Controller::Message::DAMAGE_REPUTATION, &msg);
     }
 
-    // Inlined twice in FUN_06f70580; x87 sum order (dz*dz + dy*dy) + dx*dx.
+    // Used twice by UpdateNpcReputations; x87 sum order (dz*dz + dy*dy) + dx*dx.
     double ScanDistance(Vector const& from, Vector const& to)
     {
         double const dx = (double)from.x - to.x;
@@ -293,7 +293,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
             if (playerShip == nullptr)
                 continue;
 
-            // Up to 32 objects (type mask 0x7f31e0) within 5000.
+            // Up to 32 objects within 5000.
             Vector position;
             playerShip->GetPosition(&position);
             unsigned int const systemID = system->GetSystemID();

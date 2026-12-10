@@ -3,13 +3,13 @@
 // The mad-lib ids 0x3f17..0x3f24 are the name patterns the client formats; the name value
 // readers in NpcArchetypes.h read the appended values back out of the two FmtStr.
 //
-// Retail: Content.dll, TU42 name part (06f31650-06f32000).
+// Retail: Content.dll.
 
 #include "NpcNames.h"
 
 #include "FactionProps.h"
 #include "Core/ContentInternal.h"     // ObjectType
-#include "NpcArchetypes.h"            // MsnNpc, the name value readers
+#include "NpcArchetypes.h"
 #include "Server/Pub.h"
 
 #include <cstdint>
@@ -28,8 +28,8 @@ NpcNameRequest::NpcNameRequest()
 {
 }
 
-// +0x18 and +0x1c are left unwritten, as in retail (the only caller writes them
-// before every BuildNpcName).
+// RankLevel and ShipArchID are left unwritten, as in the original (the only caller writes
+// them before every BuildNpcName).
 // Retail: 0x06f31670
 NpcNameRequest::NpcNameRequest(int inNameIndex, int inFormationSize, int inEscortNumber,
                                  int inDesig, int inDesigNumber)
@@ -41,7 +41,7 @@ NpcNameRequest::NpcNameRequest(int inNameIndex, int inFormationSize, int inEscor
 {
 }
 
-// Inlined in FUN_06f31910 and FUN_06f31d40 (base ctor FUN_06eb6be0, Params not read by it).
+// Built inline by CreateNpcNameReputation and CreateMsnNpcReputation.
 CNpcNameReputation::CNpcNameReputation(NpcNameParams const* params)
 {
     pub::Reputation::Alloc(m_Reputation, params->First, params->Second);
@@ -62,13 +62,11 @@ CNpcNameReputation::~CNpcNameReputation()
         FmtStr second;
         pub::Reputation::GetName(m_Reputation, first, second);
         GetSecondNameValues(&first, &second, &pilotFirst, &pilotLast);
-        // The FUN_06f32320 body inlined.
+        // The GetSecondNameThirdValue body.
         if (second.GetMadLibID() == 0x3f1a || second.GetMadLibID() == 0x3f1c)
             largeShipName = (int)second.GetHead()->Next->Next->Value;
-        // The FUN_06f32350 body inlined.
         GetFirstNameValue(&first, &second, &desig);
-        // FUN_06f323c0; FUN_06f32420 rolls a value the destructor never reads (the rand()
-        // call stays).
+        // RollNpcNameValue rolls a value the destructor never reads (the rand() call stays).
         GetFirstNameLastValue(&first, &second, &desigNumber);
         int unused;
         RollNpcNameValue(&first, &second, &unused);
@@ -89,7 +87,7 @@ CNpcNameReputation::~CNpcNameReputation()
     --g_NpcNameReputationCount;
 }
 
-// FUN_06f31ec0 (the FUN_06f32350 body inlined).
+// Retail: 0x06f31ec0
 bool CNpcNameReputation::GetFormationDesig(int* out) const
 {
     FmtStr first;
@@ -98,7 +96,7 @@ bool CNpcNameReputation::GetFormationDesig(int* out) const
     return GetFirstNameValue(&first, &second, out);
 }
 
-// FUN_06f32020 (the FUN_06f323c0 body inlined).
+// Retail: 0x06f32020
 bool CNpcNameReputation::GetFormationDesigNumber(int* out) const
 {
     FmtStr first;
@@ -131,7 +129,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
 
     if (request->NameIndex != 0)
     {
-        // 0x30000 = FIGHTER 0x10000 | FREIGHTER 0x20000.
         unsigned int shipType;
         pub::GetType(request->ShipArchID, shipType);
         bool const fighterOrFreighter = (shipType & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
@@ -247,7 +244,7 @@ bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayer
     return object != nullptr;
 }
 
-// FUN_06f31d40 (the name block's dtor is FUN_06ef4e60).
+// Retail: 0x06f31d40
 bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentPlayerStateBase** out)
 {
     NpcNameParams name;

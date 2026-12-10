@@ -1,9 +1,8 @@
 // The base class of every space object Content tracks per system: solar NPCs and the ship
 // base (NPC ships and the player ship).
 //
-// Solar NPCs are TU24 (SolarNpc.h); the TU50 ship base (ContentShipBase.h) is shared by the NPC
-// ships (TU43) and the player ship (TU46). Retail vtable 06fb464c has one slot (scalar
-// deleting dtor FUN_06eb7210), size 0x118. No RTTI in Content; the class name is the port's.
+// Solar NPCs are in SolarNpc.h; the ship base (ContentShipBase.h) is shared by the NPC ships
+// and the player ship. The class name is the port's.
 //
 // Retail: Content.dll.
 
@@ -15,60 +14,59 @@
 
 #include <vector>
 
-struct CContentPlayerStateBase;   // ContentPlayerState.h: refcounted reputation handle (FUN_06eb6be0)
-struct CContentBase;              // BaseDB.h (TU17 record, FUN_06eac0c0)
-struct CSystemInfo;               // SystemInfo.h (TU58)
+struct CContentPlayerStateBase;   // ContentPlayerState.h: refcounted reputation handle
+struct CContentBase;              // BaseDB.h
+struct CSystemInfo;               // SystemInfo.h
 
-// Construction parameters. Derived parameter blocks embed it: TU50's at +0, TU24's at +0x48.
-// Retail size 0x44.
+// Construction parameters. Derived parameter blocks embed it: CContentShipParams and
+// CSolarNpcDesc.
 struct CContentSpaceObjParams
 {
     CContentPlayerStateBase* ReputationHandle = nullptr;
     CContentBase* Base = nullptr;
-    // +0x08: the ctor zeroes Length and Name[0] only.
+    // The ctor zeroes Length and Name[0] only.
     FixedString<0x30> Nickname;
     CSystemInfo* System = nullptr;
-    // +0x40: -1 = default hit points. Written by the mission ship spawn from the slot's
-    // hit_points, read by the TU43 ship create as ShipInfo::HitPts.
+    // -1 = default hit points. Written by the mission ship spawn from the slot's hit_points,
+    // read by the NPC ship create as ShipInfo::HitPts.
     int HitPoints = -1;
 
-    // FUN_06eb7260.
     CContentSpaceObjParams();
-    // Every parameter block's dtor ends with FUN_06f28e10 on its +0: the +0 member is a
+    // Every parameter block's dtor ends with the release of ReputationHandle: it is a
     // releasing handle; the space object copies it raw (no AddRef).
     ~CContentSpaceObjParams();
-    // Inlined at the head of the TU50 block copy ctor FUN_06f73680.
+    // Runs at the head of the CContentShipParams copy.
     CContentSpaceObjParams(CContentSpaceObjParams const& other);
     CContentSpaceObjParams& operator=(CContentSpaceObjParams const&) = delete;
 };
 
-// One of the eight attacker slots at +0x14 (0x18 bytes). TU56 (CombatReputation.cpp) fills it
-// on the ATTACKING player's ship, keyed by the damaged object.
+// One of the eight slots of CContentSpaceObj::Attackers. CombatReputation.cpp fills it on the
+// ATTACKING player's ship, keyed by the damaged object.
 struct SpaceObjAttacker
 {
-    unsigned int VictimID;     // +0x00 the damaged object's id; 0 = free slot
-    // +0x04: +relativeDamage * 50 per hit, +10 when more than a second passed since
-    // hostilityTime.
+    unsigned int VictimID;     // the damaged object's id; 0 = free slot
+    // +relativeDamage * 50 per hit, +10 when more than a second passed since
+    // HostilityTime.
     float Hostility;
-    float FirstTime;           // +0x08 time the attacker was first recorded
-    float LastTime;            // +0x0c time of the latest hit; the lowest is recycled
-    float HostilityTime;       // +0x10 time of the last +10 step
-    unsigned char Warned;     // +0x14 Hostility > 25 reported (message 0x1005, word 0 = 0)
-    unsigned char Provoked;   // +0x15 Hostility >= 50 reported (word 0 = 1)
+    float FirstTime;           // time the attacker was first recorded
+    float LastTime;            // time of the latest hit; the lowest is recycled
+    float HostilityTime;       // time of the last +10 step
+    unsigned char Warned;     // Hostility > 25 reported (DAMAGE_REPUTATION, Provoked 0)
+    unsigned char Provoked;   // Hostility >= 50 reported (Provoked 1)
 };
 
-// +0x108 vector element (0x10 bytes): one line of a mission dialog (TU28, the +0x6c part of
-// a dialog line). The whole vector is assigned by StartMissionDialog and TU58.
+// An element of CContentSpaceObj::PendingComms: one line of a mission dialog. The whole
+// vector is assigned by StartMissionDialog and the system info.
 struct SpaceObjPendingComm
 {
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    unsigned int Key;          // +0x00 the dialog line after which this one is spoken
-    unsigned int TextID;       // +0x04 the line's id, SendComm's TextId
-    unsigned int TargetID;     // +0x08 the addressee's SpaceObj id, SendComm's TargetId
-    // The original has a dword here (+0x0c) that the dialog loader zeroes; nothing reads it.
+    // Unused members of the original are left out; the note below marks them.
+    unsigned int Key;          // the dialog line after which this one is spoken
+    unsigned int TextID;       // the line's id, SendComm's text id
+    unsigned int TargetID;     // the addressee's SpaceObj id, SendComm's target id
+    // The original has a dword here that the dialog loader zeroes; nothing reads it.
 };
 
-// FUN_06eb70a0 output (0x30 bytes): orientation first, then position.
+// GetPlacement's output: orientation first, then position.
 struct SpaceObjPlacement
 {
     Matrix Orientation;
@@ -76,29 +74,26 @@ struct SpaceObjPlacement
 
     // Identity orientation, the position.
     void SetAt(Vector const* atPosition);
-    // The point transformed by the placement (CI3DMathEngine slot
-    // +0x28, TransformXform).
+    // The point transformed by the placement (CI3DMathEngine
+    // TransformXform).
     Vector TransformPoint(Vector const* point) const;
 };
 
 class CContentSpaceObj
 {
 public:
-    // FUN_06eb7190.
     explicit CContentSpaceObj(CContentSpaceObjParams const* params);
-    // FUN_06eb7230; slot 0 FUN_06eb7210.
     virtual ~CContentSpaceObj();
-    // Retail's vtable has only the destructor. CContentShipBase defines virtual IsNpcShip() at
-    // +0x04; CSolarNpc defines virtual IsInCombat() at +0x04.
+    // The only virtual is the destructor. CContentShipBase adds IsNpcShip() and CSolarNpc
+    // adds IsInCombat().
 
-    // FUN_06eb6e00 (only the second argument is read).
+    // Only the second argument is read.
     void SendPendingComm(unsigned int unused1, unsigned int key, unsigned int unused3);
     // -1 without a handle.
     unsigned int GetAffiliation() const;
     // -1 without a handle.
     int GetReputation() const;
     void SetSystem(CSystemInfo* inSystem);
-    // FUN_06eea860 (in TU25's range, ICF-shared getter).
     CSystemInfo* GetSystem() const
     {
         return System;
@@ -107,19 +102,18 @@ public:
     void GetPosition(Vector* out) const;
     void GetOrientation(Matrix* out) const;
     void GetMotion(Vector& outLinear, Vector& outAngular) const;
-    // FUN_06f34670 (in TU43's range).
     void DestroySpaceObj();
     // Always returns true.
     bool FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out);
 
-    unsigned int SpaceObjID;                              // +0x04 0 from the ctor
-    CContentPlayerStateBase* ReputationHandle;            // +0x08 not released by the dtor
+    unsigned int SpaceObjID;                              // 0 from the ctor
+    CContentPlayerStateBase* ReputationHandle;            // not released by the dtor
 
     CContentBase* Base;
 
     CSystemInfo* System;
 
     SpaceObjAttacker Attackers[8];
-    FixedString<0x30> Nickname;                               // +0xd4 (chars at +0xd8)
+    FixedString<0x30> Nickname;
     std::vector<SpaceObjPendingComm> PendingComms;
 };

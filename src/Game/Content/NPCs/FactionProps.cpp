@@ -6,7 +6,7 @@
 #include "FactionProps.h"
 
 #include "Core/ContentInternal.h"
-#include "Port/Vc6Sort.h"     // Vc6Sort::Sort (VC6 std::sort)
+#include "Port/Vc6Sort.h"
 #include "Core/StaticIDs.h"
 #include "Core/RandomIndex.h"
 #include "NpcArchetypes.h"
@@ -28,14 +28,13 @@ FactionEmpathyMap g_FactionEmpathy;
 // Types and helpers local to this file.
 namespace
 {
-    // Three timer message ids drawn in this order (_initterm) from the module id generator
-    // DAT_06fce76c: DAT_06fd0cd4 (pilot names), DAT_06fd0cd0 (large ship names), DAT_06fd0ccc
-    // (formation designations).
+    // Three timer message ids drawn in this order from the module's id counter: pilot names,
+    // large ship names, formation designations.
     unsigned int const FACTION_NAME_MSG_PILOT = g_ContentNextUniqueID++;
     unsigned int const FACTION_NAME_MSG_LARGE_SHIP = g_ContentNextUniqueID++;
     unsigned int const FACTION_NAME_MSG_FORMATION = g_ContentNextUniqueID++;
 
-    // FUN_06f53ab0 / the inlined FUN_06f55310 loops: find by the pair only.
+    // Find by the pair only.
     std::vector<FactionNamePairUse>::iterator FindPairUse(std::vector<FactionNamePairUse>* uses,
                                                            int first, int second)
     {
@@ -45,7 +44,7 @@ namespace
         return it;
     }
 
-    // FUN_06f52f40 / the inlined name loops: find by the name.
+    // Find by the name.
     std::vector<FactionNameUse>::iterator FindNameUse(std::vector<FactionNameUse>* uses, int name)
     {
         std::vector<FactionNameUse>::iterator it = uses->begin();
@@ -54,7 +53,6 @@ namespace
         return it;
     }
 
-    // FUN_06f52720 / FUN_06f52ff0 / FUN_06f51db0 bodies.
     void AddPairUse(std::vector<FactionNamePairUse>* uses, int first, int second)
     {
         std::vector<FactionNamePairUse>::iterator it = FindPairUse(uses, first, second);
@@ -70,7 +68,6 @@ namespace
         uses->insert(uses->end(), 1, use);
     }
 
-    // FUN_06f52ec0 / FUN_06ef6bb0 paths of FUN_06f51b80.
     void AddNameUse(std::vector<FactionNameUse>* uses, int name)
     {
         std::vector<FactionNameUse>::iterator it = FindNameUse(uses, name);
@@ -85,7 +82,7 @@ namespace
         uses->insert(uses->end(), 1, use);
     }
 
-    // FUN_06f52810 and the immediate paths of FUN_06f51ee0 / FUN_06f520d0.
+    // Also the immediate paths of ReleasePilotName / ReleaseFormationDesig.
     bool ReleasePairUse(std::vector<FactionNamePairUse>* uses, int first, int second,
                         int* outCount)
     {
@@ -104,7 +101,7 @@ namespace
         return true;
     }
 
-    // FUN_06f526a0 and the immediate path of FUN_06f51fe0.
+    // Also the immediate path of ReleaseLargeShipName.
     bool ReleaseNameUse(std::vector<FactionNameUse>* uses, int name, int* outCount)
     {
         std::vector<FactionNameUse>::iterator it = FindNameUse(uses, name);
@@ -122,13 +119,13 @@ namespace
         return true;
     }
 
-    // The predicate of the empathy-rate sort FUN_06f55a00 / FUN_06f55cd0.
+    // The predicate of the empathy-rate sort.
     bool EmpathyRateLess(FactionEmpathyRate const& a, FactionEmpathyRate const& b)
     {
         return a.Rate < b.Rate;
     }
 
-    // The three release timers (30.0f = DAT_06fbb78c / DAT_06fbb790 / DAT_06fbb794).
+    // The three release timers (30 s).
     void SetFactionNameTimer(unsigned int messageID, unsigned int group)
     {
         pub::Controller::TimerExpired timer;
@@ -137,7 +134,7 @@ namespace
         pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
     }
 
-    // LAB_06f50160 (vtable 06fbb7a4); retail's second linear find has no effect.
+    // The original's second linear find has no effect.
     struct CFactionGroupCollector : public pub::Reputation::CEnumerator
     {
         char Execute(unsigned int groupID) override
@@ -151,7 +148,6 @@ namespace
         }
     };
 
-    // LAB_06f50c40 (vtable 06fbb928).
     struct CFactionGroupCounter : public pub::Reputation::CEnumerator
     {
     private:
@@ -171,9 +167,9 @@ namespace
         }
     };
 
-    // The reputation clamp of FUN_06f50c50 (x87; DAT_06fbb788 / DAT_06fbb784 are float,
-    // DAT_06fbb930 is double 0.1). Retail tests the upper bound twice, once on the unrounded
-    // sum and once on the stored float.
+    // The reputation clamp of ApplyFactionReputationChange (x87; the bounds 1.0 / -1.0 are
+    // float, the margin 0.1 is double). The original tests the upper bound twice, once on the
+    // unrounded sum and once on the stored float.
     float ClampFactionReputation(double sum)
     {
         double const upper = (double)1.0f - 0.1;
@@ -222,7 +218,7 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
     if (!SpaceCostumes.empty())
         matches.reserve(SpaceCostumes.size());
 
-    // The out-gender slot is the argument's own stack slot in retail.
+    // The out-gender starts as gender, as in the original.
     for (unsigned int index = 0; index < SpaceCostumes.size(); ++index)
     {
         int skeletonGender = gender;
@@ -313,7 +309,8 @@ void FactionNameList::AddRange(INIReader* reader)
     Count += range.Last - range.First + 1;
 }
 
-// FUN_06f4f020 (unsigned compares).
+// Unsigned compares.
+// Retail: 0x06f4f020
 int FactionNameList::GetName(unsigned int index) const
 {
     std::vector<FactionNameRange>::const_iterator range = Ranges.begin();
@@ -333,7 +330,7 @@ bool FactionNameList::IsEmpty() const
     return Count == 0;
 }
 
-// Group (+0x00) is not written.
+// m_Group is not written.
 // Retail: 0x06f50ff0
 FactionNames::FactionNames()
     : m_LargeShipDesig(0)
@@ -417,7 +414,8 @@ unsigned int FactionNames::GetNameID(int index) const
     return m_NameIDs[index];
 }
 
-// FUN_06f52200 (signed compares).
+// Signed compares.
+// Retail: 0x06f52200
 unsigned int FactionNames::GetRankDesig(int const* level) const
 {
     if (*level < m_RankThreshold[0])
@@ -445,7 +443,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
         {
             // Retail quirk: the inner walk compares the counter before its increment, so a
             // first name whose last names are all taken ends with the counter at
-            // LastCount + 1 and is accepted like a free pair.
+            // lastCount + 1 and is accepted like a free pair.
             int outer = 0;
             int const firstStart = RandomIndex(firstCount);
             if (firstCount > 0)
@@ -525,7 +523,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
         if (outLast != nullptr)
             last = m_LastNames.GetName((unsigned int)RandomIndex(lastCount));
         else
-            first = 1;                                      // retail writes First, not Last
+            first = 1;                                      // the original writes first, not last
         result = false;
     }
 
@@ -713,8 +711,8 @@ void FactionNames::ReleaseFirstPendingFormationDesig()
 // Retail: 0x06f4f870
 void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 {
-    // Frame locals that outlive a section. Retail never initialises them; the port starts
-    // them at 0.
+    // Locals that outlive a section. The original never initialises them; here they start
+    // at 0.
     unsigned int group = 0;
     unsigned int good = 0;
     unsigned int voice = 0;
@@ -953,8 +951,8 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
             }
         }
 
-        // FUN_06f55a00. Retail's sort algorithm is kept because it fixes the order of equal
-        // rates, which GetFactionHostileGroups exposes.
+        // The original's sort algorithm is kept because it fixes the order of equal rates,
+        // which GetFactionHostileGroups exposes.
         if (!empathy.EmpathyRates.empty())
         {
             FactionEmpathyRate* first = &empathy.EmpathyRates[0];
