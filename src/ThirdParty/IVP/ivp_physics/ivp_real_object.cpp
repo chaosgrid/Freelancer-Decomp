@@ -10,14 +10,14 @@
 #include "ivp_real_object_internal.h"
 #include "ivp_core.h"
 #include "ivp_environment.h"
-#include "../ivp_collision/ivp_mindist.h" // IVP_Synapse_Real / IVP_Ledge_Mindist (synapse list teardown)
+#include "../ivp_collision/ivp_mindist.h"
 #include "IVP/ivp_phantom.h"
-#include "ivp_ov_element.h" // IVP_Mindist_Manager / IVP_OV_Element (enable_collision_detection)
+#include "ivp_ov_element.h"
 #include "ivp_calc_next_psi_solver.h"
 #include "ivp_simulation_unit.h"
 #include "ivp_controller.h"
-#include "Common/PhySys.h" // PhySys::BeamBodyToWorldPose (06343cc0)
-#include "ivp_cluster_manager.h"  // IVP_Cluster_Manager (add_object / remove_object / fire_event_*)
+#include "Common/PhySys.h" // PhySys::BeamBodyToWorldPose (core merge)
+#include "ivp_cluster_manager.h"
 #include <new>
 #include <cstring>
 #include <cstdlib>
@@ -25,13 +25,9 @@
 #include <cstddef>
 #include <cmath>
 #include <cassert>
-#include "../ivp_utility/ivp_core_trap.h"   // IVP_CoreTrap (retail's `MOV dword ptr [0],0`)
-#include "../ivp_utility/ivp_malloc.h"      // ivp_malloc_aligned / ivp_free_aligned (06343fc0 / 06343ff0)
-#include "../ivp_utility/ivp_u_bigvector.h" // IVP_SurfaceManager_OutList::grow (0635d3e0)
-
-// Forward declaration
-
- // ivp_core.cpp
+#include "../ivp_utility/ivp_core_trap.h"
+#include "../ivp_utility/ivp_malloc.h"
+#include "../ivp_utility/ivp_u_bigvector.h" // IVP_SurfaceManager_OutList::grow
 
 // Helpers local to this file.
 namespace
@@ -44,13 +40,14 @@ namespace
 } // namespace
 
 // ============================================================================
-// IVP_Object / IVP_Cluster (retail 06345610-06345846)
+// IVP_Object / IVP_Cluster
 // ============================================================================
 // Helpers local to this file.
 namespace
 {
-    // FUN_06356920: null for a null string, else malloc (FUN_06343f70) of
-    // strlen + 1 and a copy.
+    // IVP's strdup: null for a null string, else malloc of strlen + 1 and a
+    // copy.
+    // Retail: 0x06356920
     char* IvpStrdup(const char* Source)
     {
         if (Source == nullptr)
@@ -79,7 +76,6 @@ IVP_Object::IVP_Object(IVP_Environment* Environment)
     init_object_core(Environment);
 }
 
-// Stores +0x10, +0x0c, +0x08, +0x18, +0x14, +0x04 in that order.
 // Retail: 0x06345690
 void IVP_Object::init_object_core(IVP_Environment* Environment)
 {
@@ -106,7 +102,7 @@ IVP_Object::~IVP_Object()
     environment = nullptr;
 }
 
-// FUN_06345760. vptr 063a5454.
+// Retail: 0x06345760
 IVP_Cluster::IVP_Cluster(IVP_Environment* Environment)
     : IVP_Object(Environment)
 {
@@ -114,7 +110,7 @@ IVP_Cluster::IVP_Cluster(IVP_Environment* Environment)
     object_type = IVP_CLUSTER;
 }
 
-// Deletes first_object (slot 0) until it reads null.
+// Deletes first_object until it reads null.
 // Retail: 0x06345790
 IVP_Cluster::~IVP_Cluster()
 {
@@ -154,27 +150,25 @@ void IVP_Cluster::remove_object(IVP_Object* Object)
     }
 }
 
-// Inlined into 06345100: IVP_Object(Father, Template), vptr 063a544c, then the
-// hull manager member (06352150).
+// Inlined into the IVP_Real_Object constructor in the original:
+// IVP_Object(Father, Template), then the hull manager member.
 IVP_Real_Object_Fast_Static::IVP_Real_Object_Fast_Static(IVP_Cluster* Father, const IVP_RealObjectConstructionTemplate* Template)
     : IVP_Object(Father, Template)
 {
 }
 
 // ============================================================================
-// FUN_06345100: IVP_Real_Object::IVP_Real_Object. Parms supplies the long name
-// (+0x00), short name (+0x04), core flags (+0x0c / +0x10), material (+0x18)
-// and client data (+0x54); a null orientation becomes a stack identity
-// quaternion; the position goes to the IVP_Core ctor (06347660).
+// IVP_Real_Object::IVP_Real_Object. Parms supplies the long name, short name,
+// core flags, material and client data; a null orientation becomes a stack
+// identity quaternion; the position goes to the IVP_Core constructor.
 // ============================================================================
+// Retail: 0x06345100
 IVP_Real_Object::IVP_Real_Object(IVP_Cluster* Father, IVP_SurfaceManager* SurfaceManager,
                                   const IVP_RealObjectConstructionTemplate* Parms,
                                   const IVP_U_Quat* InitialOrientationOrNull,
                                   const IVP_U_Point* InitialPosition)
-    : IVP_Real_Object_Fast_Static(Father, Parms) // vptrs 063a5450, 063a544c; hull manager 06352150
+    : IVP_Real_Object_Fast_Static(Father, Parms)
 {
-    // vptr 063a5440 (the compiler's).
-
     // Only the IVP_Core ctor below reads the orientation.
     IVP_U_Quat IdentityOrientation;
     const IVP_U_Quat* Orientation = InitialOrientationOrNull;
@@ -188,29 +182,29 @@ IVP_Real_Object::IVP_Real_Object(IVP_Cluster* Father, IVP_SurfaceManager* Surfac
     }
 
     // In retail's store order.
-    synapse_list_head = nullptr;         // +0x20
-    invalid_synapse_list_head = nullptr; // +0x24
-    mindist_list = nullptr;              // +0x28
-    surface_manager = SurfaceManager;    // +0x80
-    anchors = nullptr;                   // +0x7c
-    ov_element = nullptr;                // +0x90
-    flags = 0;                           // +0x78
-    q_core_f_object = nullptr;           // +0x2c
-    shift_core_f_object.x = 0.0f;        // +0x30
-    shift_core_f_object.y = 0.0f;        // +0x34
-    shift_core_f_object.z = 0.0f;        // +0x38
-    cache_object = nullptr;              // +0x40
-    controller_phantom = nullptr;               // +0x1c
+    synapse_list_head = nullptr;
+    invalid_synapse_list_head = nullptr;
+    mindist_list = nullptr;
+    surface_manager = SurfaceManager;
+    anchors = nullptr;
+    ov_element = nullptr;
+    flags = 0;
+    q_core_f_object = nullptr;
+    shift_core_f_object.x = 0.0f;
+    shift_core_f_object.y = 0.0f;
+    shift_core_f_object.z = 0.0f;
+    cache_object = nullptr;
+    controller_phantom = nullptr;
 
     std::strncpy(name, Parms->ShortNameTag, sizeof(name));
 
-    // operator new(0x1bc) + 06347660; the result goes to +0x98, +0x9c, +0xa0.
+    // The new core goes to core, friction_core and original_core.
     IVP_Core* const NewCore = new IVP_Core(this, Orientation, InitialPosition, Parms->FlagsHi, Parms->FlagsLo);
-    core = NewCore;          // +0x98
-    friction_core = NewCore; // +0x9c
-    original_core = NewCore; // +0xa0
+    core = NewCore;
+    friction_core = NewCore;
+    original_core = NewCore;
 
-    // Applied to whatever +0x78 holds after the core ctor.
+    // Applied to whatever flags holds after the core ctor.
     if (Parms->FlagsHi != 0)
     {
         flags = (flags & 0xffffff10u) | 0x10u;
@@ -220,19 +214,19 @@ IVP_Real_Object::IVP_Real_Object(IVP_Cluster* Father, IVP_SurfaceManager* Surfac
         flags = (flags & 0xffffff08u) | IVP_MT_NOT_SIM;
     }
 
-    material = Parms->Material; // +0x8c
+    material = Parms->Material;
 
-    // 0634b3d0, no null tests.
+    // No null tests.
     NewCore->Environment->cluster_manager->add_object(this);
 
-    client_data = Parms->ClientData; // +0xa4
+    client_data = Parms->ClientData;
 }
 
 // ============================================================================
-// Narrow-phase per-object cache slots (IVP_Cache_Object_Manager, environment
-// +0x94; IVP_NarrowPhaseCacheSlot is in ivp_real_object.h). FUN_0634d530
-// claims a slot, FUN_06353510 resolves it lazily (refcount + conditional
-// refresh), FUN_0634d640 refreshes it. The consumers are the
+// Narrow-phase per-object cache slots (IVP_Cache_Object_Manager;
+// IVP_NarrowPhaseCacheSlot is in ivp_real_object.h). get_cache_object claims a
+// slot, ResolveNarrowPhaseCacheSlot resolves it lazily (refcount + conditional
+// refresh), refresh() refreshes it. The consumers are the
 // IVP_Mindist_Minimize_Solver handlers (ivp_collision/ivp_mindist_minimize.cpp).
 // ============================================================================
 
@@ -241,7 +235,7 @@ IVP_Real_Object::IVP_Real_Object(IVP_Cluster* Father, IVP_SurfaceManager* Surfac
 // the x87 stack. DTime equal to 0 or unordered copies the core's quaternion and
 // position; otherwise the quaternion is interpolated with Alpha =
 // float(DTime * IDeltaTime) and the position extrapolated with the unrounded
-// DTime. Both WorldTransform.vv (+0x4c) and Secondary (+0x5c) get the position.
+// DTime. Both WorldTransform.vv and Secondary get the position.
 // Tails: (a) unless Owner->flags & 0xc00, vv = M * shift_core_f_object + vv
 // (Secondary keeps the core position); (b) with q_core_f_object, Quat =
 // Quat * q_core_f_object inlined in retail's summation order, then the rows
@@ -258,7 +252,7 @@ void IVP_NarrowPhaseCacheSlot::refresh()
 
     LastRefreshTick = Env->sim_step_count;
 
-    if (DTime == 0.0 || std::isnan(DTime)) // DAT_063a53d4; equal or unordered
+    if (DTime == 0.0 || std::isnan(DTime)) // equal or unordered
     {
         Quat = Core->QWorldFCore;
 
@@ -303,9 +297,10 @@ void IVP_NarrowPhaseCacheSlot::refresh()
     Q.set_matrix(&WorldTransform);
 }
 
-// FUN_0634d530. Advances the round-robin cursor past busy slots (RefCount
-// != 0), evicts the slot's previous owner (FUN_0634d510), claims it, and
+// Advances the round-robin cursor past busy slots (RefCount != 0), evicts the
+// slot's previous owner (IVP_Real_Object_Free_Cache_Object), claims it, and
 // refreshes it when the owner's signed low flag byte is >= 8.
+// Retail: 0x0634d530
 IVP_NarrowPhaseCacheSlot* IVP_Cache_Object_Manager::get_cache_object(IVP_Real_Object* Owner)
 {
     int32_t Index = next_free_index;
@@ -353,8 +348,8 @@ IVP_NarrowPhaseCacheSlot* IVP_Real_Object::ResolveNarrowPhaseCacheSlot()
     return Slot;
 }
 
-// get_cache_object_no_lock, inlined in FUN_0634e0b0: as
-// ResolveNarrowPhaseCacheSlot without the refcount.
+// get_cache_object_no_lock, inlined in IVP_Create_Exact_Mindists in the
+// original: as ResolveNarrowPhaseCacheSlot without the refcount.
 IVP_NarrowPhaseCacheSlot* IVP_Real_Object::get_cache_object_no_lock()
 {
     if (cache_object == nullptr)
@@ -367,19 +362,17 @@ IVP_NarrowPhaseCacheSlot* IVP_Real_Object::get_cache_object_no_lock()
     return Slot;
 }
 
-// The matching decrement for ResolveNarrowPhaseCacheSlot. Not a retail
-// function: inline in the tails of the narrow-phase handlers (e.g.
-// FUN_063536d0 at 06353826), which ivp_mindist_minimize.cpp writes inline too.
+// The matching decrement for ResolveNarrowPhaseCacheSlot. The original has no
+// function for it: the narrow-phase handlers decrement inline at their end,
+// and ivp_mindist_minimize.cpp writes it inline too.
 void IVP_Real_Object::ReleaseNarrowPhaseCacheSlot(IVP_NarrowPhaseCacheSlot* Slot)
 {
     --Slot->RefCount;
 }
 
-// The four slot transforms below are retail's own out-of-line copies of the
-// IVP_U_Matrix operations on the slot's WorldTransform (+0x1c), the same x87
-// sequence with every operand offset shifted by +0x1c:
-//   0634d860 == 06348470 vimult4, 0634d8d0 == 063484e0 vmult4,
-//   0634d970 == 06366010 vimult,  0634d9d0 == 06348580 vmult.
+// The four slot transforms below are the original's own out-of-line copies of
+// the IVP_U_Matrix operations (vimult4, vmult4, vimult, vmult) on the slot's
+// WorldTransform, the same x87 sequence.
 
 // Out = M^T * (in - vv).
 // Retail: 0x0634d860
@@ -389,7 +382,8 @@ void IVP_NarrowPhaseCacheSlot::transform_world_to_slot_space(const IVP_U_Point* 
     WorldTransform.vimult4(WorldPos, OutLocalPos);
 }
 
-// FUN_0634d9d0: out = M * in. Alias-safe; Leave_PK 06365280 calls it in place.
+// Out = M * in. Alias-safe; Leave_PK calls it in place.
+// Retail: 0x0634d9d0
 void IVP_NarrowPhaseCacheSlot::rotate_slot_to_world_space(const IVP_U_Point* LocalDir,
                                                           IVP_U_Point* OutWorldDir)
 {
@@ -412,9 +406,10 @@ void IVP_NarrowPhaseCacheSlot::transform_slot_to_world_space(const IVP_U_Point* 
     WorldTransform.vmult4(LocalPos, OutWorldPos);
 }
 
-// FUN_063454e0: sets the core's movement state to 0x21 (low bits) around a
+// Sets the core's movement state to 0x21 (low bits) around a
 // RecheckOvElement, then puts the old low byte back under the current upper
-// bits. Caller: 06347170 per object.
+// bits. The core calls it per object.
+// Retail: 0x063454e0
 void IVP_Real_Object::recheck_ov_element_as_moving()
 {
     IVP_Core* const CoreBefore = core;
@@ -430,10 +425,10 @@ void IVP_Real_Object::recheck_ov_element_as_moving()
 // Contact points, collision detection and phantoms.
 // ============================================================================
 
-// mindist_list (+0x28) heads this object's contact-point
-// records, threaded through the record's per-object node (+0x08 for Synapse1,
-// +0x1c for Synapse2); the node's int16 at +0x0c is record - node. The head is
-// re-read each pass because RemoveDistFromSystem unlinks the record.
+// mindist_list heads this object's contact-point records, threaded through
+// the record's per-object node (Synapse1 or Synapse2); each node holds the
+// int16 distance back to its record. The head is re-read each pass because
+// RemoveDistFromSystem unlinks the record.
 // Retail: 0x06345550
 void IVP_Real_Object::unlink_contact_points(bool bSilently)
 {
@@ -445,10 +440,10 @@ void IVP_Real_Object::unlink_contact_points(bool bSilently)
             break;
         }
         IVP_Contact_Point* const Record = Node->get_contact_point();
-        IVP_ListManager* const FrictionSystem = Record->ListManagerOwner; // +0x70
+        IVP_ListManager* const FrictionSystem = Record->ListManagerOwner;
         IVP_Core* const Core2 = Record->Synapse2.l_obj->friction_core;
 
-        // Not silent: wake both cores, Synapse1.l_obj's first (FUN_06347d80).
+        // Not silent: wake both cores, Synapse1.l_obj's first.
         if (!bSilently)
         {
             Record->Synapse1.l_obj->friction_core->wake_or_ensure_simulation();
@@ -457,7 +452,7 @@ void IVP_Real_Object::unlink_contact_points(bool bSilently)
 
         FrictionSystem->RemoveDistFromSystem(Record);
 
-        // An emptied friction system is deleted (slot 6).
+        // An emptied friction system is deleted.
         if (FrictionSystem->CtxListCount == 0)
         {
             delete FrictionSystem;
@@ -479,7 +474,7 @@ void IVP_Real_Object::enable_collision_detection(bool bEnable)
         return;
     }
 
-    // Off: the OV element goes (slot 4), bits 8-9 are cleared, the pointer is
+    // Off: the OV element goes, bits 8-9 are cleared, the pointer is
     // nulled and the contact points are unlinked silently.
     if ((flags & 0x300u) == 0)
     {
@@ -494,8 +489,8 @@ void IVP_Real_Object::enable_collision_detection(bool bEnable)
     unlink_contact_points(true);
 }
 
-// The old phantom goes first and controller_phantom is nulled before
-// operator new(0x44); a failed allocation stores null.
+// The old phantom goes first and controller_phantom is nulled before the new
+// phantom is allocated; a failed allocation stores null.
 // Retail: 0x06345f10
 IVP_Controller_Phantom* IVP_Real_Object::convert_to_phantom(const IVP_Template_Phantom* Template)
 {
@@ -555,7 +550,7 @@ void IVP_Real_Object::recalc_invalid_mindists()
     {
         IVP_Synapse_Real* const Next = Synapse->next;
         IVP_Ledge_Mindist* const Mindist = Synapse->get_mindist();
-        Mindist->recalc_mindist(); // FUN_06352b90, result unused
+        Mindist->recalc_mindist(); // result unused
         if ((Mindist->StateFlags & 0xc000u) != 0x4000u)
         {
             IVP_Mindist_Manager* const MindistManager = environment->mindist_manager;
@@ -571,8 +566,8 @@ void IVP_Real_Object::recalc_invalid_mindists()
 void IVP_Real_Object::TeardownMindistListenersAndCandidates()
 {
     // Drain the anchors. Each anchor's handler is expected to unlink itself;
-    // a head that did not change hits the CORE trap (063455da), after which
-    // the loop goes on.
+    // a head that did not change hits IVP_CoreTrap, after which the loop goes
+    // on.
     {
         IVP_Anchor* PreviousHead = nullptr;
         for (;;)
@@ -593,9 +588,8 @@ void IVP_Real_Object::TeardownMindistListenersAndCandidates()
 
     unlink_contact_points(true);
 
-    // Delete the head synapse's mindist (slot 4) until the synapse list is
-    // empty; its destructor (0634dd60) unlinks both synapses. A zero mindist
-    // address loops back.
+    // Delete the head synapse's mindist until the synapse list is empty; its
+    // destructor unlinks both synapses. A zero mindist address loops back.
     for (;;)
     {
         IVP_Synapse_Real* const Head = synapse_list_head;
@@ -610,11 +604,11 @@ void IVP_Real_Object::TeardownMindistListenersAndCandidates()
     }
 }
 
-// FUN_06345300; the deleting dtor (slot 0 of 063a5440) is FUN_063452e0. The
-// hull manager dtor (063521b0) and ~IVP_Object (063456b0) follow, as in retail.
+// The hull manager destructor and ~IVP_Object follow.
+// Retail: 0x06345300
 IVP_Real_Object::~IVP_Real_Object()
 {
-    // The phantom (+0x1c): 063442c0 + operator delete.
+    // The phantom.
     IVP_Controller_Phantom* const Phantom = controller_phantom;
     if (Phantom != nullptr)
     {
@@ -626,7 +620,7 @@ IVP_Real_Object::~IVP_Real_Object()
 
     TeardownMindistListenersAndCandidates();
 
-    // 0634ced0 (object listeners, slot 0) with a stack {environment, this}.
+    // The object listeners, with a stack {environment, this}.
     {
         IVP_Environment_Object_Notify_Event Event;
         Event.Env = environment;
@@ -655,7 +649,7 @@ IVP_Real_Object::~IVP_Real_Object()
         IVP_Real_Object_Free_Cache_Object(this);
     }
 
-    // 06346f20 on core, then on original_core unless it is core, then on
+    // remove_object on core, then on original_core unless it is core, then on
     // friction_core unless it is either. No null tests.
     core->remove_object(this);
     if (original_core != core)
@@ -703,7 +697,7 @@ void IVP_Real_Object::get_m_world_f_object_at_transform(IVP_Time Time, IVP_U_Mat
     }
 
     // InterpQuat * q_core_f_object inlined with its own summation order (not
-    // set_mult_quat 063510f0's); y and x stay on the FPU, z and w are spilled;
+    // set_mult_quat's); y and x stay on the FPU, z and w are spilled;
     // stores go z, w, x, y; then the rows are rebuilt.
     if (q_core_f_object == nullptr)
         return;
@@ -807,11 +801,12 @@ void IVP_Real_Object::calc_at_time_AT(IVP_U_Quat* OutQuat, IVP_U_Point* OutPosit
 }
 
 // ============================================================================
-// FUN_06346170: IVP_Real_Object::EnsureInSimulation. Movement byte 8 enqueues
-// friction_core (FUN_0634bb90); anything else updates core's time of last
-// motion (FUN_063470e0). No pointer is tested. Callers: 06346080 / 063460c0 /
-// 06346100 below, PhySys 06285627, 06347dc3.
+// IVP_Real_Object::EnsureInSimulation. Movement byte 8 enqueues friction_core
+// (add_revive_core); anything else updates core's time of last motion. No
+// pointer is tested. Callers: the three async_ methods below, PhySys and the
+// core.
 // ============================================================================
+// Retail: 0x06346170
 void IVP_Real_Object::EnsureInSimulation()
 {
     if (static_cast<uint8_t>(flags) == 8)
@@ -826,7 +821,7 @@ void IVP_Real_Object::EnsureInSimulation()
 // The IVP_Real_Object methods PhySys calls. None tests a pointer, as in retail.
 // ============================================================================
 
-// FUN_06344d30: core->set_mass (FUN_06347c10).
+// Retail: 0x06344d30
 void IVP_Real_Object::change_mass(float NewMass)
 {
     core->set_mass(NewMass);
@@ -874,7 +869,7 @@ void IVP_Real_Object::async_add_speed_object_ws(const IVP_U_Point* SpeedWs)
     Core->SpeedChange.y = Y;
 }
 
-// The same shape on core->RotSpeedChange (+0x74).
+// The same shape on core->RotSpeedChange.
 // Retail: 0x063460c0
 void IVP_Real_Object::async_add_rot_speed_object_cs(const IVP_U_Point* RotSpeedCs)
 {
@@ -888,9 +883,10 @@ void IVP_Real_Object::async_add_rot_speed_object_cs(const IVP_U_Point* RotSpeedC
     Core->RotSpeedChange.y = Y;
 }
 
-// FUN_06346100: the core's transform at the current time
-// (calc_interpolated_transform, FUN_06346890), position and impulse into core
-// space (vimult4 / IVP_U_Matrix3::vimult), then FUN_06346c00.
+// The core's transform at the current time (calc_interpolated_transform),
+// position and impulse into core space (vimult4 / IVP_U_Matrix3::vimult), then
+// apply_impulse_at_point.
+// Retail: 0x06346100
 void IVP_Real_Object::async_push_object_ws(const IVP_U_Point* PositionWs, const IVP_U_Point* ImpulseWs)
 {
     EnsureInSimulation();
@@ -911,10 +907,11 @@ void IVP_Real_Object::async_push_object_ws(const IVP_U_Point* PositionWs, const 
                                  reinterpret_cast<const Vector*>(ImpulseWs));
 }
 
-// FUN_063450e0: `this` is an IVP_Real_Object (flags +0x78, friction_core
-// +0x9c). Movement byte 8 calls FUN_06349490 on friction_core's sim unit with
-// its environment, which IVP_Core::revive_sleeping_core models. Callers:
-// FUN_06344dc0 (ensure_in_simulation), 0634380f.
+// Movement byte 8 calls IVP_Simulation_Unit::revive_if_sleeping on
+// friction_core's sim unit with its environment, which
+// IVP_Core::revive_sleeping_core models. Callers: ensure_in_simulation,
+// IVP_Merge_Object_Into_Core.
+// Retail: 0x063450e0
 void IVP_Real_Object::ReviveFrictionCoreIfSleeping()
 {
     if ((flags & 0xFF) == IVP_MT_NOT_SIM)
@@ -924,12 +921,12 @@ void IVP_Real_Object::ReviveFrictionCoreIfSleeping()
 }
 
 // ============================================================================
-// IVP_Real_Object vtable slot 2. NewLocalCsys is the object's
-// frame expressed in its core's frame (an IVP_U_Matrix: retail reads its
-// diagonal at +0x00/+0x14/+0x28). Its inverse ("core from object") gives
-// shift_core_f_object (translation) and q_core_f_object (rotation). Retail
-// tests the pre-inversion diagonal for the identity fast path; the transpose
-// of an exact identity is identical, so that is equivalent.
+// IVP_Real_Object::ApplyLocalCsys. NewLocalCsys is the object's frame
+// expressed in its core's frame (an IVP_U_Matrix). Its inverse ("core from
+// object") gives shift_core_f_object (translation) and q_core_f_object
+// (rotation). The original tests the pre-inversion diagonal for the identity
+// fast path; the transpose of an exact identity is identical, so that is
+// equivalent.
 // ============================================================================
 // Retail: 0x06344de0
 void IVP_Real_Object::ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys)
@@ -946,7 +943,7 @@ void IVP_Real_Object::ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys)
     }
 
     // shift_core_f_object = CoreFObject.vv, or exactly zero (plus flags bit
-    // 0x400) when its squared length is below DAT_063a5438 (~9e-6) or NaN.
+    // 0x400) when its squared length is below 9e-6f or NaN.
     const float ShiftEpsilon = BitsToFloat(0x3716feb5);
     const double ShiftQuadLen = ((double)CoreFObject.vv.k[2] * CoreFObject.vv.k[2]
                                + (double)CoreFObject.vv.k[1] * CoreFObject.vv.k[1])
@@ -969,7 +966,7 @@ void IVP_Real_Object::ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys)
     // q_core_f_object is freed when the diagonal is exactly 1.0f (each test
     // passes on equal OR unordered, so a NaN diagonal counts as identity);
     // otherwise rebuilt from the inverse's rotation and normalized.
-    const float IdentitySentinel = BitsToFloat(0x3f800000); // DAT_063a53d0, exact 1.0f
+    const float IdentitySentinel = BitsToFloat(0x3f800000); // exact 1.0f
     if (!(NewLocalCsys->rows[0].k[0] < IdentitySentinel) && !(NewLocalCsys->rows[0].k[0] > IdentitySentinel) &&
         !(NewLocalCsys->rows[1].k[1] < IdentitySentinel) && !(NewLocalCsys->rows[1].k[1] > IdentitySentinel) &&
         !(NewLocalCsys->rows[2].k[2] < IdentitySentinel) && !(NewLocalCsys->rows[2].k[2] > IdentitySentinel))
@@ -992,12 +989,11 @@ void IVP_Real_Object::ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys)
     }
 }
 
-// IVP_Real_Object vtable slot 1.
 // Retail: 0x06344f10
 void IVP_Real_Object::SetLocalCsysFromQuatAndPosition(const IVP_U_Quat* Orientation, const IVP_U_Point* Position)
 {
     IVP_U_Matrix LocalCsys;
-    Orientation->set_matrix(&LocalCsys); // FUN_06350bc0, rows only
+    Orientation->set_matrix(&LocalCsys); // rows only
 
     LocalCsys.vv.x = Position->x;
     LocalCsys.vv.y = Position->y;
@@ -1007,17 +1003,17 @@ void IVP_Real_Object::SetLocalCsysFromQuatAndPosition(const IVP_U_Quat* Orientat
 }
 
 // ============================================================================
-// IVP_SurfaceManager / IVP_SurfaceManager_Default (see ivp_surface_manager.h
-// for both vtables). Bodies that hold retail's deliberate `MOV dword ptr
-// [0],0` call IVP_CoreTrap.
+// IVP_SurfaceManager / IVP_SurfaceManager_Default (see
+// ivp_surface_manager.h). Bodies where the original crashes on purpose call
+// IVP_CoreTrap.
 // ============================================================================
 
 // Helpers local to this file.
 namespace
 {
-    // The append slots 4 and 5 open-code: count >= capacity (signed) grows through
-    // Then elems[count++] = Element. No null tests.
-    // Retail: 0x0635d3e0
+    // The append get_all_ledges_within_radius and get_all_terminal_ledges
+    // open-code: count >= capacity (signed) grows through grow(), then
+    // elems[count++] = Element. No null tests.
     void IVP_SurfaceManagerOutListAppend(IVP_SurfaceManager_OutList* OutList, IVP_Compact_Ledge* Element)
     {
         if (OutList->Count >= OutList->Capacity)
@@ -1034,18 +1030,21 @@ IVP_SurfaceManager::~IVP_SurfaceManager()
 {
 }
 
-// Slots 7 and 8: the shared `RET 4` at 062ed730, in both tables (a base
-// default the derived class inherits).
+// add_reference_to_ledge and remove_reference_to_ledge: empty base defaults
+// the derived class inherits; in the original both share one body.
+// Retail: 0x062ed730
 void IVP_SurfaceManager::add_reference_to_ledge(IVP_Compact_Ledge* /*Param1*/)
 {
 }
 
+// Retail: 0x062ed730
 void IVP_SurfaceManager::remove_reference_to_ledge(IVP_Compact_Ledge* /*Param1*/)
 {
 }
 
-// FUN_06362370: allocates the 0x20-byte block 16-byte aligned (FUN_06343fc0)
-// and zero-fills it, with no null test.
+// Allocates the 0x20-byte block 16-byte aligned (ivp_malloc_aligned) and
+// zero-fills it, with no null test.
+// Retail: 0x06362370
 IVP_SurfaceManager_Default::IVP_SurfaceManager_Default()
 {
     GeometryBlock = ivp_malloc_aligned(kIVPSurfaceManagerGeometryBlockSize,
@@ -1053,7 +1052,7 @@ IVP_SurfaceManager_Default::IVP_SurfaceManager_Default()
     std::memset(GeometryBlock, 0, kIVPSurfaceManagerGeometryBlockSize);
 }
 
-// FUN_063624e0 (slot 9's scalar deleting wrapper is FUN_063624c0).
+// Retail: 0x063624e0
 IVP_SurfaceManager_Default::~IVP_SurfaceManager_Default()
 {
     if (GeometryBlock != nullptr)
@@ -1063,13 +1062,15 @@ IVP_SurfaceManager_Default::~IVP_SurfaceManager_Default()
     }
 }
 
+// Retail: 0x062d1ad0
 IVP_Compact_Ledge* IVP_SurfaceManager_Default::get_single_convex()
 {
     return static_cast<IVP_Compact_Ledge*>(GeometryBlock);
 }
 
-// Slot 1 (063623d0): zeroes three floats and returns the pointer. Used by
+// Zeroes three floats and returns the pointer. Used by
 // IVP_Real_Object::init_core_rest_state_and_damping when there is no centre-of-mass override.
+// Retail: 0x063623d0
 float* IVP_SurfaceManager_Default::get_mass_center(float* OutVec3)
 {
     OutVec3[0] = 0.0f;
@@ -1085,7 +1086,7 @@ void IVP_SurfaceManager_Default::get_radius_and_radius_dev_to_given_center(void*
     IVP_CoreTrap();
 }
 
-// Traps (ICF-shared with several unrelated vtables).
+// Traps; the original shares this body with several unrelated classes.
 // Retail: 0x0634dc00
 void IVP_SurfaceManager_Default::get_rotation_inertia(void* /*Param1*/)
 {
@@ -1111,8 +1112,8 @@ void IVP_SurfaceManager_Default::get_all_ledges_within_radius(const float* Cente
     IVP_SurfaceManagerOutListAppend(OutList, static_cast<IVP_Compact_Ledge*>(GeometryBlock));
 }
 
-// Retail traps first and then still appends, so the
-// slot is effectively dead. Both halves reproduced, in order.
+// The original traps first and then still appends, so the method is
+// effectively dead. Both halves are kept, in order.
 // Retail: 0x06362460
 void IVP_SurfaceManager_Default::get_all_terminal_ledges(IVP_SurfaceManager_OutList* OutList)
 {
@@ -1133,26 +1134,22 @@ int32_t IVP_SurfaceManager_Default::get_type()
     return 1;
 }
 
-// DAT_0658afe0: built by a CRT static initializer and destroyed from atexit
-// in retail; a file-scope object does the same.
-//
-// See ivp_surface_manager.h for the 11-slot tables of the abstract base (.rdata:063a56ac,
-// slot 10 _purecall) and this default implementation (.rdata:063a5830; slot 10
-// `MOV EAX,1; RET`, slots 7/8 the base's bare `RET 4` at 062ed730), and the instance's
-// owned block (FUN_06343fc0(0x20, 0x10) in the ctor, FUN_06343ff0 in the dtor).
+// The module's single default surface manager, built by a static initializer
+// and destroyed at exit, as in the original. See ivp_surface_manager.h for the
+// class and its owned block.
 IVP_SurfaceManager_Default g_IVP_DefaultSurfaceManager;
 
 // ============================================================================
-// The two IVP_Real_Object leaves, IVP_Polygon (object_type 2) and IVP_Ball
-// (object_type 3); see ivp_real_object.h. Both constructors: base ctor
-// FUN_06345100, vptr, object_type, extra_radius, then FUN_06345b20
-// (IVP_Real_Object::init_core_rest_state_and_damping) with (Father->environment, Parms), then
-// FUN_0634cea0 (object listeners slot 1) with a stack {Core->Environment,
-// this} -- the record FUN_0634b480 also builds
-// (IVP_Environment_Object_Notify_Event). No null tests.
+// The two IVP_Real_Object leaves, IVP_Polygon (IVP_POLYGON) and IVP_Ball
+// (IVP_BALL); see ivp_real_object.h. Both constructors: base constructor,
+// object_type, extra_radius, then
+// IVP_Real_Object::init_core_rest_state_and_damping with
+// (Father->environment, Parms), then fire_event_object_created with a stack
+// IVP_Environment_Object_Notify_Event {Core->Environment, this}. No null
+// tests.
 // ============================================================================
 
-// FUN_06362280. vptr 063a5824.
+// Retail: 0x06362280
 IVP_Polygon::IVP_Polygon(IVP_Cluster* Father, IVP_SurfaceManager* SurfaceManager,
                          const IVP_RealObjectConstructionTemplate* Parms,
                          const IVP_U_Quat* InitialOrientationOrNull,
@@ -1172,7 +1169,7 @@ IVP_Polygon::IVP_Polygon(IVP_Cluster* Father, IVP_SurfaceManager* SurfaceManager
     core->Environment->fire_event_object_created(&Event);
 }
 
-// FUN_06362570. vptr 063a585c.
+// Retail: 0x06362570
 IVP_Ball::IVP_Ball(IVP_Cluster* Father, const float* Radius,
                    const IVP_RealObjectConstructionTemplate* Parms,
                    const IVP_U_Quat* InitialOrientationOrNull,
@@ -1198,32 +1195,33 @@ IVP_Ball::IVP_Ball(IVP_Cluster* Father, const float* Radius,
 }
 
 // ============================================================================
-// FUN_06345b20: the mass-properties and rest-state step of real-object
-// construction. Callers: IVP_Polygon (063622e6), IVP_Ball (063625e3) and
-// IVP_Split_Object_From_Core (06343b07); each passes the object's environment
-// and the construction template.
+// The mass-properties and rest-state step of real-object construction.
+// Callers: IVP_Polygon, IVP_Ball and IVP_Split_Object_From_Core; each passes
+// the object's environment and the construction template.
 //
-// object_type (2 or 3, anything else traps) selects:
-//   * UpperLimitRadius / MaxSurfaceDeviation addends: 0 / 0 for a ball; for a polygon,
-//     surface_manager slot 2 with &LocalCsys.vv as the centre (so LocalCsys
-//     must be built first, as in retail).
-//   * the scaled rotation inertia: a polygon's surface_manager slot 3, or a
-//     ball's isotropic r*r*0.4f (DAT_063a5458, the solid-sphere 2/5) with r
-//     the radius just stored as UpperLimitRadius. Retail stashes object_type
-//     in [ESP+0x1c] for this second switch because EBP is reused.
+// object_type (IVP_POLYGON or IVP_BALL, anything else traps) selects:
+//   * UpperLimitRadius / MaxSurfaceDeviation addends: 0 / 0 for a ball; for a
+//     polygon, surface_manager->get_radius_and_radius_dev_to_given_center with
+//     &LocalCsys.vv as the centre (so LocalCsys must be built first, as in the
+//     original).
+//   * the scaled rotation inertia: a polygon's
+//     surface_manager->get_rotation_inertia, or a ball's isotropic r*r*0.4f
+//     (the solid-sphere 2/5) with r the radius just stored as
+//     UpperLimitRadius. object_type is read once for both switches.
 // ============================================================================
+// Retail: 0x06345b20
 void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environment,
                                                        const IVP_RealObjectConstructionTemplate* Template)
 {
-    IVP_U_Matrix LocalCsys; // the rows' trivial constructor (eh vector ctor, 3 x 0x10)
-    const int32_t ObjectType = object_type; // kept in [ESP+0x1c] for both switches
+    IVP_U_Matrix LocalCsys;
+    const int32_t ObjectType = object_type;
 
     // Rotation: identity, applied by set_matrix after the translation is
     // fetched. set_matrix writes the three rows only.
     IVP_U_Quat IdentityLocalQuat{0.0f, 0.0f, 0.0f, 1.0f};
 
     // Translation: Template->OptionalComOverride's vv triple when present,
-    // else surface_manager slot 1, called unconditionally (three floats).
+    // else surface_manager->get_mass_center (three floats).
     if (Template->OptionalComOverride != nullptr)
     {
         const IVP_U_Point* Override = &Template->OptionalComOverride->vv;
@@ -1241,7 +1239,7 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
 
     IVP_Core* const Core = core; // loaded after the call
 
-    // UpperLimitRadius / MaxSurfaceDeviation addends (FUN_06346870).
+    // UpperLimitRadius / MaxSurfaceDeviation addends (SetRadius below).
     float SurfaceRadius = 0.0f;
     float MaxSurfaceDeviationValue = 0.0f;
     if (ObjectType == IVP_BALL)
@@ -1250,30 +1248,28 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
     }
     else if (ObjectType == IVP_POLYGON)
     {
-        // Slot 2 (adapter LAB_0634acb0): D = |Inner.center - centre|; writes
-        // D + Inner.radius to the first output and D + kind * radius *
-        // DAT_063a54b4 to the second. No null test on surface_manager.
+        // D = |Inner.center - centre|; writes D + Inner.radius to the first
+        // output and D + kind * radius * 0.004f to the second. No null test on
+        // surface_manager.
         surface_manager->get_radius_and_radius_dev_to_given_center(
             const_cast<IVP_U_Point*>(&LocalCsys.vv), &SurfaceRadius, &MaxSurfaceDeviationValue);
     }
     else
     {
-        IVP_CoreTrap(); // 06345bec (assert-fail trap), then the shared tail
+        IVP_CoreTrap(); // then the shared tail
     }
 
-    // The sum is rounded into the addend's own stack slot and reused below as
-    // the sphere radius.
+    // The sum is rounded to float and reused below as the sphere radius.
     const float Radius = extra_radius + SurfaceRadius;
     Core->SetRadius(Radius, MaxSurfaceDeviationValue);
 
     // ---- mass and rotation inertia ----
     {
-        // Mass below DAT_063a545c (a small epsilon) or NaN becomes 1.0f.
+        // Mass below 0.003f or NaN becomes 1.0f.
         const float MassEpsilon = BitsToFloat(0x3b449ba6);
         const float MassValue = !(Template->MassInput >= MassEpsilon) ? 1.0f : Template->MassInput;
 
-        // Both scaled shapes fill a scratch and share the tail at 06345cb0,
-        // where x and y keep s*T unrounded before the mass multiply while z is
+        // Both scaled shapes fill a scratch and share one tail, where x and y keep s*T unrounded before the mass multiply while z is
         // stored as a float first.
         float ScaleScratch[3];
         bool bScaled = true;
@@ -1287,7 +1283,7 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
         }
         else if (ObjectType == IVP_POLYGON)
         {
-            // Surface manager slot 3 (adapter LAB_0634ac90). No null test.
+            // No null test on surface_manager.
             IVP_U_Point Scratch;
             surface_manager->get_rotation_inertia(&Scratch);
             ScaleScratch[0] = Scratch.x;
@@ -1297,7 +1293,7 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
         else if (ObjectType == IVP_BALL)
         {
             // r*r*0.4f as one x87 product, stored to all three slots.
-            const float SphereCoefficient = BitsToFloat(0x3ecccccd); // DAT_063a5458 == 0.4f
+            const float SphereCoefficient = BitsToFloat(0x3ecccccd); // 0.4f
             const float Scratch = (float)((double)(Radius) * Radius * SphereCoefficient);
             ScaleScratch[0] = Scratch;
             ScaleScratch[1] = Scratch;
@@ -1305,7 +1301,8 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
         }
         else
         {
-            // 06345c78 traps; retail then runs the tail on uninitialised stack.
+            // Traps; the original then runs the tail on uninitialised values,
+            // here they are zero.
             IVP_CoreTrap();
             ScaleScratch[0] = ScaleScratch[1] = ScaleScratch[2] = 0.0f;
         }
@@ -1321,7 +1318,7 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
         // A clamp factor of 0 (or NaN) skips the inertia floor.
         if (Template->RotInertiaClampFactor < 0.0f || Template->RotInertiaClampFactor > 0.0f)
         {
-            // |RotInertia| (FUN_06347e60) times the factor stays on the FPU;
+            // |RotInertia| times the factor stays on the FPU;
             // each component below it (ordered) is raised to it.
             const double X = Core->RotInertia.x;
             const double Y = Core->RotInertia.y;
@@ -1341,22 +1338,22 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
     Core->RotSpeedDamp.y = Template->RotSpeedDampInputY;
     Core->RotSpeedDamp.z = Template->RotSpeedDampInputZ;
 
-    // 06345d61 FUN_063483d0 inverts LocalCsys into a stack matrix nothing
-    // reads; no other effect.
+    // The original also inverts LocalCsys into a matrix nothing reads; no
+    // other effect.
 
     // A freshly built body starts at rest.
     Core->RotSpeed.x = Core->RotSpeed.y = Core->RotSpeed.z = 0.0f;
     Core->Speed.x = Core->Speed.y = Core->Speed.z = 0.0f;
 
-    // FUN_06347410: InvRotInertia / InvMass / isotropy bits / DAngularLimitFactor.
+    // InvRotInertia / InvMass / isotropy bits / DAngularLimitFactor.
     Core->RecomputeInverseInertia();
 
-    // FUN_063474d0 with the same (pre-inversion) LocalCsys.
+    // With the same (pre-inversion) LocalCsys.
     Core->init_world_transform_from_local_csys(&LocalCsys);
 
     // ------------------------------------------------------------------
     // Time tail on the Environment argument. Alpha (next PSI minus now) stays
-    // on the FPU; only Alpha > 1e-10f (DAT_063a53d8, ordered) uses
+    // on the FPU; only Alpha > 1e-10f (ordered) uses
     // {float(Alpha), float(1.0f / Alpha)} with the unrounded Alpha, else
     // {delta_time, inv_delta_time}.
     // ------------------------------------------------------------------
@@ -1368,12 +1365,12 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
         if (Alpha > (double)(1.0e-10f))
         {
             DeltaTime = (float)(Alpha);
-            InvDeltaTime = (float)(1.0 / Alpha);  // DAT_063a53d0 == 1.0f
+            InvDeltaTime = (float)(1.0 / Alpha);
         }
         else
         {
-            DeltaTime = Environment->delta_time;             // +0xac
-            InvDeltaTime = Environment->inv_delta_time;      // +0xb0
+            DeltaTime = Environment->delta_time;
+            InvDeltaTime = Environment->inv_delta_time;
         }
 
         Core->synchronize_simulation_time_snapshot(DeltaTime, InvDeltaTime);
@@ -1384,9 +1381,9 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
 // IVP_RealObjectConstructionTemplate members
 // ============================================================================
 
-// FUN_063486c0. FUN_06348660 zeroes +0x00 twice (an inlined member ctor), a
-// REP STOSD clears 0x16 dwords, then the defaults are stored in retail's
-// order, +0x14 last.
+// Zero-fills the template, then stores the defaults in the original's order,
+// _unknown_0x14 last.
+// Retail: 0x063486c0
 IVP_RealObjectConstructionTemplate::IVP_RealObjectConstructionTemplate()
 {
     std::memset(this, 0, sizeof(IVP_RealObjectConstructionTemplate));
@@ -1403,7 +1400,7 @@ IVP_RealObjectConstructionTemplate::IVP_RealObjectConstructionTemplate()
     std::memset(_unknown_0x14, 0, sizeof(_unknown_0x14)); // second zeroing
 }
 
-// FUN_06348670 (thunk 06348710)
+// Retail: 0x06348670
 IVP_RealObjectConstructionTemplate::~IVP_RealObjectConstructionTemplate()
 {
     if (LongNamePtr != nullptr)
@@ -1413,9 +1410,9 @@ IVP_RealObjectConstructionTemplate::~IVP_RealObjectConstructionTemplate()
     }
 }
 
-// A null Name stores 0 into +0x04. A name longer than 8 hits
-// retail's assert stand-in (a store to address 0), reproduced; strncpy does
-// not terminate an 8-character name.
+// A null Name stores 0 into ShortNameTag[0]. A name longer than 8 hits
+// IVP_CoreTrap, as in the original; strncpy does not terminate an
+// 8-character name.
 // Retail: 0x06348720
 void IVP_RealObjectConstructionTemplate::set_short_name(const char* Name)
 {
@@ -1431,7 +1428,8 @@ void IVP_RealObjectConstructionTemplate::set_short_name(const char* Name)
     std::strncpy(ShortNameTag, Name, 8);
 }
 
-// FUN_06348690. FUN_06356920 (IVP's strdup) returns null for a null Name.
+// IVP's strdup returns null for a null Name.
+// Retail: 0x06348690
 void IVP_RealObjectConstructionTemplate::set_long_name(const char* Name)
 {
     if (LongNamePtr != nullptr)
@@ -1443,28 +1441,25 @@ void IVP_RealObjectConstructionTemplate::set_long_name(const char* Name)
 }
 
 // ============================================================================
-// ensure_in_simulation 06344dc0, disable_simulation 06344fb0,
-// recheck_mindists_of_other_cores 06344f50, beam_object_to_new_position
-// 06345f90, core merge 06343700, core split 06343940.
+// ensure_in_simulation, disable_simulation, recheck_mindists_of_other_cores,
+// beam_object_to_new_position, core merge, core split.
 // ============================================================================
 
- // ivp_core.cpp, FUN_06346ef0
-                      // ivp_core.cpp
- // ivp_mindist.cpp, FUN_0634f320
-
-// FUN_06344dc0: tail-jumps to FUN_063450e0 when core's movement byte is 8.
+// Calls ReviveFrictionCoreIfSleeping when core's movement byte is 8.
+// Retail: 0x06344dc0
 void IVP_Real_Object::ensure_in_simulation()
 {
     if (static_cast<uint8_t>(core->MovementState & 0xffu) == IVP_MT_NOT_SIM)
         ReviveFrictionCoreIfSleeping();
 }
 
-// FUN_06344fb0. A fixed core returns at once; a queued core is dequeued
-// (0634bb20); a sleeping one (signed movement byte >= 8) returns. Otherwise
-// every object's contact points are unlinked, the last-motion snapshot
-// (+0x170 / +0x190) is taken, and TimeOfLastMotion = now - 20.0f
-// (DAT_063a543c), split with ftol (truncation). Then the sim unit runs
-// 063495c0 and 063495e0(Environment).
+// A fixed core returns at once; a queued core is dequeued (dequeue_core); a
+// sleeping one (signed movement byte >= 8) returns. Otherwise every object's
+// contact points are unlinked, the last-motion snapshot (QLastMotion /
+// PosLastMotion) is taken, and TimeOfLastMotion = now - 20.0f, split by
+// truncation. Then the sim unit runs rebalance_and_clear_topology_flag and
+// update_motion_and_maybe_sleep(Environment).
+// Retail: 0x06344fb0
 void IVP_Real_Object::disable_simulation()
 {
     IVP_Core* const Core = core;
@@ -1512,11 +1507,12 @@ void IVP_Real_Object::recheck_mindists_of_other_cores()
     }
 }
 
-// FUN_06345f90. The core's pose from the object's: unless flags & 0xc00,
+// The core's pose from the object's: unless flags & 0xc00,
 // PosWorldFCore = M(RotationWs, PositionWs) * -shift_core_f_object; with
 // q_core_f_object, QWorldFCore = RotationWs * inverse(q_core_f_object)
-// (06351190, whose term order set_mult_inv_quat reproduces). Then
-// set_transformation (06351b90).
+// (set_mult_inv_quat, in the original's term order). Then
+// set_transformation.
+// Retail: 0x06345f90
 void IVP_Real_Object::beam_object_to_new_position(const IVP_U_Quat* RotationWs, const IVP_U_Point* PositionWs, int32_t bOptimizeForRepeatedCalls)
 {
     IVP_Core* const Core = core;
@@ -1544,14 +1540,15 @@ void IVP_Real_Object::beam_object_to_new_position(const IVP_U_Quat* RotationWs, 
     Solver.set_transformation(&QWorldFCore, &PosWorldFCore, bOptimizeForRepeatedCalls);
 }
 
-// FUN_06343700. A negative (or NaN) Distance is measured: both cores'
-// positions extrapolated to the host environment's time (FUN_0628be60, dt
-// rounded to float), Distance = float(sqrt((dz*dz + dy*dy) + dx*dx)). When
-// exactly one object is asleep it is revived. The object's pose comes from its
-// cache slot. The host core's UpperLimitRadius and MaxSurfaceDeviation grow to
-// Distance + the old core's value when strictly greater. Then the object moves
-// to the host core, takes the host's movement byte, and is beamed to its pose
-// (PhySys::BeamBodyToWorldPose, 06343cc0).
+// A negative (or NaN) Distance is measured: both cores' positions
+// extrapolated to the host environment's time (dt rounded to float),
+// Distance = float(sqrt((dz*dz + dy*dy) + dx*dx)). When exactly one object is
+// asleep it is revived. The object's pose comes from its cache slot. The host
+// core's UpperLimitRadius and MaxSurfaceDeviation grow to Distance + the old
+// core's value when strictly greater. Then the object moves to the host core,
+// takes the host's movement byte, and is beamed to its pose
+// (PhySys::BeamBodyToWorldPose).
+// Retail: 0x06343700
 void IVP_Merge_Object_Into_Core(IVP_Real_Object* Host, IVP_Real_Object* Object, float Distance)
 {
     if (!(Distance >= 0.0f))
@@ -1612,13 +1609,13 @@ void IVP_Merge_Object_Into_Core(IVP_Real_Object* Host, IVP_Real_Object* Object, 
     NewCore->refresh_contact_points();
 }
 
-// FUN_06343940. The object leaves its core (which is deleted when it held only
-// this object) for a new core at its cached pose, keeping the old surface speed
-// and rotation speed, then gets a fresh PSI matrix and its mindists rechecked.
+// The object leaves its core (which is deleted when it held only this object)
+// for a new core at its cached pose, keeping the old surface speed and
+// rotation speed, then gets a fresh PSI matrix and its mindists rechecked.
 // The hull manager's gradients are zeroed and AccumulatedDeltaA /
 // OuterValueAtLastEdit grow by |shift_core_f_object|. DeltaPsi > 1e-10f
-// (DAT_063a53d8, ordered) picks {DeltaPsi, 1/DeltaPsi}, else the environment's
-// step.
+// (ordered) picks {DeltaPsi, 1/DeltaPsi}, else the environment's step.
+// Retail: 0x06343940
 void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectConstructionTemplate* Template)
 {
     Object->unlink_contact_points(true);
@@ -1666,11 +1663,11 @@ void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectCon
     if (Template->ClientData != nullptr)
         Object->client_data = Template->ClientData;
     Object->extra_radius = Template->ExtraRadius;
-    Object->init_core_rest_state_and_damping(Env, Template); // 06345b20(Env, Template)
+    Object->init_core_rest_state_and_damping(Env, Template);
 
-    // OldCore is null here when the old core held only this object; retail still reads its
-    // +0x60 (06343b0c, an access violation). The port uses the byte read before the core was
-    // deleted.
+    // OldCore is null here when the old core held only this object; the original still
+    // reads its movement byte (an access violation). Here the byte read before the core
+    // was deleted is used.
     const int8_t OldMovement = OldCore != nullptr
         ? static_cast<int8_t>(OldCore->MovementState & 0xffu)
         : DeletedCoreMovement;
@@ -1707,7 +1704,7 @@ void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectCon
     if (DeltaPsi > 1e-10f)
     {
         EventSim.delta_time = DeltaPsi;
-        EventSim.i_delta_time = (float)(1.0 / (double)(DeltaPsi)); // DAT_063a53d0 = 1.0f
+        EventSim.i_delta_time = (float)(1.0 / (double)(DeltaPsi));
     }
     else
     {
@@ -1715,8 +1712,8 @@ void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectCon
         EventSim.i_delta_time = Env->inv_delta_time;
     }
     EventSim.environment = Env;
-    // +0x0c (sim_unit) is not written, as in retail; calc_next_PSI_matrix
-    // reads only +0x00/+0x04.
+    // sim_unit is not written, as in the original; calc_next_PSI_matrix reads
+    // only delta_time and i_delta_time.
 
     IVP_Calc_Next_PSI_Solver Solver(NewCore);
     Solver.calc_next_PSI_matrix(&EventSim, &ActiveHullManagers);

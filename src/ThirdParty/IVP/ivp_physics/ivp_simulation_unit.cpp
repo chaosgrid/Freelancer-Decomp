@@ -22,10 +22,10 @@
 // Retail: 0x06348e10
 IVP_Simulation_Unit::IVP_Simulation_Unit()
     : State(8)
-    , Prev(nullptr) // port deviation: retail leaves Prev/Next uninitialized
+    , Prev(nullptr) // port-only: the original leaves Prev/Next uninitialized
     , Next(nullptr)
 {
-    // Cores: inline buffer at +0x14, memsize 2. ControllerBuckets: {0, 0, null}.
+    // Cores: inline buffer of 2. ControllerBuckets: {0, 0, null}.
 }
 
 // ============================================================================
@@ -67,7 +67,7 @@ void IVP_Simulation_Unit::free_controller_bucket(IVP_Controller* Controller)
     const int32_t Index = find_controller_bucket_index(Controller);
 
     IVP_Sim_Unit_Controller_Bucket* const Bucket = ControllerBuckets.elems[Index];
-    delete Bucket; // FUN_06348be0 (the Cores vector's Clear) + operator delete
+    delete Bucket; // the Cores vector's Clear + operator delete
 
     // Shift down while i < n-1 (n re-read), then n--.
     for (int32_t I = Index; I < static_cast<int32_t>(ControllerBuckets.n_elems) - 1; ++I)
@@ -82,7 +82,8 @@ namespace
 {
     // ============================================================================
     // Intrusive doubly-linked-list unlink. HeadSlot is whichever
-    // of the manager's two list heads (+0x14 / +0x1a4) owns Node.
+    // of the manager's two list heads (sim_units_head / still_units_head) owns
+    // Node.
     // ============================================================================
     // Retail: 0x06349430
     void IVP_Simulation_Unit_List_Unlink(IVP_Simulation_Unit* Node, IVP_Simulation_Unit** HeadSlot)
@@ -107,8 +108,8 @@ namespace
 } // namespace
 
 // ============================================================================
-// IVP_Sim_Units_Manager's constructor, stores in retail's order.
-// +0x18..+0x1a3 stay as allocated.
+// IVP_Sim_Units_Manager's constructor, stores in the original's order.
+// Field_0x18 stays as allocated.
 // ============================================================================
 // Retail: 0x06349380
 IVP_Sim_Units_Manager::IVP_Sim_Units_Manager(IVP_Environment* Environment)
@@ -117,16 +118,16 @@ IVP_Sim_Units_Manager::IVP_Sim_Units_Manager(IVP_Environment* Environment)
     sim_units_head = nullptr;
     still_units_head = nullptr;
     Field_0x04 = 9.0f;
-    Field_0x08 = 0.729999542f; // 0x3f3ae140 exactly
+    Field_0x08 = 0.729999542f; // the original's exact value
     Field_0x0c = 0.0f;
     Field_0x10 = 0.3f;
 }
 
 // ============================================================================
-// FUN_06349460: rem_sim_unit_from_manager. State's signed low byte < 8 picks
-// the active head (+0x14), else the still head (+0x1a4). Callers 06348c4b,
-// 06348d57, 063494cc, 06349667.
+// rem_sim_unit_from_manager. State's signed low byte < 8 picks the active
+// head (sim_units_head), else the still head (still_units_head).
 // ============================================================================
+// Retail: 0x06349460
 void IVP_Sim_Units_Manager::rem_sim_unit_from_manager(IVP_Simulation_Unit* Unit)
 {
     IVP_Simulation_Unit** HeadSlot = (static_cast<int8_t>(Unit->State & 0xFF) < IVP_MT_NOT_SIM)
@@ -140,8 +141,9 @@ void IVP_Sim_Units_Manager::rem_sim_unit_from_manager(IVP_Simulation_Unit* Unit)
 namespace
 {
     // ============================================================================
-    // FUN_063493e0: push-front, the inverse of FUN_06349430.
+    // Push-front, the inverse of IVP_Simulation_Unit_List_Unlink.
     // ============================================================================
+    // Retail: 0x063493e0
     void IVP_Simulation_Unit_List_Push_Front(IVP_Simulation_Unit* Node, IVP_Simulation_Unit** HeadSlot)
     {
         IVP_Simulation_Unit* OldHead = *HeadSlot;
@@ -157,9 +159,9 @@ namespace
 } // namespace
 
 // ============================================================================
-// FUN_06349400: add_sim_unit_to_manager, same head selection. Callers
-// 063476d0, 063489cc, 063494d8, 0634967c.
+// add_sim_unit_to_manager, same head selection.
 // ============================================================================
+// Retail: 0x06349400
 void IVP_Sim_Units_Manager::add_sim_unit_to_manager(IVP_Simulation_Unit* Unit)
 {
     IVP_Simulation_Unit** HeadSlot = (static_cast<int8_t>(Unit->State & 0xFF) < IVP_MT_NOT_SIM)
@@ -170,11 +172,11 @@ void IVP_Sim_Units_Manager::add_sim_unit_to_manager(IVP_Simulation_Unit* Unit)
 }
 
 // ============================================================================
-// FUN_06348d80: the unit's destructor body (~IVP_Simulation_Unit; callers free
-// the unit afterwards). Clears the controller buckets (FUN_06348b80), then
-// releases ControllerBuckets' buffer before Cores' (heap buffers only). The SEH
-// frame is not reproduced.
+// The unit's destructor body (~IVP_Simulation_Unit; callers free the unit
+// afterwards). Clears the controller buckets, then releases
+// ControllerBuckets' buffer before Cores' (heap buffers only).
 // ============================================================================
+// Retail: 0x06348d80
 void IVP_Simulation_Unit::free_vector_buffers()
 {
     clear_controller_buckets();
@@ -183,9 +185,10 @@ void IVP_Simulation_Unit::free_vector_buffers()
 }
 
 // ============================================================================
-// FUN_06348cb0: detach_core (see the header). Called from IVP_Core::~IVP_Core
-// (FUN_063477e0) via IVP_Core::remove_object.
+// detach_core (see the header). Called from IVP_Core::~IVP_Core via
+// IVP_Core::remove_object.
 // ============================================================================
+// Retail: 0x06348cb0
 void IVP_Simulation_Unit::detach_core(IVP_Core* Core)
 {
     remove_core(Core);
@@ -270,8 +273,9 @@ void IVP_Simulation_Unit::rebuild_controller_buckets()
     sort_controller_buckets_by_priority();
 }
 
-// FUN_06348b80. The buckets come from `new` (06348900); FUN_06348be0 (the
-// Cores vector's Clear) is the member destructor.
+// The buckets come from `new` (create_controller_bucket); the Cores vector's
+// Clear is the member destructor.
+// Retail: 0x06348b80
 void IVP_Simulation_Unit::clear_controller_buckets()
 {
     for (int i = static_cast<int>(ControllerBuckets.n_elems) - 1; i >= 0; --i)
@@ -281,7 +285,8 @@ void IVP_Simulation_Unit::clear_controller_buckets()
     ControllerBuckets.Clear();
 }
 
-// FUN_06348ad0 (see the header).
+// See the header.
+// Retail: 0x06348ad0
 IVP_Core* IVP_Simulation_Unit::find_disconnected_core()
 {
     // Reset every core's union-find link.
@@ -290,8 +295,8 @@ IVP_Core* IVP_Simulation_Unit::find_disconnected_core()
         this->Cores.ElementAt(i)->MergedCoreWhichReplacedIt = nullptr;
     }
 
-    // Union the cores of every bucket's controller (slot 2,
-    // get_associated_controlled_cores; count read once). An empty list is
+    // Union the cores of every bucket's controller
+    // (get_associated_controlled_cores; count read once). An empty list is
     // skipped before elems[0] is read.
     for (int32_t B = static_cast<int32_t>(ControllerBuckets.n_elems) - 1; B >= 0; --B)
     {
@@ -338,8 +343,8 @@ void IVP_Simulation_Unit::split_off_core_group(IVP_Core* TargetMaster)
         IVP_Core* PendingMaster = nullptr; // the first non-matching core's master this pass
         bool NeedsAnotherPass = false;
 
-        IVP_Simulation_Unit* NewUnit = new IVP_Simulation_Unit(); // operator_new(0x24) + FUN_06348e10
-        NewUnit->State = (NewUnit->State & 0xFFFFFF01u) | IVP_MT_MOVING;     // low byte 1 ("awake")
+        IVP_Simulation_Unit* NewUnit = new IVP_Simulation_Unit();
+        NewUnit->State = (NewUnit->State & 0xFFFFFF01u) | IVP_MT_MOVING;     // "awake"
 
         TargetMaster->Environment->sim_units_manager->add_sim_unit_to_manager(NewUnit);
 
@@ -435,7 +440,7 @@ void IVP_Simulation_Unit::detach_core_from_controller_bucket(IVP_Controller* Con
 
     if (Bucket->Cores.n_elems == 0)
     {
-        delete Bucket; // Clear 06348be0 + operator delete
+        delete Bucket; // the Cores vector's Clear + operator delete
         for (int32_t I = BucketIndex; I < static_cast<int32_t>(ControllerBuckets.n_elems) - 1; ++I)
         {
             ControllerBuckets.elems[I] = ControllerBuckets.elems[I + 1];
@@ -514,7 +519,7 @@ void IVP_Simulation_Unit::update_cores_last_motion_time()
 void IVP_Simulation_Unit::revive_if_sleeping(IVP_Environment* Environment)
 {
     // Scan the cores backwards (count re-read only when the scan restarts); a
-    // core whose signed movement byte is >= 8 gets revive_pass (0634b480), and
+    // core whose signed movement byte is >= 8 gets revive_pass, and
     // a return of exactly 1 restarts the scan.
     int32_t Index = static_cast<int32_t>(Cores.n_elems);
     for (;;)
@@ -544,10 +549,11 @@ void IVP_Simulation_Unit::revive_if_sleeping(IVP_Environment* Environment)
 }
 
 
-// FUN_063495e0 (see the header). Each core's classify_motion_state result
-// (1/2/3) goes into its MovementState low byte and is ANDed into Verdict,
-// which starts at 3 ("long idle"): only if every core reports 3 does the unit
-// go to sleep. An empty unit therefore always sleeps, as in retail.
+// See the header. Each core's classify_motion_state result goes into its
+// MovementState low byte and is ANDed into Verdict, which starts at
+// IVP_MT_CALM ("long idle"): only if every core reports IVP_MT_CALM does the
+// unit go to sleep. An empty unit therefore always sleeps, as in the original.
+// Retail: 0x063495e0
 int IVP_Simulation_Unit::update_motion_and_maybe_sleep(IVP_Environment* Environment)
 {
     const float TimeBase = Environment->current_time.time_base;
@@ -592,40 +598,27 @@ void IVP_Simulation_Unit::rebalance_and_clear_topology_flag()
 // Helpers local to this file.
 namespace
 {
-    // FUN_063496a0, the library's simulate_single_sim_unit_psi. x87 terms are
-    // double and rounded at the float stores.
-    //   - The arena busy word (sim_unit_mem +0x10) is incremented; the
-    //     current time and the controller bucket count are read once up front.
-    //   - Cores: retail runs n-1 .. 1 in the loop and then index 0
-    //     unconditionally, so an empty unit reads elems[0], as retail does.
-    //   - Verdict = OR of the float bits of (1 - |speed|^2); a negative result
-    //     (some core faster than 1) takes the first arm.
-    //   - Every controller bucket, last first: slot 4 do_simulation_controller.
-    //   - Every core appended to OutputCoreList, last first.
-    //   - Cooldown expired -> 063495e0. Every object of every core, last first:
-    //     recalc_invalid_mindists (06345460). State & 0x300 -> 063495c0.
-    //   - The busy word is decremented and the arena rewound (06344070).
-    // The per-core body runs twice in retail (loop and index 0); returns the float
-    // bits of 1 - |speed|^2.
+    // One core's part of simulate_single_sim_unit_psi, which runs it in its
+    // loop and once more for index 0. x87 terms are double and rounded at the
+    // float stores. Returns the float bits of 1 - |speed|^2.
     uint32_t IVP_Simulation_Unit_Psi_Core_Step(IVP_Core* Core, float TimeBase, float TimeOffset)
     {
         const float Alpha = (float)((((double)(TimeBase)
             - Core->TimeOfLastPsi.time_base) + TimeOffset)
             - Core->TimeOfLastPsi.time_offset);
 
-        Core->QWorldFCoreNext.set_matrix(&Core->MWorldFCore); // FUN_06350bc0 (+0xe4 -> +0xf4)
+        Core->QWorldFCoreNext.set_matrix(&Core->MWorldFCore);
 
-        // FUN_0628be60: one rounding per component.
+        // One rounding per component.
         Core->MWorldFCore.vv.set(
             (float)((double)(Alpha) * Core->DeltaWorldFCore.x + Core->PosWorldFCore.x),
             (float)((double)(Alpha) * Core->DeltaWorldFCore.y + Core->PosWorldFCore.y),
             (float)((double)(Alpha) * Core->DeltaWorldFCore.z + Core->PosWorldFCore.z));
 
         Core->commit_speed_changes();
-        Core->MovementState &= 0xFFFF00FFu; // +0x60
-        Core->PendingImpactCount = 0;       // +0x64 (word)
+        Core->MovementState &= 0xFFFF00FFu;
+        Core->PendingImpactCount = 0;
 
-        // 1.0f is DAT_063a53d0.
         const double SpeedMagSq = ((double)(Core->Speed.x) * Core->Speed.x
             + (double)(Core->Speed.y) * Core->Speed.y)
             + (double)(Core->Speed.z) * Core->Speed.z;
@@ -636,13 +629,27 @@ namespace
     }
 } // namespace
 
+// The library's simulate_single_sim_unit_psi.
+//   - The arena busy word (sim_unit_mem's State) is incremented; the current
+//     time and the controller bucket count are read once up front.
+//   - Cores: n-1 .. 1 in the loop and then index 0 unconditionally, so an
+//     empty unit reads elems[0], as in the original.
+//   - Verdict = OR of the float bits of (1 - |speed|^2); a negative result
+//     (some core faster than 1) takes the first arm.
+//   - Every controller bucket, last first: do_simulation_controller.
+//   - Every core appended to OutputCoreList, last first.
+//   - Cooldown expired -> update_motion_and_maybe_sleep. Every object of every
+//     core, last first: recalc_invalid_mindists. State & 0x300 ->
+//     rebalance_and_clear_topology_flag.
+//   - The busy word is decremented and the arena rewound (reset_chunks).
+// Retail: 0x063496a0
 void IVP_Simulation_Unit::simulate_single_sim_unit_psi(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* OutputCoreList)
 {
     EventSim->sim_unit = this;
 
     IVP_Environment* Env = EventSim->environment;
-    // The two counters live on different objects: the arena's own +0x10 busy
-    // word and the environment's next_movement_check (+0x118).
+    // The two counters live on different objects: the arena's own busy word
+    // and the environment's next_movement_check.
     uint16_t* BusyCounter = &Env->sim_unit_mem->State;
     int16_t* CooldownTimer = &Env->next_movement_check;
 
@@ -669,8 +676,7 @@ void IVP_Simulation_Unit::simulate_single_sim_unit_psi(IVP_Event_Sim* EventSim, 
         --(*CooldownTimer);
         if (*CooldownTimer == 0)
         {
-            // * -5.0f (DAT_063a549c) on the unrounded value, ftol (truncation),
-            // 0xf - result.
+            // * -5.0f on the unrounded value, truncated, 0xf - result.
             const double RandomValue = (double)(IVP_FastRandomFloat()) * -5.0f;
             const int32_t RandomInt = static_cast<int32_t>(RandomValue);
             *CooldownTimer = static_cast<int16_t>(0xF - RandomInt);
@@ -743,12 +749,13 @@ void IVP_Simulation_Unit::simulate_single_sim_unit_psi(IVP_Event_Sim* EventSim, 
 }
 
 // ============================================================================
-// FUN_063499c0: IVP_Sim_Units_Manager::simulate_sim_units_psi. Builds the
-// IVP_Event_Sim (sim_unit is set per unit) and runs FUN_063496a0 over the
-// active list in retail's register-pipeline order: the next three units are
-// fetched before each call, and the last three run newest first -- for units
+// IVP_Sim_Units_Manager::simulate_sim_units_psi. Builds the IVP_Event_Sim
+// (sim_unit is set per unit) and runs simulate_single_sim_unit_psi over the
+// active list in the original's order: the next three units are fetched
+// before each call, and the last three run newest first -- for units
 // A,B,C,D,E the order is A, B, E, D, C.
 // ============================================================================
+// Retail: 0x063499c0
 void IVP_Sim_Units_Manager::simulate_sim_units_psi(IVP_Environment* Environment,
                                                    IVP_U_Vector<IVP_Core>* CoresWhichNeedCalcNextPsi)
 {

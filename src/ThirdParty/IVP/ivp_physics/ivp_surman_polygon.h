@@ -1,32 +1,17 @@
-// Declaration of IVP_SurfaceManager_Polygon: the surface manager of every polygon (object_type 2)
+// Declaration of IVP_SurfaceManager_Polygon: the surface manager of every polygon (IVP_POLYGON)
 // real object, answering the IVP_SurfaceManager queries from one compiled IVP_Compact_Surface.
 //
-// The retail evidence (RTTI, vtable) is in the block below.
-//
-// Retail: Common.dll (Ipion physics), IVP_SurfaceManager_Polygon (0634a9b0..0634ad66).
+// Retail: Common.dll (Ipion physics), IVP_SurfaceManager_Polygon.
 
 #pragma once
 
-// IVP_SurfaceManager_Polygon -- the surface manager of every polygon (object_type 2) real
+// IVP_SurfaceManager_Polygon -- the surface manager of every polygon (IVP_POLYGON) real
 // object: it answers the IVP_SurfaceManager queries from one compiled IVP_Compact_Surface.
 //
-// Retail evidence:
-//   * RTTI: vtable .rdata:0639c2dc, COL 063a731c -> TD .data:063eb134
-//     ".?AVIVP_SurfaceManager_Polygon@@"; the destructor 0634ad60 re-stamps 0639c2dc and
-//     tail-jumps into the base destructor 0635d440.
-//   * vtable 0639c2dc, 11 slots (same order as the base table 063a56ac):
-//       0 0634ad40 get_single_convex          6 0634ab60 insert_all_ledges_hitting_ray
-//       1 0634ac70 get_mass_center            7 062ed730 add_reference_to_ledge (base, RET 4)
-//       2 0634acb0 get_radius_and_radius_dev  8 062ed730 remove_reference_to_ledge (base)
-//       3 0634ac90 get_rotation_inertia       9 0628b050 scalar deleting dtor -> 0634ad60
-//       4 0634ab90 get_all_ledges_within_radius
-//       5 0634ac50 get_all_terminal_ledges   10 06325390 get_type = 0 (XOR EAX,EAX; RET)
-//   * Layout: 8 bytes, {vptr, +0x04 const IVP_Compact_Surface*}. The constructor is inlined
-//     at every site: `new(8); [+4] = surface; [+0] = 0639c2dc` (0628aed9-0628aef0) -- and
-//     PhySys::PhySurfaceManager (vtable 0639c258, new(0xc), 0628a14b-0628a165) derives from
-//     it, adding an owner pointer at +0x08 and overriding slots 4/5/6/9.
-//   * PhySys calls the base implementations of slots 4/5/6 directly (06285f35 -> 0634ab90,
-//     06285faa -> 0634ac50, 06285e94/06285ead -> 0634a500 / 0634a4e0).
+// The constructor is inlined at every site in the original. PhySys::CPhySurfaceManager
+// derives from it, adding an owner pointer and overriding get_all_ledges_within_radius,
+// get_all_terminal_ledges, insert_all_ledges_hitting_ray and the destructor; PhySys calls
+// the base implementations of those three methods directly.
 
 #include <cstdint>
 #include "ivp_surface_manager.h"
@@ -38,10 +23,10 @@ class IVP_Compact_Surface;
 class IVP_SurfaceManager_Polygon : public IVP_SurfaceManager
 {
 public:
-    // Inlined in retail (see above): stores the surface, installs the vtable.
+    // Inlined in the original (see above): stores the surface.
     explicit IVP_SurfaceManager_Polygon(const IVP_Compact_Surface* CompactSurface);
 
-    // 0634ad60 (+ the scalar deleting wrapper 0628b050). Only restores the vptr.
+    // Only restores the vptr.
     ~IVP_SurfaceManager_Polygon() override;
 
     // The root's ledge when the root is terminal, otherwise the root's
@@ -65,10 +50,10 @@ public:
                                       void* Param4, void* Param5,
                                       IVP_SurfaceManager_OutList* OutList) override;
 
-    // Slot 5, 0634ac50: every terminal ledge of the surface (FUN_0635abf0).
+    // Every terminal ledge of the surface (IVP_Compact_Ledge_Solver::get_all_ledges).
     void get_all_terminal_ledges(IVP_SurfaceManager_OutList* OutList) override;
 
-    // Slot 6, 0634ab60: Param1 = IVP_Ray_Solver*, Param2 = IVP_Real_Object*.
+    // Param1 = IVP_Ray_Solver*, Param2 = IVP_Real_Object*.
     void insert_all_ledges_hitting_ray(IVP_Ray_Solver* Param1, IVP_Real_Object* Param2) override;
 
     int32_t get_type() override;

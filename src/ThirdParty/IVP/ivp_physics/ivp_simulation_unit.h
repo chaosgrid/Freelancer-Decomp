@@ -1,7 +1,5 @@
 // Declaration of IVP_Simulation_Unit: a group of cores that are simulated together.
 //
-// The layout is in the block below.
-//
 // Retail: Common.dll (Ipion physics), IVP_Simulation_Unit.
 
 #pragma once
@@ -14,25 +12,22 @@
 class IVP_Event_Sim; // ivp_controller.h
 
 // ============================================================================
-// IVP_Simulation_Unit: a group of cores simulated together, 0x24 bytes
-// (operator_new(0x24) in IVP_Core's ctor FUN_06347550).
-//   +0x00 State             only the low byte is read (signed < 8: active,
-//                           else sleeping); it selects which of the manager's
-//                           two lists (+0x14 / +0x1a4) holds the unit.
-//   +0x04 Prev / +0x08 Next links within that list.
-//   +0x0C Cores             IVP_U_Vector_Fixed<IVP_Core, 2> (inline buffer
-//                           +0x14, memsize 2).
-//   +0x1C ControllerBuckets IVP_U_Vector with no inline buffer (always
-//                           heap-grown).
+// IVP_Simulation_Unit: a group of cores simulated together, created by
+// IVP_Core's constructor.
+//   State             only the low byte is read (signed < 8: active, else
+//                     sleeping); it selects which of the manager's two lists
+//                     (sim_units_head / still_units_head) holds the unit.
+//   Prev / Next       links within that list.
+//   Cores             inline buffer of 2.
+//   ControllerBuckets no inline buffer (always heap-grown).
 // ============================================================================
 
 // One bucket per controller attached to cores of a unit, holding those cores.
-// operator_new(0x14); its ctor sets Cores to 2 inline slots. FUN_06348be0 is
-// the Cores vector's Clear (inline-buffer test elems == this+0xC).
+// Its constructor sets Cores to 2 inline slots.
 struct IVP_Sim_Unit_Controller_Bucket
 {
-    IVP_Controller* Controller;            // +0x00: bucket key
-    IVP_U_Vector_Fixed<IVP_Core, 2> Cores; // +0x04: cores attached via Controller within this IVP_Simulation_Unit (12 bytes: 8-byte header + 2 inline slots)
+    IVP_Controller* Controller;            // bucket key
+    IVP_U_Vector_Fixed<IVP_Core, 2> Cores; // cores attached via Controller within this IVP_Simulation_Unit
 };
 
 class IVP_Simulation_Unit
@@ -41,30 +36,29 @@ public:
     uint32_t State;
     IVP_Simulation_Unit* Prev;
     IVP_Simulation_Unit* Next;
-    IVP_U_Vector_Fixed<IVP_Core, 2> Cores;                      // +0x0C header, +0x14 inline storage[2]
-    IVP_U_Vector<IVP_Sim_Unit_Controller_Bucket> ControllerBuckets;  // +0x1C (no inline storage)
+    IVP_U_Vector_Fixed<IVP_Core, 2> Cores;                      // inline storage for 2
+    IVP_U_Vector<IVP_Sim_Unit_Controller_Bucket> ControllerBuckets;  // no inline storage
 
-    // FUN_06348e10 (sole caller FUN_06347550). Sets Cores' inline buffer,
-    // ControllerBuckets = {0,0,null} and State's low byte to 8. Port
-    // deviations: retail ANDs State with 0xffffc008 (keeping the allocation's
-    // upper bits) and leaves Prev/Next uninitialized until the unit is first
-    // pushed onto a manager list; the port zeroes them. Only the low byte of
-    // State and the pushed links are ever read, so this is not observable.
+    // Sets Cores' inline buffer, ControllerBuckets = {0,0,null} and State's low
+    // byte to 8. Port-only: the original ANDs State with 0xffffc008 (keeping
+    // the allocation's upper bits) and leaves Prev/Next uninitialized until the
+    // unit is first pushed onto a manager list; here they start at zero. Only
+    // the low byte of State and the pushed links are ever read, so this is not
+    // observable.
     IVP_Simulation_Unit();
 
-    // FUN_06348cb0: detach_core, called from IVP_Core::~IVP_Core (FUN_063477e0)
-    // when the core's sim unit (+0x15C) is set. Removes Core from the unit and
-    // from every controller bucket; a unit left without cores is unlinked from
+    // Called from IVP_Core::~IVP_Core when the core's sim unit (OwningSimUnit)
+    // is set. Removes Core from the unit and from every controller bucket; a
+    // unit left without cores is unlinked from
     // Core->Environment->sim_units_manager and freed.
     void detach_core(IVP_Core* Core);
 
-    // FUN_06349210: removes Core from the bucket keyed by Controller; an emptied
-    // bucket is deleted and its slot removed. Caller: IVP_Core::detach_controller
-    // (FUN_06349110).
+    // Removes Core from the bucket keyed by Controller; an emptied bucket is
+    // deleted and its slot removed. Caller: IVP_Core::detach_controller.
     void detach_core_from_controller_bucket(IVP_Controller* Controller, IVP_Core* Core);
 
-    // FUN_063491d0: the insertion twin -- ensure a bucket for Controller, append
-    // Core, re-sort by priority. Caller: FUN_06349180 (IVP_Core's controller add).
+    // The insertion twin -- ensure a bucket for Controller, append Core,
+    // re-sort by priority. Caller: IVP_Core's controller add.
     void register_core_with_controller(IVP_Controller* Controller, IVP_Core* Core);
 
     // Insertion sort of ControllerBuckets by each controller's
@@ -78,54 +72,56 @@ public:
     // loop IVP_Core::ensure_in_simulation inlines.
     void update_cores_last_motion_time();
 
-    // FUN_06349490 (ECX = unit, stack = environment): the library's
-    // sim_unit_revive_for_simulation. IVP_Core::revive_sleeping_core forwards here.
+    // The library's sim_unit_revive_for_simulation. IVP_Core::revive_sleeping_core
+    // forwards here.
     void revive_if_sleeping(IVP_Environment* Environment);
 
-    // FUN_063495e0: per-PSI motion classification. Each core's
-    // classify_motion_state result goes into its MovementState low byte; when all
-    // report 3 ("long idle") every core is frozen (FUN_0634b5e0) and the unit moves
-    // to the sleeping list with State low byte 8. Returns 1 if it went to sleep.
+    // Per-PSI motion classification. Each core's classify_motion_state result
+    // goes into its MovementState low byte; when all report IVP_MT_CALM ("long
+    // idle") every core is frozen (freeze_and_fire_object_frozen) and the unit
+    // moves to the sleeping list with State low byte IVP_MT_NOT_SIM. Returns 1
+    // if it went to sleep.
     int update_motion_and_maybe_sleep(IVP_Environment* Environment);
 
     // Clear and rebuild the controller buckets, rebalance (split off
     // disconnected core groups), then clear State bits 0x300.
     void rebalance_and_clear_topology_flag();
 
-    // FUN_06348860: does a bucket keyed by Controller exist? (Retail keeps this
-    // and FUN_06348c80's index search as separate leaves.)
+    // Does a bucket keyed by Controller exist? (The original keeps this and
+    // find_controller_bucket_index as separate functions.)
     bool has_controller_bucket(IVP_Controller* Controller);
 
-    // New bucket (operator_new(0x14)) keyed by Controller, appended.
+    // New bucket keyed by Controller, appended.
     void create_controller_bucket(IVP_Controller* Controller);
 
     // Re-finds the bucket for Controller (a second search, as in
     // retail) and appends Core. The bucket must exist.
     void add_core_to_controller_bucket(IVP_Controller* Controller, IVP_Core* Core);
 
-    // FUN_063487f0: rebuilds the buckets from every core's Controllers, then sorts
-    // them by priority (FUN_063492c0).
+    // Rebuilds the buckets from every core's Controllers, then sorts them by
+    // priority (sort_controller_buckets_by_priority).
     void rebuild_controller_buckets();
 
-    // FUN_06348b80: deletes every bucket, then the bucket array; safe at any time,
-    // not only at teardown.
+    // Deletes every bucket, then the bucket array; safe at any time, not only
+    // at teardown.
     void clear_controller_buckets();
 
-    // FUN_06348d80: the unit's destructor body -- clear_controller_buckets, then
-    // the ControllerBuckets and Cores buffers. The caller frees the unit
-    // (06348cb0, 06356eef / 06356f05).
+    // The unit's destructor body -- clear_controller_buckets, then the
+    // ControllerBuckets and Cores buffers. The caller frees the unit
+    // (detach_core among others).
     void free_vector_buffers();
 
     // Union-find connectivity check. Clears every core's
     // MergedCoreWhichReplacedIt, unions the cores each bucket's controller
-    // connects (slot 2, get_associated_controlled_cores), and returns the first
+    // connects (get_associated_controlled_cores), and returns the first
     // core whose master differs from the first core's, or null when the unit is
     // one connected group.
     IVP_Core* find_disconnected_core();
 
     // Moves every core whose master is TargetMaster (and any further
     // disconnected group found among the rest) into new units, pushed onto the
-    // same manager with State 1 ("awake"), each with rebuilt buckets.
+    // same manager with State IVP_MT_MOVING ("awake"), each with rebuilt
+    // buckets.
     void split_off_core_group(IVP_Core* TargetMaster);
 
     // When a disconnected group exists, clear the buckets, split it
@@ -150,16 +146,15 @@ public:
     // Deletes the bucket keyed by Controller and removes its slot.
     void free_controller_bucket(IVP_Controller* Controller);
 
-    // FUN_063496a0 (ECX = unit; EventSim, OutputCoreList on the stack): the
-    // library's simulate_single_sim_unit_psi, called by
+    // The library's simulate_single_sim_unit_psi, called by
     // IVP_Sim_Units_Manager::simulate_sim_units_psi.
     void simulate_single_sim_unit_psi(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* OutputCoreList);
 };
 
 // ============================================================================
-// IVP_Sim_Units_Manager: IVP_Environment+0x08, 0x1a8 bytes, no vtable. Built
-// by the environment ctor (operator_new(0x1a8) + FUN_06349380) and released by
-// the environment destructor with a bare operator delete (no destructor). Its
+// IVP_Sim_Units_Manager: owned by IVP_Environment (sim_units_manager), no
+// vtable. Built by the environment constructor and released by the
+// environment destructor with a bare operator delete (no destructor). Its
 // methods file units on the two list heads by State's low byte. Method names
 // are the Ipion library's (recalled, not in the binary).
 // ============================================================================
@@ -167,26 +162,26 @@ class IVP_Sim_Units_Manager
 {
 public:
     IVP_Environment* environment;
-    float Field_0x04;                     // +0x04: 9.0f from the ctor; no reader found.
-    float Field_0x08;                     // +0x08: 0x3f3ae140 (~0.72851f); no reader found.
-    float Field_0x0c;                     // +0x0c: 0.0f; no reader found.
-    float Field_0x10;                     // +0x10: 0.3f; no reader found.
-    IVP_Simulation_Unit* sim_units_head;  // +0x14: units with State low byte < 8
-    uint8_t Field_0x18[0x18c];            // +0x18..+0x1a3: never written by the ctor; no access found.
-    IVP_Simulation_Unit* still_units_head; // +0x1a4: units with State low byte >= 8
+    float Field_0x04;                     // 9.0f from the ctor; nothing reads it.
+    float Field_0x08;                     // ~0.73f from the ctor; nothing reads it.
+    float Field_0x0c;                     // 0.0f; nothing reads it.
+    float Field_0x10;                     // 0.3f; nothing reads it.
+    IVP_Simulation_Unit* sim_units_head;  // units with State low byte < 8
+    uint8_t Field_0x18[0x18c];            // never written by the ctor; nothing accesses it.
+    IVP_Simulation_Unit* still_units_head; // units with State low byte >= 8
 
-    // +0x18..+0x1a3 are left as allocated.
+    // Field_0x18 is left as allocated.
     explicit IVP_Sim_Units_Manager(IVP_Environment* Environment);
 
-    // FUN_06349400: push Unit at the front of the list its State selects.
+    // Pushes Unit at the front of the list its State selects.
     void add_sim_unit_to_manager(IVP_Simulation_Unit* Unit);
 
-    // FUN_06349460: unlink Unit from the list its State selects. Both pick the
-    // list from State at call time, so moving a unit is unlink, change State,
-    // push (as FUN_06349490 does).
+    // Unlinks Unit from the list its State selects. Both pick the list from
+    // State at call time, so moving a unit is unlink, change State, push (as
+    // revive_if_sleeping does).
     void rem_sim_unit_from_manager(IVP_Simulation_Unit* Unit);
 
-    // FUN_063499c0: every active unit's PSI step. Called from
+    // Every active unit's PSI step. Called from
     // IVP_Environment::simulate_psi with its 128-slot core vector, which
     // receives every core of every active unit.
     void simulate_sim_units_psi(IVP_Environment* Environment, IVP_U_Vector<IVP_Core>* CoresWhichNeedCalcNextPsi);

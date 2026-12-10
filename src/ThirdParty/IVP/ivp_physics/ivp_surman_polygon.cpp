@@ -3,7 +3,7 @@
 //
 // x87 stack values are double; each float store rounds.
 //
-// Retail: Common.dll (Ipion physics), IVP_SurfaceManager_Polygon (0634a9b0..0634ad66).
+// Retail: Common.dll (Ipion physics), IVP_SurfaceManager_Polygon.
 
 #include "ivp_surman_polygon.h"
 
@@ -26,9 +26,10 @@ namespace
         OutList->Count = OutList->Count + 1;
     }
 
-    // The 0x20-byte stack object 0634ab90 builds and hands to FUN_0634a9b0 as `this`:
-    // {observer - r (3 floats), observer + r (3 floats), 0, 0}. FUN_0634a9b0 only passes
-    // `this` on to its own recursion and never reads a field.
+    // The stack object get_all_ledges_within_radius builds and hands to
+    // CollectLedgesWithinRadius as `this`: {observer - r (3 floats), observer + r
+    // (3 floats), 0, 0}. CollectLedgesWithinRadius only passes `this` on to its own
+    // recursion and never reads a field.
     struct FIVP_LedgeRadiusQuery
     {
         float   Min[3];
@@ -39,12 +40,13 @@ namespace
                                        IVP_SurfaceManager_OutList* OutList) const;
     };
 
-    // FUN_0634a9b0. d = node.center - observer (dx unrounded, dy/dz floats). Misses when
+    // d = node.center - observer (dx unrounded, dy/dz floats). Misses when
     // reach^2 < |d|^2 or unordered, or when any box_sizes[k] * float(radius * 0.004f) + r
     // does not strictly exceed |d_k|. A node with a ledge (terminal or inner hull ledge)
     // appends it and stops; otherwise recurse left, continue right. A terminal node
-    // without a ledge offset (0634aafa) uses node + 0 as the ledge; a two-triangle ledge
+    // without a ledge offset uses node + 0 as the ledge; a two-triangle ledge
     // must also pass r^2 >= calc_qlen_PF_F_space(...).
+    // Retail: 0x0634a9b0
     void FIVP_LedgeRadiusQuery::CollectLedgesWithinRadius(const IVP_Compact_Ledgetree_Node* Node, const float* Center,
                                                           float Radius, IVP_SurfaceManager_OutList* OutList) const
     {
@@ -118,8 +120,8 @@ IVP_Compact_Ledge* IVP_SurfaceManager_Polygon::get_single_convex()
     return nullptr;
 }
 
-// Three dword copies of mass_center. Retail leaves mass_center.z's bits in EAX; no
-// caller reads it, the port returns OutVec3.
+// Three dword copies of mass_center. The original returns mass_center.z's bits; no
+// caller reads the result, the port returns OutVec3.
 // Retail: 0x0634ac70
 float* IVP_SurfaceManager_Polygon::get_mass_center(float* OutVec3)
 {
@@ -193,21 +195,23 @@ void IVP_SurfaceManager_Polygon::get_all_ledges_within_radius(const float* Cente
     Query.CollectLedgesWithinRadius(RootNode->right_son(), Center3, Radius, OutList);
 }
 
-// 0634ac50: FUN_0635abf0(compact_surface, list).
+// Retail: 0x0634ac50
 void IVP_SurfaceManager_Polygon::get_all_terminal_ledges(IVP_SurfaceManager_OutList* OutList)
 {
     IVP_Compact_Ledge_Solver::get_all_ledges(compact_surface, OutList);
 }
 
-// 0634ab60 (RET 8): an IVP_Ray_Solver_Os on the stack (0634a500), then 0634a4e0 on the
+// An IVP_Ray_Solver_Os on the stack, then check_ray_against_compact_surface on the
 // surface -- the non-virtual compact-surface entry.
+// Retail: 0x0634ab60
 void IVP_SurfaceManager_Polygon::insert_all_ledges_hitting_ray(IVP_Ray_Solver* Param1, IVP_Real_Object* Param2)
 {
     IVP_Ray_Solver_Os RaySolverOs(Param1, Param2);
     RaySolverOs.check_ray_against_compact_surface(compact_surface);
 }
 
-// 06325390 (IVP_SURMAN_POLYGON).
+// IVP_SURMAN_POLYGON.
+// Retail: 0x06325390
 int32_t IVP_SurfaceManager_Polygon::get_type()
 {
     return 0;

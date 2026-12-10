@@ -3,7 +3,7 @@
 //
 // Private to those two files.
 //
-// Port-only: names the DAT_ constants of the retail float tables.
+// Spells float constants of the original by their bit patterns.
 
 #pragma once
 

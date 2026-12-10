@@ -1,8 +1,6 @@
 // Declaration of IVP_Time_Event: the base of everything the environment's time manager keeps in
 // its event pool.
 //
-// The layout and the dispatch are in the block below.
-//
 // Retail: Common.dll (Ipion physics), IVP_Time_Event.
 
 #pragma once
@@ -12,15 +10,15 @@
 
 // ============================================================================
 // IVP_Time_Event: the base of everything the environment's time manager
-// (IVP_Sim_Unit_Manager, env+0x04) keeps in its event pool (library name).
-//   +0x00 vptr, slot 0 = simulate_time_event(IVP_Environment*), dispatched
-//         after the event is removed from the pool (063606d0, 063607c0).
-//   +0x04 the event's pool slot, 0xffff when not queued (set after removal;
-//         FUN_063609c0 stores the Insert result).
-// There is no virtual destructor: the PSI event's vtable 063a574c has one slot,
-// and the time manager's destructor frees queued events with a bare operator
-// delete (FUN_06360960). Derived classes that need one (IVP_Collision) declare
-// it themselves.
+// (IVP_Sim_Unit_Manager) keeps in its event pool (library name).
+//   simulate_time_event(IVP_Environment*) is dispatched after the event is
+//   removed from the pool.
+//   EventQueueHandle is the event's pool slot, 0xffff when not queued (set
+//   after removal; queuing stores the IVP_Priority_Pool::Insert result).
+// There is no virtual destructor: the PSI event's vtable holds only
+// simulate_time_event, and the time manager's destructor frees queued events
+// with a bare operator delete. Derived classes that need one (IVP_Collision)
+// declare it themselves.
 // ============================================================================
 
 class IVP_Environment;
