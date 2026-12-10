@@ -1,4 +1,4 @@
-// The room buttons: RoomButton and the exit, launch, news-vendor and mission-vendor buttons
+// The room buttons: CRoomButton and the exit, launch, news-vendor and mission-vendor buttons
 // built from a room's hotspots, and CRoomRuntime::BuildButtons, which builds them. The classes
 // are declared in RoomControlHotspot.h, BuildButtons in RoomControl.h.
 //
@@ -51,15 +51,16 @@ void CRoomButton::Set(unsigned inLocation, int inBehavior)
 // Constants local to this file.
 namespace
 {
-    // .rdata 0x005cc01c -- the source path RoomControlHotspot.cpp hands FDUMP.
+    // The source path RoomControlHotspot.cpp hands FDUMP.
     char const g_RoomControlHotspotCpp[] =
         "E:\\FL\\Scratch\\Source\\Client\\Gf\\RoomControlHotspot.cpp";
 } // namespace
 
-// FUN_0044ced0 (thiscall) -- one room button per RoomData hotspot (+0x40's vector at +0x194,
-// its size re-read every pass) by the hotspot's behavior, appended at +0x1134 with its location
-// (FUN_0043a4f0 = MakeLocationID(+0x34, room_switch), 0 without a room_switch) and behavior
-// (FUN_0044d310). No bound on the 0x80 slots, as in retail. Caller: FUN_004496b0.
+// One room button per RoomData hotspot (the hotspot count re-read every pass) by the hotspot's
+// behavior, appended to m_Controllers with its location (MakeLocationID(m_BaseID,
+// room_switch), 0 without a room_switch) and behavior (CRoomButton::Set). No bound on the 0x80
+// slots, as in the original. Caller: the room load (CRoomRuntime::Create).
+// Retail: 0x0044ced0
 void CRoomRuntime::BuildButtons()
 {
     Field_0x13a8 = 0;
@@ -78,24 +79,19 @@ void CRoomRuntime::BuildButtons()
         switch (behavior)
         {
         case HOTSPOT_EXIT_DOOR:
-            // operator_new(0x18), vftable 0x005cc068.
             button = new CExitDoorButton();
             break;
         case HOTSPOT_NEWS_VENDOR:
-            // operator_new(0xc), FUN_0044d410.
             button = new CNewsVendorButton();
             break;
         case HOTSPOT_MISSION_VENDOR:
-            // operator_new(0xc), FUN_0044d540.
             button = new CMissionVendorButton();
             break;
         case HOTSPOT_LAUNCH:
-            // operator_new(0x18), vftable 0x005cc058.
             button = new CLaunchButton();
             break;
         case HOTSPOT_START_DEALER:
         case HOTSPOT_FRONT_DESK:
-            // operator_new(0xc), FUN_0044d2c0.
             button = new CRoomButton();
             break;
         case HOTSPOT_START_SHIP_DEALER:
@@ -125,12 +121,13 @@ CExitDoorButton::CExitDoorButton()
     : m_State(EXIT_DOOR_STATE_IDLE)
     , m_Mode(EXIT_DOOR_MODE_LOCATION)
 {
-    // Inlined in FUN_0044ced0. +0x14 is left alone (Activate zeroes it before Update reads it).
+    // m_Elapsed is left alone (Activate zeroes it before Update reads it).
 }
 
+// Retail: 0x0044d1a0
 CExitDoorButton::~CExitDoorButton()
 {
-    // FUN_0044d1a0 -- nothing of its own.
+    // Nothing of its own.
 }
 
 // Retail: 0x0044d330
@@ -140,7 +137,7 @@ void CExitDoorButton::Activate()
         return;
     m_State = EXIT_DOOR_STATE_FADING;
     m_Elapsed = 0.0f;
-    // The fade duration is DAT_0061650c; the 1.0 is the double at 0x005c89b8.
+    // The fade runs at the speed of its current duration; 1.0 is a double.
     SetFadeTarget(1.0f, (float)(1.0 / (double)GetFadeDuration()));
     SetClientMouseCursorDrawFlag(0);
     ApplyClientLocationAudio(GetLocation());
@@ -174,7 +171,7 @@ void CExitDoorButton::Update(float delta)
     }
     if (m_Mode == EXIT_DOOR_MODE_LAUNCH)
     {
-        // Not null-tested, as retail.
+        // Not null-tested, as in the original.
         GFObjectShip()->PlayLaunchScript();
     }
     m_State = EXIT_DOOR_STATE_IDLE;
@@ -182,7 +179,6 @@ void CExitDoorButton::Update(float delta)
 
 CLaunchButton::CLaunchButton()
 {
-    // Inlined in FUN_0044ced0.
     m_Mode = EXIT_DOOR_MODE_LAUNCH;
 }
 
@@ -198,14 +194,14 @@ CNewsVendorButton::~CNewsVendorButton()
     if (window != nullptr)
     {
         CNavBar::CloseBarService(false);
-        // FUN_0043d2a0's body inlined.
         CWin3D::DeleteTree(window);
     }
 }
 
+// Retail: 0x0044d4e0
 void CNewsVendorButton::Activate()
 {
-    // LAB_0044d4e0. The destructor's close, inlined.
+    // The destructor's close.
     CWin3D* const window = Win3DFindByName("NN_News");
     if (window != nullptr)
     {
@@ -229,9 +225,10 @@ CMissionVendorButton::~CMissionVendorButton()
         static_cast<CNNMissionVendor*>(window)->CloseWindow();
 }
 
+// Retail: 0x0044d5e0
 void CMissionVendorButton::Activate()
 {
-    // LAB_0044d5e0. The result is dropped.
+    // The result is dropped.
     WinFactoryCreate("NN_MissionVendor", "NN_MissionVendor", nullptr, nullptr);
     SetClientMouseCursorDrawFlag(1);
 }
