@@ -109,7 +109,17 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     SubObjectID::EquipIDMaker equipIDs;
     if (info.LoadoutID != 0) {
         Loadout::Map const* const loadoutMap = Loadout::Get(info.LoadoutID);
-        equipIDs = loadoutMap->IDMaker;
+        if (loadoutMap == nullptr) {
+            // An unknown loadout is left out: the ship is created as one with no loadout.
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Loadout 0x%08x of a ship of archetype 0x%08x does not "
+                  "exist; the ship is created without it\n",
+                  "E:\\FL\\Scratch\\Source\\Server\\space\\pubSpace.cpp", __LINE__, info.LoadoutID,
+                  info.ShipArchID);
+            request.LoadoutID = 0;
+        } else {
+            equipIDs = loadoutMap->IDMaker;
+        }
     }
     SpaceObj_BuildTransportLoadout(shipArch, &equipIDs, &info.Cargo, &request.Equipment);
     request.EquipIDs = equipIDs;

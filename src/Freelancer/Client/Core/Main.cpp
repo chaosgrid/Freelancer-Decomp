@@ -329,6 +329,26 @@ namespace
         exit(1);
     }
 
+    // Port-only. Installed with DACOM_SetFatalErrorDisplay by WinMain: drops the render device,
+    // forces the cursor visible and shows the text under caption IDS_FREELANCER_FATAL_ERROR.
+    // DACOM_FatalError ends the process after it.
+    void __cdecl ClientShowFatalError(const char* text)
+    {
+        wchar_t caption[0x100];
+        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, 0x100) == 0)
+            wcscpy(caption, L"Freelancer Fatal Error");
+
+        wchar_t message[0x1000];
+        if (MultiByteToWideChar(CP_ACP, 0, text, -1, message, 0x1000) == 0)
+            wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
+
+        ShutdownRenderMgr(true);
+        while (ShowCursor(TRUE) < 0)
+        {
+        }
+        MessageBoxW(g_ClientGlobals.Window, message, caption, MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    }
+
     // Installed into DALib::g_CriticalWarningFn. Same text assembly
     // with caption IDS_FREELANCER_CRITICAL_WARNING; a Yes/No box. "No" drops the render device and exits; "Yes" puts the
     // cursor count back and returns true.
@@ -749,6 +769,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         // Global DALib data exports (not in namespace DALib).
         g_FatalErrorFn = ClientFatalError;
         g_CriticalWarningFn = ClientCriticalWarning;
+        // Port-only: the message box of DACOM_FatalError.
+        DACOM_SetFatalErrorDisplay(ClientShowFatalError);
         CoInitialize(nullptr);
         atexit(ClientAtExitTeardown);
         g_ClientGlobals.Instance = instance;

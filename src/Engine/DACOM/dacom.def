@@ -17,3 +17,6 @@ EXPORTS
     ?LogNamedEvent@LogStream@@YAXPBD0K@Z
     ?Update@LogStream@@YAXM@Z
     stricmp = DacomStricmp
+; Port additions (DACOM.h).
+    DACOM_FatalError
+    DACOM_SetFatalErrorDisplay

@@ -357,6 +357,20 @@ namespace
         Vector vel = ownerObj->GetVelocity();
         return sqrtf(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
     }
+
+    // The const_effect ids LogMissingBeamEffect has reported.
+    std::set<unsigned> g_ReportedBeamEffects;
+
+    // Logs a beam munition whose const_effect is in no effects file, once per effect nickname.
+    void LogMissingBeamEffect(unsigned munitionID, unsigned effectID)
+    {
+        if (!g_ReportedBeamEffects.insert(effectID).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Munition 0x%08x names const_effect 0x%08x, which is in no "
+              "effects file; its shots have no effect\n",
+              "Munition.cpp", __LINE__, munitionID, effectID);
+    }
 } // namespace
 
 // Retail: 0x0053f340
@@ -364,7 +378,9 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
 {
     // The projectile object's archetype companion (no null test on the object); a null
     // companion goes straight to CClientProjectileGameobj::PostCreateInit.
-    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion;
+    Archetype::CRootArchetype const* const projectileArch =
+        ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype();
+    Archetype::ICliObj* const companion = projectileArch->Companion;
     if (companion != nullptr)
     {
         Transform localXform;
@@ -391,12 +407,18 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
         }
         localXform.translation = {0.0f, 0.0f, 0.0f};
 
-        // The companion's const_effect; empty -> PostCreateInit only.
+        // The companion's const_effect; empty -> PostCreateInit only. One that is in no effects
+        // file counts as empty and is logged.
         IDString const* const constEffect = Archetype::CliProjConstEffect(companion);
+        EffectArch* effectArch = nullptr;
         if (!constEffect->IsEmpty())
         {
-            // No null test on the found arch.
-            EffectArch* const effectArch = FindEffectArch(&constEffect->ID);
+            effectArch = FindEffectArch(&constEffect->ID);
+            if (effectArch == nullptr)
+                LogMissingBeamEffect(projectileArch->Nickname.ID, constEffect->ID);
+        }
+        if (effectArch != nullptr)
+        {
             if (effectArch->VisBeam != nullptr && effectArch->VisBeam->Nickname[0] != '\0')
             {
                 void* const mem = EffectAlloc(sizeof(CBeamEffect));

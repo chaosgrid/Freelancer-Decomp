@@ -33,8 +33,20 @@ namespace
 {
     const char g_GoodListSource[] = "E:\\FL\\Scratch\\Source\\Common\\GoodList.cpp";
 
-    // Set by ReadGoodBlock when it stops at a nickname already in the list; read by Load.
-    bool g_GoodBlockDuplicate = false;
+    // Set by ReadGoodBlock when the good is not taken into the list: its nickname is already in
+    // the list, or it is a Commodity or Equipment good whose equipment does not exist. Read by
+    // Load.
+    bool g_GoodBlockRejected = false;
+
+    // The longest nickname an error line quotes.
+    constexpr size_t NICKNAME_CHARS = 0x80;
+
+    // Copies an ini value for a later error line, cut to NICKNAME_CHARS - 1 characters.
+    void CopyNickname(char* dest, char const* source)
+    {
+        strncpy(dest, source, NICKNAME_CHARS - 1);
+        dest[NICKNAME_CHARS - 1] = '\0';
+    }
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -306,7 +318,7 @@ std::list<CGoodInfo*> const* GoodInfoList::GetList() const
 // Retail: 0x06270620
 void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 {
-    g_GoodBlockDuplicate = false;
+    g_GoodBlockRejected = false;
 
     // {name, category} pairs, walked with DACOM stricmp; a null name is skipped.
     struct CategoryName
@@ -322,6 +334,9 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
     };
 
     unsigned equipmentArch = 0;
+    // The nickname texts, for the error line of a missing equipment.
+    char nickname[NICKNAME_CHARS] = "";
+    char equipmentName[NICKNAME_CHARS] = "";
 
     while (reader->ReadValue())
     {
@@ -329,18 +344,22 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         {
             // A nickname already in this list's id map ends the whole function at once -- the
             // rest of the block and the post-loop equipment fix-up are skipped.
-            unsigned const nicknameID = CreateID(reader->GetValueString());
+            char const* const name = reader->GetValueString();
+            unsigned const nicknameID = CreateID(name);
             std::map<unsigned, CGoodInfo*>::const_iterator found = m_ByID.find(nicknameID);
             if (found != m_ByID.end() && found->second != nullptr)
             {
-                g_GoodBlockDuplicate = true;
+                g_GoodBlockRejected = true;
                 return;
             }
             info->ID = nicknameID;
+            CopyNickname(nickname, name);
         }
         else if (reader->IsValue("equipment"))
         {
-            equipmentArch = CreateID(reader->GetValueString());
+            char const* const name = reader->GetValueString();
+            equipmentArch = CreateID(name);
+            CopyNickname(equipmentName, name);
         }
         else if (reader->IsValue("free_ammo"))
         {
@@ -508,12 +527,30 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
     }
 
     // Commodity and Equipment goods take their arch from "equipment" and inherit ids and, for
-    // attached equipment, the visual strings from the archetype. GetEquipment's result is used
-    // with no null test, as in the original.
+    // attached equipment, the visual strings from the archetype. A good whose equipment line is
+    // missing or names no equipment archetype is left out of the list.
     if (info->Category == GOOD_CATEGORY_COMMODITY || info->Category == GOOD_CATEGORY_EQUIPMENT)
     {
         info->ArchID = equipmentArch;
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(equipmentArch);
+        if (equip == nullptr)
+        {
+            if (equipmentArch == 0)
+            {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s: [Good] %s has no equipment line; the good is left out\n",
+                      g_GoodListSource, __LINE__, reader->GetFileName(), nickname);
+            }
+            else
+            {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s: [Good] %s names equipment %s, which does not exist; "
+                      "the good is left out\n",
+                      g_GoodListSource, __LINE__, reader->GetFileName(), nickname, equipmentName);
+            }
+            g_GoodBlockRejected = true;
+            return;
+        }
         if (info->IDsName == 0)
             info->IDsName = equip->IDsName;
         if (info->IDsInfo == 0)
@@ -559,8 +596,9 @@ void GoodInfoList::Load(char const* relPath)
             // The original also pushes and keys the record when ReadGoodBlock stopped at a
             // duplicate nickname, so a good with ID 0 (blank unless keys preceded the nickname
             // line) lands in the list and in m_ByID[0] / m_ByArch[0]. Here it is dropped; the
-            // first good with that nickname stays.
-            if (g_GoodBlockDuplicate)
+            // first good with that nickname stays. A good without its equipment is dropped
+            // too.
+            if (g_GoodBlockRejected)
             {
                 delete info;
                 continue;

@@ -32,6 +32,19 @@ namespace
     // look-ahead candidates. g_AsteroidObserverScan is in AsteroidSystem.cpp.
     bool g_AsteroidGridSearch = true;
     bool g_AsteroidAheadSearch = true;
+
+    // The __FILE__ of the original's FDUMP sites in this file.
+    const char g_AsteroidSystemSource[] = "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp";
+
+    // Logs a key of [Exclusion Zones] that has no zone to apply to: no exclusion line came
+    // before it in the section, or the zone of that line does not exist.
+    void LogExclusionKeyWithoutZone(INIReader& reader)
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: %s: [Exclusion Zones] %s follows no existing exclusion zone; "
+              "the line is ignored\n",
+              g_AsteroidSystemSource, __LINE__, reader.GetFileName(), reader.GetNamePtr());
+    }
 } // namespace
 
 // ============================================================================
@@ -154,7 +167,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             reader.IsValueEmpty(6))
                         {
                             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                                  "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp", 0x167,
+                                  g_AsteroidSystemSource, 0x167,
                                   "invalid rotation specified for an asteroid");
                         }
                         else
@@ -229,6 +242,9 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
             if (m_ExclusionMgr == nullptr)
                 m_ExclusionMgr = new Exclusion::CAsteroidExclusionZoneMgr();
 
+            // The zone the keys after an exclusion line apply to: the one that line added, or
+            // null while no line of this section has added one.
+            Exclusion::AsteroidExclusionZone* zone = nullptr;
             if (reader.ReadValue())
             {
                 do
@@ -243,45 +259,65 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         {
                             g_Fdump(FDUMP_ERROR,
                                   "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s) in file named (%s)",
-                                  "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp", 0x18c, name,
-                                  reader.GetFileName());
+                                  g_AsteroidSystemSource, 0x18c, name, reader.GetFileName());
+                            zone = nullptr;
                         }
                         else
                         {
                             m_ExclusionMgr->push_back(found, m_Zone);
+                            zone = m_ExclusionMgr->back();
                         }
                     }
                     else if (reader.IsValue("exclude_billboards"))
                     {
+                        if (zone == nullptr)
+                        {
+                            LogExclusionKeyWithoutZone(reader);
+                            continue;
+                        }
                         // Truncation of the unrounded value.
                         int const count = (int)reader.ValueNum(0);
                         if (count > 0)
-                            m_ExclusionMgr->back()->ExcludeBillboards = 1;
+                            zone->ExcludeBillboards = 1;
                     }
                     else if (reader.IsValue("billboard_count"))
                     {
+                        if (zone == nullptr)
+                        {
+                            LogExclusionKeyWithoutZone(reader);
+                            continue;
+                        }
                         int const count = (int)reader.ValueNum(0);
                         if (count > 0)
-                            m_ExclusionMgr->back()->BillboardCount = (float)count;
+                            zone->BillboardCount = (float)count;
                     }
                     else if (reader.IsValue("exclude_dynamic_asteroids"))
                     {
-                        // Only for sphere or ellipsoid zones. No null tests.
+                        if (zone == nullptr)
+                        {
+                            LogExclusionKeyWithoutZone(reader);
+                            continue;
+                        }
+                        // Only for sphere or ellipsoid zones.
                         int const count = (int)reader.ValueNum(0);
                         if (count > 0)
                         {
-                            Exclusion::AsteroidExclusionZone* const back = m_ExclusionMgr->back();
-                            unsigned const shape = back->ZonePtr->GetShape();
+                            unsigned const shape = zone->ZonePtr->GetShape();
                             if (shape == Universe::ZONE_SHAPE_SPHERE || shape == Universe::ZONE_SHAPE_ELLIPSOID)
-                                back->ExcludeDynamicAsteroids = 1;
+                                zone->ExcludeDynamicAsteroids = 1;
                         }
                     }
                     else if (reader.IsValue("empty_cube_frequency"))
                     {
+                        if (zone == nullptr)
+                        {
+                            LogExclusionKeyWithoutZone(reader);
+                            continue;
+                        }
                         // The unrounded value is tested; below 0 or unordered is skipped.
                         double const freq = reader.ValueNum(0);
                         if (freq >= 0.0)
-                            m_ExclusionMgr->back()->EmptyCubeFrequency = (float)freq;
+                            zone->EmptyCubeFrequency = (float)freq;
                     }
                 } while (reader.ReadValue());
             }
@@ -372,7 +408,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                 {
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: loot zone information attached to asteroid field (%s) that has no zone",
-                          "E:\\FL\\Scratch\\Source\\Common\\CAsteroidSystem.cpp", 0x246,
+                          g_AsteroidSystemSource, 0x246,
                           reader.GetFileName());
                 }
             }

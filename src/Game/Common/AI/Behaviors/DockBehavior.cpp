@@ -334,6 +334,13 @@ void CDockBehavior::RecomputeApproach()
         m_OwnerContext->GetLaneStart(
             watchedObj, m_LaneNextRing,
             m_DestPoint, m_ApproachDirection);
+        // A ring with no existing neighbour gives no next ring (GetLaneStart logs it); the dock
+        // fails.
+        if (m_LaneNextRing == nullptr)
+        {
+            EnterState(DOCK_STATE_FAILED);
+            return;
+        }
         m_DestOrient = LookMatrixYup(m_ApproachDirection);
         // PublishTargetID with the re-read watched object's id; on a null target this calls
         // through a null pointer, as in the original.

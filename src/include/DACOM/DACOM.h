@@ -191,6 +191,10 @@ namespace LogStream
 
 #define DACOM_LINK __declspec(dllimport)
 
+// Shows the text of a fatal error to the user; installed by the exe with
+// DACOM_SetFatalErrorDisplay. It returns when the user has closed the message.
+typedef void(__cdecl* FatalErrorDisplayFn)(const char* text);
+
 extern "C"
 {
     ICOManager* DACOM_Acquire();
@@ -199,6 +203,17 @@ extern "C"
     Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int* minor,
                                        unsigned int* build);
     DACOM_LINK extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);  // retail: FDUMP
+
+    // Port-only. Ends the process on an error the game cannot go on from. The printf-style
+    // message (one sentence that names the file, the section and the nickname at fault) goes
+    // to FDUMP as FDUMP_FATAL with file and line, then to the display the exe installed, if any
+    // (the client shows a message box; the dedicated server has its console log only). The
+    // process then ends with exit code 1, without atexit handlers, DLL teardown or the crash
+    // reporter.
+    __declspec(noreturn) void __cdecl DACOM_FatalError(const char* file, int line,
+                                                       const char* format, ...);
+    // Port-only. Installs the display DACOM_FatalError calls; null shows nothing.
+    void __cdecl DACOM_SetFatalErrorDisplay(FatalErrorDisplayFn display);
 }
 
 // FDUMP of one message with its source file and line, in the format of its severity

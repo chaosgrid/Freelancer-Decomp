@@ -260,6 +260,24 @@ CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
     // No null test on arch.
     int const classType = (int)arch->GetClassType();
 
+    // A gun or dropper whose projectile archetype does not exist is not created; the item is
+    // left out.
+    if (classType == Archetype::A_CLASS_GUN || classType == Archetype::A_CLASS_MINE_DROPPER ||
+        classType == Archetype::A_CLASS_COUNTER_MEASURE_DROPPER)
+    {
+        Archetype::CLauncherArchetype const* const launcherArch =
+            static_cast<Archetype::CLauncherArchetype const*>(arch);
+        if (Archetype::GetEquipment(launcherArch->ProjectileArchetype.ID) == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Object(%s): launcher %s names projectile %s, which does not "
+                  "exist; the launcher is left out\n",
+                  g_CEqObjSource, __LINE__, GetArchetype()->Nickname.GetString(),
+                  arch->Nickname.GetString(), launcherArch->ProjectileArchetype.GetString());
+            return nullptr;
+        }
+    }
+
     switch (classType)
     {
     case Archetype::A_CLASS_CARGO_POD:

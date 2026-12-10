@@ -31,6 +31,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/GameObjectEvents.h"
+#include "DACOM/DACOM.h"
 
 #include <cmath>
 #include <cstddef>
@@ -39,6 +40,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <string>
 #include <string.h>
 #include <windows.h>
 
@@ -309,10 +311,13 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
     {
         if (reader->IsValue("nickname"))
         {
-            triggerID = CreateID(reader->GetValueString(0));
+            char const* const nickname = reader->GetValueString(0);
+            triggerID = CreateID(nickname);
             // A known nickname is skipped.
             if (m_TriggerMap.find(triggerID) != m_TriggerMap.end())
                 continue;
+            // Kept for the error line below; Load reuses the reader's value buffer.
+            std::string const nicknameText(nickname);
             Trigger trigger;
             trigger.State = TRIGGER_STATE_INACTIVE;
             trigger.Condition = nullptr;
@@ -320,6 +325,17 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
             trigger.Repeatable = 0;
             trigger.ID = triggerID;
             trigger.Load(reader);
+            // A trigger with no Cnd_ line has nothing to test when it is activated; it is left
+            // out, and activating it does nothing.
+            if (trigger.Condition == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s: [Trigger] %s has no Cnd_ line; the trigger is left "
+                      "out\n",
+                      "MissionScript.cpp", __LINE__, reader->GetFileName(), nicknameText.c_str());
+                trigger.DeleteContents();
+                continue;
+            }
             // The copies share the condition and action pointers.
             m_TriggerMap.insert(TriggerMap::value_type(triggerID, trigger));
             // An InitState ACTIVE trigger also goes into m_InitiallyActive as {id, id}.

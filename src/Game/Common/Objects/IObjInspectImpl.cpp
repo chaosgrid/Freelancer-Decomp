@@ -1376,50 +1376,59 @@ int IObjInspectImpl::IsUsingTradelane(bool* outUsing) const
 // Helpers local to this file.
 namespace
 {
-    // Called only by GetLaneStart. self is the asking object, ship the
-    // lane-entering one; inOutLane, when set, is the ring already chosen.
+    // Called only by GetLaneStart. owner is the asking ship, ring the lane ring it enters at;
+    // inOutLane, when set, is the next ring already chosen.
     // Retail: 0x062c2430
-    int ResolveLaneStart(IObjInspect const* self, IObjInspect const* ship, IObjInspect const*& inOutLane,
+    int ResolveLaneStart(IObjInspect const* owner, IObjInspect const* ring, IObjInspect const*& inOutLane,
                          Vector& outStart, Vector& outDir, IObjDB* objectDB)
     {
-        if (self == nullptr || ship == nullptr)
+        if (owner == nullptr || ring == nullptr)
             return -4;
 
         // As in the original, GetOrientation is called and its result dropped.
-        (void)ship->GetOrientation();
+        (void)ring->GetOrientation();
 
-        // GetLaneDirection: from the given ring against the ship's frame, else from the ship
-        // against self's frame.
+        // GetLaneDirection: from the given next ring against the ring's frame, else from the
+        // ring against the owner's frame.
         bool forward = false;
         int status;
         if (inOutLane != nullptr)
-            status = inOutLane->GetLaneDirection(ship->GetTransform(), &forward);
+            status = inOutLane->GetLaneDirection(ring->GetTransform(), &forward);
         else
-            status = ship->GetLaneDirection(self->GetTransform(), &forward);
+            status = ring->GetLaneDirection(owner->GetTransform(), &forward);
         if (status != 0)
             return -4;
 
         // TraverseRings, then the object database's FindByID; none -> the other way, once.
         unsigned ringID = 0;
-        ship->TraverseRings(ringID, forward);
+        ring->TraverseRings(ringID, forward);
         inOutLane = objectDB->FindByID(&ringID);
         if (inOutLane == nullptr)
         {
             forward = !forward;
-            ship->TraverseRings(ringID, forward);
+            ring->TraverseRings(ringID, forward);
             inOutLane = objectDB->FindByID(&ringID);
+        }
+        if (inOutLane == nullptr)
+        {
+            // A ring with no existing neighbour belongs to no lane; the request is refused.
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Tradelane ring 0x%08x has no prev_ring or next_ring that "
+                  "exists; docking with it is refused\n",
+                  "E:\\FL\\Scratch\\Source\\Common\\IObjImpl.cpp", __LINE__, ring->GetID());
+            return -4;
         }
 
         Vector hardpointPos;
         Matrix hardpointOrient;
-        if (ship->GetHardpoint(forward ? "HpRightLane" : "HpLeftLane", &hardpointPos, &hardpointOrient) != 0)
+        if (ring->GetHardpoint(forward ? "HpRightLane" : "HpLeftLane", &hardpointPos, &hardpointOrient) != 0)
             return -5;
 
         // outDir is VecNormalize3 of the float differences.
         outStart = hardpointPos;
-        Vector const& shipPos = ship->GetPosition();
+        Vector const& ringPos = ring->GetPosition();
         Vector const& lanePos = inOutLane->GetPosition();
-        Vector const delta{ lanePos.x - shipPos.x, lanePos.y - shipPos.y, lanePos.z - shipPos.z };
+        Vector const delta{ lanePos.x - ringPos.x, lanePos.y - ringPos.y, lanePos.z - ringPos.z };
         Vector dir;
         VecNormalize3(&delta, &dir);
         outDir = dir;

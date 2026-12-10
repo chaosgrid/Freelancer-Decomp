@@ -4,7 +4,8 @@
 // The built-in INI parser is in INIParser.cpp and the g_RegExp component in RegExp.cpp.
 // DllMain installs FDUMP and registers the g_RegExp factory; the manager is constructed on the
 // first DACOM_Acquire. The file also holds the other exports: the CRC-32 helpers of DACOM_CRC
-// (DACOM's own table), stricmp and string comparison, and the DLL version queries. The public ABI
+// (DACOM's own table), stricmp and string comparison, the DLL version queries and the port-only
+// DACOM_FatalError, which logs an error, shows it and ends the process. The public ABI
 // (ICOManager, IProfileParser, IRegExp) is src/include/DACOM/DACOM.h; docs/re/dacom.md describes the
 // contracts.
 //
@@ -146,6 +147,19 @@ namespace
         if (answer == IDIGNORE && severity == 2)
             g_IgnoreWarnings = true;
     }
+
+    // ---------------------------------------------------------------------------------------
+    // DACOM_FatalError
+
+    // The exit code of a process DACOM_FatalError ends.
+    constexpr UINT FATAL_ERROR_EXIT_CODE = 1;
+    // The size of the formatted message; a longer one is cut.
+    constexpr int FATAL_ERROR_TEXT_CHARS = 0x400;
+
+    // The exe's display (DACOM_SetFatalErrorDisplay); null shows nothing.
+    FatalErrorDisplayFn g_FatalErrorDisplay = nullptr;
+    // Set by the first DACOM_FatalError call.
+    volatile LONG g_FatalErrorEntered = 0;
 
     // ---------------------------------------------------------------------------------------
     // COManager
@@ -962,4 +976,44 @@ extern "C" Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int*
     g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_DacomSourceFile, 0x458,
           FormatFdumpText(message, " Compiled against version: %d.%d.%d\n", 1, 0xb, 0xad));
     return result;
+}
+
+extern "C" void __cdecl DACOM_SetFatalErrorDisplay(FatalErrorDisplayFn display)
+{
+    g_FatalErrorDisplay = display;
+}
+
+extern "C" void __cdecl DACOM_FatalError(const char* file, int line, const char* format, ...)
+{
+    // A second call, from the display or from another thread, ends the process at once.
+    if (InterlockedExchange(&g_FatalErrorEntered, 1) != 0)
+        TerminateProcess(GetCurrentProcess(), FATAL_ERROR_EXIT_CODE);
+
+    char text[FATAL_ERROR_TEXT_CHARS];
+    va_list args;
+    va_start(args, format);
+    _vsnprintf(text, sizeof(text) - 1, format, args);
+    va_end(args);
+    text[sizeof(text) - 1] = '\0';
+
+    // DefaultDump would ask Abort / Retry / Ignore; until a log hook replaces it the text goes
+    // to the debugger output only.
+    if (g_Fdump != nullptr && g_Fdump != DefaultDump)
+    {
+        g_Fdump(FDUMP_FATAL, FdumpFormat(FDUMP_FATAL), file, line, text);
+    }
+    else
+    {
+        OutputDebugStringA(text);
+        OutputDebugStringA("\n");
+    }
+
+    if (g_FatalErrorDisplay != nullptr)
+        g_FatalErrorDisplay(text);
+
+    // TerminateProcess skips the atexit handlers and the DLL detach calls, which would run on
+    // the state that led here. On the own process it does not return; ExitProcess after it
+    // only gives the compiler a no-return end.
+    TerminateProcess(GetCurrentProcess(), FATAL_ERROR_EXIT_CODE);
+    ExitProcess(FATAL_ERROR_EXIT_CODE);
 }
