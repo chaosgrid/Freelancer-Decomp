@@ -36,8 +36,8 @@ struct ISave;
 
 namespace Reputation
 {
-    // {group, feeling}, 8 bytes: Vibe::Get / Set's relation arrays, the per-group feeling
-    // overrides of a vibe (VibeValue+0x7c), the group block of the player stats.
+    // {group, feeling}: Vibe::Get / Set's relation arrays, the per-group feeling overrides of a
+    // vibe (VibeValue::GroupFeelings), the group block of the player stats.
     struct Relation
     {
         unsigned GroupID;
@@ -68,11 +68,11 @@ namespace Reputation
     // retail: affect_relation
     COMMON_API int __cdecl AffectRelation(unsigned const& fromID, unsigned const& toID, float delta);
     COMMON_API bool __cdecl IsStoryFaction(unsigned groupID);
-    // Relation* const: retail mangles the top-level const (Q, not P).
+    // Relation* const: the top-level const is part of the exported signature.
     // retail: set
     COMMON_API void __cdecl Set(FixedString<16> const& name, Relation* const rels, unsigned count);
 
-    // .text:0631e8d0. The changed-affiliation map (DAT_06401900): client id -> that client's
+    // The changed-affiliation map: client id -> that client's
     // previous affiliation, filled by Vibe::SetAffiliation (MP, Notify) and by the
     // auto-affiliation pass after Vibe::Set / Vibe::SetGroupFeelingsTowards (MP). Null while
     // empty. Common never clears it: the consumers do (Server's per-system update, the
@@ -80,26 +80,26 @@ namespace Reputation
     COMMON_API std::map<unsigned int, unsigned int>* __cdecl GetChangedAffiliationClientMap();
 
     // ============================================================================
-    // Reputation::Vibe -- per-GroupId *dynamic/runtime* reputation record: a name override,
+    // Reputation::Vibe -- per-group-id *dynamic/runtime* reputation record: a name override,
     // custom infocard, rank, per-player attitude, and per-other-group feeling overrides, layered
     // on top of the static Relation matrix above (GetGroupFeelingsTowards/AttitudeTowards fall
-    // back to Reputation::get_feelings_towards when a group has no override of its own).
+    // back to Reputation::GetFeelingsTowards when a group has no override of its own).
     //
-    // Retail keeps these records in TWO stores, and so does the port (Vibe.cpp):
-    //  - the static store, a std::vector of {int key; VibeValue} slots (DAT_064018b4), filled
-    //    while the universe loads (BeginStaticLoad .. EndStaticLoad: Alloc appends, lookups
-    //    scan linearly), then sorted and binary-searched with a one-slot cache (DAT_06401938);
-    //    FreeDynamic keeps it, FreeStatic empties it;
-    //  - the dynamic store, a std::map<int, VibeValue> (DAT_064018c4) with a last-node cache
-    //    (DAT_064018d8); Alloc inserts here outside the universe load, FreeDynamic empties it.
+    // The records live in two stores (Vibe.cpp):
+    //  - the static store, a std::vector of {int key; VibeValue} slots, filled while the
+    //    universe loads (BeginStaticLoad .. EndStaticLoad: Alloc appends, lookups scan
+    //    linearly), then sorted and binary-searched with a one-slot cache; FreeDynamic keeps
+    //    it, FreeStatic empties it;
+    //  - the dynamic store, a std::map<int, VibeValue> with a last-node cache; Alloc inserts
+    //    here outside the universe load, FreeDynamic empties it.
     // Every accessor looks in the dynamic store first and then in the static one, except
     // SetClientID / GetClientID, which only see the dynamic store; Free only frees from the
     // dynamic store.
     namespace Vibe
     {
-        // Node of the VibeValue+0x88 singly-linked attitude-delta list. AdjustAttitude
-        // (0x06321af0) allocates one per distinct target GroupId and prepends it; VibeValue's
-        // copy tail (FUN_0631fad0) deep-copies the chain.
+        // Node of the singly-linked attitude-delta list VibeValue::Deltas. AdjustAttitude
+        // allocates one per distinct target group id and prepends it;
+        // VibeValue::CopyFieldsFrom deep-copies the chain.
         struct AttitudeDelta
         {
             AttitudeDelta* Next;
@@ -107,32 +107,29 @@ namespace Reputation
             float Delta;
         };
 
-        // Per-GroupId dynamic reputation record. Offsets from the dtor (FUN_063221f0), the
-        // shared copy tail (FUN_0631fad0) and the accessors. Not exported by retail, so not
+        // Per-group-id dynamic reputation record. Not exported by the original, so not
         // COMMON_API.
         struct VibeValue
         {
-            unsigned Affiliation;              // +0x00, default 0xffffffff ("no affiliation")
+            unsigned Affiliation;              // NO_AFFILIATION by default
             float AttitudeTowardsPlayer;
-            unsigned ClientID;                   // +0x08, doubles as "is player-owned" (!=0)
-            // +0x0c: the Affiliation group's record inside the group registry DAT_064018ec
-            // (the port's GGroups value). Written by SetAffiliation and Set, cleared by the
-            // auto-affiliation pass FUN_0631fdd0 and SetAffiliation's MP-notify path; the
-            // attitude blend FUN_0631ff70 reads its +0x20 (feelings map), null = "no base
-            // relation". Opaque because the record type is private to Common
-            // (CmnReputation::FGroup, src/Game/Common/Reputation/ReputationInternal.h).
+            unsigned ClientID;                   // non-zero for a player-owned entry
+            // The Affiliation group's record in the group registry. Written by SetAffiliation
+            // and Set, cleared by the auto-affiliation pass (UpdatePlayerAffiliation) and
+            // SetAffiliation's MP-notify path; the attitude blend reads its feelings map, null =
+            // "no base relation". Opaque because the record type is private to Common
+            // (CmnReputation::Group, src/Game/Common/Reputation/ReputationInternal.h).
             void const* AffiliationGroup;
-            // +0x10: the object's caption name (Content: the solar's name, or the NPC's group
-            // and designation); +0x28: the NPC's pilot name, empty for solars.
+            // Name: the object's caption name (Content: the solar's name, or the NPC's group and
+            // designation); PilotName: the NPC's pilot name, empty for solars.
             FmtStr Name;
             FmtStr PilotName;
             unsigned Infocard;
-            wchar_t DisplayName[0x18];                // +0x44, wcsncpy-filled, NUL-terminated
+            wchar_t DisplayName[0x18];                // wcsncpy-filled, NUL-terminated
             unsigned Rank;
-            unsigned Reserved78;                         // +0x78: in retail the allocator byte of
-                                                           // the VC6 std::vector that follows;
-                                                           // no data.
-            AttitudeDelta* Deltas;                          // retail +0x88, head of the delta list
+            // The original's allocator byte of the std::vector that follows; holds no data.
+            unsigned Reserved78;
+            AttitudeDelta* Deltas;                          // head of the attitude-delta list
             // Per-other-group feeling overrides, read by GetGroupFeelingsTowards and grown by
             // SetGroupFeelingsTowards.
             std::vector<Relation> GroupFeelings;
@@ -149,93 +146,90 @@ namespace Reputation
             // The player-only auto-affiliation pass that ends Vibe::Set and
             // Vibe::SetGroupFeelingsTowards (Vibe.cpp).
             void UpdatePlayerAffiliation();
-            // groupFeelings' feeling for sourceAffiliation, 0 when absent or
+            // GroupFeelings' feeling for sourceAffiliation, 0 when absent or
             // when sourceAffiliation is NO_AFFILIATION. Called only by Vibe::AdjustAttitude.
             float FindGroupFeelingOverride(unsigned sourceAffiliation) const;
         };
-        // No retail ABI: retail has groupFeelings at +0x7c and Deltas at +0x88; the port
-        // declares them in the reverse order. This build's std::vector is 16 bytes (MSVC Debug iterator proxy)
-        // against retail's 12, so the vector goes last (as for EqObj::dockingSpheres). All
-        // access is through the named members.
+        // The layout differs from the original's: GroupFeelings goes last. All access is
+        // through the named members.
 
         COMMON_API unsigned __cdecl Count();
         COMMON_API bool __cdecl Verify(int groupID);
-        // Returns -1 for GroupId -1; otherwise makes sure GroupId has an entry
-        // and RESETS it to the default record through the copy tail (so an existing entry
+        // Returns -1 for groupID -1; otherwise makes sure groupID has an entry
+        // and RESETS it to the default record through CopyFieldsFrom (so an existing entry
         // loses its affiliation, names, rank, feelings and client id -- but keeps its
-        // attitude-delta list, which the copy tail only prepends to), and returns 0. During
+        // attitude-delta list, which CopyFieldsFrom only prepends to), and returns 0. During
         // the universe load the entry lives in the static store, otherwise in the dynamic one.
         COMMON_API int __cdecl Alloc(int const& groupID);
-        // Calls Alloc only when GroupId has no entry yet. Always returns 0.
+        // Calls Alloc only when groupID has no entry yet. Always returns 0.
         COMMON_API int __cdecl EnsureExists(int const& groupID);
-        // Frees GroupId's DYNAMIC entry (-2 when it has none) and drops every
+        // Frees groupID's DYNAMIC entry (-2 when it has none) and drops every
         // other entry's attitude deltas towards it.
         COMMON_API int __cdecl Free(int const& groupID);
         COMMON_API void __cdecl FreeDynamic();
 
-        // Common.dll-internal (not exported by retail), called by the universe load:
-        // FUN_06320430 -- static-store loading mode on, capacity at least 0x1000 slots;
+        // Common.dll-internal (not exported by the original), called by the universe load:
+        // static-store loading mode on, capacity at least 0x1000 slots;
         void __cdecl BeginStaticLoad();
-        // FUN_06320530 -- loading mode off, the static store sorted by key;
+        // loading mode off, the static store sorted by key;
         void __cdecl EndStaticLoad();
-        // FUN_06320550 (via the thunk 062b8e20) -- the static store emptied.
+        // the static store emptied.
         void __cdecl FreeStatic();
 
-        // With ExcludeIfPlayerOwned and a player-owned entry (ClientID != 0), Out
-        // is 0xffffffff instead of the Affiliation. Returns -2 if GroupId has no entry (Out
+        // With excludeIfPlayerOwned and a player-owned entry (ClientID != 0), out
+        // is 0xffffffff instead of the Affiliation. Returns -2 if groupID has no entry (out
         // preset to 0xffffffff either way).
         COMMON_API int __cdecl GetAffiliation(int const& groupID, unsigned& out, bool excludeIfPlayerOwned);
-        // -2 if GroupId has no entry, -3 if Affiliation is not a registered
-        // group, 0 otherwise. On a real change outside SinglePlayer() with Notify set, the
+        // -2 if groupID has no entry, -3 if affiliation is not a registered
+        // group, 0 otherwise. On a real change outside SinglePlayer() with notify set, the
         // client's previous affiliation is recorded in the changed-affiliation map (see
         // GetChangedAffiliationClientMap) keyed by the entry's ClientID.
         COMMON_API int __cdecl SetAffiliation(int const& groupID, unsigned affiliation, bool notify);
-        // .text:06320ea0 / 06320f10: the DYNAMIC store only -- an entry that lives in the static
-        // store is not found (-2 / 0). Returns 0/current ClientID, or -2/0.
+        // The DYNAMIC store only -- an entry that lives in the static store is not found
+        // (-2 / 0). Returns 0/current ClientID, or -2/0.
         COMMON_API int __cdecl SetClientID(int groupID, unsigned clientID);
         COMMON_API unsigned __cdecl GetClientID(int groupID);
         COMMON_API int __cdecl GetInfocard(int const& groupID, unsigned& out);
         COMMON_API int __cdecl SetInfocard(int const& groupID, unsigned infocard);
         COMMON_API int __cdecl GetRank(int const& groupID, unsigned& out);
         COMMON_API int __cdecl SetRank(int const& groupID, unsigned rank);
-        // *DisplayName receives a pointer into the entry's internal buffer, as in retail.
+        // displayNameOut receives a pointer into the entry's internal buffer, as in the original.
         COMMON_API int __cdecl GetName(int const& groupID, FmtStr& name1Out, FmtStr& name2Out, wchar_t const*& displayNameOut);
-        // DisplayName may be null (clears the stored display name); otherwise copied via
+        // displayName may be null (clears the stored display name); otherwise copied via
         // wcsncpy(..., 0x17) with a forced NUL at DisplayName[0x17].
         COMMON_API int __cdecl SetName(int const& groupID, FmtStr const& name1, FmtStr const& name2, wchar_t const* displayName);
-        // -2 if GroupId has no entry, -3 if get_feelings_towards(Other,
-        // Affiliation) fails, else 0 with Out = clamp(override + base).
+        // -2 if groupID has no entry, -3 if GetFeelingsTowards(otherGroupID,
+        // Affiliation) fails, else 0 with out = clamp(override + base).
         COMMON_API int __cdecl GetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float& out);
         COMMON_API int __cdecl SetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float feeling);
         // Direct field write, no blending.
         COMMON_API int __cdecl SetAttitudeTowardsPlayer(int groupID, float attitude);
 
-        // 0x06320bc0. Bulk getter: Affiliation, Rank, groupFeelings (as a
-        // Relation[] snapshot), Name1, Name2 and DisplayName. Returns -2 if GroupId has no
-        // entry. Retail quirk kept: CountOut is a byte counter, so more than 255 entries wrap
-        // and overwrite from the start; retail callers pass a 0xff-entry buffer.
-        // *DisplayNameOut aliases the entry's buffer, as in GetName.
+        // Bulk getter: Affiliation, Rank, GroupFeelings (as a Relation[] snapshot), Name,
+        // PilotName and DisplayName. Returns -2 if groupID has no entry. As in the original,
+        // countOut is a byte counter, so more than 255 entries wrap and overwrite from the
+        // start; the callers pass a 0xff-entry buffer.
+        // displayNameOut aliases the entry's buffer, as in GetName.
         COMMON_API int __cdecl Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& name1Out, FmtStr& name2Out, wchar_t const*& displayNameOut);
-        // 0x06320cb0. Bulk setter: replaces Affiliation, Rank, groupFeelings
-        // (from Relations[0..Count)), Name1, Name2 and DisplayName. Returns -1 if GroupId == -1,
-        // -2 if no entry exists (does not create one; callers EnsureExists first).
+        // Bulk setter: replaces Affiliation, Rank, GroupFeelings (from relations[0..count)),
+        // Name, PilotName and DisplayName. Returns -1 if groupID == -1, -2 if no entry exists
+        // (does not create one; callers EnsureExists first).
         //  - an NPC entry (ClientID == 0) caches its new affiliation's group record in
-        //    affiliationGroup (null when the group is not registered);
-        //  - only Relations entries whose GroupId is a registered group are kept;
-        //  - unlike SetName, DisplayName is copied with no null check, as in retail;
-        //  - ends with the auto-affiliation pass FUN_0631fdd0, which reads DAT_064018dc, the
-        //    story-faction id list shared with IsStoryFaction (fc_*_grp MakeId values truncated
+        //    AffiliationGroup (null when the group is not registered);
+        //  - only relations entries whose GroupID is a registered group are kept;
+        //  - unlike SetName, displayName is copied with no null check, as in the original;
+        //  - ends with the auto-affiliation pass UpdatePlayerAffiliation, which reads the
+        //    story-faction id list shared with IsStoryFaction (fc_*_grp MakeID values truncated
         //    to 16 bits).
         COMMON_API int __cdecl Set(int const& groupID, unsigned affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name1, FmtStr const& name2, wchar_t const* displayName);
 
-        // AttitudeTowards (.text:063217c0) and AttitudeTowardsSymmetrical (.text:06321a70) are
-        // both FUN_063217e0 (AttitudeTowardsCore in Vibe.cpp): -2 if From has no
-        // entry, -3 if To has none (Out1 = 0 first; Out2 untouched on failure), otherwise the
-        // blend FUN_0631ff70 per direction, clamped to [-1, 1] and rounded to hundredths
-        // (DAT_06401918 / DAT_06401920).
-        // AdjustAttitude (.text:06321af0): -2 / -3 the same way; stores in From's delta list
-        // for To the value `Delta - clamp(override + base)` (or `Delta - base` when the base
-        // relation cannot be computed), so Delta acts as a target attitude, not an increment.
+        // AttitudeTowards and AttitudeTowardsSymmetrical both run AttitudeTowardsCore
+        // (Vibe.cpp): -2 if fromGroupID has no entry, -3 if toGroupID has none (out1 = 0 first;
+        // out2 untouched on failure), otherwise the attitude blend per direction, clamped to
+        // [-1, 1] and rounded to hundredths.
+        // AdjustAttitude: -2 / -3 the same way; stores in the from entry's delta list for
+        // toGroupID the value `delta - clamp(override + base)` (or `delta - base` when the base
+        // relation cannot be computed), so delta acts as a target attitude, not an increment.
         COMMON_API int __cdecl AttitudeTowards(int const& fromGroupID, int const& toGroupID, float& out);
         COMMON_API int __cdecl AttitudeTowardsSymmetrical(int const& fromGroupID, int const& toGroupID, float& out1, float& out2);
         COMMON_API int __cdecl AdjustAttitude(int const& fromGroupID, int const& toGroupID, float delta);

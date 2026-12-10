@@ -41,8 +41,8 @@ namespace
 
     CostumeDescriptions* g_CostumeDescriptions = nullptr;
 
-    // FUN_062feba0 and its inlined copies (062ff83a, 062ff91b, 062ff9fb, 062ffa79, 06300d01,
-    // 06300d3d, 06300e8c): atol(Name), CreateID(Name) when that is 0. No null test.
+    // atol(name), CreateID(name) when that is 0. No null test.
+    // Retail: 0x062feba0
     unsigned NicknameToCreateID(char const* name)
     {
         long parsed = MsvcrtAtoi(name);
@@ -51,9 +51,9 @@ namespace
         return (unsigned)parsed;
     }
 
-    // The case-insensitive scan retail inlines three times in load_bodyparts ([Animations]
-    // anim / preload, [m_PetalAnimations] anim), as DACOM stricmp(value, entry). A hit means
-    // "already present, skip".
+    // The case-insensitive scan LoadBodyparts runs three times ([Animations] anim / preload,
+    // [PetalAnimations] anim), with DACOM stricmp(value, entry). A hit means "already present,
+    // skip".
     bool ListContainsI(std::list<std::string> const& list, char const* name)
     {
         std::list<std::string>::const_iterator it = list.begin();
@@ -65,8 +65,8 @@ namespace
         return false;
     }
 
-    // The {int Id; char Name[0x100]} table at .data:063ecd68, scanned with DACOM
-    // stricmp(entry, Name). Id == index, so retail's `Id == -1` tests never fire; -1 here means
+    // Scans the bodypart type names with DACOM stricmp(entry, name). The original's table pairs
+    // each name with an id equal to its index, so its `id == -1` tests never fire; -1 here means
     // "no entry matched".
     int BodypartTypeFromName(char const* name)
     {
@@ -98,13 +98,13 @@ namespace
         }
 
         out.AccessoryCount = desc != nullptr ? desc->AccessoryCount : 0;
-        // Retail leaves the unused accessory slots untouched, including on a missing costume.
+        // As in the original, the unused accessory slots are left untouched, also for a missing
+        // costume.
         for (index = 0; index < out.AccessoryCount; ++index)
             out.AccessoryIDs[index] = desc->Accessories[index]->ID;
     }
 
-    // .data:063fcb48: the one scratch buffer bodypart::get_name and accessory::get_name (a single
-    // ICF-folded body) format the id into.
+    // The one scratch buffer Bodypart::GetName and Accessory::GetName format the id into.
     char g_CostumeNameBuffer[0x100];
 } // namespace
 
@@ -117,10 +117,11 @@ Bodypart::Bodypart()
 {
 }
 
+// Retail: 0x062ff060
 void Bodypart::Init(char const* nickname, char const* inMesh, int inSex,
                     std::list<std::string>* inPetalAnimations, DetailSwitchTable* inSwitch)
 {
-    // FUN_062ff060. No null checks.
+    // No null checks.
     ID = (unsigned long)MsvcrtAtoi(nickname);
     if (ID == 0)
         ID = CreateID(nickname);
@@ -193,9 +194,10 @@ unsigned long Accessory::GetNameCRC() const
     return ID;
 }
 
+// The same body as Bodypart::GetName.
+// Retail: 0x062ff140
 char const* Accessory::GetName() const
 {
-    // FUN_062ff140 (shared with bodypart::get_name)
     _ultoa(ID, g_CostumeNameBuffer, 10);
     return g_CostumeNameBuffer;
 }
@@ -228,16 +230,17 @@ CostumeDescriptions::CostumeDescriptions()
 {
 }
 
+// An empty body.
+// Retail: 0x062ed730
 void CostumeDescriptions::Warn(INIReader* reader)
 {
-    // FUN_062ed730, an empty body ICF-shared with many others.
     (void)reader;
 }
 
+// Retail: 0x062ff600
 CostumeDescriptions::~CostumeDescriptions()
 {
-    // FUN_062ff600: only the member destructors (costume map +0x94, accessory map +0x80, the
-    // four bodypart maps +0x30, the lists at +0x24 / +0x18 / +0x0c / +0x00).
+    // Only the member destructors run (the costume, accessory and bodypart maps and the lists).
 }
 
 // Retail: 0x062fed90
@@ -253,10 +256,11 @@ void DetailSwitchTableReserve(DetailSwitchTable& target, std::size_t count)
     target.m_Table.reserve(count);
 }
 
-// FUN_062fecb0. Keys run in descending order. Retail quirk kept: no empty-table test, so an
-// empty table faults on its null begin pointer (data() avoids debug-iterator checks). Returns
-// double because retail leaves the result unrounded in ST0 and freelancer.exe (004450d3)
-// compares it before any store.
+// Keys run in descending order. As in the original, there is no empty-table test, so an empty
+// table faults on its null begin pointer (data() avoids debug-iterator checks). Returns double
+// because the original leaves the result unrounded on the x87 stack and its caller in
+// freelancer.exe compares it before any store.
+// Retail: 0x062fecb0
 double DetailSwitchTable::GetSwitchDistance(float x) const
 {
     std::pair<float, float> const* const rows = m_Table.data();
@@ -282,14 +286,15 @@ double DetailSwitchTable::GetSwitchDistance(float x) const
         double const keyD = rows[index + 1].first;
         return (((double)x - keyA) * (valueC - valueB)) / (keyD - keyA) + valueB;
     }
-    // The 1.0f (DAT_0639a1d0) loaded first is still in ST0.
+    // The original returns the 1.0f it loaded first.
     return 1.0;
 }
 
+// Retail: 0x062fed60
 float DetailSwitchTable::AdjustDistance(float distance, float angleDeg, float /*Unused*/) const
 {
-    // FUN_062fed60. All on the x87 stack; DegToRad is DAT_063a22fc, m_FovXHalf +0x10. The only
-    // caller (freelancer.exe 00445078) stores the result as a float at once.
+    // All on the x87 stack. The only caller (in freelancer.exe) stores the result as a float at
+    // once.
     double const degToRad = (double)0.017453277f;
     double const tanAngle = X87Tan((double)angleDeg * degToRad);
     double const tanFov = X87Tan((double)m_FovXHalf * degToRad);
@@ -318,7 +323,7 @@ void DetailSwitchTable::ReadFromINI(INIReader* reader)
     }
 }
 
-// FUN_062ffc50 (signature from the mangled export).
+// Retail: 0x062ffc50
 void CostumeDescriptions::LoadBodypart(int typeID, int sex, DetailSwitchTable* detailSwitchTable,
                                         INIReader* reader)
 {
@@ -347,13 +352,12 @@ void CostumeDescriptions::LoadBodypart(int typeID, int sex, DetailSwitchTable* d
 
     unsigned id = NicknameToCreateID(nickname.c_str());
 
-    // The petal-animation list is the most recently registered one (+0x18 list), not a
-    // parameter.
+    // The petal-animation list is the last one in m_PetalAnimations, not a parameter.
     std::list<std::string>* petalAnims = nullptr;
     if (!m_PetalAnimations.empty())
         petalAnims = &m_PetalAnimations.back();
 
-    // map::insert (FUN_06301430) keeps an existing entry with the same id.
+    // map::insert keeps an existing entry with the same id.
     Bodypart part;
     part.Init(nickname.c_str(), mesh.c_str(), sex, petalAnims, detailSwitchTable);
     m_Bodyparts[typeID].insert(std::map<unsigned, Bodypart>::value_type(id, part));
@@ -382,11 +386,12 @@ void CostumeDescriptions::LoadAccessory(INIReader* reader)
             materialLibrary.push_back(std::string(reader->GetValueString()));
     }
 
-    // Retail quirk kept: no nickname test; such an accessory goes in under CreateID("").
+    // As in the original, there is no nickname test; such an accessory goes in under
+    // CreateID("").
     unsigned id = NicknameToCreateID(nickname.c_str());
 
-    // Retail fills a local field by field rather than through init; map::insert (+0x80) keeps
-    // an existing entry with that id.
+    // Filled field by field rather than through Accessory::Init; map::insert keeps an existing
+    // entry with that id.
     Accessory acc;
     acc.ID = id;
     acc.Mesh = mesh;
@@ -398,7 +403,7 @@ void CostumeDescriptions::LoadAccessory(INIReader* reader)
 
 void CostumeDescriptions::LoadBodyparts(char const* path)
 {
-    // No null test on Path.
+    // No null test on path.
     INIReader reader;
     if (!reader.Open(path, false))
     {
@@ -457,8 +462,8 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
         }
         else if (reader.IsHeader("PetalAnimations"))
         {
-            // One de-duplicated list per section, appended to the registry at +0x18
-            // (FUN_06301370). Only "anim" is recognised here, not "preload".
+            // One de-duplicated list per section, appended to m_PetalAnimations. Only "anim" is
+            // recognised here, not "preload".
             std::list<std::string> names;
             while (reader.ReadValue())
             {
@@ -473,8 +478,8 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
         }
         else if (reader.IsHeader("DetailSwitchTable"))
         {
-            // Appended to the registry at +0x24 (FUN_063013d0); the sticky pointer is the list
-            // element's address, not the stack temporary's.
+            // Appended to m_DetailSwitchTables; the sticky pointer is the list element's
+            // address, not the stack temporary's.
             DetailSwitchTable table;
             DetailSwitchTableReserve(table, 0x10);
             table.ReadFromINI(&reader);
@@ -505,7 +510,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
 
 void CostumeDescriptions::LoadCostumes(char const* path)
 {
-    // No null test on Path.
+    // No null test on path.
     INIReader reader;
     if (!reader.Open(path, false))
     {
@@ -526,14 +531,14 @@ void CostumeDescriptions::LoadCostumes(char const* path)
             continue;
         }
 
-        // Deviation: retail leaves Accessories[] as stack garbage (only the first Count entries
-        // are read); the port zeroes the whole record.
+        // The original leaves Accessories[] uninitialised (only the first AccessoryCount
+        // entries are read); here the whole record starts at zero.
         CostumeEntry scratch;
         std::memset(&scratch, 0, sizeof(scratch));
 
         while (reader.ReadValue())
         {
-            // Retail quirk kept: the name buffer is cleared on every value line and only the
+            // As in the original, the name buffer is cleared on every value line and only the
             // nickname branch fills it, so the warnings below always print an empty name.
             memset(nicknameText, 0, sizeof(nicknameText));
 
@@ -553,8 +558,8 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 Accessory const* acc = FindAccessory((unsigned long)NicknameToCreateID(accName));
                 if (acc != nullptr)
                 {
-                    // Deviation: retail stores with no bound, so a 9th line overwrites Count
-                    // (+0x38); the port drops accessories past 8.
+                    // The original stores with no bound, so a ninth line overwrites
+                    // AccessoryCount; here accessories past 8 are dropped.
                     if (scratch.AccessoryCount < MAX_ACCESSORIES)
                     {
                         scratch.Accessories[scratch.AccessoryCount] = acc;
@@ -599,17 +604,18 @@ void CostumeDescriptions::LoadCostumes(char const* path)
             }
         }
 
-        // Inserted (+0x94, FUN_06301980) whether or not a nickname line was seen; an existing
-        // id keeps its record.
+        // Inserted into m_Costumes whether or not a nickname line was seen; an existing id
+        // keeps its record.
         m_Costumes.insert(std::map<unsigned, CostumeEntry>::value_type(scratch.ID, scratch));
     }
 
     reader.Close();
 }
 
+// Retail: 0x062ff7d0
 Bodypart const* CostumeDescriptions::FindBodypart(int typeID, unsigned long nicknameID) const
 {
-    // FUN_062ff7d0. No range check on TypeId.
+    // No range check on typeID.
     std::map<unsigned, Bodypart>::const_iterator it =
         m_Bodyparts[typeID].find((unsigned)nicknameID);
     if (it == m_Bodyparts[typeID].end())
@@ -673,8 +679,8 @@ char const* CostumeDescriptions::GetPartName(int typeID, unsigned long nicknameI
     Bodypart const* part = FindBodypart(typeID, nicknameID);
     if (part == nullptr)
         return nullptr;
-    // Not the nickname text (bodypart keeps none): the Id formatted in decimal into the shared,
-    // non-reentrant static buffer. Retail calls the ICF-folded accessory::get_name.
+    // Not the nickname text (Bodypart keeps none): the ID formatted in decimal into the shared,
+    // non-reentrant static buffer.
     return part->GetName();
 }
 
@@ -726,7 +732,7 @@ int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
         if (partID == 0)
             continue;
 
-        // Retail dereferences the found part without a null test.
+        // As in the original, the found part is dereferenced without a null test.
         Bodypart const* const part = FindBodypart(slot, partID);
         if (part->Sex == 0)
             continue;
@@ -756,15 +762,17 @@ int CostumeDescriptions::GetCostumeGender(unsigned long nicknameID) const
     return desc->Gender;
 }
 
+// Retail: 0x06301090
 void __cdecl LoadBodypartDescriptions(char const* path)
 {
-    // FUN_06301090. DAT_063fcc54 is created on first use (operator new(0xa8)); no null test.
+    // The CostumeDescriptions instance is created on first use; no null test.
     EnsureCostumeDescriptions()->LoadBodyparts(path);
 }
 
+// Retail: 0x06301030
 bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b)
 {
-    // FUN_06301030. Retail quirks: a part mismatch does not return early, and only the first
+    // As in the original, a part mismatch does not return early, and only the first
     // AccessoryCount entries are compared.
     bool equal = true;
     unsigned part = 0;

@@ -34,9 +34,8 @@ namespace
     // Reputation::Vibe keeps its records in two stores (see the note on Reputation::Vibe in
     // Reputation.h).
     //
-    // The static store: retail's std::vector at DAT_064018b4 (ctor LAB_06320210, atexit
-    // LAB_06320240), 0x90-byte elements. Filled while the universe loads (BeginStaticLoad ..
-    // EndStaticLoad), survives FreeDynamic, emptied by FreeStatic.
+    // The static store: filled while the universe loads (BeginStaticLoad .. EndStaticLoad),
+    // survives FreeDynamic, emptied by FreeStatic.
     struct VibeSlot
     {
         int Key;
@@ -52,32 +51,30 @@ namespace
         }
     };
     std::vector<VibeSlot> g_StaticVibes;
-    // DAT_06401934: set by BeginStaticLoad, cleared by EndStaticLoad. While set, Alloc appends
+    // Set by BeginStaticLoad, cleared by EndStaticLoad. While set, Alloc appends
     // to the static store and FindStaticVibe scans it linearly; afterwards it is sorted and
     // binary-searched.
     bool g_StaticVibeLoading = false;
-    // DAT_06401938: FindStaticVibe's one-entry cache (the last slot it returned, or null).
+    // FindStaticVibe's one-entry cache (the last slot it returned, or null).
     VibeSlot* g_StaticVibeHit = nullptr;
 
-    // The dynamic store: retail's std::map<int, VibeValue> DAT_064018c4 (signed key compare;
-    // ctor FUN_06320080, atexit FUN_06320120). Alloc inserts here once the universe has loaded;
+    // The dynamic store (signed key compare). Alloc inserts here once the universe has loaded;
     // FreeDynamic empties it.
     typedef std::map<int, Reputation::Vibe::VibeValue> DynamicVibeMap;
     DynamicVibeMap g_DynamicVibes;
-    // DAT_064018d8: the last node a lookup landed on, end() when it missed.
+    // The last node a lookup landed on, end() when it missed.
     DynamicVibeMap::iterator g_DynamicVibeHit = g_DynamicVibes.end();
 
-    // DAT_06401900 (ctor .text:0631e6c0, atexit .text:0631e6f0): client id -> previous
-    // affiliation. Written by SetAffiliation and the auto-affiliation pass; cleared by the
-    // consumers of GetChangedAffiliationClientMap.
+    // Client id -> previous affiliation. Written by SetAffiliation and the auto-affiliation
+    // pass; cleared by the consumers of GetChangedAffiliationClientMap.
     std::map<unsigned int, unsigned int> g_ChangedAffiliationClientMap;
 
-    // DAT_063ed5d0 / DAT_063ed5d4 (.data, never written).
+    // The feeling thresholds of the auto-affiliation pass.
     float const AFFILIATION_KEEP_FEELING = 0.65f;
     float const AFFILIATION_JOIN_FEELING = 0.9f;
 
-    // Retail quirk kept: static-store keys are compared by subtraction (the sort FUN_063241c0
-    // and the bsearch comparator FUN_063782e0). The 32-bit difference wraps for keys more than
+    // As in the original, static-store keys are compared by subtraction (in the sort and in the
+    // bsearch comparator). The 32-bit difference wraps for keys more than
     // 2^31 apart (nickname hashes, so such pairs exist), which makes the order non-transitive:
     // the sort result, and which keys bsearch then finds, depend on the exact algorithms, so
     // the sort is the VC6 one (Vc6Sort) and the lookup MSVCRT's bsearch.
@@ -102,9 +99,9 @@ namespace
         return StaticVibeKeyDiff(*static_cast<int const*>(keyPtr), static_cast<VibeSlot const*>(slotPtr)->Key);
     }
 
-    // FUN_06320290: the static-store lookup. Retail's bsearch key is a lazily constructed static
-    // slot (DAT_06401820) of which only the key is read; the port passes the key alone. A miss
-    // also becomes the (null) cache.
+    // The static-store lookup. The original's bsearch key is a whole static slot of which only
+    // the key is read; here the key alone is passed. A miss also becomes the (null) cache.
+    // Retail: 0x06320290
     Reputation::Vibe::VibeValue* FindStaticVibe(int key)
     {
         if (g_StaticVibeHit != nullptr && g_StaticVibeHit->Key == key)
@@ -136,8 +133,7 @@ namespace
         return &found->Value;
     }
 
-    // The dynamic-store lookup every accessor inlines (or reaches through FUN_063227c0,
-    // FUN_06321eb0, FUN_0627f670). end() is cached too.
+    // The dynamic-store lookup of every accessor. end() is cached too.
     Reputation::Vibe::VibeValue* FindDynamicVibe(int key)
     {
         if (g_DynamicVibeHit == g_DynamicVibes.end() || g_DynamicVibeHit->first != key)
@@ -157,8 +153,8 @@ namespace
         return FindStaticVibe(key);
     }
 
-    // The delta-list purge FreeDynamic and Free inline: every AttitudeDelta whose GroupId equals
-    // Key is unlinked and freed.
+    // The delta-list purge of FreeDynamic and Free: every AttitudeDelta whose GroupID equals key
+    // is unlinked and freed.
     void PurgeVibeDeltas(Reputation::Vibe::VibeValue& value, int key)
     {
         Reputation::Vibe::AttitudeDelta** link = &value.Deltas;
@@ -178,11 +174,11 @@ namespace
     }
 } // namespace
 
-// FUN_0631fdd0 (thiscall on the entry): the player-only auto-affiliation pass that ends
-// Vibe::Set and Vibe::SetGroupFeelingsTowards. A player who still likes the current
-// affiliation more than 0.65 keeps it; otherwise the new one is the group with the highest
-// feeling strictly above 0.9 that is not a story faction, or none. The changed-affiliation
-// map is written only outside SinglePlayer.
+// The player-only auto-affiliation pass that ends Vibe::Set and Vibe::SetGroupFeelingsTowards.
+// A player who still likes the current affiliation more than 0.65 keeps it; otherwise the new
+// one is the group with the highest feeling strictly above 0.9 that is not a story faction, or
+// none. The changed-affiliation map is written only outside SinglePlayer.
+// Retail: 0x0631fdd0
 void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
 {
     if (ClientID == 0)
@@ -229,14 +225,16 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
     AffiliationGroup = nullptr;
 }
 
+// Retail: 0x0631e8d0
 std::map<unsigned int, unsigned int>* __cdecl Reputation::GetChangedAffiliationClientMap()
 {
-    // .text:0631e8d0: null when the map is empty.
+    // Null when the map is empty.
     if (g_ChangedAffiliationClientMap.size() != 0)
         return &g_ChangedAffiliationClientMap;
     return nullptr;
 }
 
+// Retail: 0x0631f9a0
 Reputation::Vibe::VibeValue::VibeValue()
     : Affiliation(NO_AFFILIATION)
     , AttitudeTowardsPlayer(0.0f)
@@ -247,14 +245,15 @@ Reputation::Vibe::VibeValue::VibeValue()
     , Reserved78(0)
     , Deltas(nullptr)
 {
-    // FUN_0631f9a0, the default record Alloc builds on its stack.
+    // The default record Alloc builds.
     DisplayName[0] = L'\0';
 }
 
+// Retail: 0x0631fad0
 void Reputation::Vibe::VibeValue::CopyFieldsFrom(VibeValue const& other)
 {
-    // FUN_0631fad0. Retail quirk kept: each source delta (+0x88 list) is PREPENDED to this
-    // entry's EXISTING list, which is never freed here (so the copy is reversed).
+    // As in the original, each source delta is PREPENDED to this entry's EXISTING list, which
+    // is never freed here (so the copy is reversed).
     Affiliation = other.Affiliation;
     AffiliationGroup = other.AffiliationGroup;
     ClientID = other.ClientID;
@@ -316,35 +315,38 @@ bool __cdecl Reputation::Vibe::Verify(int groupID)
     return FindVibe(groupID) != nullptr;
 }
 
+// Retail: 0x06320430
 void __cdecl Reputation::Vibe::BeginStaticLoad()
 {
-    // FUN_06320430, called by the universe load right after its INI opens. The static cache is
-    // not touched: the load has just cleared it through FreeStatic.
+    // Called by the universe load right after its INI opens. The static cache is not touched:
+    // the load has just cleared it through FreeStatic.
     g_StaticVibeLoading = true;
     if (g_StaticVibes.capacity() < 0x1000)
         g_StaticVibes.reserve(0x1000);
 }
 
+// Retail: 0x06320530
 void __cdecl Reputation::Vibe::EndStaticLoad()
 {
-    // FUN_06320530. The cache is kept: it still points at a slot, and FindStaticVibe's key check
+    // The cache is kept: it still points at a slot, and FindStaticVibe's key check
     // handles whatever key now sits there.
     g_StaticVibeLoading = false;
     Vc6Sort::Sort(g_StaticVibes.data(), g_StaticVibes.data() + g_StaticVibes.size(), StaticVibeSlotBefore());
 }
 
+// Retail: 0x06320550
 void __cdecl Reputation::Vibe::FreeStatic()
 {
-    // FUN_06320550 (thunk 062b8e20), from the universe object's destructor FUN_06336ea0,
-    // Universe::Startup, the universe load and Universe::Shutdown. Capacity is kept.
+    // Called from the universe object's destructor, Universe::Startup, the universe load and
+    // Universe::Shutdown. Capacity is kept.
     g_StaticVibes.clear();
     g_StaticVibeHit = nullptr;
 }
 
+// Retail: 0x06320720
 int __cdecl Reputation::Vibe::Alloc(int const& groupID)
 {
-    // .text:06320720. An existing record is reset through the copy tail FUN_0631fad0, which
-    // resets every field but keeps the record's own delta list. After loading, the static store
+    // An existing record is reset through CopyFieldsFrom, which resets every field but keeps the record's own delta list. After loading, the static store
     // is not consulted: a key that already has a static slot gets a dynamic record too, which
     // every later lookup finds first. The dynamic insert does not touch the cache.
     if (groupID == -1)
@@ -379,17 +381,19 @@ int __cdecl Reputation::Vibe::Alloc(int const& groupID)
     return 0;
 }
 
+// Retail: 0x06320a70
 int __cdecl Reputation::Vibe::EnsureExists(int const& groupID)
 {
-    // .text:06320a70. Alloc's result is ignored.
+    // Alloc's result is ignored.
     if (FindVibe(groupID) == nullptr)
         Alloc(groupID);
     return 0;
 }
 
+// Retail: 0x06320ae0
 int __cdecl Reputation::Vibe::Free(int const& groupID)
 {
-    // .text:06320ae0. Only the dynamic store is freed from: a key that only has a static slot
+    // Only the dynamic store is freed from: a key that only has a static slot
     // gives -2. The cache is reset whatever the result.
     std::size_t const erased = g_DynamicVibes.erase(groupID);
     g_DynamicVibeHit = g_DynamicVibes.end();
@@ -406,9 +410,10 @@ int __cdecl Reputation::Vibe::Free(int const& groupID)
     return 0;
 }
 
+// Retail: 0x06320590
 void __cdecl Reputation::Vibe::FreeDynamic()
 {
-    // .text:06320590. The static store itself is kept; only its deltas towards dynamic keys go.
+    // The static store itself is kept; only its deltas towards dynamic keys go.
     DynamicVibeMap::iterator it = g_DynamicVibes.begin();
     for (; it != g_DynamicVibes.end(); ++it)
     {
@@ -433,9 +438,9 @@ int __cdecl Reputation::Vibe::GetAffiliation(int const& groupID, unsigned& out, 
     return 0;
 }
 
+// Retail: 0x063213b0
 int __cdecl Reputation::Vibe::SetAffiliation(int const& groupID, unsigned affiliation, bool notify)
 {
-    // .text:063213b0. Group registry DAT_064018ec.
     VibeValue* v = FindVibe(groupID);
     if (v == nullptr)
         return -2;
@@ -456,18 +461,20 @@ int __cdecl Reputation::Vibe::SetAffiliation(int const& groupID, unsigned affili
     return 0;
 }
 
+// Retail: 0x06320f10
 unsigned __cdecl Reputation::Vibe::GetClientID(int groupID)
 {
-    // .text:06320f10: the dynamic store ONLY -- no static-store fallback.
+    // The dynamic store ONLY -- no static-store fallback.
     VibeValue const* v = FindDynamicVibe(groupID);
     if (v == nullptr)
         return 0;
     return v->ClientID;
 }
 
+// Retail: 0x06320ea0
 int __cdecl Reputation::Vibe::SetClientID(int groupID, unsigned clientID)
 {
-    // .text:06320ea0: the dynamic store ONLY, like GetClientID.
+    // The dynamic store ONLY, like GetClientID.
     VibeValue* v = FindDynamicVibe(groupID);
     if (v == nullptr)
         return -2;
@@ -543,9 +550,10 @@ int __cdecl Reputation::Vibe::SetName(int const& groupID, FmtStr const& name1, F
     return 0;
 }
 
+// Retail: 0x06320fc0
 int __cdecl Reputation::Vibe::GetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float& out)
 {
-    // .text:06320fc0. A player-owned record ignores the faction base feeling.
+    // A player-owned record ignores the faction base feeling.
     out = 0.0f;
     VibeValue const* v = FindVibe(groupID);
     if (v == nullptr)
@@ -577,11 +585,11 @@ int __cdecl Reputation::Vibe::GetGroupFeelingsTowards(int const& groupID, unsign
     return 0;
 }
 
+// Retail: 0x063214f0
 int __cdecl Reputation::Vibe::SetGroupFeelingsTowards(int const& groupID, unsigned const& otherGroupID, float feeling)
 {
-    // .text:063214f0. Clamp constants DAT_063a3ccc / DAT_063a3cc8. The tail runs even when
-    // get_feelings_towards failed: a player whose feeling towards its own affiliation is not
-    // above 0.65 loses it, then the auto-affiliation pass FUN_0631fdd0 runs.
+    // The tail runs even when GetFeelingsTowards failed: a player whose feeling towards its own
+    // affiliation is not above 0.65 loses it, then UpdatePlayerAffiliation runs.
     VibeValue* v = FindVibe(groupID);
     if (v == nullptr)
         return -2;
@@ -650,6 +658,7 @@ int __cdecl Reputation::Vibe::SetAttitudeTowardsPlayer(int groupID, float attitu
     return 0;
 }
 
+// Retail: 0x06320bc0
 int __cdecl Reputation::Vibe::Get(int const& groupID, unsigned& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& name1Out, FmtStr& name2Out, wchar_t const*& displayNameOut)
 {
     VibeValue* v = FindVibe(groupID);
@@ -675,6 +684,7 @@ int __cdecl Reputation::Vibe::Get(int const& groupID, unsigned& affiliationOut, 
     return 0;
 }
 
+// Retail: 0x06320cb0
 int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name1, FmtStr const& name2, wchar_t const* displayName)
 {
     if (groupID == -1)
@@ -683,10 +693,10 @@ int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsi
     if (v == nullptr)
         return -2;
 
-    // .text:06320d0d (see the declaration in Reputation.h).
+    // See the declaration in Reputation.h.
     v->Affiliation = affiliation;
     // NPC entries cache the new affiliation's group record (null when not registered); player
-    // entries leave affiliationGroup as it was.
+    // entries leave AffiliationGroup as it was.
     if (v->ClientID == 0)
         v->AffiliationGroup = FindGroupConst(affiliation);
     v->Rank = rank;
@@ -715,16 +725,17 @@ int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsi
 // Helpers local to this file.
 namespace
 {
-    // FUN_0631ff70, the attitude-blend core of FUN_063217e0.
-    //  MP client (not SinglePlayer() and not IsMPServer()): From->AttitudeTowardsPlayer, no
+    // The attitude-blend core of AttitudeTowardsCore.
+    //  MP client (not SinglePlayer() and not IsMPServer()): from.AttitudeTowardsPlayer, no
     //  blend -- a networked client trusts its last-replicated value.
-    //  Authoritative side: Base comes from the CACHED From->affiliationGroup (+0xc), not from
-    //  get_feelings_towards: that pointer is cleared by Alloc, SetAffiliation's MP-notify path
-    //  and the auto-affiliation pass, so Base is 0 for such an entry until its affiliation is
-    //  set again. Base is 0 for a player-owned To. Override is the TARGET's groupFeelings entry
-    //  for the FROM side's faction. The delta is looked up by the *raw* target GroupId, not its
-    //  affiliation, matching AdjustAttitude's bookkeeping.
+    //  Authoritative side: base comes from the CACHED from.AffiliationGroup, not from
+    //  GetFeelingsTowards: that pointer is cleared by Alloc, SetAffiliation's MP-notify path
+    //  and the auto-affiliation pass, so base is 0 for such an entry until its affiliation is
+    //  set again. base is 0 for a player-owned to. override is the TARGET's GroupFeelings entry
+    //  for the FROM side's faction. The delta is looked up by the *raw* target group id, not
+    //  its affiliation, matching AdjustAttitude's bookkeeping.
     // The result stays on the x87 stack for every caller, so it is double here.
+    // Retail: 0x0631ff70
     double BlendAttitudeRaw(Reputation::Vibe::VibeValue const& from, Reputation::Vibe::VibeValue const& to, int rawToGroupID)
     {
         if (!SinglePlayer() && !IsMPServer())
@@ -776,7 +787,7 @@ namespace
         return sum;
     }
 
-    // FUN_063217e0's clamp (DAT_063a3ccc = +1.0f, DAT_063a3cc8 = -1.0f).
+    // AttitudeTowardsCore's clamp to [-1, 1].
     double ClampAttitude(double value)
     {
         if (value > 1.0)
@@ -786,15 +797,14 @@ namespace
         return value;
     }
 
-    // FUN_063217e0's quantize step, after ClampAttitude: the attitude is rounded half away from
-    // zero to two decimal places, and a value within 1e-8 (DAT_063a3ce8) of zero snaps to 0.
-    // The constants come from CRT initialisers: DAT_06401920 = 1.0 / 0.01 (LAB_0631e680) and
-    // DAT_06401918 = 0.5 / DAT_06401920 (LAB_0631e6a0), kept as those divisions.
+    // AttitudeTowardsCore's quantize step, after ClampAttitude: the attitude is rounded half
+    // away from zero to two decimal places, and a value within 1e-8 of zero snaps to 0. The
+    // original computes step and halfStep at startup as these divisions; they stay divisions.
     float QuantizeAttitude(double value)
     {
         double const step = 1.0 / 0.01;
         double const halfStep = 0.5 / step;
-        double const epsilon = 1.0e-8;       // retail .rdata DAT_063a3ce8
+        double const epsilon = 1.0e-8;
 
         double const v = value;
         if (v < -epsilon)
@@ -805,8 +815,8 @@ namespace
     }
 } // namespace
 
-// Called only by AdjustAttitude: the same groupFeelings (+0x7c) override
-// lookup BlendAttitudeRaw inlines.
+// Called only by AdjustAttitude: the same GroupFeelings override lookup BlendAttitudeRaw
+// does.
 // Retail: 0x0631ff30
 float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(unsigned sourceAffiliation) const
 {
@@ -824,9 +834,9 @@ float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(unsigned sourceAffil
 // Helpers local to this file.
 namespace
 {
-    // The body of AttitudeTowards (null Out2) and AttitudeTowardsSymmetrical. Out2
+    // The body of AttitudeTowards (null out2) and AttitudeTowardsSymmetrical. out2
     // is not touched before the end. The blend, the clamp and the quantize input stay on the x87
-    // stack in retail: double here.
+    // stack in the original: double here.
     // Retail: 0x063217e0
     int AttitudeTowardsCore(int const& fromGroupID, int const& toGroupID, float& out1, float* out2)
     {
@@ -852,17 +862,18 @@ int __cdecl Reputation::Vibe::AttitudeTowards(int const& fromGroupID, int const&
     return AttitudeTowardsCore(fromGroupID, toGroupID, out, nullptr);
 }
 
+// Retail: 0x06321a70
 int __cdecl Reputation::Vibe::AttitudeTowardsSymmetrical(int const& fromGroupID, int const& toGroupID, float& out1, float& out2)
 {
-    // .text:06321a70: a tail jump to FUN_063217e0.
     return AttitudeTowardsCore(fromGroupID, toGroupID, out1, &out2);
 }
 
+// Retail: 0x06321af0
 int __cdecl Reputation::Vibe::AdjustAttitude(int const& fromGroupID, int const& toGroupID, float delta)
 {
-    // .text:06321af0. Retail also calls the blend FUN_0631ff70 and discards the result -- a pure
-    // read, so the port does not call it. The repeated lookups find the records the first two
-    // did and are kept as retail has them. When get_feelings_towards fails the delta is stored
+    // The original also calls the attitude blend and discards the result; it is a pure read, so
+    // it is not called here. The repeated lookups find the records the first two did and are
+    // kept as the original has them. When GetFeelingsTowards fails the delta is stored
     // unclamped.
     VibeValue* from = FindVibe(fromGroupID);
     if (from == nullptr)
@@ -899,7 +910,7 @@ int __cdecl Reputation::Vibe::AdjustAttitude(int const& fromGroupID, int const& 
     if (toAgain->ClientID != 0)
         base = 0.0f;
 
-    // override + Base stays on the x87 stack through the clamp.
+    // override + base stays on the x87 stack through the clamp.
     double sum = (double)toAgain->FindGroupFeelingOverride(fromAffiliation) + base;
     if (1.0 < sum)
         sum = 1.0;

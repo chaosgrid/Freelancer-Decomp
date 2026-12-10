@@ -1,7 +1,7 @@
 // The reputation system: the faction group registry, the feelings between groups and their save
 // and load.
 //
-// Startup / Shutdown load and free the groups; get_id, get_nickname and get_name look a group up;
+// Startup / Shutdown load and free the groups; GetID, GetNickname and GetName look a group up;
 // LoadFeelings, Save and the feelings setters keep the group-to-group attitudes. The per-object
 // vibe store is in Vibe.cpp, the costume database in CostumeDescriptions.cpp.
 //
@@ -12,7 +12,7 @@
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Server/ISave.h"  // ISave (declared once, Server implements it)
+#include "Server/ISave.h"
 #include "DACOM/DACOM.h"
 
 #include <algorithm>
@@ -115,8 +115,7 @@ namespace
 
     void ReadRepValue(Group& group, INIReader& reader)
     {
-        // 0631f0a0: INSERTED (FUN_063222f0, unique insert): a group already in the map keeps
-        // its first value.
+        // A unique insert: a group already in the map keeps its first value.
         FixedString<16> otherName;
         CopyTString(otherName, reader.GetValueString(1));
         unsigned otherID = (unsigned)MakeID(otherName.Data);
@@ -132,8 +131,8 @@ namespace
         CopyTString(name, reader.GetValueString());
         unsigned id = MakeID(name.Data);
 
-        // Unique insert of an empty record (FUN_063225b0); an existing group keeps its feelings.
-        // Retail's stack record leaves the three Ids uninitialised, but all are overwritten
+        // Unique insert of an empty record; an existing group keeps its feelings. The
+        // original's stack record leaves the three ids uninitialised, but all are overwritten
         // below on every path.
         Group& group = g_Groups[id];
         group.Nickname = name;
@@ -154,13 +153,14 @@ namespace
             group.IDsShortName = 0;
 
         // Startup reads no `rep` values: feelings come from Reputation::LoadFeelings (the
-        // server's load of the initial world / save game) and Reputation::set.
+        // server's load of the initial world / save game) and Reputation::Set.
     }
 } // namespace
 
+// Retail: 0x0631e9a0
 bool __cdecl Reputation::Startup(char const* path)
 {
-    // .text:0631e9a0. No null check of Path.
+    // No null check of path.
     INIReader reader;
     if (!reader.Open(path, false))
         return false;
@@ -173,16 +173,17 @@ bool __cdecl Reputation::Startup(char const* path)
     return true;
 }
 
+// Retail: 0x0631e8e0
 void __cdecl Reputation::Shutdown()
 {
-    // .text:0631e8e0: the group registry DAT_064018ec only; the story-faction id list
-    // DAT_064018dc is left as it is.
+    // The group registry only; the story-faction id list is left as it is.
     g_Groups.clear();
 }
 
+// Retail: 0x0631eef0
 void __cdecl Reputation::Save(ISave* writer)
 {
-    // 0631eef0. No null check on Writer.
+    // No null check on writer.
     std::map<unsigned, Group>::const_iterator it = g_Groups.begin();
     for (; it != g_Groups.end(); ++it)
     {
@@ -193,9 +194,9 @@ void __cdecl Reputation::Save(ISave* writer)
         std::map<unsigned, float>::const_iterator feelIt = group.Feelings.begin();
         for (; feelIt != group.Feelings.end(); ++feelIt)
         {
-            // Retail UB: for a stale relation (the id no longer names a group) retail prints the
-            // map head node's uninitialised value area. The port prints an empty string there
-            // and still writes the line.
+            // For a stale relation (the id no longer names a group) the original prints the
+            // uninitialised value of the map's head node; here the nickname is an empty string
+            // and the line is still written.
             Group const* other = FindGroupConst(feelIt->first);
             char const* otherNick = (other != nullptr) ? other->Nickname.Data : "";
             char buffer[260];
@@ -218,8 +219,8 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
         reader.ReadValue();
         CopyTString(name, reader.GetValueString());
         unsigned id = MakeID(name.Data);
-        // Retail UB: find() is not tested for end(), so an unknown group's `rep` lines go into
-        // the head node's uninitialised map. The port skips the lines instead.
+        // The original does not test find() against end(), so an unknown group's `rep` lines go
+        // into the head node's uninitialised map; here the lines are skipped.
         Group* group = FindGroup(id);
         unsigned repCount = 0;
         while (reader.ReadValue())
@@ -234,8 +235,8 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
         if (repCount != 0)
             continue;
 
-        // The name printed is the found record's nickname, which differs from Name when two
-        // nicknames share a 16-bit MakeId. Name.Data only stands in for the UB case above.
+        // The name printed is the found record's nickname, which differs from name when two
+        // nicknames share a 16-bit MakeID. name.Data only stands in for the unknown group above.
         char const* groupNick = (group != nullptr) ? group->Nickname.Data : name.Data;
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: FACTION: save game has corrupted reputation data for group "
@@ -266,7 +267,7 @@ int __cdecl Reputation::GetNickname(FixedString<16>& out, unsigned const& groupI
     Group const* group = FindGroupConst(groupID);
     if (group == nullptr)
         return -1;
-    // Out's bytes past the terminator are left as they were.
+    // out's bytes past the terminator are left as they were.
     char const* src = group->Nickname.Data;
     unsigned len = (unsigned)strlen(src);
     if (len >= 16)
@@ -306,9 +307,10 @@ unsigned __cdecl Reputation::GroupCount()
     return (unsigned)g_Groups.size();
 }
 
+// Retail: 0x0631f600
 void __cdecl Reputation::Enumerate(CRepGroupCB* callback)
 {
-    // 0631f600. No null test of Callback.
+    // No null test of callback.
     std::map<unsigned, Group>::const_iterator it = g_Groups.begin();
     for (; it != g_Groups.end(); ++it)
     {
@@ -347,15 +349,16 @@ int __cdecl Reputation::GetFeelingsTowards(unsigned fromID, unsigned toID, float
     return 0;
 }
 
+// Retail: 0x0631f7a0
 int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& toID, float delta)
 {
     Group* from = FindGroup(fromID);
     if (from == nullptr)
         return -1;
 
-    // 0631f7a0. Retail checks for an existing Feelings entry FIRST and validates ToId only when
-    // there is none: a relation to a group that has since disappeared is still updated in
-    // place, not rejected with -2.
+    // An existing Feelings entry is looked up first and toID is validated only when there is
+    // none: a relation to a group that has since disappeared is still updated in place, not
+    // rejected with -2.
     std::map<unsigned, float>::iterator it = from->Feelings.find(toID);
     if (it != from->Feelings.end())
     {
@@ -372,7 +375,7 @@ int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& t
     if (FindGroupConst(toID) == nullptr)
         return -2;
 
-    // The same clamp (NaN -> 1.0), then a unique insert (FUN_063222f0).
+    // The same clamp (NaN -> 1.0), then a unique insert.
     float value = delta;
     if (!(value < 1.0f))
         value = 1.0f;
@@ -405,19 +408,17 @@ void __cdecl Reputation::Set(FixedString<16> const& name, Relation* const rels, 
     }
     else
     {
-        // The new group has an EMPTY nickname, not Name. Retail UB: IdsName/IdsInfo/
-        // idsShortName (+0x14/+0x18/+0x1c) carry stack garbage into the registry; the port
-        // value-initialises them to 0.
+        // The new group has an empty nickname, not name. The original carries uninitialised
+        // IDsName, IDsInfo and IDsShortName into the registry; here they start at 0.
         Group record = Group();
         record.Nickname.Clear();
         it = g_Groups.insert(std::pair<unsigned const, Group>(id, record)).first;
     }
 
-    // Unique inserts: for a repeated GroupId in Rels the first value wins.
-    // Retail UB: the loop at 0631f3b0 has no exit -- after the Count == 0 test it jumps back
-    // unconditionally, reading past Rels until the read faults. The port stops after Count
-    // entries. Retail's only caller is freelancer's SETGROUPFEELINGS handler (FUN_0053da90),
-    // and no server.dll code sends that packet.
+    // Unique inserts: for a repeated GroupID in rels the first value wins.
+    // The original loop has no exit: after the count == 0 test it reads on past rels until the
+    // read faults; here it stops after count entries. The only caller is Freelancer's
+    // SETGROUPFEELINGS handler, and no server code sends that packet.
     if (count == 0)
         return;
     std::map<unsigned, float>& feelings = it->second.Feelings;

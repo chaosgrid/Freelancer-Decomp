@@ -19,7 +19,7 @@
 #include <cstring>
 
 // ============================================================================
-// SolarReps. LoadUniverseIni runs this pass over each system file before the Zone/Object
+// SolarReps. LoadUniverseINI runs this pass over each system file before the Zone/Object
 // parse; it seeds a Reputation::Vibe for every [Object] nickname so CSolar::ReadObj's
 // Vibe::Verify gate can pass.
 // ============================================================================
@@ -36,10 +36,9 @@ namespace
         int handle = (int)nick->ID;
         Reputation::Vibe::Alloc(handle);
 
-        // The false is an EBX push left on the stack after get_id's call.
+        // The affiliation is set without a change notice.
         Reputation::Vibe::SetAffiliation(handle, Reputation::GetID(*group), false);
 
-        // begin_mad_lib is the folded setter 06309b30, end_mad_lib the empty 062a8920.
         FmtStr name1;
         FmtStr name2;
         name1.BeginMadLib(idsName);
@@ -71,9 +70,9 @@ namespace
         {
             do
             {
-                // Retail (062b8c60..062b8c77) stops reading the section once ids_name, nickname
-                // and group are known, which skips later infocard and archetype keys. The port
-                // reads the whole section.
+                // The original stops reading the section once ids_name, nickname and group are
+                // known, which skips later infocard and archetype keys; here the whole section
+                // is read.
                 if (reader.IsValue("nickname"))
                 {
                     nick.ID = CreateID(reader.GetValueString());
