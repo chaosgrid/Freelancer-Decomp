@@ -1,9 +1,8 @@
 // The SpaceSupport controller (the space-side message handler: NPC ship events, GCS, loot,
 // docking and gate access).
 //
-// CreateInstance("SpaceSupport") builds a 4-byte object (FUN_06f5cd10); vtable 06fbbc08 has
-// slot 0 HandleMessage (FUN_06f5d560) and slot 1 the deleting dtor (FUN_06f5cd80, which is
-// IDLL::~IDLL only). The shared declarations are in SpaceSupport.h.
+// CreateInstance("SpaceSupport") builds a CSpaceSupport. The shared declarations are in
+// SpaceSupport.h.
 //
 // Retail: Content.dll.
 
@@ -14,12 +13,12 @@
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
 #include "GateLocks.h"
-#include "Port/Vc6Sort.h"     // Vc6Sort::Sort (the VC6 std::sort FUN_06f6ab00)
+#include "Port/Vc6Sort.h"
 #include "DockQueues.h"
 #include "NPCs/FactionProps.h"
-#include "Comms/Gcs.h"                // g_GcsHandlers, g_GcsConversations, the category setters
-#include "Guides/Guides.h"             // CContentGuide::SetShip (slot +0x20)
-#include "Bases/LootProps.h"          // FindLootProps & co., CollectPhantomLoot (TU35)
+#include "Comms/Gcs.h"
+#include "Guides/Guides.h"
+#include "Bases/LootProps.h"
 #include "Missions/MissionObject.h"
 #include "NPCs/ContentNpcShip.h"
 #include "NpcShipEventList.h"
@@ -27,12 +26,12 @@
 #include "SpacePop.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"
-#include "TradelaneRequests.h"  // HandleTradelaneRequest / Release (TU55, msgs 0x14 / 0x15)
+#include "TradelaneRequests.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::Destroy, DestroyType
+#include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"  // the records of controller messages 0x0d, 0x13, 0x39
 #include "Port/BitCast.h"
 
@@ -46,24 +45,22 @@
 #include <new>
 #include <vector>
 
-// Retail DAT_06fd1c74: the SpaceSupport controller id (the object itself is
-// only a vtable). Declared in ContentInternal.h; the message router sets its
+// The SpaceSupport controller id. Declared in ContentInternal.h; the message router sets its
 // timers on it.
 unsigned int g_SpaceSupportControllerID = 0;
 
-// DAT_06fd1b9c (LAB_06f5cc60 / FUN_06f5cca0). See SpaceSupport.h.
+// See SpaceSupport.h.
 std::list<CContentNpcShip*> g_SpaceSupportGuidedShips;
 
 // Types and helpers local to this file.
 namespace
 {
-    // Retail DAT_06fce770 (.data, only read): heartbeat period.
+    // The heartbeat period; nothing changes it.
     float g_SpaceSupportHeartbeat = 1.0f;
 
-    // Retail DAT_06fd1c2c, static init LAB_06f5c960: the next module-wide unique id
-    // (DAT_06fce76c post-increment). Only read by the timer case: that timer cancels the
-    // player's music. g_ContentNextUniqueID is constant-initialised, so it is
-    // ready before this dynamic initialiser runs.
+    // A module-wide unique id taken at static initialisation. Only read by the timer case:
+    // that timer cancels the player's music. g_ContentNextUniqueID is constant-initialised, so
+    // it is ready before this dynamic initialiser runs.
     unsigned int g_SpaceSupportMusicTimerID = g_ContentNextUniqueID++;
 
     struct CSpaceSupport : IDLL
@@ -71,7 +68,6 @@ namespace
         explicit CSpaceSupport(unsigned int inControllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        // FUN_06f5cda0.
         void InitGcs();
         // The long cases of HandleMessage.
         void OnFormationRequest(pub::Controller::ShipRequestMessage const* request);
@@ -81,27 +77,27 @@ namespace
         void OnSystemExit(pub::Controller::SystemExitMessage const* systemExit);
         void OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter);
         void OnTimerExpired(pub::Controller::TimerExpired const* timer);
-        // FUN_06f5cfa0 (RET 0x10; this is not read): the loot of ShipId in Items --
-        // duplicates merged, counts scaled by the worth of the players near the ship, a
-        // random health, and with bAddPhantomLoot the [PhantomLoot] of its rank.
+        // The loot of shipID in items -- duplicates merged, counts scaled by the worth of the
+        // players near the ship, a random health, and with addPhantomLoot the [PhantomLoot]
+        // of its rank.
         void PrepareLoot(CSystemInfo* system, unsigned int shipID, std::vector<EquipDesc>* items,
                          bool addPhantomLoot);
-        // FUN_06f68960 (RET 4; this is not read; caller msg 0x36 in multiplayer):
-        // every solar of the system takes the launching player's feeling towards its
-        // affiliation as its attitude towards him when the two differ by more than 0.01.
+        // Called for SPACE_ENTER in multiplayer: every solar of the system takes the
+        // launching player's feeling towards its affiliation as its attitude towards him
+        // when the two differ by more than 0.01.
         void SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter);
-        // FUN_06f5e680 (RET 8; this and System are not read; caller OnObjectDestroyed for a
-        // destroyed NPC ship): a destroyed formation leader hands its
-        // formation, directives and guide to a new leader (true), or with no NPC wingman
-        // left frees the player wingmen (false). False for a wingman or no ship.
+        // Called by OnObjectDestroyed for a destroyed NPC ship; system is not read: a
+        // destroyed formation leader hands its formation, directives and guide to a new
+        // leader (true), or with no NPC wingman left frees the player wingmen (false). False
+        // for a wingman or no ship.
         bool PromoteFormationLeader(CSystemInfo* system, CContentNpcShip* ship);
-        // FUN_06f5e550 (RET 4; this is not read): the new leader among Ships -- NPC ships
-        // only (vtable slot 1), a LARGE_SHIPS member over any other, then the higher
-        // reputation rank (the first wins a tie); it is moved to the front of Ships.
+        // The new leader among ships -- NPC ships only, a LARGE_SHIPS member over any other,
+        // then the higher reputation rank (the first wins a tie); it is moved to the front of
+        // ships.
         CContentShipBase* PickFormationLeader(std::list<CContentShipBase*>* ships);
     };
 
-    // FUN_06f68960 (06f68960-06f68ab9), on SPACE_ENTER.
+    // Retail: 0x06f68960
     void CSpaceSupport::SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter)
     {
         unsigned int shipID = 0;
@@ -110,7 +106,7 @@ namespace
             return;
 
         // Up to 1000 objects of the system, any distance from the origin (radius FLT_MAX,
-        // type mask 0xfdff).
+        // type mask OBJ_SOLAR_NO_WAYPOINT_MASK).
         unsigned int objects[0x3e8];
         unsigned int count = 0;
         Vector origin;
@@ -139,17 +135,16 @@ namespace
             pub::Reputation::GetAttitude(solarRep, playerRep, attitude);
             pub::Reputation::GetReputation(playerRep, affiliation, feeling);
 
-            // 0.01 = DAT_06fbbb88 (double); unordered skips.
+            // Unordered skips.
             if (std::fabs((double)attitude - (double)feeling) > 0.01)
                 pub::Reputation::SetAttitude(solarRep, playerRep, feeling);
         }
     }
 
-    // Retail DAT_06fd1b98, static init LAB_06f5cf70: the radius of the players whose worth
-    // scales a loot drop (FUN_06f5cfa0).
+    // The radius of the players whose worth scales a loot drop (PrepareLoot).
     float g_SpaceSupportLootRadius = 5000.0f;
 
-    // FUN_06f5e550 (06f5e550-06f5e676).
+    // Retail: 0x06f5e550
     CContentShipBase* CSpaceSupport::PickFormationLeader(std::list<CContentShipBase*>* ships)
     {
         unsigned int const largeShips = CreateID("LARGE_SHIPS");
@@ -199,14 +194,14 @@ namespace
             }
         }
 
-        // The leader moves to the front. With no NPC ship retail would unlink the list head
-        // itself -- the only caller always has one.
+        // The leader moves to the front. With no NPC ship the original would unlink the list
+        // head itself; the only caller always has one.
         ships->erase(bestIt);
         ships->push_front(best);
         return best;
     }
 
-    // FUN_06f5e680 (06f5e680-06f5e8ff).
+    // Retail: 0x06f5e680
     bool CSpaceSupport::PromoteFormationLeader(CSystemInfo* /*System*/, CContentNpcShip* ship)
     {
         // No ship, or a wingman -> false.
@@ -256,14 +251,14 @@ namespace
              it != playerWingmen.end(); ++it)
             npcWingmen.push_back(*it);
 
-        // The new leader, a new formation of the same layout (FUN_06f66ec0), the old
-        // leader's directives (FUN_06f579c0) and its guide (+0x178, FUN_06f34b70).
+        // The new leader, a new formation of the same layout, the old leader's directives
+        // and its guide.
         CContentShipBase* newLeader = PickFormationLeader(&npcWingmen);
         FormFormation(&npcWingmen, ship->GetFormation(), false);
         newLeader->FollowDirectivesOf(ship);
         static_cast<CContentNpcShip*>(newLeader)->SetGuide(ship->GetGuide(), true, false);
 
-        // To controller 0 (DAT_06fbbb78).
+        // To controller 0.
         pub::Controller::FormationLeaderChangedMessage msg;
         msg.NewLeader = newLeader;
         msg.OldLeader = ship;
@@ -273,7 +268,7 @@ namespace
         return true;
     }
 
-    // FUN_06f5cd10 (06f5cd10-06f5cd71).
+    // Retail: 0x06f5cd10
     CSpaceSupport::CSpaceSupport(unsigned int inControllerID)
     {
         g_SpaceSupportControllerID = inControllerID;
@@ -281,10 +276,9 @@ namespace
         InitGcs();
     }
 
-    // FUN_06f5cda0 (06f5cda0-06f5cf44): the GCS handlers, category intervals (FUN_06eeba50;
-    // 12.0f DAT_06fbbbb0, 30.0f DAT_06fbbbb4, 3.0f DAT_06fbbbb8, 6.0 computed as 3.0 + 3.0),
-    // the default interval (FUN_06eeba30, 15.0f DAT_06fbbbbc widened), the chances
-    // (FUN_06eebb00) and the speaker / listener categories (FUN_06eebbb0 / FUN_06eebc60).
+    // The GCS handlers, category intervals (6.0 computed as 3.0 + 3.0), the default interval
+    // (15.0f widened to double), the chances and the speaker / listener categories.
+    // Retail: 0x06f5cda0
     void CSpaceSupport::InitGcs()
     {
         int type = GCS_HANDLER_DOCK_HAIL;
@@ -322,12 +316,13 @@ namespace
         }
     }
 
-    // FUN_06f5cfa0 (06f5cfa0-06f5d550). Callers: case 0x13 (one item, no phantom loot) and
-    // OnObjectDestroyed (the dropped equipment, phantom loot on).
+    // Callers: case EQUIP_DROP_LOOT (one item, no phantom loot) and OnObjectDestroyed (the
+    // dropped equipment, phantom loot on).
+    // Retail: 0x06f5cfa0
     void CSpaceSupport::PrepareLoot(CSystemInfo* system, unsigned int shipID,
                                     std::vector<EquipDesc>* items, bool addPhantomLoot)
     {
-        // FUN_06f6ab00 = the VC6 std::sort with LAB_06f5cf80 (unsigned ArchId compare).
+        // The original's std::sort (Vc6Sort) with an unsigned ArchID compare.
         Vc6Sort::Sort(items->data(), items->data() + items->size(),
                       [](EquipDesc const& a, EquipDesc const& b) { return a.ArchID < b.ArchID; });
 
@@ -349,7 +344,7 @@ namespace
         if (ship == nullptr)
             return;
 
-        // The players within DAT_06fd1b98 of the ship.
+        // The players within g_SpaceSupportLootRadius of the ship.
         std::vector<CContentPlayerState*> players;
         Vector position;
         ship->GetPosition(&position);
@@ -391,8 +386,8 @@ namespace
                 // Worth below drop_properties[1] (signed) -> 0.
                 if (worthValue >= props->MinWorth)
                 {
-                    // The excess worth, per drop_properties[2], capped at the count, rounded
-                    // (0.5 = DAT_06fb74e0); a divisor 0 keeps the count; no excess gives 0.
+                    // The excess worth, per drop_properties[2], capped at the count, rounded;
+                    // a divisor 0 keeps the count; no excess gives 0.
                     int const excess = worthValue - props->MinWorth;
                     int scaled = 0;
                     if (excess > 0)
@@ -430,8 +425,7 @@ namespace
                         newCount = props->MaxDrops;
                 }
 
-                // Health 0.5 + rand()/32768 * 0.3 (DAT_06fbbc10 is the double of 0.3f,
-                // DAT_06fb74e0 0.5).
+                // Health 0.5 + rand()/32768 * 0.3 (0.3f widened to double).
                 float const status = (float)(
                     (double)rand() * (double)(1.0f / 32768.0f) *
                         (double)0.3f +
@@ -441,8 +435,7 @@ namespace
             }
         }
 
-        // Phantom loot only when asked for, for an NPC ship whose affiliation (FUN_06eb7070)
-        // is not 0x62e8.
+        // Phantom loot only when asked for, for an NPC ship whose affiliation is not 0x62e8.
         if (!addPhantomLoot || !ship->IsNpcShip() || ship->GetAffiliation() == 0x62e8)
             return;
 
@@ -468,19 +461,20 @@ namespace
         }
     }
 
-    // The inline search of g_DockingShips by ship id in cases 0x11, 0x12, 0x27, 0x28, 0x3a.
+    // The search of g_DockingShips by ship id of several HandleMessage cases.
     std::list<DockQueueEntry>::iterator FindDockingShip(unsigned int shipID)
     {
         return FindDockQueueEntry(&g_DockingShips, shipID);
     }
 
-    // The inline map erase of cases 0x37 / 0x3a (FUN_06f694b0 over begin..end).
+    // The launch queue erase of the SPACE_EXIT and SYSTEM_EXIT cases.
     void EraseAllDockLaunchQueues()
     {
         g_DockLaunchQueues.erase(g_DockLaunchQueues.begin(), g_DockLaunchQueues.end());
     }
 
-    // The inline vector erase of case 0x39: the first terminal state of this target.
+    // The terminal erase of the OBJECT_DESTROYED case: the first terminal state of this
+    // target.
     void EraseFirstTerminalOf(std::vector<DockTerminal>* terminals, unsigned int dockTargetID)
     {
         for (std::vector<DockTerminal>::iterator it = terminals->begin(); it != terminals->end();
@@ -494,13 +488,13 @@ namespace
         }
     }
 
-    // FUN_06f5d560 (06f5d560-06f5e44b, RET 8). msg reads the payload of SYSTEM_LOADED and
-    // SYSTEM_UNLOADED, a single system id.
-    // Order: some ids first go to the GCS set DAT_06fd1bf0 (FUN_06ee9900) and to the NPC ship
-    // event list (FUN_06f683e0); then the main switch; then a tail run for every id: 0x3c /
-    // 0x3d to the GCS set, ApplyDockTerminalStates (FUN_06f6bc20) unless 0x1007, and every
-    // non-null ship of g_SpaceSupportGuidedShips forwards (id, parms) to its guide
-    // (FUN_06f34c30) before the null entries are erased.
+    // msg reads the payload of SYSTEM_LOADED and SYSTEM_UNLOADED, a single system id.
+    // Order: some ids first go to the GCS handlers and to the NPC ship event list; then the
+    // main switch; then a tail run for every id: SYSTEM_LOADED / SYSTEM_UNLOADED to the GCS
+    // handlers, ApplyDockTerminalStates unless JUMPGATE_ACT, and every non-null ship of
+    // g_SpaceSupportGuidedShips forwards (id, parms) to its guide before the null entries are
+    // erased.
+    // Retail: 0x06f5d560
     void CSpaceSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
         using pub::Controller::Message;
@@ -589,7 +583,7 @@ namespace
             std::list<DockQueueEntry>::iterator it = FindDockingShip(request->ShipID);
             if (it != g_DockingShips.end())
                 FinishDocking(&it);
-            // FUN_06f6e110; its DOCK_HOST_RESPONSE is not used here.
+            // Its DockHostResponse is not used here.
             HandleDockRequest(request);
             break;
         }
@@ -612,7 +606,6 @@ namespace
             break;
         }
         case Message::TRADELANE_REQUEST:
-            // FUN_06f6fcb0 (this not read).
             HandleTradelaneRequest(static_cast<pub::Controller::TradelaneRequestMessage const*>(parms));
             break;
         case Message::TRADELANE_RELEASE:
@@ -693,9 +686,9 @@ namespace
         }
         case Message::FREE_TERMINAL_REQUEST:
         {
-            // The player's ship arch, its mission properties (TU51 FUN_06f587d0), a terminal for
-            // them (index -1 in multiplayer, 0 in single player; no position) ->
-            // ReportFreeTerminal on 4.
+            // The player's ship arch, its mission properties, a terminal for them (index -1 in
+            // multiplayer, 0 in single player; no position) -> ReportFreeTerminal on
+            // DOCK_HOST_RESPONSE_PROCEED.
             pub::Controller::FreeTerminalRequestMessage const* request =
                 static_cast<pub::Controller::FreeTerminalRequestMessage const*>(parms);
             unsigned int shipArchID;
@@ -797,7 +790,7 @@ namespace
         }
     }
 
-    // Case FORMATION_REQUEST of FUN_06f5d560: a ship asks to join a formation.
+    // Case FORMATION_REQUEST of HandleMessage: a ship asks to join a formation.
     void CSpaceSupport::OnFormationRequest(pub::Controller::ShipRequestMessage const* request)
     {
         CSystemInfo* system = FindSystemInfo(&request->SystemID);
@@ -818,11 +811,12 @@ namespace
         }
     }
 
-    // Case HEARTBEAT of FUN_06f5d560.
+    // Case HEARTBEAT of HandleMessage.
     void CSpaceSupport::OnHeartbeat(float const* elapsed)
     {
         // Every system runs its NPC ship lives, then every system drops its flagged
-        // objects (both with the heartbeat period DAT_06fce770, not the elapsed time).
+        // objects (both with the heartbeat period g_SpaceSupportHeartbeat, not the elapsed
+        // time).
         std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
         for (std::map<unsigned int, CSystemInfo>::iterator it = systems->begin();
              it != systems->end(); ++it)
@@ -851,7 +845,7 @@ namespace
         g_GcsConversations.Update(deltaTime);
     }
 
-    // Case SPACE_ENTER of FUN_06f5d560: a player launched.
+    // Case SPACE_ENTER of HandleMessage: a player launched.
     void CSpaceSupport::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter)
     {
         if (!pub::SinglePlayer())
@@ -878,7 +872,7 @@ namespace
             static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType))
                 ->SuppressHail(&entry.ShipID, &anyPhantom, 0x1e);
         }
-        // The type 3 launch event (the player state lookup's result is dropped).
+        // The launch event (the player state lookup's result is dropped).
         CGcsLaunchEvent event;
         event.System = FindSystemInfo(&spaceEnter->SystemID);
         FindContentPlayerState(spaceEnter->PlayerID);
@@ -891,7 +885,7 @@ namespace
         g_GcsConversations.QueueConversation(&event);
     }
 
-    // Case SYSTEM_EXIT of FUN_06f5d560: a player left a system.
+    // Case SYSTEM_EXIT of HandleMessage: a player left a system.
     void CSpaceSupport::OnSystemExit(pub::Controller::SystemExitMessage const* systemExit)
     {
         if ((systemExit->SystemID & ID_VALUE_MASK) == 0 ||
@@ -914,7 +908,7 @@ namespace
         system->RemovePlayer(player);
     }
 
-    // Case SYSTEM_ENTER of FUN_06f5d560: a player entered a system.
+    // Case SYSTEM_ENTER of HandleMessage: a player entered a system.
     void CSpaceSupport::OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter)
     {
         CSystemInfo* system = FindSystemInfo(&systemEnter->SystemID);
@@ -928,7 +922,7 @@ namespace
                 player->GetShipObject()->ResetHostileState();
             }
         }
-        // Arriving through an airlock (type & 0x400): the player's ship enters the docking
+        // Arriving through an airlock: the player's ship enters the docking
         // list as launched.
         if (systemEnter->ArrivalObjID == 0)
             return;
@@ -945,11 +939,11 @@ namespace
         g_DockingShips.push_back(entry);
     }
 
-    // Case TIMER_EXPIRED of FUN_06f5d560.
+    // Case TIMER_EXPIRED of HandleMessage.
     void CSpaceSupport::OnTimerExpired(pub::Controller::TimerExpired const* timer)
     {
         // The music timer cancels the player's music; any other timer goes to the faction
-        // name queues (FUN_06f513c0) and the message router.
+        // name queues and the message router.
         if (timer->TimerID == g_SpaceSupportMusicTimerID)
         {
             pub::Audio::CancelMusic(timer->UserData);
@@ -959,12 +953,12 @@ namespace
         g_MessageRouter->OnTimerExpired(timer);
     }
 
-    // Case OBJECT_DESTROYED of FUN_06f5d560: an object was destroyed.
+    // Case OBJECT_DESTROYED of HandleMessage: an object was destroyed.
     void CSpaceSupport::OnObjectDestroyed(ObjectDestroyedMessage* event)
     {
         unsigned int objectID = event->ObjID;
 
-        // Players whose +0xe8 holds the object clear it.
+        // Players whose maneuver target is the object clear it.
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
             GetContentPlayerStates();
         for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it =
@@ -1008,7 +1002,7 @@ namespace
                     // Only a kill a player earned drops loot.
                     event->DroppedEquip.clear();
                 }
-                // FUN_06f704a0: the TU56 reputation hit.
+                // The kill's reputation hit.
                 ApplyKillReputation(ship, topPlayer != 0 ? &topPlayer : &event->KillerID);
                 if (npcShip != nullptr)
                     guideKept = PromoteFormationLeader(system, npcShip);
@@ -1051,10 +1045,11 @@ namespace
     }
 } // namespace
 
-// FUN_06f616e0 (06f616e0-06f617f2). Per sphere: the offset and its squared length stay on the
-// x87 stack (z*z + y*y + x*x; double here); the length is the square times the 0x5f3759df
-// estimate refined once (0.5f DAT_06fb605c, 1.5f DAT_06fb6058) from the square stored as
-// float. Strictly below the radius is inside; equal, greater or unordered is outside.
+// Per sphere: the offset and its squared length stay in x87 precision (z*z + y*y + x*x;
+// double here); the length is the square times the fast inverse square root refined once,
+// from the square stored as float. Strictly below the radius is inside; equal, greater or
+// unordered is outside.
+// Retail: 0x06f616e0
 bool __cdecl TestExclusionSpheres(Vector const* position,
                                   std::vector<SpacePopExclusionSphere> const* spheres,
                                   bool const* all, bool const* insideFlag)
@@ -1088,7 +1083,7 @@ bool __cdecl TestExclusionSpheres(Vector const* position,
     return *insideFlag ? inside > 0 : outside > 0;
 }
 
-// FUN_06f5e910 (06f5e910-06f5ea1b).
+// Retail: 0x06f5e910
 bool __cdecl BuildBestPathLegs(unsigned int /*Unused*/, CSystemInfo* system, Vector const* from,
                                Vector const* to, std::list<NNPathLeg>* legs, int flags,
                                float const* range, int unused7)

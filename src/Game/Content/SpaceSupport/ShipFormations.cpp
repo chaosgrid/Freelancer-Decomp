@@ -6,7 +6,7 @@
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "Port/Vc6Sort.h"      // Vc6Sort::Sort (the VC6 std::sort of CollectFormationMembers)
+#include "Port/Vc6Sort.h"
 #include "Encounters/Formations.h"
 #include "NPCs/ContentNpcShip.h"
 #include "DockLaunchQueue.h"
@@ -22,8 +22,8 @@
 #include <cstdlib>
 #include <cstring>
 
-// The whole vector is sorted by the signed slot with retail's inlined VC6
-// std::sort (Vc6Sort), so ties keep retail's order.
+// The whole vector is sorted by the signed slot with Vc6Sort, the original's std::sort, so
+// ties keep the original order.
 // Retail: 0x06f66220
 void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsigned int formationID)
 {
@@ -61,7 +61,7 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
                   });
 }
 
-// The player walk sits inside the system loop (retail quirk: the players are
+// The player walk sits inside the system loop (as in the original, the players are
 // rescanned per system).
 // Retail: 0x06f67660
 CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
@@ -94,8 +94,9 @@ CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
     return nullptr;
 }
 
-// FUN_06f671a0 (slot position FUN_06efcb20). The SetPersonalityParams carries only the state
-// graph. A follower without a leader gets nothing.
+// The CSetPersonalityParams carries only the state graph. A follower without a leader gets
+// nothing.
+// Retail: 0x06f671a0
 void __cdecl ResetFormationState(CContentShipBase* ship)
 {
     unsigned int formationID = ship->GetFormationID();
@@ -177,9 +178,10 @@ void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentS
     }
 }
 
-// FUN_06f66ec0 (IsPlayerSlot = FUN_06efccd0). Retail quirk: in pass 1 an NPC ship that meets
-// a player slot is skipped without advancing Slot, so it gets no formation; in pass 2 Slot is
-// not advanced, so every player shares one slot.
+// As in the original: in pass 1 an NPC ship that meets a player slot is skipped without
+// advancing slot, so it gets no formation; in pass 2 slot is not advanced, so every player
+// shares one slot.
+// Retail: 0x06f66ec0
 void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* formation,
                            bool releaseLeaderFollowers)
 {
@@ -240,7 +242,8 @@ void __cdecl RelocateShip(unsigned int const* shipID, unsigned int const* system
     UpdateDockQueues();
 }
 
-// FUN_06f682c0 (1/32768 = DAT_06fb4448). x87: unordered takes the random pick.
+// x87: unordered takes the random pick.
+// Retail: 0x06f682c0
 float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, float hi)
 {
     float result = -2.0f;
@@ -260,12 +263,13 @@ float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, 
     return result;
 }
 
-// FUN_06f66690 (FindFormation = FUN_06efd1a0). Two paths: single player or NPC-only uses
-// freighter_basic and a player / non-player slot match; multiplayer with a player uses
-// multiplayer_freighter and moves the ship's whole formation when it leads one.
-// Retail quirks kept: the leader formation's element 0 is read without an empty test; in the
+// Two paths: single player or NPC-only uses freighter_basic and a player / non-player slot
+// match; multiplayer with a player uses multiplayer_freighter and moves the ship's whole
+// formation when it leads one.
+// As in the original, the leader formation's element 0 is read without an empty test; in the
 // multiplayer path the members list is not refreshed per joiner, so several joiners can get
 // the same slot (a full formation -> -5 at that joiner).
+// Retail: 0x06f66690
 int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int const* leaderID,
                                    CSystemInfo* system)
 {
@@ -421,9 +425,10 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
     return 0;
 }
 
-// FUN_06f67440. Every object of m_SpaceObjs is taken as an NPC ship. The radius test keeps the
-// differences unrounded; the cone test rounds V, |V|^2, |F|^2, V.F and |V| to float (fast
-// rsqrt FUN_06f5aeb0; cos 35 degrees from double DAT_06fbbcc8). x87: unordered compares fail.
+// Every object of the system's space objects is taken as an NPC ship. The radius test keeps
+// the differences unrounded; the cone test rounds V, |V|^2, |F|^2, V.F and |V| to float (fast
+// reciprocal square root; cos 35 degrees in double). x87: unordered compares fail.
+// Retail: 0x06f67440
 int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* placement,
                               float const* radius, float const* coneRange,
                               unsigned int const* classID)
@@ -477,7 +482,8 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
     return count;
 }
 
-// FUN_06f66c80 (GetSlotTransform = FUN_06efcbe0, result not tested).
+// GetSlotTransform's result is not tested.
+// Retail: 0x06f66c80
 void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Formation* formation,
                                   Transform const* placement)
 {
@@ -495,10 +501,10 @@ void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Form
         ++slot;
     }
 
-    // Retail quirk: only GetSlotTransform writes these locals, so a block whose slot it rejects
-    // (a player slot left at -1 by pass 1, or an index past the slots) gets the previous
-    // block's transform. Declared outside the loop for the same carry-over; retail's first
-    // values are indeterminate, the port's are zero.
+    // As in the original, only GetSlotTransform writes these locals, so a block whose slot it
+    // rejects (a player slot left at -1 by pass 1, or an index past the slots) gets the
+    // previous block's transform. Declared outside the loop for the same carry-over; the
+    // original's first values are indeterminate, here they are zero.
     Vector slotPosition;
     slotPosition = {0.0f, 0.0f, 0.0f};
     Matrix slotOrientation;

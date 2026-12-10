@@ -5,17 +5,17 @@
 
 #include "SpacePop.h"
 
-#include "Bases/BaseDB.h"                    // CContentBase, BarCharacterList (TU17)
-#include "Core/StaticIDs.h"          // TU52 static-init thunks
+#include "Bases/BaseDB.h"
+#include "Core/StaticIDs.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/RandomIndex.h"
 #include "DockQueues.h"
-#include "Bases/GenericScripts.h"            // StartBarCharacterScript (TU34 FUN_06f00b60)
+#include "Bases/GenericScripts.h"
 #include "NPCs/ContentNpcShip.h"
-#include "RandomMissions/RandomMissionDB.h"           // ReleaseRmDestSystems (TU47 FUN_06f4d650)
+#include "RandomMissions/RandomMissionDB.h"
 #include "SpaceSupport.h"
-#include "Universe/SystemInfo.h"                // CSystemInfo, SystemZone, ZonePopulation
+#include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
@@ -33,31 +33,22 @@
 #include <new>
 #include <vector>
 
-// Retail DAT_06fd0e54: an ordered vector of 16-byte records (static init LAB_06f5a4e0,
-// atexit FUN_06f5a510).
 std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
 
 // Variables local to this file.
 namespace
 {
-    // Retail DAT_06fce769, initialized to 01h in .data.
     unsigned char g_SpacePopPopulationEnabled = 1;
-    // Retail DAT_06fce768, initialized to 01h in .data.
     unsigned char g_SpacePopEncounterEnabled = 1;
-    // Retail DAT_06fce76a, initialized to 01h in .data (FUN_06f5a7a0 / FUN_06f5a7b0).
     unsigned char g_SpacePopHostileClamp = 1;
-    // Retail DAT_06fce76b, initialized to 01h in .data (FUN_06f5a7c0 / FUN_06f5a7e0).
     unsigned char g_SpacePopSolarDetection = 1;
 } // namespace
 
-// Retail DAT_06fd0e64: SpacePop's controller ID, written by the ctor and compared by
-// FUN_06f5a5d0 and TU43 FUN_06f33e80.
 unsigned int g_SpacePopControllerID = 0;
 
-// Retail DAT_06fd1c78 (.bss, 0): see SpacePop.h.
 unsigned char g_SpacePopAttackClamp = 0;
 
-// FUN_06f63a80 (TU53, RET 0x50).
+// Retail: 0x06f63a80
 SpawnRequest::SpawnRequest(bool inArrival, unsigned int inZoneList, unsigned int inControllerID,
                              CContentPlayerShip* inPlayerShip,
                              SpaceObjPlacement const& inPlacement, Vector const& inVelocity,
@@ -105,12 +96,10 @@ Vector SpaceObjPlacement::TransformPoint(Vector const* point) const
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_06fd0e4c: static init LAB_06f5a5b0 = float(DAT_06fbbb34 -0.6f + double 0.01
-    // DAT_06fb7a88) = -0.59f.
+    // The hostile attitude -0.6f plus 0.01 in double, rounded to float: -0.59f.
     float const SPACE_POP_ATTITUDE_FLOOR =
         (float)((double)(-0.6f) + 0.01);
 
-    // DAT_06fbbb68.
     // Retail: 0x06f5bb10
     float GetSpacePopAheadStep()
     {
@@ -119,8 +108,8 @@ namespace
 
     // Each zone's share of the population. Weight = max density /
     // repop_time * the average repop_time (all float stores); the share is the weight over
-    // the sum of weights (0 when the sum is 0). AtShip zones count with their density, Near
-    // zones with ftol(density * 0.6).
+    // the sum of weights (0 when the sum is 0). atShip zones count with their density,
+    // nearObject zones with density * 0.6 truncated.
     // Retail: 0x06f5bb40
     void ComputeZoneShares(std::vector<SystemZone*> const* atShip,
                            std::vector<SystemZone*> const* nearObject,
@@ -139,7 +128,6 @@ namespace
         for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
         {
             repopSum = (*it)->Population.RepopTime + repopSum;
-            // 0.6f = DAT_06fbbb38.
             unsigned int const density = (unsigned int)(__int64)(
                 (double)(*it)->Population.GetDensity() * (double)0.6f);
             if (density > maxDensity)
@@ -171,7 +159,7 @@ namespace
             weightSum = weight + weightSum;
         }
 
-        // The shares go to OutAtShipShares until the AtShip zones run out.
+        // The shares go to outAtShipShares until the atShip zones run out.
         std::vector<float>* out = outAtShipShares;
         for (std::vector<float>::size_type index = 0; index < weights.size(); ++index)
         {
@@ -184,17 +172,16 @@ namespace
         }
     }
 
-    // CreateInstance("SpacePop") -> new 8 -> FUN_06f5a550; vtable 06fbbb4c
-    // (slot 0 LAB_06f5c3f0, slot 1 FUN_06f5cd80 = IDLL::~IDLL + delete).
+    // The SpacePop controller that CreateInstance("SpacePop") makes.
     class CSpacePop : public IDLL
     {
     public:
         explicit CSpacePop(unsigned int const* controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        // The arrival population around Position.
+        // The arrival population around position.
         void PopulateAround(CSystemInfo* system, CContentPlayerShip* ship, Vector const* position);
-        // PopulateAround 1200 beyond the lane ring *RingIndex (away
+        // PopulateAround 1200 beyond the lane ring *ringIndex (away
         // from its neighbour ring).
         void PopulateAtLaneEnd(CSystemInfo* system, TradeLane* lane, int const* ringIndex,
                                CContentPlayerShip* ship);
@@ -213,7 +200,7 @@ namespace
                              std::vector<SystemZone*> const* atShip,
                              std::vector<SystemZone*> const* nearObject);
 
-        // The original has a dword at +0x04 (the object is 8 bytes) that nothing writes or reads.
+        // The original has a dword here that nothing writes or reads.
     };
 
     // Retail: 0x06f5a550
@@ -227,8 +214,8 @@ namespace
     void CSpacePop::PopulateAround(CSystemInfo* system, CContentPlayerShip* ship,
                                    Vector const* position)
     {
-        // Retail has an empty vector local (EH state 0) that nothing fills or reads; its
-        // element type is not recoverable (shared trivial vector dtor FUN_06eec8d0). No effect.
+        // The original has an empty vector local that nothing fills or reads; its element type
+        // is not known. No effect.
         std::vector<SystemZone*> unused;
         if (SpacePopPositionIsExcluded(position))
             return;
@@ -259,7 +246,7 @@ namespace
         Matrix otherOrientation;
         pub::SpaceObj::GetLocation(otherID, otherPosition, otherOrientation);
 
-        // RingPosition + (RingPosition - OtherPosition) / |.| * 1200 (DAT_06fbbb58). dz is
+        // ringPosition + (ringPosition - otherPosition) / |.| * 1200. dz is
         // stored as a float and squared as dz * float(dz); the x and y components are stored
         // after scaling, z is added unrounded.
         double const deltaX = (double)ringPosition.x - (double)otherPosition.x;
@@ -283,7 +270,7 @@ namespace
     // Retail: 0x06f5b4e0
     void CSpacePop::PopulatePlayers()
     {
-        // The player states of DAT_06fd0bbc in key order.
+        // The player states in key order.
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& states = GetContentPlayerStates();
         for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it = states.begin();
              it != states.end(); ++it)
@@ -379,7 +366,6 @@ namespace
             noVelocity = {0.0f, 0.0f, 0.0f};
             SpawnRequest request(false, SPAWN_ZONES_AHEAD, g_SpacePopControllerID, ship, aheadPlacement, noVelocity,
                                   &g_SpacePopExclusionSpheres);
-            // 0.33f = DAT_06fbbb3c.
             unsigned int const limit = (unsigned int)(__int64)(
                 (double)(*it)->Population.GetDensity() * (double)0.33f);
             float const scale = 1.0f;
@@ -393,8 +379,8 @@ namespace
                                     std::vector<SystemZone*> const* atShip,
                                     std::vector<SystemZone*> const* nearObject)
     {
-        // The density budget -- the largest density at the ship or ftol(0.6 * density) of a
-        // near zone.
+        // The density budget -- the largest density at the ship or 0.6 * density (truncated)
+        // of a near zone.
         unsigned int maxDensity = 0;
         for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
         {
@@ -434,9 +420,9 @@ namespace
         int spawned = 0;
         for (int pass = 0; pass < 2; ++pass)
         {
-            // The zones at the ship, then the near zones (two unrolled loops in retail): each
-            // zone gets Budget * its share (-1 for a zero share), at least 1, filled by
-            // FUN_06ef9a60 until a call creates nothing or the count reaches it.
+            // The zones at the ship, then the near zones: each zone gets budget * its share
+            // (-1 for a zero share), at least 1, filled by PopulateUpTo until a call creates
+            // nothing or the count reaches it.
             std::vector<SystemZone*> const* zones = pass == 0 ? atShip : nearObject;
             std::vector<float> const* shares = pass == 0 ? &atShipShares : &nearShares;
             for (std::vector<SystemZone*>::size_type index = 0;
@@ -445,7 +431,6 @@ namespace
                 SpawnRequest request(true, SPAWN_ZONES_AT_SHIP, g_SpacePopControllerID, ship, *placement, noVelocity,
                                       &g_SpacePopExclusionSpheres);
                 float const share = (*shares)[index];
-                // -1.0 = DAT_06fb5e84.
                 float target = (float)((double)budget *
                     (share == 0.0f ? -1.0 : (double)share));
                 int count = 0;
@@ -472,7 +457,6 @@ namespace
         }
     }
 
-    // LAB_06f5c3f0: byte table 06f5c694 over MessageId - 0xf.
     void CSpacePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
         using pub::Controller::Message;
@@ -518,7 +502,8 @@ namespace
                 break;
             TradeLane* lane;
             system->FindTradeLaneByRing(&entered->EntranceRingID, &lane);
-            // Retail reads the lane without a test; the port skips a ring that has no lane.
+            // The original reads the lane without a test; here a ring that has no lane is
+            // skipped.
             if (lane == nullptr)
                 break;
             // The indices of both rings (the loop stops once both are known); -1 when a ring
@@ -589,7 +574,7 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
             return;
     }
 
-    // Every ship / solar-ish object of the system (type mask 0x7f0000, radius -1 = no limit).
+    // Every ship of the system (type mask OBJ_SHIP_MASK, radius -1 = no limit).
     unsigned int const systemID = playerShip->GetSystem()->GetSystemID();
     unsigned int objects[0x40];
     unsigned int objectCount = 0;
@@ -783,9 +768,10 @@ unsigned char __cdecl SpacePopGetSolarDetection()
     return g_SpacePopSolarDetection;
 }
 
+// Retail: 0x06f5a800
 void __cdecl SpacePopSetPopulationEnabled(unsigned char enabledByte)
 {
-    // FUN_06f5a800 stores the argument byte without normalizing it.
+    // Stores the argument byte without normalizing it.
     g_SpacePopPopulationEnabled = enabledByte;
 }
 
@@ -795,9 +781,10 @@ unsigned char __cdecl SpacePopGetPopulationEnabled()
     return g_SpacePopPopulationEnabled;
 }
 
+// Retail: 0x06f5a820
 void __cdecl SpacePopSetEncounterEnabled(unsigned char enabledByte)
 {
-    // FUN_06f5a820 stores the argument byte without normalizing it.
+    // Stores the argument byte without normalizing it.
     g_SpacePopEncounterEnabled = enabledByte;
 }
 
@@ -812,8 +799,8 @@ void __cdecl SpacePopSetAttackClamp(unsigned char enabledByte)
     g_SpacePopAttackClamp = enabledByte;
 }
 
-// FUN_06eeaee0 (cdecl; the COMDAT copy the linker kept is in TU25): each component stored
-// as a float, z first.
+// Each component stored as a float, z first.
+// Retail: 0x06eeaee0
 Vector __cdecl SubtractVectors(Vector const& a, Vector const& b)
 {
     Vector result;
@@ -823,8 +810,8 @@ Vector __cdecl SubtractVectors(Vector const& a, Vector const& b)
     return result;
 }
 
-// The 0x5f3759df inverse square root with one Newton step
-// (0.5f DAT_06fb605c, 1.5f DAT_06fb6058); returned unrounded on the x87 stack, so double here.
+// The fast inverse square root with one Newton step; returned unrounded in x87 precision, so
+// double here.
 // Retail: 0x06f5aeb0
 double __cdecl FastReciprocalSqrt(float value)
 {
@@ -836,7 +823,7 @@ double __cdecl FastReciprocalSqrt(float value)
 
 bool __cdecl SpacePopPositionIsExcluded(Vector const* position)
 {
-    // Inlined in FUN_06f5ac10 before any transform construction or encounter selection.
+    // Used by PopulateAround before any transform construction or encounter selection.
     Vector point;
     point = *position;
     for (size_t index = 0; index < g_SpacePopExclusionSpheres.size(); ++index)
@@ -857,9 +844,10 @@ bool __cdecl SpacePopPositionIsExcluded(Vector const* position)
     return false;
 }
 
+// Retail: 0x06f5a840
 void __cdecl SpacePopAddExclusionSphere(float x, float y, float z, float radius)
 {
-    // FUN_06f5a840: retain the first matching sphere; compare each coordinate
+    // Retain the first matching sphere; compare each coordinate
     // independently, then the absolute radius difference.
     for (size_t index = 0; index < g_SpacePopExclusionSpheres.size(); ++index)
     {
@@ -882,9 +870,10 @@ void __cdecl SpacePopAddExclusionSphere(float x, float y, float z, float radius)
     g_SpacePopExclusionSpheres.push_back(sphere);
 }
 
+// Retail: 0x06f5aaf0
 void __cdecl SpacePopRemoveExclusionSphere(float x, float y, float z, float radius)
 {
-    // FUN_06f5aaf0: erase only the first matching record, shifting later
+    // Erase only the first matching record, shifting later
     // records one position left while keeping the allocation.
     for (size_t index = 0; index < g_SpacePopExclusionSpheres.size(); ++index)
     {
@@ -907,14 +896,15 @@ void __cdecl SpacePopRemoveExclusionSphere(float x, float y, float z, float radi
     }
 }
 
+// Retail: 0x06f5abc0
 void __cdecl SpacePopClearExclusionSpheres()
 {
-    // FUN_06f5abc0: end = begin; keep the backing allocation for reuse.
+    // Keeps the backing allocation for reuse.
     g_SpacePopExclusionSpheres.clear();
 }
 
+// Retail: 0x06eeec50
 IDLL* CreateSpacePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
 {
-    // FUN_06eeec50: operator new(8), FUN_06f5a550(&ControllerId).
     return new (std::nothrow) CSpacePop(&controllerID);
 }

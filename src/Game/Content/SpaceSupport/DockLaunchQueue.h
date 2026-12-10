@@ -16,14 +16,13 @@ extern std::map<unsigned int, std::list<CContentNpcShipParams>> g_DockLaunchQueu
 
 CI3DMathEngine* GetSpaceMathEngine();
 
-// FUN_06f60340 (caller CSystemInfo::CreateNpcShip): a copy of *Params joins
-// g_DockLaunchQueues[DockTarget], then the launch pump runs. Returns whether that queue is
-// still not empty.
+// Called by CSystemInfo::CreateNpcShip: a copy of *params joins g_DockLaunchQueues[dockTarget],
+// then the launch pump runs. Returns whether that queue is still not empty.
 bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int dockTarget,
                              CContentNpcShip** outShip);
 
-// FUN_06f607e0 (also the SpaceSupport heartbeat): creates the NPC ships waiting in
-// g_DockLaunchQueues whose dock target lets them out -- jump gates / holes / airlocks (type &
-// 0xc40) jump them in, bases and docking rings (type & 0x600de0) take a terminal first and
-// launch them from it. Returns the last created ship whose params +0x104 is not negative.
+// Also run by the SpaceSupport heartbeat: creates the NPC ships waiting in g_DockLaunchQueues
+// whose dock target lets them out -- jump gates / holes / airlocks jump them in, bases and
+// docking rings take a terminal first and launch them from it. Returns the last created ship
+// whose params' Longevity is not negative.
 CContentNpcShip* __cdecl LaunchQueuedShips();

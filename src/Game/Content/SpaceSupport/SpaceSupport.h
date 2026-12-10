@@ -13,28 +13,28 @@
 
 class CContentNpcShip;
 class Vector;                      // INIReader.h
-struct CSystemInfo;                // SystemInfo.h (TU58)
+struct CSystemInfo;                // SystemInfo.h
 
-// DAT_06fd1b9c (static init LAB_06f5cc60, atexit FUN_06f5cca0): NPC ships whose TU37 guide wants every SpaceSupport message. The TU37
-// guides register their ship (FUN_06f60d60, push_back) and unregister it by nulling its entry
-// (FUN_06f60da0); SpaceSupport's HandleMessage tail forwards each message to the non-null
-// entries (CContentNpcShip::ForwardToGuide, FUN_06f34c30) and then erases the null ones.
+// NPC ships whose guide wants every SpaceSupport message. The guides register their ship
+// (RegisterGuidedShip) and unregister it by nulling its entry (UnregisterGuidedShip);
+// SpaceSupport's HandleMessage tail forwards each message to the non-null entries
+// (CContentNpcShip::ForwardToGuide) and then erases the null ones.
 extern std::list<CContentNpcShip*> g_SpaceSupportGuidedShips;
 
 // The guided-ship registry; the definitions are in SpacePaths.cpp.
-// g_SpaceSupportGuidedShips.push_back(Ship): the ship's
+// g_SpaceSupportGuidedShips.push_back(ship): the ship's
 // guide wants every SpaceSupport message.
 void __cdecl RegisterGuidedShip(CContentNpcShip* ship);
-// The first g_SpaceSupportGuidedShips entry equal to Ship is set to
+// The first g_SpaceSupportGuidedShips entry equal to ship is set to
 // null (SpaceSupport erases null entries after forwarding a message).
 void __cdecl UnregisterGuidedShip(CContentNpcShip* ship);
 
 struct NNPathLeg;                 // MissionNNPath.h
 
-// FUN_06f5e910 (cdecl; only caller GameSupport msg 0x31): BuildNNPath (SpacePaths.h,
-// FUN_06f5ea40) with the last seven arguments; when it returns false (no lane path needed)
-// Legs is emptied and receives the single kind-1 leg From -> To (objects 0). Returns
-// BuildNNPath's result. The first argument is not read.
+// Only called for GameSupport msg 0x31: BuildNNPath (SpacePaths.h) with the last seven
+// arguments; when it returns false (no lane path needed) legs is emptied and receives the
+// single NN_PATH_LEG_FLIGHT leg from -> to (objects 0). Returns BuildNNPath's result. The first
+// argument is not read.
 bool __cdecl BuildBestPathLegs(unsigned int unused, CSystemInfo* system, Vector const* from,
                                Vector const* to, std::list<NNPathLeg>* legs, int flags,
                                float const* range, int unused7);

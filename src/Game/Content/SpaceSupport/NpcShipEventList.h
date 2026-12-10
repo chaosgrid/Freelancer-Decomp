@@ -1,4 +1,4 @@
-// The NPC ship event list of TU53 (DAT_06fd1bd8): SpaceSupport routes the NPC ship events into
+// The NPC ship event list: SpaceSupport routes the NPC ship events into
 // it. The code is in NpcShipEventList.cpp.
 //
 // Retail: Content.dll.
@@ -13,10 +13,9 @@
 class CContentNpcShip;
 
 // ---------------------------------------------------------------------------------------
-// TU53 NPC ship event list (DAT_06fd1bd8; ctor FUN_06f5ca60 from the _initterm thunk
-// LAB_06f5ca20, dtor FUN_06f15350 from the atexit thunk FUN_06f5ca40). One record per NPC
-// ship with a pending timer / lead / tether report; the timers are SpaceSupport's
-// (DAT_06fd1c74), so SpaceSupport hands its timer and comm messages to HandleMessage.
+// NPC ship event list. One record per NPC ship with a pending timer / lead / tether report;
+// the timers are SpaceSupport's, so SpaceSupport hands its timer and comm messages to
+// HandleMessage.
 // ---------------------------------------------------------------------------------------
 
 // NpcShipEvent::Kind: what the timer reports.
@@ -28,32 +27,31 @@ enum NpcShipEventKind
     NPC_SHIP_EVENT_TETHER = 3
 };
 
-// List value (0x30; node 0x38).
+// One record of the list.
 struct NpcShipEvent
 {
-    CContentNpcShip* Ship;        // +0x00 matched by space object id (+4)
-    unsigned int CommLineID;      // +0x04 SetCommLine; matched by msg 0xb
-    unsigned int TimerID;         // +0x08 0 = no timer pending
-    unsigned int ObjectID;        // +0x0c lead / tether object
+    CContentNpcShip* Ship;        // matched by space object id
+    unsigned int CommLineID;      // SetCommLine; matched by COMM_COMPLETE
+    unsigned int TimerID;         // 0 = no timer pending
+    unsigned int ObjectID;        // lead / tether object
     unsigned int LeadProgress;
-    unsigned int FollowStatus;    // +0x14 kind 2 only; no writer in Content
+    unsigned int FollowStatus;    // NPC_SHIP_EVENT_FOLLOW only; nothing in Content writes it
     unsigned int TetherStatus;
-    float Value;                  // +0x1c lead value (kind 2: follow distance)
+    float Value;                  // lead value (NPC_SHIP_EVENT_FOLLOW: follow distance)
     Vector Position;
-    // +0x2c what the timer reports: 0 clear the ship's m_CommMuted, 1 lead_object_event,
-    // 2 follow_event, 3 tether_object_event.
+    // What the timer reports (NpcShipEventKind): NPC_SHIP_EVENT_UNMUTE_COMM clears the ship's
+    // m_CommMuted, the others call LeadObjectEvent, FollowEvent or TetherObjectEvent.
     int Kind;
 };
 
 class NpcShipEventList
 {
 public:
-    // FUN_06f683e0: SpaceSupport messages 0x3e (timer), 0x39 (object destroyed), 0xb (comm
-    // line finished).
+    // SpaceSupport messages TIMER_EXPIRED, OBJECT_DESTROYED and COMM_COMPLETE.
     void HandleMessage(pub::Controller::Message msgID, void const* parms);
     void SetCommLine(CContentNpcShip* ship, unsigned int commLineID);
     void ClearTimer(CContentNpcShip* ship);
-    // Mute the ship (SetCommMuted(true)) for Delay seconds.
+    // Mute the ship (SetCommMuted(true)) for delay seconds.
     void StartTimer(CContentNpcShip* ship, float delay);
     // Report the lead event again in 30 s.
     void QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID, unsigned int progress,

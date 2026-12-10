@@ -5,11 +5,11 @@
 #include "SpacePaths.h"
 
 #include "Bases/BaseDB.h"
-#include "NPCs/ContentShipBase.h"         // CContentShipBase (formation group +0x154)
+#include "NPCs/ContentShipBase.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "DockQueues.h"           // GetSpaceMathEngine (DockLaunchQueue.h; DAT_06fd1c70, shared with DockQueues)
-#include "Encounters/Formations.h"           // SetMatrixIdentity (FUN_06efc7a0)
+#include "DockQueues.h"           // GetSpaceMathEngine (DockLaunchQueue.h)
+#include "Encounters/Formations.h"           // SetMatrixIdentity
 #include "Missions/MissionObject.h"        // NNPathLeg, MissionDirectiveList
 #include "Missions/MissionObjList.h"
 #include "SpacePop.h"
@@ -27,9 +27,8 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The inlined subtraction whose three differences are passed as floats to the Vector
-    // (x, y, z) ctor FUN_06eb7810. The call sites of FUN_06eeaee0 use the shared
-    // SubtractVectors (ContentInternal.h), which stores z first.
+    // A subtraction that rounds each difference to float in x, y, z order. Where the original
+    // computes z first, the shared SubtractVectors (ContentInternal.h) is used.
     Vector Subtract(Vector const& a, Vector const& b)
     {
         Vector out;
@@ -39,14 +38,15 @@ namespace
         return out;
     }
 
-    // FUN_06f5f4f0 (thiscall on the vector): z*z + y*y, then + x*x, on the x87 stack.
+    // z*z + y*y, then + x*x, in x87 precision.
+    // Retail: 0x06f5f4f0
     double LengthSquaredZyx(Vector const& v)
     {
         return (static_cast<double>(v.z) * v.z + static_cast<double>(v.y) * v.y) +
                static_cast<double>(v.x) * v.x;
     }
 
-    // The bit guess of the 0x5f3759df estimate, taken from the value rounded to float.
+    // The fast inverse square root's bit guess, taken from the value rounded to float.
     float SqrtGuess(double lengthSquared)
     {
         float const stored = (float)lengthSquared;
@@ -55,8 +55,8 @@ namespace
         return guess;
     }
 
-    // The cost form of FUN_06f5f930 (three uses): ((LengthSquared / Divisor) * (1.5 - y * y *
-    // LengthSquared * 0.5)) * y.
+    // The cost form of GetRouteCost (three uses): ((lengthSquared / divisor) * (1.5 - y * y *
+    // lengthSquared * 0.5)) * y.
     double FastLengthOver(double lengthSquared, float divisor)
     {
         float const guess = SqrtGuess(lengthSquared);
@@ -64,13 +64,13 @@ namespace
         return ((lengthSquared / divisor) * step) * guess;
     }
 
-    // DAT_06fd1ac0 (16 x 0xc; built once, guard byte DAT_06fd1ab9): the unit vectors
-    // (cos(i * pi / 8), 0, sin(i * pi / 8)) of FUN_06f61430. The float DAT_06fbbc44 is pi / 8.
+    // The unit vectors (cos(i * pi / 8), 0, sin(i * pi / 8)) of PickPointsAround, built on its
+    // first call.
     Vector g_RingDirections[16];
     bool g_RingDirectionsBuilt = false;
 
-    // *Out = the rings of the first lane of System that has a ring with
-    // RingId; Out is untouched when no lane has it. Each lane's ring vector is copied into a
+    // *out = the rings of the first lane of system that has a ring with
+    // ringID; out is untouched when no lane has it. Each lane's ring vector is copied into a
     // local and the copy is searched.
     // Retail: 0x06f62750
     void GetLaneRingsOf(CSystemInfo* system, unsigned int ringID, std::vector<TradeLaneRing>* out)
@@ -91,7 +91,7 @@ namespace
         }
     }
 
-    // *Out = the ring *RingId of its lane (untouched when not found).
+    // *out = the ring *ringID of its lane (untouched when not found).
     // Retail: 0x06f62880
     void FindRing(CSystemInfo* system, unsigned int const* ringID, TradeLaneRing* out)
     {
@@ -108,8 +108,8 @@ namespace
     }
 
     // The lane end ring (first or last ring of a lane) nearest to
-    // Position. First ring: (x*x + z*z) + y*y kept on the x87 stack; last ring:
-    // (z*z + y*y) + x*x stored as a float. A ring wins while no ring was taken (Best -1) or
+    // position. First ring: (x*x + z*z) + y*y kept in x87 precision; last ring:
+    // (z*z + y*y) + x*x stored as a float. A ring wins while no ring was taken (best -1) or
     // when strictly nearer.
     // Retail: 0x06f62290
     void FindNearestLaneEnd(TradeLaneRing* out, CSystemInfo* system, Vector const* position)
@@ -149,9 +149,9 @@ namespace
         *out = bestRing;
     }
 
-    // Over every lane, the entry ring FindEntryRing(Position, lane, no
-    // target) gives; the one nearest to Position ((z*z + x*x) + y*y) wins, first taken while
-    // Best is -1, then only when strictly nearer.
+    // Over every lane, the entry ring FindEntryRing(position, lane, no
+    // target) gives; the one nearest to position ((z*z + x*x) + y*y) wins, first taken while
+    // best is -1, then only when strictly nearer.
     // Retail: 0x06f62120
     void FindNearestRing(TradeLaneRing* out, CSystemInfo* system, Vector const* position)
     {
@@ -177,16 +177,16 @@ namespace
         *out = bestRing;
     }
 
-    // The planner local of FUN_06f5ea40 (built inline; torn down by FUN_06f5ff50).
+    // The planner state of BuildNNPath.
     struct NNPathPlanner
     {
-        // +0x00: candidate routes, each a chain of lane legs (node 0x14, FUN_06f2cb90).
+        // Candidate routes, each a chain of lane legs.
         std::list<std::list<NNPathLeg>> Routes;
-        // +0x0c: the system's lanes as kind 0 legs, dropped once a route ends on them.
+        // The system's lanes as trade lane legs, dropped once a route ends on them.
         std::list<NNPathLeg> Lanes;
-        float DirectCost = 0.0f;         // +0x18 |From - To| / 300 (not read afterwards)
-        Vector Start;                    // +0x1c From
-        Vector End;                      // +0x28 To
+        float DirectCost = 0.0f;         // |from - to| / 300 (not read afterwards)
+        Vector Start;                    // from
+        Vector End;                      // to
 
         bool FindExitRing(CSystemInfo* system, TradeLaneRing const* startRing,
                           Vector const* target, TradeLaneRing* out);
@@ -198,9 +198,10 @@ namespace
         double GetRouteCost(CSystemInfo* system, std::list<NNPathLeg> const* legs);
     };
 
-    // FUN_06f5f760 (thiscall, `this` unused): the end of StartRing's lane to leave
-    // it by. The other end when StartRing is one of them, else the end nearer to Target (the
-    // last ring on a tie). No lane: Out gets id 0, position 0 and reputation -1; false.
+    // The end of startRing's lane to leave it by. The other end when startRing is one of
+    // them, else the end nearer to target (the last ring on a tie). No lane: out gets id 0,
+    // position 0 and reputation -1; false.
+    // Retail: 0x06f5f760
     bool NNPathPlanner::FindExitRing(CSystemInfo* system, TradeLaneRing const* startRing,
                                       Vector const* target, TradeLaneRing* out)
     {
@@ -224,7 +225,7 @@ namespace
             }
             else
             {
-                // (z*z + y*y) + x*x of each end on the x87 stack (only the last ring's dz is
+                // (z*z + y*y) + x*x of each end in x87 precision (only the last ring's dz is
                 // stored as float); the last ring stays unless strictly farther (unordered
                 // keeps it too).
                 double const fx = (double)first.Position.x - target->x;
@@ -245,9 +246,10 @@ namespace
         return true;
     }
 
-    // FUN_06f5f5c0: the route of least summed cost wins (first taken while
-    // Best is negative); *Current = the ring its last leg ends on (FUN_06f62880). Per leg:
+    // The route of least summed cost wins (first taken while best is negative); *current =
+    // the ring its last leg ends on (FindRing). Per leg:
     // (|B - End|^2 + |B - Start|^2) + (|A - End|^2 + |A - Start|^2), summed as a float.
+    // Retail: 0x06f5f5c0
     void NNPathPlanner::PickBestRoute(CSystemInfo* system, TradeLaneRing* current)
     {
         float best = -1.0f;
@@ -277,7 +279,7 @@ namespace
         }
     }
 
-    // Erase the first lane leg whose ObjectB is *Ring's id.
+    // Erase the first lane leg whose ObjectB is *ring's id.
     // Retail: 0x06f5f570
     void NNPathPlanner::RemoveLaneEndingAt(TradeLaneRing const* ring)
     {
@@ -291,10 +293,10 @@ namespace
         }
     }
 
-    // The route ending on *Current (last leg's ObjectB) is
+    // The route ending on *current (last leg's ObjectB) is
     // taken out of Routes (empty base when none); each lane with an end within 11000 of
-    // Current's position gives a new route = base + that lane, oriented away from Current
-    // (a lane whose far end is near is reversed: kind 0, ends and rings swapped).
+    // current's position gives a new route = base + that lane, oriented away from current
+    // (a lane whose far end is near is reversed: a trade lane leg, ends and rings swapped).
     // Retail: 0x06f5fb90
     void NNPathPlanner::ExtendRoutes(TradeLaneRing const* current)
     {
@@ -343,8 +345,8 @@ namespace
         }
     }
 
-    // *Out = the first route ending on *Ring (unless Out is
-    // that route); with bErase the route is dropped from Routes.
+    // *out = the first route ending on *ring (unless out is
+    // that route); with erase the route is dropped from Routes.
     // Retail: 0x06f5fe50
     void NNPathPlanner::CopyRouteEndingAt(TradeLaneRing const* ring, std::list<NNPathLeg>* out,
                                            bool erase)
@@ -362,9 +364,9 @@ namespace
         }
     }
 
-    // Travel time of Legs. The first leg adds Start to its
+    // Travel time of legs. The first leg adds Start to its
     // entry ring (FindEntryRing on its lane towards End) at 300 per second; then each leg its
-    // length, free flight (kind 1) at 300, lanes at 2500 (FastLengthOver).
+    // length, free flight at 300, lanes at 2500 (FastLengthOver).
     // Retail: 0x06f5f930
     double NNPathPlanner::GetRouteCost(CSystemInfo* system, std::list<NNPathLeg> const* legs)
     {
@@ -401,7 +403,7 @@ namespace
         return total;
     }
 
-    // Kind 1, ObjectA / ObjectB 0 (the points are the caller's).
+    // NN_PATH_LEG_FLIGHT, ObjectA / ObjectB 0 (the points are the caller's).
     // Retail: 0x06f5ea20
     NNPathLeg MakeFreeLeg(Vector const& pointA, Vector const& pointB)
     {
@@ -415,7 +417,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f5f510 (thiscall on the vector) and the inline copies: see SpacePaths.h.
+// Retail: 0x06f5f510
 double __cdecl FastLength(double lengthSquared)
 {
     float const guess = SqrtGuess(lengthSquared);
@@ -450,13 +452,13 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
     if (SpacePopGetSolarDetection() == 0)
         return true;
 
-    // The length from (x*x + z*z) + y*y; dx stays on the x87 stack, dy / dz are floats.
+    // The length from (x*x + z*z) + y*y; dx stays in x87 precision, dy / dz are floats.
     double const dx = (double)to->x - from->x;
     float const dy = to->y - from->y;
     float const dz = to->z - from->z;
     double const length = std::sqrt((dx * dx + (double)dz * dz) +
                                     (double)dy * dy);
-    // (600 + 400) against Length * 0.5: below it the radius is 2000, else Length.
+    // (600 + 400) against length * 0.5: below it the radius is 2000, else length.
     float scanRadius = (float)length;
     if (length * 0.5 < 1000.0)
         scanRadius = 2000.0f;
@@ -551,8 +553,8 @@ bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float rang
     return obstacleCount > 0;
 }
 
-// FUN_06f61430. The table is built on the first call (the atexit entry
-// of the guard DAT_06fd1b80, FUN_06f61560, is an empty function).
+// The table is built on the first call.
+// Retail: 0x06f61430
 void __cdecl PickPointsAround(Vector const* center, float const* minRange, float maxRange,
                               Vector* outPoints)
 {
@@ -616,7 +618,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
         double const nx = axis.x * inverse;
         double const ny = inverse * axis.y;
         double const nz = inverse * axis.z;
-        // The plane's offset, then the signed distances of Target and Position; the ring
+        // The plane's offset, then the signed distances of target and position; the ring
         // counts when their product is below 0 (the ring plane lies between them).
         double const offset = -((ring->Position.z * nz + ring->Position.x * nx) +
                                 ring->Position.y * ny);
@@ -639,7 +641,8 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
     *out = nearest;
 }
 
-// FUN_06f6cb60 (the base record is not null-tested).
+// The base record is not null-tested.
+// Retail: 0x06f6cb60
 bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* baseID)
 {
     unsigned int affiliation = 0;
@@ -657,7 +660,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     (void)unused7;
     bool result = true;
 
-    // The lane end nearest to the destination (FUN_06f62290).
+    // The lane end nearest to the destination.
     TradeLaneRing endRing;
     FindNearestLaneEnd(&endRing, system, to);
 
@@ -667,7 +670,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     planner.DirectCost = (float)(
         FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / 300.0f);
 
-    // Every lane as a kind 0 leg between its end rings.
+    // Every lane as a trade lane leg between its end rings.
     std::vector<TradeLane>* lanes = system->GetTradeLanes();
     for (std::vector<TradeLane>::iterator lane = lanes->begin(); lane != lanes->end(); ++lane)
     {
@@ -687,7 +690,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         exitRing.InitEmpty();
         if (!planner.FindExitRing(system, &startRing, &planner.End, &exitRing))
         {
-            // No lane: straight to the destination; no path unless Range^2 < distance^2.
+            // No lane: straight to the destination; no path unless range^2 < distance^2.
             legs->clear();
             Vector const diff = SubtractVectors(*from, *to);
             double const distanceSquared = LengthSquaredZyx(diff);
@@ -699,9 +702,9 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         }
 
         // The start lane (the one the exit ring belongs to) becomes the
-        // first route, oriented towards the exit; EntryPoint is where that lane is joined.
-        // Retail leaves EntryPoint unset when no lane matches (never: the exit ring is a lane
-        // end); the port starts it at 0.
+        // first route, oriented towards the exit; entryPoint is where that lane is joined.
+        // The original leaves entryPoint unset when no lane matches (which cannot happen: the
+        // exit ring is a lane end); here it starts at 0.
         Vector entryPoint;
         entryPoint = {0.0f, 0.0f, 0.0f};
         for (std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
@@ -731,7 +734,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
             break;
         }
 
-        // Every lane with an end within 11000 of EntryPoint starts a route too, oriented away
+        // Every lane with an end within 11000 of entryPoint starts a route too, oriented away
         // from it.
         std::list<NNPathLeg>::iterator lane = planner.Lanes.begin();
         while (lane != planner.Lanes.end())
@@ -761,8 +764,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     }
 
     // The ring the best route ends on; its lane leg leaves the pool. The
-    // ring starts as id 0 with the identity transform (FUN_06f143d0); retail leaves its
-    // position unset, the port zeroes it.
+    // ring starts as id 0 with the identity transform; the original leaves its position
+    // unset, here it is zeroed.
     TradeLaneRing current;
     current.InitEmpty();
     planner.PickBestRoute(system, &current);
@@ -793,14 +796,14 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     planner.CopyRouteEndingAt(&current, legs, false);
     legs->push_back(MakeFreeLeg(current.Position, *to));
 
-    // The lanes must beat flying straight (the route stays unless Cost > Direct; unordered
+    // The lanes must beat flying straight (the route stays unless cost > direct; unordered
     // keeps it too).
     float const cost = (float)planner.GetRouteCost(system, legs);
     double const direct = FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / 300.0f;
     if (cost > direct)
     {
-        // Straight flight, unless the destination is within *Range (no path unless
-        // Range^2 < distance^2).
+        // Straight flight, unless the destination is within *range (no path unless
+        // range^2 < distance^2).
         legs->clear();
         double const distanceSquared = LengthSquaredZyx(SubtractVectors(*from, *to));
         double const rangeValue = *range;
@@ -810,8 +813,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         return result;
     }
 
-    // The first lane is joined at its ring nearest to From that lies
-    // between From and the lane's far end; a lane joined at its exit is dropped (and an
+    // The first lane is joined at its ring nearest to from that lies
+    // between from and the lane's far end; a lane joined at its exit is dropped (and an
     // emptied path becomes the straight flight).
     std::list<NNPathLeg>::iterator first = legs->begin();
     if (first != legs->end())
@@ -832,10 +835,10 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     return result;
 }
 
-// FUN_06f60020. Per leg a dock (lane) or goto (free flight) directive from the factory
-// (FUN_06f24870), its setter, Op.Priority (+0x114) = 1, then appended with an AddRef; the
-// holder releases its own reference at the end of the branch. Retail leaves the leg count in
-// EAX; no caller reads it.
+// Per leg a dock (lane) or goto (free flight) directive from the factory, its setter,
+// Op.Priority = 1, then appended with an AddRef; the holder releases its own reference at the
+// end of the branch. The original returns the leg count; no caller reads it.
+// Retail: 0x06f60020
 void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector const* to,
                                  std::list<CObjListDirective*>* directives, int flags,
                                  float const* range)
@@ -882,8 +885,9 @@ bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID)
 // Helpers local to this file.
 namespace
 {
-    // Inlined twice in FUN_06f67d80: the ships of Object's formation group (FUN_06f66220 after
-    // room for 5 is reserved), or Object alone when it flies in no group (+0x154 == -1).
+    // Used twice by SetFormationAttitudes: the ships of object's formation group
+    // (CollectFormationMembers after room for 5 is reserved), or object alone when it flies in
+    // no group.
     void CollectAttitudeMembers(std::vector<CContentShipBase*>* out, CContentShipBase* object)
     {
         if (object->GetFormationID() == NO_FORMATION_ID)
@@ -896,9 +900,10 @@ namespace
     }
 } // namespace
 
-// FUN_06f67d80. IsNpcShip (vtable slot 1) tells an NPC ship from a player ship; an NPC's reputation is its handle's (FUN_06f33f80), a player
-// ship's pub::SpaceObj::GetRep (not checked inside the loops). SetAttitude(A, B) sets A's
-// attitude towards B. Neither FindShip result is null-checked (retail).
+// IsNpcShip tells an NPC ship from a player ship; an NPC's reputation is its handle's, a
+// player ship's pub::SpaceObj::GetRep (not checked inside the loops). SetAttitude(A, B) sets
+// A's attitude towards B. As in the original, neither FindShip result is null-checked.
+// Retail: 0x06f67d80
 void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, unsigned int otherID,
                                    bool formations, bool mutual, float attitude)
 {
@@ -922,8 +927,8 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
     CollectAttitudeMembers(&shipMembers,
                            static_cast<CContentShipBase*>(system->FindShip(shipID)));
 
-    // OtherId is a ship when its type has a bit of 0x7f0000. Retail ignores GetType's result
-    // (the type stays unset on a failure); the port starts it at 0.
+    // otherID is a ship when its type has a bit of OBJ_SHIP_MASK. GetType's result is ignored;
+    // the original leaves the type unset on a failure, here it starts at 0.
     unsigned int otherType = 0;
     pub::SpaceObj::GetType(otherID, otherType);
     if ((otherType & OBJ_SHIP_MASK) == 0)

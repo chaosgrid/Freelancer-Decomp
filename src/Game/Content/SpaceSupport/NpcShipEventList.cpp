@@ -8,18 +8,18 @@
 #include "NPCs/ContentNpcShip.h"
 #include "NpcShipEventList.h"
 #include "Bases/BaseDB.h"
-#include "Core/ContentInternal.h"      // g_SpaceSupportControllerID, g_ContentNextUniqueID, GetContentGameTime
-#include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
-#include "DockQueues.h"           // RelocateShip (TU53 FUN_06f67740)
-#include "NPCs/FactionProps.h"         // GetFactionProps (TU48 FUN_06f50650)
-#include "Comms/Gcs.h"                  // PickVoiceLine (TU25 FUN_06eeb010)
-#include "Guides/Guides.h"               // CContentGuide, CGuideDesc, CreateGuide
-#include "Missions/MissionObjList.h"       // CreateObjListDirective, the TU40 directive classes
-#include "NPCs/NpcArchetypes.h"             // NpcShipArch, FindNpcShipArch, g_NpcShipArchs
+#include "Core/ContentInternal.h"
+#include "Core/ContentPlayerState.h"
+#include "DockQueues.h"
+#include "NPCs/FactionProps.h"
+#include "Comms/Gcs.h"
+#include "Guides/Guides.h"
+#include "Missions/MissionObjList.h"
+#include "NPCs/NpcArchetypes.h"
 #include "Missions/ObjListDirective.h"
-#include "NPCs/PilotPersonalities.h"   // GetPilotPersonalityWithJob
-#include "SpacePop.h"           // g_SpacePopControllerID
-#include "RandomMissions/RandomMissionDB.h"      // GetShipMissionProperties
+#include "NPCs/PilotPersonalities.h"
+#include "SpacePop.h"
+#include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"
 #include "Common/NewCharDB.h"
 #include "Server/Pub.h"
@@ -30,17 +30,15 @@
 
 
 // ---------------------------------------------------------------------------------------
-// TU53 event list (DAT_06fd1bd8)
+// NPC ship event list
 // ---------------------------------------------------------------------------------------
 
-// Ctor FUN_06f5ca60 (from _initterm LAB_06f5ca20), dtor FUN_06f15350 (atexit FUN_06f5ca40,
-// guarded by bit 0 of DAT_06fd1bd4).
 NpcShipEventList g_NpcShipEvents;
 
 // Helpers local to this file.
 namespace
 {
-    // First record whose ship has the same space object id (inlined in each list method).
+    // First record whose ship has the same space object id.
     std::list<NpcShipEvent>::iterator FindShipEvent(std::list<NpcShipEvent>& events,
                                                      CContentNpcShip const* ship)
     {
@@ -51,10 +49,10 @@ namespace
     }
 } // namespace
 
-// FUN_06f683e0. Each message acts on the first matching record only. The result of the
-// COMM_COMPLETE that the GCS manager sends itself (FUN_06ee8c50) is an unwritten stack word in
-// retail; the port writes 0 there (CGcsConversationManager::Update, Gcs.cpp), so for those
-// messages the result test always passes.
+// Each message acts on the first matching record only. The COMM_COMPLETE that the GCS manager
+// sends itself (CGcsConversationManager::Update) carries result 0 here; the original leaves
+// it unset. So for those messages the result test always passes.
+// Retail: 0x06f683e0
 void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const* parms)
 {
     if (msgID == pub::Controller::Message::COMM_COMPLETE)
@@ -129,7 +127,8 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
     }
 }
 
-// Retail leaves +0xc..+0x2c of a new record unset.
+// The original leaves the fields after TimerID of a new record unset; here they start at
+// zero.
 // Retail: 0x06f68570
 void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineID)
 {
@@ -154,7 +153,6 @@ void NpcShipEventList::ClearTimer(CContentNpcShip* ship)
         found->TimerID = 0;
 }
 
-// The id counter is DAT_06fce76c.
 // Retail: 0x06f68630
 void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
 {

@@ -4,23 +4,24 @@
 
 #include "TradelaneRequests.h"
 
-#include "Core/StaticIDs.h"     // TU55 static IDs (DAT_06fd1d4c..DAT_06fd1d10)
-#include "Core/ContentInternal.h"     // ObjectType
+#include "Core/StaticIDs.h"
+#include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "Comms/Gcs.h"                  // g_GcsConversations (DAT_06fd1c08), CGcsDockGrantedEvent (vtable 06fbbd70)
+#include "Comms/Gcs.h"
 #include "Universe/SystemInfo.h"
 #include "Server/Pub.h"
 
 #include <cstdint>
 
-// FUN_06f6fcb0. The response stays 5 unless the object asked for is a trade lane ring (bit 7
-// of GetType's low byte). A player ship whose route check (TU46 FUN_06f47ee0) answers 1 or 2
-// gets response 1 (no event); any other answer, and every non-player ship, gets response 4
-// with the GCS "granted" event (type 2) queued (FUN_06ee8d70, its float dropped).
+// The response stays DOCK_HOST_RESPONSE_NO_TERMINAL unless the object asked for is a trade
+// lane ring. A player ship whose route check (CContentPlayerState::CheckTradelaneRoute)
+// answers 1 or 2 gets DOCK_HOST_RESPONSE_ACCESS_DENIED (no event); any other answer, and every
+// non-player ship, gets DOCK_HOST_RESPONSE_PROCEED with the GCS "granted" event queued.
+// Retail: 0x06f6fcb0
 void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* request)
 {
-    // Retail's out slot is the argument's own stack slot, so a failed GetType (it writes
-    // nothing on -4/-2) leaves the parameter pointer there and its low byte is tested.
+    // As in the original, the type starts as the request pointer itself: a failed GetType
+    // writes nothing, and the pointer's low byte is then tested.
     unsigned int ringType = (unsigned int)reinterpret_cast<std::uintptr_t>(request);
     pub::SpaceObj::GetType(request->RingID, ringType);
     int response = DOCK_HOST_RESPONSE_NO_TERMINAL;

@@ -8,23 +8,24 @@
 
 #pragma once
 
-// Globals (current std containers, no retail ABI):
-//   DAT_06fd1bb8  list<DockQueueEntry>  ships waiting for a free docking terminal
-//   DAT_06fd1bc8  list<DockQueueEntry>  ships granted a terminal and flying in
-//   DAT_06fd1c88  vector<DockTerminal>  terminals marked occupied / free
-//   DAT_06fd1b84  map<dock target, list<NPC ship params>>  ships queued to launch from a
-//                 dock target (consumed by FUN_06f607e0)
-//   DAT_06fd1c84  float, -0.6: the attitude at or below which a dock target refuses a ship
-//   DAT_06fd1ccc..06fd1cd8  ship class ids of the four terminal sizes
+// Globals:
+//   g_DockWaitingShips     ships waiting for a free docking terminal
+//   g_DockingShips         ships granted a terminal and flying in
+//   g_DockTerminals        terminals marked occupied / free
+//   g_DockLaunchQueues     ships queued to launch from a dock target (consumed by
+//                          LaunchQueuedShips)
+//   g_DockHostileAttitude  -0.6: the attitude at or below which a dock target refuses a ship
+// The ship class ids of the four terminal sizes (ID_CAN_USE_BERTHS .. ID_CAN_USE_LARGE_MOORS)
+// are in StaticIDs.h.
 //
-// Terminal types (pub::SpaceObj::TerminalInfo::Value, the docking sphere type): 1, 2, 6 berth,
-// 3 small moor, 4 medium moor, 5 large moor, 7 and 8 open to every ship (FUN_06f6c580's
-// switch). The response codes are DOCK_HOST_RESPONSE values (Pub.h): 1 access
-// denied, 2 no terminal fits the ship, 3 every fitting terminal is busy / the target moves,
-// 4 proceed, 5 the target has no terminal (or, from FUN_06f6d820, the ship is unknown).
+// Terminal types (pub::SpaceObj::TerminalInfo::Type, the docking sphere type): TERM_BERTH,
+// TERM_PAD and TERM_RING take berth ships, TERM_MOOR_SMALL / TERM_MOOR_MEDIUM /
+// TERM_MOOR_LARGE the moor sizes, TERM_JUMP and TERM_AIRLOCK every ship (ChooseDockTerminal's
+// switch). The response codes are DockHostResponse values (Pub.h);
+// DOCK_HOST_RESPONSE_NO_TERMINAL from TryStartDocking also means the ship is unknown.
 
-#include "DockLaunchQueue.h" // QueueDockLaunch, LaunchQueuedShips, g_DockLaunchQueues
-#include "ShipFormations.h"  // the formation helpers
+#include "DockLaunchQueue.h"
+#include "ShipFormations.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 
@@ -35,28 +36,28 @@ class CContentShipBase;
 class Vector;
 struct CSystemInfo;
 
-// The 0x28-byte value of both dock lists (node + 8).
+// An entry of both dock lists (waiting and docking).
 struct DockQueueEntry
 {
-    // FUN_06f6bbf0: Time = the game time (FUN_06efec10).
+    // Time starts as the game time.
     DockQueueEntry();
 
     unsigned int SystemID;
     unsigned int ShipID;
     unsigned int DockTargetID;
-    int DockIndex;                   // +0x0c terminal index, -1 = any
-    // +0x10: set on a docking entry for a ship leaving the terminal (player launch, airlock
-    // arrival, NPC launch out of LaunchQueuedShips) and by SpaceSupport message 0x27: the entry
-    // then does not time out and is finished by FUN_06f6e9d0 once the ship is off the dock
-    // point. Waiting entries keep 0, which FinishDocking reads as a docking ring's terminal.
+    int DockIndex;                   // terminal index, -1 = any
+    // Set on a docking entry for a ship leaving the terminal (player launch, airlock arrival,
+    // NPC launch out of LaunchQueuedShips) and by SpaceSupport message 0x27: the entry then
+    // does not time out and is finished by FinishDocking once the ship is off the dock point.
+    // Waiting entries keep 0, which FinishDocking reads as a docking ring's terminal.
     bool FinishOnClear;
-    double Time;                     // +0x18 game time the ship entered the docking list
-    // +0x20: set, the docking entry never times out. It is the dock request's +0x0c byte;
-    // waiting entries keep 0, so a grant out of the wait queue passes 0.
+    double Time;                     // game time the ship entered the docking list
+    // Set: the docking entry never times out. It is the dock request's NoTimeout; waiting
+    // entries keep 0, so a grant out of the wait queue passes 0.
     bool NoTimeout;
 };
 
-// DAT_06fd1c88 element (0xc).
+// The occupied state of one terminal (g_DockTerminals, g_DockTerminalsApplied).
 struct DockTerminal
 {
     unsigned int DockTargetID;
@@ -67,55 +68,53 @@ struct DockTerminal
 extern std::list<DockQueueEntry> g_DockWaitingShips;
 extern std::list<DockQueueEntry> g_DockingShips;
 extern std::vector<DockTerminal> g_DockTerminals;
-// DAT_06fd1c98: the terminal states last handed to pub::SpaceObj::Activate. FUN_06f6bc20
+// The terminal states last handed to pub::SpaceObj::Activate. ApplyDockTerminalStates
 // moves g_DockTerminals' changes into it.
 extern std::vector<DockTerminal> g_DockTerminalsApplied;
 extern float g_DockHostileAttitude;
-// DAT_06fd1cd8 / DAT_06fd1cd4 / DAT_06fd1cd0 / DAT_06fd1ccc (can_use_berths / small / medium /
-// large moors) are the last four of TU54's 16 static ids: DockQueues.cpp's private GIdCanUse*
-// copies from StaticIDs.h.
 
-// The first entry of List whose ShipId is ShipId, or end().
+// The first entry of list whose ShipID is shipID, or end().
 std::list<DockQueueEntry>::iterator __cdecl FindDockQueueEntry(std::list<DockQueueEntry>* list,
                                                                 unsigned int shipID);
 
-// When the leader of FormationId is in the docking list at a type 7 / 8
-// terminal, cancel Ship's docking.
+// When the leader of formationID is in the docking list at a TERM_JUMP / TERM_AIRLOCK
+// terminal, cancel ship's docking.
 void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int formationID);
 
-// The first docking entry of *ShipId; OutTerminalType's GetTerminalInfo result is
+// The first docking entry of *shipID; outTerminalType's GetTerminalInfo result is
 // not tested. False when the ship is not docking.
 bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dockTargetID,
                                   int* dockIndex, unsigned int* outTerminalType);
 
-// ActivateEquipment type 3 on ShipId, or with bFormation on every member of its
-// formation (the ship alone when it has none).
+// ActivateEquipment EQINFO_TYPE_DOCKING_LIGHTS on shipID, or with formation on every member
+// of its formation (the ship alone when it has none).
 void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSystemInfo* system);
 
-// Drop ShipId from both dock lists (its docking entry answered with response 5);
-// with bFormation, the rest of its formation too. PassThrough is only handed to the recursive
-// calls.
+// Drop shipID from both dock lists (its docking entry answered with
+// DOCK_HOST_RESPONSE_NO_TERMINAL); with formation, the rest of its formation too. passThrough
+// is only handed to the recursive calls.
 void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bool formation);
 
 // The dock queue tick.
 void __cdecl UpdateDockQueues();
 
-// Erase *It from the docking list (freeing its terminal when nothing waits to
+// Erase *it from the docking list (freeing its terminal when nothing waits to
 // launch there) and grant waiting ships their terminals.
 void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it);
 
-// Ask for a terminal; on 4 the ship enters the docking list.
+// Ask for a terminal; on DOCK_HOST_RESPONSE_PROCEED the ship enters the docking list.
 int __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
                             unsigned int const* dockTargetID, int* dockIndex, bool noTimeout);
 
-// FUN_06f6c920: gate locks, the player's dock permission and the target's attitude, then
-// ChooseDockTerminal; with 4 a moving target answers 3.
+// Gate locks, the player's dock permission and the target's attitude, then
+// ChooseDockTerminal; with DOCK_HOST_RESPONSE_PROCEED a moving target answers
+// DOCK_HOST_RESPONSE_BUSY.
 int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int const* shipRep,
                                 unsigned int const* shipID, Vector const* position,
                                 unsigned int const* dockTargetID, int* dockIndex);
 
-// Pick a free terminal of DockTargetId that fits ClassIds (the one nearest
-// Position, else a random one).
+// Pick a free terminal of dockTargetID that fits classIDs (the one nearest
+// position, else a random one).
 int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
                                unsigned int const* dockTargetID, Vector const* position,
                                int* dockIndex);
@@ -123,56 +122,55 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
 bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID,
                                unsigned int const* dockTargetID, int const* dockIndex);
 
-// 7 jump gate / hole, 8 airlock, docking ring 6 or 0, else 1 / 3 / 4 / 5 or 0.
+// TERM_JUMP for a jump gate / hole, TERM_AIRLOCK for an airlock, TERM_RING or 0 for a
+// docking ring, else TERM_BERTH / TERM_MOOR_SMALL / TERM_MOOR_MEDIUM / TERM_MOOR_LARGE or 0.
 int __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
                                   std::vector<unsigned int> const* classIDs);
 
-// FUN_06f6d920 (FinishDocking passes (0, 1), SpaceSupport msg 0x11 (1, 0)): a formation whose
-// leader docks at a station breaks up -- the NPC members leave it, take the leader's directives
-// and a clone of its guide; with either flag the players' ships leave it too, and with
-// bRedirectPlayers each is sent to dock where the leader's first (Dock) directive or its own
+// FinishDocking passes (0, 1), SpaceSupport msg 0x11 (1, 0): a formation whose leader docks
+// at a station breaks up -- the NPC members leave it, take the leader's directives and a clone
+// of its guide; with either flag the players' ships leave it too, and with
+// redirectPlayers each is sent to dock where the leader's first (Dock) directive or its own
 // docking entry says.
 void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int const* shipID,
                                   bool redirectPlayers, bool releasePlayers);
 
 // The other members of the ship's formation enter the docking list behind it
-// and are told to dock (response 4).
+// and are told to dock (DOCK_HOST_RESPONSE_PROCEED).
 void __cdecl DockFormationFollowers(unsigned int const* systemID, unsigned int const* shipID,
                                     unsigned int const* dockTargetID, int const* dockIndex);
 
-// FUN_06f6e530 (also inlined in FUN_06f6c250 / FUN_06f6e9d0): the entry takes bOccupied unless
-// its flag is already set; an unlisted pair is appended.
+// The entry takes occupied unless its flag is already set; an unlisted pair is appended.
 void __cdecl MarkDockTerminal(unsigned int dockTargetID, int dockIndex, bool occupied);
 
-// FUN_06f6ed10 (after a refused formation request): a wingman whose formation leader is in the
-// docking list at a terminal of type 7 or 8 follows it in.
+// After a refused formation request: a wingman whose formation leader is in the docking list
+// at a TERM_JUMP or TERM_AIRLOCK terminal follows it in.
 void __cdecl FollowLeaderIntoDock(CContentShipBase* ship);
 
-// True when ShipId is a player's ship or any member of its formation is.
+// True when shipID is a player's ship or any member of its formation is.
 bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID);
 
-// SpaceSupport message 0x12. A __thiscall on the support object in retail, but
-// the body never reads this, so the port keeps it a free function. Returns the
-// DOCK_HOST_RESPONSE.
+// SpaceSupport message 0x12. A method of the support object in the original, but the body
+// never uses the object, so here it is a free function. Returns the DockHostResponse.
 int HandleDockRequest(pub::Controller::DockRequestMessage const* request);
 
-// Members of the ship's formation that are players for whom DockTargetId is a
+// Members of the ship's formation that are players for whom dockTargetID is a
 // locked gate leave the formation.
 void __cdecl DropPlayersLockedOutOfGate(unsigned int const* shipID, unsigned int const* dockTargetID);
 
-// *ObjectId's docking target is a base whose [BaseFaction] list has *Group.
+// *objectID's docking target is a base whose [BaseFaction] list has *group.
 // Neither GetDockingTarget's result nor the base record is tested.
 bool __cdecl IsGroupAtDockBase(unsigned int const* group, unsigned int const* objectID);
 
-// Whether a ship of these classes could dock at *DockTargetId at all -- not a
-// gate locked for *ShipId, an attitude above -0.6 (the target's towards *ShipRep, or with
-// ShipRep -1 the group feeling of the target's affiliation towards *Group, 1.0 when either is
-// -1), and some terminal that fits the classes (7 and 8 fit every ship).
+// Whether a ship of these classes could dock at *dockTargetID at all -- not a
+// gate locked for *shipID, an attitude above -0.6 (the target's towards *shipRep, or with
+// shipRep -1 the group feeling of the target's affiliation towards *group, 1.0 when either is
+// -1), and some terminal that fits the classes (TERM_JUMP and TERM_AIRLOCK fit every ship).
 bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int const* shipRep,
                               unsigned int const* group, unsigned int const* shipID,
                               unsigned int const* dockTargetID);
 
-// FUN_06f6bc20 (SpaceSupport HandleMessage tail, every message but 0x1007): each changed
-// terminal state goes to pub::SpaceObj::Activate; on success it is recorded, and targets that
-// became occupied get message 0x1007 afterwards. g_DockTerminals is emptied.
+// Run at the end of SpaceSupport HandleMessage for every message but JUMPGATE_ACT: each
+// changed terminal state goes to pub::SpaceObj::Activate; on success it is recorded, and
+// targets that became occupied get JUMPGATE_ACT afterwards. g_DockTerminals is emptied.
 void __cdecl ApplyDockTerminalStates();

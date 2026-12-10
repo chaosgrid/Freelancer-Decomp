@@ -1,4 +1,4 @@
-// The dock launch queue (DAT_06fd1b84, declared in DockLaunchQueue.h): ships queued to launch
+// The dock launch queue (declared in DockLaunchQueue.h): ships queued to launch
 // from a dock target, and their launch.
 //
 // Retail: Content.dll.
@@ -27,8 +27,7 @@ CI3DMathEngine* GetSpaceMathEngine()
 // Helpers local to this file.
 namespace
 {
-    // PlaceLaunchedShip hands the math engine copies of its operands (the frame has a slot
-    // for each), not the originals.
+    // PlaceLaunchedShip hands the math engine copies of its operands.
     Vector CopyVector(Vector const& source)
     {
         Vector out;
@@ -41,25 +40,24 @@ namespace
         return source;
     }
 
-    // .rdata 06fbbb70: the ship id CheckDockPermission gets for a ship that does not exist
-    // yet (0).
+    // The ship id CheckDockPermission gets for a ship that does not exist yet.
     unsigned int const LAUNCH_NO_SHIP_ID = 0;
 
-    // Inlined twice in FUN_06f607e0 (no null test). The creating reference belongs to the
-    // caller's holder, which releases it.
+    // Used twice by LaunchQueuedShips; no null test, as in the original. The creating
+    // reference belongs to the caller's holder, which releases it.
     void AddLeadingDirective(CContentNpcShipParams* params, CObjListDirective* directive)
     {
         params->Directives.Items.push_front(directive);
         directive->AddRef();
     }
 
-    // Where a ship launched from a terminal starts. A docking ring only offsets
-    // the position (constants DAT_06fb4448, DAT_06fbbc38, DAT_06fbbc30); otherwise a non-moor
-    // terminal turns the orientation half a circle about its own column 1 (pi/2 is double
-    // DAT_06fb74e8). Every intermediate sum is stored as float.
-    // Retail quirks kept: FindHardpoint's result is not tested (the port's outputs start at
-    // zero, retail's keep earlier values); the mount-orientation product is computed into a
-    // local that is never read. |column 1| is x87 extended in retail; the port uses double.
+    // Where a ship launched from a terminal starts. A docking ring only raises the position
+    // by a random 10000..20000; otherwise a non-moor terminal turns the orientation half a
+    // circle about its own column 1. Every intermediate sum is stored as float.
+    // As in the original, FindHardpoint's result is not tested (here the outputs start at
+    // zero; the original keeps earlier values) and the mount-orientation product is computed
+    // into a local that is never read. |column 1| is x87 extended in the original; here it is
+    // double.
     // Retail: 0x06f603d0
     void PlaceLaunchedShip(CContentNpcShipParams* params, unsigned int const* targetType,
                            unsigned int terminalType, Vector const* hardpointPosition,
@@ -140,7 +138,7 @@ namespace
         params->Position.z = back.z + hardpointPosition->z;
     }
 
-    // The whole-queue erase of FUN_06f607e0: element by element from the front.
+    // The whole-queue erase of LaunchQueuedShips: element by element from the front.
     void EraseLaunchQueue(std::list<CContentNpcShipParams>* queue)
     {
         while (!queue->empty())
@@ -148,7 +146,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f60340 (the block's copy ctor is FUN_06ef7bd0).
+// Retail: 0x06f60340
 bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int dockTarget,
                              CContentNpcShip** outShip)
 {
@@ -161,13 +159,16 @@ bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int d
 }
 
 // A gate-type target gives a non-follower a leading 2 s Delay directive; a
-// base / ring target asks CheckDockPermission (0, 2 erase the block, 5 the whole queue, 3 keeps
-// the block while Longevity < 0 else erases the queue) and gives a Launch directive unless
-// Longevity is exactly -1.0f (an integer compare) and the terminal is 2..5.
-// Retail quirks kept: on responses 1 and above 5 the terminal / hardpoint locals still hold an
-// earlier block's values (the port's start at zero); after a created ship the loop increment
+// base / ring target asks CheckDockPermission (DOCK_HOST_RESPONSE_DENIED_HOSTILE and
+// DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL erase the block, DOCK_HOST_RESPONSE_NO_TERMINAL the
+// whole queue, DOCK_HOST_RESPONSE_BUSY keeps the block while Longevity < 0 else erases the
+// queue) and gives a Launch directive unless Longevity is exactly -1.0f (an integer compare)
+// and the terminal is TERM_PAD or a moor terminal.
+// As in the original: on DOCK_HOST_RESPONSE_ACCESS_DENIED and responses above
+// DOCK_HOST_RESPONSE_NO_TERMINAL the terminal / hardpoint locals still hold an earlier block's
+// values (here they start at zero); after a created ship the loop increment
 // runs on the iterator erase returned, so the next block is skipped this pass, and erasing the
-// last one wraps to the queue's first block (the VC6 list head links back to it).
+// last one wraps to the queue's first block.
 // Retail: 0x06f607e0
 CContentNpcShip* __cdecl LaunchQueuedShips()
 {
@@ -291,8 +292,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
 
                 if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
                 {
-                    // The dock hail handler keeps quiet about this ship for 30 s (FUN_06ee9b70;
-                    // phantom DAT_06fbbb98 = 0, i.e. any).
+                    // The dock hail handler keeps quiet about this ship for 30 s, for any phantom.
                     int const handlerType = GCS_HANDLER_DOCK_HAIL;
                     void* const anyPhantom = nullptr;
                     unsigned int shipID = ship->SpaceObjID;

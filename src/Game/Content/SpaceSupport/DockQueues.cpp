@@ -3,8 +3,7 @@
 //
 // Retail: Content.dll.
 
-// TU54's own 16 static ids; the dock-type tests read the last four (ID_CAN_USE_BERTHS ..
-// ID_CAN_USE_LARGE_MOORS).
+// The dock-type tests read ID_CAN_USE_BERTHS .. ID_CAN_USE_LARGE_MOORS.
 #include "Core/StaticIDs.h"
 
 #include "DockQueues.h"
@@ -39,14 +38,14 @@ std::vector<DockTerminal> g_DockTerminals;
 std::vector<DockTerminal> g_DockTerminalsApplied;
 std::map<unsigned int, std::list<CContentNpcShipParams>> g_DockLaunchQueues;
 
-// LAB_06f6eec0: copied from DAT_06fbbcf4.
+// The attitude at or below which a dock target refuses a ship.
 float g_DockHostileAttitude = -0.6f;
 
 // Types and helpers local to this file.
 namespace
 {
 
-    // The terminal-type switch inlined twice in FUN_06f6c580.
+    // Whether a terminal of this type takes a ship of these classes.
     bool DoesTerminalFitClasses(unsigned int terminalType, std::vector<unsigned int> const* classIDs)
     {
         switch (terminalType)
@@ -69,7 +68,7 @@ namespace
         }
     }
 
-    // The docking-list scan inlined twice in FUN_06f6c580.
+    // Whether a ship in the docking list holds the terminal.
     bool IsDockTerminalInUse(unsigned int dockTargetID, int dockIndex)
     {
         for (std::list<DockQueueEntry>::iterator it = g_DockingShips.begin();
@@ -81,18 +80,18 @@ namespace
         return false;
     }
 
-    // FUN_06f6c250's local vector (0x14-byte elements).
+    // A timed-out docking entry that UpdateDockQueues handles after its list walk.
     struct DockKick
     {
-        CContentShipBase* Ship;      // +0x00 null: cancel the docking by id
-        unsigned int ShipID;         // +0x04 only written (and read) for a null Ship
+        CContentShipBase* Ship;      // null: cancel the docking by id
+        unsigned int ShipID;         // only written (and read) for a null Ship
         unsigned int DockTargetID;
         int DockIndex;
         bool Redock;
     };
 
-    // FUN_06eeaee0 / FUN_06eb7810: each component of the difference is stored as a float;
-    // the squares are summed on the x87 stack (kept here in double).
+    // Each component of the difference is stored as a float; the squares are summed in x87
+    // precision (double here).
     double DistanceSquared(Vector const& a, Vector const& b)
     {
         float x = a.x - b.x;
@@ -101,8 +100,8 @@ namespace
         return (double)z * z + (double)y * y + (double)x * x;
     }
 
-    // The 0x5f3759df inverse-square-root idiom inlined twice in FUN_06f6bdd0 (one Newton step,
-    // times Square).
+    // The approximate square root of IsShipAtDockPoint: the fast inverse square root (one
+    // Newton step) times square.
     double ApproximateSqrt(float storedSquare, double square)
     {
         int const bits = 0x5f3759df - (BitCast<int>(storedSquare) >> 1);
@@ -112,8 +111,8 @@ namespace
     }
 } // namespace
 
-// FUN_06f6e530, also inlined in FUN_06f6c250 and FUN_06f6e9d0. A set flag is never cleared
-// here.
+// A set flag is never cleared here.
+// Retail: 0x06f6e530
 void __cdecl MarkDockTerminal(unsigned int dockTargetID, int dockIndex, bool occupied)
 {
     for (std::vector<DockTerminal>::iterator it = g_DockTerminals.begin();
@@ -203,8 +202,7 @@ bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dock
     return false;
 }
 
-// Deviation: retail writes only Type and the flag byte of EQInfo; the port
-// zero-fills the rest.
+// The original writes only Type and EquipID of EQInfo; here the rest is zero-filled.
 // Retail: 0x06f6dff0
 void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSystemInfo* system)
 {
@@ -232,7 +230,7 @@ void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSys
 }
 
 // The system is looked up at the first matching entry of either list and
-// reused. With bFormation the ship is not null-tested.
+// reused. With formation the ship is not null-tested.
 // Retail: 0x06f6e810
 void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bool formation)
 {
@@ -283,7 +281,7 @@ void __cdecl CancelShipDocking(unsigned int shipID, unsigned int passThrough, bo
     }
 }
 
-// A docking entry times out after 90 s (DAT_06fbbd20): a gone ship is cancelled
+// A docking entry times out after 90 s: a gone ship is cancelled
 // by id, a leader or formation-less ship cancels its directive and docks again, a follower
 // gets nothing. The kicks run after the list walk.
 // Retail: 0x06f6c250
@@ -318,7 +316,7 @@ void __cdecl UpdateDockQueues()
                 {
                     DockKick kick;
                     kick.Ship = ship;
-                    kick.ShipID = 0;   // +0x04 left unwritten by retail
+                    kick.ShipID = 0;   // the original leaves it unwritten
                     kick.DockTargetID = entry.DockTargetID;
                     kick.DockIndex = entry.DockIndex;
                     kick.Redock = true;
@@ -364,8 +362,8 @@ void __cdecl UpdateDockQueues()
 }
 
 // The launch-queue lookup is map operator[] (it inserts an empty queue). A
-// granted gate / airlock / jump hole (type & 0xc40) takes the followers along, any other
-// target breaks the formation up; response 3 keeps the waiting entry.
+// granted gate / airlock / jump hole takes the followers along, any other target breaks the
+// formation up; DOCK_HOST_RESPONSE_BUSY keeps the waiting entry.
 // Retail: 0x06f6e9d0
 void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
 {
@@ -388,8 +386,8 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
                                        &dockIndex, wait->NoTimeout);
             if (response == DOCK_HOST_RESPONSE_PROCEED)
             {
-                // The radio chatter of a granted dock (DAT_06fd1c08, FUN_06ee8d70; its float
-                // result is dropped). System is not null-tested before FindShip.
+                // The radio chatter of a granted dock. System is not null-tested before
+                // FindShip.
                 CGcsDockGrantedEvent event;
                 event.System = FindSystemInfo(&wait->SystemID);
                 if (dockIndex != -1)
@@ -440,7 +438,8 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
             ++wait;
             break;
         default:
-            // Retail does not advance here (unreachable: TryStartDocking returns 1..5).
+            // Unreachable: TryStartDocking returns only the responses above. The original does
+            // not advance here.
             break;
         }
     }
@@ -476,8 +475,9 @@ int __cdecl TryStartDocking(unsigned int systemID, unsigned int const* shipID,
     return response;
 }
 
-// FUN_06f6c920 (CanDockAt = FUN_06f47d10). x87: an unordered attitude refuses. The chosen
-// terminal's TerminalInfo is fetched but unused; the motion threshold 0.01 is DAT_06fb7a88.
+// x87: an unordered attitude refuses. The chosen terminal's TerminalInfo is fetched but
+// unused.
+// Retail: 0x06f6c920
 int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int const* shipRep,
                                 unsigned int const* shipID, Vector const* position,
                                 unsigned int const* dockTargetID, int* dockIndex)
@@ -548,7 +548,8 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int c
 }
 
 // With index -1 the terminals are walked until GetTerminalInfo fails (failing at
-// 0 -> 5); none fitting -> 2, none free -> 3. The nearest pick needs a strictly smaller squared
+// 0 -> DOCK_HOST_RESPONSE_NO_TERMINAL); none fitting -> DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL,
+// none free -> DOCK_HOST_RESPONSE_BUSY. The nearest pick needs a strictly smaller squared
 // distance (GetHardpoint results not tested); without a Position a random candidate
 // (rand() * n / 32768, no rand() for one). Every refusal also stores -1.
 // Retail: 0x06f6c580
@@ -610,10 +611,10 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
     {
         int bestIndex = -1;
         float bestDistance = FLT_MAX;
-        // Retail keeps one local across the loop and overwrites it with the difference; a
-        // failed GetHardpoint (Common 0630ef30 writes nothing) leaves the previous difference
-        // in it, as here. Deviation: before the first call the retail slot is stack residue;
-        // the port starts it at zero.
+        // As in the original, one local is kept across the loop and overwritten with the
+        // difference; a failed GetHardpoint writes nothing and leaves the previous difference
+        // in it. Before the first call the original holds whatever was there; here it starts
+        // at zero.
         Vector work;
         work = {0.0f, 0.0f, 0.0f};
         for (std::list<int>::iterator it = candidates.begin(); it != candidates.end(); ++it)
@@ -648,10 +649,8 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
     return DOCK_HOST_RESPONSE_PROCEED;
 }
 
-// Constants: 40000 DAT_06fbbcfc, 6250000 DAT_06fbbd00, 250000 DAT_06fbbd04, 10
-// DAT_06fbbd18, 25 / 5000 DAT_06fbbd10 / DAT_06fbbd08, 1.85 DAT_06fbbcf8. A berth (6) also
-// accepts a ship on the segment from the hardpoint to 5000 behind it. x87: every unordered
-// compare is false.
+// A TERM_RING terminal also accepts a ship on the segment from the hardpoint to 5000 behind
+// it. x87: every unordered compare is false.
 // Retail: 0x06f6bdd0
 bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID,
                                unsigned int const* dockTargetID, int const* dockIndex)
@@ -678,7 +677,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     case TERM_MOOR_MEDIUM:
     case TERM_MOOR_LARGE:
     {
-        // The one call of FUN_06eeaee0 here; x87 sum order (z*z + y*y) + x*x.
+        // x87 sum order (z*z + y*y) + x*x.
         Vector const delta = SubtractVectors(shipPosition, hardpoint);
         return ((double)delta.z * delta.z + (double)delta.y * delta.y) +
                    (double)delta.x * delta.x < 40000.0f;
@@ -718,7 +717,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     float radius = 0.0f;
     Vector center;
     pub::SpaceObj::GetRadius(*dockTargetID, radius, center);
-    // Unlike FUN_06eb7810, the three differences are not rounded to float here.
+    // Unlike DistanceSquared, the three differences are not rounded to float here.
     double const deltaX = (double)shipPosition.x - hardpoint.x;
     double const deltaY = (double)shipPosition.y - hardpoint.y;
     double const deltaZ = (double)shipPosition.z - hardpoint.z;
@@ -829,9 +828,9 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
 }
 
 // GetType's status is not tested; with index -1 FindShip is not null-tested.
-// On 3 a player's ship, a ship with a player in its formation, or a space object of creation
-// kind 0 / 1 (+0x1b4 read whatever the object is) queues behind the players already waiting;
-// any other ship goes to the end.
+// On DOCK_HOST_RESPONSE_BUSY a player's ship, a ship with a player in its formation, or a
+// space object of creation kind 0 / 1 (read whatever the object is) queues behind the players
+// already waiting; any other ship goes to the end.
 // Retail: 0x06f6e110
 int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
 {
@@ -929,13 +928,14 @@ int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
     return response;
 }
 
-// FUN_06f6d920. The system is not null-tested, nor the player state of a non-NPC member.
-// Deviations: retail reads the leader's guide at +0x178 whatever the ship is (for a player's
-// ship the low dword of CalmSince); the port reads a guide from NPC ships only. Type 0x13 also
-// names InstantTradelane directives (GetType ICF-shared): retail copies their bytes (and 20
-// bytes past the end of the 0x124-byte object) as a DockOp with their own OpType 15, which
-// Server's SubmitDirective (06d5cbb0) answers with 5 for a player's ship without sending
-// anything; the port copies Dock directives only, so neither gives a dock order.
+// The system is not null-tested, nor the player state of a non-NPC member.
+// The original reads the leader's guide whatever the ship is (for a player's ship that is part
+// of m_CalmSince); here a guide is read from NPC ships only. In the original InstantTradelane
+// directives also answer GetType with OBJLIST_DOCK: their bytes (and some past the end of the
+// object) are copied as a dock op that keeps their own op type, which Server's SubmitDirective
+// refuses for a player's ship without sending anything. Here only Dock directives are copied,
+// so neither gives a dock order.
+// Retail: 0x06f6d920
 void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int const* shipID,
                                   bool redirectPlayers, bool releasePlayers)
 {
@@ -987,7 +987,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
     for (int index = 0; index < (int)playerMembers.size(); ++index)
     {
         CContentShipBase* player = playerMembers[index];
-        // The copy lives in a list that owns its references (retail unwind FUN_06ecfa90).
+        // The copy lives in a list that owns its references.
         MissionDirectiveList directives;
         directives.Items = leader->CopyDirectives();
         std::list<DockQueueEntry>::iterator entry =
@@ -1021,7 +1021,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
     }
 }
 
-// FUN_06f6d040 (the IsContentGateLocked test inlined).
+// Retail: 0x06f6d040
 void __cdecl DropPlayersLockedOutOfGate(unsigned int const* shipID, unsigned int const* dockTargetID)
 {
     if ((*shipID & ID_VALUE_MASK) == 0)
@@ -1061,7 +1061,7 @@ bool __cdecl IsGroupAtDockBase(unsigned int const* group, unsigned int const* ob
     return base->FindFaction(*group) != nullptr;
 }
 
-// Retail has two copies of one body that differ only in the attitude source.
+// The original has two copies of one body that differ only in the attitude source.
 // x87: an unordered attitude refuses.
 // Retail: 0x06f6cb90
 bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int const* shipRep,
@@ -1071,22 +1071,21 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int con
     if (IsGateLockedForShip(*shipID, *dockTargetID))
         return false;
 
-    // Retail keeps the out-values in argument slots it no longer needs, and GetRep's result is
-    // not checked: a failed GetRep (it writes only on success) leaves the argument pointer's own
-    // value in the slot, and the next call reads it as the rep. The build is Win32 only, so the
-    // seeds below carry exactly retail's 32-bit value. GetAffiliation always writes its
-    // out-value (-1 on failure).
+    // As in the original, GetRep's result is not checked and the out-values start as argument
+    // pointers: a failed GetRep (it writes only on success) leaves the pointer value, and the
+    // next call reads it as the rep. GetAffiliation always writes its out-value (-1 on
+    // failure).
     float attitude = 1.0f;
     if (*shipRep != -1)
     {
-        // The target rep lands in the ShipRep argument's slot.
+        // The target rep starts as the shipRep pointer.
         int targetRep = (int)reinterpret_cast<uintptr_t>(shipRep);
         pub::SpaceObj::GetRep(*dockTargetID, targetRep);
         pub::Reputation::GetAttitude(targetRep, *shipRep, attitude);
     }
     else if (*group != 0xffffffff)
     {
-        // The target rep lands in the Group argument's slot, the affiliation in ShipId's.
+        // The target rep starts as the group pointer, the affiliation as the shipID pointer.
         int targetRep = (int)reinterpret_cast<uintptr_t>(group);
         pub::SpaceObj::GetRep(*dockTargetID, targetRep);
         unsigned int affiliation = (unsigned int)reinterpret_cast<uintptr_t>(shipID);

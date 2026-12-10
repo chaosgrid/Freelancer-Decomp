@@ -1,10 +1,10 @@
 // The path and route helpers: the NN path builder over trade lanes, the path directives, the
 // obstacle and clear-segment tests.
 //
-// Used by the TU37 guides, the mission NN path (TU38) and the random missions (TU47). The NN
-// path builder (BuildNNPath, FUN_06f5ea40) plans a trip through a system over its trade lanes:
-// each lane is a leg of kind 0 between its two end rings, the free flight before / after the
-// lanes a leg of kind 1. The legs are NNPathLeg (MissionNNPath.h).
+// Used by the guides, the mission NN path and the random missions. The NN path builder
+// (BuildNNPath) plans a trip through a system over its trade lanes: each lane is a leg of kind
+// NN_PATH_LEG_TRADE_LANE between its two end rings, the free flight before / after the lanes a
+// leg of kind NN_PATH_LEG_FLIGHT. The legs are NNPathLeg (MissionNNPath.h).
 //
 // Retail: Content.dll.
 
@@ -16,71 +16,71 @@
 #include <vector>
 
 class CContentNpcShip;
-struct CSystemInfo;          // SystemInfo.h (TU58)
+struct CSystemInfo;          // SystemInfo.h
 class CObjListDirective;      // ObjListDirective.h
 struct NNPathLeg;            // MissionNNPath.h
 struct TradeLaneRing;        // TradeLane.h
 
-// False when a space object (pub::System::ScanObjects around the
-// middle of the segment, radius max(length, 2000), type mask 0xfdff) lies closer to the
-// segment From-To than its radius (+ 600 for the types with bit 0 or 1 set); true otherwise
-// and whenever the solar detection of SpacePop is off.
+// False when a space object (pub::System::ScanObjects around the middle of the segment,
+// radius max(length, 2000), type mask OBJ_SOLAR_NO_WAYPOINT_MASK) lies closer to the segment
+// from-to than its radius (+ 600 for moons and planets); true otherwise and whenever the
+// solar detection of SpacePop is off.
 bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* system);
 
-// The objects of the system within reach of Center (ScanObjects radius
-// (1000 + Range) / 2, mask 0xfdff; an object counts when its centre is closer than
-// Range / 2 + its radius (+ 400 for the types with bit 0 or 1 set)). *OutCenter = the mean
-// of their centres (0 when none). True when there is at least one.
+// The objects of the system within reach of center (ScanObjects radius (1000 + range) / 2,
+// mask OBJ_SOLAR_NO_WAYPOINT_MASK; an object counts when its centre is closer than
+// range / 2 + its radius (+ 400 for moons and planets)). *outCenter = the mean of their
+// centres (0 when none). True when there is at least one.
 bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float range,
                                 Vector* outCenter);
 
-// FUN_06f61430 (cdecl): 16 points around Center in the xz plane, at the angles i * pi / 8,
-// each at its own random distance MinRange + rand() / 32768 * (MaxRange - MinRange).
+// 16 points around center in the xz plane, at the angles i * pi / 8, each at its own random
+// distance minRange + rand() / 32768 * (maxRange - minRange).
 void __cdecl PickPointsAround(Vector const* center, float const* minRange, float maxRange,
                               Vector* outPoints);
 
-// The ring of Rings nearest to Position; when Target is given and a
-// ring's plane (its -z axis through its position) separates Position from Target, the nearest
+// The ring of rings nearest to position; when target is given and a
+// ring's plane (its -z axis through its position) separates position from target, the nearest
 // such ring instead (when its id is not 0).
 void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
                            std::vector<TradeLaneRing> const* rings, Vector const* target);
 
-// *Reputation's affiliation has a [BaseFaction] entry at *BaseId
+// *reputation's affiliation has a [BaseFaction] entry at *baseID
 // (CContentBase::FindFaction; the base is not null-checked).
 bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* baseID);
 
-// The 0x5f3759df square-root estimate the TU53 path code and the TU37 goto guide inline
-// (06f5f510, 06f08564): y = the bit guess from the float of LengthSquared, then
-// ((1.5 - y * y * LengthSquared * 0.5) * y) * LengthSquared, all on the x87 stack.
+// The fast square-root estimate of the path code and the goto guide: y = the fast inverse
+// square root guess from the float of lengthSquared, then
+// ((1.5 - y * y * lengthSquared * 0.5) * y) * lengthSquared, all in x87 precision.
 double __cdecl FastLength(double lengthSquared);
 
-// FUN_06f5ea40 (cdecl; callers TU37 guides, TU38 NN path, TU47, TU53): plan From -> To through System's trade lanes into Legs (which the caller passes
-// empty or cleared). Flags (callers pass 0x19) and the seventh argument (0 or 1) are not
-// read; *Range: a trip shorter than it needs no path (false). Returns false when no path is
-// needed, true otherwise (Legs then ends with the kind 1 leg to To).
+// Plan from -> to through system's trade lanes into legs (which the caller passes empty or
+// cleared). flags (callers pass 0x19) and unused7 (0 or 1) are not read; *range: a trip
+// shorter than it needs no path (false). Returns false when no path is needed, true otherwise
+// (legs then ends with the NN_PATH_LEG_FLIGHT leg to to).
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* to,
                          std::list<NNPathLeg>* legs, int flags, float const* range,
                          int unused7);
 
-// FUN_06f60020 (cdecl): BuildNNPath, then one directive per leg appended to Directives (the
-// list holds one reference on each): kind 0 -> Dock (0x13) at the leg's first ring towards its
-// second, kind 1 -> GotoVec (5) to the leg's end with range *Range; both with Op.Priority = 1.
+// BuildNNPath, then one directive per leg appended to directives (the list holds one
+// reference on each): NN_PATH_LEG_TRADE_LANE -> OBJLIST_DOCK at the leg's first ring towards
+// its second, NN_PATH_LEG_FLIGHT -> OBJLIST_GOTO_VEC to the leg's end with range *range; both
+// with Op.Priority = 1.
 void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector const* to,
                                  std::list<CObjListDirective*>* directives, int flags,
                                  float const* range);
 
 class CContentShipBase;       // ContentShipBase.h
 
-// FUN_06f68270 (cdecl; callers TU37): OtherId is a ship of Ship's system
-// (FindShip) that flies in Ship's formation group (+0x154, not -1) or is Ship itself; false
-// when no such ship is known.
+// otherID is a ship of ship's system (FindShip) that flies in ship's formation group (not
+// NO_FORMATION_ID) or is ship itself; false when no such ship is known.
 bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID);
 
-// FUN_06f67d80 (cdecl; callers TU37): pub::Reputation::SetAttitude from
-// ShipId towards OtherId (and back when bMutual). bFormations: every member of both
-// formation groups (CollectFormationMembers, or the ship alone outside a group; OtherId's
-// group only when OtherId is a ship, else OtherId's own reputation); an NPC member's
-// reputation is its handle's (+0x08), a player member's pub::SpaceObj::GetRep. Without
-// bFormations only the two objects, and never from a player ship.
+// pub::Reputation::SetAttitude from shipID towards otherID (and back when mutual).
+// formations: every member of both formation groups (CollectFormationMembers, or the ship
+// alone outside a group; otherID's group only when otherID is a ship, else otherID's own
+// reputation); an NPC member's reputation is its handle's, a player member's
+// pub::SpaceObj::GetRep. Without formations only the two objects, and never from a player
+// ship.
 void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, unsigned int otherID,
                                    bool formations, bool mutual, float attitude);

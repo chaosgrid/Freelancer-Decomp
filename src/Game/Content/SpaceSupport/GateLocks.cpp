@@ -1,4 +1,4 @@
-// The locked gates (DAT_06fd1ca8): locks per player and for NPC ships, with their save-game
+// The locked gates: locks per player and for NPC ships, with their save-game
 // load and save. Declared in GateLocks.h.
 //
 // Retail: Content.dll.
@@ -25,11 +25,11 @@ namespace
         std::vector<unsigned int> PlayerIDs;
     };
 
-    // Retail DAT_06fd1ca8-06fd1cb4: an ordered vector of {gate, players} (0x14 stride).
+    // The player gate locks: one {gate, players} entry per gate, in insertion order.
     std::vector<GateLock> g_ContentGateLocks;
 } // namespace
 
-// FUN_06f6d400 (06f6d400-06f6d5ca).
+// Retail: 0x06f6d400
 void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
 {
     for (int gateIndex = 0; gateIndex < (int)g_ContentGateLocks.size(); ++gateIndex)
@@ -49,7 +49,7 @@ void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
     g_ContentGateLocks.push_back(gate);
 }
 
-// FUN_06f6d2b0 (06f6d2b0-06f6d3f5).
+// Retail: 0x06f6d2b0
 void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& outGates)
 {
     for (int gateIndex = 0; gateIndex < (int)g_ContentGateLocks.size(); ++gateIndex)
@@ -63,8 +63,8 @@ void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& o
     }
 }
 
-// FUN_06f6ce90 (06f6ce90-06f6cf12, cdecl): only the first lock of GateId counts. Callers TU27,
-// TU41 (player 0), TU53.
+// Only the first lock of gateID counts.
+// Retail: 0x06f6ce90
 bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateID)
 {
     for (int gateIndex = 0; gateIndex < (int)g_ContentGateLocks.size(); ++gateIndex)
@@ -79,27 +79,27 @@ bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateI
     return false;
 }
 
-// DAT_06fd1cbc: gates locked for NPC traffic, unique ids in insertion order.
+// Gates locked for NPC traffic, unique ids in insertion order.
 // Variables local to this file.
 namespace
 {
     std::vector<unsigned int> g_ContentNpcGateLocks;
 } // namespace
 
-// FUN_06f6d1c0 (06f6d1c0-06f6d212).
+// Retail: 0x06f6d1c0
 void RegisterContentNpcGateLock(unsigned int const* gateID)
 {
     if (!Contains(g_ContentNpcGateLocks, *gateID))
         g_ContentNpcGateLocks.insert(g_ContentNpcGateLocks.end(), 1, *gateID);
 }
 
-// FUN_06f6d280 (06f6d280-06f6d2ab).
+// Retail: 0x06f6d280
 bool IsContentNpcGateLocked(unsigned int const* gateID)
 {
     return Contains(g_ContentNpcGateLocks, *gateID);
 }
 
-// FUN_06f6d220 (06f6d220-06f6d26f).
+// Retail: 0x06f6d220
 void RemoveContentNpcGateLock(unsigned int const* gateID)
 {
     for (std::vector<unsigned int>::iterator it = g_ContentNpcGateLocks.begin();
@@ -128,7 +128,7 @@ namespace
         }
     }
 
-    // FUN_06f6d5d0's per-lock step (inlined twice): in single player a listed player 0 is
+    // UnregisterContentGateLock's per-lock step: in single player a listed player 0 is
     // erased too. Returns whether the lock has no players left.
     bool DropPlayerFromLock(GateLock* lock, unsigned int playerID)
     {
@@ -139,7 +139,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f6d5d0 (06f6d5d0-06f6d813).
+// Retail: 0x06f6d5d0
 void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const* gateID)
 {
     if (*playerID == 0)
@@ -181,8 +181,8 @@ void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const*
     }
 }
 
-// FUN_06f6cf20 (06f6cf20-06f6d032). IsContentGateLocked is inlined in retail; the GetSystem
-// result is ignored; IsSpacePopShip is FUN_06f33e80.
+// The GetSystem result is ignored.
+// Retail: 0x06f6cf20
 bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
 {
     if (shipID == 0)
@@ -208,8 +208,8 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
     return Contains(g_ContentNpcGateLocks, gateID);
 }
 
-// FUN_06f67cd0 (06f67cd0-06f67d7e): [locked_gates] of a save; locked_gate is registered
-// for player 0 (.rdata 06fbbb74 = 0), npc_locked_gate for NPCs.
+// [locked_gates] of a save; locked_gate is registered for player 0, npc_locked_gate for NPCs.
+// Retail: 0x06f67cd0
 void LoadContentGateLocks(INIReader* reader)
 {
     while (reader->ReadHeader())
@@ -232,7 +232,7 @@ void LoadContentGateLocks(INIReader* reader)
     }
 }
 
-// FUN_06f67bc0 (06f67bc0-06f67ccd).
+// Retail: 0x06f67bc0
 void SaveContentGateLocks(FILE* file)
 {
     std::vector<unsigned int> gates;
