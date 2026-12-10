@@ -5,7 +5,7 @@
 
 #include "NNNavMap.h"
 #include "NeuroNet/Chat/ChatInit.h"
-#include "NeuroNet/Missions/BestPath.h"               // BestPathGetWaypointCount / BestPathGetWaypoint / First
+#include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h"
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Fonts/IDsRdl.h"
@@ -27,7 +27,7 @@
 // Constants local to this file.
 namespace
 {
-    // DAT_00611c84 -- the filter title per mode (FUN_004a0220).
+    // The filter title per mode (SetFilterMode).
     unsigned const g_NavMapFilterTitleIDs[8] = {0x53a, 0x53b, 0x53c, 0x53d,
                                                0x550, 0x551, 0x1,   0x3c8};
 } // namespace
@@ -42,8 +42,8 @@ void CNNNavMap::BuildJumpLinks()
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         return;
 
-    // FUN_004a2f80 erases every node; the records are NOT freed (retail
-    // leaks them here -- only the destructor frees what is left).
+    // Every node erased; the records are not freed, as in the original (only the destructor
+    // frees what is left).
     m_JumpLinks.clear();
 
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
@@ -104,7 +104,7 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     link->Kind = NAV_MAP_LINK_PLAIN;
 
     // Both ends on the best path (a best-path waypoint's system, or the
-    // player's own system) -> kind 2.
+    // player's own system) -> NAV_MAP_LINK_BEST_PATH.
     bool fromOnPath = GetPlayerStarSystemID() == from->System->GetID();
     if (!fromOnPath)
     {
@@ -142,7 +142,7 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     }
 
     // Otherwise both ends on the player's waypoint route (a waypoint in
-    // the system, or the player's own system) -> kind 1.
+    // the system, or the player's own system) -> NAV_MAP_LINK_WAYPOINT.
     if (!kindSet)
     {
         bool fromOnRoute = GetPlayerStarSystemID() == from->System->GetID();
@@ -183,10 +183,11 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     m_JumpLinks.push_back(link);
 }
 
+// Retail: 0x0049a8f0
 Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
 {
-    // FUN_0049a8f0. The record is dereferenced without a null test, as in retail (every
-    // caller stays below BestPathGetWaypointCount).
+    // The record is dereferenced without a null test, as in retail (every caller stays below
+    // BestPathGetWaypointCount).
     FmtStr::Val const* token = BestPathGetWaypoint(index)->Marker.GetHead();
     while (token != nullptr)
     {
@@ -252,7 +253,7 @@ void CNNNavMap::RefreshMissionInfo()
         return;
     }
 
-    // The route's title and text (node +0x20 / +0x38).
+    // The route's title and text.
     path->Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     m_InfoTitle->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     path->Text.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
@@ -325,7 +326,7 @@ void CNNNavMap::RefreshObjectives()
             if (record != nullptr)
             {
                 // "Waypoint %d", the system line ("\n" + ids 0x54c formatted with the system
-                // name) and the sector ("\n" + FUN_0048dc10).
+                // name) and the sector ("\n" + NavMapSectorName).
                 GetIDsStringWWithRawFallback(IDS_NAVMAP_PLAYER_WAYPOINT_N, g_NNTextScratchA, g_NNTextScratchCapacity);
                 _swprintf(g_NNTextScratchB, g_NNTextScratchA, record->AutoID);
                 wchar_t sector[0x100];
@@ -370,8 +371,9 @@ void CNNNavMap::RefreshObjectives()
     }
 
     // The best path. The loop runs over five times the waypoint count
-    // (retail's bound; the records past the end are null and skipped). Kind 9 is not listed
-    // and not counted; the rows before m_ObjectiveFirstRow only advance the stop number.
+    // (retail's bound; the records past the end are null and skipped). OBJECTIVE_STATE_NO_NUMBER
+    // records are not listed and not counted; the rows before m_ObjectiveFirstRow only advance
+    // the stop number.
     int const total = BestPathGetWaypointCount() * 5;
     int listed = 0;
     int stopNumber = 1;
@@ -432,7 +434,7 @@ void CNNNavMap::RefreshObjectives()
 // Retail: 0x004a0220
 void CNNNavMap::SetFilterMode(int mode)
 {
-    // The known-base rows (and their titles) take property 0x24 = mode 7.
+    // The known-base rows (and their titles) are clickable only in the base-list mode.
     uintptr_t const baseList = mode == NAV_MAP_FILTER_BASE_LIST ? 1 : 0;
     for (int index = 0; index < 15; ++index)
     {
@@ -442,7 +444,7 @@ void CNNNavMap::SetFilterMode(int mode)
     m_BaseTitleText->SetProperty(TEXT_PROP_CLICKABLE, baseList, 0);
     m_SystemTitleText->SetProperty(TEXT_PROP_CLICKABLE, baseList, 0);
 
-    // Leaving an info-card mode (6 / 7) closes the card and brings back
+    // Leaving the info-card or base-list mode closes the card and brings back
     // what it covered.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
     {
@@ -492,7 +494,7 @@ void CNNNavMap::SetFilterMode(int mode)
         m_FriendlyFilter->Hide();
     }
 
-    // Mode 6 (the info card) hides the filter row.
+    // The info-card mode hides the filter row.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
     {
         m_PhysicalFilter->HideAndDeactivate();
@@ -505,7 +507,7 @@ void CNNNavMap::SetFilterMode(int mode)
         m_LabelButton->HideAndDeactivate();
     }
 
-    // The title (the mode indexes DAT_00611c84 unchecked, as in retail).
+    // The title (the mode indexes g_NavMapFilterTitleIDs unchecked, as in retail).
     m_FilterTitle->SetProperty(TEXT_PROP_SET_IDS, g_NavMapFilterTitleIDs[g_NavMapFilterMode], 0);
 }
 

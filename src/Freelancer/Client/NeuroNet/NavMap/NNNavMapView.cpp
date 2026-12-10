@@ -9,8 +9,8 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Interface/UISounds.h"
-#include "Interface/Controls/RichDisplay.h"          // RichTextWin : WinControl
-#include "Interface/UIPage/UIScroll.h"              // CUIScroll : WinControl
+#include "Interface/Controls/RichDisplay.h"
+#include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
 #include "Common/Universe.h"
 #include "X86Math/X86Math.h"
@@ -20,7 +20,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_005c7f68 -- 1/255 as the float 0x3b808081.
+    // 1/255 rounded to float.
     float const NAV_MAP_INV255 = 0.003921568859368563f;
 
     // The product is kept in double and rounded to float once.
@@ -29,22 +29,21 @@ namespace
         return (float)((double)value * NAV_MAP_INV255);
     }
 
-    // The alpha FUN_004963d0 gives a map mesh: ftol(Alpha * 255.0f) (DAT_005c75d8), its low
-    // byte, back to a float through DAT_005c7f68.
+    // The alpha SetMapMeshTransform gives a map mesh: Alpha * 255 truncated to an integer, its
+    // low byte, back to a float through NAV_MAP_INV255.
     float NavMapAlphaByte(float alpha)
     {
         int const whole = (int)((double)alpha * 255.0);
         return NavMapByteToUnit((unsigned char)whole);
     }
 
-    // DAT_005d3e48 -- the zoomed map mesh's scale per unit of zoom (0x3dee23b8, 5/43).
+    // The zoomed map mesh's scale per unit of zoom (5/43).
     float const NAV_MAP_ZOOMED_MESH_SCALE = 0.11627906560897827f;
     float const NAV_MAP_FLAT_MESH_SCALE = 1.5f;
 
-    // FUN_0049fbf0's constants: DAT_005d3f48 / DAT_005d3f40 / DAT_005d3f44 the grid's offset
-    // from the pan, DAT_005d3168 the label step, DAT_005d3164 / DAT_005d314c the first label,
-    // DAT_005d3f3c / DAT_005d3f38 and DAT_005d3f34 / DAT_005d3f30 the frame's edges, the two
-    // fixed rows / columns -0.294 / -0.309, and the zoomed scale 8.6.
+    // PlaceGridLabels' constants: the grid's offset from the pan, the label step, the first
+    // label, the frame's edges, the fixed row / column -0.294 / -0.309, and the zoomed scale
+    // 8.6.
     float const NAV_MAP_GRID_OFFSET_X = 0.027000000700354576f;
     float const NAV_MAP_GRID_OFFSET_Y = 0.011500000022351742f;
     float const NAV_MAP_GRID_OFFSET_NEG_Y = -0.011500000022351742f;
@@ -59,19 +58,18 @@ namespace
     float const NAV_MAP_GRID_NUMBER_COLUMN = -0.30899998545646667f;
     float const NAV_MAP_ZOOMED_SCALE = 8.6000003814697266f;
 
-    // FUN_0049f1a0: DAT_005d3f28 (double) -- the zoomed-in distance per unit of m_MapExtentX.
+    // ZoomToClick: the zoomed-in distance per unit of m_MapExtentX (5/43 in double).
     double const NAV_MAP_ZOOMED_DISTANCE = 0.11627906976744186;
-    // 0x3fc00000 -- the zoom's duration.
+    // The zoom's duration.
     float const NAV_MAP_ZOOM_SECONDS = 1.5f;
 
-    // DAT_005d2ed4 / DAT_005d2ed8 -- the two bases Create adds its right-panel offsets to (the
-    // same constants as NNNavMap.cpp's; FUN_004a0a70 derives the panels' off-screen x from
-    // them).
+    // The two bases Create adds its right-panel offsets to (the same constants as
+    // NNNavMap.cpp's; SlideSidePanels derives the panels' off-screen x from them).
     float const NAV_MAP_PANEL_BASE_A = -0.434f;
     float const NAV_MAP_PANEL_BASE_B = 0.421f;
 
-    // One control FUN_004a0a70 slides: off-screen x (the panel base plus an offset, computed
-    // in the FPU and stored as a float), on-screen x, and the y both share (z 0).
+    // One control SlideSidePanels slides: off-screen x (the panel base plus an offset, summed
+    // in double and stored as a float), on-screen x, and the y both share (z 0).
     struct NavMapSlide
     {
         CWinControl* Control;
@@ -80,7 +78,7 @@ namespace
         float y;
     };
 
-    // The FPU sum FUN_004a0a70 stores as a panel control's off-screen x.
+    // The double sum SlideSidePanels stores as a panel control's off-screen x.
     float NavMapPanelX(float base, double offset)
     {
         return (float)((double)base + offset);
@@ -101,7 +99,7 @@ void CNNNavMap::SetMapMeshTransform(int view, float alpha)
 
     if (view == NAV_MAP_VIEW_SYSTEM_ZOOMED)
     {
-        // The zoomed mesh (+0x378), placed at +0x828 plus the scaled pan,
+        // m_ZoomedViewMapMesh, placed at m_ZoomedMeshPosition plus the scaled pan,
         // its rotation's [0][0] / [1][1] = m_ZoomScale * 5/43 (the rest of the rotation kept).
         float const scale = (float)(zoom * (double)NAV_MAP_ZOOMED_MESH_SCALE);
         Transform xform;
@@ -121,7 +119,7 @@ void CNNNavMap::SetMapMeshTransform(int view, float alpha)
         return;
     }
 
-    // The flat mesh (+0x350) at m_MeshPosition plus the scaled pan, scale
+    // The flat mesh (m_ZoomedMapMesh) at m_MeshPosition plus the scaled pan, scale
     // m_ZoomScale * 1.5.
     float const scale = (float)(zoom * (double)NAV_MAP_FLAT_MESH_SCALE);
     Transform xform;
@@ -139,10 +137,11 @@ void CNNNavMap::SetMapMeshTransform(int view, float alpha)
     m_ZoomedMapMesh.SetUserFloat(4, NavMapAlphaByte(alpha));
 }
 
+// Retail: 0x0049fbf0
 void CNNNavMap::PlaceGridLabels()
 {
-    // FUN_0049fbf0. A label's place is From + (To - From) * Ease, each end = (the grid's
-    // offset + the label's step) * the end's scale.
+    // A label's place is From + (To - From) * Ease, each end = (the grid's offset + the label's
+    // step) * the end's scale.
     float scaleFrom = 1.0f;
     float scaleTo = 1.0f;
     float ease = 0.0f;
@@ -156,7 +155,7 @@ void CNNNavMap::PlaceGridLabels()
         ease = m_TransitionEase;
         if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
         {
-            // Zooming out of view 2.
+            // Zooming out of NAV_MAP_VIEW_SYSTEM_ZOOMED.
             fromX = (float)((double)NAV_MAP_GRID_OFFSET_X -
                                        (double)m_TransitionDelta.x);
             scaleTo = 1.0f;
@@ -251,7 +250,7 @@ void CNNNavMap::ZoomToClick()
     m_TransitionDelta.z = (float)((double)m_TransitionDelta.z -
                                             (double)m_PanOffset.z);
 
-    // A 1.5 s view-2 transition from the current pan; the distance goes
+    // A 1.5 s transition to NAV_MAP_VIEW_SYSTEM_ZOOMED from the current pan; the distance goes
     // from m_MapExtentX / m_ZoomScale to m_MapExtentX * 5/43.
     m_TransitionTime = 0.0f;
     m_TransitionStart.x = m_PanOffset.x;
@@ -280,7 +279,7 @@ void CNNNavMap::EnterSystemView()
     m_ViewMode = NAV_MAP_VIEW_SYSTEM;
     m_CachedObjectID = 0xffffffff;
 
-    // The jump links, their records freed (FUN_0053e430 / FUN_00516f70).
+    // The jump links, their records freed.
     while (!m_JumpLinks.empty())
     {
         NavMapJumpLink* const link = m_JumpLinks.front();
@@ -288,7 +287,7 @@ void CNNNavMap::EnterSystemView()
         m_JumpLinks.pop_front();
     }
 
-    // Every item (FUN_0048dd40 + operator delete on a non-null one).
+    // Every item, deleted when not null.
     while (!m_Items.empty())
     {
         NavMapItem* const item = m_Items.front();
@@ -333,7 +332,7 @@ void CNNNavMap::EnterSystemView()
     unsigned const noMission = (m_MissionZoneIDs.empty() || hidden != 0) ? 1u : 0u;
     m_MissionFilter->SetProperty(WIN_PROP_HIDE, noMission, 0);
 
-    // The political sub-filters only in modes 1 / 2.
+    // The political sub-filters only in the political and patrol modes.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
     {
         m_AllFilter->SetProperty(WIN_PROP_HIDE, hidden, 0);
@@ -442,9 +441,10 @@ void CNNNavMap::EnterUniverseView()
 // Side panels
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x004a1620
 void CNNNavMap::SyncSidePanels()
 {
-    // FUN_004a1620 -- not while a slide runs.
+    // Not while a slide runs.
     if (CButtonMover::IsActive())
         return;
 
@@ -520,12 +520,8 @@ void CNNNavMap::SlideSidePanels(unsigned char open)
     // Every panel control, in this
     // order, between its off-screen x (a panel base plus an offset, rounded to a float) and its
     // place; opening moves it in, closing out.
-    // The offsets are the float constants FSUB / FADD read: DAT_005d33dc, DAT_005d33b8,
-    // DAT_005d3410, DAT_005d2ac0, DAT_005d3398, DAT_005d3378, DAT_005d335c, DAT_005d3340,
-    // DAT_005d3328, DAT_005d3310, DAT_005d32ac, DAT_005d3260, DAT_005d323c.
-    // The on-screen places are MOV immediates; six of them are one ulp away from the nearest
-    // float to their decimal (0x3ea76c8c, 0x3efe76c8, 0x3eba5e36, 0x3eb22d0f, 0x3e808313,
-    // 0xbc9ba5e4), so those are spelled with their exact value.
+    // Six of the on-screen places are one ulp away from the nearest float to their decimal, so
+    // those are spelled with their exact value.
     NavMapSlide const slides[17] = {
         {m_ClearAllWaypointsButton, NavMapPanelX(NAV_MAP_PANEL_BASE_B, -(double)0.516f),
          -0.516f, -0.237f},

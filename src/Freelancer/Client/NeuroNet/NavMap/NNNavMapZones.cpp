@@ -1,53 +1,53 @@
-// The nav map's zone layers, drawn by slot 13 Draw (NNNavMapDraw.cpp): the zone shading, the
+// The nav map's zone layers, drawn by Draw (NNNavMapDraw.cpp): the zone shading, the
 // terrain patches and the trade lanes (each built into a pipeline vertex buffer when the view
 // changes) and the zone outlines. See NNNavMap.h.
 //
-// Floating point: retail keeps intermediates on the x87 stack (extended precision) and rounds
-// only where it stores a float. The port models the stack with double and rounds with
-// static_cast<float> exactly where retail has an FSTP dword; each function's comments name the
-// spots where retail's rounding differs between otherwise identical sequences.
+// Floating point: retail keeps intermediates in x87 extended precision and rounds only where
+// it stores a float. Here intermediates are double and are rounded to float exactly where
+// retail stores one; each function's comments name the spots where retail's rounding differs
+// between otherwise identical sequences.
 //
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
 #include "NNNavMapInternal.h"
-#include "NeuroNet/Missions/BestPath.h"              // BestPathGetWaypointCount (FUN_004c4fb0), FUN_004c5040 / 5490
-#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830), visit flags
-#include "Common/Graphics/MeshHolder.h"       // CClientMeshHolder::LoadFromPath, CMeshHolder::Render / Position
-#include "Common/Fonts/FontAtlas.h"             // FontAtlasSetDrawColor (FUN_00417780)
-#include "Common/Fonts/FontImp.h"               // FindMenuFontImp (FUN_004177b0)
-#include "Common/Fonts/FontString.h"            // Font::String (FUN_004144b0 ...)
-#include "Core/GameOptions.h"           // GetGameOption (FUN_005792b0)
-#include "Core/RenderMgr.h"              // g_RenderSurfaceWidth / Height
+#include "NeuroNet/Missions/BestPath.h"
+#include "Core/Player.h"
+#include "Common/Graphics/MeshHolder.h"
+#include "Common/Fonts/FontAtlas.h"
+#include "Common/Fonts/FontImp.h"
+#include "Common/Fonts/FontString.h"
+#include "Core/GameOptions.h"
+#include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
-#include "Core/Widescreen.h"   // port-only (widescreen)
-#include "Space/HUD/HUDTarget.h"             // HUDShipOfObjRw (FUN_00543320)
-#include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Common/Mouse.h"          // GetClientSoftwareCursor (DAT_00616840 / 44)
-#include "Interface/Controls/TextScratch.h"        // g_NNTextScratchB (DAT_0066fc60)
-#include "Interface/Controls/UIPulse.h"            // NNUIPulseBlendARGB, NNReputationColorARGB, the palette
-#include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"           // GetPlayerWaypointCount (FUN_004c4690)
-#include "Interface/Controls/RichDisplay.h"          // RichTextWin : WinControl
-#include "Space/Cameras/SpaceCamera.h"           // CSpaceCamera, AsCamera
-#include "Interface/Controls/TextWin.h"               // TextWinProjectExtent / TextWinProjectPoint
-#include "Common/Graphics/ShapeDB.h"         // TextureRef::GetGPUHandle (FUN_00425640)
-#include "Interface/UIPage/UIScroll.h"              // CUIScroll : WinControl
-#include "Interface/Win3D.h"                  // WIN3D_VISIBLE, Win3DGetCamera
-#include "Common/Graphics/OpenGL.h"        // Win3DBegin / Vertex / Color / Viewport ...
-#include "Interface/Win3DRenderables.h"      // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
-#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
-#include "X86Math/X86Math.h"                // Transform, Matrix, Vector, CI3DMathEngine
+#include "Core/Widescreen.h"
+#include "Space/HUD/HUDTarget.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "Common/Mouse.h"
+#include "Interface/Controls/TextScratch.h"
+#include "Interface/Controls/UIPulse.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/PlayerSpawn.h"
+#include "Interface/Controls/RichDisplay.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Interface/Controls/TextWin.h"
+#include "Common/Graphics/ShapeDB.h"
+#include "Interface/UIPage/UIScroll.h"
+#include "Interface/Win3D.h"
+#include "Common/Graphics/OpenGL.h"
+#include "Interface/Win3DRenderables.h"
+#include "Interface/Controls/WireControls.h"
+#include "X86Math/X86Math.h"
 #include "Common/Object.h"
-#include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0), Transform
-#include "Common/IObjInspectImpl.h"           // IObjRW
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
 #include "Common/Reputation.h"
-#include "Common/CmnMisc.h"            // SinglePlayer
+#include "Common/CmnMisc.h"
 #include "Common/Universe.h"
-#include "DALib/DALib.h"                  // DALib::g_Engine / g_Pipeline
+#include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
-#include "EngBase/EngBase.h"         // IEngine
-#include "Common/Fonts/IFont.h"                   // IFont
+#include "EngBase/EngBase.h"
+#include "Common/Fonts/IFont.h"
 #include "Render/IRenderPipeline.h"
 
 #include <math.h>
@@ -55,7 +55,7 @@
 #include <string.h>
 #include <wchar.h>
 
-// DAT_006720ac / b0 / b4 and the three buffer handles DAT_006720b8 / bc / c0 (NNNavMap.cpp).
+// The pipeline interfaces and the three buffer handles (NNNavMap.cpp).
 extern IRPVertexBuffer* g_NavMapVertexBuffer;
 extern IRPIndexBuffer* g_NavMapIndexBuffer;
 extern IRPDraw* g_NavMapDraw;
@@ -64,52 +64,51 @@ extern void* g_NavMapBufferHandles[3];
 // Types and helpers local to this file.
 namespace
 {
-    // 0x3b23d70a -- the zone outlines' band half width (FUN_0049aa30).
+    // The zone outlines' band half width (DrawZoneOutlines).
     float const NAV_MAP_OUTLINE_WIDTH = 0.0024999999441206455f;
-    // FUN_0049aa30 draws its triangle list and begins a new one once this many outline points
-    // are in it.
+    // DrawZoneOutlines draws its triangle list and begins a new one once this many outline
+    // points are in it.
     int const NAV_MAP_OUTLINE_BATCH_POINTS = 0x100;
-    // DAT_005c75e8 (double).
+    // 0.5 in double.
     double const NAV_MAP_HALF_D = 0.5;
-    // DAT_005d3d30 -- a trade lane animation frame lasts 1/15 s.
+    // A trade lane animation frame lasts 1/15 s.
     float const NAV_MAP_TRADE_LANE_FRAME_TIME = 0.06666667014360428f;
-    // DAT_005d3e98 / DAT_005d3e94 / DAT_005d3e90 -- the trade lane half width from the zoom.
+    // The trade lane half width from the zoom.
     float const NAV_MAP_LANE_WIDTH_PER_ZOOM = 0.1315789520740509f;
     float const NAV_MAP_LANE_WIDTH_SCALE = 0.0020000000949949026f;
     float const NAV_MAP_LANE_WIDTH_BASE = 0.003000000026077032f;
-    // DAT_005d3f04 / DAT_005d3f00 -- pi/16 and pi/8 as floats (the zone outlines' steps).
+    // Pi/16 and pi/8 rounded to float (the zone outlines' steps).
     float const NAV_MAP_STEP32 = 0.19634954631328583f;
     float const NAV_MAP_STEP16 = 0.39269909262657166f;
-    // DAT_005d29b0 -- the terrain texture's scale per zoom.
+    // The terrain texture's scale per zoom.
     float const NAV_MAP_TERRAIN_UV_SCALE = 0.09000000357627869f;
-    // DAT_005d3f0c / DAT_005d3f08 -- the terrain alpha during a transition: 191 / zoom + 64.
+    // The terrain alpha during a transition: 191 / zoom + 64.
     float const NAV_MAP_TERRAIN_ALPHA_SPAN = 191.0f;
     float const NAV_MAP_TERRAIN_ALPHA_BASE = 64.0f;
-    // DAT_005ca220 -- the brightening of a 0x8000 zone's colour.
+    // The brightening of a nebula zone's colour.
     float const NAV_MAP_ZONE_COLOUR_BOOST = 1.5f;
-    // DAT_005d2e2c / DAT_005d2e30 -- the hostile / friendly bounds of the zone filter.
+    // The hostile / friendly bounds of the zone filter.
     float const NAV_MAP_HOSTILE_FEEL = -0.6000000238418579f;
     float const NAV_MAP_FRIENDLY_FEEL = 0.6000000238418579f;
 
-    // The render-state and texture-stage tables at 0x005d2e34 / 0x005d2e4c / 0x005d2e5c /
-    // 0x005d2e94 ({state, value} pairs up to a zero state).
+    // The render-state and texture-stage tables ({state, value} pairs up to a zero state).
     struct NavMapStatePair
     {
         int State;
         int Value;
     };
-    NavMapStatePair const g_NavMapRsOn[] = {{0x8d, 1}, {0x91, 1}, {0, 0}};             // 5d2e34
-    NavMapStatePair const g_NavMapRsOff[] = {{0x8d, 0}, {0, 0}};                        // 5d2e4c
+    NavMapStatePair const g_NavMapRsOn[] = {{0x8d, 1}, {0x91, 1}, {0, 0}};
+    NavMapStatePair const g_NavMapRsOff[] = {{0x8d, 0}, {0, 0}};
     NavMapStatePair const g_NavMapTssTexture[] = {{1, 4}, {2, 2}, {3, 0}, {4, 4},
-                                                  {5, 2}, {6, 0}, {0, 0}};              // 5d2e5c
+                                                  {5, 2}, {6, 0}, {0, 0}};
     NavMapStatePair const g_NavMapTssDiffuse[] = {{1, 1}, {2, 2}, {3, 1}, {4, 1},
-                                                  {5, 2}, {6, 1}, {0, 0}};              // 5d2e94
+                                                  {5, 2}, {6, 1}, {0, 0}};
 
     void ApplyRenderStates(NavMapStatePair const* table)
     {
         IRenderPipeline* const pipeline = DALib::g_Pipeline;
         for (NavMapStatePair const* pair = table; pair->State != 0; ++pair)
-            pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value); // +0xf0
+            pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
     }
 
     void ApplyStageStates(int stage, NavMapStatePair const* table)
@@ -119,15 +118,14 @@ namespace
             pipeline->SetTextureStageState(stage, pair->State, pair->Value);
     }
 
-    // The lighting (D3DRS_LIGHTING, 0x89) saver the three pipeline drawers hold on the stack
-    // (its unwind funclet LAB_005bca5b / LAB_005bcadb restores it): the old value read, lighting
-    // off, the old value put back on every way out.
+    // The lighting (D3DRS_LIGHTING, 0x89) saver the three pipeline drawers hold on the stack:
+    // the old value read, lighting off, the old value put back on every way out.
     class NavMapLightingOff
     {
     public:
         NavMapLightingOff() : pipeline(DALib::g_Pipeline), state(0x89), saved(0)
         {
-            pipeline->GetRenderState((D3DRENDERSTATETYPE)state, &saved); // +0xf4
+            pipeline->GetRenderState((D3DRENDERSTATETYPE)state, &saved);
             pipeline->SetRenderState((D3DRENDERSTATETYPE)state, 0);
         }
         ~NavMapLightingOff()
@@ -144,27 +142,27 @@ namespace
         int saved;
     };
 
-    // The vertex-buffer half the three pipeline drawers share (FUN_0049dcc0, FUN_0049c260,
-    // FUN_004992b0):
+    // The vertex-buffer half the three pipeline drawers share (DrawZoneShading,
+    // DrawTerrainPatches, DrawTradeLanes):
     // keep the buffer when nothing was rebuilt and SelectVB takes it; otherwise destroy it,
-    // create one for Count vertices of Fvf, copy Desc in (*OutOffset zeroed first, then the
+    // create one for count vertices of fvf, copy desc in (*outOffset zeroed first, then the
     // copy's offset) and select it. False on any failure.
     bool NavMapUploadVertices(bool rebuilt, void** handle, unsigned fvf, int count,
                               RpVertexSrcDesc* desc, unsigned* outOffset)
     {
         IRPVertexBuffer* const vb = g_NavMapVertexBuffer;
-        if (!rebuilt && vb->SelectVB(*handle) == 0) // +0x28
+        if (!rebuilt && vb->SelectVB(*handle) == 0)
             return true;
         if (*handle != nullptr)
         {
-            vb->DestroyVB(handle); // +0x10
+            vb->DestroyVB(handle);
             *handle = nullptr;
         }
         if (vb->CreateVB(fvf, (unsigned)count, reinterpret_cast<unsigned**>(handle),
-                         0) != 0) // +0x0c
+                         0) != 0)
             return false;
         *outOffset = 0;
-        if (vb->CopyVertices(*handle, outOffset, desc, 0, (unsigned int)count) != 0) // +0x18
+        if (vb->CopyVertices(*handle, outOffset, desc, 0, (unsigned int)count) != 0)
             return false;
         return vb->SelectVB(*handle) == 0;
     }
@@ -207,7 +205,7 @@ namespace
     }
 
     // BeginMapLines' line state followed by a triangle list, for the zone outlines
-    // (FUN_0049aa30 at the start and after each flush), which bind their modelview
+    // (DrawZoneOutlines at the start and after each flush), which bind their modelview
     // themselves.
     void BeginOutlineBatch()
     {
@@ -220,11 +218,11 @@ namespace
         Win3DBegin(WIN3D_TRIANGLES);
     }
 
-    // The map frame the zone / lane builders share (FUN_00498bd0, FUN_0049b600,
-    // FUN_0049c740): the origin of
+    // The map frame the zone / lane builders share (BuildTradeLanes, BuildTerrainPatches,
+    // BuildZoneShading): the origin of
     // the map in map-frame units at the current pan / zoom, and m_MapSize scaled by the zoom. The
-    // rounding of these three is the same and differs from FUN_004a1ce0 / FUN_00499c20:
-    // Origin.x adds the UNROUNDED Pan.x * Zoom, Origin.y / .z the rounded ones, and the z term
+    // rounding of these three is the same and differs from DrawGroupMarkers / DrawItemLabel:
+    // Origin.x adds the unrounded Pan.x * Zoom, Origin.y / .z the rounded ones, and the z term
     // HalfZ * (Zoom - 1) stays unrounded.
     struct NavMapFrame
     {
@@ -261,8 +259,9 @@ namespace
     }
 
     // A point in map units to the map frame, in place (the builders' projection loops, e.g.
-    // FUN_00498bd0): x from (EX + x) / 2EX, y from 1 - (EZ + z) / 2EZ,
-    // z the frame's depth. 2EX / 2EZ are rounded to float here (they are not in FUN_004a1ce0).
+    // BuildTradeLanes): x from (EX + x) / 2EX, y from 1 - (EZ + z) / 2EZ,
+    // z the frame's depth. 2EX / 2EZ are rounded to float here (they are not in
+    // DrawGroupMarkers).
     void ProjectToFrame(CNNNavMap const* map, NavMapFrame const& frame, Vector& point)
     {
         float const extentX = map->GetMapExtentX();
@@ -280,19 +279,19 @@ namespace
                                       static_cast<double>(frame.Origin.z));
     }
 
-    // The zone's own visit byte (IZone slot 0x80) or'ed with the visit map's flags
-    // (FUN_004c4da0), tested against Bit -- the inline sequence of FUN_0049b600 / FUN_0049c740.
+    // The zone's own visit byte or'ed with the visit map's flags, tested against bit -- the
+    // inline sequence of BuildTerrainPatches / BuildZoneShading.
     bool IsZoneVisited(Universe::IZone const* zone, unsigned char bit)
     {
         unsigned char flags = 0;
-        GetPlayerVisitFlags(zone->GetID(), &flags, 1, 0); // FUN_004c4da0(id, &flags, 1, 0)
+        GetPlayerVisitFlags(zone->GetID(), &flags, 1, 0);
         unsigned char const own = zone->GetVisit();
         return ((flags | own) & bit) != 0;
     }
 
-    // The zone qualifiers of FUN_0049c740's two walks by the filter mode: 1 populated zones without IZone slot 0x70,
-    // 2 populated ones with it, 5 zones with visit bit 2, anything else populated zones among
-    // the best path's mission zones.
+    // The zone qualifiers of BuildZoneShading's two walks by the filter mode: political,
+    // populated zones without a path label; patrol, populated ones with it; mineable, zones
+    // with visit bit 2; anything else, populated zones among the best path's mission zones.
     bool ShadeZoneQualifies(Universe::IZone const* zone, int population, int filterMode,
                             std::vector<unsigned> const& missionZoneIDs, int missionZoneCount)
     {
@@ -313,20 +312,20 @@ namespace
         return false;
     }
 
-    // The jitter FUN_0049b600 gives a terrain point unless the zone is a 0x30000 one
-    // : from v = ftol(x), x += ((v & 0xff) - 0x80) << 5 and
+    // The jitter BuildTerrainPatches gives a terrain point unless the zone is an exclusion zone:
+    // from v = x truncated, x += ((v & 0xff) - 0x80) << 5 and
     // y += ((v >> 3) & 0x1fe0) - 0x1000 (arithmetic shift).
     void JitterTerrainPoint(Vector& point)
     {
-        int const whole = static_cast<int>(point.x); // ftol
+        int const whole = static_cast<int>(point.x);
        int const jitterX = ((whole & 0xff) - 0x80) << 5;
         point.x = static_cast<float>(static_cast<double>(jitterX) + static_cast<double>(point.x));
         int const jitterY = ((whole >> 3) & 0x1fe0) - 0x1000;
         point.y = static_cast<float>(static_cast<double>(jitterY) + static_cast<double>(point.y));
     }
 
-    // A zone's transform as FUN_0049b600 / FUN_0049c740 use it: IZone slot 0x0c with the
-    // position's x / z scaled by SystemScale and its y zeroed.
+    // A zone's transform as BuildTerrainPatches / BuildZoneShading use it: GetTransform with the
+    // position's x / z scaled by systemScale and its y zeroed.
     Transform ZoneMapTransform(Universe::IZone const* zone, float systemScale)
     {
         Transform xform;
@@ -339,7 +338,7 @@ namespace
         return xform;
     }
 
-    // IZone::GetSize scaled by SystemScale (each component rounded).
+    // IZone::GetSize scaled by systemScale (each component rounded).
     Vector ZoneMapSize(Universe::IZone const* zone, float systemScale)
     {
         Vector size = zone->GetSize();
@@ -349,8 +348,9 @@ namespace
         return size;
     }
 
-    // The ellipse point of the zone outlines (FUN_0049b600, FUN_0049c740): the direction (sin, 0, cos) of Angle through IZone slot 0x40,
-    // times SystemScale, about the zone's scaled position.
+    // The ellipse point of the zone outlines (BuildTerrainPatches, BuildZoneShading): the
+    // direction (sin, 0, cos) of angle through GetRadiusAlong, times systemScale, about the
+    // zone's scaled position.
     void ZoneEllipsePoint(Universe::IZone const* zone, float angle, float systemScale,
                           Transform const& xform, Vector& outPoint)
     {
@@ -369,13 +369,13 @@ namespace
                                         static_cast<double>(xform.translation.z));
     }
 
-    // TransformXform of a local point through Xform into OutPoint.
+    // TransformXform of a local point through xform into outPoint.
     void TransformPoint(Transform const& xform, float x, float y, float z, Vector& outPoint)
     {
         Vector local;
         local = {x, y, z};
         Vector world;
-        NavMapMath()->TransformXform(world, xform, local); // slot 10 (+0x28)
+        NavMapMath()->TransformXform(world, xform, local);
         outPoint = world;
     }
 } // namespace
@@ -384,9 +384,10 @@ namespace
 // The zone shading
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x0049dcc0
 void CNNNavMap::DrawZoneShading()
 {
-    // FUN_0049dcc0: only in filter modes 1 / 2 / 3 / 5.
+    // Only in the political, patrol, mission and mineable modes.
     int const mode = g_NavMapFilterMode;
     if (mode != NAV_MAP_FILTER_POLITICAL && mode != NAV_MAP_FILTER_PATROL && mode != NAV_MAP_FILTER_MISSION && mode != NAV_MAP_FILTER_MINEABLE)
         return;
@@ -402,7 +403,7 @@ void CNNNavMap::DrawZoneShading()
     ApplyStageStates(1, g_NavMapTssDiffuse);
     NavMapLightingOff lightingOff;
 
-    // The vertices into handle DAT_006720bc.
+    // The vertices into g_NavMapBufferHandles[1].
     RpVertexSrcDesc desc = MakeColorDesc(m_ShadeVertices, m_ShadeVertexCount);
     if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[1], 0x42, m_ShadeVertexCount, &desc,
                               &m_ShadeVBOffset))
@@ -412,15 +413,15 @@ void CNNNavMap::DrawZoneShading()
     unsigned indexOffset = 0;
     if (g_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>((intptr_t)(-1)),
                                          &indexOffset, m_ShadeIndices,
-                                         (unsigned)m_ShadeIndexCount) != 0) // +0x18
+                                         (unsigned)m_ShadeIndexCount) != 0)
         return;
     if (g_NavMapIndexBuffer->SelectIB(reinterpret_cast<void*>((intptr_t)(-1)),
-                                      m_ShadeVBOffset, 0, 0) != 0) // +0x24
+                                      m_ShadeVBOffset, 0, 0) != 0)
         return;
     g_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)m_ShadeVertexCount, indexOffset,
-                                       (unsigned)m_ShadeIndexCount); // +0x0c
+                                       (unsigned)m_ShadeIndexCount);
 
-    // The state table 0x005d2e4c, twice.
+    // The off state table, twice.
     ApplyRenderStates(g_NavMapRsOff);
     ApplyRenderStates(g_NavMapRsOff);
 }
@@ -429,10 +430,10 @@ void CNNNavMap::DrawZoneShading()
 bool CNNNavMap::BuildZoneShading()
 {
     int const missionZoneCount = static_cast<int>(m_MissionZoneIDs.size());
-    std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones(); // ISystem +0x18
-    BestPathGetFirst(); // FUN_004c5040 -- its answer is not used
+    std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
+    BestPathGetFirst(); // its answer is not used
 
-    // Nothing moved -- once a second (DAT_005d2ed0) count the
+    // Nothing moved -- once a second count the
     // qualifying zones, and rebuild only when that count changed.
     if (m_PanOffset.x == m_ShadeCachePan[0] && m_PanOffset.y == m_ShadeCachePan[1] &&
         m_PanOffset.z == m_ShadeCachePan[2] && m_ShadeCacheZoom == m_ZoomScale &&
@@ -441,7 +442,7 @@ bool CNNNavMap::BuildZoneShading()
     {
         double const sum = GetClientFrameTimeCapped() + static_cast<double>(m_ShadeRecheckTimer);
         m_ShadeRecheckTimer = static_cast<float>(sum);
-        if (sum < 1.0) // TEST AH,5 + JP: on only when not less
+        if (sum < 1.0) // x87: unordered goes on
             return false;
         m_ShadeRecheckTimer = static_cast<float>(sum - 1.0);
         int count = 0;
@@ -504,7 +505,7 @@ bool CNNNavMap::BuildZoneShading()
                 totalWeight = static_cast<float>(static_cast<double>(weight) +
                                                  static_cast<double>(totalWeight));
             }
-            if (totalWeight == 0.0f) // TEST AH,0x44 + JP: kept unless equal
+            if (totalWeight == 0.0f) // x87: kept unless equal
                 totalWeight = 1.0f;
         }
         else
@@ -514,8 +515,9 @@ bool CNNNavMap::BuildZoneShading()
         float const feel = static_cast<float>(static_cast<double>(weightedFeel) /
                                               static_cast<double>(totalWeight));
 
-        // Filter modes 1 / 2 keep only the zone filter's band -- all
-        // (0): neither hostile nor friendly; 1: at or below -0.6; 2: at or above 0.6.
+        // The political and patrol modes keep only the zone filter's band --
+        // NAV_MAP_ZONE_FILTER_ALL: neither hostile nor friendly; NAV_MAP_ZONE_FILTER_HOSTILE: at
+        // or below -0.6; NAV_MAP_ZONE_FILTER_FRIENDLY: at or above 0.6.
         int const mode = g_NavMapFilterMode;
         if (mode == NAV_MAP_FILTER_POLITICAL || mode == NAV_MAP_FILTER_PATROL)
         {
@@ -539,8 +541,8 @@ bool CNNNavMap::BuildZoneShading()
             }
         }
 
-        // The colour by feeling (amber in mode 5), at half alpha outside
-        // modes 1 / 2.
+        // The colour by feeling (amber in the mineable mode), at half alpha outside
+        // the political and patrol modes.
         unsigned long colourDword = 0;
         NNReputationColorARGB(&colourDword, feel);
         if (mode == NAV_MAP_FILTER_MINEABLE)
@@ -762,7 +764,7 @@ void CNNNavMap::DrawTerrainPatches()
     ApplyRenderStates(g_NavMapRsOn);
     NavMapLightingOff lightingOff;
 
-    // The vertices into handle DAT_006720b8.
+    // The vertices into g_NavMapBufferHandles[0].
     RpVertexSrcDesc desc = MakeTexDesc(m_TerrainVertices, m_TerrainVertexCount);
     if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[0], 0x142, m_TerrainVertexCount, &desc,
                               &m_TerrainVBOffset))
@@ -783,7 +785,7 @@ void CNNNavMap::DrawTerrainPatches()
     for (int patch = 0; patch < m_TerrainPatchCount; ++patch)
     {
         pipeline->SetTextureStageTexture(
-            0, (m_TerrainShapes[m_TerrainPatchShape[patch]])->GetGPUHandle(0)); // +0x108
+            0, (m_TerrainShapes[m_TerrainPatchShape[patch]])->GetGPUHandle(0));
         pipeline->SetTextureStageState(0, 0xb, 0);
         ApplyStageStates(0, g_NavMapTssTexture);
         ApplyStageStates(1, g_NavMapTssDiffuse);
@@ -794,7 +796,7 @@ void CNNNavMap::DrawTerrainPatches()
             (unsigned)m_TerrainPatchIndexCount[patch]);
     }
 
-    // The texture off, the state table 0x005d2e4c.
+    // The texture off, the off state table.
     pipeline->SetTextureStageTexture(0, nullptr);
     ApplyRenderStates(g_NavMapRsOff);
 }
@@ -804,7 +806,7 @@ bool CNNNavMap::BuildTerrainPatches()
 {
     int const zoneCount = static_cast<int>(m_MapZones.size());
 
-    // Nothing moved -- once a second (DAT_005d2ecc) count the visited
+    // Nothing moved -- once a second count the visited
     // terrain zones, and rebuild only when that count changed.
     if (m_PanOffset.x == m_TerrainCachePan[0] && m_PanOffset.y == m_TerrainCachePan[1] &&
         m_PanOffset.z == m_TerrainCachePan[2] && m_TerrainCacheZoom == m_ZoomScale &&
@@ -812,7 +814,7 @@ bool CNNNavMap::BuildTerrainPatches()
     {
         double const sum = GetClientFrameTimeCapped() + static_cast<double>(m_TerrainRecheckTimer);
         m_TerrainRecheckTimer = static_cast<float>(sum);
-        if (sum < 1.0) // TEST AH,5 + JP: on only when not less
+        if (sum < 1.0) // x87: unordered goes on
             return false;
         m_TerrainRecheckTimer = static_cast<float>(sum - 1.0);
         int count = 0;
@@ -851,8 +853,8 @@ bool CNNNavMap::BuildTerrainPatches()
         if (m_DebugShowAll == 0 && !IsZoneVisited(zone, VISIT_SHOWN))
             continue;
 
-        // The terrain texture by the first property bit; a 0x8000
-        // zone takes IZone slot 0x24's colour, brightened by 1.5 and clamped to 1.
+        // The terrain texture by the first property bit; a nebula
+        // zone takes its fog colour, brightened by 1.5 and clamped to 1.
         int shape = -1;
         bool noJitter = false;
         float colour[3] = {0.0f, 0.0f, 0.0f};
@@ -881,12 +883,12 @@ bool CNNNavMap::BuildTerrainPatches()
             colour[2] = static_cast<float>(static_cast<double>(tint.z) * static_cast<double>(NAV_MAP_ZONE_COLOUR_BOOST));
             for (int channel = 0; channel < 3; ++channel)
             {
-                if (colour[channel] > 1.0f) // TEST AH,0x41 + JNZ: kept unless greater
+                if (colour[channel] > 1.0f) // x87: kept unless greater
                     colour[channel] = 1.0f;
             }
         }
 
-        // 0x30000 zones are black, texture 2, unjittered; no texture
+        // Exclusion zones are black, texture 2, unjittered; no texture
         // at all (or a missing shape) is no patch.
         if ((properties & Universe::ZONE_PROP_EXCLUSION_ZONE) != 0)
         {
@@ -909,7 +911,7 @@ bool CNNNavMap::BuildTerrainPatches()
         if (m_Transition != 0)
             alpha = static_cast<int>(static_cast<double>(NAV_MAP_TERRAIN_ALPHA_SPAN) /
                                          static_cast<double>(m_ZoomScale) +
-                                     static_cast<double>(NAV_MAP_TERRAIN_ALPHA_BASE)); // ftol
+                                     static_cast<double>(NAV_MAP_TERRAIN_ALPHA_BASE));
         else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
             alpha = 0x56;
 
@@ -1031,12 +1033,13 @@ bool CNNNavMap::BuildTerrainPatches()
 // The trade lanes
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x004992b0
 void CNNNavMap::DrawTradeLanes()
 {
-    // FUN_004992b0. The animation frame, one step per 1/15 s.
+    // The animation frame, one step per 1/15 s.
     double const sum = GetClientFrameTimeCapped() + (double)m_TradeLaneFrameTimer;
     m_TradeLaneFrameTimer = (float)sum;
-    if (sum > (double)NAV_MAP_TRADE_LANE_FRAME_TIME) // TEST AH,0x41 + JNZ: on only when greater
+    if (sum > (double)NAV_MAP_TRADE_LANE_FRAME_TIME) // x87: on only when greater
     {
         m_TradeLaneFrameTimer = (float)(sum - (double)NAV_MAP_TRADE_LANE_FRAME_TIME);
         int const frame = m_TradeLaneFrame + 1;
@@ -1060,7 +1063,7 @@ void CNNNavMap::DrawTradeLanes()
     ApplyRenderStates(g_NavMapRsOn);
     NavMapLightingOff lightingOff;
 
-    // The vertices into handle DAT_006720c0.
+    // The vertices into g_NavMapBufferHandles[2].
     RpVertexSrcDesc desc = MakeTexDesc(m_TradeLaneVertices, m_TradeLaneVertexCount);
     if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[2], 0x142, m_TradeLaneVertexCount,
                               &desc, &m_TradeLaneVBOffset))
@@ -1078,14 +1081,15 @@ void CNNNavMap::DrawTradeLanes()
     g_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)m_TradeLaneVertexCount, indexOffset,
                                        (unsigned)m_TradeLaneIndexCount);
 
-    // The texture off, the state table 0x005d2e4c.
+    // The texture off, the off state table.
     pipeline->SetTextureStageTexture(0, nullptr);
     ApplyRenderStates(g_NavMapRsOff);
 }
 
+// Retail: 0x00498bd0
 bool CNNNavMap::BuildTradeLanes()
 {
-    // FUN_00498bd0: rebuilt only when the pan, zoom, system or segment count changed.
+    // Rebuilt only when the pan, zoom, system or segment count changed.
     int const segmentCount = (int)m_LaneSegments.size();
     if (m_PanOffset.x == m_TradeLaneCachePan.x && m_PanOffset.y == m_TradeLaneCachePan.y &&
         m_PanOffset.z == m_TradeLaneCachePan.z && m_TradeLaneCacheZoom == m_ZoomScale &&
@@ -1175,11 +1179,12 @@ bool CNNNavMap::BuildTradeLanes()
 // The zone outlines
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x0049aa30
 void CNNNavMap::DrawZoneOutlines()
 {
-    // FUN_0049aa30: nothing unless m_DrawZoneOutlines (+0x898). Retail only ever stores zero to
-    // it (the constructor, 0048e337), so the stock game never draws the outlines; the port's
-    // constructor stores the freelancer.ini [Developer] switch nav_map_zone_outlines there.
+    // Nothing unless m_DrawZoneOutlines. The original only ever stores zero to it (in the
+    // constructor), so the stock game never draws the outlines; here the constructor stores
+    // the freelancer.ini [Developer] switch nav_map_zone_outlines there.
     if (m_DrawZoneOutlines == 0)
         return;
 
@@ -1189,12 +1194,12 @@ void CNNNavMap::DrawZoneOutlines()
     Transform model;
     model.rotation = m_MapRotation;
     model.translation = depth;
-    Win3DBindModelview(nullptr, &model); // FUN_00422690(0, &Model)
+    Win3DBindModelview(nullptr, &model);
     BeginOutlineBatch();
 
     // The map frame at the current pan / zoom. MakeZoneFrame's sums, except that the pan term
-    // is rounded per component and added by FUN_00423b30: the corner -m_MapSize / 2
-    // (FUN_00423b60 from zero), moved out by half the size times (zoom - 1) (the x product
+    // is rounded per component and added by Win3DVec3Add: the corner -m_MapSize / 2
+    // (Win3DVec3Sub from zero), moved out by half the size times (zoom - 1) (the x product
     // rounded, y / z not), plus the pan times the zoom; the size times the zoom.
     Vector half;
     half.x = m_MapSize.x * NAV_MAP_HALF;
@@ -1226,21 +1231,19 @@ void CNNNavMap::DrawZoneOutlines()
     frame.Size[1] = static_cast<float>(static_cast<double>(m_MapSize.y) * static_cast<double>(m_ZoomScale));
     frame.Size[2] = static_cast<float>(static_cast<double>(m_MapSize.z) * static_cast<double>(m_ZoomScale));
 
-    std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones(); // ISystem +0x18
+    std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
     int batchPoints = 0;
     for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end(); ++it)
     {
-        // Retail copies the whole 0xc0c-byte entry to the stack (0049ad5b) and reads only its
-        // zone pointer.
+        // Retail copies the whole zone entry and reads only its zone pointer.
         Universe::IZone const* const zone = it->Zone;
-        // m_OutlineObjectOrNebulaZonesOnly (+0xb48, also only ever zeroed) keeps the object and
-        // nebula zones (0xffc0).
+        // m_OutlineObjectOrNebulaZonesOnly (also only ever zeroed) keeps the object and nebula
+        // zones.
         if (m_OutlineObjectOrNebulaZonesOnly != 0 &&
             (zone->GetProperties() & (Universe::ZONE_PROP_OBJECT_ZONE | Universe::ZONE_PROP_NEBULA)) == 0)
             continue;
 
-        // The zone's size and transform in map units, then its outline points by shape (jump
-        // table 0x0049b5f0).
+        // The zone's size and transform in map units, then its outline points by shape.
         Vector size = ZoneMapSize(zone, m_SystemScale);
         Transform const xform = ZoneMapTransform(zone, m_SystemScale);
         Vector points[16];
@@ -1264,8 +1267,8 @@ void CNNNavMap::DrawZoneOutlines()
         case Universe::ZONE_SHAPE_ELLIPSOID:
         {
             // 16 points of the outline in the world XZ plane: the surface distance along
-            // (sin, 0, cos) through IZone slot 0x40, times SystemScale, about the centre (the
-            // products unrounded; retail builds each point through FUN_00422b80).
+            // (sin, 0, cos) through GetRadiusAlong, times m_SystemScale, about the centre (the
+            // products unrounded; retail builds each point as a Vector of the three sums).
             pointCount = 16;
             float angle = 0.0f;
             for (int index = 0; index < 16; ++index)
@@ -1310,8 +1313,8 @@ void CNNNavMap::DrawZoneOutlines()
             break;
         }
         default:
-            // Ring, mesh and invalid zones have no outline (retail's jump table goes straight
-            // to the batch test, 0049b55e).
+            // Ring, mesh and invalid zones have no outline (retail goes straight to the batch
+            // test).
             break;
         }
 
@@ -1323,7 +1326,7 @@ void CNNNavMap::DrawZoneOutlines()
                 ProjectToFrame(this, frame, points[index]);
             unsigned char const centre[4] = {0xff, 0x00, 0x00, 0xff};
             unsigned char const edge[4] = {0x1f, 0x00, 0x00, 0x00};
-            // FUN_00498470 takes both ends by value: copies of the two points.
+            // The original's NavMapDrawBand takes both ends by value: copies of the two points.
             for (int index = 0; index < pointCount - 1; ++index)
             {
                 Vector from;
@@ -1350,5 +1353,5 @@ void CNNNavMap::DrawZoneOutlines()
         }
     }
 
-    Win3DEnd(); // FUN_00421690 (tail jump)
+    Win3DEnd();
 }

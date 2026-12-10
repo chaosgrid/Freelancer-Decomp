@@ -6,9 +6,9 @@
 #include "NNNavMap.h"
 #include "Common/EqObjArchetype.h"
 #include "Core/Player.h"
-#include "Common/CliArch.h"          // Archetype::CliSolarShapeName (companion +0x60)
+#include "Common/CliArch.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Common/Archetype.h"       // Archetype::GetSolar, Solar
+#include "Common/Archetype.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Universe.h"
 
@@ -28,8 +28,8 @@ namespace
     // The waypoint markers' scale.
     float const NAV_MAP_WAYPOINT_SCALE = 0.6f;
 
-    // The 0x118-byte [Object] record, its four TStrings emptied the way every NavMap.cpp
-    // caller does before ISystem slot 16 (length 0, first char 0).
+    // The [Object] record, its four strings emptied the way every caller in the original does
+    // before GetSystemObject (length 0, first char 0).
     void ClearSystemObject(Universe::SystemObject* object)
     {
         object->Nickname.Length = 0;
@@ -45,7 +45,6 @@ namespace
 
 bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
 {
-    // Inlined in retail at every use.
     unsigned const id = system->GetID();
     for (int index = 0; index < 4; ++index)
     {
@@ -60,8 +59,8 @@ void CNNNavMap::BuildSystemItems()
 {
     m_MapExtentX = NAV_MAP_SYSTEM_EXTENT;
     m_MapExtentZ = NAV_MAP_SYSTEM_EXTENT;
-    m_LaneSegments.clear(); // FUN_004a2fd0(first, last)
-    m_LaneRings.clear();    // FUN_004a3ab0(last, last, first), then last = first
+    m_LaneSegments.clear();
+    m_LaneRings.clear();
 
     Universe::SystemObject object;
     ClearSystemObject(&object);
@@ -96,8 +95,8 @@ void CNNNavMap::BuildSystemItems()
             ring.Pos = object.Pos;
             ring.ArchetypeID = object.ArchetypeID;
             ring.NextRing = object.NextRing.Data;
-            ring.PrevRing = object.PrevRing.Data; // FUN_00417c50(data, 0x20, prev_ring)
-            m_LaneRings.push_back(ring);            // FUN_004a3020(last, 1, &Ring)
+            ring.PrevRing = object.PrevRing.Data;
+            m_LaneRings.push_back(ring);
             if (object.PrevRing.Data[0] != '\0' && object.NextRing.Data[0] != '\0')
                 type = 0;
         }
@@ -150,7 +149,7 @@ void CNNNavMap::BuildSystemItems()
     else
         BuildMapZones();
     if (!HasVisitedContent())
-        m_LaneSegments.clear(); // FUN_004a3a80(last, last, first), then last = first
+        m_LaneSegments.clear();
 }
 
 // Retail: 0x00491410
@@ -167,13 +166,13 @@ void CNNNavMap::AddPlayerMarker()
         m_PlayerItem->Shown = 0;
 
     // The ten waypoint markers, tinted with the pulse palette
-    // colour (the FUN_004a1af0 sequence inline) and scaled to 0.6.
+    // colour and scaled to 0.6.
     for (int index = 0; index < 10; ++index)
     {
         char path[0x200];
         sprintf(path, "Interface\\NeuroNet\\NavMap\\NewNavMap\\waypoint%d.3db", index);
         CClientMeshHolder* const holder = &m_DigitMeshes[index];
-        holder->LoadFromPath(path, 0, true); // FUN_0059ec80(path, 0, 1)
+        holder->LoadFromPath(path, 0, true);
         holder->SetColor(reinterpret_cast<unsigned char const*>(&g_NNPaletteAmber));
         NavMapScaleMeshRotation(holder, NAV_MAP_WAYPOINT_SCALE);
     }
@@ -196,10 +195,10 @@ void CNNNavMap::BuildLaneSegments()
 
         for (;;)
         {
-            // The first unused ring named Name. Retail (004982c5 `jmp 00498290`) restarts the
-            // scan when there is none, which never ends on a broken lane chain (a next_ring that
-            // names no ring of the system, or a ring already used); the port ends the chain at
-            // the ring it has reached, keeping the segments built so far.
+            // The first unused ring named Name. The original restarts the scan when there is
+            // none, which never ends on a broken lane chain (a next_ring that names no ring of
+            // the system, or a ring already used); here the chain ends at the ring it has
+            // reached, keeping the segments built so far.
             NavMapRing* next = nullptr;
             for (int index = 0; index < count; ++index)
             {
@@ -225,7 +224,7 @@ void CNNNavMap::BuildLaneSegments()
             segment.Start.y = (float)((double)pos.y * startScale);
             segment.Start.z = (float)((double)pos.z * startScale);
             segment.End = {endX, endY, endZ};
-            m_LaneSegments.push_back(segment); // FUN_004a3680(last, 1, &Segment)
+            m_LaneSegments.push_back(segment);
 
             next->Nickname.Data[0] = '\0';
             pos = next->Pos;
@@ -243,7 +242,7 @@ void CNNNavMap::BuildMapZones()
 {
     m_TerrainZoneCount = 0;
     m_TerrainRecheckTimer = 1.0f;
-    m_MapZones.clear();   // FUN_005995c0(first, last)
+    m_MapZones.clear();
 
     // Three passes over the zone list; each records where it
     // started in m_MapZones.
@@ -255,7 +254,7 @@ void CNNNavMap::BuildMapZones()
         for (std::list<Universe::SystemZone>::const_iterator it = zones->begin();
              it != zones->end(); ++it)
         {
-            // Retail copies the 0xc0c record to the stack and reads the zone from the copy.
+            // Retail copies the zone record and reads the zone from the copy.
             Universe::IZone const* const zone = it->Zone;
             unsigned long const props = zone->GetProperties();
             bool add = false;
@@ -267,11 +266,11 @@ void CNNNavMap::BuildMapZones()
             else
                 add = (props & Universe::ZONE_PROP_EXCLUSION_ZONE) != 0;
             if (add)
-                m_MapZones.push_back(zone); // FUN_00537260(last, 1, &zone)
+                m_MapZones.push_back(zone);
         }
     }
 
-    // The second pass's zones bubble-sorted by (properties & 0x7fc0),
+    // The second pass's zones bubble-sorted by (properties & ZONE_PROP_OBJECT_ZONE),
     // ascending, until a sweep swaps nothing.
     int const first = passStart[1];
     int const last = passStart[2] - 1;
@@ -304,7 +303,7 @@ bool CNNNavMap::HasVisitedContent()
     Universe::SystemObject object;
     ClearSystemObject(&object);
 
-    // An object that is neither a lane ring nor a sun (0x84) -- or
+    // An object that is neither a lane ring nor a sun -- or
     // has no solar archetype -- and is visited (the visit map's flags OR its own, bit 0).
     unsigned const count = (unsigned)m_CurrentSystem->GetObjectCount();
     for (unsigned index = 0; index < count; ++index)
@@ -320,7 +319,7 @@ bool CNNNavMap::HasVisitedContent()
             return true;
     }
 
-    // A visited map zone (the visit map OR the zone's own byte, IZone slot 32).
+    // A visited map zone (the visit map OR the zone's own byte).
     int const zoneCount = (int)m_MapZones.size();
     for (int index = 0; index < zoneCount; ++index)
     {

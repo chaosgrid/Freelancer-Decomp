@@ -1,50 +1,50 @@
-// The nav map's drawing: slot 13 Draw and the helpers only it reaches (the map meshes, the jump
+// The nav map's drawing: Draw and the helpers only it reaches (the map meshes, the jump
 // links and routes, the labels and the group markers). The zone shading, the terrain
 // patches, the trade lanes and the zone outlines are in NNNavMapZones.cpp. See NNNavMap.h.
 //
-// Floating point: retail keeps intermediates on the x87 stack (extended precision) and rounds
-// only where it stores a float. The port models the stack with double and rounds with
-// static_cast<float> exactly where retail has an FSTP dword; each function's comments name the
-// spots where retail's rounding differs between otherwise identical sequences.
+// Floating point: retail keeps intermediates in x87 extended precision and rounds only where
+// it stores a float. Here intermediates are double and are rounded to float exactly where
+// retail stores one; each function's comments name the spots where retail's rounding differs
+// between otherwise identical sequences.
 //
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
 #include "NNNavMapInternal.h"
-#include "NeuroNet/Missions/BestPath.h"              // BestPathGetWaypointCount (FUN_004c4fb0), FUN_004c5040 / 5490
-#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830), visit flags
+#include "NeuroNet/Missions/BestPath.h"
+#include "Core/Player.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Fonts/FontAtlas.h"
 #include "Common/Fonts/FontImp.h"
-#include "Common/Fonts/FontString.h"            // Font::String (FUN_004144b0 ...)
+#include "Common/Fonts/FontString.h"
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
-#include "Core/FrameTimer.h"             // GetClientFrameTimeCapped
-#include "Core/Widescreen.h"   // port-only (widescreen)
+#include "Core/FrameTimer.h"
+#include "Core/Widescreen.h"
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Common/Mouse.h"          // GetClientSoftwareCursor (DAT_00616840 / 44)
+#include "Common/Mouse.h"
 #include "Interface/Controls/TextScratch.h"
-#include "Interface/Controls/UIPulse.h"            // NNUIPulseBlendARGB, NNReputationColorARGB, the palette
+#include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
-#include "Interface/Controls/RichDisplay.h"          // RichTextWin : WinControl
+#include "Interface/Controls/RichDisplay.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Interface/Controls/TextWin.h"
-#include "Common/Graphics/ShapeDB.h"         // TextureRef::GetGPUHandle (FUN_00425640)
-#include "Interface/UIPage/UIScroll.h"              // CUIScroll : WinControl
+#include "Common/Graphics/ShapeDB.h"
+#include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
-#include "Common/Graphics/OpenGL.h"        // Win3DBegin / Vertex / Color / Viewport ...
+#include "Common/Graphics/OpenGL.h"
 #include "Interface/Win3DRenderables.h"
 #include "Interface/Controls/WireControls.h"
-#include "X86Math/X86Math.h"                // Transform, Matrix, Vector, CI3DMathEngine
+#include "X86Math/X86Math.h"
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/Reputation.h"      // Reputation::Vibe::GetGroupFeelingsTowards
+#include "Common/Reputation.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
-#include "DALib/DALib.h"                  // DALib::g_Engine / g_Pipeline
+#include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Common/Fonts/IFont.h"
@@ -58,65 +58,63 @@
 // Types and helpers local to this file.
 namespace
 {
-    // s_E:\FL\Scratch\Source\Client\nn\NN_NavMap.cpp -- the source file retail's viewport calls
-    // name.
+    // The source file name retail's viewport calls pass.
     char const g_NavMapCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_NavMap.cpp";
     char const g_NavMapLegendMesh[] = "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_legend.3db";
     char const g_NavMapGroupMarkerMesh[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\NAV_playership.3db";
 
-    // DAT_005c7f68 -- 1/255 as the float 0x3b808081.
+    // 1/255 rounded to float.
     float const NAV_MAP_INV255 = 0.003921568859368563f;
-    // DAT_005d3e0c -- a system-view item is drawn only from this size on (Size * SystemScale).
+    // A system-view item is drawn only from this size on (Size * m_SystemScale).
     float const NAV_MAP_MIN_DRAW_SIZE = 550.0f;
-    // DAT_005d3e08 -- the zoomed view draws an item only within this (squared) of the pan.
+    // The zoomed view draws an item only within this (squared) of the pan.
     float const NAV_MAP_ZOOM_DRAW_DIST2 = 0.30000001192092896f;
-    // DAT_005d3e04 -- the half gap between a two-digit waypoint number's digits.
+    // The half gap between a two-digit waypoint number's digits.
     float const NAV_MAP_DIGIT_HALF_GAP = 0.00800000037997961f;
-    // 0x3ecccccd -- a numberless waypoint marker is drawn at 0.4 of its size.
+    // A numberless waypoint marker is drawn at 0.4 of its size.
     float const NAV_MAP_PLAIN_MARKER_SCALE = 0.4000000059604645f;
-    // 0xbf35c28f -- the flat map's depth in the info-card / legend / base-list modes.
+    // The flat map's depth in the info-card / legend / base-list modes.
     float const NAV_MAP_FLAT_DEPTH = -0.7099999785423279f;
-    // DAT_005d3c50 / DAT_005d3c48 (doubles) -- the legend mesh's stretch.
+    // The legend mesh's stretch (doubles).
     double const NAV_MAP_LEGEND_SCALE_X = 1.175;
     double const NAV_MAP_LEGEND_SCALE_Y = 1.5;
-    // 0x3ba3d70a / 0x3b656042 -- the band half-widths.
+    // The band half-widths.
     float const NAV_MAP_LINK_WIDTH = 0.004999999888241291f;
     float const NAV_MAP_ROUTE_WIDTH = 0.003500000108033419f;
-    // DAT_005c89c0 (double).
+    // 255 in double.
     double const NAV_MAP_BYTE_MAX = 255.0;
-    // DAT_005d3e4c -- the group markers' size factor.
+    // The group markers' size factor.
     float const NAV_MAP_GROUP_MARKER_FACTOR = 60.0f;
-    // DAT_005d3eec / DAT_005d3ee8 -- a label's height from the font's fixed height.
+    // A label's height from the font's fixed height.
     float const NAV_MAP_LABEL_HEIGHT_SCALE = 33.333335876464844f;
     float const NAV_MAP_LABEL_HEIGHT_FACTOR = 0.017999999225139618f;
-    // DAT_005d043c / DAT_005d3ee4 -- the label frame's half extents.
+    // The label frame's half extents.
     float const NAV_MAP_LABEL_FRAME_X = 0.20000000298023224f;
     float const NAV_MAP_LABEL_FRAME_Y = 0.18000000715255737f;
-    // DAT_005cb88c / DAT_005d3ee0 / 0x3cf5c28f -- the label's lift, the second projection's
-    // depth offset and the projected box's height.
+    // The label's lift, the second projection's depth offset and the projected box's height.
     float const NAV_MAP_LABEL_LIFT = 0.05000000074505806f;
     float const NAV_MAP_LABEL_BACK = 0.10000000149011612f;
     float const NAV_MAP_LABEL_BOX_H = 0.029999999329447746f;
-    // DAT_005d3ed8 / DAT_005d3ed0 (doubles) -- the rect test shrinks X by 0.9 and widens W by 1.2.
+    // The rect test shrinks X by 0.9 and widens W by 1.2 (doubles).
     double const NAV_MAP_LABEL_RECT_X = 0.9;
     double const NAV_MAP_LABEL_RECT_W = 1.2;
-    // DAT_005d2ee8 -- a placed label reserves 1.4 times its size.
+    // A placed label reserves 1.4 times its size.
     float const NAV_MAP_LABEL_RESERVE = 1.399999976158142f;
-    // DAT_005d3efc / DAT_005d3ef8 / DAT_005d3ef4 / DAT_005d3ef0 -- the label frame's bounds.
+    // The label frame's bounds.
     float const NAV_MAP_LABEL_MAX_RIGHT = 0.20999999344348907f;
     float const NAV_MAP_LABEL_MIN_LEFT = -0.20999999344348907f;
     float const NAV_MAP_LABEL_MAX_DROP = 0.19200000166893005f;
     float const NAV_MAP_LABEL_MIN_TOP = -0.1979999989271164f;
 
-    // Win3DColor4Ub with the four bytes of an RGBA quad (every FUN_00421b70 call of the band
-    // drawers loads them from memory as R, G, B, A).
+    // Win3DColor4Ub with the four bytes of an RGBA quad (every colour call of the band drawers
+    // loads them from memory as R, G, B, A).
     void BandColor(unsigned char const* rgba)
     {
         Win3DColor4Ub(rgba[0], rgba[1], rgba[2], rgba[3]);
     }
 
-    // The corners FUN_00498470 / FUN_00498730 compute from the segment From -> To and the
+    // The corners NavMapDrawBand / NavMapDrawTexturedBand compute from the segment From -> To and the
     // half width: the side offset from the angle atan2(dx, dy) + a quarter turn, with retail's
     // mixed rounding (the x offset is used unrounded once, the y offset is float(float(cos) * W)).
     struct NavMapBand
@@ -153,8 +151,9 @@ namespace
         return band;
     }
 
-    // FUN_00498730 -- FUN_00498470 with texture coordinates (FUN_00421ca0): u 0.5 on the line,
-    // 1 at the edges; v 0 at From, 1 at To.
+    // NavMapDrawBand with texture coordinates: u 0.5 on the line, 1 at the edges; v 0 at From,
+    // 1 at To.
+    // Retail: 0x00498730
     void NavMapDrawTexturedBand(float const* from, float const* to,
                                 unsigned char const* centerRGBA, unsigned char const* edgeRGBA,
                                 float width)
@@ -195,8 +194,8 @@ namespace
         Win3DVertex3f(band.FromMinus[0], band.FromMinus[1], from[2]);
     }
 
-    // The mesh draw every map piece goes through: IRenderer2 slot 7 (Camera, instance, 1.0f,
-    // Flags, 0, 0) -- FUN_00421120's body, inlined at each retail site.
+    // The mesh draw every map piece goes through: the renderer's draw of (Camera, instance,
+    // 1.0f, flags, 0, 0).
     void DrawHolder(CMeshHolder* holder, CSpaceCamera* camera, unsigned long flags)
     {
         holder->Render(camera, flags);
@@ -264,13 +263,13 @@ void NavMapDrawBand(float const* from, float const* to, unsigned char const* cen
 }
 
 // ----------------------------------------------------------------------------------------
-// Draw (slot 13)
+// Draw
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x004926d0
 void CNNNavMap::Draw()
 {
-    // LAB_004926d0. The frame's controls as two null-terminated lists on
-    // the stack, taken at entry (the first ends at the zero stored at +0xbc).
+    // The frame's controls as two null-terminated lists on the stack, taken at entry.
     CWinControl* const panels[14] = {m_RightWindow,
                                     m_LeftWindow,
                                     m_InfoTitle,
@@ -298,7 +297,7 @@ void CNNNavMap::Draw()
                                    m_InfoCard,
                                    m_CloseInfocardButton, m_CloseInfocardText, nullptr};
 
-    // The side panels' controls first (slot 13 on the visible ones).
+    // The side panels' controls first (Draw on the visible ones).
     for (int index = 0; panels[index] != nullptr; ++index)
     {
         if (panels[index]->HasFlag(WIN3D_VISIBLE))
@@ -314,7 +313,7 @@ void CNNNavMap::Draw()
     }
 
     // The objective rows (the hovered one, m_HoveredObjective, last, over
-    // the rest), then their wire joins (FUN_005a4b50).
+    // the rest), then their wire joins.
     for (int index = 0; index < 3; ++index)
     {
         CWinControl* const objective = m_MissionObjective[index];
@@ -344,7 +343,7 @@ void CNNNavMap::Draw()
     // map camera in; the old viewport kept.
     int savedViewport[4];
     Win3DGetViewport(0xba2, savedViewport);
-    int width = (int)m_ScreenRectSize.x;  // ftol
+    int width = (int)m_ScreenRectSize.x;
     int height = (int)m_ScreenRectSize.y;
     int top = (int)m_ScreenRectMin.y;
     int left = (int)m_ScreenRectMin.x;
@@ -386,7 +385,7 @@ void CNNNavMap::Draw()
             DrawZoneOutlines();
         }
         DrawRouteLines();
-        BestPathFirstWaypointNotKind3(); // FUN_004c5490 -- its answer is not used
+        BestPathFirstWaypointNotKind3(); // its answer is not used
 
         // The player ship's target (its id), unless docked.
         unsigned targetID = 0;
@@ -395,14 +394,14 @@ void CNNNavMap::Draw()
             IObjRW* const player = GetPlayerObjRW();
             if (player != nullptr)
             {
-                // FUN_00543320's CShip is handed to get_target untested, as retail does.
+                // HUDShipOfObjRw's CShip is handed to GetTarget untested, as retail does.
                 IObjRW* const target = HUDShipOfObjRw(player)->GetTarget();
                 if (target != nullptr)
-                    targetID = target->GetID(); // IObjInspect slot 8 (+0x20)
+                    targetID = target->GetID();
             }
         }
 
-        // The markers, with the map-marker option (0x1b) on.
+        // The markers, with the map-marker option on.
         if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0)
         {
             IEngine* const engine = DALib::g_Engine;
@@ -418,7 +417,7 @@ void CNNNavMap::Draw()
                 {
                     if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
                     {
-                        // DAT_005d3e0c: skipped when less (unordered is drawn).
+                        // Skipped when less (unordered is drawn).
                         if ((double)item->Size * (double)m_SystemScale <
                             (double)NAV_MAP_MIN_DRAW_SIZE)
                             continue;
@@ -426,19 +425,19 @@ void CNNNavMap::Draw()
                     else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
                     {
                         const float* const pos = (const float*)engine->GetInstancePosition(
-                            item->Mesh.EngineInstance); // IEngine slot 36
+                            item->Mesh.EngineInstance);
                         double const dx = (double)pos[0] -
                                           (double)m_PanOffset.x;
                         double const dy = (double)pos[1] -
                                           (double)m_PanOffset.y;
-                        // DAT_005d3e08: skipped when greater.
+                        // Skipped when greater.
                         if (dy * dy + dx * dx > (double)NAV_MAP_ZOOM_DRAW_DIST2)
                             continue;
                     }
                 }
 
-                // Once drawn, the blink hides the player marker
-                // (Kind 2) and the targeted star (Kind 0 with the target's id).
+                // Once drawn, the blink hides the player marker and the targeted star (a
+                // NAV_MAP_ITEM_SOLAR with the target's id).
                 if (m_DrawnOnce != 0)
                 {
                     if (item->Kind == NAV_MAP_ITEM_PLAYER && m_Blink != 0)
@@ -447,7 +446,7 @@ void CNNNavMap::Draw()
                         continue;
                 }
 
-                // The waypoint markers (Kind 3 / 4) are drawn with
+                // The waypoint and best-path markers are drawn with
                 // their numbers once drawn; a best-path stop without a number (-1) not at all.
                 int const number = item->Variant;
                 if (m_DrawnOnce != 0 && item->Kind == NAV_MAP_ITEM_BEST_PATH && number == -1)
@@ -455,7 +454,7 @@ void CNNNavMap::Draw()
                 if (m_DrawnOnce == 0 || (item->Kind != NAV_MAP_ITEM_WAYPOINT && item->Kind != NAV_MAP_ITEM_BEST_PATH))
                 {
                     // The transform is read (unused), then the draw.
-                    engine->GetInstanceTransform(item->Mesh.EngineInstance); // IEngine slot 40
+                    engine->GetInstanceTransform(item->Mesh.EngineInstance);
                     DrawHolder(&item->Mesh, &m_Camera, 0x308);
                     continue;
                 }
@@ -490,7 +489,7 @@ void CNNNavMap::Draw()
                     DrawHolder(digit, &m_Camera, 0x308);
                     continue;
                 }
-                int const tens = number / 10; // IDIV 10
+                int const tens = number / 10;
                 int const ones = number % 10;
                 Vector left3;
                 left3.x = (float)((double)pos.x -
@@ -530,7 +529,7 @@ void CNNNavMap::Draw()
         engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &saved);
         engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, nullptr);
 
-        // The legend (mode 4), loaded on first use and stretched.
+        // The legend, loaded on first use and stretched.
         if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND)
         {
             if (m_LegendMesh.EngineInstance == INVALID_INSTANCE_INDEX)
@@ -555,7 +554,7 @@ void CNNNavMap::Draw()
     if (m_ViewSwitch != 0)
     {
         int const whole = (int)((double)m_TransitionEase *
-                                           (double)NAV_MAP255); // ftol
+                                           (double)NAV_MAP255);
         unsigned char const alpha = (unsigned char)whole;
         m_ZoomedMapMesh.SetUserFloat(0, 1.0f);
         m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
@@ -603,7 +602,7 @@ void CNNNavMap::Draw()
             number->Draw();
     }
 
-    // The base list (mode 7) -- each row lit by the cursor ray.
+    // The base list -- each row lit by the cursor ray.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
     {
         // The cursor's ray through the Win3D camera.
@@ -611,7 +610,7 @@ void CNNNavMap::Draw()
         Win3DCursorRayThroughEngine(&ray, g_NavMapMath);
 
         // The fifteen base rows -- both halves shown, pulsed when the
-        // ray hits either (slot 4), coloured through SetProperty(0x33, &colour, 1), drawn.
+        // ray hits either, coloured through WIN_PROP_COLOUR, drawn.
         for (int index = 0; index < 15; ++index)
         {
             CWinControl* const baseText = m_BaseTexts[index];
@@ -674,7 +673,7 @@ void CNNNavMap::Draw()
         }
     }
 
-    // The legend's five labels (mode 4, untested), else the system's
+    // The legend's five labels (untested), else the system's
     // name outside the info-card / base-list modes.
     int const modeNow = g_NavMapFilterMode;
     if (modeNow == NAV_MAP_FILTER_LEGEND)
@@ -687,7 +686,7 @@ void CNNNavMap::Draw()
         m_SystemNameText->Draw();
     }
 
-    // Slot 39, WinControl's no-op tail.
+    // WinControl's no-op PostDraw.
     PostDraw();
 }
 
@@ -695,16 +694,17 @@ void CNNNavMap::Draw()
 // The lines: jump links, routes
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x00497360
 void CNNNavMap::DrawJumpLinks()
 {
-    // FUN_00497360: the modelview at depth 0 and the line state, one triangle list.
+    // The modelview at depth 0 and the line state, one triangle list.
     BeginMapLines(this, 0.0f);
     Win3DBegin(WIN3D_TRIANGLES);
 
     for (std::list<NavMapJumpLink*>::iterator it = m_JumpLinks.begin(); it != m_JumpLinks.end(); ++it)
     {
         NavMapJumpLink* const link = *it;
-        // Both ends' instance positions (FUN_00420fb0), From copied
+        // Both ends' instance positions, From copied
         // before To is read.
         Vector from;
         from = *link->From->Mesh.GetPosition();
@@ -719,7 +719,7 @@ void CNNNavMap::DrawJumpLinks()
         }
         else if (link->Kind == NAV_MAP_LINK_BEST_PATH || link->Kind == NAV_MAP_LINK_WAYPOINT)
         {
-            // A route link in the palette colour DAT_00679b80, its
+            // A route link in the palette colour g_NNPaletteViolet, its
             // alpha byte cleared for the edges.
             unsigned char edge[4];
             memcpy(edge, &g_NNPaletteViolet, sizeof(edge));
@@ -729,12 +729,13 @@ void CNNNavMap::DrawJumpLinks()
         }
     }
 
-    Win3DEnd(); // FUN_00421690 (tail jump)
+    Win3DEnd();
 }
 
+// Retail: 0x0049fe70
 void CNNNavMap::DrawRouteLines()
 {
-    // FUN_0049fe70: only once Draw has run and not on the universe view.
+    // Only once Draw has run and not on the universe view.
     if (m_DrawnOnce == 0 || m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         return;
 
@@ -766,8 +767,8 @@ void CNNNavMap::DrawRouteLines()
         }
         else
         {
-            // [+0x4b8 + 4 * Index] -- for Index -1 (no first waypoint) that is
-            // +0x4b4, the player's marker, and its partner m_WaypointItems[0] is null.
+            // For Index -1 (no first waypoint) the original reads the slot before
+            // m_WaypointItems[0], the player's marker, and its partner m_WaypointItems[0] is null.
             from = (index == -1) ? m_PlayerItem : m_WaypointItems[index];
             if (from == nullptr)
                 continue;
@@ -822,29 +823,30 @@ void CNNNavMap::DrawRouteLines()
                                edge, NAV_MAP_LINK_WIDTH);
     }
 
-    Win3DEnd(); // FUN_00421690 (tail jump)
+    Win3DEnd();
 }
 
 // ----------------------------------------------------------------------------------------
 // The labels
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x004999d0
 void CNNNavMap::DrawLabels()
 {
-    // FUN_004999d0: not in the info-card / legend / base-list modes.
+    // Not in the info-card / legend / base-list modes.
     int const mode = g_NavMapFilterMode;
     if (mode == NAV_MAP_FILTER_LEGEND || mode == NAV_MAP_FILTER_INFO_CARD || mode == NAV_MAP_FILTER_BASE_LIST)
         return;
 
-    // Last frame's rects dropped (FUN_004a3bf0 erase), lighting and
+    // Last frame's rects dropped, lighting and
     // the depth test off.
     m_LabelRects.clear();
     Win3DDisable(WIN3D_LIGHTING_CAP);
     Win3DDisable(WIN3D_DEPTH_TEST);
 
     // The label font by the surface width (compared signed).
-    // Port-only Hor+: retail knows only its five 4:3 widths. The map is interface, so the font
-    // follows the width of a 4:3 surface of this height, by range rather than exact match.
+    // Widescreen Hor+ (retail knows only its five 4:3 widths): the map is interface, so the
+    // font follows the width of a 4:3 surface of this height, by range rather than exact match.
     // Retail, on the surface width itself: >= 1600 "NavMap1600", == 1024 "NavMap1024",
     // == 1280 or 1152 "NavMap1280", otherwise "NavMap800".
     int const surfaceWidth = (int)(WidescreenEquivalentSurfaceWidth() + 0.5);
@@ -864,11 +866,11 @@ void CNNNavMap::DrawLabels()
     if (m_Transition != 0 && (m_TransitionView == NAV_MAP_VIEW_UNIVERSE || m_ViewMode == m_TransitionView))
     {
         double const fade = (NAV_MAP_ONE - (double)m_TransitionEase) * NAV_MAP_BYTE_MAX;
-        colour[3] = (unsigned char)(int)fade; // ftol, low byte
+        colour[3] = (unsigned char)(int)fade; // truncated, low byte
     }
     unsigned packed = 0;
     memcpy(&packed, colour, sizeof(packed));
-    FontAtlasSetDrawColor(packed); // FUN_00417780(&colour)
+    FontAtlasSetDrawColor(packed);
 
     // The zoomed view (or a transition into it) starts every label
     // uncrowded.
@@ -878,7 +880,7 @@ void CNNNavMap::DrawLabels()
             (*it)->LabelCrowded = 0;
     }
 
-    // Three passes over the named, shown objects (Kind 0) by type --
+    // Three passes over the named, shown objects (NAV_MAP_ITEM_SOLAR) by type --
     // 2 first, then 0xc40, then 0x200101 -- so the earlier ones claim their spots first.
     unsigned const passMasks[3] = {2u, 0xc40u, 0x200101u};
     for (int pass = 0; pass < 3; ++pass)
@@ -901,8 +903,8 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
     wchar_t name[0x80];
     if (item->Label == nullptr)
     {
-        // A new Font::String in Font, scaled (1, the label depth).
-        FontString* const label = new FontString; // operator_new(0x34) + FUN_004144b0
+        // A new FontString in Font, scaled (1, the label depth).
+        FontString* const label = new FontString;
         item->Label = label;
         label->SetFont(font);
         label->SetScale(1.0f, m_MapLabelOrigin.z);
@@ -912,8 +914,8 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
             name[0] = 0;
         label->SetText(name);
         int extent[2] = {0, 0};
-        font->MeasureString(extent, name, -1); // IFont slot 8
-        item->LabelWidth = (float)(unsigned)extent[0]; // FILD qword
+        font->MeasureString(extent, name, -1);
+        item->LabelWidth = (float)(unsigned)extent[0];
         return;
     }
 
@@ -939,14 +941,15 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
     item->LabelWidth = (float)(unsigned)extent[0];
 }
 
+// Retail: 0x00499c20
 void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
 {
-    // FUN_00499c20: the label's height from the font's fixed height (IFont slot 2).
+    // The label's height from the font's fixed height.
     float const height = static_cast<float>(static_cast<double>(font->GetFixedHeight()) *
                                             static_cast<double>(NAV_MAP_LABEL_HEIGHT_SCALE) *
                                             static_cast<double>(NAV_MAP_LABEL_HEIGHT_FACTOR));
-    // Port-only Hor+: pixels to map units through the width of a 4:3 surface of this height
-    // (retail: the surface width, DAT_00610850).
+    // Widescreen Hor+: pixels to map units through the width of a 4:3 surface of this height
+    // (retail: the surface width).
     double const widthExt =
         static_cast<double>(item->LabelWidth) / WidescreenEquivalentSurfaceWidth();
     float const width = static_cast<float>(widthExt);
@@ -959,7 +962,7 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
     if (zoomed)
     {
         // The map's origin at the current pan / zoom. Here the x term
-        // multiplies the UNROUNDED Zoom - 1 (the y / z terms use it rounded), and the pan
+        // multiplies the unrounded Zoom - 1 (the y / z terms use it rounded), and the pan
         // products are rounded before they are added.
         double const zoom = static_cast<double>(m_ZoomScale);
         float const half0 = m_MapSize.x * 0.5f;
@@ -1079,14 +1082,15 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
     origin.DrawChildren(item->Label, 0.0f, 0.0f);
 }
 
+// Retail: 0x0049a2f0
 bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* item)
 {
-    // FUN_0049a2f0: where it is, or nudged by Step pixels (Step 0..14) up, down, right, left
+    // Where it is, or nudged by Step pixels (Step 0..14) up, down, right, left
     // and along the four diagonals, the first spot LabelRectFits takes.
     bool placed = LabelRectFits(*x, *y, w, h);
     if (!placed)
     {
-        // Port-only Hor+: as the label width above (retail: 1 / the surface width).
+        // Widescreen Hor+: as the label width above (retail: 1 / the surface width).
         float const invWidth = static_cast<float>(NAV_MAP_ONE / WidescreenEquivalentSurfaceWidth());
         float const invHeight = static_cast<float>(
             NAV_MAP_ONE / static_cast<double>((int)g_RenderSurfaceHeight));
@@ -1147,8 +1151,7 @@ bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* ite
             return false;
     }
 
-    // The spot reserved at 1.4 times the size (FUN_00477510 insert at
-    // the end).
+    // The spot reserved at 1.4 times the size, appended.
     NavMapLabelRect rect;
     rect.x = *x;
     rect.y = *y;
@@ -1159,15 +1162,16 @@ bool CNNNavMap::PlaceLabel(float* x, float* y, float w, float h, NavMapItem* ite
     return true;
 }
 
+// Retail: 0x0049a1e0
 bool CNNNavMap::LabelRectFits(float x, float y, float w, float h)
 {
-    // FUN_0049a1e0: the rect (X * 0.9 .. + W * 1.2, Y, H) inside the frame...
+    // The rect (X * 0.9 .. + W * 1.2, Y, H) inside the frame...
     float const left = (float)((double)x * NAV_MAP_LABEL_RECT_X);
     float const right = (float)((double)left +
                                            (double)w * NAV_MAP_LABEL_RECT_W);
-    if (right > NAV_MAP_LABEL_MAX_RIGHT)                                            // JZ: greater
+    if (right > NAV_MAP_LABEL_MAX_RIGHT)
         return false;
-    if (left < NAV_MAP_LABEL_MIN_LEFT)                                              // JNP: less
+    if (left < NAV_MAP_LABEL_MIN_LEFT)
         return false;
     if ((double)h - (double)y > (double)NAV_MAP_LABEL_MAX_DROP)
         return false;
@@ -1197,14 +1201,15 @@ bool CNNNavMap::LabelRectFits(float x, float y, float w, float h)
 // The group markers
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x004a1ce0
 void CNNNavMap::DrawGroupMarkers()
 {
-    // FUN_004a1ce0: not on the universe view, not in single player, not without members.
+    // Not on the universe view, not in single player, not without members.
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE || SinglePlayer() || g_NavMapGroupPositions.empty())
         return;
 
     // The marker mesh on first use, tinted with the palette's
-    // DAT_00679bac bytes / 255.
+    // g_NNPaletteGreen bytes / 255.
     if (m_GroupMarkerMesh.EngineInstance == INVALID_INSTANCE_INDEX)
     {
         m_GroupMarkerMesh.LoadFromPath(g_NavMapGroupMarkerMesh, 0, false);
@@ -1300,10 +1305,10 @@ void CNNNavMap::DrawGroupMarkers()
         marker.rotation.e[2][0] = 0.0f;
         marker.rotation.e[2][1] = 0.0f;
         marker.rotation.e[2][2] = 1.0f;
-        NavMapMath()->Scale(marker.rotation, marker.rotation, markerScale); // slot 4 (+0x10)
+        NavMapMath()->Scale(marker.rotation, marker.rotation, markerScale);
         marker.translation = {pointX, pointY, NAV_MAP_ZONE_DEPTH};
-        engine->SetInstanceMatrix(m_GroupMarkerMesh.EngineInstance, &marker); // +0x9c
-        engine->UpdateInstance(m_GroupMarkerMesh.EngineInstance, 0, nullptr); // +0x6c
+        engine->SetInstanceMatrix(m_GroupMarkerMesh.EngineInstance, &marker);
+        engine->UpdateInstance(m_GroupMarkerMesh.EngineInstance, 0, nullptr);
         DrawHolder(&m_GroupMarkerMesh, &m_Camera, 0x308);
     }
 }

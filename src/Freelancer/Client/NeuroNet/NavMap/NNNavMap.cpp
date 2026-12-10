@@ -7,15 +7,15 @@
 #include "NeuroNet/Missions/BestPath.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Core/Player.h"
-#include "Common/Fonts/FontString.h"             // FontString (the item label's dtor)
+#include "Common/Fonts/FontString.h"
 #include "GameFlow/GF.h"
 #include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Network/LoginMgr.h"
 #include "Interface/Controls/NNStaticControl.h"
-#include "Interface/Controls/NNTextControl.h"         // CNNTextControl (+0x334 Font::String)
+#include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextScratch.h"
-#include "Interface/Controls/UIPulse.h"             // palette colours DAT_00679ba4 / DAT_00679bb0
+#include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
@@ -27,7 +27,7 @@
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"       // IServer
+#include "Server/IServer.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
@@ -43,38 +43,35 @@
 #include <wchar.h>
 #include <windows.h>
 
-#include "Core/DeveloperSwitches.h" // g_DevNavMapTeleport, g_DevNavMapZoneOutlines (port-only)
+#include "Core/DeveloperSwitches.h"
 
-// --- Globals (retail NavMap.cpp .bss / .data) ---
+// --- Globals ---
 int g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
 int g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_ALL;
 unsigned char g_NavMapNoBestPath = 0;
-// DAT_00672048 -- LAB_0048d730 constructs it empty and registers LAB_0048d760 (free) with atexit.
 std::vector<NavMapGroupMember> g_NavMapGroupPositions;
 unsigned g_NavMapRequestedSystem = 0;
 Vector g_NavMapRequestedPos = {0.0f, 0.0f, 0.0f};
 unsigned char g_NavMapRequestedPosFlag = 0;
-// DAT_0067203c..44 -- the XC-table initializer LAB_00494900 stores 0.005f / 0.048f / 0.
 float g_NavMapScreenRectOffset[3] = {0.005f, 0.048f, 0.0f};
 unsigned char g_NavMapRouteChanged = 0;
 unsigned char g_NavMapShowLabels = 1;
 
-// DAT_0067209c -- the lazily acquired CI3DMathEngine (FUN_005b73e0), shared by every function
-// of the file.
+// The lazily acquired CI3DMathEngine, shared by every function of the nav map.
 CI3DMathEngine* g_NavMapMath = nullptr;
-// DAT_006720ac / DAT_006720b0 / DAT_006720b4 -- the pipeline interfaces the ctor queries once.
+// The pipeline interfaces the constructor queries once.
 IRPVertexBuffer* g_NavMapVertexBuffer = nullptr;
 IRPIndexBuffer* g_NavMapIndexBuffer = nullptr;
 IRPDraw* g_NavMapDraw = nullptr;
-// DAT_006720b8 / DAT_006720bc / DAT_006720c0 -- the vertex buffers of the terrain patches
-// (FUN_0049c260), the zone shading (FUN_0049dcc0) and the trade lanes (FUN_004992b0); the dtor
-// destroys all three through g_NavMapVertexBuffer's DestroyVB. The index data goes through the
+// The vertex buffers of the terrain patches (DrawTerrainPatches), the zone shading
+// (DrawZoneShading) and the trade lanes (DrawTradeLanes); the destructor destroys all three
+// through g_NavMapVertexBuffer's DestroyVB. The index data goes through the
 // index buffer's shared scratch (handle -1), which owns no handle here.
 void* g_NavMapBufferHandles[3] = {nullptr, nullptr, nullptr};
 
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
 {
-    // Inlined in retail. No test of the instance handle.
+    // No test of the instance handle.
     IEngine* const engine = DALib::g_Engine;
     Transform xform;
     xform = *engine->GetInstanceTransform(holder->EngineInstance);
@@ -87,10 +84,10 @@ void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
 // Helpers local to this file.
 namespace
 {
-    // WINFACTORY<NeuroNetNavMap> (static initializer LAB_0048d700; Create FUN_004a2e40).
+    // The window factory entry that creates the nav map by the name "NeuroNetNavMap".
     CWinfactory<CNNNavMap> g_NNNavMapFactory("NeuroNetNavMap");
 
-    // DAT_005d2ed4 / DAT_005d2ed8 -- the two bases Create adds its right-panel offsets to.
+    // The two bases Create adds its right-panel offsets to.
     float const NAV_MAP_PANEL_BASE_A = -0.434f;
     float const NAV_MAP_PANEL_BASE_B = 0.421f;
 
@@ -98,20 +95,20 @@ namespace
     char const g_NavMapSpaceObjectsMat[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
 
-    // DAT_00611c60 -- the terrain shape names (the last entry repeats nav_terrain_ice).
+    // The terrain shape names (the last entry repeats nav_terrain_ice).
     char const* const g_NavMapTerrainShapeNames[9] = {
         "asteroidtest",         "nav_terrain_debris", "dustcloud",
         "nav_terrain_mines",    "nav_terrain_badlands", "nav_terrain_ice",
         "nav_terrain_lava",     "nav_terrain_nomadast", "nav_terrain_ice"};
 
-    // Inlined for each of the seven tool buttons. The button is not null-tested (neither is it
-    // in retail).
+    // Used for each of the seven tool buttons. The button is not null-tested, as in the
+    // original.
     void ScaleToolButtonMesh(CWinControl* button)
     {
         NavMapScaleMeshRotation(&button->GetMeshHolder(), 1.7f);
     }
 
-    // Inlined three times in Create: the objective line's Font::String goes multi-line,
+    // Used three times in Create: the objective line's FontString goes multi-line,
     // dropping its layout when it changes.
     void SetObjectiveTextMultiLine(CWinControl* text)
     {
@@ -130,7 +127,7 @@ NavMapItem::NavMapItem()
     , LabelStarred(0)
     , LabelCrowded(0)
 {
-    // Inlined in FUN_00491f90. +0x64 is written by AddItem right after; it is initialised here.
+    // AddItem writes System right after; it is initialised here.
 }
 
 // Retail: 0x0048dd40
@@ -149,9 +146,10 @@ NavMapItem::~NavMapItem()
 // CNNNavMap -- construction / destruction
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x0048de20
 CNNNavMap::CNNNavMap()
 {
-    // FUN_0048de20. Retail stores are interleaved; the order here follows them roughly.
+    // Retail's stores are interleaved; the order here follows them roughly.
     m_Camera.Construct();
 
     m_ShipMarkerSize = 5000.0f;
@@ -206,8 +204,8 @@ CNNNavMap::CNNNavMap()
     m_SolarTypeMask = 0x2020bdff;
     m_ResourcesLoaded = 0;
     m_DebugShowAll = 0;
-    // Retail stores 0 (0x0048e337); the port stores freelancer.ini [Developer]
-    // nav_map_zone_outlines (0 when absent).
+    // The original stores 0; here it takes freelancer.ini [Developer] nav_map_zone_outlines
+    // (0 when absent).
     m_DrawZoneOutlines = g_DevNavMapZoneOutlines;
     m_GroupMarkerMesh.EngineInstance = INVALID_INSTANCE_INDEX;
     m_ViewSwitch = 0;
@@ -245,7 +243,7 @@ CNNNavMap::CNNNavMap()
     m_ShadeCacheFilterMode = -1;
     m_Briefing = 0;
 
-    // In multiplayer ask the server for the group positions (IServer slot 75).
+    // In multiplayer ask the server for the group positions.
     if (!SinglePlayer())
     {
         unsigned zero = 0;
@@ -627,7 +625,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         "ui_select_item", nullptr, &waypointPosition, nullptr, &toolHalf, 0, 0, 0, 0, IDS_TIP_CLEAR_WAYPOINT, 0, 0);
     ScaleToolButtonMesh(m_ClearWaypointButton);
 
-    // The info text and the info card (both lose +0x6c bit 1).
+    // The info text and the info card, both hidden.
     {
         Vector const attachOffset = {NAV_MAP_PANEL_BASE_A + 0.93f, -0.06f, 0.0f};
         m_InfoText = CreateRichTextWin("NavMapInfoText", 0.27f, 0.33f, &attachOffset, true);
@@ -798,7 +796,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     }
 
     // The legend labels, hidden, in the idle palette colour (one stack
-    // copy of DAT_00679bb0 handed to all five).
+    // copy of g_NNPaletteCyan handed to all five).
     unsigned long legendColor = g_NNPaletteCyan;
     static float const LEGEND_Y[5] = {0.194f, 0.09f, 0.14f, -0.047f, -0.198f};
     static char const* const LEGEND_NAMES[5] = {"NavMapHostileLabel", "NavMapFriendlyLabel",
@@ -885,8 +883,8 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     m_HostileFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_HOSTILE ? 1 : 0, 0);
     m_FriendlyFilter->SetProperty(WIN_PROP_LIT, g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY ? 1 : 0, 0);
 
-    // Hidden until shown (0xef01), the frame offset, the position again
-    // (through slot 5), then FUN_004b5060.
+    // Hidden until shown (WIN_MSG_SHOW), the frame offset, the position again, then
+    // CWin3D::Create.
     HideAndDeactivate();
     SetOffset(0.624f, -0.23f, -0.22f);
     SetPosition(&Placement.translation);
@@ -905,8 +903,8 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         InitialShow();
         m_TransitionTime = m_TransitionDuration;
         ShowAndActivate();
-        // Retail stores 0 to the teleport mode at every show (0x00494627) and nothing stores 1;
-        // the port stores freelancer.ini [Developer] nav_map_teleport (0 when absent).
+        // The original stores 0 to the teleport mode at every show and nothing stores 1; here
+        // it takes freelancer.ini [Developer] nav_map_teleport (0 when absent).
         m_DebugTeleportMode = g_DevNavMapTeleport;
 
         // The system view's filter row.
@@ -1003,8 +1001,7 @@ void CNNNavMap::LoadMapResources()
     engine->SetInstancePosition(m_ZoomedViewMapMesh.EngineInstance, &m_MeshPosition);
     engine->UpdateInstance(m_ZoomedViewMapMesh.EngineInstance, 0, nullptr);
 
-    // The pretty map, E[0][0] * 1.175 and E[1][1] * 1.5 (double constants
-    // DAT_005d3c50 / DAT_005d3c48).
+    // The pretty map, E[0][0] * 1.175 and E[1][1] * 1.5 (products in double).
     engine->SetInstancePosition(m_PrettyMapMesh.EngineInstance, &m_MeshPosition);
     transform = *engine->GetInstanceTransform(m_PrettyMapMesh.EngineInstance);
     transform.rotation.e[0][0] =
@@ -1014,7 +1011,7 @@ void CNNNavMap::LoadMapResources()
     engine->SetInstanceMatrix(m_PrettyMapMesh.EngineInstance, &transform);
     engine->UpdateInstance(m_PrettyMapMesh.EngineInstance, 0, nullptr);
 
-    // The shapes (the inline ShapeDB.h:0xf2 find, "cmn\shapedb.h").
+    // The shapes.
     m_Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::g_DataFileSystem);
     for (int index = 0; index < 9; ++index)
         m_TerrainShapes[index] = m_Shapes.Find(g_NavMapTerrainShapeNames[index], g_ShapeDBHeaderLower);
@@ -1113,8 +1110,8 @@ void CNNNavMap::InitialShow()
     m_HostileFilter->Hide();
     m_FriendlyFilter->Hide();
 
-    // Tail call through slot 11 (virtual; ButtonMover::Update shares the
-    // name, so the Win3D face is named explicitly).
+    // The virtual Update (ButtonMover::Update shares the name, so the Win3D face is named
+    // explicitly).
     static_cast<CWin3D*>(this)->Update();
 }
 
@@ -1148,8 +1145,7 @@ void CNNNavMap::BuildUniverseItems()
         float const z = (float)(
             (double)scaledY * 200000.0f - 100000.0f + 5000.0f);
 
-        // Id (slot 0), visit (slot 18), ids_info (slot 4), strid (slot 3),
-        // in retail's call order.
+        // Id, visit, ids_info and strid, in retail's call order.
         unsigned const id = system->GetID();
         unsigned char const visit = system->GetVisit();
         int const idsInfo = system->GetIDsInfo();
@@ -1167,7 +1163,7 @@ void CNNNavMap::BuildUniverseItems()
         item->PulseRate = (float)((double)pulse * 0.01f);
 
         // The visit map's flags for the system join the item's; bit 0
-        // shows it (or +0x87e forces every one).
+        // shows it (or m_DebugShowAll forces every one).
         if (item->ID == 0)
             continue;
 
@@ -1217,7 +1213,7 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
         return nullptr;
     }
 
-    // The material path goes to FUN_00420f30 (holder +0x0c) on a FindArchetype miss.
+    // The material path is used on a FindArchetype miss.
     item->Mesh.LoadFromPath(path, g_NavMapSpaceObjectsMat, true);
 
     m_Items.push_back(item);
@@ -1240,8 +1236,8 @@ void NavMapRequestFocus(unsigned id, unsigned char zoneFlag)
 {
     if (zoneFlag != 0)
     {
-        // Every system's zone list (slot 6). Retail copies each 0xc0c record to the stack and
-        // reads only the zone pointer from the copy.
+        // Every system's zone list. Retail copies each zone record and reads only the zone
+        // pointer from the copy.
         for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
              system = Universe::GetNextSystem())
         {
@@ -1272,7 +1268,7 @@ void NavMapRequestFocus(unsigned id, unsigned char zoneFlag)
     {
         if (system->GetID() == id)
         {
-            // Slot 0 called again for the stored id; no position.
+            // GetID called again for the stored id; no position.
             g_NavMapRequestedSystem = system->GetID();
             return;
         }
