@@ -1,11 +1,11 @@
 // The random mission data: the mission record a random mission offer fills in, and the loader
 // that builds a mission controller from it.
 //
-// Two classes: the data base of TU47 and the random mission of TU27 (retail DestroyMission.cpp),
-// plus the TU47 loader. Also used by the bar mission offers (FUN_06ea8370), TU35 (FUN_06f041c0)
-// and the player state load (FUN_06f483d0). Bodies are in RandomMission.cpp.
+// Two classes, the mission data base and the random mission, plus the loader. Also used by the
+// bar mission offers, the mission vendor offers and the player state load. Bodies are in
+// RandomMission.cpp.
 //
-// Retail: Content.dll, TU47 and TU27.
+// Retail: Content.dll.
 
 #pragma once
 
@@ -46,77 +46,70 @@ enum RmFailReason
 };
 
 // ---------------------------------------------------------------------------------------
-// TU63 -- one decision path from the root of the vignette tree (retail 0x14 bytes, vtable
-// 06fb7750: [0] Save LAB_06f99ea0, [1] Load FUN_06f99f10; built inline at 06ef0658,
-// 06f9cd95, 06fa4ff5). One byte per decision: 1 = first child, 0 = second child. The random
-// mission keeps one at +0x68 and saves it as "tree_path = TFFT...".
+// One decision path from the root of the vignette tree. One byte per decision: 1 = first
+// child, 0 = second child. The random mission keeps one and saves it as
+// "tree_path = TFFT...".
 // ---------------------------------------------------------------------------------------
 struct CRmTreePath
 {
-    std::vector<char> Bits;                     // +0x04 (alloc byte) / +0x08..+0x10
+    std::vector<char> Bits;
 
     virtual void Save(FILE* file);
     virtual void Load(INIReader* reader);
 };
 
 // ---------------------------------------------------------------------------------------
-// TU47 -- random mission data base (retail 0x54 bytes, ctor FUN_06f4d2e0, dtor FUN_06ef0570,
-// deleting dtor FUN_06f4d370). pub::Controller::CreateParms at +0 (vtable 06fbb388:
-// [0] deleting dtor, [1] Save FUN_06f4d390, [2] LoadValue FUN_06f4d420) and the ref-counted
-// interface at +4 (vtable 06fbb37c: AddRef FUN_06eacd40, Release FUN_06eacd50, this-4 thunk
-// FUN_06f4ed50 to the deleting dtor), count 1 at +8. Bodies in RandomMission.cpp.
+// The random mission data base: the controller create parms with a reference count, and the
+// keys every random mission saves. Bodies in RandomMission.cpp.
 // ---------------------------------------------------------------------------------------
 class CRmMissionDataBase : public pub::Controller::CCreateParms, public CContentRefObject
 {
 public:
     unsigned int PlayerID = 0;
-    unsigned int DestSys = 0;               // +0x10 "dest_sys = %u"
-    int OfferGroup = -1;                    // +0x14 "offer_group = %d"
-    unsigned int EnemyGroup = 0xffffffff;  // +0x18 "enemy_group = %u" (saved by TU27)
-    unsigned int OfferBase = 0;             // +0x1c "offer_base = %u"
-    int OfferIDs = 0;                       // +0x20 "offer_ids = %d"
+    unsigned int DestSys = 0;               // "dest_sys = %u"
+    int OfferGroup = -1;                    // "offer_group = %d"
+    unsigned int EnemyGroup = 0xffffffff;   // "enemy_group = %u" (saved by CRandomMissionData)
+    unsigned int OfferBase = 0;             // "offer_base = %u"
+    int OfferIDs = 0;                       // "offer_ids = %d"
     FmtStr Description;
-    int Reward = 0;                         // +0x3c "reward = %d"
-    float RepReward = 0.0f;                 // +0x40 "rep_reward = %g"
-    float RepHit = 0.0f;                    // +0x44 "rep_hit = %g"
-    // +0x48 DAT_06fbb238 (360.0f): seconds during which the mission object keeps the players'
-    // +0xd0 system flags up to date (FUN_06f4bf30 messages 0x20 / 0x36 / 0x3b). Not saved.
+    int Reward = 0;                         // "reward = %d"
+    float RepReward = 0.0f;                 // "rep_reward = %g"
+    float RepHit = 0.0f;                    // "rep_hit = %g"
+    // Seconds during which the mission object keeps the players' system flags up to date.
+    // Not saved.
     float FlagTime = 360.0f;
-    float Difficulty = 0.0f;                // +0x4c "difficulty = %g" (DAT_06fbb224)
-    int JumpPref = 0;                       // +0x50 "jump_pref = %d"
+    float Difficulty = 0.0f;                // "difficulty = %g"
+    int JumpPref = 0;                       // "jump_pref = %d"
 
-    CRmMissionDataBase() = default;         // FUN_06f4d2e0
-    ~CRmMissionDataBase() override;         // FUN_06ef0570
+    CRmMissionDataBase() = default;
+    ~CRmMissionDataBase() override;
     virtual void Save(FILE* file);
-    // Slot 2 (FUN_06f4d420): one key of a [RandomMission] section, first match wins.
+    // One key of a [RandomMission] section, first match wins.
     virtual void LoadValue(INIReader* reader);
 };
 
 // ---------------------------------------------------------------------------------------
-// TU27 -- the random mission (retail 0x88 bytes, vtable 06fb7744: [0] deleting dtor
-// FUN_06ef0550 over FUN_06ef06d0, [1] Save FUN_06ef0810, [2] LoadValue LAB_06ef0890;
-// secondary vtable 06fb7738 with the this-4 thunk LAB_06ef2060). Built only by Create
-// (FUN_06ef0600, the ctor is inlined there). It is the create parms of the
-// "DestroyMission" controller (FUN_06eef3d0 AddRefs it).
+// The random mission. Built only by Create. It is the create parms of the "DestroyMission"
+// controller (the CDestroyMission ctor AddRefs it).
 // ---------------------------------------------------------------------------------------
 struct CRandomMissionData final : public CRmMissionDataBase
 {
 public:
-    Vector ObjectivePos = {};               // +0x54 "objective_pos = %g,%g,%g"
-    unsigned int ObjectiveZone = 0;         // +0x60 "objective_zone = %u"
-    // +0x64 "random_seed = %u". Retail's ctor leaves it as heap garbage (CreateMission
-    // writes it, a save without the key keeps the garbage); the port starts it at 0.
+    Vector ObjectivePos = {};               // "objective_pos = %g,%g,%g"
+    unsigned int ObjectiveZone = 0;         // "objective_zone = %u"
+    // "random_seed = %u". The original leaves it unset in the ctor (CreateMission writes it,
+    // a save without the key keeps the unset value); here it starts at 0.
     unsigned int RandomSeed = 0;
-    CRmTreePath TreePath;                   // +0x68 vtable 06fb7750, written by BuildOffer
-    // +0x7c: the offers built for this mission (FUN_06f1e390 push_back); each holds one
-    // reference taken by FinalizeMission and dropped by the dtor. The DestroyMission ctor
-    // and loader slot 6 read the first one.
+    CRmTreePath TreePath;                   // written by BuildOffer
+    // The offers built for this mission; each holds one reference taken by FinalizeMission
+    // and dropped by the dtor. The CDestroyMission ctor and GetOfferDescription read the
+    // first one.
     std::list<CRmOffer*> Offers;
 
-    // New 0x88; *OutMission = it (0 when new fails). Always 1.
+    // *outMission is the new mission (null when new fails). Always returns true.
     static bool Create(CRandomMissionData** outMission);
 
-    ~CRandomMissionData() override;         // FUN_06ef06d0
+    ~CRandomMissionData() override;
     void Save(FILE* file) override;
     void LoadValue(INIReader* reader) override;
 
@@ -124,8 +117,8 @@ private:
     CRandomMissionData() = default;
 };
 
-// RmRef (RandomMissionDB.h) interface: the random mission keeps its ref-counted interface at +4
-// (FUN_06fa0330 releases (p + 4)).
+// RmRef (RandomMissionDB.h) interface: the random mission's reference count is in its
+// CContentRefObject base.
 inline void RmRefAddRef(CRmMissionDataBase* object)
 {
     static_cast<CContentRefObject*>(object)->AddRef();
@@ -136,12 +129,11 @@ inline void RmRefRelease(CRmMissionDataBase* object)
     static_cast<CContentRefObject*>(object)->Release();
 }
 
-// TU27 -- objective zones of the live random missions (DAT_06fcf1f8, a vector<uint>;
-// DAT_06fcf258 holds its address: static init LAB_06ef04d0 / FUN_06ef0500, atexit
-// FUN_06ef04f0 / FUN_06ef0520). A zone is excluded from new missions while listed.
+// Objective zones of the live random missions. A zone is excluded from new missions while
+// listed.
 extern std::vector<unsigned int> g_RmObjectiveZones;
 
-// CRandomMissionLoader::CreateMission's result (callers FUN_06f4dxxx / LootProps 06f04286).
+// CRandomMissionLoader::CreateMission's result (read by the mission vendor offers).
 enum RmCreateResult
 {
     RM_CREATE_OK = 0,
@@ -151,64 +143,58 @@ enum RmCreateResult
 };
 
 // ---------------------------------------------------------------------------------------
-// Request of CRandomMissionLoader::CreateMission (4 dwords).
+// Request of CRandomMissionLoader::CreateMission; each field goes to the mission field of the
+// same name.
 // ---------------------------------------------------------------------------------------
 struct RmMissionRequest
 {
-    unsigned int PlayerID;                      // [0] -> mission +0x0c
-    unsigned int OfferBase;                     // [1] -> mission +0x1c
-    int OfferGroup;                             // [2] -> mission +0x14
-    float Difficulty;                           // [3] -> mission +0x4c
+    unsigned int PlayerID;
+    unsigned int OfferBase;
+    int OfferGroup;
+    float Difficulty;
 };
 
 // ---------------------------------------------------------------------------------------
-// Random-mission loader (retail 0x0c bytes, vtable 06fbb35c, built by FUN_06f4d220; the
-// dtor FUN_06f4d280 resets the vptr to the ref-counted base 06fb43f8 = CContentRefObject).
-// Slots: [0] AddRef FUN_06eacd40, [1] Release FUN_06eacd50, [2] deleting dtor FUN_06f4d260,
-// [3] CreateMission FUN_06ef1c70, [4] Load LAB_06ef0b00, [5] FUN_06ebf6f0 (empty),
-// [6] FUN_06ef0be0, [7] LAB_06ef0dc0. Slots 3/4/6/7 and their helpers are TU27
-// code, the ctor / dtor TU47; all are in RandomMission.cpp.
+// Random-mission loader: builds a CRandomMissionData for a mission vendor offer or from a
+// saved player, describes its offer and tests whether it can be accepted. All bodies are in
+// RandomMission.cpp.
 // ---------------------------------------------------------------------------------------
 class CRandomMissionLoader : public CContentRefObject
 {
 private:
-    CRandomMissionData* m_Mission = nullptr;      // +0x08 holds one reference
+    CRandomMissionData* m_Mission = nullptr;      // holds one reference
 
 public:
-    ~CRandomMissionLoader() override;           // FUN_06f4d280
+    ~CRandomMissionLoader() override;
 
-    // Slot 3. Builds a new random mission from Request into Mission and hands it out
-    // through OutMission (no AddRef). Result codes seen by the callers (06f04286):
-    // 0 success, 1 no enemy group, 2 no offer (FinalizeMission), 3 no objective zone.
+    // Builds a new random mission from request into m_Mission and hands it out through
+    // outMission (no AddRef). Returns an RmCreateResult.
     virtual int CreateMission(RmMissionRequest const* request,
                               CRandomMissionData** outMission);
-    // Slot 4: [RandomMission] of a saved player (caller FUN_06f483d0).
+    // [RandomMission] of a saved player.
     virtual bool Load(INIReader* reader, CRandomMissionData** outMission,
                       unsigned int playerID);
-    // Slot 5 (FUN_06ebf6f0, empty body). Both callers pass the mission CreateMission handed
-    // out: the failed bar offer (FUN_06ea8370) and the mission offer dtor (FUN_06ea7b90).
-    // TODO: name unknown.
+    // Empty body. Both callers pass the mission CreateMission handed out: the failed bar
+    // offer and the mission offer dtor. Its purpose is not known.
     virtual void ReleaseMission(CRandomMissionData* mission);
-    // Slot 6 (FUN_06ef0be0): the mission vendor offer of Mission (caller TU35, then
+    // The mission vendor offer of inMission (the caller then runs
     // pub::GF::MissionVendorOfferCreate).
     virtual void GetOfferDescription(CRandomMissionData const* inMission,
                                      MissionVendorOfferDescription* outDescription);
-    // Slot 7 (LAB_06ef0dc0): false (with a reason text and code 2) when the route from the
-    // offer base to the mission's system is blocked. The first argument is not read. Caller
-    // BaseSupport 06eb5163.
+    // False (with a reason text and code 2) when the route from the offer base to the
+    // mission's system is blocked. The first argument is not read.
     virtual bool CanAccept(CRandomMissionData const* unused, FmtStr* outReason, int* outCode);
 
 private:
-    // FUN_06ef09c0 (the argument is not read): the offer of Mission; 0 or 2.
+    // The offer of m_Mission (the argument is not read); 0 or 2.
     int FinalizeMission(int unused);
-    // FUN_06ef0c90: true when no route leads from FromSystem to ToSystem for PlayerId, or it
-    // passes a gate locked for him.
+    // True when no route leads from fromSystem to toSystem for playerID, or it passes a gate
+    // locked for him.
     bool IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem, unsigned int playerID);
-    // A random objective zone within Range of Position, 0 if none.
+    // A random objective zone within range of position, 0 if none.
     unsigned int PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
                                    Vector const* position, float range);
-    // FUN_06ef0e30 / FUN_06ef0f20 / FUN_06ef1240: candidate zones of System, along its trade
-    // lanes and through its jumps.
+    // Candidate zones of system, along its trade lanes and through its jumps.
     void CollectZonesInRange(unsigned int playerID, CSystemInfo* system,
                              Vector const* position, float range,
                              std::vector<unsigned int>* outZones);
@@ -218,10 +204,10 @@ private:
     void CollectZonesThroughJumps(unsigned int playerID, CSystemInfo* system,
                                   Vector const* position, float range,
                                   std::vector<unsigned int>* outZones);
-    // A random group hostile to OfferGroup populating System, or -1.
+    // A random group hostile to offerGroup populating system, or -1.
     unsigned int PickEnemyGroup(CSystemInfo* system, Vector const* position, int offerGroup);
 };
 
-// New loader (count 1, no mission) into *OutLoader; the type string is not
-// read; always returns 1 (a failed new stores 0 and still returns 1).
+// New loader (count 1, no mission) into *outLoader; the type string is not read. Always
+// returns true (a failed new stores null).
 bool __cdecl CreateRandomMissionLoader(char const* missionType, CRandomMissionLoader** outLoader);

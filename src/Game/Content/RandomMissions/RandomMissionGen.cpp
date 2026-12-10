@@ -7,7 +7,7 @@
 #include "RandomMissionGen.h"
 
 #include "Comms/Gcs.h"
-#include "Comms/Voices.h"             // VoiceProperties (g_VoiceProperties is defined here)
+#include "Comms/Voices.h"
 #include "Core/ContentInternal.h"
 #include "Core/IDLists.h"
 #include "Core/StaticIDs.h"
@@ -43,11 +43,12 @@
 #include <string.h>
 
 // =======================================================================================
-// TU63 -- solar formation pick
+// Solar formation pick
 // =======================================================================================
 
-// FUN_06f97d90. Walks the formations in key order; the 0x40th candidate ends the walk at
-// once. The index is (rand() * count) / 0x8000 as a signed shift.
+// Walks the formations in key order; the 0x40th candidate ends the walk at once. The index
+// is (rand() * count) / 0x8000 as a signed shift.
+// Retail: 0x06f97d90
 RmSolarFormation* __cdecl PickSolarFormation(std::vector<int> const* spawnTypes)
 {
     RmSolarFormation* candidates[0x40];
@@ -105,9 +106,9 @@ RmSolarFormation* __cdecl PickSolarFormation(std::vector<int> const* spawnTypes)
     return candidates[RandomIndex(candidateCount)];
 }
 
-// FUN_06f98010. Both radius compares are ordered only (-1.0 is DAT_06fb5e84). Navmap cell:
-// 133333.0 is DAT_06fbcd10, 0.25 DAT_06fbbb5c; Size and Cell are stored as float, the
+// Both radius compares are ordered only. Navmap cell: size and cell are stored as float, the
 // quotients are floored as doubles.
+// Retail: 0x06f98010
 unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const* position)
 {
     Vector const where = *position;
@@ -156,14 +157,15 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
 }
 
 // =======================================================================================
-// TU63 -- NpcRankToDiff / Diff2Money
+// NpcRankToDiff / Diff2Money
 // =======================================================================================
 
 std::map<int, std::vector<float>> g_RmNpcRankToDifficulty;
 std::map<float, int> g_RmDiff2Money;
 
-// FUN_06f98540 -- [RankAndFormationSizeToDifficulty] "NPCRank = rank, diff1, diff2, ...".
-// A repeated rank appends to the existing entry.
+// [RankAndFormationSizeToDifficulty] "NPCRank = rank, diff1, diff2, ...". A repeated rank
+// appends to the existing entry.
+// Retail: 0x06f98540
 void __cdecl LoadNpcRankToDifficulty(INIReader* reader)
 {
     while (reader->ReadHeader())
@@ -184,8 +186,9 @@ void __cdecl LoadNpcRankToDifficulty(INIReader* reader)
     }
 }
 
-// FUN_06f98380: linear interpolation between the entries around Difficulty on the x87
-// stack, truncated before RoundRmMoney; the money difference and lo.Money are ints.
+// Linear interpolation between the entries around difficulty on the x87 stack, truncated
+// before RoundRmMoney; the money difference and the lower entry's money are ints.
+// Retail: 0x06f98380
 unsigned int __cdecl RmDifficultyToMoney(float difficulty)
 {
     std::map<float, int>::iterator hi = g_RmDiff2Money.begin();
@@ -194,15 +197,15 @@ unsigned int __cdecl RmDifficultyToMoney(float difficulty)
 
     if (hi == g_RmDiff2Money.end())
     {
-        // Retail returns the map head node's unconstructed value slot (+0x10); the port
-        // returns 0.
+        // The original returns the map head node's unconstructed value; here the result is
+        // 0.
         return 0;
     }
 
-    // Retail decrements begin() (FUN_06f00610, no nil check) onto the head node and reads
-    // its unconstructed key/value (or, when begin() is the root, lo == hi: NaN -> 0). This
-    // needs Difficulty below the first Diff2Money key (0 in DATA); the port interpolates
-    // from {0, 0}.
+    // The original decrements begin() (no nil check) onto the head node and reads its
+    // unconstructed key and value (or, when begin() is the root, lo == hi: NaN -> 0). This
+    // needs difficulty below the first Diff2Money key (0 in the data); here the
+    // interpolation starts from {0, 0}.
     float loKey = 0.0f;
     int loMoney = 0;
     if (hi != g_RmDiff2Money.begin())
@@ -220,8 +223,9 @@ unsigned int __cdecl RmDifficultyToMoney(float difficulty)
     return RoundRmMoney((unsigned int)money);
 }
 
-// TU44 FUN_06f35b50: for Amount > 100, keep the two leading decimal digits and, when the
-// leading digit is below 5, add 5 (third digit >= 5) or 0 in the unit below the second.
+// For amount > 100, keep the two leading decimal digits and, when the leading digit is below
+// 5, add 5 (third digit >= 5) or 0 in the unit below the second.
+// Retail: 0x06f35b50
 unsigned int __cdecl RoundRmMoney(unsigned int amount)
 {
     if (amount <= 100)
@@ -247,17 +251,19 @@ unsigned int __cdecl RoundRmMoney(unsigned int amount)
 }
 
 // =======================================================================================
-// TU63 -- all reputation groups (DAT_06fd3cb8)
+// All reputation groups
 // =======================================================================================
 
 CRmAllGroupsEnumerator* g_RmAllGroups = nullptr;
 
+// Retail: 0x06f98bf0
 CRmAllGroupsEnumerator::CRmAllGroupsEnumerator()
     : Enumerated(false)
 {
     g_RmAllGroups = this;
 }
 
+// Retail: 0x06f98c90
 CRmAllGroupsEnumerator::~CRmAllGroupsEnumerator()
 {
     g_RmAllGroups = nullptr;
@@ -283,7 +289,7 @@ namespace
 } // namespace
 
 // =======================================================================================
-// TU63 -- generator root (DAT_06fd3c78)
+// Generator root
 // =======================================================================================
 
 CRandomMissionGenerator* g_RandomMissionGenerator = nullptr;
@@ -294,13 +300,15 @@ CRmGeneratorRegistration::CRmGeneratorRegistration(CRandomMissionGenerator* gene
     g_RandomMissionGenerator = generator;
 }
 
-// FUN_06f9fc10 (also inlined in the generator dtor, after its members).
+// Runs after the generator's members are destroyed.
+// Retail: 0x06f9fc10
 CRmGeneratorRegistration::~CRmGeneratorRegistration()
 {
     g_RandomMissionGenerator = nullptr;
 }
 
-// FUN_06f9d550. Every table is opened with FUN_06f24280 and closed only when it opened.
+// Every table is opened with OpenContentDataINI and closed only when it opened.
+// Retail: 0x06f9d550
 CRandomMissionGenerator::CRandomMissionGenerator()
     : CRmGeneratorRegistration(this)
     , m_Loaded(false)
@@ -314,7 +322,7 @@ CRandomMissionGenerator::CRandomMissionGenerator()
         reader.Close();
     }
 
-    // Read inline; FUN_06fa0860 is a unique insert.
+    // Read inline; the insert is unique.
     if (OpenContentDataINI("RandomMissions\\Diff2Money.ini", &reader))
     {
         while (reader.ReadHeader())
@@ -356,13 +364,13 @@ CRandomMissionGenerator::CRandomMissionGenerator()
     }
     if (OpenContentDataINI("RandomMissions\\VignetteParams.ini", &reader))
     {
-        // Called directly, not through the vtable.
         Load(&reader);
         reader.Close();
     }
 }
 
-// FUN_06f9d970; DAT_06fcf25c is cleared last by the registration base (FUN_06f9fc10).
+// g_RandomMissionGenerator is cleared last by the registration base.
+// Retail: 0x06f9d970
 CRandomMissionGenerator::~CRandomMissionGenerator()
 {
     if (!m_Loaded)
@@ -375,7 +383,7 @@ CRandomMissionGenerator::~CRandomMissionGenerator()
     m_Nodes.clear();
 }
 
-// LAB_06f9f600 (vtable slot 2); the map clear is inlined (FUN_06fa38c0 / FUN_06fa3470).
+// Retail: 0x06f9f600
 void CRandomMissionGenerator::Unload()
 {
     m_Loaded = false;
@@ -385,9 +393,9 @@ void CRandomMissionGenerator::Unload()
     m_Nodes.clear();
 }
 
-// FUN_06f9ecb0 (vtable slot 1). The node headers run an inline copy of LAB_06f99e40; any
-// other header still inserts a default node keyed -1. FUN_06fa0e70 is a unique insert: an
-// existing key keeps its node.
+// The node headers run CRmVignetteNode::Load; any other header still inserts a default node
+// keyed -1. The insert is unique: an existing key keeps its node.
+// Retail: 0x06f9ecb0
 void CRandomMissionGenerator::Load(INIReader* reader)
 {
     while (reader->ReadHeader())
@@ -404,9 +412,10 @@ void CRandomMissionGenerator::Load(INIReader* reader)
     m_Loaded = true;
 }
 
-// FUN_06f9dd50. The parent pass goes through map operator[] (FUN_06f9fc20), so a child id
-// with no node of its own gets a default node (NodeId -1) inserted; afterwards every child
-// id is a key and the later finds always hit.
+// The parent pass goes through map operator[], so a child id with no node of its own gets a
+// default node (NodeID -1) inserted; afterwards every child id is a key and the later finds
+// always hit.
+// Retail: 0x06f9dd50
 void CRandomMissionGenerator::Link()
 {
     if (m_Linked)
@@ -474,10 +483,11 @@ void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const* c
     }
 }
 
-// FUN_06f9dad0. The equal-window search of an empty list is retail's (it never matches).
-// The recursion goes into the child's NodeId (map node +0x18), not the child id. Children
-// created by Link's operator[] carry NodeId -1 there; retail then searches -1 (and reads the
-// map head node when no key -1 exists).
+// The equal-window search of an empty list is the original's (it never matches). The
+// recursion goes into the child's NodeID, not the child id. Children created by Link's
+// operator[] carry NodeID -1; the original then searches -1 (and reads the map head node
+// when no key -1 exists).
+// Retail: 0x06f9dad0
 void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
 {
     CRmVignetteNode& node = m_Nodes.find(nodeID)->second;
@@ -501,7 +511,7 @@ void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
     {
         CRmVignetteNode& child = m_Nodes.find(node.Children[index])->second;
 
-        CRmDifficultyWindowList shifted;                                // FUN_06fa0350 copy
+        CRmDifficultyWindowList shifted;
         shifted.Windows = node.Windows.Windows;
         if (shifted.Windows.empty())
         {
@@ -526,7 +536,7 @@ void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
 }
 
 // =======================================================================================
-// TU63 -- vignette node pieces
+// Vignette node pieces
 // =======================================================================================
 
 CRmDifficultyWindow::CRmDifficultyWindow()
@@ -535,24 +545,26 @@ CRmDifficultyWindow::CRmDifficultyWindow()
 {
 }
 
+// Retail: 0x06f9d500
 CRmDifficultyWindow::CRmDifficultyWindow(float inMin, float inMax)
     : m_Min(inMin)
     , m_Max(inMax)
 {
 }
 
-// LAB_06f9cff0 (sdtor).
 CRmDifficultyWindow::~CRmDifficultyWindow()
 {
 }
 
-// LAB_06f9cfa0. Unordered -> false.
+// Unordered -> false.
+// Retail: 0x06f9cfa0
 bool CRmDifficultyWindow::IsInRange(float difficulty) const
 {
     return m_Min <= difficulty && difficulty <= m_Max;
 }
 
-// LAB_06f98cc0; all three tests go through vtable slot 1.
+// All three tests go through the virtual IsInRange.
+// Retail: 0x06f98cc0
 bool CRmDifficultyWindow::Overlaps(CRmDifficultyWindow const* other) const
 {
     if (IsInRange(other->m_Min))
@@ -564,20 +576,23 @@ bool CRmDifficultyWindow::Overlaps(CRmDifficultyWindow const* other) const
     return false;
 }
 
-// LAB_06f98d10: "difficulty = min, max".
+// "difficulty = min, max".
+// Retail: 0x06f98d10
 void CRmDifficultyWindow::Parse(INIReader* reader)
 {
     m_Min = reader->GetValueFloat(0);
     m_Max = reader->GetValueFloat(1);
 }
 
+// Retail: 0x06f9cfd0
 void CRmDifficultyWindow::Set(float inMin, float inMax)
 {
     m_Min = inMin;
     m_Max = inMax;
 }
 
-// FUN_06f98dc0. Unordered -> false.
+// Unordered -> false.
+// Retail: 0x06f98dc0
 bool CRmDifficultyWindow::Equals(CRmDifficultyWindow const* other) const
 {
     return other->m_Min == m_Min && other->m_Max == m_Max;
@@ -589,6 +604,7 @@ void CRmDifficultyWindow::Add(CRmDifficultyWindow const* other)
     m_Max = other->m_Max + m_Max;
 }
 
+// Retail: 0x06f9dcd0
 CRmDifficultyWindowList::~CRmDifficultyWindowList()
 {
 }
@@ -615,16 +631,16 @@ RmOfferTextEntry::RmOfferTextEntry()
 {
 }
 
-// Inlined in FUN_06f998c0.
 CRmOfferText::CRmOfferText()
     : m_Append(false)
 {
 }
 
-// FUN_06f99010. From value 1 on: a numeric token is the entry's StrId, followed by parameter
-// names; the first name not in g_RmTextParamNames closes the entry and is read again as the
-// first token of the next one. A non-numeric token ("singular" / "plural" / anything else)
-// leaves the entry open.
+// From value 1 on: a numeric token is the entry's StrID, followed by parameter names; the
+// first name not in g_RmTextParamNames closes the entry and is read again as the first token
+// of the next one. A non-numeric token ("singular" / "plural" / anything else) leaves the
+// entry open.
+// Retail: 0x06f99010
 void CRmOfferText::Parse(INIReader* reader)
 {
     char const* mode = reader->GetValueString(0);
@@ -678,14 +694,16 @@ void CRmOfferText::Parse(INIReader* reader)
     }
 }
 
+// Retail: 0x06f99390
 bool CRmOfferText::IsEmpty() const
 {
     return m_Entries.empty();
 }
 
-// FUN_06f993c0. Form 1 (singular) / 2 (plural) entries build only when the group named by
-// their parameter 1 (offer group) or 2 (hostile group) matches; Form 3 always builds, any
-// other Form is skipped.
+// RM_OFFER_TEXT_SINGULAR / RM_OFFER_TEXT_PLURAL entries build only when the group named by
+// their parameter 1 (offer group) or 2 (hostile group) matches; RM_OFFER_TEXT_DEFAULT always
+// builds, any other Form is skipped.
+// Retail: 0x06f993c0
 void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, FmtStr* out,
                          IRmTextParamSource* source)
 {
@@ -730,8 +748,9 @@ void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, Fmt
     }
 }
 
-// FUN_06f99560. A repeated objective re-parses the existing text. Retail quirk: an unknown
-// name uses the stack slot holding this (the saved ECX) as the key.
+// A repeated objective re-parses the existing text. As in the original, an unknown name uses
+// the bits of this as the key.
+// Retail: 0x06f99560
 char CRmObjectiveText::Parse(INIReader* reader, unsigned int index)
 {
     char const* name = reader->GetValueString(index);
@@ -777,7 +796,6 @@ char CRmObjectiveText::Parse(INIReader* reader, unsigned int index)
     return 0;
 }
 
-// Inlined in FUN_06f98df0.
 RmCommLine::RmCommLine()
     : Speaker(1)
     , Length(0)
@@ -785,7 +803,6 @@ RmCommLine::RmCommLine()
     Text[0] = '\0';
 }
 
-// Inlined in FUN_06f998c0.
 RmCommSequence::RmCommSequence()
     : Trigger(0)
     , Target(1)
@@ -794,9 +811,10 @@ RmCommSequence::RmCommSequence()
 {
 }
 
-// FUN_06f98df0: "comm_sequence = trigger, target, f, f, f, {speaker, text}...". No name
-// match keeps the default. For triggers 13..16 an unordered maxDelay is not clamped, an
+// "comm_sequence = trigger, target, f, f, f, {speaker, text}...". No name match keeps the
+// default. For the four RM_COMM_GLOBAL_* triggers an unordered maxDelay is not clamped, an
 // unordered minDelay is.
+// Retail: 0x06f98df0
 void RmCommSequence::Parse(INIReader* reader)
 {
     char const* triggerName = reader->GetValueString(0);
@@ -868,12 +886,14 @@ void RmCommSequence::Parse(INIReader* reader)
     }
 }
 
+// Retail: 0x06f9efb0
 CRmVignetteParams::CRmVignetteParams()
     : Weight(0.0f)
     , AllowableZoneTypes(VIGNETTE_ZONE_OPEN | VIGNETTE_ZONE_FIELD | VIGNETTE_ZONE_EXCLUSION)
 {
 }
 
+// Retail: 0x06f9f100
 CRmVignetteParams::~CRmVignetteParams()
 {
 }
@@ -881,8 +901,8 @@ CRmVignetteParams::~CRmVignetteParams()
 // Helpers local to this file.
 namespace
 {
-    // "offer_group" / "hostile_group" of FUN_06f998c0: "all" enumerates every group once into
-    // DAT_06fd3cb8.
+    // "offer_group" / "hostile_group" of CRmVignetteParams::ParseKey: "all" enumerates every
+    // group once into g_RmAllGroups.
     void ParseRmReputationGroups(INIReader* reader, std::vector<unsigned int>* groups)
     {
         if (_stricmp(reader->GetValueString(0), "all") == 0)
@@ -896,8 +916,8 @@ namespace
             *groups = allGroups->GetGroups();
             return;
         }
-        // One out-slot for every value; GetReputationGroup writes it on both paths (the id or
-        // -1), so its initial value is never read.
+        // One output variable for every value; GetReputationGroup writes it on both paths (the
+        // id or -1), so its initial value is never read.
         unsigned int groupID = 0;
         for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
         {
@@ -907,7 +927,8 @@ namespace
     }
 } // namespace
 
-// FUN_06f998c0 (vtable slot 1): 1 when the key was one of this block's.
+// 1 when the key was one of this block's.
+// Retail: 0x06f998c0
 char CRmVignetteParams::ParseKey(INIReader* reader)
 {
     if (reader->IsValue("weight"))
@@ -917,7 +938,7 @@ char CRmVignetteParams::ParseKey(INIReader* reader)
     }
     if (reader->IsValue("offer_text"))
     {
-        // FUN_06fa2db0 appends a {m_Append 0, []} element, then its slot 0 parses.
+        // Appends a {m_Append false, []} element, then parses into it.
         OfferTexts.insert(OfferTexts.end(), CRmOfferText());
         OfferTexts.back().Parse(reader);
         return 1;
@@ -974,7 +995,6 @@ char CRmVignetteParams::ParseKey(INIReader* reader)
     return 1;
 }
 
-// Inlined in FUN_06f9ecb0 and FUN_06f9fc20.
 CRmVignetteNode::CRmVignetteNode()
     : NodeID(0xffffffff)
     , Implemented(true)
@@ -983,7 +1003,7 @@ CRmVignetteNode::CRmVignetteNode()
     Nickname.Clear();
 }
 
-// LAB_06f99e40 (vtable slot 0).
+// Retail: 0x06f99e40
 void CRmVignetteNode::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -1028,9 +1048,10 @@ namespace
 } // namespace
 
 // =======================================================================================
-// TU63 -- offer request, tree path, path filters
+// Offer request, tree path, path filters
 // =======================================================================================
 
+// Retail: 0x06f9cac0
 RmOfferQuery::RmOfferQuery()
     : OfferGroup(-1)
     , EnemyGroup(0xffffffff)
@@ -1046,7 +1067,8 @@ RmOfferQuery::RmOfferQuery()
     ObjectivePos = {0.0f, 0.0f, 0.0f};
 }
 
-// LAB_06f99ea0. No length check on the 0x400-byte stack buffer, as in retail.
+// No length check on the 0x400-byte buffer, as in the original.
+// Retail: 0x06f99ea0
 void CRmTreePath::Save(FILE* file)
 {
     char text[0x400];
@@ -1060,7 +1082,8 @@ void CRmTreePath::Save(FILE* file)
     fprintf(file, "tree_path = %s\n", text);
 }
 
-// FUN_06f99f10. The repeated is_value test is retail's.
+// The repeated IsValue test is the original's.
+// Retail: 0x06f99f10
 void CRmTreePath::Load(INIReader* reader)
 {
     if (!reader->IsValue("tree_path"))
@@ -1085,7 +1108,6 @@ void CRmTreePath::Load(INIReader* reader)
         Bits.insert(Bits.end(), (char)(text[index] == 'T' ? 1 : 0));
 }
 
-// Inlined at 06f9e9e0.
 CRmPathFilter::CRmPathFilter()
     : m_RandomMission(false)
     , m_DestroySolars(false)
@@ -1101,14 +1123,15 @@ int CRmPathFilter::Slot00() const
     return 0;
 }
 
-// FUN_06f9a170: random_mission does not count.
+// random_mission does not count.
+// Retail: 0x06f9a170
 bool CRmPathFilter::HasMissionType() const
 {
     return m_DestroySolars || m_Assassinate || m_DestroyShips || m_LootItem;
 }
 
-// FUN_06f9a1a0: only a taken branch (Bit != 0) is looked at. The unused IsEmpty call is
-// retail's.
+// Only a taken branch (bit != 0) is looked at. The unused IsEmpty call is the original's.
+// Retail: 0x06f9a1a0
 bool CRmPathFilter::ApplyNode(CRmVignetteNode const* node, char bit)
 {
     if (bit == 0)
@@ -1143,8 +1166,8 @@ bool CRmPathFilter::ApplyNode(CRmVignetteNode const* node, char bit)
     return false;
 }
 
-// FUN_06f9a270. Destroy-ships and loot-item start with every flag cleared, unlike the other
-// two.
+// Destroy-ships and loot-item start with every flag cleared, unlike the other two.
+// Retail: 0x06f9a270
 CRmPathFilter* CRmPathFilter::Specialize() const
 {
     if (m_DestroySolars)
@@ -1174,8 +1197,9 @@ CRmPathFilter* CRmPathFilter::Specialize() const
     return nullptr;
 }
 
-// LAB_06f9a430 (byte table 06f9a458): parameters 1..3 (OFFER_GROUP, HOSTILE_GROUP,
-// BIG_SOLAR) and 9..13 (FACTION_HIT .. TARGET_ZONE).
+// Parameters RM_TEXT_PARAM_OFFER_GROUP .. RM_TEXT_PARAM_BIG_SOLAR and
+// RM_TEXT_PARAM_FACTION_HIT .. RM_TEXT_PARAM_TARGET_ZONE.
+// Retail: 0x06f9a430
 bool CRmPathFilter::SupportsTextParam(int param) const
 {
     unsigned int const index = (unsigned int)param - 1;
@@ -1184,7 +1208,6 @@ bool CRmPathFilter::SupportsTextParam(int param) const
     return index <= 2 || index >= 8;
 }
 
-// Inlined at 06f9a2aa / 06f9a6aa.
 CRmDestroySolarsFilter::CRmDestroySolarsFilter()
     : m_BigSolar(false)
     , m_PkBigSolar(false)
@@ -1209,8 +1232,8 @@ bool CRmDestroySolarsFilter::HasMissionType() const
     return m_Cavalry;
 }
 
-// LAB_06f9a470: the names are in field order (+0x0c..+0x19). The unused IsEmpty call is
-// retail's.
+// The names are in field order. The unused IsEmpty call is the original's.
+// Retail: 0x06f9a470
 bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, char bit)
 {
     static char const* const names[14] = {
@@ -1243,7 +1266,8 @@ bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, char bit)
     return false;
 }
 
-// FUN_06f9a690: the cavalry filter starts with every flag cleared, base flags included.
+// The cavalry filter starts with every flag cleared, base flags included.
+// Retail: 0x06f9a690
 CRmPathFilter* CRmDestroySolarsFilter::Specialize() const
 {
     if (!m_Cavalry)
@@ -1251,7 +1275,7 @@ CRmPathFilter* CRmDestroySolarsFilter::Specialize() const
     return new CRmCavalryFilter();
 }
 
-// FUN_06f9abe0 (byte tables 06f9ac50 / 06f9ac70).
+// Retail: 0x06f9abe0
 bool CRmDestroySolarsFilter::SupportsTextParam(int param) const
 {
     switch (param)
@@ -1271,7 +1295,8 @@ bool CRmDestroySolarsFilter::SupportsTextParam(int param) const
     }
 }
 
-// Slot 6 of 06fbd034 / 06fbd164, LAB_06ee9e10 (ICF-shared).
+// The original shares this body with other functions that return 1.
+// Retail: 0x06ee9e10
 int CRmDestroySolarsFilter::Slot06() const
 {
     return 1;
@@ -1283,6 +1308,7 @@ bool CRmCavalryFilter::HasMissionType() const
     return false;
 }
 
+// Retail: 0x06f9a6f0
 bool CRmCavalryFilter::ApplyNode(CRmVignetteNode const* /*Node*/, char /*Bit*/)
 {
     return false;
@@ -1294,6 +1320,7 @@ bool CRmDestroyShipsFilter::HasMissionType() const
     return false;
 }
 
+// Retail: 0x06f9a6f0
 bool CRmDestroyShipsFilter::ApplyNode(CRmVignetteNode const* /*Node*/, char /*Bit*/)
 {
     return false;
@@ -1305,12 +1332,13 @@ bool CRmLootItemFilter::HasMissionType() const
     return false;
 }
 
+// Retail: 0x06f9a6f0
 bool CRmLootItemFilter::ApplyNode(CRmVignetteNode const* /*Node*/, char /*Bit*/)
 {
     return false;
 }
 
-// Node names of LAB_06f9b3f0 in flag order (+0x0c..+0x26).
+// Node names of CRmAssassinateFilter::ApplyNode in flag order.
 char const* const g_RmAssassinateNodeNames[RM_ASN_NODE_COUNT] = {
     "assassinate_ship", "assassinate_solar", "target_drops_critical_loot", "bring_back_loot",
     "tractor_in_loot", "destroy_loot", "target_spawns_with_wave", "pre_battle",
@@ -1323,12 +1351,14 @@ char const* const g_RmAssassinateNodeNames[RM_ASN_NODE_COUNT] = {
     "friendly_ships_after_30_s", "friendly_ships_come_in_to_whoop_up",
 };
 
+// Retail: 0x06f9b390
 CRmAssassinateFilter::CRmAssassinateFilter()
 {
     for (int index = 0; index < RM_ASN_NODE_COUNT; ++index)
         m_Flags[index] = false;
 }
 
+// Retail: 0x06f9a400
 int CRmAssassinateFilter::Slot00() const
 {
     return m_Flags[RM_ASN_ASSASSINATE_SHIP] ? 2 : 3;
@@ -1340,7 +1370,8 @@ bool CRmAssassinateFilter::HasMissionType() const
     return false;
 }
 
-// FUN_06f9b3f0: same shape as LAB_06f9a470; the unused IsEmpty call is retail's.
+// Same shape as CRmDestroySolarsFilter::ApplyNode; the unused IsEmpty call is the original's.
+// Retail: 0x06f9b3f0
 bool CRmAssassinateFilter::ApplyNode(CRmVignetteNode const* node, char bit)
 {
     if (bit == 0)
@@ -1366,7 +1397,7 @@ CRmPathFilter* CRmAssassinateFilter::Specialize() const
     return nullptr;
 }
 
-// FUN_06f9ba50 (byte table 06f9bac4).
+// Retail: 0x06f9ba50
 bool CRmAssassinateFilter::SupportsTextParam(int param) const
 {
     switch (param)
@@ -1392,13 +1423,13 @@ bool CRmAssassinateFilter::SupportsTextParam(int param) const
 }
 
 // =======================================================================================
-// TU63 -- offer node and tree path choice
+// Offer node and tree path choice
 // =======================================================================================
 
 // Types and helpers local to this file.
 namespace
 {
-    // {path, weight} entry of the tree path pick (8 bytes; a plain vector local in retail).
+    // {path, weight} entry of the tree path pick.
     struct RmWeightedPath
     {
         CRmTreePath* Path;
@@ -1406,8 +1437,9 @@ namespace
     };
 } // namespace
 
-// FUN_06f9cb00. The candidates are a Common weighted_vector<unsigned int>; its Pick is
-// inlined in retail. The leaf lookup has no end check, as retail.
+// The candidates are a WeightedVector<unsigned int>. The leaf lookup has no end check, as in
+// the original.
+// Retail: 0x06f9cb00
 unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
 {
     WeightedVector<unsigned int> candidates;
@@ -1443,15 +1475,15 @@ unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
     std::pair<unsigned int, float> const* picked = candidates.Pick();
     if (picked != candidates.Items.data() + candidates.Items.size())
         return picked->first;
-    // Retail returns the dword after the last candidate (undefined); the port returns -1. A
-    // zero sum is unreachable while every node weight is forced non-zero (FUN_06f99e40), a
-    // run past the end only through float rounding.
+    // The original returns the value after the last candidate (undefined); here the result is
+    // -1. A zero sum is unreachable while every node weight is forced non-zero
+    // (CRmVignetteNode::Load), a run past the end only through float rounding.
     return 0xffffffff;
 }
 
-// FUN_06f9cd00. The decision bits of the current branch live in the function-static list
-// DAT_06fd3ca8 (guard DAT_06fd3cb4 bit 0, atexit FUN_06f9d010). Node lookups have no end
-// check, as retail.
+// The decision bits of the current branch live in a function-static list. Node lookups have
+// no end check, as in the original.
+// Retail: 0x06f9cd00
 void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPaths,
                                                unsigned int nodeID, CRmDifficultyWindow window,
                                                int offerGroup)
@@ -1495,8 +1527,9 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
     }
 }
 
-// FUN_06f9d070. A chance of exactly -1.0 means 1 / child count. Products are rounded to
-// float at every step.
+// A chance of exactly -1.0 means 1 / child count. Products are rounded to float at every
+// step.
+// Retail: 0x06f9d070
 CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* paths)
 {
     std::vector<RmWeightedPath> weighted;
@@ -1538,8 +1571,8 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
     float const total = (float)sum;
     if (sum == 0.0)
     {
-        // Deviation: retail returns the dword at Weighted.end() (06f9d28b, heap garbage), which
-        // ChooseTreePath then dereferences; the port returns null and so faults there.
+        // The original returns the value past the end of weighted (heap garbage), which
+        // ChooseTreePath then dereferences; here the result is null, which faults there.
         return nullptr;
     }
 
@@ -1553,11 +1586,12 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
         if ((double)target <= accum)
             return it->Path;
     }
-    // Retail returns the dword after the last entry (undefined).
+    // The original returns the value after the last entry (undefined).
     return nullptr;
 }
 
-// FUN_06f9d2b0: true as soon as at least one path exists.
+// True as soon as at least one path exists.
+// Retail: 0x06f9d2b0
 bool CRandomMissionGenerator::ChooseTreePath(CRmTreePath* outPath, unsigned int offerNodeID,
                                              float difficulty, int offerGroup)
 {
@@ -1576,42 +1610,40 @@ bool CRandomMissionGenerator::ChooseTreePath(CRmTreePath* outPath, unsigned int 
 }
 
 // =======================================================================================
-// TU63 -- voice properties
+// Voice properties
 // =======================================================================================
 
 // Declared in Comms/Voices.h with its loader and lookup (Voices.cpp); the definition stays
-// here so that its static initialiser keeps its place in this TU.
+// here so that its static initialiser keeps its place among this file's.
 std::vector<VoiceProperties> g_VoiceProperties;
 
 // =======================================================================================
-// TU63 -- building the TU61 offer (RandomMissionOffer.h)
+// Building the offer (RandomMissionOffer.h)
 // =======================================================================================
 
 // Types and helpers local to this file.
 namespace
 {
-    // .rdata DAT_06fbcc58 (single player) and DAT_06fbcc7c (multiplayer), indexed by the
-    // formation size: nine floats each, stored back to back.
+    // Single player, then multiplayer, indexed by the formation size: nine floats each,
+    // stored back to back.
     float const g_RmFormationSizeWeights[18] = {
         0.0f, 0.0f, 3.0f, 9.0f, 6.0f, 2.0f, 1.0f, 1.0f, 1.0f,
         0.0f, 0.0f, 2.0f, 3.0f, 9.0f, 6.0f, 4.0f, 2.0f, 1.0f,
     };
 
-    // The 0x10-byte candidate of FUN_06f98780.
+    // A candidate of PickRmShipFormationSize.
     struct RmFormationSizeChoice
     {
         RmShipSize Size;
         float Weight;
     };
 
-    // DAT_06fd3d88: the counter of the "Vignette_solar_%X" nicknames (FUN_06f9af40,
-    // FUN_06f9bb00).
+    // The counter of the "Vignette_solar_%X" nicknames (both solar spawners).
     unsigned int g_RmVignetteSolarCounter = 0;
-    // DAT_06fd3d00: the .data buffer both solar spawners format the nickname into (0x20 bytes
-    // up to DAT_06fd3d20).
+    // The buffer both solar spawners format the nickname into.
     char g_RmVignetteSolarName[0x20];
 
-    // .rdata 06fbcbf8: the pilots of vignette solars, 0x18 bytes apart.
+    // The pilots of vignette solars.
     char const* const g_RmSolarPilotNames[4] = {
         "pilot_rm_solar_easiest",
         "pilot_rm_solar_easy",
@@ -1619,8 +1651,8 @@ namespace
         "pilot_rm_solar_hardest",
     };
 
-    // Inlined in FUN_06f9e9b0 (x87): Difficulty -> offer +0x2c. NaN takes the log branch;
-    // 0.5 is DAT_06fb74e0.
+    // Used by BuildOfferFromPath (x87): the query's difficulty -> the offer's difficulty. NaN
+    // takes the log branch.
     float RemapRmOfferDifficulty(float difficulty)
     {
         double const logThreshold = 0.900376;
@@ -1647,11 +1679,11 @@ namespace
     }
 } // namespace
 
-// FUN_06f98780. The level flags (0x1a bytes) and the weight index (the count; at most 8 with
-// the eight values per rank of npcranktodiff.ini) have no bound check, as retail. The
-// class-id local is a bare vector<uint> in retail; FUN_06f357d0 reads only that vector,
-// which is EncounterShip::ShipClasses here. The weighted pick is weighted_vector::Pick
-// inlined.
+// The level flags and the weight index (the count; at most 8 with the eight values per rank
+// of npcranktodiff.ini) have no bound check, as in the original. The class-id local is a bare
+// vector<uint> in the original; GetFactionShipLineArchs reads only that vector, which is
+// EncounterShip::ShipClasses here. The weighted pick follows WeightedVector::Pick.
+// Retail: 0x06f98780
 void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned int faction)
 {
     EncounterShip line;
@@ -1732,16 +1764,14 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
 // Variables local to this file.
 namespace
 {
-    // DAT_06fd3d84: the counter of the "Vignette_ship_%X" nicknames (FUN_06f97580).
+    // The counter of the "Vignette_ship_%X" nicknames (BuildRmShips).
     unsigned int g_RmVignetteShipCounter = 0;
-    // DAT_06fd3d20: the .data buffer FUN_06f97580 formats the nickname into (0x20 bytes; the
-    // TU's static-ID globals follow at DAT_06fd3d40).
+    // The buffer BuildRmShips formats the nickname into.
     char g_RmVignetteShipName[0x20];
 } // namespace
 
-// FUN_06f97580. GetFactionProps (GetFormation FUN_06f4f3d0, result ignored) and FindFormation
-// (FUN_06efd1a0) are unchecked. The "D%d" / "D1" formats are DAT_06fbcd00 / DAT_06fbcd04.
-// The arch pick is FUN_06f35890; the ship local is FUN_06f862e0.
+// GetFactionProps (GetFormation, result ignored) and FindFormation are unchecked.
+// Retail: 0x06f97580
 bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize size,
                           int firstTargetFlags, int otherTargetFlags, int firstShipKind,
                           int otherShipKind, RmLootSpawn const* loot, NpcNameParams* targetName,
@@ -1821,9 +1851,9 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
     return true;
 }
 
-// FUN_06f979b0. -0.9f is DAT_06fbcbd4; the hit points scale constants 0.7f / 0.3f are
-// DAT_06fbcd08 / DAT_06fbbc10, widened to double. The critical (FUN_06f95cd0) and bonus
-// (FUN_06f564d0) loot picks are not null-checked, as retail.
+// The hit points scale constants 0.7f / 0.3f are widened to double. The critical and bonus
+// loot picks are not null-checked, as in the original.
+// Retail: 0x06f979b0
 bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* component,
                               RmShipBlock const* block, Vector const* position,
                               bool friendly, NpcNameParams* targetName)
@@ -1905,7 +1935,8 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
                         firstShipKind, 1, lootArg, targetName, !friendly);
 }
 
-// FUN_06f9a410: the base filter never creates an offer.
+// The base filter never creates an offer.
+// Retail: 0x06f9a410
 bool CRmPathFilter::CreateOffer(RmOfferQuery const* /*Query*/, CRmOffer** outOffer)
 {
     if (*outOffer != nullptr)
@@ -1916,10 +1947,10 @@ bool CRmPathFilter::CreateOffer(RmOfferQuery const* /*Query*/, CRmOffer** outOff
     return false;
 }
 
-// FUN_06f9a700. The offer is new 0x218 + FUN_06f88240(1). Shares on x87: 0.5 is
-// DAT_06fb605c, 0.6 DAT_06fbd180; an unordered divisor becomes 1.0. A friendly block with no
+// The shares are computed on x87; an unordered divisor becomes 1.0. A friendly block with no
 // count gets count 1 (and level 1 for level 0) on a copy of the block. Every block is built
 // even after a failure; the results are ANDed.
+// Retail: 0x06f9a700
 bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer)
 {
     CRmVignetteOffer* const newOffer = new CRmVignetteOffer(RM_MACHINE_DESTROY_SOLARS);
@@ -2050,8 +2081,8 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
     return success;
 }
 
-// FUN_06f9ac80. Each scale product is stored as float; 0.4 is DAT_06fbd188, 0.6
-// DAT_06fbd180, 0.39999998 DAT_06fbd184.
+// Each scale product is stored as float.
+// Retail: 0x06f9ac80
 bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
                                              CRmSolarComponent* solars) const
 {
@@ -2108,12 +2139,10 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
 // Helpers local to this file.
 namespace
 {
-    // Helpers local to this file.
-
-    // The body of FUN_06f9af40 and FUN_06f9bb00: one solar per matching formation slot and entry
-    // until the entries' scaled difficulties reach difficulty. The solar local is FUN_06f852e0;
-    // -0.9 is DAT_06fbcbd0. An unordered fraction takes the cap. A solar's mode (+0x4d8) is 2
-    // for a big solar with pkBigSolar and a defensive one with pkDefensiveSolars, else 0.
+    // The body of both SpawnSolars: one solar per matching formation slot and entry until the
+    // entries' scaled difficulties reach difficulty. An unordered fraction takes the cap. A
+    // solar's ModeFlag is RM_RECORD_FLAG_TARGET for a big solar with pkBigSolar and a
+    // defensive one with pkDefensiveSolars, else 0.
     void SpawnFormationSolars(RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
                               RmSolarFormation* formation,
                               std::vector<std::pair<RmKillableSolar*, float>> const* entries,
@@ -2199,6 +2228,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06f9af40
 void CRmDestroySolarsFilter::SpawnSolars(
     RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
     RmSolarFormation* formation,
@@ -2209,7 +2239,7 @@ void CRmDestroySolarsFilter::SpawnSolars(
                          m_PkDefensiveSolars);
 }
 
-// FUN_06f9b790. 0.9 is DAT_06fbd3e4.
+// Retail: 0x06f9b790
 bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer)
 {
     CRmVignetteOffer* const newOffer = new CRmVignetteOffer(
@@ -2294,7 +2324,7 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** out
 // Helpers local to this file.
 namespace
 {
-    // The inline block templates of FUN_06f9c100 / FUN_06f9c410.
+    // The block templates of FillTargetShips / FillShipGroups.
     void ResetRmShipBlock(RmShipBlock* block, unsigned char required, unsigned char hasTargetShip,
                           unsigned char killAllShips, unsigned char clearPriorTargets, unsigned char dropsCriticalLoot,
                           int spawnTriggerMode, int spawnTriggerParam)
@@ -2312,7 +2342,7 @@ namespace
         block->SpawnTriggerParam = spawnTriggerParam;
     }
 
-    // The friendly block fix of FUN_06f9c410 (as FUN_06f9a700).
+    // The friendly block fix of FillShipGroups (as in CRmDestroySolarsFilter::CreateOffer).
     RmShipBlock CopyFriendlyRmShipBlock(RmShipBlock const* block)
     {
         RmShipBlock copy = *block;
@@ -2325,8 +2355,9 @@ namespace
         return copy;
     }
 
-    // The critical loot kind of a target block: bring_back_loot 3, else tractor_in_loot 2,
-    // else destroy_loot 1, else 0.
+    // The critical loot mode of a target block: bring_back_loot RM_CRITICAL_LOOT_RETURN, else
+    // tractor_in_loot RM_CRITICAL_LOOT_TRACTOR, else destroy_loot RM_CRITICAL_LOOT_DESTROY,
+    // else RM_CRITICAL_LOOT_NONE.
     int GetRmCriticalLootKind(bool const* flags)
     {
         if (flags[RM_ASN_BRING_BACK_LOOT])
@@ -2337,8 +2368,9 @@ namespace
     }
 } // namespace
 
-// FUN_06f9c100. Ring radii 6000.0 / 5500.0 are DAT_06fbcbcc / DAT_06fbd3e8, 1.5 is
-// DAT_06fb6058. The end trigger (component +0x50 / +0x54) is stored last.
+// Ring radii 6000.0 / 5500.0. The end trigger (EndTriggerMode / EndTriggerParam) is stored
+// last.
+// Retail: 0x06f9c100
 bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                                            CRmTargetShipComponent* targetShips, float share,
                                            NpcNameParams* targetName) const
@@ -2433,8 +2465,8 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
     return success;
 }
 
-// FUN_06f9c410. 0.5 is DAT_06fb605c, 1.3 DAT_06fbd3ec. The size picks reuse each block, so a
-// failed pick keeps the previous level.
+// The size picks reuse each block, so a failed pick keeps the previous level.
+// Retail: 0x06f9c410
 bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComponent* ships,
                                           float share, CRmSolarComponent* solars,
                                           NpcNameParams* targetName) const
@@ -2570,7 +2602,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     return success;
 }
 
-// FUN_06f9bee0. 0.25 is DAT_06fbbb5c.
+// Retail: 0x06f9bee0
 bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
                                                CRmSolarComponent* solars) const
 {
@@ -2603,7 +2635,8 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
     return true;
 }
 
-// FUN_06f9bb00: FUN_06f9af40 without the pk mode (each solar's +0x4d8 is 0).
+// CRmDestroySolarsFilter::SpawnSolars without the pk mode (each solar's ModeFlag is 0).
+// Retail: 0x06f9bb00
 void CRmAssassinateFilter::SpawnSolars(
     RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
     RmSolarFormation* formation,
@@ -2613,8 +2646,9 @@ void CRmAssassinateFilter::SpawnSolars(
     SpawnFormationSolars(query, enemyGroup, difficulty, formation, entries, outSolars, false, false);
 }
 
-// FUN_06f9f6d0. NaN fails the RepReward, RepHit and lower Difficulty tests; the
-// |ObjectivePos|^2 sum is unrounded x87 and fails only on == 0.
+// NaN fails the RepReward, RepHit and lower Difficulty tests; the |ObjectivePos|^2 sum is
+// unrounded x87 and fails only on == 0.
+// Retail: 0x06f9f6d0
 bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** outOffer,
                                          CRmTreePath* outPath)
 {
@@ -2663,8 +2697,9 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** o
     return BuildOfferFromPath(outPath, query, outOffer);
 }
 
-// FUN_06f9e9b0. The system / zone lookups (FUN_06f75f30 -> FUN_06f72cb0) and
-// GetFactionProps are unchecked, as retail. Filters are freed with plain operator delete.
+// The system / zone lookups and GetFactionProps are unchecked, as in the original. Filters
+// are freed with plain operator delete.
+// Retail: 0x06f9e9b0
 bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
                                                  RmOfferQuery const* query,
                                                  CRmOffer** outOffer)
@@ -2707,7 +2742,8 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
         offer->McCostume = GetFactionProps(&offerGroup)->McCostume;
         pub::GetVoiceID(offer->VoiceID, "mc_leg_m01");
         BuildOfferTexts(query, path, filter, *outOffer, outOffer);
-        // *OutOffer is read again; a local holder plus its by-value copy for FUN_06f9e770.
+        // *outOffer is read again; a local holder plus its by-value copy for
+        // BuildCommSequences.
         CRmOffer* const built = *outOffer;
         if (built->MachineType > 0 && built->MachineType <= RM_MACHINE_ASSASSINATE_SOLAR)
         {
@@ -2721,9 +2757,10 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
     return builtFlag;
 }
 
-// FUN_06f9e1f0. GetFactionProps (FUN_06f50650) and the node finds (FUN_06f7b0f0) are
-// unchecked, and the path iterator has no end check, as retail. For objective texts a later
-// node wins. A "replace" offer text resets Text to an empty mad-lib first.
+// GetFactionProps and the node finds are unchecked, and the path iterator has no end check,
+// as in the original. For objective texts a later node wins. A "replace" offer text resets
+// Text to an empty mad-lib first.
+// Retail: 0x06f9e1f0
 void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
                                               CRmTreePath const* path, CRmPathFilter* filter,
                                               CRmOffer* source, CRmOffer** outOffer)
@@ -2782,10 +2819,11 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
     text->EndMadLib();
 }
 
-// FUN_06f9dee0. Objectives: keys 1..3 (guide_to_*) are FUN_06f855f0 (new 0x5c), the rest
-// FUN_06f858c0 (new 0x70). A key outside the switch is dropped (retail's inlined insert at
-// 06f9e06c reads through a null map). Retail quirk kept: an objective whose key is already
-// present is leaked.
+// Objectives: the three RM_OBJ_GUIDE_TO_* keys get a CRmObjectiveNavMarker, the rest a
+// CRmObjectiveTargets. A key outside the switch is dropped (the original's insert reads
+// through a null map). As in the original, an objective whose key is already present is
+// leaked.
+// Retail: 0x06f9dee0
 void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffer** outOffer,
                                               CRmObjectiveText const* texts,
                                               CRmPathFilter* /*Filter*/)
@@ -2863,9 +2901,8 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
             break;
         }
 
-        // Retail's map insert, inlined in FUN_06f9dee0 after the key switch (06f9e06c), reads
-        // [map+0xc] through the null map for a key no case names (an unknown objective_text
-        // name). The port drops that objective.
+        // The original's map insert after the key switch reads through the null map for a key
+        // no case names (an unknown objective_text name). Here that objective is dropped.
         if (map == nullptr)
         {
             delete objective;
@@ -2875,8 +2912,9 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
     }
 }
 
-// FUN_06f9e770. Each conversation is a local (FUN_06f849f0) appended by copy. The delay is
-// computed on x87 (1/32768 is DAT_06fb4448) and stored as float. Node finds are unchecked.
+// Each conversation is a local appended by copy. The delay is computed on x87 and stored as
+// float. Node finds are unchecked.
+// Retail: 0x06f9e770
 void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RmRef<CRmOffer> offer)
 {
     CRmVignetteOffer* const vignette = static_cast<CRmVignetteOffer*>(offer.Get());

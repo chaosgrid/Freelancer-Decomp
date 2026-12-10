@@ -14,8 +14,8 @@
 #include "Common/CmnMisc.h"
 
 #include "Bases/BaseDB.h"
-#include "Core/StaticIDs.h"   // TU27 static IDs 06eef190..06eef370 (DAT_06fcf24c..DAT_06fcf210)
-#include "Core/DefaultID.h"   // TU27 06eef390 (CreateID("default") -> DAT_06fcf20c)
+#include "Core/StaticIDs.h"
+#include "Core/DefaultID.h"
 #include "Core/ContentInternal.h"
 #include "Core/IDLists.h"
 #include "Core/ContentPlayerState.h"
@@ -39,26 +39,25 @@
 #include <new>
 #include <vector>
 
-// DAT_06fcf1f8 (static init LAB_06ef04d0, atexit FUN_06ef04f0). Only TU27 reads it, so its
-// place in the static-init order is free.
+// Only the random mission code reads it, so its place in the static-init order does not
+// matter.
 std::vector<unsigned int> g_RmObjectiveZones;
 
 // =======================================================================================
 // CDestroyMission (RandomMissionObject.h)
 // =======================================================================================
 
-// DAT_06fcf208: this TU's message type (static init LAB_06eef3b0). Retail never reads it; it
-// only advances the generator.
+// This file's message type. Nothing reads it; creating it only advances the generator.
 unsigned int const DESTROY_MISSION_MESSAGE_TYPE = CStateMachineMessage::GenerateUniqueMessageType();
 
 // Helpers local to this file.
 namespace
 {
-    // .rdata DAT_06fb75e4 (-1): the "any state" passed to the TU47 body.
+    // The "any state" passed to CRandomMissionObject::OnStateEvent.
     int const DM_ANY_STATE = -1;
 
-    // The router lookup of a runtime machine id (DAT_06fcf254 slot 3, MessageHandler part
-    // - 0x10); a missing id gives null, which retail then calls through.
+    // The router lookup of a runtime machine id; a missing id gives null, which the callers
+    // then call through, as in the original.
     CRmRuntimeMachine* DmLookupMachine(unsigned int id)
     {
         CMessageHandler* const handler = g_MessageRouter->LookupHandlerByID(id);
@@ -67,7 +66,7 @@ namespace
         return static_cast<CRmRuntimeMachine*>(handler);
     }
 
-    // Inline find + erase of the first element equal to Id, if any.
+    // Erases the first element equal to id, if any.
     void DmEraseFirst(std::vector<unsigned int>* ids, unsigned int id)
     {
         std::vector<unsigned int>::iterator it = std::find(ids->begin(), ids->end(), id);
@@ -76,9 +75,9 @@ namespace
     }
 } // namespace
 
-// FUN_06eef3d0. TU47 base FUN_06f4b0d0; +0x240 = the parms (AddRef when non-null), +0x244 =
-// the dest system, +0x248 objective list (vtable 06fb478c), +0x80 = the first offer's type
-// byte (no empty-list test); then the group's process (called directly) with event type 1.
+// Keeps the parms (AddRef when non-null), the destination system and the first offer's type
+// (no empty-list test); then runs the group's Process directly with the enter event.
+// Retail: 0x06eef3d0
 CDestroyMission::CDestroyMission(unsigned int const* inControllerID, CRandomMissionData* inData)
     : CRandomMissionObject(inControllerID, inData)
     , m_MissionData(inData)
@@ -89,9 +88,10 @@ CDestroyMission::CDestroyMission(unsigned int const* inControllerID, CRandomMiss
     CStateMachineGroup::Process(&enter);
 }
 
-// FUN_06eef550. Every +0x290 id is removed from the group, then remove_dying_machines; the
-// members then die in retail order (three vectors, objective list, parms holder +0x240, TU47
-// dtor FUN_06f4b460), which the port's reverse declaration order reproduces.
+// Every running machine is removed from the group, then RemoveDyingMachines runs. The members
+// then die in reverse declaration order, which gives the original order (three vectors, the
+// objective list, the parms holder, the base class).
+// Retail: 0x06eef550
 CDestroyMission::~CDestroyMission()
 {
     for (int index = 0; index < (int)m_RunningMachines.size(); ++index)
@@ -99,7 +99,7 @@ CDestroyMission::~CDestroyMission()
     RemoveDyingMachines();
 }
 
-// The first running machine's system (slot 8), else that of +0x244.
+// The first running machine's system, else that of m_DestSystem.
 // Retail: 0x06eef6e0
 int CDestroyMission::GetTargetSystemID()
 {
@@ -120,7 +120,7 @@ bool CDestroyMission::FailOnPlayerDeath()
     return false;
 }
 
-// FUN_06ef0480: then the TU38 body (thunk_FUN_06f0fc40).
+// Retail: 0x06ef0480
 void CDestroyMission::EndMission()
 {
     for (int index = 0; index < (int)m_RunningMachines.size(); ++index)
@@ -128,7 +128,7 @@ void CDestroyMission::EndMission()
     CMissionObject::EndMission();
 }
 
-// +0x10 is the reward the TU38 body splits.
+// Reward is the amount the CMissionObject body splits.
 // Retail: 0x06ef0460
 void CDestroyMission::OnMissionSucceed()
 {
@@ -136,8 +136,9 @@ void CDestroyMission::OnMissionSucceed()
     CRandomMissionObject::OnMissionSucceed();
 }
 
-// FUN_06ef02a0: the reason text (slot 45; begin_mad_lib only) goes to the first player,
-// broadcast; then the TU47 body FUN_06f4c6f0.
+// The reason text (BeginMadLib only) goes to the first player, broadcast; then the
+// CRandomMissionObject body runs.
+// Retail: 0x06ef02a0
 void CDestroyMission::FailMission(int reason)
 {
     FmtStr text;
@@ -150,7 +151,7 @@ void CDestroyMission::FailMission(int reason)
     CRandomMissionObject::FailMission(reason);
 }
 
-// FUN_06ef0390; then the TU47 body FUN_06f4c830.
+// Retail: 0x06ef0390
 void CDestroyMission::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
 {
     FmtStr text;
@@ -159,7 +160,8 @@ void CDestroyMission::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
     CRandomMissionObject::RemoveMissionPlayer(inPlayerID, reason);
 }
 
-// LAB_06ef01d0 (jump table 06ef0258; LEFT_COMBAT_SP and DOCKED share 0x3325).
+// RM_FAIL_LEFT_COMBAT_SP and RM_FAIL_DOCKED share one text.
+// Retail: 0x06ef01d0
 unsigned int CDestroyMission::GetReasonIDs(int reason)
 {
     switch (reason)
@@ -183,8 +185,8 @@ unsigned int CDestroyMission::GetReasonIDs(int reason)
     }
 }
 
-// FUN_06f890f0 builds the runtime machine (0xb4 bytes, FUN_06f89a00) for offer
-// types 1..3; its id is appended to +0x26c when absent.
+// CreateRmRuntimeMachine builds the runtime machine for offer types 1..3; its id is appended
+// to m_PendingMachines when absent.
 // Retail: 0x06ef0100
 void CDestroyMission::CreateRuntimeMachines()
 {
@@ -195,18 +197,19 @@ void CDestroyMission::CreateRuntimeMachines()
         CRmRuntimeMachine* machine = nullptr;
         offer->Mission = this;
         CreateRmRuntimeMachine(offer, &machine);
-        // No null test: an offer type outside 1..3 leaves Machine null and retail reads
-        // get_id of null + 0x10.
+        // No null test, as in the original: an offer type outside 1..3 leaves machine null
+        // and GetID is called through it.
         unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
         AddStateMachine(machine);
         AppendUnique(&m_PendingMachines, id);
     }
 }
 
-// States: 0 shows the title and waits 1.1 s; 1 creates the runtime machines and
-// starts the first pending one; 2 runs them one after another (DAT_06fd3bb8 started,
-// DAT_06fd3bb0 failed -> 4, DAT_06fd3bb4 succeeded -> next pending or 3); 3 succeeds; 4 fails
-// with the machine's reason (+0x23c). Every handled message answers true, anything else false.
+// States: DM_STATE_BRIEF shows the title and waits 1.1 s; DM_STATE_LAUNCH creates the runtime
+// machines and starts the first pending one; DM_STATE_RUNNING runs them one after another
+// (RM_MSG_MACHINE_FAILED -> DM_STATE_FAILED, RM_MSG_MACHINE_SUCCEEDED -> next pending or
+// DM_STATE_SUCCEEDED); DM_STATE_SUCCEEDED succeeds; DM_STATE_FAILED fails with the machine's
+// reason (m_FailReason). Every handled message answers true, anything else false.
 // Retail: 0x06eef740
 bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
 {
@@ -215,8 +218,8 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
         using pub::Controller::Message;
         if (event->GetEventType() == SMET_CONTROLLER)
         {
-            // The type 4 event's int +0x08 (CSMControllerEvent::ControllerID) is the
-            // controller message id (CRandomMissionObject::HandleMissionMessage).
+            // CSMControllerEvent::ControllerID is the controller message id
+            // (CRandomMissionObject::HandleMissionMessage).
             CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
             switch ((Message)controller->ControllerID)
             {
@@ -230,8 +233,8 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
                 return true;
             case Message::DOCK_REQUEST:
             case Message::SHIP_LEFT_SYSTEM:
-                // Retail scans the players for one with a ship (FUN_06ef00d0) and never reads
-                // the result.
+                // As in the original, the players are scanned for one with a ship and the
+                // result is never read.
                 for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
                 {
                     if (m_PlayerStates[index]->HasShip())
@@ -256,7 +259,6 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
                     static_cast<pub::Controller::PlayerSaveMessage const*>(controller->DataPtr);
                 if (pub::SinglePlayer() && save->PlayerID == PlayerState->GetPlayerID())
                 {
-                    // CanSave: FUN_06f8a590.
                     if (m_RunningMachines.empty() || DmLookupMachine(m_RunningMachines[0])->CanSave())
                     {
                         FILE* file = save->File;
@@ -378,8 +380,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
     return true;
 }
 
-// Inlined in FUN_06eeec50: operator new(0x29c). The parms are the TU27 mission (CreateParms
-// at +0).
+// The parms are a CRandomMissionData passed as its CCreateParms base.
 IDLL* CreateDestroyMission(char const* /*Name*/, unsigned int controllerID, void const* parms)
 {
     pub::Controller::CCreateParms* base =

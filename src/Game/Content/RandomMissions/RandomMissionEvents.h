@@ -1,9 +1,9 @@
 // The event tests of the random-mission state machines (CDestroyMission, the runtime machine
 // and its sub-machines, the triggers, the vignette machine): a controller event of one message,
 // a state-machine message of one type for the current state, a fired trigger, the enter event.
-// Retail writes them inline in every OnStateEvent.
+// The original writes them inline in every OnStateEvent.
 //
-// Retail: Content.dll, inline in TU27, TU57 and TU61.
+// Retail: Content.dll, inline.
 
 #pragma once
 
@@ -17,7 +17,7 @@ inline bool RmIsForCurrentState(CStateMachine const* machine, CStateMachineMessa
     return message->DeliveryState == -1 || machine->GetState() == message->DeliveryState;
 }
 
-// The wrapped message of a message event (type 3) of the given message type for the current
+// The wrapped message of a message event (SMET_MESSAGE) of the given message type for the current
 // state; null for any other event. The tests run in this order: event type, delivery state,
 // message type.
 inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
@@ -57,8 +57,8 @@ inline CRmTriggerFiredMessage const* RmFiredTriggerOf(CStateMachine const* machi
     return fired;
 }
 
-// A controller event (type 4) of the given controller message; null for any other event. The
-// event's int +0x08 (CSMControllerEvent::ControllerID) is the controller message id
+// A controller event (SMET_CONTROLLER) of the given controller message; null for any other
+// event. CSMControllerEvent::ControllerID is the controller message id
 // (CRandomMissionObject::HandleMissionMessage), read only after the type test.
 inline CSMControllerEvent const* RmControllerOf(CSMEventData const* event,
                                                 pub::Controller::Message messageID)
@@ -80,8 +80,8 @@ inline bool IsRmControllerEvent(CSMEventData const* event, pub::Controller::Mess
            messageID;
 }
 
-// The enter event, tested as retail inlines it: a state-machine event (type below 4), then the
-// type itself.
+// The enter event, tested in the original's order: a state-machine event (type below
+// SMET_CONTROLLER), then the type itself.
 inline bool RmIsEnterEvent(CSMEventData const* event)
 {
     return event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_ENTER;

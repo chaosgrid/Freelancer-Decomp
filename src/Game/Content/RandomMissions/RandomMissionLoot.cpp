@@ -4,7 +4,7 @@
 //
 // Declared in RandomMissionLoot.h.
 //
-// Retail: Content.dll, TU49 (06f55e20-06f56f50) and TU62 (06f94d10-06f97360).
+// Retail: Content.dll.
 
 #include "RandomMissionLoot.h"
 
@@ -27,10 +27,9 @@
 #include <vector>
 
 // =======================================================================================
-// TU49 -- random-mission bonus loot
+// Random-mission bonus loot
 // =======================================================================================
 
-// DAT_06fd0d2c (static init LAB_06f56040, atexit FUN_06f56070).
 std::map<unsigned int, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
 
 float g_RmBonusLootDropChance = 0.0f;
@@ -38,17 +37,17 @@ float g_RmBonusLootDropChance = 0.0f;
 // Types and helpers local to this file.
 namespace
 {
-    // .rdata DAT_06fbb9b8 -- the faction key used for "all".
+    // The faction key used for "all".
     unsigned int const RM_BONUS_LOOT_ALL_FACTIONS = 0xffffffff;
 
-    // FUN_06f564d0 candidate: {record pointer, weight copied from record+0x14}.
+    // A PickRmBonusLoot candidate: the record and a copy of its weight.
     struct RmBonusLootCandidate
     {
         RmBonusLootEntry const* Record;
         float Weight;
     };
 
-    // FUN_06f564d0 inner loop over one faction list; unordered compares skip the record.
+    // PickRmBonusLoot's loop over one faction list; unordered compares skip the record.
     void CollectBonusLootCandidates(std::map<unsigned int, std::vector<RmBonusLootEntry>>::iterator it,
                                     float difficulty,
                                     std::vector<RmBonusLootCandidate>* candidates)
@@ -136,7 +135,7 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
         }
     }
 
-    // FUN_06f56780 inserts or finds the faction entry, FUN_06f56900 appends the record.
+    // Inserts or finds the faction entry, then appends the record.
     for (std::vector<unsigned int>::const_iterator it = factions.begin(); it != factions.end();
          ++it)
     {
@@ -193,7 +192,7 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
     if (candidates.empty())
         return picked;
 
-    // x87: the sum stays on the FPU stack, rounded to float only for the target.
+    // x87: the sum is kept in double, rounded to float only for the target.
     double sum = 0.0;
     for (std::vector<RmBonusLootCandidate>::const_iterator it = candidates.begin();
          it != candidates.end(); ++it)
@@ -202,16 +201,16 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
     }
     float const total = (float)sum;
 
-    // A zero total skips the draw. Retail then dereferences the end iterator (reads
-    // past the candidate buffer); the port returns null for that case.
+    // A zero total skips the draw. The original then dereferences the end iterator (reads
+    // past the candidate buffer); here the result is null for that case.
     if (sum == 0.0)
         return picked;
 
     float const target = (float)(
         (double)std::rand() * 3.0517578125e-05 * total);
     double accumulated = 0.0;
-    // Loop end without a hit also dereferences end in retail; unreachable because
-    // Target < Total.
+    // Loop end without a hit also dereferences end in the original; unreachable because
+    // target < total.
     for (std::vector<RmBonusLootCandidate>::const_iterator it = candidates.begin();
          it != candidates.end(); ++it)
     {
@@ -226,18 +225,19 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
 }
 
 // =======================================================================================
-// TU62 -- killable solars and vignette critical loot
+// Killable solars and vignette critical loot
 // =======================================================================================
 
 std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;
 std::vector<RmCriticalLoot> g_RmCriticalLoot;
 
-// FUN_06f95040 -- RandomMissions\KillableSolars.ini, called by the generator ctor.
+// RandomMissions\KillableSolars.ini, called by the generator ctor.
+// Retail: 0x06f95040
 void __cdecl LoadKillableSolars(INIReader* reader)
 {
-    // GetMaxHitPoints out-slot, one frame slot for every section, so a failed lookup compares
-    // against the previous section's value (retail: indeterminate before the first successful
-    // call; the port starts from 0).
+    // GetMaxHitPoints' output, one variable for every section, so a failed lookup compares
+    // against the previous section's value (the original leaves it unset before the first
+    // successful call; here it starts at 0).
     int maxHitPoints = 0;
 
     while (reader->ReadHeader())
@@ -267,8 +267,8 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
             else if (reader->IsValue("solar_type"))
             {
-                // Inline walk of PTR_s_big_solar_06fce748 (4 rows), null names skipped, DACOM
-                // stricmp; a miss leaves SolarType.
+                // Walk of g_RmSolarTypes (4 rows), null names skipped, case-insensitive; a
+                // miss leaves SolarType.
                 char const* value = reader->GetValueString();
                 for (unsigned int index = 0; index < 4; ++index)
                 {
@@ -339,7 +339,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
                         entry.ZoneTypeMask |= RM_ZONE_LAVA;
                     else if (_stricmp(value, "crystal") == 0)
                         entry.ZoneTypeMask |= RM_ZONE_CRYSTAL;
-                    // Retail ends with a stricmp against "all" whose result is discarded.
+                    // The original ends with a stricmp against "all" whose result is discarded.
                 }
             }
             else if (reader->IsValue("pilot_choices"))
@@ -348,7 +348,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
         }
 
-        // Reject incomplete or out-of-range entries; the !(...) forms keep retail's x87
+        // Reject incomplete or out-of-range entries; the !(...) forms keep the original's
         // unordered (NaN) outcomes.
         if (entry.Nickname.IsEmpty())
             continue;
@@ -377,17 +377,18 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             entry.HitpointsMax = (float)maxHitPoints;
         }
 
-        // FUN_06f95ef0 insert-unique keyed by the nickname id.
+        // Insert-unique keyed by the nickname id.
         g_RmKillableSolars.insert(std::make_pair(entry.Nickname.ID, entry));
     }
 }
 
-// FUN_06f956c0 -- random killable solar for (faction, solar type, zone mask, difficulty);
-// callers in TU63.
+// Random killable solar for (faction, solar type, zone mask, difficulty); the random
+// mission generator calls it.
+// Retail: 0x06f956c0
 RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
                                             unsigned int zoneTypeMask, float difficulty)
 {
-    // 8-byte candidate {entry, difficulty}; the float half is written and never read.
+    // Candidate {entry, difficulty}; the difficulty is written and never read.
     struct Candidate
     {
         RmKillableSolar* Entry;
@@ -418,7 +419,7 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
 
     if (candidates.empty())
         return nullptr;
-    // One candidate -> index 0 without calling rand; otherwise (rand() * Count) / 0x8000
+    // One candidate -> index 0 without calling rand; otherwise (rand() * count) / 0x8000
     // (signed division).
     int count = (int)candidates.size();
     int index = 0;
@@ -427,7 +428,8 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
     return candidates[index].Entry;
 }
 
-// FUN_06f95890 -- RandomMissions\VignetteCriticalLoot.ini, called by the generator ctor.
+// RandomMissions\VignetteCriticalLoot.ini, called by the generator ctor.
+// Retail: 0x06f95890
 void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
 {
     while (reader->ReadHeader())
@@ -435,9 +437,9 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
         if (!reader->IsHeader("critical_loot"))
             continue;
 
-        // push_back of a fresh record, then fill the new back() element. Retail leaves
-        // whyDesired and ArchetypeId of the temporary unset (stack contents); the port zeroes
-        // them. The temporary dies right after the insert (FuncInfo_06fc6c20).
+        // push_back of a fresh record, then fill the new back() element. The original leaves
+        // WhyDesired and ArchetypeID of the temporary unset; here they are zeroed. The
+        // temporary dies right after the insert.
         {
             RmCriticalLoot fresh;
             fresh.WhyDesired[0] = 0;
@@ -498,7 +500,8 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
     }
 }
 
-// FUN_06f95cd0 -- random critical loot record for (faction, type); caller in TU63.
+// Random critical loot record for (faction, type); the random mission generator calls it.
+// Retail: 0x06f95cd0
 RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, unsigned int type)
 {
     std::vector<RmCriticalLoot*> candidates;
