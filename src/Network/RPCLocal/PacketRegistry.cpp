@@ -1,4 +1,4 @@
-// The 162 packet classes of rpclocal (constructor, destructor, factory and vtable slots of each
+// The 162 packet classes of rpclocal (constructor, destructor, factory and virtual methods of each
 // packet type) and the three registrators that add them to the packet factory's registry.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
@@ -14,38 +14,30 @@
 
 #include "PacketClasses.h"
 
-// Every number below is an instruction operand of rpclocal.dll,
-// quoted with its address.
+// THE HIERARCHY:
+//   * CRPCRefObject, the refcounted root;
+//   * CDAPacket, with its encode, decode and a no-op dump;
+//   * CRPCCreateObjectPacket, an abstract create-object class whose destructor part is
+//     inlined into CREATESHIP's and CREATESOLAR's;
+//   * CRPCEquipListPacket, the equipment-list class under five classes whose own
+//     destructor only resets the vtable pointer and goes on to it;
+//   * the 162 concrete classes, C<Channel><Name>Packet.
 //
-// THE HIERARCHY (from the .rdata vtables):
-//   * the refcounted root, vtable 06db3c54 = { LAB_06d8f4d0 }       -> CRPCRefObject
-//   * CDAPacket, vtable 06db4fbc = { 06d9c5d0, 06da13d0, 06da1470,
-//     no-op dump }                                                  -> CDAPacket
-//   * an abstract create-object class, vtable 06db3fb4, slot 0 the purecall stub
-//     LAB_06db1dd0; its dtor part is inlined into CREATESHIP's and CREATESOLAR's
-//                                                                   -> CRPCCreateObjectPacket
-//   * an equipment-list class, vtable 06db5e54, dtor FUN_06da21d0, under the five
-//     classes whose own dtor is `vptr store ; JMP FUN_06da21d0`     -> CRPCEquipListPacket
-//   * the 162 concrete classes, one vtable each                     -> C<Channel><Name>Packet
+// FACTORIES. All 162 have the same body: clear *outPacket, operator new, return 5 on
+// failure, construct, store, return 0, with no null test of the argument.
+// RPCPacketFactory<T> (RPC/Packet.h) is that body.
 //
-// FACTORIES. All 162 have the same body (e.g. FUN_06d9af70): clear *outPacket, operator new,
-// return 5 on failure, construct, store, return 0 -- __cdecl, one argument, no null test
-// on it. RPCPacketFactory<T> (RPC/Packet.h) is that body.
+// CONSTRUCTORS store exactly what the original constructor stores and nothing else: the
+// original operator new does not zero, so neither does the port. The base stores (a 1,
+// the packet id and three zeroes) are CRPCRefObject's and CDAPacket's; the rest is listed
+// per class. A byte the original copies out of uninitialised stack memory (the empty
+// allocator object of an MSVCP60 container, for one) is stored as 0; nothing ever reads it.
 //
-// CONSTRUCTORS store exactly what the retail ctor stores and nothing else: retail's
-// operator new does not zero, so neither does the port. The CDAPacket stores (+0x04 = 1,
-// +0x08, +0x10, +0x1c = 0, +0x0c = id) are CRPCRefObject's and CDAPacket's; the rest
-// is listed per class in the order the listing makes them. A byte the listing copies out
-// of an uninitialised stack slot -- the empty allocator object of an MSVCP60 container,
-// or the top byte of a pushed register -- is stored as 0; nothing ever reads it.
+// DESTRUCTORS are the original bodies; the implicit call to ~CDAPacket at the end is the
+// original's closing call to it. A class without one shares the common scalar destructor.
 //
-// DESTRUCTORS are the retail bodies, offset for offset; the implicit call to
-// ~CDAPacket at the end is retail's closing jump to FUN_06da1370. A class without one
-// shares retail's scalar dtor 06d9af50, whose dtor is the thunk 06da11e0 -> 06da1370.
-//
-// ENCODE / DECODE are CDAPacket's own 06da13d0 / 06da1470 in every class (in the original
-// five classes keep them). DUMP is the class's own slot, with its body in PacketDump.cpp;
-// 150 classes keep the no-op dump.
+// ENCODE / DECODE are CDAPacket's own in every class. DUMP is the class's own, with its
+// body in PacketDump.cpp; 150 classes keep the no-op dump.
 
 // One argument. A null packet factory returns 4; otherwise
 // every RegisterType result is ignored and the function returns 0.
@@ -401,9 +393,8 @@ int RPCRegisterClientPackets(CPacketFactory* packetFactory) {
     return 0;
 }
 
-// The callers, as in retail: IServerImpl::Startup runs FUN_06d9f100 (06d8f2cf) and
-// FUN_06d9ace0 (06d8f2df), IClient slot 10 runs FUN_06d9bc80 (06d8ef4e) and FUN_06d9ace0
-// (06d8ef5e), each on the packet factory FUN_06d95e50 (RPCGetPacketFactory) hands back.
-// That is a singleton over .data:DAT_06dbbe38, so both halves fill ONE table and the
-// second channel-1 registration answers 0x42 per id (06d960e4), which these registrators
-// ignore.
+// The callers, as in the original: IServerImpl::Startup runs RPCRegisterClientPackets and
+// RPCRegisterCommonPackets, one IClient method runs RPCRegisterServerPackets and
+// RPCRegisterCommonPackets, each on the packet factory RPCGetPacketFactory hands back.
+// That factory is a singleton, so both halves fill ONE table and the second channel-1
+// registration answers 0x42 per id, which these registrators ignore.

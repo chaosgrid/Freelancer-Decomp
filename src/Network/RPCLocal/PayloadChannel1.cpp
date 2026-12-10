@@ -14,16 +14,13 @@
 
 #include <new>
 
-// Retail: rpclocal.dll, the channel-1 cases of IServerImpl::HandlePacket.
-
-// Channel 1 is the "common" channel: the same 21 packet types travel in BOTH directions,
-// so every layout has two independent readings -- rpclocal's IClient slot (server ->
-// client, the direction this file implements) and its IServerImpl method (client ->
-// server). Where a documented struct exists the two agree field for field.
+// Because the same types travel in BOTH directions, every layout has two independent
+// readings: rpclocal's IClient method (server -> client, the direction this file
+// implements) and its IServerImpl method (client -> server). Where a documented struct
+// exists the two agree field for field.
 //
-// Every Deliver() below reproduces its retail HandlePacket case, including the literal 1
-// retail pushes in place of the session id. Case labels are those inside the channel-1
-// switch at 0x06d83256.
+// Every Deliver() below follows its HandlePacket case in the original, including the
+// literal 1 passed in place of the session id.
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -32,10 +29,10 @@
 // Helpers local to this file.
 namespace
 {
-    // Copies inSize bytes into a block the packet then owns. Retail does the same with an
-    // untested operator new (e.g. 0x06d8c4aa for CHATMSG) -- a zero size included, which still
-    // hands back a non-null zero-byte block. Where retail tests the source or the size first
-    // (CHATMSG), the caller carries that test.
+    // Copies inSize bytes into a block the packet then owns. The original does the same with
+    // an untested operator new, a zero size included, which still hands back a non-null
+    // zero-byte block. Where the original tests the source or the size first (CHATMSG), the
+    // caller carries that test.
     void* RPCCopyIntoPacketBlock(const void* source, unsigned int inSize) {
         unsigned char* block = static_cast<unsigned char*>(::operator new(inSize, std::nothrow));
         const unsigned char* src = static_cast<const unsigned char*>(source);
@@ -47,11 +44,6 @@ namespace
 
     // ===========================================================================
     // ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT
-    // Sender 0x06d897c0 (IClient+0x0d8, RET 8), receiver caseD_1 at 0x06d83a4a.
-    //   payload+0x00 = byte  arg+0x28        payload+0x04 = dword arg+0x00
-    //   payload+0x08 = Vector arg+0x14 (FUN_06d8f510)
-    //   payload+0x14 = Quaternion arg+0x04 (FUN_06d8f4f0)
-    //   payload+0x24 = dword arg+0x20        payload+0x28 = dword arg+0x24
     // ===========================================================================
     bool MarshalUpdateObject(CCommonUpdateObjectPacket& packet,
                              const unsigned int* args, unsigned int argCount) {
@@ -89,8 +81,7 @@ namespace
 
     // ===========================================================================
     // ch1 op 0x02 FLPACKET_COMMON_FIREWEAPON
-    // Sender 0x06d8b310 (IClient+0x000, RET 8), receiver case 2.
-    // Argument struct = XFireWeaponInfo (see IServerTypes.h).
+    // The argument struct is FireWeaponInfo (see IServerTypes.h).
     // ===========================================================================
     bool MarshalFireWeapon(CCommonFireWeaponPacket& packet, const unsigned int* args,
                            unsigned int argCount) {
@@ -106,12 +97,11 @@ namespace
         wire.Hardpoints.End = nullptr;
         wire.Hardpoints.Cap = nullptr;
 
-        // Retail's `(last - first) >> 1` element count, then a word-by-word copy into a block
-        // the packet keeps. std::vector::size() is the same arithmetic, data() its _First.
+        // The element count, then a word-by-word copy into a block the packet keeps.
         const unsigned int count = (unsigned int)info->Hardpoints.size();
         if (count != 0) {
-            // The inlined vector operator=: an empty destination gets an untested allocation
-            // and the elements copied in.
+            // As in a vector assignment: an empty destination gets an untested allocation and
+            // the elements copied in.
             unsigned short* block = static_cast<unsigned short*>(
                 RPCCopyIntoPacketBlock(info->Hardpoints.data(), count * 2));
             wire.Hardpoints.Begin = block;
@@ -121,10 +111,10 @@ namespace
         return RPCPayloadWrite(packet.Wire, wire);
     }
 
-    // caseD_2 0x06d833c9: a local XFireWeaponInfo; +0x00..+0x0c copied from the payload, then
-    // the inlined vector operator= from payload+0x10 (an empty source leaves the local empty,
-    // otherwise one block of count*2 bytes holds a COPY). IClient slot 0 gets (1, &local);
-    // the local vector's destructor frees the copy.
+    // A local FireWeaponInfo: the object id and target position copied from the payload, then
+    // the hardpoint list assigned as a vector (an empty source leaves the local empty,
+    // otherwise one block of count*2 bytes holds a COPY). SendCommonFireWeapon gets
+    // (1, local); the local vector's destructor frees the copy.
     bool DeliverFireWeapon(const CCommonFireWeaponPacket& packet, IClient* client,
                            IChatClient*) {
         const PayloadCommonFireWeapon& wire = packet.Wire;
@@ -141,8 +131,6 @@ namespace
 
     // ===========================================================================
     // ch1 op 0x04 FLPACKET_COMMON_SETTARGET
-    // Sender 0x06d8bd50 (IClient+0x010, RET 8), receiver caseD_4 at 0x06d838c9.
-    // Argument struct = XSetTarget (§3.5).
     // ===========================================================================
     bool MarshalSetTarget(CCommonSetTargetPacket& packet, const unsigned int* args,
                           unsigned int argCount) {
@@ -171,7 +159,6 @@ namespace
 
     // ===========================================================================
     // ch1 op 0x05 FLPACKET_COMMON_CHATMSG
-    // Sender 0x06d8c470 (IChatClient+0x000, RET 0x10), receiver caseD_5 at 0x06d83900.
     // The only channel-1 type that goes to the chat client rather than to IClient.
     // ===========================================================================
     bool MarshalChatMsg(CCommonChatMsgPacket& packet, const unsigned int* args,
@@ -179,7 +166,7 @@ namespace
         PayloadCommonChatMsg wire;
         wire.TargetID = args[0];
         wire.SenderID = args[1];
-        // Retail: `if (buffer != 0 && size != 0) { new(size); memcpy } else { size = 0; buffer = 0 }`.
+        // Only a non-null buffer with a non-zero size is copied; otherwise both stay zero.
         wire.Size = 0;
         wire.Buffer = nullptr;
         const unsigned int size = args[2];
@@ -191,20 +178,19 @@ namespace
         return RPCPayloadWrite(packet.Wire, wire);
     }
 
-    // caseD_5 0x06d83900: DAT_06dbbcd4 is read untested -- no null test here either. The
-    // first argument is a 4-byte stack struct, word 1 then two zero bytes, i.e. the dword 1.
+    // The chat client is used untested, as in the original. The first argument is a 4-byte
+    // struct, the word 1 then two zero bytes, i.e. the dword 1.
     bool DeliverChatMsg(const CCommonChatMsgPacket& packet, IClient*,
                         IChatClient* chatClient) {
         const PayloadCommonChatMsg& wire = packet.Wire;
-        // Retail pushes the payload's +0x04, +0x08 and +0x0c and a literal 1 -- payload+0x00
-        // is written by the sender and then never read.
+        // SenderID, Size and Buffer go out with a literal 1; TargetID is written by the
+        // sender and then never read.
         chatClient->SendCommonChatMsg(ChatID(1), ChatID(wire.SenderID), wire.Size, wire.Buffer);
         return true;
     }
 
     // ===========================================================================
-    // ch1 op 0x08 FLPACKET_COMMON_ACTIVATEEQUIP -- sender 0x06d8bbb0, receiver case 8.
-    // Argument struct = XActivateEquip (§3.2).
+    // ch1 op 0x08 FLPACKET_COMMON_ACTIVATEEQUIP
     // ===========================================================================
     bool MarshalActivateEquip(CCommonActivateEquipPacket& packet,
                               const unsigned int* args, unsigned int argCount) {
@@ -223,15 +209,14 @@ namespace
         ActivateEquipInfo info;
         info.ObjectID = wire.ObjectID;
         info.EquipID = wire.EquipID;
-        info.Activate = (wire.Activate != 0);   // retail: `param_1[0x24] != 0`
+        info.Activate = (wire.Activate != 0);
         info.Pad_0x07 = 0;
         client->SendCommonActivateEquip(1, info);
         return true;
     }
 
     // ===========================================================================
-    // ch1 op 0x0e FLPACKET_COMMON_ACTIVATECRUISE -- sender 0x06d8bc10, receiver case 0xe.
-    // Argument struct = XActivateCruise (§3.3).
+    // ch1 op 0x0e FLPACKET_COMMON_ACTIVATECRUISE
     // ===========================================================================
     bool MarshalActivateCruise(CCommonActivateCruisePacket& packet,
                                const unsigned int* args, unsigned int argCount) {
@@ -251,7 +236,7 @@ namespace
         ActivateCruiseInfo info;
         info.ObjectID = wire.ObjectID;
         info.Activate = (wire.Activate != 0);
-        info.DisruptCruise = (wire.DisruptCruise != 0) ? 1u : 0u;   // retail: `param_1[0x25] != 0`
+        info.DisruptCruise = (wire.DisruptCruise != 0) ? 1u : 0u;
         info.Pad_0x06[0] = 0;
         info.Pad_0x06[1] = 0;
         client->SendCommonActivateCruise(1, info);
@@ -259,8 +244,7 @@ namespace
     }
 
     // ===========================================================================
-    // ch1 op 0x0f FLPACKET_COMMON_GOTRADELANE -- sender 0x06d8bcb0, receiver case 0xf.
-    // Argument struct = XGoTradelane (§3.7).
+    // ch1 op 0x0f FLPACKET_COMMON_GOTRADELANE
     // ===========================================================================
     bool MarshalGoTradelane(CCommonGoTradeLanePacket& packet,
                             const unsigned int* args, unsigned int argCount) {
@@ -292,7 +276,7 @@ namespace
     }
 
     // ===========================================================================
-    // ch1 op 0x10 FLPACKET_COMMON_STOPTRADELANE -- sender 0x06d8bd10, receiver caseD_10.
+    // ch1 op 0x10 FLPACKET_COMMON_STOPTRADELANE
     // Four arguments in, one dword out: see the note on PayloadCommonStopTradelane.
     // ===========================================================================
     bool MarshalStopTradelane(CCommonStopTradeLanePacket& packet,
@@ -312,8 +296,8 @@ namespace
     }
 
     // ===========================================================================
-    // The buffer family. One marshaller pair, parameterised by whether retail copies and
-    // whether the packet takes ownership (payload+0x08, see PayloadCommonBuffer).
+    // The buffer family. One marshaller pair, parameterised by whether the original copies
+    // and whether the packet takes ownership (OwnsBuffer, see PayloadCommonBuffer).
     // ===========================================================================
     bool MarshalBufferCommon(PayloadCommonBuffer& payload, const unsigned int* args,
                              unsigned int argCount, bool copy, unsigned char owns) {
@@ -330,8 +314,8 @@ namespace
         return RPCPayloadWrite(payload, wire);
     }
 
-    // op 0x11 FLPACKET_COMMON_SET_WEAPON_GROUP -- sender 0x06d8b4f0, receiver caseD_11.
-    // The one sender in the family that leaves payload+0x08 at zero.
+    // op 0x11 FLPACKET_COMMON_SET_WEAPON_GROUP
+    // The one sender in the family that leaves OwnsBuffer at zero.
     bool MarshalSetWeaponGroup(CCommonSetWeaponGroupPacket& packet,
                                const unsigned int* args, unsigned int argCount) {
         return MarshalBufferCommon(packet.Wire, args, argCount, false, 0);
@@ -343,7 +327,7 @@ namespace
         return true;
     }
 
-    // op 0x13 FLPACKET_COMMON_SET_VISITED_STATE -- sender 0x06d8b540, receiver caseD_13.
+    // op 0x13 FLPACKET_COMMON_SET_VISITED_STATE
     // Stores the caller's pointer and sets the flag: the packet takes the caller's
     // operator-new block over. Same for 0x17, 0x19, 0x1c and 0x1a.
     bool MarshalSetVisitedState(CCommonSetVisitedStatePacket& packet,
@@ -357,7 +341,7 @@ namespace
         return true;
     }
 
-    // op 0x16 FLPACKET_COMMON_REQUEST_BEST_PATH -- sender 0x06d8b590, receiver caseD_16.
+    // op 0x16 FLPACKET_COMMON_REQUEST_BEST_PATH
     // operator new(size) + copy: the packet owns the bytes.
     bool MarshalRequestBestPath(CCommonRequestBestPathPacket& packet,
                                 const unsigned int* args, unsigned int argCount) {
@@ -370,7 +354,7 @@ namespace
         return true;
     }
 
-    // op 0x17 FLPACKET_COMMON_REQUEST_GROUP_POSITIONS -- sender 0x06d8b7a0, receiver caseD_17.
+    // op 0x17 FLPACKET_COMMON_REQUEST_GROUP_POSITIONS
     bool MarshalRequestGroupPositions(CCommonRequestGroupPositionsPacket& packet,
                                       const unsigned int* args, unsigned int argCount) {
         return MarshalBufferCommon(packet.Wire, args, argCount, false, 1);
@@ -382,8 +366,8 @@ namespace
         return true;
     }
 
-    // op 0x18 FLPACKET_COMMON_REQUEST_PLAYER_STATS -- sender 0x06d8b610, receiver caseD_18.
-    // Same operator_new + copy as 0x16.
+    // op 0x18 FLPACKET_COMMON_REQUEST_PLAYER_STATS
+    // Same operator new + copy as 0x16.
     bool MarshalRequestPlayerStats(CCommonRequestPlayerStatsPacket& packet,
                                    const unsigned int* args, unsigned int argCount) {
         return MarshalBufferCommon(packet.Wire, args, argCount, true, 1);
@@ -395,7 +379,7 @@ namespace
         return true;
     }
 
-    // op 0x19 FLPACKET_COMMON_SET_MISSION_LOG -- sender 0x06d8b7f0, receiver caseD_19.
+    // op 0x19 FLPACKET_COMMON_SET_MISSION_LOG
     bool MarshalSetMissionLog(CCommonSetMissionLogPacket& packet, const unsigned int* args,
                               unsigned int argCount) {
         return MarshalBufferCommon(packet.Wire, args, argCount, false, 1);
@@ -407,7 +391,7 @@ namespace
         return true;
     }
 
-    // op 0x1a FLPACKET_COMMON_REQUEST_RANK_LEVEL -- sender 0x06d8b890, receiver caseD_1a.
+    // op 0x1a FLPACKET_COMMON_REQUEST_RANK_LEVEL
     bool MarshalRequestRankLevel(CCommonRequestRankLevelPacket& packet,
                                  const unsigned int* args, unsigned int argCount) {
         return MarshalBufferCommon(packet.Wire, args, argCount, false, 1);
@@ -419,7 +403,7 @@ namespace
         return true;
     }
 
-    // op 0x1c FLPACKET_COMMON_SET_INTERFACE_STATE -- sender 0x06d8b840, receiver caseD_1c.
+    // op 0x1c FLPACKET_COMMON_SET_INTERFACE_STATE
     bool MarshalSetInterfaceState(CCommonSetInterfaceStatePacket& packet,
                                   const unsigned int* args, unsigned int argCount) {
         return MarshalBufferCommon(packet.Wire, args, argCount, false, 1);
@@ -435,8 +419,8 @@ namespace
     // ch1 op 0x12 FLPACKET_COMMON_PLAYER_TRADE -- eight senders, one sub-switch.
     //
     // The proxy hands us args[0] = the sub-type mask it is sending under, then the slot's own
-    // arguments -- see CLocalClientProxy::SendTradePacket. That mirrors retail, where each of
-    // the eight slots writes its own literal into payload+0x00.
+    // arguments -- see CLocalClientProxy::SendTradePacket. That mirrors the original, where
+    // each of the eight methods writes its own literal into SubType.
     // ===========================================================================
     bool MarshalPlayerTrade(CCommonPlayerTradePacket& packet,
                             const unsigned int* args, unsigned int argCount) {
@@ -449,10 +433,10 @@ namespace
         wire.Pad_0x11[0] = 0;
         wire.Pad_0x11[1] = 0;
         wire.Pad_0x11[2] = 0;
-        // The rest is what the packet constructor FUN_06d9bad0 leaves for the fields a sub-type
-        // does not write: +0x14 = 0xffffffff, +0x18 / +0x1c = 0. So sub-types
-        // 1/2/4/0x20/0x40/0x80 ship equipArchID -1, not 0. The word at +0x20 is not seeded at all
-        // (operator new residue in retail); zero here.
+        // The rest is what the packet constructor leaves for the fields a sub-type does not
+        // write: EquipArchID = 0xffffffff, EquipCount and EquipStatus = 0. So every sub-type
+        // but ADD_TRADE_EQUIP and DEL_TRADE_EQUIP ships EquipArchID -1. The original leaves
+        // EquipID unset; here it starts at zero.
         wire.EquipArchID = 0xffffffff;
         wire.EquipCount = 0;
         wire.EquipStatus = 0.0f;
@@ -466,7 +450,7 @@ namespace
         const unsigned int a2 = args[2];
 
         switch (wire.SubType) {
-        case PLAYER_TRADE_INITIATE_TRADE:   // 0x06d8b8e0 InitiateTrade-shaped
+        case PLAYER_TRADE_INITIATE_TRADE:
         case PLAYER_TRADE_REQUEST_TRADE:
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
             wire.ShipID = a1;
@@ -482,10 +466,9 @@ namespace
             wire.ShipID = a1;
             wire.Accepted = (unsigned char)(a2 & 0xff);
             break;
-        case PLAYER_TRADE_ADD_TRADE_EQUIP:   // 0x06d8ba20 -- EquipDesc, status included
-        case PLAYER_TRADE_DEL_TRADE_EQUIP: { // 0x06d8baa0 -- EquipDesc, status NOT written
-            // Direct loads off the caller's EquipDesc (+0x04, +0x14, float +0x10, word +0x02);
-            // 0x10 skips the float.
+        case PLAYER_TRADE_ADD_TRADE_EQUIP:   // EquipDesc, status included
+        case PLAYER_TRADE_DEL_TRADE_EQUIP: { // EquipDesc, status NOT written
+            // Direct loads off the caller's EquipDesc; DEL_TRADE_EQUIP skips the float.
             wire.ShipID = a1;
             const EquipDesc* desc = reinterpret_cast<const EquipDesc*>(a2);
             wire.EquipArchID = desc->ArchID;
@@ -516,8 +499,8 @@ namespace
             client->SendCommonPlayerTradeSetTradeMoney(1, wire.ShipID, wire.Money);
             return true;
         case PLAYER_TRADE_ADD_TRADE_EQUIP: {
-            // caseD_8 0x06d837df: EquipDesc::EquipDesc(), then set_arch_id(+0x34),
-            // set_count(+0x38), set_status(+0x3c), set_id(word +0x40), then IClient+0x1a4.
+            // EquipDesc::EquipDesc(), then SetArchID, SetCount, SetStatus and SetID, then
+            // SendCommonPlayerTradeAddTradeEquip.
             EquipDesc desc;
             desc.SetArchID(wire.EquipArchID);
             desc.SetCount((int)wire.EquipCount);
@@ -527,8 +510,7 @@ namespace
             return true;
         }
         case PLAYER_TRADE_DEL_TRADE_EQUIP: {
-            // caseD_10 0x06d83842: the same without set_status, so Health keeps the ctor's
-            // default; then IClient+0x1a8.
+            // The same without SetStatus, so Health keeps the constructor's default.
             EquipDesc desc;
             desc.SetArchID(wire.EquipArchID);
             desc.SetCount((int)wire.EquipCount);
@@ -547,14 +529,14 @@ namespace
             client->SendCommonPlayerTradeStopTradeRequest(1, wire.ShipID);
             return true;
         default:
-            // Retail's sub-switch has no default: anything else falls out and the packet dies.
+            // The original sub-switch has no default: anything else falls out and the packet
+            // is dropped.
             return false;
         }
     }
 
     // ===========================================================================
-    // ch1 op 0x14 FLPACKET_COMMON_JETTISONCARGO -- sender 0x06d8bdb0, receiver caseD_14.
-    // Argument struct = XJettisonCargo (§3.8).
+    // ch1 op 0x14 FLPACKET_COMMON_JETTISONCARGO
     // ===========================================================================
     bool MarshalJettisonCargo(CCommonJettisonCargoPacket& packet,
                               const unsigned int* args, unsigned int argCount) {
@@ -580,8 +562,7 @@ namespace
     }
 
     // ===========================================================================
-    // ch1 op 0x15 FLPACKET_COMMON_ACTIVATETHRUSTERS -- sender 0x06d8bc60, receiver caseD_15.
-    // Argument struct = XActivateThrusters (§3.4).
+    // ch1 op 0x15 FLPACKET_COMMON_ACTIVATETHRUSTERS
     // ===========================================================================
     bool MarshalActivateThrusters(CCommonActivateThrustersPacket& packet,
                                   const unsigned int* args, unsigned int argCount) {
@@ -600,7 +581,7 @@ namespace
         const PayloadCommonActivateThrusters& wire = packet.Wire;
         ActivateThrustersInfo info;
         info.ObjectID = wire.ObjectID;
-        info.Activate = (wire.Activate != 0);   // retail: SETNZ on packet+0x24
+        info.Activate = (wire.Activate != 0);
         info.Pad_0x05[0] = 0;
         info.Pad_0x05[1] = 0;
         info.Pad_0x05[2] = 0;
@@ -609,15 +590,14 @@ namespace
     }
 
     // ===========================================================================
-    // ch1 op 0x1b FLPACKET_COMMON_POP_UP_DIALOG -- sender 0x06d8b690 (IClient+0x17c,
-    // RET 0x10), receiver caseD_1b at 0x06d835e3 -> IClient vtable +0x17c.
+    // ch1 op 0x1b FLPACKET_COMMON_POP_UP_DIALOG
     //
     // Both FmtStrs are flattened through the COMMON.DLL exports (see the flattened-FmtStr
-    // section in Payloads.h). The inlined size loop at 0x06d8b6d0 costs 0x17 for tag 0x4e
-    // and 7 for every other tag.
+    // section in Payloads.h). The size loop costs 0x17 for tag 0x4e and 7 for every other
+    // tag.
     //
     // Arguments: args[0] session id (never serialized), args[1]/args[2] FmtStr*, args[3] the
-    // dword at packet+0x30.
+    // Buttons dword.
     // ===========================================================================
     bool MarshalPopUpDialog(CCommonPopUpDialogPacket& packet,
                             const unsigned int* args, unsigned int argCount) {
@@ -644,8 +624,7 @@ namespace
     }
 
     // ===========================================================================
-    // ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS -- sender 0x06d8be10, receiver caseD_1d.
-    // Argument struct = XTractorObjects (§3.6).
+    // ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS
     // ===========================================================================
     bool MarshalTractorObjects(CCommonTractorObjectsPacket& packet,
                                const unsigned int* args, unsigned int argCount) {
@@ -664,7 +643,7 @@ namespace
 
         const unsigned int count = (unsigned int)info->TargetIDs.size();
         if (count != 0) {
-            // The inlined vector operator=: an untested allocation.
+            // As in a vector assignment: an untested allocation.
             unsigned int* block = static_cast<unsigned int*>(
                 RPCCopyIntoPacketBlock(info->TargetIDs.data(), count * 4));
             wire.TargetIDs.Begin = block;
@@ -674,10 +653,10 @@ namespace
         return RPCPayloadWrite(packet.Wire, wire);
     }
 
-    // caseD_1d 0x06d8326a: a local XTractorObjects; +0x00 and the word +0x04 from the payload,
-    // then the inlined vector<uint> operator= from payload+0x08 (an empty source leaves it
-    // empty, otherwise one block of count*4 bytes holds a COPY). IClient slot 5 gets
-    // (1, &local); FUN_06d851d0, the vector destructor, frees the copy.
+    // A local TractorObjectsInfo: the object id and the tractor equip id from the payload,
+    // then the target list assigned as a vector<uint> (an empty source leaves it empty,
+    // otherwise one block of count*4 bytes holds a COPY). SendCommonTractorObjects gets
+    // (1, local); the vector destructor frees the copy.
     bool DeliverTractorObjects(const CCommonTractorObjectsPacket& packet,
                                IClient* client, IChatClient*) {
         const PayloadCommonTractorObjects& wire = packet.Wire;
@@ -695,7 +674,7 @@ namespace
 } // namespace
 
 // ===========================================================================
-// The table. Order follows the opcode, not the retail registrator's order.
+// The table. Order follows the opcode, not the order of the original registrator.
 // ===========================================================================
 const RPCPayloadCodec g_CommonPacketCodecs[] = {
     { PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), "FLPACKET_COMMON_UPDATEOBJECT",             0x2c,
