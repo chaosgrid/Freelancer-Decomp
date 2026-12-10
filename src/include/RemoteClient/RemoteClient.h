@@ -21,7 +21,7 @@
 class IClient;
 class IChatClient;
 
-// Only the final five words are written by RemoteClient.dll (06b39b10).
+// Only the final five words are written by RemoteClient.dll.
 // The caller owns the preceding part of each statistics record.
 struct ClientStats  // retail: client_stats_t
 {

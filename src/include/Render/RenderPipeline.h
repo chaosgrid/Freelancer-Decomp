@@ -1,8 +1,5 @@
-// Pipeline and library slot numbers of the renderer and the calls through the live vtable, named
-// for the slots that have evidence.
-//
-// Call through the live vtable; do not invent C++ method names for unnamed slots. See
-// docs/re/render.md and docs/re/shading.md.
+// Slot numbers of the render pipeline, engine, renderer and batched-material interfaces, and
+// thin call wrappers over IRenderPipeline.
 //
 // Retail: rp8.dll.
 
@@ -11,21 +8,18 @@
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
 
-// Pipeline / library slot numbers from docs/re/render.md and docs/re/shading.md.
-// Call through the live vtable. Do not invent C++ method names for unnamed slots.
-
 static const int PIPELINE_SET_TEXTURE_STAGE_TRANSFORM = 64;
 static const int ENGINE_GET_INSTANCE_TRANSFORM = 40;
 // IEngine::GetInstanceRelative (GetInstanceParent is slot 53).
-static const int ENGINE_GET_INSTANCE_RELATIVE = 49;     // +0xC4 (parent ? inst+0x5C : 0)
+static const int ENGINE_GET_INSTANCE_RELATIVE = 49;
 static const int RENDERER_GET_EXTENTS = 4;
 
-static const int BATCHED_SLOT7 = 7;  // +0x1C (Shadow's Slot9, LAB_066fa530, calls it on the
-                                      // QI'd IBatchedMaterial; Backdrop/Cloak use slot 6)
+// IBatchedMaterial::Teardown. The shadow material's Teardown calls it on the queried
+// IBatchedMaterial; the backdrop and cloak materials call Bind.
+static const int BATCHED_SLOT7 = 7;
 static const int BATCHED_SLOT8 = 8;
 
-// Ordinary virtual calls on IRenderPipeline; the kPipeline* numbers above are the offset map,
-// the arity is IRenderPipeline.h's.
+// Ordinary virtual calls on IRenderPipeline.
 inline Genresult PipelineQueryDeviceAbility(IRenderPipeline* pipeline, unsigned long index,
                                             unsigned long* out)
 {
@@ -57,8 +51,8 @@ inline Genresult PipelineSetRenderState(IRenderPipeline* pipeline, D3DRENDERSTAT
     return pipeline->SetRenderState(state, (int)value);
 }
 
-// The int / unsigned long bridge is the port's (the declared slot takes int*); retail passes
-// the caller's out pointer straight through.
+// GetRenderState takes an int*: the original passes the caller's out pointer straight through,
+// here the value goes through a local int.
 inline Genresult PipelineGetRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state,
                                          unsigned long* out)
 {
@@ -68,9 +62,7 @@ inline Genresult PipelineGetRenderState(IRenderPipeline* pipeline, D3DRENDERSTAT
     return result;
 }
 
-// No null test: every retail SetTextureStageState site calls [vtable+0xF8] straight through
-// the pipeline pointer (Freelancer.exe 0x0050b31c/0x0050b358/0x0050b37a, flmaterials.dll's
-// bind paths). Callers own the pipeline's validity, exactly as in retail.
+// No null test, as in the original: callers own the pipeline's validity.
 inline Genresult PipelineSetTextureStageState(IRenderPipeline* pipeline, unsigned long stage,
                                                unsigned long type, unsigned long value)
 {
@@ -95,9 +87,8 @@ inline Genresult PipelineSetTextureStageTexture(IRenderPipeline* pipeline, unsig
                                            reinterpret_cast<void*>(handle));
 }
 
-// Slot 64's second argument is the 4x4 UV matrix, not a flags dword: flmaterials.dll
-// 0x066f9e3e and 0x067001e3 both push the address of a 0x40-byte stack buffer that the
-// preceding MatAnim slot 6 call just filled.
+// The second argument is the 4x4 UV matrix, which the flmaterials callers fill from the
+// material animation just before.
 inline Genresult PipelineSetTextureStageTransform(IRenderPipeline* pipeline, unsigned long stage,
                                                    const float* matrix16)
 {
@@ -109,10 +100,10 @@ inline Genresult PipelineVerifyState(IRenderPipeline* pipeline)
     return pipeline->VerifyState();
 }
 
-// RS/TSS tables: first dword is the start state/type (not consumed as a value).
-// Then [+4]=value, [+8]=next, stride 8, stop when next==0.
-// Retail inlines this loop at every site (Freelancer.exe 0x0050b366..0x0050b388) with no test
-// of the pipeline or the table pointer; the tables are constants in .rdata.
+// Render-state and texture-stage-state tables: the first dword is the first state or type,
+// then pairs of value and next state or type; a next of 0 ends the table. The original inlines
+// this loop at every site; as there, neither the pipeline nor the table pointer is tested, and
+// the tables are constants.
 inline void PipelineApplyRsTable(IRenderPipeline* pipeline, const unsigned long* table)
 {
     unsigned long state = table[0];

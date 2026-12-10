@@ -1,19 +1,17 @@
 // The byte sizes of the parts of a Direct3D flexible vertex format (FVF) and the vertex stride
 // they add up to.
 //
-// The original has its own copy in every module that walks vertices: Shading FUN_06eb5940
-// (position), FUN_06eb5980 (colours), FUN_06eb3310 (texture coordinates); Deformable2
-// FUN_065f71c0 (texture coordinates), FUN_065f7220 (colours); RendComp FUN_06c2e290 (texture
-// coordinates, the other terms inlined in FUN_06c2e020 / FUN_06c31500); flmaterials. RP9 keeps its
-// own as CDirectX9::FvfStride.
+// The original has its own copy in every module that walks vertices (Shading, Deformable2,
+// RendComp, flmaterials), in places with terms inlined into the caller. RP9 keeps its own as
+// CDirectX9::FvfStride.
 //
-// Retail: one copy per module (the functions above).
+// Retail: one copy per module.
 
 #pragma once
 
 #include <d3d9types.h>
 
-// 0x1C for XYZB4 (and XYZB5), 0x10 for XYZRHW, 0xC for XYZ, else 0. The tests are retail's: the
+// 0x1C for XYZB4 (and XYZB5), 0x10 for XYZRHW, 0xC for XYZ, else 0. As in the original, the
 // XYZB1..XYZB3 position types are not told apart.
 inline unsigned long FvfPositionSize(unsigned long fvf)
 {

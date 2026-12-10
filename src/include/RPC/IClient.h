@@ -1,77 +1,61 @@
 // IClient and IChatClient: the RPC client-side interfaces that Server.dll calls to send every
-// event to a player (126 IClient slots).
+// event to a player (126 IClient methods).
 //
-// The abstract vtable is the exported ??_7IClient@@6B@ of rpclocal.dll; rpclocal also ships its
-// own concrete IClient (`Client`). GetClientInterface is exported by freelancer.exe and by
-// rpclocal.dll. The long comment below the header gives the ground truth.
+// rpclocal.dll exports the abstract IClient and also ships its own concrete IClient (`Client`).
+// GetClientInterface is exported by freelancer.exe and by rpclocal.dll.
 //
 // Retail: rpclocal.dll, class IClient.
 
-// Ground truth: retail EXE/rpclocal.dll (ImageBase 0x06d80000).
-//   * the abstract interface vtable is the exported symbol ??_7IClient@@6B@ at
-//     .rdata:0x06db3250 - exactly 126 purecall entries (0x06db3250..0x06db3444);
-//   * rpclocal also ships its own concrete IClient at .data:Client (0x06dbbcdc),
-//     whose vtable at .rdata:0x06db3978 has the same 126 entries (+0x000..+0x1f4).
-//
 // Who exports GetClientInterface:
-//   * freelancer.exe. IServerImpl::Startup (0x06d8f1e0) saves the first 0x104 bytes of
-//     SStartupInfo (the caller module path) to .data:0x06dbbbc0, and IClient::Startup
-//     (slot 10, 0x06d8eed0) LoadLibraryA()s that path to obtain the real client interface
-//     (cached in .data:0x06dbbcd8).
-//   * rpclocal.dll (ordinal 111, 0x06d8eeb0 -> &Client), the copy Server.dll receives:
-//     Startup overwrites SStartupInfo.modulePath (+0x000) with rpclocal's own module path
-//     before calling Server::Startup.
+//   * freelancer.exe. IServerImpl::Startup saves the caller module path from SStartupInfo,
+//     and IClient::Startup loads that module to obtain the real client interface.
+//   * rpclocal.dll, the copy Server.dll receives: Startup overwrites SStartupInfo.modulePath
+//     with rpclocal's own module path before calling Server::Startup.
 //
-// Almost every IClient slot is a packet sender: it allocates a CDAPacket through
-//   FUN_06d96300(m_PacketFactory /* this+0x08 */, channel, opcode, &outPacket),
-// fills the payload from +0x20 on and hands the packet to PushToClient (slot 9, +0x24).
-// The channel/opcode pair and the FLPACKET_* name in each comment below come from the
-// retail packet registry FUN_06d960a0(packetFactory, channel << 16 | opcode,
-// "FLPACKET_...", factory); "size" is that packet class's operator new() size.
-// See src/Network/RPCLocal/PacketRegistry.cpp for the whole registry (protocol: docs/re/rpclocal.md).
+// Almost every IClient method is a packet sender: it allocates a CDAPacket through the packet
+// factory for its channel and opcode, fills the payload and hands the packet to PushToClient.
+// The channel, opcode and FLPACKET_* name in each comment below are the packet's entry in the
+// packet registry; see src/Network/RPCLocal/PacketRegistry.cpp for the whole registry.
 //
-// NAMES. Retail never decorated the IClient member names (rpclocal exports only the ctor,
-// operator= and vftable), so every name here is the port's, built by one rule:
+// NAMES. The original has no names for the IClient members (rpclocal exports only the ctor,
+// operator= and vftable), so every name here follows one rule:
 //   * a packet sender is `Send` + the channel word of its FLPACKET_* registry string
-//     (COMMON = ch1, SERVER = ch2) + the rest of that string in PascalCase:
+//     (COMMON = channel 1, SERVER = channel 2) + the rest of that string in PascalCase:
 //     FLPACKET_COMMON_FIREWEAPON -> SendCommonFireWeapon, FLPACKET_SERVER_SET_CAMERA ->
 //     SendServerSetCamera. Run-together words are split where English splits them; the
-//     abbreviations retail itself spells out elsewhere are kept as retail spells them
+//     abbreviations the original itself spells out elsewhere are kept as it spells them
 //     (GF as in IServerImpl::GFGoodBuy, NN as in pub::Player::SendNNMessage, Msg, Obj,
-//     Arch, Resp, Cfg). When several slots send ONE packet type (PLAYER_TRADE,
+//     Arch, Resp, Cfg). When several methods send ONE packet type (PLAYER_TRADE,
 //     PLAYERLIST, MISCOBJUPDATE) the packet name gets a suffix: for PLAYER_TRADE the name
-//     of the retail-DECORATED IServerImpl method that sends the same sub-type the other
-//     way (?InitiateTrade@IServerImpl@@ writes 0x01, ... ?StopTradeRequest@ writes 0x80);
-//     for the other two the field the slot carries.
-//   * the few non-senders are named after what the retail bodies do, mirroring the
-//     decorated IServerImpl name of the same role where one exists (PushToServer ->
-//     PushToClient, Startup, Shutdown, Update, OnConnect, DumpPacketStats) and DALib's
-//     decorated CDPClientProxy names that RemoteClient.dll's bodies call (GetSendQSize,
-//     GetSendQBytes, GetLinkSaturation, Disconnect).
+//     of the IServerImpl method that sends the same sub-type the other way
+//     (IServerImpl::InitiateTrade writes 0x01, ... IServerImpl::StopTradeRequest writes
+//     0x80); for the other two the field the method carries.
+//   * the few non-senders are named after what they do, mirroring the IServerImpl name of
+//     the same role where one exists (PushToServer -> PushToClient, Startup, Shutdown,
+//     Update, OnConnect, DumpPacketStats) and DALib's CDPClientProxy names that
+//     RemoteClient.dll calls (GetSendQSize, GetSendQBytes, GetLinkSaturation, Disconnect).
 //
-// TYPES. The argument COUNT is exact: each callee's own RET n / 4 (a by-value Costume
-// takes 13 of those dwords). Argument types come from rpclocal's sender body,
-// freelancer.exe's receiver and Server.dll's caller. Conventions:
+// TYPES. The argument count is the original's (a by-value Costume takes 13 dwords).
+// Argument types follow rpclocal's sender, freelancer.exe's receiver and Server.dll's caller.
+// Conventions:
 //   * clientID is the connection/session id the packet goes to. rpclocal's PushToClient
 //     never reads it; RemoteClient's hands it to DALib. Twenty-one senders take it BY
-//     REFERENCE (`const unsigned int&`): their retail body dereferences it before calling
-//     slot 9 (e.g. 06d8b23f MOV ECX,[EDX] in SendServerSetCash), and rpclocal's receiver
-//     passes the address of a stack/static 1 for exactly those.
+//     REFERENCE (`const unsigned int&`): they dereference it before calling PushToClient,
+//     and rpclocal's receiver passes the address of a stack/static 1 for exactly those.
 //   * a struct the callee always dereferences and never null-tests is `const T&`; the
-//     callee only reads it. Pointers remain where retail tests for null (packet, name),
-//     where a retail caller passes null (LoadHint's hint), or the argument is an array
+//     callee only reads it. Pointers remain where the original tests for null (packet,
+//     name), where a caller passes null (LoadHint's hint), or the argument is an array
 //     (textIDs) or a byte block whose ownership moves.
 //   * byte blocks: `const unsigned char* data, unsigned int size` when the sender copies
 //     or borrows them; `unsigned char* data` when the packet TAKES the caller's
-//     operator-new block over and frees it in its destructor (ch1 0x13/0x17/0x19/0x1a/0x1c,
-//     see PayloadCommonBuffer in src/Network/RPCLocal/Payloads.h).
+//     operator-new block over and frees it in its destructor (channel 1 opcodes
+//     0x13/0x17/0x19/0x1a/0x1c, see PayloadCommonBuffer in src/Network/RPCLocal/Payloads.h).
 #pragma once
 
 #include <list>
 #include <string>
 #include <vector>
 
-// Retail mangles it ?PushToServer@IServerImpl@@UAEXPAVCDAPacket@@@Z -- `V`, a class.
 class CDAPacket;
 
 // Argument types. Every one is complete elsewhere; this header only names them, so the
@@ -128,9 +112,9 @@ struct ServerRepairObjectInfo;
 // ============================================================================
 // Export macros for rpclocal.dll (src/include/RPC/IServerImpl.h uses both).
 //
-// RPC_ICLIENT_API -- IClient is exported, never imported. Retail rpclocal.dll, Server.dll
-// and freelancer.exe each export their own ctor, copy ctor, operator= and vftable (126
-// entries of the module's own purecall thunk), and no retail module imports any of them.
+// RPC_ICLIENT_API -- IClient is exported, never imported. The original rpclocal.dll,
+// Server.dll and freelancer.exe each export their own ctor, copy ctor, operator= and vftable,
+// and no module imports any of them.
 // So the macro is dllexport in those modules (and RemoteClient) and plain everywhere else
 // (Common.dll reaches this header through StarSystem.h / BaseDB.h). Never
 // dllimport: each module defines its own copies of the special members
@@ -156,7 +140,7 @@ struct ServerRepairObjectInfo;
 #endif
 
 // ============================================================================
-// IClient - 126 slots, +0x000 .. +0x1f4
+// IClient - 126 methods
 // ============================================================================
 class RPC_ICLIENT_API IClient {
 public:
@@ -166,457 +150,424 @@ public:
     IClient(const IClient& other);
     IClient& operator=(const IClient& other);
 
-    // ---- slots 0..8: the channel-1 mirror of IServer slots 0..8 (same X* records,
-    //      retail-decorated there as ?FireWeapon@IServerImpl@@UAEXIABUXFireWeaponInfo@@@Z ...)
+    // ---- the channel 1 mirror of the first nine IServer methods (the same *Info records)
 
-    // +0x000  0x06d8b310  ch1 op 0x02  FLPACKET_COMMON_FIREWEAPON (size 0x40)
+    // FLPACKET_COMMON_FIREWEAPON (channel 1, opcode 0x02)
     virtual void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) = 0;
-    // +0x004  0x06d8bbb0  ch1 op 0x08  FLPACKET_COMMON_ACTIVATEEQUIP (size 0x28)
+    // FLPACKET_COMMON_ACTIVATEEQUIP (channel 1, opcode 0x08)
 virtual void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) = 0;
-    // +0x008  0x06d8bc10  ch1 op 0x0e  FLPACKET_COMMON_ACTIVATECRUISE (size 0x28)
+    // FLPACKET_COMMON_ACTIVATECRUISE (channel 1, opcode 0x0e)
 virtual void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) = 0;
-    // +0x00c  0x06d8bc60  ch1 op 0x15  FLPACKET_COMMON_ACTIVATETHRUSTERS (size 0x28)
+    // FLPACKET_COMMON_ACTIVATETHRUSTERS (channel 1, opcode 0x15)
 virtual void SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) = 0;
-    // +0x010  0x06d8bd50  ch1 op 0x04  FLPACKET_COMMON_SETTARGET (size 0x2c)
+    // FLPACKET_COMMON_SETTARGET (channel 1, opcode 0x04)
 virtual void SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) = 0;
-    // +0x014  0x06d8be10  ch1 op 0x1d  FLPACKET_COMMON_TRACTOROBJECTS (size 0x38)
+    // FLPACKET_COMMON_TRACTOROBJECTS (channel 1, opcode 0x1d)
 virtual void SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) = 0;
-    // +0x018  0x06d8bcb0  ch1 op 0x0f  FLPACKET_COMMON_GOTRADELANE (size 0x30)
+    // FLPACKET_COMMON_GOTRADELANE (channel 1, opcode 0x0f)
 virtual void SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) = 0;
-    // +0x01c  0x06d8bd10  ch1 op 0x10  FLPACKET_COMMON_STOPTRADELANE (size 0x2c)
-// The sender serializes only shipID (06d8bd2d..06d8bd31: [ESP+0x10] -> packet+0x20); the
-    // two ring ids are what IServer::StopTradelane sends the other way and what the exe's
-    // LAB_0053c760 reads (it ignores the third), so they keep the IServer meaning.
+    // FLPACKET_COMMON_STOPTRADELANE (channel 1, opcode 0x10)
+    // The sender serializes only shipID; the two ring ids are what IServer::StopTradelane
+    // sends the other way and what freelancer.exe's receiver reads (it ignores the third), so
+    // they keep the IServer meaning.
     virtual void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                          unsigned int tradelaneRing1, unsigned int tradelaneRing2) = 0;
-    // +0x020  0x06d8bdb0  ch1 op 0x14  FLPACKET_COMMON_JETTISONCARGO (size 0x2c)
+    // FLPACKET_COMMON_JETTISONCARGO (channel 1, opcode 0x14)
 virtual void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) = 0;
 
     // ---- non-senders
 
-    // +0x024  0x06d8f080
-    // The one outbound path every sender ends in: this->vt[+0x24](clientID, packet).
-    // rpclocal: FUN_06d85e00(CDAConnection, packet), the id unread. RemoteClient.dll
-    // (06b39650): CDPClientProxy::Send to the proxy of clientID, or CDPClientProxy::
-    // Disconnect when packet is null -- Server.dll sends a null packet on purpose
-    // (06d48d33..06d48d3b). Named after its retail-decorated mirror
-    // ?PushToServer@IServerImpl@@UAEXPAVCDAPacket@@@Z.
+    // The one outbound path every sender ends in. rpclocal hands the packet to its
+    // CDAConnection and does not read the id. RemoteClient.dll sends it with
+    // CDPClientProxy::Send to the proxy of clientID, or calls CDPClientProxy::Disconnect when
+    // packet is null; Server.dll sends a null packet on purpose. Named after its mirror
+    // IServerImpl::PushToServer.
     virtual void PushToClient(unsigned int clientID, CDAPacket* packet) = 0;
-    // +0x028  0x06d8eed0
-    // rpclocal: LoadLibraryA(the module path IServerImpl::Startup saved at .data:0x06dbbbc0)
-    // -> GetClientInterface / GetChatClientInterface -> forwards both of its own arguments
-    // to the real IClient's Startup, then builds the packet factory into this+0x08.
-    // RemoteClient.dll (06b39750): CDPServer ctor, BeginHosting(port), SetMaxPlayers.
-    // Server.dll passes SStartupInfo +0x208 / +0x20c.
+    // rpclocal: loads the module whose path IServerImpl::Startup saved, takes its
+    // GetClientInterface / GetChatClientInterface, forwards both of its own arguments to the
+    // real IClient's Startup, then builds the packet factory.
+    // RemoteClient.dll: CDPServer ctor, BeginHosting(port), SetMaxPlayers.
+    // Server.dll passes both from SStartupInfo.
     virtual bool Startup(unsigned int maxPlayers, unsigned int port) = 0;
-    // +0x02c  0x06d8eae0
-    // 0x06d8eae0 - shared bare "RET 4" stub. The same code backs three exported rpclocal
-    // names: ?GetServerStats@ (public NON-virtual, not a vtable entry anywhere),
-    // ?OnConnect@ (IServer slot 17) and ?SetActiveConnection@ (IServer slot 13); the
-    // IClient role is IServer::OnConnect's (?OnConnect@IServerImpl@@UAEXI@Z), hence the
-    // name. Incoming ch2 op 0x01 FLPACKET_SERVER_CONNECTRESPONSE is delivered to THIS slot
-    // by IServerImpl::HandlePacket; freelancer.exe's LAB_005a81f0 forwards the id to
+    // In rpclocal a stub that does nothing. The same code backs three exported rpclocal
+    // names: IServerImpl::GetServerStats (not virtual), IServerImpl::OnConnect and
+    // IServerImpl::SetActiveConnection; the IClient role is IServer::OnConnect's, hence the
+    // name. Incoming FLPACKET_SERVER_CONNECTRESPONSE (channel 2, opcode 0x01) is delivered to
+    // this method by IServerImpl::HandlePacket; freelancer.exe forwards the id to
     // CLoginMgr::OnConnectResponse.
     virtual void OnConnect(unsigned int clientID) = 0;
 
-    // +0x030  0x06d883a0  ch2 op 0x02  FLPACKET_SERVER_LOGINRESPONSE (size 0x24)
-// 06d883bd MOV DL,byte ptr [ECX] -- the status byte read THROUGH the argument; Server.dll
-    // passes &PlayerDB::login's result (?login@PlayerDB@@QAEEABUSLoginInfo@@I@Z returns E).
+    // FLPACKET_SERVER_LOGINRESPONSE (channel 2, opcode 0x02)
+    // The status byte is read through the argument; Server.dll passes &PlayerDB::Login's
+    // result (an unsigned char).
     virtual void SendServerLoginResponse(unsigned int clientID, const unsigned char& status) = 0;
-    // +0x034  0x06d89890  ch2 op 0x03  FLPACKET_SERVER_CHARACTERINFO (size 0x30)
+    // FLPACKET_SERVER_CHARACTERINFO (channel 2, opcode 0x03)
 virtual void SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) = 0;
-    // +0x038  0x06d8a030  ch2 op 0x08  FLPACKET_SERVER_CHARSELECTVERIFIED (size 0x30)
+    // FLPACKET_SERVER_CHARSELECTVERIFIED (channel 2, opcode 0x08)
 virtual void SendServerCharSelectVerified(unsigned int clientID, const ServerCharSelectVerifiedInfo& info) = 0;
 
-    // +0x03c  0x06d8ef80
-    // rpclocal: the real client's Shutdown, then FreeLibrary()s that module and clears the
-    // cached interface pointers. RemoteClient.dll: 06b39980. Mirrors ?Shutdown@IServerImpl@@.
+    // rpclocal: the real client's Shutdown, then frees that module and clears the cached
+    // interface pointers. Mirrors IServerImpl::Shutdown.
     virtual void Shutdown() = 0;
-    // +0x040  0x06d8efc0
-    // client-side pump. Creates the CDAConnection (FUN_06d88280), emits ch2 op 0x01
-    // CONNECTRESPONSE once, then drains the client->server queue via FUN_06d86580 /
-    // FUN_06d86a70. IServerImpl::Update calls it as FUN_06d8efc0(&Client); RemoteClient.dll's
-    // 06b399d0 is CDPServer::DispatchMsgs. Mirrors ?Update@IServerImpl@@UAEHXZ.
-    // Returns 1 on every path: rpclocal 06d8f05b MOV EAX,0x1, and freelancer.exe's own slot 16
-    // (IClientImpl vtable .rdata:005e6674 + 0x40 -> LAB_0051ca40) is MOV EAX,0x1 / RET. Both known
-    // callers discard it (rpclocal 06d8f448, Server.dll 06d45148).
+    // Client-side pump. rpclocal creates the CDAConnection, emits
+    // FLPACKET_SERVER_CONNECTRESPONSE once, then drains the client-to-server queue;
+    // IServerImpl::Update calls it on Client. RemoteClient.dll's is CDPServer::DispatchMsgs.
+    // Mirrors IServerImpl::Update. Returns 1 on every path, in rpclocal and in freelancer.exe's
+    // own implementation; both known callers discard it.
     virtual int Update() = 0;
-    // +0x044  0x06d8f070
-    // rpclocal: clears DAT_06dbbd18 / DAT_06dbbd19 (the connection-established flags), the
-    // id unread. RemoteClient.dll (06b39a00): CDPClientProxy::Disconnect on clientID's proxy.
+    // rpclocal: clears the connection-established flags, the id unread. RemoteClient.dll:
+    // CDPClientProxy::Disconnect on clientID's proxy.
     virtual void DisconnectClient(unsigned int clientID) = 0;
-    // +0x048  0x06d8f0a0
-    // rpclocal: XOR EAX,EAX; RET 4 - always 0. RemoteClient.dll (06b39d60): clientID in
-    // 1..0x80 -> ?GetSendQSize@CDPClientProxy@@QAEIXZ, else 0.
+    // rpclocal: always 0. RemoteClient.dll: CDPClientProxy::GetSendQSize for a clientID in
+    // 1..0x80, else 0.
     virtual unsigned int GetSendQSize(unsigned int clientID) = 0;
-    // +0x04c  0x06d8f0a0
-    // rpclocal: literally the same code as slot 18. RemoteClient.dll (06b39d90):
-    // ?GetSendQBytes@CDPClientProxy@@QAEIXZ.
+    // rpclocal: the same code as GetSendQSize. RemoteClient.dll: CDPClientProxy::GetSendQBytes.
     virtual unsigned int GetSendQBytes(unsigned int clientID) = 0;
-    // +0x050  0x06d8f0b0
-    // rpclocal: FLD [0.0]; RET 4. RemoteClient.dll (06b39dc0):
-    // ?GetLinkSaturation@CDPClientProxy@@QAENXZ, else the 0.0 at .rdata:06b6bef8.
+    // rpclocal: always 0.0. RemoteClient.dll: CDPClientProxy::GetLinkSaturation, else 0.0.
     virtual double GetLinkSaturation(unsigned int clientID) = 0;
 
     // ---- channel 2: player state
 
-    // +0x054  0x06d883e0  ch2 op 0x23  FLPACKET_SERVER_SETSHIPARCH (size 0x24)
+    // FLPACKET_SERVER_SETSHIPARCH (channel 2, opcode 0x23)
 virtual void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) = 0;
-    // +0x058  0x06d88420  ch2 op 0x49  FLPACKET_SERVER_SETHULLSTATUS (size 0x24)
-// 06d8843d FLD float ptr [ESP+0x10] / FSTP float ptr [ECX+0x20].
+    // FLPACKET_SERVER_SETHULLSTATUS (channel 2, opcode 0x49)
     virtual void SendServerSetHullStatus(unsigned int clientID, float hullStatus) = 0;
-    // +0x05c  0x06d88460  ch2 op 0x48  FLPACKET_SERVER_SETCOLLISIONGROUPS (size 0x2c)
-// Server.dll pushes &PlayerData::CollisionGroups (06d4f400, slot +0x26c); rpclocal's
-    // receiver passes `LEA EAX,[packet+0x20]`, the list inside the packet; freelancer.exe's
-    // LAB_00437530 hands it to FUN_004c3f30 (std::list operator= into DAT_0067296c). Nobody
-    // tests it for null. The mirror of ?ReqCollisionGroups@IServerImpl@@ (a reference).
+    // FLPACKET_SERVER_SETCOLLISIONGROUPS (channel 2, opcode 0x48)
+    // Server.dll passes the player's collision group list from PlayerData; rpclocal's receiver
+    // passes the list inside the packet; freelancer.exe assigns it to its own collision group
+    // list. Nobody tests it for null. The mirror of IServerImpl::ReqCollisionGroups (a
+    // reference).
     virtual void SendServerSetCollisionGroups(unsigned int clientID, const std::list<CollisionGroupDesc>& groups) = 0;
-    // +0x060  0x06d884a0  ch2 op 0x24  FLPACKET_SERVER_SETEQUIPMENT (size 0x24)
+    // FLPACKET_SERVER_SETEQUIPMENT (channel 2, opcode 0x24)
 virtual void SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment) = 0;
-    // +0x064  0x06d88530  ch2 op 0x25  FLPACKET_SERVER_SETCARGO (size 0x24)
+    // FLPACKET_SERVER_SETCARGO (channel 2, opcode 0x25)
 virtual void SendServerSetCargo(unsigned int clientID, const EquipDescVector& cargo) = 0;
-    // +0x068  0x06d885c0  ch2 op 0x2e  FLPACKET_SERVER_SETADDITEM (size 0x40)
-// addResult is EquipDescList::add_equipment_item's return (1 = folded into an existing
-    // item, 0 = appended), 06d8861c..06d88627 a dword to packet+0x2c.
+    // FLPACKET_SERVER_SETADDITEM (channel 2, opcode 0x2e)
+    // addResult is EquipDescList::AddEquipmentItem's return (1 = folded into an existing
+    // item, 0 = appended), sent as a dword.
     virtual void SendServerSetAddItem(unsigned int clientID, int addResult, const EquipDesc& item) = 0;
-    // +0x06c  0x06d88670  ch2 op 0x2f  FLPACKET_SERVER_SETREMOVEITEM (size 0x2c)
-// removeResult is EquipDescList::remove_equipment_item's (-1 / 0 / 1); itemID is read as a
-    // word (06d88691 MOVZX EAX,word ptr [ESP+0x14]).
+    // FLPACKET_SERVER_SETREMOVEITEM (channel 2, opcode 0x2f)
+    // removeResult is EquipDescList::RemoveEquipmentItem's (-1 / 0 / 1); itemID is read as a
+    // word.
     virtual void SendServerSetRemoveItem(unsigned int clientID, int removeResult, unsigned short itemID, int count) = 0;
 
     // ---- channel 2: the GF (base / room) mirror
 
-    // +0x070  0x06d886d0  ch2 op 0x0d  FLPACKET_SERVER_SETSTARTROOM (size 0x28)
+    // FLPACKET_SERVER_SETSTARTROOM (channel 2, opcode 0x0d)
 virtual void SendServerSetStartRoom(unsigned int clientID, unsigned int baseID, unsigned int roomID) = 0;
-    // +0x074  0x06d88720  ch2 op 0x15  FLPACKET_SERVER_GFDESTROYCHARACTER (size 0x28)
+    // FLPACKET_SERVER_GFDESTROYCHARACTER (channel 2, opcode 0x15)
 virtual void SendServerGFDestroyCharacter(unsigned int clientID, unsigned int roomID, unsigned int key) = 0;
-    // +0x078  0x06d88770  ch2 op 0x26  FLPACKET_SERVER_GFUPDATECHAR (size 0x28)
-// data/size: a MarshalBuffer image (CharacterProperties); FUN_06d97b00 copies it.
+    // FLPACKET_SERVER_GFUPDATECHAR (channel 2, opcode 0x26)
+    // data/size: a MarshalBuffer image (CharacterProperties) that the packet copies.
     virtual void SendServerGFUpdateChar(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-    // +0x07c  0x06d887c0  ch2 op 0x0f  FLPACKET_SERVER_GFCOMPLETECHARLIST (size 0x24)
+    // FLPACKET_SERVER_GFCOMPLETECHARLIST (channel 2, opcode 0x0f)
 virtual void SendServerGFCompleteCharList(unsigned int clientID, unsigned int roomID) = 0;
-    // +0x080  0x06d88800  ch2 op 0x1a  FLPACKET_SERVER_GFSCRIPTBEHAVIOR (size 0x28)
-// data/size: a MarshalBuffer image (ScriptBehavior); FUN_06d97b00 copies it.
+    // FLPACKET_SERVER_GFSCRIPTBEHAVIOR (channel 2, opcode 0x1a)
+    // data/size: a MarshalBuffer image (ScriptBehavior) that the packet copies.
     virtual void SendServerGFScriptBehavior(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-    // +0x084  0x06d88850  ch2 op 0x17  FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR (size 0x28)
+    // FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR (channel 2, opcode 0x17)
 virtual void SendServerGFDestroyScriptBehavior(unsigned int clientID, unsigned int roomID, unsigned int behaviorID) = 0;
-    // +0x088  0x06d888a0  ch2 op 0x11  FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST (size 0x24)
+    // FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST (channel 2, opcode 0x11)
 virtual void SendServerGFCompleteScriptBehaviorList(unsigned int clientID, unsigned int roomID) = 0;
-    // +0x08c  0x06d888e0  ch2 op 0x1f  FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT (size 0x28)
-// data/size: a MarshalBuffer image (AmbientScriptProperties); FUN_06d90a00 copies it.
+    // FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT (channel 2, opcode 0x1f)
+    // data/size: a MarshalBuffer image (AmbientScriptProperties) that the packet copies.
     virtual void SendServerGFUpdateAmbientScript(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-    // +0x090  0x06d88930  ch2 op 0x19  FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT (size 0x28)
+    // FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT (channel 2, opcode 0x19)
 virtual void SendServerGFDestroyAmbientScript(unsigned int clientID, unsigned int roomID, unsigned int key) = 0;
-    // +0x094  0x06d88980  ch2 op 0x13  FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST (size 0x24)
+    // FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST (channel 2, opcode 0x13)
 virtual void SendServerGFCompleteAmbientScriptList(unsigned int clientID, unsigned int roomID) = 0;
-    // +0x098  0x06d889c0  ch2 op 0x16  FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER (size 0x28)
+    // FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER (channel 2, opcode 0x16)
 virtual void SendServerGFDestroyMissionComputer(unsigned int clientID, unsigned int baseID, unsigned int key) = 0;
-    // +0x09c  0x06d88a10  ch2 op 0x1d  FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER (size 0x28)
-// data/size: a MarshalBuffer image (MissionVendorProperties); FUN_06d97b00 copies it.
+    // FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER (channel 2, opcode 0x1d)
+    // data/size: a MarshalBuffer image (MissionVendorProperties) that the packet copies.
     virtual void SendServerGFUpdateMissionComputer(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-    // +0x0a0  0x06d88a60  ch2 op 0x10  FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST (size 0x24)
+    // FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST (channel 2, opcode 0x10)
 virtual void SendServerGFCompleteMissionComputerList(unsigned int clientID, unsigned int baseID) = 0;
-    // +0x0a4  0x06d88aa0  ch2 op 0x20  FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE (size 0x28)
-// data/size: a MarshalBuffer image (MissionVendorAcceptance); FUN_06d97b00 copies it.
+    // FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE (channel 2, opcode 0x20)
+    // data/size: a MarshalBuffer image (MissionVendorAcceptance) that the packet copies.
     virtual void SendServerGFMissionVendorAcceptance(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-    // +0x0a8  0x06d88af0  ch2 op 0x5a  FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY (size 0x24)
-// reason is pub::GF::ReportWhyMissionVendorEmpty's MVEmptyReason (Pub.h), which
+    // FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY (channel 2, opcode 0x5a)
+    // reason is pub::GF::ReportWhyMissionVendorEmpty's MVEmptyReason (Pub.h), which
     // has no fixed underlying type and so cannot be forward-declared here; the sender keeps
-    // its low byte (06d88b0d MOV DL,byte ptr [ESP+0x10]).
+    // its low byte.
     virtual void SendServerGFMissionVendorWhyEmpty(unsigned int clientID, unsigned int reason) = 0;
-    // +0x0ac  0x06d88b30  ch2 op 0x14  FLPACKET_SERVER_GFDESTROYNEWSBROADCAST (size 0x28)
+    // FLPACKET_SERVER_GFDESTROYNEWSBROADCAST (channel 2, opcode 0x14)
 virtual void SendServerGFDestroyNewsBroadcast(unsigned int clientID, unsigned int baseID, unsigned int key) = 0;
-    // +0x0b0  0x06d88b80  ch2 op 0x1e  FLPACKET_SERVER_GFUPDATENEWSBROADCAST (size 0x28)
-// data/size: a MarshalBuffer image (NewsBroadcastProperties); FUN_06d97b00 copies it.
+    // FLPACKET_SERVER_GFUPDATENEWSBROADCAST (channel 2, opcode 0x1e)
+    // data/size: a MarshalBuffer image (NewsBroadcastProperties) that the packet copies.
     virtual void SendServerGFUpdateNewsBroadcast(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-    // +0x0b4  0x06d88bd0  ch2 op 0x0e  FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST (size 0x24)
+    // FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST (channel 2, opcode 0x0e)
 virtual void SendServerGFCompleteNewsBroadcastList(unsigned int clientID, unsigned int baseID) = 0;
 
     // ---- channel 2: space objects
 
-    // +0x0b8  0x06d89190  ch2 op 0x42  FLPACKET_SERVER_CREATESOLAR (size 0xb8)
+    // FLPACKET_SERVER_CREATESOLAR (channel 2, opcode 0x42)
 virtual void SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info) = 0;
-    // +0x0bc  0x06d89410  ch2 op 0x04  FLPACKET_SERVER_CREATESHIP (size 0xec)
+    // FLPACKET_SERVER_CREATESHIP (channel 2, opcode 0x04)
 virtual void SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) = 0;
-    // +0x0c0  0x06d8aae0  ch2 op 0x28  FLPACKET_SERVER_CREATELOOT (size 0x34)
+    // FLPACKET_SERVER_CREATELOOT (channel 2, opcode 0x28)
 virtual void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) = 0;
-    // +0x0c4  0x06d8a180  ch2 op 0x2c  FLPACKET_SERVER_CREATEMINE (size 0x68)
+    // FLPACKET_SERVER_CREATEMINE (channel 2, opcode 0x2c)
 virtual void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) = 0;
-    // +0x0c8  0x06d8a730  ch2 op 0x37  FLPACKET_SERVER_CREATEGUIDED (size 0x58)
+    // FLPACKET_SERVER_CREATEGUIDED (channel 2, opcode 0x37)
 virtual void SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info) = 0;
-    // +0x0cc  0x06d8a270  ch2 op 0x2d  FLPACKET_SERVER_CREATECOUNTER (size 0x68)
-// clientID by reference: 06d8a34a MOV ECX,[ESP+0xc] / 06d8a351 MOV EAX,[ECX].
+    // FLPACKET_SERVER_CREATECOUNTER (channel 2, opcode 0x2d)
+    // clientID by reference.
     virtual void SendServerCreateCounter(const unsigned int& clientID, const ServerCreateProjectileInfo& info) = 0;
-    // +0x0d0  0x06d8a360  ch2 op 0x31  FLPACKET_SERVER_EXPLODEASTEROIDMINE (size 0x30)
+    // FLPACKET_SERVER_EXPLODEASTEROIDMINE (channel 2, opcode 0x31)
 virtual void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) = 0;
-    // +0x0d4  0x06d8a800  ch2 op 0x4a  FLPACKET_SERVER_SETGUIDEDTARGET (size 0x2c)
-// Widths are proven (dword, dword, word at 06d8a833 MOV AX,word ptr [ESP+0x18]); the
-    // names are from the packet name only -- no port caller, and the exe's FUN_0053d4f0 is a
-    // bare RET 0x10.
+    // FLPACKET_SERVER_SETGUIDEDTARGET (channel 2, opcode 0x4a)
+    // The widths are the original's (dword, dword, word); the names are from the packet name
+    // only: no port caller, and freelancer.exe's receiver does nothing.
     virtual void SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
                                            unsigned short targetSubObjID) = 0;
-    // +0x0d8  0x06d897c0  ch1 op 0x01  FLPACKET_COMMON_UPDATEOBJECT (size 0x4c)
+    // FLPACKET_COMMON_UPDATEOBJECT (channel 1, opcode 0x01)
 virtual void SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info) = 0;
-    // +0x0dc  0x06d89140  ch2 op 0x06  FLPACKET_SERVER_DESTROYOBJECT (size 0x28)
+    // FLPACKET_SERVER_DESTROYOBJECT (channel 2, opcode 0x06)
 virtual void SendServerDestroyObject(unsigned int clientID, const ServerDestroyObjectInfo& info) = 0;
-    // +0x0e0  0x06d89770  ch2 op 0x0a  FLPACKET_SERVER_ACTIVATEOBJECT (size 0x2c)
+    // FLPACKET_SERVER_ACTIVATEOBJECT (channel 2, opcode 0x0a)
 virtual void SendServerActivateObject(unsigned int clientID, const PayloadServerActivateObject& info) = 0;
-    // +0x0e4  0x06d8a860  ch2 op 0x21  FLPACKET_SERVER_SYSTEM_SWITCH_OUT (size 0x28)
+    // FLPACKET_SERVER_SYSTEM_SWITCH_OUT (channel 2, opcode 0x21)
 virtual void SendServerSystemSwitchOut(unsigned int clientID, const ServerSystemSwitchOutInfo& info) = 0;
-    // +0x0e8  0x06d8a8b0  ch2 op 0x22  FLPACKET_SERVER_SYSTEM_SWITCH_IN (size 0x44)
+    // FLPACKET_SERVER_SYSTEM_SWITCH_IN (channel 2, opcode 0x22)
 virtual void SendServerSystemSwitchIn(unsigned int clientID, const PayloadServerSystemSwitchIn& info) = 0;
-    // +0x0ec  0x06d8a990  ch2 op 0x0b  FLPACKET_SERVER_LAND (size 0x2c)
+    // FLPACKET_SERVER_LAND (channel 2, opcode 0x0b)
 virtual void SendServerLand(unsigned int clientID, const ServerLandInfo& info) = 0;
-    // +0x0f0  0x06d8a080  ch2 op 0x07  FLPACKET_SERVER_LAUNCH (size 0x48)
+    // FLPACKET_SERVER_LAUNCH (channel 2, opcode 0x07)
 virtual void SendServerLaunch(unsigned int clientID, const ServerLaunchInfo& info) = 0;
-    // +0x0f4  0x06d8a130  ch2 op 0x27  FLPACKET_SERVER_REQUESTCREATESHIPRESP (size 0x28)
-// success: 06d8a158 MOV CL,byte ptr [ESP+0x10] (Server.dll's IServerImpl::RequestCreateShip
-    // computes it with SETNZ into a byte local, .text:06cefa5f / 06cefa62); shipID the new
-    // ship's id.
+    // FLPACKET_SERVER_REQUESTCREATESHIPRESP (channel 2, opcode 0x27)
+    // success is sent as a byte (Server.dll's IServerImpl::RequestCreateShip computes it as a
+    // bool); shipID is the new ship's id.
     virtual void SendServerRequestCreateShipResp(unsigned int clientID, bool success, unsigned int shipID) = 0;
-    // +0x0f8  0x06d8aa40  ch2 op 0x32  FLPACKET_SERVER_REQUESTSPACESCRIPT (size 0x3c)
+    // FLPACKET_SERVER_REQUESTSPACESCRIPT (channel 2, opcode 0x32)
 virtual void SendServerRequestSpaceScript(unsigned int clientID, const ServerRequestSpaceScriptInfo& info) = 0;
-    // +0x0fc  0x06d88c10  ch2 op 0x05  FLPACKET_SERVER_DAMAGEOBJECT (size 0x40)
-// damage goes to FUN_06d90390, the packet's DamageList copy (06d88c3d).
+    // FLPACKET_SERVER_DAMAGEOBJECT (channel 2, opcode 0x05)
+    // damage is copied into the packet's DamageList.
     virtual void SendServerDamageObject(unsigned int clientID, unsigned int objectID, const DamageList& damage) = 0;
-    // +0x100  0x06d88c60  ch2 op 0x38  FLPACKET_SERVER_ITEMTRACTORED (size 0x2c)
+    // FLPACKET_SERVER_ITEMTRACTORED (channel 2, opcode 0x38)
 virtual void SendServerItemTractored(unsigned int clientID, const PayloadServerItemTractored& info) = 0;
-    // +0x104  0x06d88cc0  ch2 op 0x51  FLPACKET_SERVER_USE_ITEM (size 0x28)
+    // FLPACKET_SERVER_USE_ITEM (channel 2, opcode 0x51)
 virtual void SendServerUseItem(unsigned int clientID, const PayloadServerUseItem& info) = 0;
-    // +0x108  0x06d88d70  ch2 op 0x29  FLPACKET_SERVER_SETREPUTATION (size 0x68)
+    // FLPACKET_SERVER_SETREPUTATION (channel 2, opcode 0x29)
 virtual void SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info) = 0;
-    // +0x10c  0x06d88f70  ch2 op 0x2a  FLPACKET_SERVER_ADJUSTATTITUDE (size 0x28)
-// 06d88f8d MOV ECX,[EAX] (a dword) and 06d88f96 FLD float ptr [EAX+0x4] through info.
+    // FLPACKET_SERVER_ADJUSTATTITUDE (channel 2, opcode 0x2a)
+    // info is read as a dword and a float.
     virtual void SendServerAdjustAttitude(unsigned int clientID, const PayloadServerAdjustAttitude& info) = 0;
-    // +0x110  0x06d88fc0  ch2 op 0x4f  FLPACKET_SERVER_SENDCOMM (size 0x78)
-// RET 0x5c = 23 dwords: commCostume is a Costume BY VALUE (13 dwords, copied at
-    // 06d89007..06d89014; Server.dll REP MOVSDs it onto the stack at 06cf6b97); textIDs is an
-    // array of textCount dwords (06d8907e..06d890b2, count compared signed); duration goes
-    // through FLD/FSTP (06d890d4); the last argument is stored as a byte (06d890db) and
-    // rpclocal's receiver always passes a literal 0 for it (06d83083). captionIDs is the caption's
-    // name line (the client's comm Appearance), permutationIDs the IDS of the text-order string
-    // ("0, 1, 2", resources.dll 19001..19011).
+    // FLPACKET_SERVER_SENDCOMM (channel 2, opcode 0x4f)
+    // commCostume is a Costume BY VALUE (13 dwords); textIDs is an array of textCount dwords
+    // (count compared signed); duration is a float; the last argument is stored as a byte and
+    // rpclocal's receiver always passes 0 for it. captionIDs is the caption's name line (the
+    // client's comm Appearance), permutationIDs the IDS of the text-order string ("0, 1, 2",
+    // resources.dll 19001..19011).
     virtual void SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                                     unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                                     const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                                     float duration, bool receiverIsOwnShip) = 0;
-    // +0x114  0x06d89100  ch2 op 0x56  FLPACKET_SERVER_SENDNNMESSAGE (size 0x24)
+    // FLPACKET_SERVER_SENDNNMESSAGE (channel 2, opcode 0x56)
 virtual void SendServerSendNNMessage(unsigned int clientID, unsigned int messageID) = 0;
 
     // ---- channel 2: missions (clientID by reference -- the senders dereference it)
 
-    // +0x118  0x06d8af60  ch2 op 0x45  FLPACKET_SERVER_SET_MISSION_MESSAGE (size 0x2c)
+    // FLPACKET_SERVER_SET_MISSION_MESSAGE (channel 2, opcode 0x45)
 virtual void SendServerSetMissionMessage(const unsigned int& clientID, const SetMissionMessageInfo& message) = 0;
-    // +0x11c  0x06d8ad90  ch2 op 0x34  FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE (size 0x30)
+    // FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE (channel 2, opcode 0x34)
 virtual void SendServerReplaceMissionObjective(const unsigned int& clientID,
                                                    const ServerReplaceMissionObjectiveInfo& info) = 0;
-    // +0x120  0x06d8b020  ch2 op 0x35  FLPACKET_SERVER_SETMISSIONOBJECTIVES (size 0x48)
+    // FLPACKET_SERVER_SETMISSIONOBJECTIVES (channel 2, opcode 0x35)
 virtual void SendServerSetMissionObjectives(const unsigned int& clientID,
                                                 const ServerSetMissionObjectivesInfo& info) = 0;
-    // +0x124  0x06d8ac40  ch2 op 0x33  FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE (size 0x2c)
+    // FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE (channel 2, opcode 0x33)
 virtual void SendServerSetMissionObjectiveState(const unsigned int& clientID,
                                                     const ServerMissionObjectiveStateInfo& info) = 0;
-    // +0x128  0x06d8aca0  ch2 op 0x5b  FLPACKET_SERVER_MISSIONSAVEA (size 0x24)
-// clientID BY VALUE here. freelancer.exe's LAB_00437b30 tail-calls IServer::MissionSaveB
-    // with both arguments in place, and retail decorates that one
-    // ?MissionSaveB@IServerImpl@@UAEXIK@Z -- so missionID is an unsigned long.
+    // FLPACKET_SERVER_MISSIONSAVEA (channel 2, opcode 0x5b)
+    // clientID BY VALUE here. freelancer.exe's receiver passes both arguments on to
+    // IServer::MissionSaveB, whose missionID is an unsigned long.
     virtual void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) = 0;
-    // +0x12c  0x06d8ace0  ch2 op 0x46  FLPACKET_SERVER_MARKOBJ (size 0x28)
-// markType is pub::Player::MarkObj's int; the sender keeps its low byte (06d8ad08).
+    // FLPACKET_SERVER_MARKOBJ (channel 2, opcode 0x46)
+    // markType is pub::Player::MarkObj's int; the sender keeps its low byte.
     virtual void SendServerMarkObj(const unsigned int& clientID, unsigned int objectID, int markType) = 0;
-    // +0x130  0x06d8ad30  ch2 op 0x47  FLPACKET_SERVER_CFGINTERFACENOTIFICATION (size 0x2c)
+    // FLPACKET_SERVER_CFGINTERFACENOTIFICATION (channel 2, opcode 0x47)
 virtual void SendServerCfgInterfaceNotification(const unsigned int& clientID,
                                                     const PayloadServerCfgInterfaceNotification& info) = 0;
 
     // ---- channel 2: player statistics (clientID by reference)
 
-    // +0x134  0x06d8b210  ch2 op 0x30  FLPACKET_SERVER_SETCASH (size 0x24)
+    // FLPACKET_SERVER_SETCASH (channel 2, opcode 0x30)
 virtual void SendServerSetCash(const unsigned int& clientID, int cash) = 0;
-    // +0x138  0x06d8b250  ch2 op 0x3e  FLPACKET_SERVER_SETNUMKILLS (size 0x24)
+    // FLPACKET_SERVER_SETNUMKILLS (channel 2, opcode 0x3e)
 virtual void SendServerSetNumKills(const unsigned int& clientID, int numKills) = 0;
-    // +0x13c  0x06d8b290  ch2 op 0x3f  FLPACKET_SERVER_SETMISSIONSUCCESSES (size 0x24)
+    // FLPACKET_SERVER_SETMISSIONSUCCESSES (channel 2, opcode 0x3f)
 virtual void SendServerSetMissionSuccesses(const unsigned int& clientID, int numSuccesses) = 0;
-    // +0x140  0x06d8b2d0  ch2 op 0x40  FLPACKET_SERVER_SETMISSIONFAILURES (size 0x24)
+    // FLPACKET_SERVER_SETMISSIONFAILURES (channel 2, opcode 0x40)
 virtual void SendServerSetMissionFailures(const unsigned int& clientID, int numFailures) = 0;
-    // +0x144  0x06d8a3c0  ch2 op 0x4d  FLPACKET_SERVER_LOADHINT (size 0x2c)
-// Not const: the sender calls the hint's own Serialize (06d8a3ed CALL [EDX+0x4]) and
-    // CleanUp (06d8a412 CALL [EDX+0xc]) virtuals on it. A pointer, not a reference: both
-    // receivers (rpclocal caseD_4d 06d81c0a, remoteserver caseD_4d 06bd1cfa) push NULL for
-    // any wire Kind but 1. No implementer null-tests it (senders 06d8a3dc / 06b35e9c, the
-    // exe's LAB_0053de70 reads Kind at +4 first).
+    // FLPACKET_SERVER_LOADHINT (channel 2, opcode 0x4d)
+    // Not const: the sender calls the hint's own Serialize and CleanUp virtuals on it. A
+    // pointer: both receivers (rpclocal and remoteserver) pass null for any wire Kind but 1.
+    // No implementer null-tests it; freelancer.exe's receiver reads Kind first.
     virtual void SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint) = 0;
-    // +0x148  0x06d8a5c0  ch2 op 0x2b  FLPACKET_SERVER_SETGROUPFEELINGS (size 0x34)
+    // FLPACKET_SERVER_SETGROUPFEELINGS (channel 2, opcode 0x2b)
 virtual void SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) = 0;
-    // +0x14c  0x06d8a9e0  ch2 op 0x44  FLPACKET_SERVER_REQUEST_RETURNED (size 0x28)
-// The sender keeps one byte of each of the last three (06d8aa08..06d8aa1e); both ends
-    // treat them as ints (Server.dll's FUN_06d01e80 RequestReturned(int, int, int),
-    // freelancer.exe's FUN_00546d00).
+    // FLPACKET_SERVER_REQUEST_RETURNED (channel 2, opcode 0x44)
+    // The sender keeps one byte of each of the last three; both ends treat them as ints
+    // (Server.dll's RequestReturned(int, int, int) and freelancer.exe's receiver).
     virtual void SendServerRequestReturned(const unsigned int& clientID, unsigned int shipID, int requestType,
                                            int response, int extra) = 0;
-    // +0x150  0x06d8bfe0  ch2 op 0x3c  FLPACKET_SERVER_REPAIROBJECT (size 0x2c)
+    // FLPACKET_SERVER_REPAIROBJECT (channel 2, opcode 0x3c)
 virtual void SendServerRepairObject(unsigned int clientID, const ServerRepairObjectInfo& info) = 0;
-    // +0x154  0x06d8c040  ch2 op 0x3d  FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE (size 0x2c)
-// flag: one byte (06d8c072 MOV DL,byte ptr [param_4]); Server.dll passes 1, freelancer.exe's
-    // FUN_0053deb0 never reads it -- TODO(name).
+    // FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE (channel 2, opcode 0x3d)
+    // flag: one byte; Server.dll passes 1 and freelancer.exe never reads it. Its meaning is not
+    // known.
     virtual void SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                                    const EquipDescVector& cargo, unsigned char flag) = 0;
-    // +0x158  0x06d8c0f0  ch2 op 0x55  FLPACKET_SERVER_OBJECTCARGOUPDATE (size 0x34)
+    // FLPACKET_SERVER_OBJECTCARGOUPDATE (channel 2, opcode 0x55)
 virtual void SendServerObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                              const EquipDesc& item) = 0;
-    // +0x15c  0x06d8c170  ch2 op 0x41  FLPACKET_SERVER_BURNFUSE (size 0x3c)
+    // FLPACKET_SERVER_BURNFUSE (channel 2, opcode 0x41)
 virtual void SendServerBurnFuse(const unsigned int& clientID, const ServerBurnFuseInfo& info) = 0;
-    // +0x160  0x06d8ae90  ch2 op 0x4b  FLPACKET_SERVER_SET_CAMERA (size 0x44)
+    // FLPACKET_SERVER_SET_CAMERA (channel 2, opcode 0x4b)
 virtual void SendServerSetCamera(const unsigned int& clientID, const PayloadServerSetCamera& info) = 0;
-    // +0x164  0x06d8af20  ch2 op 0x4c  FLPACKET_SERVER_REVERT_CAMERA (size 0x20)
+    // FLPACKET_SERVER_REVERT_CAMERA (channel 2, opcode 0x4c)
 virtual void SendServerRevertCamera(const unsigned int& clientID) = 0;
-    // +0x168  0x06d8ae50  ch2 op 0x43  FLPACKET_SERVER_SET_STORY_CUE (size 0x24)
-// Both by reference: 06d8ae69 MOV ECX,[ESP+0x10] / 06d8ae6d MOV EDX,[ECX] for the cue, and the
-    // usual dereference of clientID; pub::Player::SetStoryCue passes &cue (06d55dce).
+    // FLPACKET_SERVER_SET_STORY_CUE (channel 2, opcode 0x43)
+    // Both by reference: the sender dereferences the cue as well as clientID;
+    // pub::Player::SetStoryCue passes &cue.
     virtual void SendServerSetStoryCue(const unsigned int& clientID, const unsigned int& cueID) = 0;
 
     // ---- channel 1: the byte-block family (see PayloadCommonBuffer)
 
-    // +0x16c  0x06d8b4f0  ch1 op 0x11  FLPACKET_COMMON_SET_WEAPON_GROUP (size 0x2c)
-// BORROWS data: stored with the ownership byte left 0.
+    // FLPACKET_COMMON_SET_WEAPON_GROUP (channel 1, opcode 0x11)
+    // BORROWS data: stored with the ownership byte left 0.
     virtual void SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-    // +0x170  0x06d8b540  ch1 op 0x13  FLPACKET_COMMON_SET_VISITED_STATE (size 0x2c)
-// TAKES data over: 06d8b573 MOV byte ptr [EDX+0x28],0x1 -- the packet frees it.
+    // FLPACKET_COMMON_SET_VISITED_STATE (channel 1, opcode 0x13)
+    // TAKES data over: the packet sets its ownership byte and frees it.
     virtual void SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) = 0;
-    // +0x174  0x06d8b590  ch1 op 0x16  FLPACKET_COMMON_REQUEST_BEST_PATH (size 0x2c)
-// COPIES data (operator_new + REP MOVSD at 06d8b5b1..06d8b5d6).
+    // FLPACKET_COMMON_REQUEST_BEST_PATH (channel 1, opcode 0x16)
+    // COPIES data.
     virtual void SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-    // +0x178  0x06d8b610  ch1 op 0x18  FLPACKET_COMMON_REQUEST_PLAYER_STATS (size 0x2c)
-// COPIES data, as slot 93.
+    // FLPACKET_COMMON_REQUEST_PLAYER_STATS (channel 1, opcode 0x18)
+    // COPIES data, as SendCommonRequestBestPath.
     virtual void SendCommonRequestPlayerStats(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
-    // +0x17c  0x06d8b690  ch1 op 0x1b  FLPACKET_COMMON_POP_UP_DIALOG (size 0x34)
-// Both FmtStrs are flattened into the packet; buttons is the dword at packet+0x30 (06d8b780).
+    // FLPACKET_COMMON_POP_UP_DIALOG (channel 1, opcode 0x1b)
+    // Both FmtStrs are flattened into the packet; buttons follows them as a dword.
     virtual void SendCommonPopUpDialog(unsigned int clientID, const FmtStr& title, const FmtStr& text,
                                        unsigned int buttons) = 0;
-    // +0x180  0x06d8b7a0  ch1 op 0x17  FLPACKET_COMMON_REQUEST_GROUP_POSITIONS (size 0x2c)
-// TAKES data over (06d8b7d3).
+    // FLPACKET_COMMON_REQUEST_GROUP_POSITIONS (channel 1, opcode 0x17)
+    // TAKES data over.
     virtual void SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size) = 0;
-    // +0x184  0x06d8b7f0  ch1 op 0x19  FLPACKET_COMMON_SET_MISSION_LOG (size 0x2c)
-// TAKES data over (06d8b823).
+    // FLPACKET_COMMON_SET_MISSION_LOG (channel 1, opcode 0x19)
+    // TAKES data over.
     virtual void SendCommonSetMissionLog(unsigned int clientID, unsigned char* data, unsigned int size) = 0;
-    // +0x188  0x06d8b840  ch1 op 0x1c  FLPACKET_COMMON_SET_INTERFACE_STATE (size 0x2c)
-// TAKES data over (06d8b873).
+    // FLPACKET_COMMON_SET_INTERFACE_STATE (channel 1, opcode 0x1c)
+    // TAKES data over.
     virtual void SendCommonSetInterfaceState(unsigned int clientID, unsigned char* data, unsigned int size) = 0;
-    // +0x18c  0x06d8b890  ch1 op 0x1a  FLPACKET_COMMON_REQUEST_RANK_LEVEL (size 0x2c)
-// TAKES data over (06d8b8c3).
+    // FLPACKET_COMMON_REQUEST_RANK_LEVEL (channel 1, opcode 0x1a)
+    // TAKES data over.
     virtual void SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size) = 0;
 
-    // +0x190  0x06d8a480  ch2 op 0x4e  FLPACKET_SERVER_SETDIRECTIVE (size 0xb4)
-// clientID by reference: 06d8a5a2 MOV EDX,[ESP+0x14] / 06d8a5a9 MOV ECX,[EDX].
+    // FLPACKET_SERVER_SETDIRECTIVE (channel 2, opcode 0x4e)
+    // clientID by reference.
     virtual void SendServerSetDirective(const unsigned int& clientID, const PayloadServerSetDirective& info) = 0;
 
-    // ---- ch1 op 0x12 FLPACKET_COMMON_PLAYER_TRADE (size 0x44): eight senders, each writing
-    //      its sub-type literal to packet+0x20; suffix = the retail-decorated IServerImpl
-    //      method that writes the same literal (06d8e3e1 .. 06d8e641).
+    // ---- FLPACKET_COMMON_PLAYER_TRADE (channel 1, opcode 0x12): eight senders, each writing
+    //      its sub-type literal first in the payload; suffix = the IServerImpl method that
+    //      writes the same literal.
 
-    // +0x194  0x06d8b8e0  sub-type 0x01 (?InitiateTrade@IServerImpl@@UAEXII@Z)
+    // sub-type 0x01 (IServerImpl::InitiateTrade)
 virtual void SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID) = 0;
-    // +0x198  0x06d8b980  sub-type 0x02 (?TerminateTrade@IServerImpl@@UAEXIH@Z)
+    // sub-type 0x02 (IServerImpl::TerminateTrade)
 virtual void SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) = 0;
-    // +0x19c  0x06d8b930  sub-type 0x40 (?AcceptTrade@IServerImpl@@UAEXI_N@Z)
-// accepted: 06d8b963 MOV DL,byte ptr [ESP+0x14].
+    // sub-type 0x40 (IServerImpl::AcceptTrade)
+    // accepted is sent as a byte.
     virtual void SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted) = 0;
-    // +0x1a0  0x06d8b9d0  sub-type 0x04 (?SetTradeMoney@IServerImpl@@UAEXIK@Z)
+    // sub-type 0x04 (IServerImpl::SetTradeMoney)
 virtual void SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID, unsigned long money) = 0;
-    // +0x1a4  0x06d8ba20  sub-type 0x08 (?AddTradeEquip@IServerImpl@@UAEXIABUEquipDesc@@@Z)
+    // sub-type 0x08 (IServerImpl::AddTradeEquip)
 virtual void SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) = 0;
-    // +0x1a8  0x06d8baa0  sub-type 0x10 (?DelTradeEquip@IServerImpl@@UAEXIABUEquipDesc@@@Z)
+    // sub-type 0x10 (IServerImpl::DelTradeEquip)
 virtual void SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) = 0;
-    // +0x1ac  0x06d8bb10  sub-type 0x20 (?RequestTrade@IServerImpl@@UAEXII@Z)
+    // sub-type 0x20 (IServerImpl::RequestTrade)
 virtual void SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID) = 0;
-    // +0x1b0  0x06d8bb60  sub-type 0x80 (?StopTradeRequest@IServerImpl@@UAEXI@Z)
+    // sub-type 0x80 (IServerImpl::StopTradeRequest)
 virtual void SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID) = 0;
 
-    // +0x1b4  0x06d8a430  ch2 op 0x39  FLPACKET_SERVER_SCANNOTIFY (size 0x28)
+    // FLPACKET_SERVER_SCANNOTIFY (channel 2, opcode 0x39)
 virtual void SendServerScanNotify(unsigned int clientID, unsigned int scannerID, unsigned int goodID) = 0;
 
-    // ---- ch2 op 0x52 FLPACKET_SERVER_PLAYERLIST (size 0x30): three senders, the kind
-    //      dword at packet+0x20 (1 add, 2 remove, 0 clear), then FUN_06d99950(name, Value).
+    // ---- FLPACKET_SERVER_PLAYERLIST (channel 2, opcode 0x52): three senders, the kind
+    //      dword first in the payload (1 add, 2 remove, 0 clear), then the name and the id.
 
-    // +0x1b8  0x06d8c500  kind 1
-    // name is _wcsdup'ed after a null test (FUN_06d99950, 06d99976); alreadyPresent is a byte
-    // (06d8c51d) -- 1 when Server.dll lists an existing player to a newcomer, 0 when it
-    // announces the newcomer (freelancer.exe's FUN_0046aa10 gets `== 0`).
+    // kind 1
+    // name is copied with _wcsdup after a null test; alreadyPresent is a byte: 1 when
+    // Server.dll lists an existing player to a newcomer, 0 when it announces the newcomer
+    // (freelancer.exe tests it for 0).
     virtual void SendServerPlayerListAdd(unsigned int clientID, const wchar_t* name, unsigned int playerID,
                                          bool alreadyPresent) = 0;
-    // +0x1bc  0x06d8c560  kind 2
+    // kind 2
     virtual void SendServerPlayerListRemove(unsigned int clientID, unsigned int playerID) = 0;
-    // +0x1c0  0x06d8c5b0  kind 0
+    // kind 0
     virtual void SendServerPlayerListClear(unsigned int clientID) = 0;
 
-    // ---- ch2 op 0x54 FLPACKET_SERVER_MISCOBJUPDATE (size 0x6c): eight senders, each
-    //      setting its own bits of the flag word at packet+0x20 (Payloads.h table).
+    // ---- FLPACKET_SERVER_MISCOBJUPDATE (channel 2, opcode 0x54): eight senders, each
+    //      setting its own bits of the flag word that opens the payload (Payloads.h table).
 
-    // +0x1c4  0x06d8c1f0  flags 0x0009
-    // groupID lands in the exe's retail CShip+0x1b4 (LAB_0053e2b0).
+    // flags 0x0009
+    // freelancer.exe stores groupID in the CShip.
     virtual void SendServerMiscObjUpdateObjectGroup(unsigned int clientID, unsigned int objectID, unsigned int groupID) = 0;
-    // +0x1c8  0x06d8c290  flags 0x0002
+    // flags 0x0002
     // Server.dll: PlayerData GroupMissionID / GroupMissionSetBy (pub::Player::SetMsnID).
     virtual void SendServerMiscObjUpdateMission(unsigned int clientID, unsigned int missionID, unsigned int missionSetBy) = 0;
-    // +0x1cc  0x06d8c430  flags 0x0010
-    // The server's message of the day, by reference on every side: Server.dll pushes
-    // &PlayerDB::m_Motd (06d4509c) or &Message (PlayerDB::SetMOTD); rpclocal's sender hands
-    // it to FUN_06d98b20 (string assign, untested) and its receiver passes `LEA EDX,[EBP+0x40]`,
-    // the string inside the packet; freelancer.exe's LAB_0053e3a0 reads [A1+4] -- the VC6
-    // basic_string<unsigned short> _Ptr, falling back to _Nullstr -- and gives it to
-    // FUN_0046b0f0 as a wchar_t*. The client id is not read by the exe.
+    // flags 0x0010
+    // The server's message of the day, by reference on every side: Server.dll passes
+    // PlayerDB::m_Motd or the message of PlayerDB::SetMOTD; rpclocal's sender assigns it into
+    // the packet without a test and its receiver passes the string inside the packet;
+    // freelancer.exe reads the string's buffer (the empty string when it has none) and passes
+    // it on as a wchar_t*. The client id is not read by freelancer.exe.
     virtual void SendServerMiscObjUpdateMotd(unsigned int clientID, const std::wstring& motd) = 0;
-    // +0x1d0  0x06d8c240  flags 0x0028
+    // flags 0x0028
     virtual void SendServerMiscObjUpdateAffiliation(unsigned int clientID, unsigned int objectID,
                                                     unsigned int affiliation) = 0;
-    // +0x1d4  0x06d8c2e0  flags 0x0044
-    // rank travels as a word (FUN_06d98ce0); the exe's FUN_0053e200 compares playerID with
-    // its own clientID.
+    // flags 0x0044
+    // rank travels as a word; freelancer.exe compares playerID with its own clientID.
     virtual void SendServerMiscObjUpdateRank(unsigned int clientID, unsigned int playerID, int rank) = 0;
-    // +0x1d8  0x06d8c390  flags 0x0005
+    // flags 0x0005
     virtual void SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsigned int playerID, unsigned int groupID) = 0;
-    // +0x1dc  0x06d8c3e0  flags 0x0084
+    // flags 0x0084
     virtual void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID, unsigned int systemID) = 0;
-    // +0x1e0  0x06d8c330  flags 0x0100
-    // A vector of dwords by reference: Server.dll's update_formation_state pushes a stack
-    // vector (06d5d920 `LEA EBX,[ESP+0x14]` / 06d5d924 PUSH, and three more sites), rpclocal's
-    // sender walks it element by element into FUN_06d98cf0 and its receiver passes `LEA
-    // EDX,[EBP+0x58]`, the vector inside the packet; freelancer.exe's LAB_0053e270 reads
-    // [A1+4] (_First) and [A1+8] (_Last) with `SAR EAX,0x2` -- 4-byte elements.
+    // flags 0x0100
+    // A vector of dwords by reference: Server.dll's UpdateFormationState passes a local
+    // vector, rpclocal's sender writes it element by element and its receiver passes the
+    // vector inside the packet; freelancer.exe reads its 4-byte elements from first to last.
     virtual void SendServerMiscObjUpdateFormation(unsigned int clientID, const std::vector<unsigned int>& memberIDs) = 0;
 
-    // +0x1e4  0x06d8c600  ch2 op 0x53  FLPACKET_SERVER_FORMATION_UPDATE (size 0x30)
-// offset: three dwords copied through the pointer (06d8c621..06d8c645), FLD/FSTP on the
-    // receiver -- a Vector.
+    // FLPACKET_SERVER_FORMATION_UPDATE (channel 2, opcode 0x53)
+    // offset: three floats copied through the reference, a Vector.
     virtual void SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset) = 0;
-    // +0x1e8  0x06d8c660  ch2 op 0x57  FLPACKET_SERVER_SET_MUSIC (size 0x38)
-// pub::Audio::SetMusic's Tryptich unpacked: four dwords, a byte (06d8c6ad MOV CL,byte ptr
-    // [ESP+0x20]), a float (06d8c67d FLD float ptr [ESP+0x24]). The music names follow the
-    // exe's FUN_00553340 (StarSysSetMusicOverride); flag is TODO(name).
+    // FLPACKET_SERVER_SET_MUSIC (channel 2, opcode 0x57)
+    // pub::Audio::SetMusic's Tryptich unpacked: four dwords, a byte and a float. The music
+    // names follow freelancer.exe's StarSysSetMusicOverride; the meaning of flag is not known.
     virtual void SendServerSetMusic(unsigned int clientID, unsigned int spaceMusic, unsigned int dangerMusic,
                                     unsigned int battleMusic, unsigned int overrideMusic, bool flag,
                                     float fade) = 0;
-    // +0x1ec  0x06d8c6e0  ch2 op 0x58  FLPACKET_SERVER_CANCEL_MUSIC (size 0x20)
+    // FLPACKET_SERVER_CANCEL_MUSIC (channel 2, opcode 0x58)
 virtual void SendServerCancelMusic(unsigned int clientID) = 0;
-    // +0x1f0  0x06d8c710  ch2 op 0x59  FLPACKET_SERVER_PLAY_SOUND_EFFECT (size 0x24)
+    // FLPACKET_SERVER_PLAY_SOUND_EFFECT (channel 2, opcode 0x59)
 virtual void SendServerPlaySoundEffect(unsigned int clientID, unsigned int soundID) = 0;
-    // +0x1f4: write local packet statistics to the named CSV file (slot 125; the mirror of
+    // Writes local packet statistics to the named CSV file (the mirror of
     // IServerImpl::DumpPacketStats).
     virtual void DumpPacketStats(const char* name) = 0;
 };
 
 // ============================================================================
-// IChatClient - 1 slot. rpclocal keeps it as a second base of the same object:
-// GetChatClientInterface() returns Client + 4 (.data:0x06dbbce0); its vtable at
-// .rdata:0x06db3970 holds a single entry, 0x06d8c470.
+// IChatClient - 1 method. rpclocal keeps it as a second base of the same object:
+// GetChatClientInterface() returns the IChatClient part of Client.
 // ============================================================================
 class IChatClient {
 public:
-    // +0x000  0x06d8c470  ch1 op 0x05  FLPACKET_COMMON_CHATMSG (size 0x30)
-// RET 0x10. targetID -> packet+0x20 and senderID -> packet+0x24 whole (06d8c4d4..06d8c4e3);
-    // slot 9 gets targetID's low word (06d8c4ed MOVZX EAX,AX) -- the client id inside the
-    // CHAT_ID. data is copied only when it and size are both non-zero (06d8c499 / 06d8c4a1).
-    // The order is IChatServer::SubmitChat's (?SubmitChat@IServerImpl@@UAEXUCHAT_ID@@KPBX0H@Z):
-    // CHAT_ID by value, the size an unsigned long, the data `const void*`.
+    // FLPACKET_COMMON_CHATMSG (channel 1, opcode 0x05)
+    // targetID and senderID go into the packet whole; PushToClient gets targetID's low word,
+    // the client id inside the ChatID. data is copied only when it and size are both
+    // non-zero. The order is IChatServer::SubmitChat's: ChatID by value, the size an
+    // unsigned long, the data `const void*`.
     virtual void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) = 0;
 };
 

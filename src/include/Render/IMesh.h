@@ -1,4 +1,4 @@
-// The mesh interfaces shared by RendComp and the materials: the face-group channel bits of IMesh
+// The mesh interfaces shared by RendComp and the materials: the face-group channel bits of IMesh,
 // IMesh and IVMeshWire.
 //
 // Retail: RendComp.dll.
@@ -12,8 +12,8 @@
 struct IMaterial;
 
 // Face group channel bits of IMesh (OpenFaceGroupChannels / LockFaceGroupChannels /
-// Get/SetFaceGroupData / Get/SetFaceGroupIndices / Add/RemoveFaceGroupChannels; RendComp
-// FUN_06c28f50 and LAB_06c22d50). Position, normal, the two texture sets and diffuse are the
+// Get/SetFaceGroupData / Get/SetFaceGroupIndices / Add/RemoveFaceGroupChannels). Position,
+// normal, the two texture sets and diffuse are the
 // streams of the group's RpVertexSrcDesc; the edge channels are the "Edge_indices" /
 // "Edge_angles" leaves; the extra channels are the group's four ExtraStreams.
 enum MeshChannel

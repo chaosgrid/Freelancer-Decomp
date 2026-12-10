@@ -1,13 +1,12 @@
-// The render pipeline's query_device_ability indices and pipeline state ids, as named constants.
+// The render pipeline's QueryDeviceAbility indices and pipeline state ids, as named constants.
 //
-// Names only from FDUMP and the domain docs; unknown indices stay SlotN, and no D3DFMT / D3DRS
-// names are guessed. Sources: docs/re/{rp8,render}.md.
+// Indices without a known name stay DEVICE_ABILITY_SLOTn.
 
 #pragma once
 
 namespace Render
 {
-    // query_device_ability indices (RP8 FUN_06d19530). 0–3, 19, 20 have no strings.
+    // QueryDeviceAbility indices. 0-3, 19 and 20 have no name string.
     enum DeviceAbility
     {
         DEVICE_ABILITY_SLOT0 = 0,
@@ -34,7 +33,7 @@ namespace Render
     };
 
     // IRenderPipeline::SetPipelineState / GetPipelineState ids, named after the INI keys of the
-    // property map (RP8 FUN_06d01c68; the keys are read from the [RenderPipeline] section).
+    // property map (the keys are read from the [RenderPipeline] section).
     enum PipelineState
     {
         PIPELINE_STATE_TEXTURE = 0x0,

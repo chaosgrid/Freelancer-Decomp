@@ -32,7 +32,7 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API ApplyVerify(void* context, void* extra) = 0;
-    // Refresh texture handles; animated materials also advance by Delta.
+    // Refresh texture handles; animated materials also advance by delta.
     virtual Genresult DACOM_API ResolveTextures(float delta) = 0;
     virtual Genresult DACOM_API Bind(MaterialSubmitContext* context) = 0;
     virtual Genresult DACOM_API Teardown(MaterialSubmitContext* context) = 0;
@@ -46,7 +46,7 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API GetPassCount(int* out) = 0;
     virtual Genresult DACOM_API GetRenderFlags(unsigned long* out) = 0;
     virtual Genresult DACOM_API GetParameterCount(unsigned long* outCount) = 0;
-    // OutDesc receives one 0x4C-byte property descriptor.
+    // outDesc receives one 0x4C-byte property descriptor.
     virtual Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) = 0;
     virtual Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) = 0;
     virtual Genresult DACOM_API SetParameterValue(unsigned long index, void* value) = 0;
@@ -59,7 +59,7 @@ struct IMaterial : IDAComponent
                                                      void* value) = 0;
     virtual Genresult __thiscall StoreParameterValue(unsigned long index, void* entry,
                                                      void* value) = 0;
-    // Return the count; OutBase is optional and receives the shared contiguous table.
+    // Return the count; outBase is optional and receives the shared contiguous table.
     virtual unsigned long __thiscall GetParameterTable(void** outBase) = 0;
     // Return the live backing address of the indexed property.
     virtual void* __thiscall GetParameterAddress(unsigned long index) = 0;
@@ -101,7 +101,6 @@ enum MaterialRenderFlag
 };
 
 // Borrowed index-buffer handle and draw offset.
-// Retail size 0x8.
 struct IBScratch
 {
     void* IndexBuffer;          // IRPIndexBuffer handle

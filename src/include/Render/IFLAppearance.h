@@ -20,8 +20,8 @@ struct IFLAppearance : IDAComponent
     virtual Genresult DACOM_API SetDirectionalLight(const float* first, const float* second) = 0;
     virtual Genresult DACOM_API SetDirectionalLightEnabled(unsigned char flag) = 0;
     virtual Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) = 0;
-    // +0x24/+0x28: Camera and engine instance passed to g_Renderer2 with the
-    // Backdrop (066fe270) / Starsphere (066fe570) override material.
+    // Pass the camera and engine instance to g_Renderer2 with the backdrop / starsphere
+    // override material.
     virtual Genresult DACOM_API DrawBackdrop(void* a, InstanceIndex extra) = 0;
     virtual Genresult DACOM_API DrawStarsphere(void* a, InstanceIndex extra) = 0;
     virtual Genresult DACOM_API DrawFadingShadows(void* a, void* b, void* c, void* d) = 0;

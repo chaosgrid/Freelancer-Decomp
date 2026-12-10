@@ -7,12 +7,8 @@
 //
 // The original links this code into every module that uses it, each with its own copy of the two
 // .data tables; the tables are defined here as inline variables, so each module still has its
-// own. Nothing writes them after load. The copies: freelancer DAT_00615e70 / DAT_00615ec8
-// (FUN_005b7000, FUN_005b7010, FUN_005b7030, FUN_005b7050), Deformable2 DAT_06602c30 /
-// DAT_06602c88 (FUN_06600d90, FUN_06600da0, FUN_06600dc0), Shading DAT_06ed51d8 / DAT_06ed5230
-// (FUN_06ed0b50, FUN_06ed0b60, FUN_06ed0ba0, FUN_06ed0bc0), flmaterials DAT_06704098 /
-// DAT_067040f0 (FUN_06700680, FUN_06700690, FUN_067006b0), ximage DAT_06f84150 / DAT_06f841a8
-// (FUN_06f828f0, FUN_06f82900, FUN_06f82920), rp8 DAT_06d6ffa8 (FUN_06d5cc20, FUN_06d5cc70).
+// own. Nothing writes them after load. The modules with a copy: freelancer, Deformable2, Shading,
+// flmaterials, ximage and rp8 (the last with one of the two tables).
 //
 // Retail: the RenderPipeline utility library's RPUL\Pixel.cpp, compiled into each module.
 
@@ -24,7 +20,7 @@ struct PixelFormatChannel
     unsigned long Bits;
     unsigned long Mask;
     unsigned long Shift;
-    unsigned long Loss;  // +0x0c -- 8 - bits
+    unsigned long Loss;  // 8 - Bits
 };
 
 struct PixelFormatDesc
@@ -35,7 +31,7 @@ struct PixelFormatDesc
     PixelFormatChannel Green;
     PixelFormatChannel Blue;
     PixelFormatChannel Alpha;
-    unsigned long HasAlpha;      // +0x48 -- readers use its low byte
+    unsigned long HasAlpha;      // readers use its low byte
 };
 
 // D3DFORMAT per id; ids 10..21 are FourCC codes ('DXT1'..'DXT5' first).
@@ -76,7 +72,7 @@ inline unsigned long* PixelFormatGetD3DFormats()
     return g_PixelFormatD3D;
 }
 
-// (cdecl) The id whose D3DFORMAT equals d3dFormat, or 0 when none does. Every caller seeds a format
+// The id whose D3DFORMAT equals d3dFormat, or 0 when none does. Every caller seeds a format
 // id with PixelFormatFromD3D(0), i.e. id 0.
 inline int PixelFormatFromD3D(unsigned long d3dFormat)
 {
@@ -89,7 +85,7 @@ inline int PixelFormatFromD3D(unsigned long d3dFormat)
     return 0;
 }
 
-// (cdecl) The descriptor of id; an id above 14 gives entry 0. The compare is signed: a negative id
+// The descriptor of id; an id above 14 gives entry 0. The compare is signed: a negative id
 // is not caught.
 inline PixelFormatDesc* PixelFormatGetDesc(int id)
 {
@@ -98,12 +94,12 @@ inline PixelFormatDesc* PixelFormatGetDesc(int id)
     return &g_PixelFormatDescs[id];
 }
 
-// (thiscall on the id, RET 0x14) The first of the first nine descriptors with this bpp,
-// hasAlpha == (alphaBits != 0), and matching channel widths. Stores its id in *outID and returns
-// true; otherwise stores PixelFormatFromD3D(0) and returns false.
+// The first of the first nine descriptors with this bpp, hasAlpha == (alphaBits != 0), and
+// matching channel widths. Stores its id in *outID and returns true; otherwise stores
+// PixelFormatFromD3D(0) and returns false.
 //
-// Retail quirk kept: the blue width is compared against the descriptor's RED width, not its blue
-// width (the two are equal in all nine descriptors).
+// As in the original, the blue width is compared against the descriptor's red width (the two
+// are equal in all nine descriptors).
 inline bool PixelFormatFind(unsigned long* outID, unsigned long bpp, unsigned long redBits,
                             unsigned long greenBits, unsigned long blueBits, unsigned long alphaBits)
 {
@@ -112,7 +108,7 @@ inline bool PixelFormatFind(unsigned long* outID, unsigned long bpp, unsigned lo
     {
         if (desc->Bpp != bpp)
             continue;
-        // Only the low byte of +0x48 is compared.
+        // Only the low byte of HasAlpha is compared.
         const unsigned long hasAlpha = (unsigned char)desc->HasAlpha;
         if ((alphaBits != 0 ? 1u : 0u) != hasAlpha)
             continue;
