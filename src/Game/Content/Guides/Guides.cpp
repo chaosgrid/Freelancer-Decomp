@@ -9,14 +9,14 @@
 #include "Guides.h"
 #include "GuidesInternal.h"
 #include "Bases/BaseDB.h"
-#include "NPCs/ContentShipBase.h"         // CContentShipBase directive list
+#include "NPCs/ContentShipBase.h"
 #include "SpaceSupport/DockQueues.h"
 #include "Missions/MissionObject.h"
-#include "Missions/MissionObjList.h"       // CreateObjListDirective and the directive setters
+#include "Missions/MissionObjList.h"
 #include "NPCs/ContentNpcShip.h"
-#include "SpaceSupport/SpacePaths.h"           // BuildNNPath, BuildPathDirectives, the wander helpers
+#include "SpaceSupport/SpacePaths.h"
 #include "Universe/SystemInfo.h"
-#include "Core/StaticIDs.h"     // TU37's 16 static-init thunks 06f05d00-06f05ee0
+#include "Core/StaticIDs.h"
 #include "Core/ContentInternal.h"
 #include "Core/RandomIndex.h"
 #include "Common/FLIDMaker.h"
@@ -29,23 +29,21 @@
 #include <cstring>
 #include <vector>
 
-// TU37 globals written by its static initializer table (06fcda18..06fcda64).
-// LAB_06f07450: DAT_06fd0648 = DAT_06fb8100 * DAT_06fb8100 (10000 squared).
+// The lane entry range of the trade and patrol route flee, squared.
 float g_GuideLaneEntryRangeSquared = 10000.0f * 10000.0f;
-// LAB_06f084b0: DAT_06fd0644 = CreateID("LARGE_SHIPS") (goto guide state 3).
+// The "LARGE_SHIPS" ship class (GOTO_WAIT_FOR_TARGET).
 unsigned int g_GuideLargeShipsClass = CreateID("LARGE_SHIPS");
-// LAB_06f08910 / LAB_06f08920: DAT_06fd0640 = DAT_06fb80ec (-0.6f), DAT_06fd063c =
-// DAT_06fb80f4 (0.6f). The attitude window of the patrol scanner's targets
-// (CCargoScanRoute::FindScanTarget, 06f0c8e7 / 06f0c8ed; PatrolGuides.cpp).
+// The attitude window of the patrol scanner's targets (CCargoScanRoute::FindScanTarget,
+// PatrolGuides.cpp).
 float g_PatrolScanMinAttitude = -0.6f;
 float g_PatrolScanMaxAttitude = 0.6f;
-// DAT_06fce590 (.data, 150.0f, one reader: the wander guide 06f0b457, no writer).
+// The obstacle range of the wander guide; nothing writes it.
 float g_WanderObstacleRange = 150.0f;
 
 // Helpers local to this file.
 namespace
 {
-    // *Out = A + B.
+    // a + b.
     // Retail: 0x06f0bb80
     Vector Add(Vector const& a, Vector const& b)
     {
@@ -57,7 +55,7 @@ namespace
     }
 } // namespace
 
-// The ship's position (FUN_06eb70f0), as the guide bodies fetch it.
+// The ship's position, as the guide bodies fetch it.
 Vector GetShipPosition(CContentNpcShip* ship)
 {
     Vector position;
@@ -80,7 +78,6 @@ void AssignDirective(CObjListDirective** slot, CObjListDirective* newObject)
         newObject->AddRef();
 }
 
-// FUN_06f57740 + FUN_06f577d0 + FUN_06f57c00 on the guide's ship.
 void IssueOnlyDirective(CContentNpcShip* ship, CObjListDirective* directive)
 {
     ship->CancelDirectives();
@@ -88,7 +85,7 @@ void IssueOnlyDirective(CContentNpcShip* ship, CObjListDirective* directive)
     ship->RestartDirectives();
 }
 
-// Any other non-empty name (compared against DAT_06fb572c "") gives 1.
+// Any other non-empty name gives GUIDE_TYPE_NOTHING.
 // Retail: 0x06f07a80
 int __cdecl ParseGuideBehavior(char const* name)
 {
@@ -113,22 +110,20 @@ int __cdecl ParseGuideBehavior(char const* name)
 // [MetaBehavior]
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f07b60: head (FUN_06f06530 inline: RefCount 1, Type 5, Ship 0,
-// Line empty), +0x114 = 0, the leg list (+0x118 allocator byte, +0x11c head, +0x120 size 0),
-// +0x13c = 0, m_TargetName empty, +0x174 = 0, +0x175 = 0, +0x176 = 1, vtable 06fb82d8. The
-// positions +0x124 / +0x130 are not written.
+// The head (reference count 1, GUIDE_TYPE_GOTO, no ship, Line empty), TargetName empty, the
+// rest from the member initializers.
+// Retail: 0x06f07b60
 CMbGotoGuide::CMbGotoGuide()
     : CMetaBehavior(GUIDE_TYPE_GOTO, nullptr)
 {
     TargetName.Clear();
 }
 
-// FUN_06f06840 (called by the sdd 06f07c10): every leg node erased
-// (FUN_06ecfe80), the head freed, then the base vptr.
+// Retail: 0x06f06840
 CMbGotoGuide::~CMbGotoGuide() = default;
 
 // The float values are read 3, 2, 1 and 6, 5, 4 (the order
-// does not matter: get_value_float has no side effect on the reader's position).
+// does not matter: GetValueFloat has no side effect on the reader's position).
 // Retail: 0x06f07c30
 void CMbGotoGuide::Parse(INIReader* reader)
 {
@@ -154,11 +149,11 @@ void CMbGotoGuide::Parse(INIReader* reader)
 }
 
 // Values 2, 1, 3 are read in that order (no side effect).
-// Destination (+0x130) is left as the ctor left it (not written).
+// Destination is left as the constructor left it (not written).
 // Retail: 0x06f0a030
 void CMbDockGuide::Parse(INIReader* reader)
 {
-    TargetName = reader->GetValueString(0);                         // FUN_06ea9f40 clamp
+    TargetName = reader->GetValueString(0);                         // clamped to TargetName's size
     float const y = reader->GetValueFloat(2);
     float const x = reader->GetValueFloat(1);
     float const z = reader->GetValueFloat(3);
@@ -167,11 +162,11 @@ void CMbDockGuide::Parse(INIReader* reader)
     Range = reader->GetValueFloat(5);
 }
 
-// FUN_06f065e0. The new object gets an extra local reference (smart
-// pointer) and one for the list (the node copy AddRefs); both local references are released
-// afterwards, so the list holds the one reference. The Type is written a second time after the
-// ctor (5 / 6); Line = get_line_ptr() (FUN_06f0dfa0 for the goto guide, the inlined
-// FUN_06ea9f40 copy for the dock guide: same clamp), then Parse (slot +0x0c).
+// The new object gets an extra local reference (smart pointer) and one for the list; both
+// local references are released afterwards, so the list holds the one reference. The Type is
+// written a second time after the constructor; Line = GetLinePtr() (clamped to Line's size),
+// then Parse.
+// Retail: 0x06f065e0
 void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list,
                               unsigned int* outNickname)
 {
@@ -201,7 +196,7 @@ void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list
         {
             continue;
         }
-        // The local handle (EH states 2 / 4 of 06f065e0) takes a reference of its own.
+        // The local handle takes a reference of its own.
         RefHandle<CMetaBehavior> behavior;
         behavior = created;
         behavior->AddRef();
@@ -218,11 +213,9 @@ void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list
 // CreateGuide
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f05f00. By Desc->Type (allocation sizes): 1 nothing (0x28), 2 trade (0x34,
-// FUN_06f06fe0), 3 patrol_path (0x34, FUN_06f0aa40, PatrolGuides.cpp), 4 wander (0x3c),
-// 5 goto (0x1b0, FUN_06f07ef0), 6 dock (0x1b8, FUN_06f0a270); anything else gives null.
-// The extra Release after the swap leaves the fresh guide at RefCount 1 held by *InOut.
-// Returns *InOut != null.
+// Any other type gives null. The extra Release after the swap leaves the fresh guide at
+// reference count 1, held by *inOutGuide.
+// Retail: 0x06f05f00
 bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** inOutGuide)
 {
     CContentGuide* guide = nullptr;
@@ -268,7 +261,7 @@ bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** inOutGuide)
 }
 
 // ---------------------------------------------------------------------------------------
-// Target guide (06fb81d8)
+// Target guide
 // ---------------------------------------------------------------------------------------
 
 CTargetGuide::CTargetGuide(CGuideDesc const* desc)
@@ -307,8 +300,9 @@ void CTargetGuide::SwapTargets()
     m_DestinationBase = base1;
 }
 
-// FUN_06f06a50: a 20..30 s delay; retail converts the seconds through an int64 into the
-// float argument of SetDelay (FUN_06f27940).
+// A 20..30 s delay; as in the original, the seconds go through a 64-bit integer into the
+// float argument of SetDelay.
+// Retail: 0x06f06a50
 void CTargetGuide::IssueDelayDirective()
 {
     RefHandle<CObjListDirective> directive;
@@ -316,11 +310,11 @@ void CTargetGuide::IssueDelayDirective()
     int const seconds = RandomIndex(11) + 20;
     CObjListDelay* delay = static_cast<CObjListDelay*>(directive.Pointer);
     delay->SetDelay((float)(long long)seconds);
-    delay->Op.Priority = 1;                                             // [dir+0x114]
+    delay->Op.Priority = 1;
     IssueOnlyDirective(m_Ship, directive);
 }
 
-// Factory 0x15 without a setter.
+// The Launch directive has no target setter; only its priority is set.
 // Retail: 0x06f069c0
 void CTargetGuide::IssueLaunchDirective()
 {
@@ -387,8 +381,9 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     if (directives.Items.empty())
         return false;
 
-    // As retail, the front is held in a ref-holding local (raw store + AddRef), and the type
-    // 5 / 0x13 branches take a second, typed copy before both are released, then the list.
+    // As in the original, the front is held in a ref-holding local (raw store + AddRef), and
+    // the OBJLIST_GOTO_VEC / OBJLIST_DOCK branches take a second, typed copy before both are
+    // released, then the list.
     RefHandle<CObjListDirective> first;
     first = directives.Items.front();
     if (first.Pointer != nullptr)
@@ -398,7 +393,7 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     {
         RefHandle<CObjListDirective> typed(first);
         outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
-        outPosition = static_cast<CObjListGotoVec*>(typed.Pointer)->Op.Destination;   // +0x11c
+        outPosition = static_cast<CObjListGotoVec*>(typed.Pointer)->Op.Destination;
         outFloat = 2000.0f;
         return true;
     }
@@ -407,19 +402,18 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
 
     RefHandle<CObjListDirective> typed(first);
     outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-    outParam = static_cast<CObjListDock*>(typed.Pointer)->Op.DockObjectID;       // +0x118
+    outParam = static_cast<CObjListDock*>(typed.Pointer)->Op.DockObjectID;
     return true;
 }
 
 // ---------------------------------------------------------------------------------------
-// Type 1: nothing (06fb8188)
+// Type 1: nothing
 // ---------------------------------------------------------------------------------------
 
-// CreateGuide case 1: the Delay directive is built with the directive's own ctor (FUN_06f06e50:
-// base, DirectiveDelayOp, vtable 06fb82f8 - the factory's case 1) and assigned through
-// FUN_06f0de80, which AddRefs it: the creation reference is never released, so the
-// directive keeps one reference more than the guide's (retail leak, kept). +0x24 is a
-// ref-holding member (released on CreateGuide's unwind path).
+// CreateGuide case 1: the Delay directive is built with its own constructor (as the factory
+// does) and assigned through AssignDirective, which AddRefs it: the creation reference is
+// never released, so the directive keeps one reference more than the guide's (a leak, as in
+// the original).
 CNothingGuide::CNothingGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
 {
@@ -429,14 +423,15 @@ CNothingGuide::CNothingGuide(CGuideDesc const* desc)
     static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->Op.Priority = 1;
 }
 
-// Clone body 06f06f46: the source's directive copied with AddRef (the holder's copy).
+// The source's directive copied with AddRef (the holder's copy).
 CNothingGuide::CNothingGuide(CNothingGuide const& other)
     : CTargetGuide(other)
     , m_DelayDirective(other.m_DelayDirective)
 {
 }
 
-// FUN_06f06e00: +0x24 released when set and cleared (the member's destructor).
+// m_DelayDirective released when set (the member's destructor).
+// Retail: 0x06f06e00
 CNothingGuide::~CNothingGuide() = default;
 
 // Retail: 0x06f06ed0
@@ -460,7 +455,7 @@ void CNothingGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 }
 
 // ---------------------------------------------------------------------------------------
-// Routes (06fb839c / 06fb8384)
+// Routes
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f070f0
@@ -496,7 +491,7 @@ int CTradeRoute::GetStatus()
     return m_State == TRADE_ROUTE_DONE ? GUIDE_ROUTE_FINISHED : GUIDE_ROUTE_BUSY;
 }
 
-// As retail, a State above 4 spins the loop forever.
+// As in the original, an m_State above TRADE_ROUTE_DONE spins the loop forever.
 // Retail: 0x06f077b0
 int CTradeRoute::Update(std::list<CObjListDirective*>* out)
 {
@@ -525,7 +520,7 @@ int CTradeRoute::Update(std::list<CObjListDirective*>* out)
             CObjListDirective** active = m_Ship->GetActiveDirectiveSlot();
             Vector from;
             if ((*active)->GetType() == OBJLIST_GOTO_VEC)
-                from = static_cast<CObjListGotoVec*>(*active)->Op.Destination;   // +0x11c
+                from = static_cast<CObjListGotoVec*>(*active)->Op.Destination;
             else
                 from = GetShipPosition(m_Ship);
             BuildPathDirectives(m_Ship->GetSystem(), &from, &m_Center, out, 1, &m_Range);
@@ -573,7 +568,7 @@ bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
         CObjListDelay* delay = static_cast<CObjListDelay*>(directive.Pointer);
         delay->SetDelay(1.0f);
         delay->Op.Priority = 1;
-        out->push_back(directive.Pointer);                              // FUN_06f1e390 + AddRef
+        out->push_back(directive.Pointer);
         directive->AddRef();
         return true;
     }
@@ -581,11 +576,11 @@ bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
 }
 
 // ---------------------------------------------------------------------------------------
-// Type 2: trade (06fb8330)
+// Type 2: trade
 // ---------------------------------------------------------------------------------------
 
-// The route (0x20): Ship = Desc->Ship, State 0, Center =
-// the GetRadius centre of m_DestinationID, Range = its radius + DAT_06fb83b4 (3000), +0x1c = 0.
+// The route: m_Ship = desc->Ship, m_State 0, m_Center = the GetRadius centre of
+// m_DestinationID, m_Range = its radius + 3000.
 // Retail: 0x06f06fe0
 CTradeGuide::CTradeGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
@@ -612,6 +607,7 @@ CTradeGuide::CTradeGuide(CTradeGuide const& other)
     m_Route = other.m_Route != nullptr ? static_cast<CTradeRoute*>(other.m_Route->Clone()) : nullptr;
 }
 
+// Retail: 0x06f07160
 CTradeGuide::~CTradeGuide()
 {
     delete m_Route;
@@ -623,9 +619,9 @@ CContentGuide* CTradeGuide::Clone()
     return new CTradeGuide(*this);
 }
 
-// Retail also builds an outer local directive list that nothing fills and tears
-// it down on the way out; the port keeps it as the same local. A State above 3 spins the loop
-// as in retail.
+// The original also builds an outer local directive list that nothing fills and tears it
+// down on the way out; it is kept here as the same local. An m_State above TRADE_GUIDE_LAUNCH
+// spins the loop, as in the original.
 // Retail: 0x06f07240
 void CTradeGuide::Start()
 {
@@ -709,8 +705,8 @@ unsigned int CTradeGuide::GetReturnGood()
 }
 
 // Goods and targets swapped; the route aims at the new
-// m_DestinationID: Center = its GetLocation position (the GetRadius centre is fetched and unused),
-// Range = its radius + 3000, State 0.
+// m_DestinationID: m_Center = its GetLocation position (the GetRadius centre is fetched and
+// unused), m_Range = its radius + 3000, m_State 0.
 // Retail: 0x06f076c0
 void CTradeGuide::SwapTargets()
 {
@@ -730,13 +726,13 @@ void CTradeGuide::SwapTargets()
     m_Route->m_State = 0;
 }
 
-// FUN_06f07470. Legs to m_DestinationID (flags 1, range 1500, seventh argument 1). No legs, or a
-// free first leg: dock type 2 at m_DestinationID. A lane first leg: within 10000 (DAT_06fd0648,
-// not greater, so NaN counts as within) of its first ring -> type 2 at that ring; else type 3
-// towards it: the unit direction times 10000 (x / y rounded to float after the
-// normalisation, z kept on the x87 stack), OutFloat 500. Retail does not add the ship
-// position (06f075dc-06f0761a), so FleeBehavior's point goto headed 10000 from the system
-// origin; the port adds it, as the patrol route's flee does.
+// Legs to m_DestinationID (flags 1, range 1500, seventh argument 1). No legs, or a free first
+// leg: FLEE_DEST_DOCK at m_DestinationID. A lane first leg: within 10000
+// (g_GuideLaneEntryRangeSquared, not greater, so NaN counts as within) of its first ring ->
+// FLEE_DEST_DOCK at that ring; else FLEE_DEST_POINT towards it: the ship's position plus the
+// unit direction times 10000 (x / y rounded to float after the normalisation, z kept on the
+// x87 stack), outFloat 500.
+// Retail: 0x06f07470
 bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                          Vector& outPosition, unsigned int& outParam,
                                          float& outFloat)
@@ -776,9 +772,9 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     float const nx = (float)((double)dx * inverse);
     float const ny = (float)((double)dy * inverse);
     double const nz = dz * inverse;
-    // Retail stores the scaled direction itself (06f075dc..06f0761a), which FleeBehavior reads
-    // as an absolute point 10000 from the system origin; the port adds the ship's position, as
-    // the patrol route's flee (LAB_06f0bc40) does.
+    // The original stores the scaled direction itself, which FleeBehavior reads as an
+    // absolute point 10000 from the system origin; here the ship's position is added, as the
+    // patrol route's flee does.
     float const sx = (float)((double)nx * 10000.0);
     float const sy = (float)((double)ny * 10000.0);
     float const sz = (float)(nz * 10000.0);
@@ -791,18 +787,18 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
 }
 
 // ---------------------------------------------------------------------------------------
-// Type 4: wander (06fb8138)
+// Type 4: wander
 // ---------------------------------------------------------------------------------------
 
-// CreateGuide case 4 (06f06051): +0x24 = 0, +0x28 = 0 (FUN_06f0de80 with null),
-// +0x2c = Desc->WanderZone, +0x30 / +0x34 / +0x38 = 1500 / 3000 / 500.
+// CreateGuide case 4: m_State 0, no directive, m_Zone = desc->WanderZone,
+// m_MinRange / m_MaxRange / m_Height = 1500 / 3000 / 500.
 CWanderGuide::CWanderGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
     , m_Zone(desc->WanderZone)
 {
 }
 
-// Clone body: +0x28 copied and AddRef'ed when set (the holder's copy).
+// m_Directive copied and AddRef'ed when set (the holder's copy).
 CWanderGuide::CWanderGuide(CWanderGuide const& other)
     : CTargetGuide(other)
     , m_State(other.m_State)
@@ -814,7 +810,8 @@ CWanderGuide::CWanderGuide(CWanderGuide const& other)
 {
 }
 
-// FUN_06f0b300: +0x28 released when set and cleared (the member's destructor).
+// m_Directive released when set (the member's destructor).
+// Retail: 0x06f0b300
 CWanderGuide::~CWanderGuide() = default;
 
 // Retail: 0x06f0b350
@@ -837,19 +834,20 @@ void CWanderGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
     Start();
 }
 
-// LAB_06f0b410.
-//   An obstacle near the ship (FindObstacleCenter, range DAT_06fce590): a GotoVec 200 away
-//   from its centre (range 100).
-//   Else 16 candidate points around (ship x, Height, ship z) (PickPointsAround with
-//   m_MinRange / MaxRange), tried from a random start index, each index once: a point is taken
+// The directive Start picks:
+//   An obstacle near the ship (FindObstacleCenter, range g_WanderObstacleRange): a GotoVec
+//   200 away from its centre (range 100).
+//   Else 16 candidate points around (ship x, m_Height, ship z) (PickPointsAround with
+//   m_MinRange / m_MaxRange), tried from a random start index, each index once: a point is taken
 //   when it lies in the zone (ClassifyPoint < 1.0) or there is no zone, and the segment to it
 //   is clear (IsSegmentClear). Found: a GotoVec to it (range 500); a m_MinRange below 1500 is
 //   reset to 1500 / 3000.
 //   None found: m_MinRange > 100 -> a 0.5 s Delay and both ranges halved; else the ranges are
 //   reset and, with a zone, a GotoVec towards the zone (its position when within 1000,
 //   else 1000 towards it; range 250).
-//   Each new directive replaces +0x28 (FUN_06f0de80); the tail hands +0x28 to the ship as its
-//   only directive (also when nothing new was made).
+//   Each new directive replaces m_Directive (AssignDirective); the tail hands m_Directive to
+//   the ship as its only directive (also when nothing new was made).
+// Retail: 0x06f0b410
 void CWanderGuide::Start()
 {
     if (m_State == 0)
@@ -953,7 +951,7 @@ void CWanderGuide::Start()
         delay->SetDelay(0.5f);
         delay->Op.Priority = 1;
         AssignDirective(&m_Directive.Pointer, newObject);
-        m_MinRange = (float)(m_MinRange * 0.5);                  // DAT_06fb74e0 (double)
+        m_MinRange = (float)(m_MinRange * 0.5);                  // halved in double
         m_MaxRange = (float)(m_MaxRange * 0.5);
     }
     else
@@ -1005,8 +1003,8 @@ void CWanderGuide::Start()
     IssueOnlyDirective(m_Ship, m_Directive);
 }
 
-// FUN_06f06260 (RET 0x10). The class list is copied
-// for each FindTargetBase call (FUN_06eb35b0 into the by-value argument).
+// The class list is copied for each FindTargetBase call (into the by-value argument).
+// Retail: 0x06f06260
 void CGuideDesc::SetTargets(unsigned int const* id1, unsigned int const* id2,
                             std::vector<unsigned int> const* classIDs, int const* rep)
 {
@@ -1020,7 +1018,7 @@ void CGuideDesc::SetTargets(unsigned int const* id1, unsigned int const* id2,
 CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID,
                                          std::vector<unsigned int> classIDs, int const* rep)
 {
-    (void)classIDs;                                         // freed at 06f064fd, never read
+    (void)classIDs;                                         // never read
     unsigned int baseID = 0;
     unsigned int objectType;
     pub::SpaceObj::GetType(*objectID, objectType);

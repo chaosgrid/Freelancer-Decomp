@@ -8,19 +8,8 @@
 
 #pragma once
 
-// No RTTI in Content: the names come from what the classes do. Retail vtables:
-//   06fb81d8 CTargetGuide  (intermediate, never created on its own)
-//   06fb8188 CNothingGuide (type 1, 0x28)      06fb8330 CTradeGuide (type 2, 0x34)
-//   06fb84d0 CPatrolGuide  (type 3, 0x34)
-//   06fb8138 CWanderGuide  (type 4, 0x3c)
-//   06fb827c CFLineGuide    (intermediate)      06fb8404 CGotoGuide (type 5, 0x1b0)
-//   06fb8490 CDockGuide    (type 6, 0x1b8)
-//   06fb839c CGuideRoute   (abstract route)    06fb8384 CTradeRoute (0x20)
-//   06fb854c CPatrolRoute  (0x1c)              06fb8520 CCargoScanRoute (0x64)
-//   06fb857c CGcsScanEvent (Gcs.h; the scanner's GCS events 0x11..0x18)
-
 #include "Guides.h"
-#include "Comms/Gcs.h"                  // CGcsScanEvent
+#include "Comms/Gcs.h"
 #include "Missions/MissionObject.h"
 #include "Missions/ObjListDirective.h"
 
@@ -31,47 +20,46 @@ class CObjListDirective;
 struct EquipDesc;                 // EquipDesc.h
 struct PatrolPath;               // PatrolPath.h
 
-// TU37 globals (Guides.cpp): DAT_06fd0648 (10000 squared; trade and patrol route flee),
-// DAT_06fd0640 / DAT_06fd063c (the patrol scanner's attitude window).
+// Guides.cpp globals: the squared lane entry range of the trade and patrol route flee
+// (10000 squared) and the attitude window of the patrol scanner's targets.
 extern float g_GuideLaneEntryRangeSquared;
 extern float g_PatrolScanMinAttitude;
 extern float g_PatrolScanMaxAttitude;
-// DAT_06fd0644: the id of the "LARGE_SHIPS" ship class (goto guide state 3).
+// The id of the "LARGE_SHIPS" ship class (GOTO_WAIT_FOR_TARGET).
 extern unsigned int g_GuideLargeShipsClass;
 
-// Guides.cpp: the ship's position (FUN_06eb70f0), as the guide bodies fetch it.
+// The ship's position, as the guide bodies fetch it.
 Vector GetShipPosition(CContentNpcShip* ship);
 
 // ---------------------------------------------------------------------------------------
-// Target guide (retail vtable 06fb81d8): the two targets of the description.
+// Target guide: the two targets of the description.
 // ---------------------------------------------------------------------------------------
 
 class CTargetGuide : public CContentGuide
 {
 public:
-    // The shared ctor prefix, inlined in CreateGuide (06f05f52 / 06f06051) and the trade ctor
-    // FUN_06f06fe0: base FUN_06f06560, vtable 06fb81d8, Desc->GetTargets (FUN_06f062d0) into
-    // +0x14..+0x20.
+    // The shared constructor part of the guides of the types 1-4: the base, then the
+    // description's targets.
     explicit CTargetGuide(CGuideDesc const* desc);
     CTargetGuide(CTargetGuide const& other) = default;
 
-    // +0x14, 06ebf720: nothing.
+    // Nothing.
     void Reset() override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                 Vector& outPosition, unsigned int& outParam,
                                 float& outFloat) override;
-    // +0x34, LAB_06f068f0 (RET 0x10): both ids; the bases as the base's rule (+0x1c only
-    // when OutBase1 is given, +0x20 only when both are).
+    // Both ids; m_OriginBase only when outBase1 is given, m_DestinationBase only when both
+    // are.
     void GetTargets(unsigned int* outID1, unsigned int* outID2, CContentBase** outBase1,
                     CContentBase** outBase2) override;
 
-    // +0x3c, LAB_06f068d0: swaps +0x14 / +0x18 and +0x1c / +0x20.
+    // Swaps the origin and destination ids and bases.
     virtual void SwapTargets();
-    // +0x40, FUN_06f06a50: a Delay directive of 20..30 s (rand) as the ship's only directive.
+    // A Delay directive of 20..30 s (rand) as the ship's only directive.
     virtual void IssueDelayDirective();
-    // +0x44, FUN_06f069c0: a Launch directive (no setter) as the ship's only directive.
+    // A Launch directive (no target setter) as the ship's only directive.
     virtual void IssueLaunchDirective();
-    // +0x48, FUN_06f06920: a Dock directive at m_DestinationID as the ship's only directive.
+    // A Dock directive at m_DestinationID as the ship's only directive.
     virtual void IssueDockDirective();
 
 private:
@@ -84,17 +72,17 @@ private:
 };
 
 // ---------------------------------------------------------------------------------------
-// Type 1 "nothing" (retail vtable 06fb8188, 0x28).
+// Type 1 "nothing".
 // ---------------------------------------------------------------------------------------
 
 class CNothingGuide final : public CTargetGuide
 {
 public:
-    // CreateGuide case 1 (06f05f32).
+    // CreateGuide case 1.
     explicit CNothingGuide(CGuideDesc const* desc);
-    // Clone body (FUN_06f06ed0).
+    // The copy that Clone makes.
     CNothingGuide(CNothingGuide const& other);
-    // FUN_06f06e00 (sdd 06f06de0): releases the directive.
+    // Releases the directive.
     ~CNothingGuide() override;
 
     CContentGuide* Clone() override;
@@ -102,22 +90,21 @@ public:
     void OnDirectivesDone(int completedBehavior, int directiveResult) override;
 
 private:
-    RefHandle<CObjListDirective> m_DelayDirective;   // +0x24 ref-holding member
+    RefHandle<CObjListDirective> m_DelayDirective;   // ref-holding member
 };
 
 // ---------------------------------------------------------------------------------------
-// Routes (retail abstract vtable 06fb839c; no destructor slot: the trade and patrol guides
-// free their route with operator delete, FUN_06f07160 / 06f0ad2f). The patrol guide's scan
-// worker (06fb8520) derives from the same base (its ctors store 06fb839c first, 06f0ab35 /
-// 06f0c2ef) and adds a deleting dtor as its slot 6.
+// Routes. The base has no virtual destructor: the trade and patrol guides free their route
+// with delete. The patrol guide's cargo scanner derives from the same base and adds a virtual
+// destructor.
 // ---------------------------------------------------------------------------------------
 
-// CGuideRoute::GetType (slot 1).
+// CGuideRoute::GetType.
 enum GuideRouteType
 {
-    GUIDE_ROUTE_TRADE = 1,        // CTradeRoute (06ee9e10)
-    GUIDE_ROUTE_PATROL = 2,       // CPatrolRoute (06ee9660)
-    GUIDE_ROUTE_CARGO_SCAN = 3     // CCargoScanRoute (06f5e540)
+    GUIDE_ROUTE_TRADE = 1,        // CTradeRoute
+    GUIDE_ROUTE_PATROL = 2,       // CPatrolRoute
+    GUIDE_ROUTE_CARGO_SCAN = 3     // CCargoScanRoute
 };
 
 // CGuideRoute::GetStatus / Update result, as the guides test it (CTradeGuide::Start and
@@ -134,19 +121,16 @@ enum GuideRouteStatus
 class CGuideRoute
 {
 public:
-    // Slot 0 (purecall): a heap copy.
+    // A heap copy.
     virtual CGuideRoute* Clone() = 0;
-    // Slot 1 (purecall). Trade route 1 (06ee9e10), patrol route 2 (06ee9660), scan worker 3
-    // (06f5e540).
+    // GuideRouteType.
     virtual int GetType() = 0;
-    // Slot 2 (purecall): the route's state for its guide (trade route 06f07110: 3 finished,
-    // 1 running; patrol route 06f0bc00; scan worker 06f0abe0).
+    // The route's GuideRouteStatus for its guide.
     virtual int GetStatus() = 0;
-    // Slot 3, LAB_06f070f0 (RET 8): GetStatus(). Name from the override: the patrol guide's
-    // HandleEvent (06f0aefd) forwards its message id and parms to the scan worker's slot 3
-    // (06f0cbc0), which switches on the message id.
+    // Returns GetStatus(). The patrol guide's HandleEvent forwards its message id and parms
+    // to the cargo scanner's override, which switches on the message id.
     virtual int HandleEvent(pub::Controller::Message msgID, void const* parms);
-    // Slot 4 (purecall): the next directives into *Out; returns GetStatus().
+    // The next directives into *out; returns GetStatus().
     virtual int Update(std::list<CObjListDirective*>* out) = 0;
     virtual void SetShip(CContentNpcShip* inShip);
 
@@ -169,8 +153,8 @@ enum TradeRouteState
     TRADE_ROUTE_DONE = 4            // no directives left: the route is finished
 };
 
-// The trade guide's route (retail 0x20, vtable 06fb8384): the way to Center (the trade
-// target's GetRadius centre / GetLocation position) within Range.
+// The trade guide's route: the way to m_Center (the trade target's GetRadius centre or
+// GetLocation position) within m_Range.
 class CTradeRoute final : public CGuideRoute
 {
 public:
@@ -183,24 +167,23 @@ public:
     int GetStatus() override;
     int Update(std::list<CObjListDirective*>* out) override;
 
-    // A 1 s Delay directive appended to Out when another member of the
-    // ship's formation group (+0x154) is in a trade lane.
+    // A 1 s Delay directive appended to out when another member of the
+    // ship's formation group is in a trade lane.
     bool AddFormationWaitDirective(std::list<CObjListDirective*>* out);
 
 private:
-    // The trade guide builds and re-aims its route (ctor, Start).
+    // The trade guide builds and re-aims its route (constructor, Start).
     friend class CTradeGuide;
 
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     int m_State = 0;
     Vector m_Center = {};
-    float m_Range = 0.0f;                          // +0x18 radius + 3000
-    // The original has a dword here (+0x1c) that the trade guide's constructor and copy and the
+    float m_Range = 0.0f;                          // radius + 3000
+    // The original has a dword here that the trade guide's constructor and copy and the
     // route's Clone set to 0; nothing reads it.
 };
 
 // ---------------------------------------------------------------------------------------
-// Type 2 "trade" (retail vtable 06fb8330, 0x34).
+// Type 2 "trade".
 // ---------------------------------------------------------------------------------------
 
 // CTradeGuide::State, the steps of CTradeGuide::Start.
@@ -215,11 +198,10 @@ enum TradeGuideState
 class CTradeGuide final : public CTargetGuide
 {
 public:
-    // FUN_06f06fe0 (RET 4).
     explicit CTradeGuide(CGuideDesc const* desc);
-    // Clone body (FUN_06f07180).
+    // The copy that Clone makes.
     CTradeGuide(CTradeGuide const& other);
-    // FUN_06f07160 (sdd 06f06fc0): the route freed (operator delete, no dtor call).
+    // Frees the route.
     ~CTradeGuide() override;
 
     CContentGuide* Clone() override;
@@ -238,14 +220,14 @@ public:
 private:
     int m_State = 0;
     CTradeRoute* m_Route = nullptr;
-    unsigned int m_TradeGood = 0;                  // +0x2c desc +0x4c
-    unsigned int m_ReturnGood = 0;                 // +0x30 desc +0x50
+    unsigned int m_TradeGood = 0;                  // desc TradeGood
+    unsigned int m_ReturnGood = 0;                 // desc ReturnGood
 };
 
 // ---------------------------------------------------------------------------------------
-// Type 3 "patrol_path" (retail vtable 06fb84d0, 0x34): the ship flies its encounter's zone
-// path (SpawnPlan::Path) point by point between the two targets (CPatrolRoute, 06fb854c) and
-// meanwhile scans the cargo of the ships it passes (CCargoScanRoute, 06fb8520).
+// Type 3 "patrol_path": the ship flies its encounter's zone path (SpawnPlan::Path) point by
+// point between the two targets (CPatrolRoute) and meanwhile scans the cargo of the ships it
+// passes (CCargoScanRoute).
 // ---------------------------------------------------------------------------------------
 
 // CPatrolRoute::State, the steps of CPatrolRoute::Update.
@@ -257,7 +239,7 @@ enum PatrolRouteState
     PATROL_ROUTE_DONE = 4         // the end point was reached
 };
 
-// The patrol guide's route (retail 0x1c, vtable 06fb854c = the route base slots + two).
+// The patrol guide's route along the zone path.
 class CPatrolRoute final : public CGuideRoute
 {
 public:
@@ -269,11 +251,11 @@ public:
     int GetType() override;
     int GetStatus() override;
     int Update(std::list<CObjListDirective*>* out) override;
-    // Slot 6, LAB_06f0bc40 (RET 0x10): the patrol guide's request_flee_destination (06f0b261).
+    // Answers the patrol guide's RequestFleeDestination.
     virtual bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                         Vector& outPosition, unsigned int& outParam,
                                         float& outFloat);
-    // Nothing. No caller known; name unknown.
+    // Nothing. Nothing calls it; its purpose is not known.
     virtual void Slot1c(unsigned int unused);
 
     // m_NextPoint one step on (turning at the path's ends, wrapping on a loop).
@@ -286,21 +268,18 @@ private:
     // destination (ctor, the destination step).
     friend class CPatrolGuide;
 
-    PatrolPath* m_Path = nullptr;                // +0x08 desc Plan.Path
-    int m_Direction = 0;                           // +0x0c desc Plan.pathDirection (+1 / -1)
-    int m_NextPoint = -1;                          // +0x10 desc Plan.pathTargetPoint
-    int m_EndPoint = -1;                           // +0x14 desc Plan.pathPoint
+    PatrolPath* m_Path = nullptr;                // desc Plan.Path
+    int m_Direction = 0;                           // desc Plan.PathDirection (+1 / -1)
+    int m_NextPoint = -1;                          // desc Plan.PathTargetPoint
+    int m_EndPoint = -1;                           // desc Plan.PathPoint
     int m_State = 1;
 };
 
-// The patrol guide's cargo scanner (retail 0x64, vtable 06fb8520): picks a ship near the
-// patrol (FindScanTarget), trails it, scans its cargo (ActivateEquipment type 1) and asks for
-// the faction's scan_for_cargo goods, then tractors / collects the jettisoned loot or turns
-// hostile. Its conversations are GCS events of the types 0x11..0x18 (CGcsScanEvent).
-// States (+0x14): 0 off, 1 idle, 2 closing in, 3 in range, 4 closing in after the "stand by"
-// line, 5 waiting for that line, 6 scanning, 7 waiting for the demand line, 8 waiting for the
-// player's answer, 0xa jettisoned, 0xb tractoring, 0xc collecting, 0xd hostile.
-// CCargoScanRoute::State (see above). 9 is never used.
+// The patrol guide's cargo scanner: picks a ship near the patrol (FindScanTarget), trails it,
+// scans its cargo (ActivateEquipment, EQINFO_TYPE_SCAN_CARGO) and asks for the faction's
+// scan_for_cargo goods, then tractors / collects the jettisoned loot or turns hostile. Its
+// conversations are GCS scan events (CGcsScanEvent).
+// CCargoScanRoute::m_State. 9 is never used.
 enum CargoScanState
 {
     SCAN_OFF = 0x0,
@@ -321,65 +300,60 @@ enum CargoScanState
 class CCargoScanRoute final : public CGuideRoute
 {
 public:
-    // The patrol guide ctor's inline part (06f0ab23): Ship = Desc->Ship, the members
-    // below, then SetShip(Ship) (FUN_06f0c3f0, called directly).
+    // Part of the patrol guide's constructor: m_Ship, the members below, then
+    // SetShip(inShip).
     explicit CCargoScanRoute(CContentNpcShip* inShip);
-    // FUN_06f0c2c0 (RET 4; Clone 06f0c500).
     CCargoScanRoute(CCargoScanRoute const& other);
-    // Slot 6: scalar deleting dtor FUN_06f0acd0, body FUN_06f0c560.
     virtual ~CCargoScanRoute();
 
     CGuideRoute* Clone() override;
     int GetType() override;
     int GetStatus() override;
     int HandleEvent(pub::Controller::Message msgID, void const* parms) override;
-    // Out's directives released, Out = the scanner's directives (each
+    // out's directives released, out = the scanner's directives (each
     // AddRef'ed), the scanner's own released and erased; returns GetStatus().
     int Update(std::list<CObjListDirective*>* out) override;
     void SetShip(CContentNpcShip* inShip) override;
 
     virtual void SetScanEnabled(bool enabled);
     virtual void Reset();
-    // A TractorBeam directive (0x19) at TargetId appended to
-    // List (priority 0).
+    // An OBJLIST_TRACTOR_BEAM directive at targetID appended to list (priority 0).
     virtual void AddTractorBeamDirective(unsigned int targetID, std::list<CObjListDirective*>* list);
-    // A GotoShip directive (3) at TargetId (range 50) appended
-    // to List (priority 0), then pub::AI::submit_forced_target(ship, TargetId).
+    // An OBJLIST_GOTO_SHIP directive at targetID (range 50) appended to list (priority 0),
+    // then pub::AI::SubmitForcedTarget(ship, targetID).
     virtual void AddGotoShipDirective(unsigned int targetID, std::list<CObjListDirective*>* list);
 
-    // FUN_06f0c6b0: picks TargetId among the ships within 2500 of the scanner (see the .cpp).
+    // Picks m_TargetID among the ships within 2500 of the scanner (see the .cpp).
     bool FindScanTarget();
-    // The message 0x20 (Heartbeat) part of LAB_06f0cbc0 (06f0cc88).
+    // The HEARTBEAT part of HandleEvent.
     void HandleTimer(float const* deltaSeconds);
-    // A GCS scan event (CGcsScanEvent, vtable 06fb857c) of Type from the ship to TargetId,
-    // m_CommSpeakerID = the ship's id, then g_GcsConversations.QueueConversation (FUN_06ee8d70;
-    // the float result is dropped). E.g. 06f0d4a2.
+    // A GCS scan event (CGcsScanEvent) of type from the ship to m_TargetID, m_CommSpeakerID =
+    // the ship's id, then g_GcsConversations.QueueConversation (its float result is dropped).
     void QueueScanEvent(int type, unsigned int lootTakerID, unsigned int goodID,
                         unsigned int response);
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    MissionDirectiveList m_Directives;            // +0x08 the directives Update hands out
-    int m_State = SCAN_OFF;                         // +0x14 CargoScanState
-    // +0x18: SetShip: the scanner's cargo scan range (pub::SpaceObj::GetScannerRange's second
+    MissionDirectiveList m_Directives;            // the directives Update hands out
+    int m_State = SCAN_OFF;                         // CargoScanState
+    // Set by SetShip: the scanner's cargo scan range (pub::SpaceObj::GetScannerRange's second
     // value), 500 once scanning is possible.
     int m_ScanRange = -1;
-    int m_CargoCount = -1;                         // +0x1c the found cargo's count (EquipDesc +0x14)
-    unsigned int m_TargetID = 0;                   // +0x20 the scanned ship
-    unsigned int m_CommSpeakerID = 0;              // +0x24 the speaker of the last queued event
-    unsigned int m_CargoGoodID = 0;                // +0x28 the found cargo's good
-    // +0x2c: the found cargo in the scan's local EquipDescVector (freed at the end of state 6;
+    int m_CargoCount = -1;                         // the found cargo's count (EquipDesc Count)
+    unsigned int m_TargetID = 0;                   // the scanned ship
+    unsigned int m_CommSpeakerID = 0;              // the speaker of the last queued event
+    unsigned int m_CargoGoodID = 0;                // the found cargo's good
+    // The found cargo in the scan's local EquipDescVector (freed at the end of SCAN_SCANNING;
     // not read afterwards).
     EquipDesc const* m_Cargo = nullptr;
-    std::vector<unsigned int> m_ScannedIDs;        // +0x30 (allocator byte; +0x34..+0x3c)
-    std::vector<unsigned int> m_LootIDs;           // +0x40 the jettisoned cargo (+0x44..+0x4c)
-    float m_AnswerTimer = 0.0f;                    // +0x50 state 8
-    // The original has a dword here (+0x54) that the constructor zeroes and the copy constructor
+    std::vector<unsigned int> m_ScannedIDs;
+    std::vector<unsigned int> m_LootIDs;           // the jettisoned cargo
+    float m_AnswerTimer = 0.0f;                    // SCAN_WAIT_ANSWER
+    // The original has a dword here that the constructor zeroes and the copy constructor
     // copies; nothing reads it.
-    float m_ScanChance = 0.0f;                     // +0x58 SetShip: personality or faction scan_chance
-    float m_LootTimer = -1.0f;                     // +0x5c 3.1 s before the loot is collected; -1 off
-    bool m_ScanEnabled = true;                    // +0x60 SetScanEnabled
-    bool m_ScanAnnounce = true;                   // +0x61 the faction's scan_announce
+    float m_ScanChance = 0.0f;                     // SetShip: personality or faction scan_chance
+    float m_LootTimer = -1.0f;                     // 3.1 s before the loot is collected; -1 off
+    bool m_ScanEnabled = true;                    // SetScanEnabled
+    bool m_ScanAnnounce = true;                   // the faction's scan_announce
 };
 
 // CPatrolGuide::State, the steps of CPatrolGuide::Start.
@@ -397,73 +371,70 @@ enum PatrolGuideState
 class CPatrolGuide final : public CTargetGuide
 {
 public:
-    // FUN_06f0aa40 (RET 4).
     explicit CPatrolGuide(CGuideDesc const* desc);
-    // Clone body (FUN_06f0adb0).
+    // The copy that Clone makes.
     CPatrolGuide(CPatrolGuide const& other);
-    // FUN_06f0acf0 (sdd 06f0aa20).
     ~CPatrolGuide() override;
 
     CContentGuide* Clone() override;
     void Start() override;
     void Reset() override;
     void OnDirectivesDone(int completedBehavior, int directiveResult) override;
-    void HandleEvent(pub::Controller::Message msgID, void const* parms) override;           // FUN_06f0aee0
+    void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     void SetShip(CContentNpcShip* inShip) override;
     void OnScanStateChange(bool scanning) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                 Vector& outPosition, unsigned int& outParam,
                                 float& outFloat) override;
 
-    // +0x4c, LAB_06f0b2d0. GCS FUN_06edae70 (the patrol status line) reads it.
+    // The GCS patrol status line reads it.
     virtual int GetPathPointsToGo();
 
 private:
-    bool m_Undocked = true;                       // +0x24 0 from the dock directive to the launch
-    bool m_ScanState = true;                      // +0x25 the ship's scan_state_change
+    bool m_Undocked = true;                       // false from the dock directive to the launch
+    bool m_ScanState = true;                      // the ship's ScanStateChange
     int m_State = 0;
     CPatrolRoute* m_Route = nullptr;
     CCargoScanRoute* m_Scanner = nullptr;
 };
 
 // ---------------------------------------------------------------------------------------
-// Type 4 "wander" (retail vtable 06fb8138, 0x3c).
+// Type 4 "wander".
 // ---------------------------------------------------------------------------------------
 
 class CWanderGuide final : public CTargetGuide
 {
 public:
-    // CreateGuide case 4 (06f06035).
+    // CreateGuide case 4.
     explicit CWanderGuide(CGuideDesc const* desc);
-    // Clone body (FUN_06f0b350).
+    // The copy that Clone makes.
     CWanderGuide(CWanderGuide const& other);
-    // FUN_06f0b300 (sdd 06f0b2e0): releases the directive.
+    // Releases the directive.
     ~CWanderGuide() override;
 
     CContentGuide* Clone() override;
-    void Start() override;                                             // LAB_06f0b410
+    void Start() override;
     void Reset() override;
     void OnDirectivesDone(int completedBehavior, int directiveResult) override;
 
 private:
-    int m_State = 0;                               // +0x24 set to 1 by Start
-    // +0x28: the directive Start hands out (ref-holding member).
+    int m_State = 0;                               // set to 1 by Start
+    // The directive Start hands out (ref-holding member).
     RefHandle<CObjListDirective> m_Directive;
-    unsigned int const* m_Zone = nullptr;          // +0x2c desc +0x48; *Zone = the zone id
+    unsigned int const* m_Zone = nullptr;          // desc WanderZone; *m_Zone = the zone id
     float m_MinRange = 1500.0f;
     float m_MaxRange = 3000.0f;
-    float m_Height = 500.0f;                       // +0x38 DAT_06fb811c: y of the search centre
+    float m_Height = 500.0f;                       // y of the search centre
 };
 
 // ---------------------------------------------------------------------------------------
-// [MetaBehavior] guides (retail intermediate vtable 06fb827c = the base slots).
+// [MetaBehavior] guides.
 // ---------------------------------------------------------------------------------------
 
 class CFLineGuide : public CContentGuide
 {
 public:
-    // Inlined in FUN_06f07ef0: base FUN_06f06560, Line = the description's line
-    // (0x41 dwords), vtable 06fb827c.
+    // The base, then m_Line = the description's line.
     explicit CFLineGuide(CMetaBehavior const* desc);
     CFLineGuide(CFLineGuide const& other) = default;
 
@@ -473,32 +444,32 @@ private:
     FixedString<0x100> m_Line;
 };
 
-// CGotoGuide::State (the dock guide adds 12 and 13): what the guide has handed the ship.
+// CGotoGuide::m_State (the dock guide adds GOTO_DOCK_GUIDE_DOCKING and GOTO_DOCK_GUIDE_DOCKED):
+// what the guide has handed the ship.
 enum GotoGuideState
 {
     GOTO_START = 1,              // initial; the next heartbeat -> GOTO_APPROACH
     GOTO_APPROACH = 2,           // a Guide directive to the first leg's start point
     GOTO_WAIT_FOR_TARGET = 3,      // the ship stands by and nags the target ("get going")
     GOTO_COMBAT = 4,             // combat near the target: comms muted, m_CombatIDs tracked
-    GOTO_LEAD_TO_WAYPOINT = 5,     // a Guide directive to the lane entry Waypoint
+    GOTO_LEAD_TO_WAYPOINT = 5,     // a Guide directive to the lane entry m_Waypoint
     GOTO_LEAD_TO_LEG_END = 6,       // a Guide directive to the leg's end point
     GOTO_TRADE_LANE = 7,          // a Dock directive into the trade lane
-    GOTO_FOLLOW_PATH = 8,         // path directives to the Waypoint
+    GOTO_FOLLOW_PATH = 8,         // path directives to m_Waypoint
     GOTO_LEG_DONE = 9,            // the leg's end reached: next leg, or the end
-    GOTO_DESTINATION = 10,       // a Guide directive to Destination; the heartbeat then sets m_Done
-    GOTO_DOCK_GUIDE_DOCKING = 12,      // CDockGuide: the Dock directive at DockTargetId
+    // A Guide directive to m_Destination; the heartbeat then sets m_Done.
+    GOTO_DESTINATION = 10,
+    GOTO_DOCK_GUIDE_DOCKING = 12,      // CDockGuide: the Dock directive at m_DockTargetID
     GOTO_DOCK_GUIDE_DOCKED = 13        // CDockGuide: arrived / docked; the heartbeat sets m_Done
 };
 
-// Type 5 "goto_guide" (retail vtable 06fb8404, 0x1b0).
+// Type 5 "goto_guide".
 class CGotoGuide : public CFLineGuide
 {
 public:
-    // FUN_06f07ef0 (RET 4).
     explicit CGotoGuide(CMbGotoGuide const* desc);
-    // Clone body (FUN_06f08140).
+    // The copy that Clone makes.
     CGotoGuide(CGotoGuide const& other);
-    // FUN_06f08390 (sdd 06f08120).
     ~CGotoGuide() override;
 
     CContentGuide* Clone() override;
@@ -512,75 +483,75 @@ public:
                                 float& outFloat) override;
     void RefreshTarget() override;
 
-    // State change used by every handler: State = NewState (the old one kept in m_PrevState)
-    // and a restart requested, unless State already is NewState.
+    // State change used by every handler: m_State = newState (the old one kept in
+    // m_PrevState) and a restart requested, unless m_State already is newState.
     void SetState(int newState);
-    // The 0x20 (Heartbeat) part of FUN_06f08c70 (06f09168).
+    // The HEARTBEAT part of HandleEvent.
     void HandleTimer(float deltaSeconds, NNPathLeg const& leg, double approachSquared);
-    // The common exit of FUN_06f08c70 (06f0998e): Start() when a restart was requested.
+    // The common exit of HandleEvent: Start() when a restart was requested.
     void FinishEvent();
     bool IsTargetOnPath(int kind, unsigned int objectID);
     bool FindLaneEntryNearTarget();
     bool FindLegPointNearTarget();
-    // The first leg of Path (retail copies the head's first node unconditionally; an empty
-    // Path yields the zeroed leg here, see the .cpp).
+    // The first leg of m_Path; an empty m_Path gives a zeroed leg (the original reads the list
+    // head's node unconditionally).
     NNPathLeg GetFirstLeg() const;
 
 protected:
-    // m_Directive takes NewObject (AssignDirective), then List takes one more reference.
+    // m_Directive takes newObject (AssignDirective), then list takes one more reference.
     void KeepAndQueue(CObjListDirective* newObject, MissionDirectiveList* list);
 
-    Vector m_FirstPosition = {};                   // +0x118 desc +0x124 (SetGuide follow offset)
-    Vector m_Destination = {};                     // +0x124 desc +0x130
-    float m_Range = 0.0f;                          // +0x130 desc +0x13c
-    FixedString<0x30> m_TargetName;                    // +0x134 desc +0x140
-    unsigned int m_TargetID = 0;                   // +0x168 FindObjectIDByName(m_TargetName)
-    unsigned char m_Cruise = 0;                   // +0x16c desc +0x174 -> SetGuide m_Cruise
-    unsigned char m_NoCruise = 0;                 // +0x16d desc +0x175 -> SetGuide m_NoCruise
-    unsigned char m_StartFollowing = 1;               // +0x16e desc +0x176 -> SetGuide m_StartFollowing
-    // +0x170: the last directive handed out; a ref-holding member, released after +0x180 and
-    // +0x1a0 (member order).
+    Vector m_FirstPosition = {};                   // desc FirstPosition (SetGuide follow offset)
+    Vector m_Destination = {};                     // desc Destination
+    float m_Range = 0.0f;                          // desc Range
+    FixedString<0x30> m_TargetName;                    // desc TargetName
+    unsigned int m_TargetID = 0;                   // FindObjectIDByName(m_TargetName)
+    unsigned char m_Cruise = 0;                   // desc Cruise -> SetGuide
+    unsigned char m_NoCruise = 0;                 // desc NoCruise -> SetGuide
+    unsigned char m_StartFollowing = 1;               // desc StartFollowing -> SetGuide
+    // The last directive handed out; a ref-holding member, released after m_Path and
+    // m_CombatIDs (member order).
     RefHandle<CObjListDirective> m_Directive;
-    int m_State = 1;                               // +0x174 1..10 (dock guide also 12, 13)
+    int m_State = 1;                               // GotoGuideState
     int m_PrevState = 0;
-    int m_Priority = 0;                            // +0x17c desc +0x114 -> Op.Priority
+    int m_Priority = 0;                            // desc Priority -> Op.Priority
     std::list<NNPathLeg> m_Path;
-    Vector m_Waypoint = {};                        // +0x18c (not set by the ctor in retail)
-    float m_Timer = 0.0f;                          // +0x198 state 3 nag timer
-    int m_NagCount = 0;                            // +0x19c state 3 "get going" count
-    // +0x1a0: the first ids of the 0x1001 (combat state) messages of type 0 that name the
-    // target or the ship; types 3 / 4 and message 0x39 remove them again.
+    // The original's constructor leaves it unset; here it starts at zero.
+    Vector m_Waypoint = {};
+    float m_Timer = 0.0f;                          // GOTO_WAIT_FOR_TARGET nag timer
+    int m_NagCount = 0;                            // GOTO_WAIT_FOR_TARGET "get going" count
+    // The first ids of the COMBAT_STATE messages of type 0 that name the target or the ship;
+    // type 3, CSN_COMBAT_OVER and OBJECT_DESTROYED remove them again.
     std::list<unsigned int> m_CombatIDs;
-    bool m_Restart = false;                       // +0x1ac Start acts only when set
-    bool m_NodeEndSent = false;                   // +0x1ad "at node end" line sent
+    bool m_Restart = false;                       // Start acts only when set
+    bool m_NodeEndSent = false;                   // "at node end" line sent
 };
 
-// Type 6 "dock_guide" (retail vtable 06fb8490, 0x1b8).
+// Type 6 "dock_guide".
 class CDockGuide final : public CGotoGuide
 {
 public:
-    // FUN_06f0a270 (RET 4).
     explicit CDockGuide(CMbDockGuide const* desc);
-    // Clone body (FUN_06f0a3b0).
+    // The copy that Clone makes.
     CDockGuide(CDockGuide const& other);
-    // FUN_06f0a140 (sdd 06f0a120): the goto guide's dtor body, repeated.
+    // Nothing beyond the goto guide's destructor.
     ~CDockGuide() override = default;
 
     CContentGuide* Clone() override;
-    void Start() override;                                             // LAB_06f0a830
-    void HandleEvent(pub::Controller::Message msgID, void const* parms) override;           // LAB_06f0a620
+    void Start() override;
+    void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     void RefreshTarget() override;
 
 private:
-    unsigned int m_DockTargetID = 0;               // +0x1b0 desc +0x178
-    bool m_DockRestart = false;                   // +0x1b4 Start issues the dock directive
-    bool m_Docking = false;                       // +0x1b5 the goto part is finished
+    unsigned int m_DockTargetID = 0;               // desc DockTargetID
+    bool m_DockRestart = false;                   // Start issues the dock directive
+    bool m_Docking = false;                       // the goto part is finished
 };
 
 // Directive helpers shared by the guide sources.
 
-// Smart-pointer assignment: when Slot differs from New, Slot is
-// released and set to New, which is AddRef'ed.
+// Smart-pointer assignment: when *slot differs from newObject, *slot is
+// released and set to newObject, which is AddRef'ed.
 void AssignDirective(CObjListDirective** slot, CObjListDirective* newObject);
-// The inlined "only directive" tail (06f06978 and siblings).
+// Cancels the ship's directives, adds this one as the only one and restarts them.
 void IssueOnlyDirective(CContentNpcShip* ship, CObjListDirective* directive);

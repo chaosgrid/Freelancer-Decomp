@@ -7,7 +7,7 @@
 #include "Core/ContentPlayerState.h"
 #include "Comms/Gcs.h"
 #include "Missions/MissionObject.h"
-#include "Missions/MissionObjList.h"       // the directive setters
+#include "Missions/MissionObjList.h"
 #include "NPCs/ContentNpcShip.h"
 #include "SpaceSupport/SpacePaths.h"
 #include "SpaceSupport/SpaceSupport.h"
@@ -23,7 +23,7 @@
 // Helpers local to this file.
 namespace
 {
-    // (z*z + y*y) + x*x of A - B, the order of most TU37 distance checks.
+    // (z*z + y*y) + x*x of a - b, the order of most guide distance checks.
     double DistanceSquaredZyx(Vector const& a, Vector const& b)
     {
         float const x = a.x - b.x;
@@ -33,9 +33,8 @@ namespace
                (double)x * x;
     }
 
-    // The voice line pattern of the goto guide (06f09243-06f092c2, 06f09460-06f094e2,
-    // 06f098fc-06f09983): GetVoiceID of the ship, then, in a system, PickVoiceLine(Name, "-")
-    // (DAT_06fb6064) and on success (0) a comm line to the target, duration 0.5.
+    // The voice line pattern of the goto guide: GetVoiceID of the ship, then, in a system,
+    // PickVoiceLine(name, "-") and on success (0) a comm line to the target, duration 0.5.
     void SendGuideComm(CContentNpcShip* ship, unsigned int targetID, char const* name)
     {
         unsigned int voiceID = 0;
@@ -52,8 +51,7 @@ namespace
                          nullptr, 0.5f);
     }
 
-    // The +0x154 formation-group test of 06f088c9-06f088f5 / 06f0931f-06f0934b /
-    // 06f09529-06f0954f: the target is a ship of the system in the ship's group.
+    // The formation-group test: the target is a ship of the system in the ship's group.
     bool IsTargetInShipGroup(CContentNpcShip* ship, unsigned int targetID)
     {
         unsigned int const group = ship->GetFormationID();
@@ -67,9 +65,8 @@ namespace
     }
 } // namespace
 
-// The smart replacement of the guide's +0x170 member (FUN_06f0de80), then the list takes
-// one reference (FUN_06f1e390 + AddRef). The caller's ref-holding local (FuncInfo
-// 06fc1efc states 1..3, 5, 6: FUN_06f28e10) releases the creation reference.
+// m_Directive replaced (AssignDirective), then the list takes one reference. The caller's
+// ref-holding local releases the creation reference.
 void CGotoGuide::KeepAndQueue(CObjListDirective* newObject, MissionDirectiveList* list)
 {
     AssignDirective(&m_Directive.Pointer, newObject);
@@ -78,7 +75,7 @@ void CGotoGuide::KeepAndQueue(CObjListDirective* newObject, MissionDirectiveList
 }
 
 // ---------------------------------------------------------------------------------------
-// CFLineGuide (06fb827c)
+// CFLineGuide
 // ---------------------------------------------------------------------------------------
 
 CFLineGuide::CFLineGuide(CMetaBehavior const* desc)
@@ -88,14 +85,15 @@ CFLineGuide::CFLineGuide(CMetaBehavior const* desc)
 }
 
 // ---------------------------------------------------------------------------------------
-// Goto guide (06fb8404)
+// Goto guide
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f07ef0. m_TargetName = the description's (FUN_06ea9f40 clamp 0x30),
-// Path = its legs (FUN_06f0ddb0), m_Restart / m_NodeEndSent 0, State 1. With a ship: TargetId =
-// FindObjectIDByName on the ship's system (the first call does not test the system), again on
-// a non-null system, whose path is then built (range 1000, flags 0x19) when Path is empty;
-// Timer / m_NagCount 0 and the ship joins GSpaceSupportGuidedShips.
+// m_TargetName = the description's (clamped to 0x30), m_Path = its legs, m_Restart /
+// m_NodeEndSent false, m_State GOTO_START. With a ship: m_TargetID = FindObjectIDByName on the
+// ship's system (the first call does not test the system), again on a non-null system, whose
+// path is then built (range 1000, flags 0x19) when m_Path is empty; m_Timer / m_NagCount 0 and
+// the ship joins the guided ships (RegisterGuidedShip).
+// Retail: 0x06f07ef0
 CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
     : CFLineGuide(desc)
     , m_FirstPosition(desc->FirstPosition)
@@ -127,7 +125,7 @@ CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
     RegisterGuidedShip(m_Ship);
 }
 
-// FUN_06f08140 body: member-wise, the directive AddRef'ed, the lists copied.
+// Member-wise, the directive AddRef'ed, the lists copied.
 CGotoGuide::CGotoGuide(CGotoGuide const& other)
     : CFLineGuide(other)
     , m_FirstPosition(other.m_FirstPosition)
@@ -152,10 +150,9 @@ CGotoGuide::CGotoGuide(CGotoGuide const& other)
 {
 }
 
-// FUN_06f08390: lock_maneuvers(TargetId, false), the ship leaves
-// GSpaceSupportGuidedShips (FUN_06f60da0); then the members as the unwind map FuncInfo
-// 06fc1e58 orders them: m_CombatIDs (+0x1a0), Path (+0x180), the +0x170 directive handle
-// (FUN_06f28e10), the base.
+// LockManeuvers(m_TargetID, false), the ship leaves the guided ships (UnregisterGuidedShip);
+// then the members: m_CombatIDs, m_Path, m_Directive, the base.
+// Retail: 0x06f08390
 CGotoGuide::~CGotoGuide()
 {
     pub::AI::LockManeuvers(m_TargetID, false);
@@ -234,9 +231,10 @@ void CGotoGuide::RefreshTarget()
     m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
 }
 
-// The first leg is copied once; the loop runs on m_PrevState
-// while Path is not empty and nothing was found (states other than 2, 3, 5, 6, 9 fall
-// through with nothing found; a state that does not change repeats, as retail).
+// The first leg is copied once; the loop runs on m_PrevState while m_Path is not empty and
+// nothing was found (states other than GOTO_APPROACH, GOTO_WAIT_FOR_TARGET,
+// GOTO_LEAD_TO_WAYPOINT, GOTO_LEAD_TO_LEG_END and GOTO_LEG_DONE fall through with nothing
+// found; a state that does not change repeats, as in the original).
 // Retail: 0x06f084d0
 bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                         Vector& outPosition, unsigned int& outParam,
@@ -333,7 +331,7 @@ bool CGotoGuide::IsTargetOnPath(int kind, unsigned int objectID)
 
 // For a lane first leg, the entry ring of that lane nearest the target
 // (FindEntryRing, no side test); within 3000 of the target (squared compare, false on NaN)
-// it becomes the Waypoint.
+// it becomes m_Waypoint.
 // Retail: 0x06f08930
 bool CGotoGuide::FindLaneEntryNearTarget()
 {
@@ -363,7 +361,7 @@ bool CGotoGuide::FindLaneEntryNearTarget()
 }
 
 // The first leg point (A of every leg but the first, then B) within 1500 of
-// the target becomes the Waypoint. The second test (the ship-target distance squared not
+// the target becomes m_Waypoint. The second test (the ship-target distance squared not
 // below 0) only fails for NaN.
 // Retail: 0x06f08a80
 bool CGotoGuide::FindLegPointNearTarget()
@@ -373,7 +371,7 @@ bool CGotoGuide::FindLegPointNearTarget()
     Vector targetPosition;
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_TargetID, targetPosition, orientation);
-    double const limit = 1500.0 * 1500.0;                               // DAT_06fb810c squared
+    double const limit = 1500.0 * 1500.0;
     for (std::list<NNPathLeg>::iterator leg = m_Path.begin(); leg != m_Path.end(); ++leg)
     {
         if (leg != m_Path.begin() && limit > DistanceSquaredZyx(targetPosition, leg->PointA))
@@ -398,7 +396,7 @@ bool CGotoGuide::FindLegPointNearTarget()
     return false;
 }
 
-// The approach tests use the larger of Range and 1500 (1500 when Range
+// The approach tests use the larger of m_Range and 1500 (1500 when m_Range
 // is NaN). Every path ends with Start() when a state change asked for a restart
 // (FinishEvent).
 // Retail: 0x06f08c70
@@ -577,7 +575,7 @@ void CGotoGuide::FinishEvent()
         Start();
 }
 
-// 06f09168 (inlined in HandleEvent): the Heartbeat switch on State 1..10.
+// The HEARTBEAT switch on m_State.
 void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double approachSquared)
 {
     switch (m_State)
@@ -734,7 +732,7 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
 }
 
 // The first leg is read before the tests (retail reads the head's first node
-// even when Path is empty; GetFirstLeg gives the zeroed leg then).
+// even when m_Path is empty; GetFirstLeg gives the zeroed leg then).
 // Only runs when a restart was requested and the ship is not in a trade lane; the
 // directives built for the state (possibly none) replace the ship's list with priority 0.
 // Retail: 0x06f099f0
@@ -828,12 +826,12 @@ void CGotoGuide::Start()
 }
 
 // ---------------------------------------------------------------------------------------
-// Dock guide (06fb8490)
+// Dock guide
 // ---------------------------------------------------------------------------------------
 
-// The goto guide, then DockTargetId, the two flags 0; the
-// target id refreshed with a ship; Destination = the dock target's position; with a ship in a
-// system the path is rebuilt to it (range 1000, flags 0x19).
+// The goto guide, then m_DockTargetID, the two flags false; the target id refreshed with a
+// ship; m_Destination = the dock target's position; with a ship in a system the path is
+// rebuilt to it (range 1000, flags 0x19).
 // Retail: 0x06f0a270
 CDockGuide::CDockGuide(CMbDockGuide const* desc)
     : CGotoGuide(desc)
@@ -854,8 +852,8 @@ CDockGuide::CDockGuide(CMbDockGuide const* desc)
     BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, 0x19, &pathRange, 0);
 }
 
-// FUN_06f0a3b0 body: the goto part copied, DockTargetId and m_DockRestart copied, m_Docking 0;
-// the target id refreshed with a ship, Destination = the dock target's position.
+// The goto part copied, m_DockTargetID and m_DockRestart copied, m_Docking false; the target
+// id refreshed with a ship, m_Destination = the dock target's position.
 CDockGuide::CDockGuide(CDockGuide const& other)
     : CGotoGuide(other)
     , m_DockTargetID(other.m_DockTargetID)
@@ -883,9 +881,10 @@ void CDockGuide::RefreshTarget()
     pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
 }
 
-// LAB_06f0a620 (RET 8). Messages 0x11 / 0x16 / 0x20 / 0x27 (byte table 06f0a810); the
-// others, and those four when their state test fails, go to the goto guide's
-// handler unless the docking part has started. Ends with Start() when m_DockRestart is set.
+// HEARTBEAT, DOCK_EVENT, DOCK_COMPLETE and TRADELANE_ENTER are handled here; the others, and
+// those four when their state test fails, go to the goto guide's handler unless the docking
+// part has started. Ends with Start() when m_DockRestart is set.
+// Retail: 0x06f0a620
 void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
     using pub::Controller::Message;
@@ -993,9 +992,10 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         Start();
 }
 
-// LAB_06f0a830. Before docking the goto guide's Start runs first (FUN_06f099f0); then, when
-// a dock restart is pending and the ship is not in a trade lane, state 12 hands the ship one Dock directive at DockTargetId (FUN_06f276f0 with
-// DAT_06fb80e4 = 0), and the pending flag is cleared.
+// Before docking the goto guide's Start runs first; then, when a dock restart is pending and
+// the ship is not in a trade lane, GOTO_DOCK_GUIDE_DOCKING hands the ship one Dock directive
+// at m_DockTargetID, and the pending flag is cleared.
+// Retail: 0x06f0a830
 void CDockGuide::Start()
 {
     if (!m_Docking)
@@ -1006,7 +1006,7 @@ void CDockGuide::Start()
         return;
     if (m_State == GOTO_DOCK_GUIDE_DOCKING)
     {
-        MissionDirectiveList directives;                               // FUN_06f93790 head
+        MissionDirectiveList directives;
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_DOCK, &newObject.Pointer);
         unsigned int const zero = 0;
