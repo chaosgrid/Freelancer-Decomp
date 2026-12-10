@@ -1,11 +1,11 @@
-// ShipViewControl: the ship mesh, camera and light rig, mounted equipment and hardpoint
+// CShipViewControl: the ship mesh, camera and light rig, mounted equipment and hardpoint
 // markers of the rotating ship preview. Declared in ShipViewControl.h.
 //
 // Retail: freelancer.exe, Client\Interface\ShipViewControl.cpp, class ShipViewControl.
 
 #include "ShipViewControl.h"
 
-#include "Common/Graphics/EngineLight.h"      // CEngineLight, EngineLight*
+#include "Common/Graphics/EngineLight.h"
 #include "GameFlow/ObjectShip.h"
 #include "Space/Effects/EquipVisualSet.h"
 #include "Core/FrameTimer.h"
@@ -36,14 +36,14 @@ CWinfactory<CShipViewControl> g_ShipViewControlFactory("ShipViewControl");
 // Types and helpers local to this file.
 namespace
 {
-    // .rdata 0x005e4cd8.
+    // The source path the viewport calls are tagged with.
     char const* const g_ShipViewControlCpp =
         "E:\\FL\\Scratch\\Source\\Client\\Interface\\ShipViewControl.cpp";
 
-    // DAT_005c77f4 -- degrees to radians as a float.
+    // Degrees to radians as a float.
     float const DEG_TO_RAD = 0.01745329238474369f;
 
-    // DAT_0067c500 -- this file's lazily acquired 3DMathEngine.
+    // This file's lazily acquired math engine.
     CI3DMathEngine* g_ShipViewMath = nullptr;
 
     CI3DMathEngine* GetShipViewMath()
@@ -53,7 +53,7 @@ namespace
         return g_ShipViewMath;
     }
 
-    // DAT_00615240 -- 0x3c rows {HpAttachmentType, caption IDS}; no writer in the exe.
+    // 0x3c rows {HPAttachmentType, caption IDS}; never written.
     struct HPTypeCaption
     {
         int HPType;
@@ -82,9 +82,9 @@ namespace
         {HP_TYPE_FREIGHTER_SHIELD_SPECIAL7, 1727}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL8, 1728}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL9, 1729},
         {HP_TYPE_FREIGHTER_SHIELD_SPECIAL10, 1730}, {HP_TYPE_FREIGHTER_SHIELD_GENERATOR, 1519}, {HP_TYPE_THRUSTER, 1520}};
 
-    // The grouping switch HasHPTypeGroup and BuildHardpointList each inline: 0 for 4, 0xa..0xd
-    // and 0xf..0x24; 1 for 5..9 and 0x25..0x42; 2 for 0xe and for anything outside 4..0x42 (the
-    // switch default is the 0xe case).
+    // The grouping switch HasHPTypeGroup and BuildHardpointList each inline: 2 for
+    // HP_TYPE_CARGO_POD and anything outside HP_TYPE_GUN..HP_TYPE_FREIGHTER_SHIELD_SPECIAL10;
+    // 1 for HP_TYPE_SHIELD_GENERATOR..HP_TYPE_THRUSTER and the shield specials; 0 otherwise.
     int HPTypeGroup(int hpType)
     {
         if (hpType < HP_TYPE_GUN || hpType > HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
@@ -116,7 +116,7 @@ namespace
         HUDMatrixRotateRows01(m, ypr->z * DEG_TO_RAD);
     }
 
-    // 255.0 is DAT_005c89c0; truncated.
+    // Truncated.
     unsigned char ColorByte(double value)
     {
         return (unsigned char)(int)(value * 255.0);
@@ -249,10 +249,11 @@ int ShipViewHPTypeTableType(int index)
     return g_ShipViewHPTypeCaptions[index].HPType;
 }
 
+// Retail: 0x005836a0
 CShipViewControl::CShipViewControl()
 {
-    // FUN_005836a0, in store order. m_ObjectYpr (+0x37c), m_ScreenRect (+0x494), m_SelRadius /
-    // m_SelExtent (+0x50c / +0x510) and Lights[3..7] are not written, as in retail.
+    // In store order. m_ObjectYpr, m_ScreenRect, m_SelRadius / m_SelExtent and m_Lights[3..7]
+    // are not written, as in the original.
     m_ShipID.Clear();
     m_ShipHolder.Construct();
     m_Camera.Construct();
@@ -298,7 +299,6 @@ CShipViewControl::CShipViewControl()
     m_LightCount = 3;
     for (int index = 0; index < m_LightCount; ++index)
     {
-        // operator new(0xc8).
         CEngineLight* const light = static_cast<CEngineLight*>(operator new(sizeof(CEngineLight)));
         EngineLightInit(light, LIGHT_NONE);
         m_Lights[index] = light;
@@ -353,10 +353,11 @@ void CShipViewControl::Reset()
     m_DragYpr = {0.0f, 0.0f, 0.0f};
 }
 
+// Retail: 0x00583e30
 bool CShipViewControl::Create(CWin3D* newParent, void* data)
 {
-    // FUN_00583e30 (RET 8): Win3D's Create inlined (reparent, register, flags), then the INI
-    // keys. Always returns 1.
+    // CWin3D's Create inlined (reparent, register, flags), then the INI keys. Always returns
+    // true.
     CWin3D::Create(newParent, nullptr);
     INIReader* const ini = static_cast<INIReader*>(data);
     if (ini == nullptr || !ini->ReadValue())
@@ -486,7 +487,7 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
 // Retail: 0x00584470
 void CShipViewControl::Draw()
 {
-    CWin3D::Draw(); // the children; no WinControl mesh
+    CWin3D::Draw(); // the children; no CWinControl mesh
     if (m_Instance == -1)
         return;
     if ((m_ScreenRect[3] | m_ScreenRect[2] | m_ScreenRect[1] | m_ScreenRect[0]) == 0)
@@ -524,7 +525,7 @@ void CShipViewControl::Draw()
     pipe->SetRenderState(D3DRS_ZENABLE, 1);
     pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-    // 0x300 is the flag word (rendcomp LAB_06c32a80).
+    // 0x300 is the render flag word.
     DALib::g_Renderer->RenderInstance(viewCamera, m_Instance, 1.0f, 0x300, nullptr, nullptr);
     Win3DDisable(0xb71);
     pipe->SetRenderState(D3DRS_ZENABLE, 0);
@@ -543,14 +544,14 @@ void CShipViewControl::Draw()
 
 void CShipViewControl::SetPosition(Vector const* newPosition)
 {
-    // LAB_004b5020: Win3D's, not WinControl's.
+    // CWin3D's, not CWinControl's.
     CWin3D::SetPosition(newPosition);
 }
 
+// Retail: 0x005846b0
 bool CShipViewControl::IsPositionInViewport(unsigned a)
 {
-    // LAB_005846b0 (RET 4): A is a position; true when its view box lies strictly inside the
-    // Win3D camera's viewport (DAT_0067dca4..DAT_0067dcb0).
+    // a is a position; true when its view box lies strictly inside the Win3D camera's viewport.
     ComputeScreenRect(reinterpret_cast<float const*>((uintptr_t)a), false);
     CSpaceCamera const* const winCamera = Win3DGetCamera();
     int const width = winCamera->Viewport[2] - winCamera->Viewport[0] + 1;
@@ -559,9 +560,10 @@ bool CShipViewControl::IsPositionInViewport(unsigned a)
            m_ScreenRect[3] < height;
 }
 
+// Retail: 0x00584740
 void CShipViewControl::Update()
 {
-    // LAB_00584740 -- no base Update call.
+    // No base Update call.
     if (m_ShipHolder.HasInstance())
     {
         // Rotate while any rot_speed component squared is non-zero; NaN rotates.
@@ -662,9 +664,10 @@ void CShipViewControl::Update()
     ComputeScreenRect(&Placement.translation.x, true);
 }
 
+// Retail: 0x00584bd0
 bool CShipViewControl::HitTest(Vector const* ray)
 {
-    // LAB_00584bd0 (RET 4): the ray's point at 1000 projected by the Win3D camera, strictly
+    // The ray's point at 1000 projected by the Win3D camera, strictly
     // inside the screen rect.
     Vector world;
     world.x = ray->x * 1000.0f;
@@ -727,8 +730,8 @@ void CShipViewControl::DragRotate(bool start)
     m_DragYpr.z = delta2 + m_DragYpr.z;
     m_DragLast = angles;
 
-    // Yaw and pitch wrapped into [-360, 360] (DAT_005e4d20 / DAT_005e4d18 doubles, DAT_005ca23c
-    // step).
+    // Yaw and pitch wrapped into [-360, 360]; the bounds compare as double, the step is a
+    // float.
     if (m_DragYpr.x < -360.0)
     {
         float value = m_DragYpr.x;
@@ -787,7 +790,6 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     m_Equipment.Clear();
     m_Equipment = *list;
 
-    // operator new(0x2c).
     m_Visuals = new EquipVisualSet();
     m_Visuals->Populate(m_Instance);
 
@@ -815,7 +817,6 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
         m_MountHolders.reserve((size_t)(count < 0 ? 0 : count));
     for (int remaining = count; remaining > 0; --remaining)
     {
-        // operator new(0x28).
         CClientMeshHolder* const holder = new CClientMeshHolder();
         holder->Construct();
         holder->LoadFromPath("Interface\\NeuroNet\\Inventory\\mountpoint.3db", 0,
@@ -843,8 +844,8 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     float radius = 0.0f;
     Vector centre;
     DALib::g_Engine->GetInstanceExtent(handle, 0, &radius, &centre);
-    // The transform is fetched again, and the point goes through HUD_Target_Base's math engine
-    // (DAT_00674b1c), not this file's.
+    // The transform is fetched again, and the point goes through the HUD target code's math
+    // engine, not this file's.
     Vector world;
     HUDTransformPoint(
         DALib::g_Engine->GetInstanceTransform(handle), &world,
@@ -852,7 +853,7 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     Vector local;
     HUDInverseTransformPoint(&xform, &local, &world);
 
-    // The root sphere as a box (retail recomputes Local between the two halves), then every
+    // The root sphere as a box (the original recomputes local between the two halves), then every
     // child folded in.
     HUDInstanceBounds bounds;
     bounds.Min.x = local.x - radius;
@@ -922,7 +923,7 @@ void CShipViewControl::PlaceCamera(int placeMode)
         // The instance transform turned -pi/2 about its x axis, the focus through the untouched
         // engine transform.
         eye = *DALib::g_Engine->GetInstanceTransform(m_Instance);
-        double const cosValue = cos(-1.5707963705062866); // DAT_005d8ec0, a float's pi/2 as double
+        double const cosValue = cos(-1.5707963705062866); // a float's pi/2 as double
         double const sinValue = sin(-1.5707963705062866);
         for (int row = 0; row < 3; ++row)
         {
@@ -950,16 +951,16 @@ void CShipViewControl::PlaceCamera(int placeMode)
         return;
     }
 
-    // Eye = focus + Reach * column 2.
+    // eye = focus + reach * column 2.
     float const backX = eye.rotation.e[0][2] * reach;
     float const backY = eye.rotation.e[1][2] * reach;
     float const backZ = eye.rotation.e[2][2] * reach;
     eye.translation.x = focus.x + backX;
     eye.translation.y = focus.y + backY;
     eye.translation.z = focus.z + backZ;
-    m_Camera.MarkViewDirty();                         // +0x3bc
-    m_Camera.WorldXform.rotation = eye.rotation;                    // +0x38c
-    m_Camera.WorldXform.translation = eye.translation;              // +0x3b0
+    m_Camera.MarkViewDirty();
+    m_Camera.WorldXform.rotation = eye.rotation;
+    m_Camera.WorldXform.translation = eye.translation;
 }
 
 // Retail: 0x00585890
@@ -1013,9 +1014,10 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
     return true;
 }
 
+// Retail: 0x00585bd0
 void CShipViewControl::SelectInstance(long newSelection, bool flag, int unused)
 {
-    // FUN_00585bd0 (RET 0xc); the third argument's slot only serves as scratch.
+    // The third argument is not read.
     (void)unused;
     if (newSelection == -1)
         return;
@@ -1146,8 +1148,9 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
         Archetype::LegalHPTypes const& entry = ship->LegalHps[entryIndex];
         int const type = (int)entry.Type;
 
-        // A weapon whose Gun hp types include this entry's type. Retail calls Gun's accessors on
-        // whatever class-4 equipment it got (hp types 4, 0xa, 0xd).
+        // A weapon whose gun hp types include this entry's type. As in the original, the gun
+        // accessors are called on whatever class-4 equipment it got (gun, turret or torpedo hp
+        // types).
         bool weaponMatch = false;
         if (hpClass == HP_TYPE_GUN && weapon != nullptr)
         {
@@ -1239,9 +1242,10 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
     return names[(size_t)best];
 }
 
+// Retail: 0x00586310
 void CShipViewControl::ComputeScreenRect(float const* where, bool setCamera)
 {
-    // FUN_00586310 (RET 8): the corners projected by the Win3D camera and truncated.
+    // The corners projected by the Win3D camera and truncated.
     float const baseX = m_AttachPos.x + m_ViewOffset.x;
     float const baseY = m_AttachPos.y + m_ViewOffset.y;
     float const baseZ = m_AttachPos.z + m_ViewOffset.z;
@@ -1289,7 +1293,7 @@ intptr_t CShipViewControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == WIN_PROP_RENDER_FLAGS)
     {
-        // Only the low word of A is tested.
+        // Only the low word of a is tested.
         unsigned char const bit = ((unsigned short)a != 0) ? SHIP_VIEW_SHOW_WIREFRAME : 0;
         m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | bit);
         return 0;
@@ -1381,9 +1385,10 @@ void CShipViewControl::SetShowWireframe(bool show)
     m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | (show ? SHIP_VIEW_SHOW_WIREFRAME : 0));
 }
 
+// Retail: 0x00586a70
 void CShipViewControl::SetRectColor(float const* rgba)
 {
-    // FUN_00586a70 (RET 4): converted 3, 2, 1, 0, as retail.
+    // Converted 3, 2, 1, 0, as in the original.
     unsigned char const b3 = ColorByte(rgba[3]);
     unsigned char const b2 = ColorByte(rgba[2]);
     unsigned char const b1 = ColorByte(rgba[1]);

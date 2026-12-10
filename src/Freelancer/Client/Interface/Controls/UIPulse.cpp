@@ -1,12 +1,12 @@
 // Definitions of the NeuroNet UI palette and the pulse helpers. See UIPulse.h.
 //
-// Retail: freelancer.exe, FUN_00561da0 and the palette static initializers.
+// Retail: freelancer.exe.
 
 #include "UIPulse.h"
 
 unsigned char g_HUDChromeColorRGBA[4] = {0x87u, 0xC3u, 0xE0u, 0xC0u};
 
-// LAB_00561c00 .. LAB_00561d80 (bytes R,G,B,A in memory = little-endian 0xAABBGGRR).
+// Bytes R,G,B,A in memory, so the little-endian value is 0xAABBGGRR.
 unsigned long g_NNPaletteCyan = 0xFFE0C387;
 unsigned long g_NNPaletteGreen = 0xFF1DBF3B;
 unsigned long g_NNPaletteRed = 0xFF1D1DBF;
@@ -22,13 +22,13 @@ unsigned long g_NNPaletteViolet = 0xFFFF5ACE;
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067dce8 / DAT_0067dce4 -- .bss, zero until the first FUN_0059d580 reset.
+    // Phase in seconds and direction; zero until the first NNUIPulseReset().
     float g_PulsePhase = 0.0f;
     unsigned char g_PulseDir = 0;
-    // DAT_00679b7c bit 0 / DAT_00679b78: FUN_00561da0's function-local static, zero until the
-    // first call's latch stores 0xFFB9B9B9.
+    // A function-local static of NNUIPulseBlendARGB() in the original: zero until the first
+    // call stores 0xFFB9B9B9.
     bool g_PulseMidInited = false;
-    unsigned long g_PulseMidARGB = 0; // DAT_00679b78 lazy init
+    unsigned long g_PulseMidARGB = 0;
 
     unsigned char BlendByte(unsigned char from, unsigned char to, float t)
     {
@@ -56,16 +56,17 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0059d580
 void NNUIPulseReset()
 {
-    // FUN_0059d580: 0.3f (DAT_005e5dc4) * 0.5f (DAT_005c75e0); halving is exact.
+    // 0.3f * 0.5f; halving is exact.
     g_PulseDir = 0;
     g_PulsePhase = (float)((double)0.3f * (double)0.5f);
 }
 
 void NNUIPulseAdvance(double deltaSeconds)
 {
-    // The head of FUN_0059e080. The sum is compared against 0.3f (DAT_005e5dc4) BEFORE it is
+    // The start of the per-frame window update. The sum is compared against 0.3f before it is
     // rounded; the wrap loop keeps the unrounded value, flips the direction once per wrap and
     // stores once at the end. "<= or unordered" leaves the loop.
     double phase = (double)g_PulsePhase + deltaSeconds;
@@ -87,9 +88,10 @@ unsigned long NNUIPulseIdleARGB()
     return g_NNPaletteCyan;
 }
 
+// Retail: 0x0059d570
 float NNUIPulsePhaseNorm()
 {
-    // FUN_0059d570; every caller stores it as a float.
+    // Every caller stores it as a float.
     return g_PulsePhase / 0.3f;
 }
 
@@ -154,7 +156,7 @@ void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB)
     float const norm = g_PulsePhase / 0.3f;
     unsigned char const dir = g_PulseDir;
 
-    // Per channel, byte arithmetic (-0.5 is DAT_005cef60); Dim is the grey of their mean at
+    // Per channel, byte arithmetic with a double -0.5; dimARGB is the grey of their mean at
     // full alpha.
     int midSum = 0;
     for (int channel = 0; channel < 3; ++channel)
@@ -168,7 +170,6 @@ void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB)
     unsigned long const grey = (unsigned long)(midSum / 3) & 0xff;
     unsigned long const dimARGB = grey | (grey << 8) | (grey << 16) | 0xff000000;
 
-    // 0.5 is the double DAT_005c75e8.
     unsigned long from = 0;
     unsigned long to = 0;
     float t = 0.0f;
@@ -206,10 +207,10 @@ void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB)
     *outARGB = BlendARGB(from, to, t);
 }
 
+// Retail: 0x0045a650
 void NNReputationColorARGB(unsigned long* outARGB, float attitude)
 {
-    // FUN_0045a650. The thresholds are DAT_005ce7ec, DAT_005ce7f0, DAT_005ce7f8 and
-    // DAT_005ce7f4; an unordered attitude ends up white.
+    // An unordered (NaN) attitude ends up white.
     if (attitude <= -0.6f)
     {
         *outARGB = g_NNPaletteRed;
@@ -225,7 +226,7 @@ void NNReputationColorARGB(unsigned long* outARGB, float attitude)
         *outARGB = g_NNPaletteGreen;
         return;
     }
-    // Both ways white, as in retail.
+    // Both ways white, as in the original.
     if (attitude >= 0.2f)
     {
         *outARGB = g_NNPaletteWhite;

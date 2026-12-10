@@ -1,4 +1,4 @@
-// ScrollControl: layout, mouse handling and drawing of the NeuroNet mesh scroll bar. Declared
+// CScrollControl: layout, mouse handling and drawing of the NeuroNet mesh scroll bar. Declared
 // in ScrollControl.h.
 //
 // Retail: freelancer.exe, class ScrollControl.
@@ -28,7 +28,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// DAT_0067c488 (static init LAB_0057fd20, atexit LAB_0057fd40).
 CWinfactory<CScrollControl> g_ScrollControlFactory("ScrollControl");
 
 unsigned char g_ScrollControlDragging = 0;
@@ -36,7 +35,7 @@ unsigned char g_ScrollControlDragging = 0;
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067c4c0 -- this TU's 3DMathEngine, acquired on first use.
+    // This file's math engine, acquired on first use.
     CI3DMathEngine* g_ScrollControlMath = nullptr;
 
     CI3DMathEngine* ScrollControlMath()
@@ -46,7 +45,7 @@ namespace
         return g_ScrollControlMath;
     }
 
-    // The instance-bound test plus SetInstanceMatrix / UpdateInstance pair every slot inlines.
+    // The instance-bound test plus SetInstanceMatrix / UpdateInstance pair every caller inlines.
     void PushInstanceMatrix(CClientMeshHolder* holder, Transform* xform)
     {
         if (!holder->HasInstance())
@@ -75,7 +74,7 @@ namespace
         control->RefreshAttachment();
     }
 
-    // The "<part>_hp" sequence with a non-null Parent.
+    // The "<part>_hp" sequence with a non-null parent.
     void AskHardpoint(CWin3D* parent, char const* name, Transform* xform)
     {
         CWinControl* const owner = parent->AsWinControl();
@@ -84,7 +83,7 @@ namespace
         owner->GetHardpointTransform(name, xform);
     }
 
-    // The three floats of a vector key, read in retail's order (index 1, 0, 2).
+    // The three floats of a vector key, read in the original's order (index 1, 0, 2).
     void ReadVector(INIReader* reader, Vector* out)
     {
         float const y = reader->GetValueFloat(1);
@@ -99,8 +98,8 @@ namespace
         return ((double)reader->GetValueFloat(0) != 0.0) ? 1 : 0;
     }
 
-    // The bit-trick reciprocal square root with one Newton step; retail
-    // leaves the result unrounded on the x87 stack, the port returns double.
+    // The bit-trick reciprocal square root with one Newton step; the original leaves the result
+    // unrounded on the x87 stack, here it is returned as double.
     // Retail: 0x00507e70
     double FastInvSqrt(float x)
     {
@@ -155,7 +154,7 @@ namespace
         return out;
     }
 
-    // Through the Win3D camera (DAT_0067dbf8); only the low byte of the result is tested.
+    // Through the Win3D camera; only the low byte of the result is tested.
     bool ProjectToScreen(Vector const& world, Vector* outScreen)
     {
         ICamera* const camera = AsCamera(Win3DGetCamera());
@@ -164,14 +163,12 @@ namespace
                                    &world)) != 0;
     }
 
-    // FUN_005a1130 (thiscall on the half extents, RET 8).
     bool RayHits(Vector const& halfExtents, Transform const& xform, Vector const* ray)
     {
         return Win3DRayHitsAABBHalfExtents(&halfExtents, &xform, ray);
     }
 
-    // One tinted part draw, inlined in every Draw block (the colour conversion is
-    // FUN_004a1af0's arithmetic).
+    // One tinted part draw, inlined in every Draw block.
     void DrawPartMesh(CClientMeshHolder* holder, unsigned long const* rgba)
     {
         holder->SetColor(reinterpret_cast<unsigned char const*>(rgba));
@@ -196,10 +193,11 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0057fd50
 CScrollControl::CScrollControl()
 {
-    // FUN_0057fd50. Retail sets the working transforms to identity a second time; same values,
-    // not repeated here.
+    // The original sets the working transforms to identity a second time; same values, not
+    // repeated here.
     m_Back.Holder.Construct();
     TransformSetIdentity(m_Back.Xform);
     TransformSetIdentity(m_Back.HP);
@@ -231,7 +229,7 @@ CScrollControl::CScrollControl()
     m_Prev.NoMeshRender = 0;
     m_ThumbNoMeshRender = 0;
 
-    // m_RepeatTime (+0x670) and m_PageTowardMin (+0x67b) are not written.
+    // m_RepeatTime and m_PageTowardMin are not written.
     m_PageSize = 1;
     m_Step = 1;
     MinRange = 0;
@@ -249,9 +247,10 @@ CScrollControl::CScrollControl()
     m_PrevHover = 0;
 }
 
+// Retail: 0x00580190
 CScrollControl::~CScrollControl()
 {
-    // FUN_00580190. Back, prev, next, thumb, in that order.
+    // Back, prev, next, thumb, in that order.
     m_Back.Holder.ReleaseWithAnim();
     m_Prev.Holder.ReleaseWithAnim();
     m_Next.Holder.ReleaseWithAnim();
@@ -297,11 +296,12 @@ void CScrollControl::UpdateThumb()
     PushInstanceMatrix(&m_ThumbHolder, &m_ThumbXform);
 }
 
+// Retail: 0x005803d0
 void CScrollControl::UpdateLayout()
 {
-    // FUN_005803d0. With a WinControl parent the working transforms are rebuilt: each is its
-    // hardpoint transform moved by (offset + position) + WinControl::Offset. The thumb's start
-    // and end add in a different order, as retail.
+    // With a CWinControl parent the working transforms are rebuilt: each is its hardpoint
+    // transform moved by (offset + position) + CWinControl::Offset. The thumb's start and end
+    // add in a different order, as in the original.
     if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
     {
         Vector const position = {CWin3D::Placement.translation.x, CWin3D::Placement.translation.y, CWin3D::Placement.translation.z};
@@ -319,7 +319,6 @@ void CScrollControl::UpdateLayout()
         m_Next.Xform.translation.y += moved.y;
         m_Next.Xform.translation.z += moved.z;
 
-        // Retail's second sum for prev goes through FUN_00422b80.
         m_Prev.Xform = m_Prev.HP;
         moved = Add(Add(m_Prev.Offset, position), controlOffset);
         m_Prev.Xform.translation.x += moved.x;
@@ -345,9 +344,10 @@ void CScrollControl::UpdateLayout()
     UpdateThumb();
 }
 
+// Retail: 0x00580750
 void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
 {
-    // FUN_00580750 (RET 8). At either end of the range the answer is fixed first.
+    // At either end of the range the answer is fixed first.
     if (m_Value == MinRange)
         m_PageTowardMin = 0;
     else if (m_Value == MaxRange)
@@ -395,8 +395,8 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
         return;
     }
 
-    // Nearer the bottom (or halfway): the same test from the thumb's end, through this TU's math
-    // engine.
+    // Nearer the bottom (or halfway): the same test from the thumb's end, through this file's
+    // math engine.
     Vector current;
     Vector end;
     ScrollControlMath()->TransformXform(current, m_ThumbXform, zero);
@@ -435,9 +435,10 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
     m_PageTowardMin = (dot * mouseLength < trackLength) ? 0 : 1;
 }
 
+// Retail: 0x00580d00
 void CScrollControl::PageStep()
 {
-    // FUN_00580d00. The cursor is read straight from DAT_00616840 / DAT_00616844, as signed.
+    // The cursor pixel is read straight from the software cursor, as signed.
     Vector const zero = {0.0f, 0.0f, 0.0f};
     Vector const mouse = {static_cast<float>(CursorPixelX()), static_cast<float>(CursorPixelY()),
                            0.0f};
@@ -512,9 +513,10 @@ void CScrollControl::PageStep()
     NotifyValue();
 }
 
+// Retail: 0x005811b0
 void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
 {
-    // FUN_005811b0 (RET 8). The cursor projected on the start->end track of the thumb, as a
+    // The cursor projected on the start->end track of the thumb, as a
     // fraction of the range.
     Vector const zero = {0.0f, 0.0f, 0.0f};
     Vector start;
@@ -577,10 +579,10 @@ void CScrollControl::NotifyValue()
                        (uintptr_t)current);
 }
 
+// Retail: 0x005815a0
 bool CScrollControl::Create(CWin3D* newParent, void* data)
 {
-    // LAB_005815a0 (RET 8): Win3D::Create's body inlined, then the [ScrollControl] keys from the
-    // INI_Reader in Data.
+    // CWin3D::Create's body inlined, then the [ScrollControl] keys from the INIReader in data.
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
@@ -701,7 +703,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             }
             else if (reader->IsValue("min_range"))
             {
-                MinRange = (int)reader->GetValueFloat(0); // ftol
+                MinRange = (int)reader->GetValueFloat(0);
             }
             else if (reader->IsValue("max_range"))
             {
@@ -729,6 +731,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Retail: 0x00582120
 void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char const* backHP,
                          Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
                          Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,
@@ -740,7 +743,7 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
                          bool newThumbNoMeshRender, int newMinRange, int newMaxRange,
                          int newPageSize, bool newSliderBehavior, bool newNoZEnable)
 {
-    // FUN_00582120 (RET 0x6c). Hardpoints here are asked of the linked parent (+4).
+    // Hardpoints here are asked of the linked parent, m_Parent.
     if (backMesh != nullptr)
         LoadPartMesh(this, &m_Back.Holder, backMesh, &m_Back.Xform);
     m_Back.Offset = {backOffset->x, backOffset->y, backOffset->z};
@@ -816,9 +819,10 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
     m_NoZEnable = newNoZEnable ? 1 : 0;
 }
 
+// Retail: 0x00583130
 bool CScrollControl::HitTest(Vector const* ray)
 {
-    // LAB_00583130: any button, or a valid thumb.
+    // Any button, or a valid thumb.
     if (RayHits(m_Back.MouseSize, m_Back.Xform, ray))
         return true;
     if (RayHits(m_Next.MouseSize, m_Next.Xform, ray))
@@ -837,16 +841,18 @@ void CScrollControl::SetPosition(Vector const* newPosition)
     UpdateLayout();
 }
 
+// Retail: 0x00582ac0
 void CScrollControl::SetOrientation(Matrix const* newOrientation)
 {
-    // FUN_00582ac0: straight into Win3D's orientation (not WinControl's SetOrientation).
+    // Straight into CWin3D's orientation (not CWinControl's SetOrientation).
     Placement.rotation = *newOrientation;
     UpdateLayout();
 }
 
+// Retail: 0x00582ae0
 void CScrollControl::Update()
 {
-    // FUN_00582ae0: the children first.
+    // The children first.
     CWinControl::Update();
 
     if (m_ThumbValid == 0)
@@ -866,7 +872,7 @@ void CScrollControl::Update()
         return;
     }
 
-    // Auto-repeat every 0.3 s (DAT_005c9858); only strictly later goes on.
+    // Auto-repeat every 0.3 s; only strictly later goes on.
     if (m_Paging != 0)
     {
         if (GetClientElapsedTime() - (double)m_RepeatTime > 0.3)
@@ -909,10 +915,11 @@ void CScrollControl::Update()
     m_RepeatTime = (float)GetClientElapsedTime();
 }
 
+// Retail: 0x005826e0
 void CScrollControl::Draw()
 {
-    // LAB_005826e0: "[INTERFACE]" (option 6) and "NEURONET" (option 9), the children, then the
-    // parts -- only while the thumb is valid.
+    // The interface and NeuroNet options, the children, then the parts -- only while the thumb
+    // is valid.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
@@ -921,7 +928,7 @@ void CScrollControl::Draw()
     if (m_ThumbValid == 0)
         return;
 
-    // The idle colour DAT_00679bb0 and the hot colour.
+    // The idle colour and the hot (amber) colour.
     unsigned long const idle = g_NNPaletteCyan;
     unsigned char const hotBytes[4] = {0xf5, 0xea, 0x52, 0xff};
     unsigned long hot = 0;
@@ -975,15 +982,17 @@ void CScrollControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);
 }
 
+// Retail: 0x00583120
 void CScrollControl::MouseOver(Vector const* ray)
 {
-    // LAB_00583120: a virtual tail jump to MouseEnter.
+    // A virtual call to MouseEnter; MouseLeave shares this body.
     MouseEnter(ray);
 }
 
+// Retail: 0x005830a0
 void CScrollControl::MouseEnter(Vector const* ray)
 {
-    // LAB_005830a0 (RET 4): the hover bytes; a hovered valid thumb masks both buttons.
+    // The hover bytes; a hovered valid thumb masks both buttons.
     m_NextHover = RayHits(m_Next.MouseSize, m_Next.Xform, ray) ? 1 : 0;
     m_PrevHover = RayHits(m_Prev.MouseSize, m_Prev.Xform, ray) ? 1 : 0;
     m_ThumbHover = 0;
@@ -1003,9 +1012,10 @@ void CScrollControl::MouseLeave(Vector const* ray)
     MouseEnter(ray);
 }
 
+// Retail: 0x00582c50
 bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_00582c50 (RET 4). Without a valid thumb nothing is taken; with one every event is.
+    // Without a valid thumb nothing is taken; with one every event is.
     if (m_ThumbValid == 0)
         return false;
 
@@ -1050,12 +1060,12 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
         return true;
     }
 
-    // Only {-1, 2} (the press) goes on.
+    // Only a left-button press goes on.
     if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_PRESS)
         return true;
 
-    // The cursor ray: the pixel onto the near plane of the Win3D camera DAT_0067dbf8 through a
-    // copy of its orientation, normalised with a real sqrt (unlike the fast inverse root above).
+    // The cursor ray: the pixel onto the near plane of the Win3D camera through a copy of its
+    // orientation, normalised with a real sqrt (unlike the fast inverse root above).
     CSpaceCamera* const cam = Win3DGetCamera();
     int const cursorX = CursorPixelX();
     int const cursorY = CursorPixelY();
@@ -1146,8 +1156,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
 
 void CScrollControl::RefreshAttachment()
 {
-    // FUN_00401e90 (empty): a ScrollControl does not follow a hardpoint the way WinControl's
-    // does.
+    // Empty: a CScrollControl does not follow a hardpoint the way CWinControl's does.
 }
 
 // Retail: 0x005831b0
@@ -1157,7 +1166,7 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
     case WIN_PROP_OFFSET:
     {
-        // WinControl::Offset (+0xa8) from the vector at A, then the layout.
+        // CWinControl::Offset from the vector at a, then the layout.
         float const* const newOffset = reinterpret_cast<float const*>(a);
         Offset = {newOffset[0], newOffset[1], newOffset[2]};
         UpdateLayout();
@@ -1213,9 +1222,10 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x00583390
 void CScrollControl::AddAttachOffset(Vector const* delta)
 {
-    // LAB_00583390 (RET 4): Delta onto the translation of every hardpoint transform; nothing
+    // delta onto the translation of every hardpoint transform; nothing
     // is re-laid out.
     m_Back.HP.translation.x += delta->x;
     m_Back.HP.translation.y += delta->y;

@@ -1,4 +1,4 @@
-// WinObject: creation and drawing of a Win3D carrying one engine mesh instance. Declared in
+// CWinObject: creation and drawing of a CWin3D carrying one engine mesh instance. Declared in
 // WinObject.h.
 //
 // Retail: freelancer.exe, class WinObject.
@@ -11,9 +11,9 @@
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
 
+// Retail: 0x004c9060
 CWinObject::CWinObject()
 {
-    // FUN_004c9060 (Win3D base ctor inlined; holder ctor FUN_00420d40).
     m_MeshHolder.Construct();
     m_MeshHolder.SetUserFloat(4, 1.0f);
     m_MeshHolder.SetUserFloat(3, 1.0f);
@@ -28,15 +28,17 @@ CWinObject::CWinObject()
     m_DrawFlags = (unsigned char)(m_DrawFlags & 0xf8);
 }
 
+// Retail: 0x004c9230
 CWinObject::~CWinObject()
 {
-    // FUN_004c9230: only the member dtor FUN_0059ef20 (~CClientMeshHolder: closes the animation
-    // script, releases a bound instance); the Win3D dtor runs as the base.
+    // Only the mesh holder's destructor runs (it closes the animation script and releases a
+    // bound instance); the CWin3D destructor runs as the base.
 }
 
+// Retail: 0x004c91a0
 void CWinObject::SetPosition(Vector const* newPosition)
 {
-    // FUN_004c91a0: tail-jumps into FUN_00420fd0 (SetInstancePosition only, no UpdateInstance).
+    // Sets the instance position only, without an instance update.
     Placement.translation = *newPosition;
     m_MeshHolder.SetPosition(newPosition);
 }
@@ -52,10 +54,10 @@ void CWinObject::Destroy()
     CWin3D::Unregister(this);
 }
 
+// Retail: 0x004c91d0
 void CWinObject::Update()
 {
-    // FUN_004c91d0: Win3D child walk (FUN_005a17b0 inlined), then FUN_00421050 with this+0x3c
-    // (orientation and position are contiguous there).
+    // The CWin3D child walk, then the instance matrix from Placement.
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
@@ -85,7 +87,7 @@ void CWinObject::Draw()
         return;
     DrawChildren();
 
-    // Plain pass unless bit1 (FUN_0059efa0).
+    // Plain pass unless bit 1.
     if ((m_DrawFlags & 2) == 0)
     {
         DALib::g_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
@@ -93,7 +95,7 @@ void CWinObject::Draw()
         m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
     }
 
-    // Tinted pass when bit0 (FUN_00434630): front culling, lighting unless bit1.
+    // Tinted pass when bit 0: front culling, lighting unless bit 1.
     if ((m_DrawFlags & 1) != 0)
     {
         unsigned char const lighting = (unsigned char)((~m_DrawFlags >> 1) & 1);

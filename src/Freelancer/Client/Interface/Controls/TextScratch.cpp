@@ -1,6 +1,6 @@
 // Definitions of the two shared text scratch buffers and their capacity. See TextScratch.h.
 //
-// Retail: freelancer.exe, globals in .bss and .data.
+// Retail: freelancer.exe.
 
 #include "TextScratch.h"
 

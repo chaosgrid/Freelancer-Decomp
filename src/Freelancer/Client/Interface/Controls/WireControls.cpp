@@ -1,4 +1,4 @@
-// WireStaticControl, WireButtonControl and RichTextWireButtonControl: wire-box drawing, hit
+// CWireStaticControl, CWireButtonControl and CRichTextWireButtonControl: wire-box drawing, hit
 // test, blinking and button states. Declared in WireControls.h.
 //
 // Retail: freelancer.exe, the Wire control classes.
@@ -10,15 +10,15 @@
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"
-#include "Common/Mouse.h"       // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
+#include "Common/Mouse.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Interface/UISounds.h"
 #include "NNToolTipControl.h"
-#include "UIPulse.h"         // NNUIPulseReset / NNUIPulseBlendARGB / idle palette
-#include "Space/Cameras/SpaceCamera.h"        // CSpaceCamera (DAT_0067dbf8)
+#include "UIPulse.h"
+#include "Space/Cameras/SpaceCamera.h"
 #include "ToolTipHoverInfo.h"
 #include "Interface/Win3D.h"
-#include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
+#include "Common/Graphics/OpenGL.h"
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 
@@ -30,8 +30,6 @@
 #include <string.h>
 #include <windows.h>
 
-// Retail DAT_0067de10 / DAT_0067dde4 / DAT_0067ddb8 -- the three WINFACTORY<T> statics
-// (initializers LAB_005a2830 / LAB_005a2860 / LAB_005a2890).
 CWinfactory<CWireStaticControl> g_WireStaticControlFactory("WireStaticControl");
 CWinfactory<CWireButtonControl> g_WireButtonControlFactory("WireButtonControl");
 CWinfactory<CRichTextWireButtonControl> g_RichTextWireButtonControlFactory(
@@ -40,7 +38,7 @@ CWinfactory<CRichTextWireButtonControl> g_RichTextWireButtonControlFactory(
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067de48 -- acquired on first use, shared by SetOrientation and MouseEvent.
+    // Acquired on first use, shared by SetOrientation and MouseEvent.
     CI3DMathEngine* g_WireMathEngine = nullptr;
 
     CI3DMathEngine* WireMathEngine()
@@ -53,7 +51,6 @@ namespace
     float const ONE = 1.0f;
     float const WIRE_LINE_WIDTH = 0.003f;
 
-    // FUN_005a2a40 on the batcher DAT_0067dd90.
     void WireBatchAddLine(Vector const* from, Vector const* to, unsigned long argb,
                           unsigned long rgb, float width)
     {
@@ -65,8 +62,8 @@ namespace
         MatrixSetIdentity(*out);
     }
 
-    // The parent notification every WireButtonControl handler inlines. Returns the parent's
-    // answer, or 0 when there is no WinControl parent.
+    // The parent notification every CWireButtonControl handler inlines. Returns the parent's
+    // answer, or 0 when there is no CWinControl parent.
     intptr_t TellParent(CWinControl* self, int msg)
     {
         CWin3D* const parent = self->GetParent();
@@ -79,30 +76,30 @@ namespace
                                           0);
     }
 
-    // The ToolTip record FUN_005a3c30 / FUN_005a46c0 build; retail writes the key and alt id
-    // twice.
+    // The tool tip record both ShowToolTip overrides build; the original writes the key and
+    // alt id twice.
     void FeedWireToolTip(CWireStaticControl* self, int aux)
     {
         ToolTipHoverInfo info;
-        info.IDsAlt = 0;                  // +0x04
-        info.IDs = -1;                    // +0x00
-        info.AuxField = 0;                // +0x44
-        info.IDs = self->GetToolTipIDs();      // +0x00 <- +0xcc
-        info.IDsAlt = self->GetToolTipIDs();   // +0x04 <- +0xcc
-        info.AuxField = aux;              // +0x44
-        info.WorldPos[0] = self->GetWireCenter().x;   // +0x48 <- +0x350
+        info.IDsAlt = 0;
+        info.IDs = -1;
+        info.AuxField = 0;
+        info.IDs = self->GetToolTipIDs();
+        info.IDsAlt = self->GetToolTipIDs();
+        info.AuxField = aux;
+        info.WorldPos[0] = self->GetWireCenter().x;
         info.WorldPos[1] = self->GetWireCenter().y;
         info.WorldPos[2] = self->GetWireCenter().z;
-        info.HalfExtents[0] = self->HalfExtents.x; // +0x54 <- +0xb4
+        info.HalfExtents[0] = self->HalfExtents.x;
         info.HalfExtents[1] = self->HalfExtents.y;
         info.HalfExtents[2] = self->HalfExtents.z;
-        info.Live = 1;                   // +0x60
+        info.Live = 1;
         NNToolTipFeedHover(&info);
     }
 } // namespace
 
-// The sound-name store of FUN_005a3ee0 / FUN_005a4810: only a non-empty name replaces
-// +0x368, and then FUN_00564610 looks it up in the UI sound table.
+// The sound-name store of both button Init functions: only a non-empty name replaces
+// m_SoundName, and then its slot is looked up in the UI sound table.
 void CWireStaticControl::StoreSoundName(char const* newSoundName)
 {
     if (newSoundName == nullptr || newSoundName[0] == '\0')
@@ -112,12 +109,12 @@ void CWireStaticControl::StoreSoundName(char const* newSoundName)
 }
 
 // ---------------------------------------------------------------------------------------
-// WireStaticControl
+// CWireStaticControl
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x005a3210
 CWireStaticControl::CWireStaticControl()
 {
-    // FUN_005a3210 after FUN_0059f860.
     SetIdentity9(&m_WireOrientation);
     m_WireCenter = {0.0f, 0.0f, 0.0f};
     m_Colour[0] = 0;
@@ -126,14 +123,14 @@ CWireStaticControl::CWireStaticControl()
     m_Colour[3] = 0;
     m_SoundSlot = 0;
     m_UseColour = 0;
-    // Only bit 0 of +0x35d is cleared; the other bits keep whatever the allocation held. Only
-    // bit 0 is ever read.
+    // Only bit 0 of m_FlushFlags is cleared; the other bits keep whatever the allocation held.
+    // Only bit 0 is ever read.
     m_FlushFlags = (unsigned char)(m_FlushFlags & ~WIRE2_FLUSH_BATCHERS);
     m_Blink = 0;
     m_BlinkPhase = 0;
     m_BlinkTimer = 0.0f;
     m_WireState = WIRE_LIT_WHILE_PRESSED | WIRE_PULSE_WHILE_HOVERED;
-    // +0x364 (m_ToolTipAux) and +0x384 (m_EdgeMask) are not written here; Init writes the mask.
+    // m_ToolTipAux and m_EdgeMask are not written here; Init writes the mask.
 }
 
 // Retail: 0x005a3310
@@ -180,10 +177,10 @@ void CWireStaticControl::SetPosition(Vector const* newPosition)
     }
 }
 
+// Retail: 0x005a3a30
 void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
 {
-    // LAB_005a3a30. Unlike WinControl's FUN_005a0950 it neither moves an engine instance nor
-    // recurses into children.
+    // Unlike CWinControl's it neither moves an engine instance nor recurses into children.
     m_Attached = 1;
     Matrix attach;
     GetAttachOrientation(&attach);
@@ -193,9 +190,10 @@ void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
     m_WireOrientation = result;
 }
 
+// Retail: 0x005a3ea0
 bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // FUN_005a3ea0: re-placing the parent at its own position positions this control with it.
+    // Re-placing the parent at its own position positions this control with it.
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
@@ -266,7 +264,7 @@ void CWireStaticControl::Draw()
     }
     else if ((m_WireState & WIRE_FOCUSED) != 0 || ((m_WireState & WIRE_HOVERED) != 0 && (m_WireState & WIRE_PULSE_WHILE_HOVERED) != 0))
     {
-        // FUN_00561da0 twice: the first result is the colour, the second lands in a scratch
+        // NNUIPulseBlendARGB twice: the first result is the colour, the second lands in a scratch
         // dword nobody reads.
         unsigned long pulse = 0;
         NNUIPulseBlendARGB(&pulse);
@@ -347,9 +345,9 @@ void CWireStaticControl::Draw()
 
     // Bit 4 goes back to what it was before the inactive branch could clear it.
     m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | (savedLit << 4));
-    PostDraw(); // vt+0x9c
+    PostDraw();
 
-    // FUN_005a29b0 inlined: flush both batchers (DAT_0067dd90, DAT_0067dd68).
+    // Flush both line batchers.
     if ((m_FlushFlags & WIRE2_FLUSH_BATCHERS) != 0)
     {
         Win3DImmedBatchFlushAll();
@@ -413,7 +411,7 @@ void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExte
 }
 
 // ---------------------------------------------------------------------------------------
-// WireButtonControl
+// CWireButtonControl
 // ---------------------------------------------------------------------------------------
 
 CWireButtonControl::CWireButtonControl()
@@ -496,7 +494,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
     if ((m_ButtonState & WIRE_BUTTON_ENABLED) == 0)
         return false;
-    // While some control holds the mouse, a button whose WinControl parent does not hold it
+    // While some control holds the mouse, a button whose CWinControl parent does not hold it
     // ignores the event.
     if (m_Parent != nullptr && Win3DAnyCaptured())
     {
@@ -514,7 +512,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_CAPTURED);
         CWin3D::RemoveCapture(this);
 
-        // The cursor ray (FUN_004bdd40); unlike Update this goes through the math engine.
+        // The cursor ray; unlike Update this goes through the math engine.
         Vector ray;
         Win3DCursorRayFromNearPlane(&ray, g_WireMathEngine);
 
@@ -541,7 +539,8 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
         if ((m_ButtonState & WIRE_BUTTON_DOUBLE_CLICK) != 0)
         {
-            // A double click asks the parent 0x27 first; a zero answer becomes 0x26.
+            // A double click asks the parent WIN_NOTIFY_DOUBLE_CLICK first; a zero answer
+            // becomes WIN_NOTIFY_CLICK.
             if (m_Parent == nullptr)
                 return true;
             CWinControl* const parentControl = m_Parent->AsWinControl();
@@ -578,9 +577,10 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
+// Retail: 0x005a46c0
 void CWireButtonControl::ShowToolTip()
 {
-    // FUN_005a46c0: the record's aux dword is the command id.
+    // The record's aux dword is the command id.
     FeedWireToolTip(this, m_CommandID);
 }
 
@@ -606,6 +606,7 @@ void CWireButtonControl::Activate()
     TellParent(this, WIN_NOTIFY_CLICK);
 }
 
+// Retail: 0x005a3ee0
 void CWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
                              Vector const* newHalfExtents, unsigned char alwaysWhite,
                              unsigned char newNoZEnable, int newToolTipIDs, int newCommandID,
@@ -618,7 +619,7 @@ void CWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
 }
 
 // ---------------------------------------------------------------------------------------
-// RichTextWireButtonControl
+// CRichTextWireButtonControl
 // ---------------------------------------------------------------------------------------
 
 CRichTextWireButtonControl::CRichTextWireButtonControl()
@@ -643,7 +644,6 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     m_CommandID = newCommandID;
     StoreSoundName(newSoundName);
 
-    // "Text" is DAT_005d075c.
     std::string nickname(GetName());
     nickname.append("Text");
     m_TextWin = static_cast<CRichTextWin*>(
@@ -666,7 +666,7 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     if (captionIDs == 0)
         return;
 
-    // FUN_0057da40 loads the ids without the trailing-paragraph trim; FUN_0057b3e0 appends.
+    // LoadIDsIntoRdl loads the ids without the trailing-paragraph trim; AppendContent appends.
     RenderDisplayList caption;
     CStyleNode style(TEXT_STYLE_BUTTON);
     RdlAppendNode(caption, style.Clone());

@@ -1,4 +1,4 @@
-// TextWin: creation, hit test, drawing and text setting of a single Font::String window.
+// CTextWin: creation, hit test, drawing and text setting of a single FontString window.
 // Declared in TextWin.h.
 //
 // Retail: freelancer.exe, class TextWin.
@@ -24,9 +24,10 @@ CTextWin::CTextWin()
     m_ColorInactive = 0;
 }
 
+// Retail: 0x005a1af0
 CTextWin::~CTextWin()
 {
-    // FUN_005a1af0: the text cleared and the Win3D Destroy body inlined.
+    // The text cleared and the CWin3D Destroy body inlined.
     m_Text.ClearContents();
     HideAndDeactivate();
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -34,9 +35,10 @@ CTextWin::~CTextWin()
     CWin3D::Unregister(this);
 }
 
+// Retail: 0x004b51d0
 bool CTextWin::HitTest(Vector const* ray)
 {
-    // FUN_004b51d0: the ray's point at this object's depth must sit inside [x, x + width] and
+    // The ray's point at this object's depth must sit inside [x, x + width] and
     // [y - height, y]. The y product is rounded to float; the x difference stays double.
     double const t = (double)Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
@@ -89,7 +91,7 @@ void CTextWin::Draw()
     m_Bounds[1] = 0.0f;
 
     // Under the mouse the pulse built around m_ColorPulse; otherwise the idle colour, or the
-    // inactive colour when +0xe6 is clear. The pulse is computed either way.
+    // inactive colour when m_Enabled is clear. The pulse is computed either way.
     bool const hover = Win3DGetHover() == this;
     unsigned long pulsed = 0;
     NNUIPulseBlendFromARGB(&pulsed, m_ColorPulse);
@@ -136,17 +138,17 @@ void CTextWin::InitTextDefaults()
 // Retail: 0x005a1cc0
 void CTextWin::SetFont(char const* fontName, float scale)
 {
-    // The call does not look at the child slot's kind byte: a m_FontString child binds the font
-    // (LAB_004148b0), a NumberString child takes it as its face key (FUN_00414fb0); both are
-    // slot +8.
+    // The call does not look at the child slot's kind byte: a FontString child binds the font,
+    // a NumberString child takes it as its face key; both go through the same virtual.
     m_Text.SetFont(FindMenuFontImp(fontName));
     m_TextScale = scale;
 }
 
+// Retail: 0x004176c0
 void TextWinProjectExtent(float width, float height, float z, float* outWidth,
                           float* outHeight)
 {
-    // FUN_004176c0. A depth closer than 0.001 (DAT_005c75f8) is taken as 1.0.
+    // A depth closer than 0.001 is taken as 1.0.
     CSpaceCamera const* const cam = Win3DGetCamera();
     double depth = fabs(static_cast<double>(z));
     if (depth < 0.001)

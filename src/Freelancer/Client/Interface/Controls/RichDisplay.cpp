@@ -1,4 +1,4 @@
-// BaseRichTextWin, RichTextWin and RichTextEditWin: laying a RenderDisplayList out into a GDI
+// CBaseRichTextWin, CRichTextWin and CRichTextEditWin: laying a RenderDisplayList out into a GDI
 // memory DC, uploading it as an image, drawing it, and the edit window's keys and caret.
 // Declared in RichDisplay.h.
 //
@@ -33,11 +33,10 @@
 // Helpers local to this file.
 namespace
 {
-    // .rdata 0x005e46a8.
+    // The source path the error messages name.
     char const* const g_RichDisplayCpp = "E:\\FL\\Scratch\\Source\\Client\\Interface\\RichDisplay.cpp";
 
-    // DAT_0067c480 -- the lazily acquired 3DMathEngine every RichDisplay function tests and
-    // fills in place.
+    // The lazily acquired math engine every function in this file tests and fills in place.
     CI3DMathEngine* g_RichTextMathEngine = nullptr;
 
     CI3DMathEngine* RichTextMathEngine()
@@ -47,7 +46,7 @@ namespace
         return g_RichTextMathEngine;
     }
 
-    // DAT_00615174 -- "ScrollV_%d" serial, .data initial value 1.
+    // The "ScrollV_%d" serial, starting at 1.
     int g_ScrollVSerial = 1;
 
     // Inlined twice in EnsureSurface (width, then height): a negative size becomes 1, zero stays
@@ -76,8 +75,8 @@ namespace
     }
 } // namespace
 
-// FUN_00579390 (thiscall on BaseRichTextWin +0x3d4). The dtor and EnsureSurface inline the same
-// body.
+// The destructor and EnsureSurface inline the same body.
+// Retail: 0x00579390
 void RichTextSurface::Release()
 {
     if (Dc != nullptr)
@@ -96,7 +95,7 @@ void RichTextSurface::Release()
 }
 
 // ---------------------------------------------------------------------------------------------
-// BaseRichTextWin
+// CBaseRichTextWin
 // ---------------------------------------------------------------------------------------------
 
 // Retail: 0x005793e0
@@ -118,7 +117,6 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_DebugWin = nullptr;
     m_DrawFrame = 0;
     m_SkipUpload = 0;
-    // DAT_00615170: 00 ff 00 ff.
     m_FrameColor[0] = 0x00;
     m_FrameColor[1] = 0xff;
     m_FrameColor[2] = 0x00;
@@ -169,13 +167,14 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_SurfaceDirty = 1;
 }
 
+// Retail: 0x00579620
 CBaseRichTextWin::~CBaseRichTextWin()
 {
-    // FUN_00579620. The DebugWindow branch (DestroyWindow, delete) is not ported: +0x32c is only
-    // ever written null (see the header), so it never runs.
+    // The DebugWindow branch (DestroyWindow, delete) is not ported: m_DebugWin is only ever
+    // written null (see the header), so it never runs.
 
-    // The hover record goes first in retail; it is torn down here because the port releases
-    // the members below it by hand in this body. ~ToolTipHoverInfo then finds it empty.
+    // The hover record goes first in the original; it is torn down here because the members
+    // below it are released by hand in this body. ~ToolTipHoverInfo then finds it empty.
     m_HoverInfo.Destroy();
 
     if (m_Image != nullptr)
@@ -187,9 +186,10 @@ CBaseRichTextWin::~CBaseRichTextWin()
     m_Surface.Release();
 }
 
+// Retail: 0x0057aa80
 bool CBaseRichTextWin::HitTest(Vector const* ray)
 {
-    // LAB_0057aa80 (RET 4). The y of the ray's point is rounded to float; the x difference
+    // The y of the ray's point is rounded to float; the x difference
     // stays double.
     if (m_NeverHit != 0)
         return false;
@@ -218,9 +218,10 @@ void CBaseRichTextWin::SetPosition(Vector const* newPosition)
     CWinControl::SetPosition(&moved);
 }
 
+// Retail: 0x0057a810
 bool CBaseRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // FUN_0057a810 (RET 8). Win3D's Create always gets a null payload.
+    // CWin3D's Create always gets a null payload.
     bool const result = CWin3D::Create(newParent, nullptr);
     m_WorldRect[3] = 0.0f;
     m_WorldRect[2] = 0.0f;
@@ -240,8 +241,8 @@ bool CBaseRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_NormWidth = 0.4f;
     m_NormHeight = 0.3f;
     EnsureSurface();
-    // Retail's DebugWindow window creation (class "RichDisplayDebugWindow", wndproc
-    // LAB_0057a9c0) here is dead and not ported: +0x32c is always null.
+    // The original's DebugWindow window creation (class "RichDisplayDebugWindow") here is dead
+    // and not ported: m_DebugWin is always null.
     return result;
 }
 
@@ -266,9 +267,10 @@ void CBaseRichTextWin::Update()
     CWin3D::Update();
 }
 
+// Retail: 0x0057b140
 void CBaseRichTextWin::UpdateInactive()
 {
-    // LAB_0057b140. The next sibling is read after the call.
+    // The next sibling is read after the call.
     FeedToolTipIfHovered();
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
@@ -430,9 +432,10 @@ void CBaseRichTextWin::Draw()
     PostDraw();
 }
 
+// Retail: 0x0057afd0
 bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // FUN_0057afd0 (RET 0xc). 0xf005 is a scrollbar's value change; A is the sender.
+    // WIN_MSG_SCROLL is a scrollbar's value change; a is the sender.
     if (msg == WIN_MSG_SCROLL)
     {
         if (a == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarV))
@@ -470,9 +473,10 @@ bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return CWinControl::ProcessMessage(msg, a, b);
 }
 
+// Retail: 0x0057ebb0
 intptr_t CBaseRichTextWin::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_0057ebb0 (RET 0xc): property 6 is SetAttachOffset inlined.
+    // WIN_PROP_OFFSET is SetAttachOffset inlined.
     if (msg != WIN_PROP_OFFSET)
         return CWinControl::SetProperty(msg, a, b);
     SetAttachOffset(reinterpret_cast<Vector const*>(a));
@@ -515,9 +519,10 @@ void CBaseRichTextWin::SetToolTipEnabled(bool enabled)
     m_ToolTipEnabled = enabled ? 1 : 0;
 }
 
+// Retail: 0x005798b0
 void CBaseRichTextWin::SetScrollOrigin(int newScrollX, int newScrollY)
 {
-    // FUN_005798b0 (RET 8): a coordinate moves only to a new, non-negative value.
+    // A coordinate moves only to a new, non-negative value.
     bool changed = false;
     if (newScrollX != m_ScrollX && newScrollX >= 0)
     {
@@ -539,9 +544,10 @@ void CBaseRichTextWin::SetScrollOrigin(int newScrollX, int newScrollY)
         m_ScrollBarH->SetValue((float)m_ScrollX);
 }
 
+// Retail: 0x00579970
 void CBaseRichTextWin::GetScrollOrigin(int* outScrollX, int* outScrollY)
 {
-    // FUN_00579970 (RET 8): y as the alignment reports it; mode > 3 leaves it untouched.
+    // y as the alignment reports it; a mode above RICH_ALIGN_BOTTOM leaves it untouched.
     *outScrollX = m_ScrollX;
     switch (m_AlignMode)
     {
@@ -591,9 +597,10 @@ void CBaseRichTextWin::SetKeepScrolledToEnd(bool keep)
     m_KeepScrolledToEnd = keep ? 1 : 0;
 }
 
+// Retail: 0x00579a60
 void CBaseRichTextWin::SetAlignMode(int mode)
 {
-    // FUN_00579a60: the layout flag is only normalised, the surface flag raised.
+    // The layout flag is only normalised, the surface flag raised.
     m_AlignMode = mode;
     m_LayoutDirty = m_LayoutDirty != 0 ? 1 : 0;
     m_SurfaceDirty = 1;
@@ -605,9 +612,10 @@ void CBaseRichTextWin::SetSkipUpload(bool skip)
     m_SkipUpload = skip ? 1 : 0;
 }
 
+// Retail: 0x00579aa0
 CUIScroll* CBaseRichTextWin::CreateScrollBarV()
 {
-    // FUN_00579aa0. The payload is the UIScroll descriptor (width, height, min, max, page, step,
+    // The payload is the CUIScroll descriptor (width, height, min, max, page, step,
     // horizontal flag).
     UIPayloadScrollCycle payload;
     payload.Right = m_ScrollBarWidth;
@@ -667,9 +675,10 @@ float CBaseRichTextWin::GetScrollBarGap()
     return m_ScrollBarGap;
 }
 
+// Retail: 0x00579c40
 void CBaseRichTextWin::SetAttachOffset(Vector const* newOffset)
 {
-    // FUN_00579c40 (RET 4): move by the change of the offset. x and y stay double between the
+    // Move by the change of the offset. x and y stay double between the
     // subtraction and the addition; z is rounded to float in between.
     float const old[3] = {m_AttachOffset.x, m_AttachOffset.y, m_AttachOffset.z};
     m_AttachOffset = *newOffset;
@@ -681,9 +690,10 @@ void CBaseRichTextWin::SetAttachOffset(Vector const* newOffset)
     CWinControl::SetPosition(&moved);
 }
 
+// Retail: 0x00579cc0
 void CBaseRichTextWin::SetNormSize(float width, float height)
 {
-    // FUN_00579cc0 (RET 8). No dirty flags: the next Draw's EnsureSurface notices the new size.
+    // No dirty flags: the next Draw's EnsureSurface notices the new size.
     m_NormHeight = height;
     m_NormWidth = width;
     if (m_ScrollBarV != nullptr)
@@ -777,7 +787,7 @@ void CBaseRichTextWin::EnsureSurface()
     double const ndcX1 = clip1[0] * invW1;
     float const ndcY1 = static_cast<float>(invW1 * clip1[1]);
 
-    // DAT_005c75dc = 1.0f, DAT_005c75e0 = 0.5f; the conversions truncate.
+    // The conversions truncate.
     double const widthD = static_cast<double>(viewW);
     double const XD = static_cast<double>(viewX);
     float const heightF = static_cast<float>(viewH);
@@ -887,9 +897,10 @@ CDeviceTRC* CBaseRichTextWin::GetDeviceTRC()
     return &m_Trc;
 }
 
+// Retail: 0x0057a620
 void CBaseRichTextWin::MarkDirty(bool surface, bool layout)
 {
-    // FUN_0057a620 (RET 8): a dirty layout always dirties the surface.
+    // A dirty layout always dirties the surface.
     m_LayoutDirty = (m_LayoutDirty != 0 || layout) ? 1 : 0;
     if (m_LayoutDirty != 0)
     {
@@ -938,7 +949,7 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
 
     if (m_KeepScrolledToEnd != 0)
     {
-        // DAT_005d3e4c = 60.0f: follow the end while the view is within 60 pixels of it.
+        // Follow the end while the view is within 60 pixels of it.
         int const overflow = m_LayoutHeight - m_PixelHeight;
         if ((double)overflow - m_ScrollY <= 60.0)
         {
@@ -953,7 +964,7 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
 }
 
 // ---------------------------------------------------------------------------------------------
-// RichTextWin
+// CRichTextWin
 // ---------------------------------------------------------------------------------------------
 
 // Retail: 0x0057b1b0
@@ -969,10 +980,11 @@ CRichTextWin::~CRichTextWin()
 {
 }
 
+// Retail: 0x0057b5a0
 bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // FUN_0057b5a0 (RET 8): BaseRichTextWin::Create inlined, then the Content emptied without
-    // touching the dirty flags.
+    // CBaseRichTextWin::Create inlined, then m_Content emptied without touching the dirty
+    // flags.
     bool const result = CWin3D::Create(newParent, nullptr);
     m_WorldRect[3] = 0.0f;
     m_WorldRect[2] = 0.0f;
@@ -992,14 +1004,15 @@ bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_NormWidth = 0.4f;
     m_NormHeight = 0.3f;
     EnsureSurface();
-    // The dead DebugWindow creation (FUN_0057b700 registers its class) is not ported.
+    // The dead DebugWindow creation is not ported.
     RdlClear(m_Content);
     return result;
 }
 
+// Retail: 0x0057b530
 void CRichTextWin::Update()
 {
-    // FUN_0057b530: the source list animated by the capped frame time rounded to float.
+    // The source list animated by the capped frame time rounded to float.
     m_Content.Update((float)GetClientFrameTimeCapped());
     FeedToolTipIfHovered();
     CWin3D::Update();
@@ -1013,10 +1026,11 @@ bool CRichTextWin::Relayout()
     return true;
 }
 
+// Retail: 0x0057b7b0
 void CRichTextWin::CreateWithText(CWin3D* newParent, wchar_t const* text, float width,
                                  float height)
 {
-    // FUN_0057b7b0 (RET 0x10). No dirty flags beyond what Create sets.
+    // No dirty flags beyond what Create sets.
     Create(newParent, nullptr);
     m_NormWidth = width;
     m_NormHeight = height;
@@ -1027,9 +1041,10 @@ void CRichTextWin::CreateWithText(CWin3D* newParent, wchar_t const* text, float 
     static_cast<CTextNode*>(back)->SetText(text, -1);
 }
 
+// Retail: 0x0057b370
 void CRichTextWin::ClearContent()
 {
-    // FUN_0057b370: only a non-empty list raises the dirty flags.
+    // Only a non-empty list raises the dirty flags.
     if (m_Content.GetCount() == 0)
         return;
     RdlClear(m_Content);
@@ -1051,9 +1066,10 @@ void CRichTextWin::AppendContent(RenderDisplayList const& source)
     m_SurfaceDirty = 1;
 }
 
+// Retail: 0x0057b470
 void CRichTextWin::AppendNode(CRDLNode const& node)
 {
-    // FUN_0057b470 (RET 4): the clone is cloned again into the new element, the first clone
+    // The clone is cloned again into the new element, the first clone
     // deleted.
     RdlAppendClone(m_Content, node);
     m_LayoutDirty = 1;
@@ -1067,26 +1083,25 @@ void CRichTextWin::SetLayoutFlag(bool flag)
 }
 
 // ---------------------------------------------------------------------------------------------
-// RichTextEditWin
+// CRichTextEditWin
 // ---------------------------------------------------------------------------------------------
 
 // Constants local to this file.
 namespace
 {
-    // DAT_0067c40c -- the default text attributes (static initializer LAB_0057b8b0: byte 0 = 0,
-    // bytes 1..3 = 0xff).
+    // The default text attributes: byte 0 = 0, bytes 1..3 = 0xff.
     TextRenderAttributes const RICH_EDIT_DEFAULT_ATTR = {0xffffff00};
 } // namespace
 
+// Retail: 0x0057b8d0
 CRichTextEditWin::CRichTextEditWin()
-    // FUN_0057b8d0.
     : m_Caret(0)
     , m_SelectionStart(0)
     , m_SelectionEnd(0)
     , m_CaretVisible(1)
-    , m_CaretTimer(0.5f)                       // DAT_005e4564
-    , m_CaretPeriod(0.5f)                      // DAT_005e4564
-    , m_CaretHeightScale(1.0f)                 // DAT_005e4568
+    , m_CaretTimer(0.5f)
+    , m_CaretPeriod(0.5f)
+    , m_CaretHeightScale(1.0f)
     , m_Editable(1)
     , m_CurrentAttr(RICH_EDIT_DEFAULT_ATTR)
     , m_FormatMask(-1)
@@ -1170,7 +1185,7 @@ void CRichTextEditWin::Draw()
     if (m_CaretVisible == 0)
         return;
 
-    // Retail's glMatrixMode(0x1701) here is an empty stub.
+    // The original's glMatrixMode(GL_PROJECTION) here is an empty stub.
     Win3DSetDepthWrite(0);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_CULL_FACE);
@@ -1178,7 +1193,7 @@ void CRichTextEditWin::Draw()
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
-    // The laid-out position of the element after the prefix list and Caret characters.
+    // The laid-out position of the element after the prefix list and m_Caret characters.
     m_Trc.ResetToDefault();
     m_Trc.SetPosV(0);
     m_Trc.SetPosH(0);
@@ -1188,8 +1203,8 @@ void CRichTextEditWin::Draw()
     int const index = m_Prefix.GetElementCount() + m_Caret;
     if (m_LayoutList.GetElementPos(m_Trc, index, posH, posV, depth))
     {
-        // Deviation: for a mode above 3 retail reads an unwritten stack local (SetAlignMode does
-        // not range-check); the port reads 0.
+        // For a mode above RICH_ALIGN_BOTTOM the original reads an uninitialised local
+        // (SetAlignMode does not range-check); here it is 0.
         int offsetV = 0;
         switch (m_AlignMode)
         {
@@ -1277,7 +1292,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
     if (record->KeyDown == 0)
         return result;
 
-    // Nothing is edited unless +0x4a0 == +0x4a4.
+    // Nothing is edited unless m_SelectionStart == m_SelectionEnd.
     if (m_SelectionStart == m_SelectionEnd)
     {
         unsigned const key = record->Key;
@@ -1302,14 +1317,14 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
             result = false;
             break;
         case VK_RETURN:
-            // Enter: the IME box sees the key, the parent gets 0xf004.
+            // Enter: the IME box sees the key, the parent gets WIN_MSG_ENTER.
             if (m_IMEBox != nullptr)
                 m_IMEBox->HandleKey(key);
             if (m_Parent != nullptr)
                 m_Parent->ProcessMessage(WIN_MSG_ENTER, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
             return true;
         case VK_ESCAPE:
-            // Escape: the same with 0xf003.
+            // Escape: the same with WIN_MSG_ESCAPE.
             if (m_IMEBox != nullptr)
                 m_IMEBox->HandleKey(key);
             if (m_Parent != nullptr)
@@ -1444,8 +1459,8 @@ bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
     if (m_FilterIsAllowList != 0 ? !inSet : inSet)
         ch = (ch & 0xffff0000) | (unsigned short)m_ReplacementChar;
 
-    // Inserted at the caret with the current attributes, unless +0x4a0 != +0x4a4 or the text is
-    // at its (non-zero) maximum length.
+    // Inserted at the caret with the current attributes, unless m_SelectionStart !=
+    // m_SelectionEnd or the text is at its (non-zero) maximum length.
     if (m_SelectionStart == m_SelectionEnd &&
         !(m_MaxLength != 0 && (unsigned)m_Cells.size() >= (unsigned)m_MaxLength))
     {
@@ -1474,9 +1489,9 @@ void CRichTextEditWin::OnDeactivating()
 {
 }
 
+// Retail: 0x0057c930
 bool CRichTextEditWin::OnEvent(unsigned msgID)
 {
-    // FUN_0057c930 (RET 4, this = the +0x498 face).
     if (msgID == USER_KEY)
         return OnKeyDown(HUDCommandRecord());
     if (msgID == USER_CHAR)
@@ -1544,9 +1559,10 @@ void CRichTextEditWin::SetIMEEnabled(bool enabled)
     }
 }
 
+// Retail: 0x0057bfa0
 void CRichTextEditWin::SetEditable(bool newEditable)
 {
-    // FUN_0057bfa0 (RET 4). The 0xf (USER_CANCEL) registration follows only while this box is
+    // The USER_CANCEL registration follows only while this box is
     // the input focus.
     unsigned char const value = newEditable ? 1 : 0;
     if (m_Editable == value)
@@ -1560,9 +1576,10 @@ void CRichTextEditWin::SetEditable(bool newEditable)
         RegisterEvent(USER_CANCEL);
 }
 
+// Retail: 0x0057bff0
 void CRichTextEditWin::ClearText()
 {
-    // FUN_0057bff0. An existing IME box is deleted and built again.
+    // An existing IME box is deleted and built again.
     m_Cells.clear();
     m_SelectionEnd = 0;
     m_SelectionStart = 0;
@@ -1582,7 +1599,7 @@ void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* 
     TextRenderAttributes const runAttr = (attr != nullptr) ? *attr : m_CurrentAttr;
 
     // With a non-zero maximum, stop when the count reaches it (unsigned compare). Unlike OnChar,
-    // any case mode other than 0 and 1 lower-cases.
+    // any case mode other than RICH_CASE_KEEP and RICH_CASE_UPPER lower-cases.
     wchar_t const* p = text;
     while (*p != L'\0')
     {
@@ -1653,9 +1670,10 @@ void CRichTextEditWin::Activate()
     OnActivated();
 }
 
+// Retail: 0x0057c7d0
 void CRichTextEditWin::Deactivate(bool hide)
 {
-    // FUN_0057c7d0 (RET 4). The IME focus is cleared only while the IME is enabled.
+    // The IME focus is cleared only while the IME is enabled.
     OnDeactivating();
     UnregisterEvent(USER_KEY);
     UnregisterEvent(USER_CHAR);
@@ -1683,9 +1701,10 @@ void CRichTextEditWin::SetFilterIsAllowList(bool allowList)
     m_FilterIsAllowList = allowList ? 1 : 0;
 }
 
+// Retail: 0x0057c860
 void CRichTextEditWin::AddFilterChars(wchar_t const* chars, int count)
 {
-    // FUN_0057c860 (RET 8): from the last character back.
+    // From the last character back.
     if (chars == nullptr || count == 0)
         return;
     wchar_t const* p = chars + count;
@@ -1729,7 +1748,7 @@ void CRichTextEditWin::RebuildDisplay()
         return;
 
     // The first cell's attributes open the run, as a reference to the fixed-style list or as a
-    // TRANode.
+    // CTRANode.
     TextRenderAttributes runAttr = m_Cells[0].Attr;
     if (m_FixedStyleFlag != 0)
     {
@@ -1743,7 +1762,7 @@ void CRichTextEditWin::RebuildDisplay()
     }
 
     // Without a fixed style, every change of attributes closes the run before it and opens a
-    // new TRANode. The count is re-read every pass.
+    // new CTRANode. The count is re-read every pass.
     int start = 0;
     if (m_FixedStyleFlag == 0)
     {
@@ -1791,9 +1810,10 @@ void CRichTextEditWin::SetCaret(int position)
         m_CurrentAttr = m_Cells[0].Attr;
 }
 
+// Retail: 0x0057d1f0
 void CRichTextEditWin::AppendTextRun(int start, int count)
 {
-    // FUN_0057d1f0 (RET 8). Retail uses an _alloca buffer.
+    // The original uses an _alloca buffer.
     if (count <= 0)
         return;
     std::vector<wchar_t> buffer((size_t)count + 1);
@@ -1834,10 +1854,6 @@ int CRichTextEditWin::ClampedCellIndex(int position) const
     return index;
 }
 
-// DAT_0067c440 (static init LAB_00579320, atexit LAB_00579340); Create FUN_0057ecc0,
-// operator new(0x498).
 CWinfactory<CRichTextWin> g_RichTextWinFactory("RichTextWin");
 
-// DAT_0067c414 (static init LAB_00579350, atexit LAB_00579370); Create FUN_0057ee20,
-// operator new(0x530).
 CWinfactory<CRichTextEditWin> g_RichTextEditWinFactory("RichTextEditWin");

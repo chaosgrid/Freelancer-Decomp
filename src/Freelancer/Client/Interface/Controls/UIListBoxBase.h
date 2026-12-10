@@ -1,28 +1,18 @@
-// ListBox: a Win3D drawing up to 0x100 single-line Font::String rows with a bevelled frame and
-// optional row rules. Base of UIListBox; also embedded twice in NN_LoadSave.
-// RTTI .?AUListBox@@ : Win3D.
+// CUIListBoxBase: a CWin3D drawing up to 0x100 single-line FontString rows with a bevelled frame
+// and optional row rules. Base of CUIListBox; also embedded twice in CNNLoadSave.
 //
 // Retail: freelancer.exe, class ListBox.
 
 #pragma once
-
-// vftable 0x005e5f9c (28 slots): Win3D's with the overrides below; slot 0 is FUN_005a20e0
-// (scalar deleting dtor).
-//
-// Size 0x8b0, settled by NN_LoadSave: its two ListBoxes sit at +0x5dc and +0xe98 with a Vector
-// written between them at +0xe8c (0x5dc + 0x8b0 = 0xe8c). The two floats UIListBox keeps at
-// +0x8b0 / +0x8b4 are its own (UIListBox allocates 0x8b8; see UIListBox.h).
 
 #include "Common/Fonts/FontString.h"
 #include "Interface/Win3D.h"
 
 #include <stddef.h>
 
-// Base of UIListBox (0x005e5cb4).
 class CUIListBoxBase : public CWin3D  // retail: ListBox
 {
 public:
-    // FUN_005a2100
     CUIListBoxBase();
     ~CUIListBoxBase() override;
 
@@ -41,23 +31,22 @@ public:
     int AddItem(wchar_t const* text, int data);
 
 
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    int HoverIndex;                         // +0x07c -- -1 = none, rebuilt by Update from the cursor
-    // +0x080 -- drawn with the pulse colour; ListBox never sets it (NN_LoadSave copies the
-    // hovered row into it).
+    int HoverIndex;                         // -1 = none, rebuilt by Update from the cursor
+    // Drawn with the pulse colour; this class never sets it (CNNLoadSave copies the hovered row
+    // into it).
     int HighlightIndex;
 
-    IFont* Font;                            // +0x084 -- "ListText"
+    IFont* Font;                            // "ListText"
     float TextScale;
-    int ItemData[0x100];                    // +0x08c -- never initialised by the ctor
-    CFontStringChild* Items[0x100];          // +0x48c -- created on demand
+    int ItemData[0x100];                    // never initialised by the constructor
+    CFontStringChild* Items[0x100];          // created on demand
 
     int FirstVisible;
 
-    // The original has two floats here (+0x890, +0x894) that the constructor zeroes, Update()
-    // advances by the frame time and MouseOver() sets to 10.0f; nothing else reads them.
+    // The original has two floats here that the constructor zeroes, Update() advances by the
+    // frame time and MouseOver() sets to 10.0f; nothing else reads them.
 
-    float Width;                            // +0x898 -- world units
+    float Width;                            // world units
     float Height;
     unsigned char DrawFrame;
     unsigned char DrawRowRules;
@@ -74,6 +63,6 @@ private:
     CUIListBoxBase& operator=(CUIListBoxBase const&) = delete;
 };
 
-// DAT_0067dd54 and DAT_0067dd50: the frame's dark and light RGB bytes.
+// The frame's dark and light RGB bytes.
 extern unsigned char g_ListBoxShadeRGBA[4];
 extern unsigned char g_ListBoxLightRGBA[4];

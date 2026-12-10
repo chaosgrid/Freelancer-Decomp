@@ -5,17 +5,11 @@
 // Users: NN_Inventory's SetProperty 0x4f, the dealer's stat text, the HUD status and target
 // panels, NN_MainButton and the rollover.
 //
-// Retail: freelancer.exe, globals in .bss and .data.
+// Retail: freelancer.exe.
 
 #pragma once
 
-// Many text builders fill one of them with an IDS string (FUN_004347e0 with the capacity
-// DAT_006119f8): NN_Inventory's SetProperty 0x4f (0x00479fec), the dealer's stat text
-// FUN_00484090, NN_MainButton (0x0045af16) and the rollover (0x004ba08b).
-//
-//   DAT_0066dc60  .bss  0x1000 wchar_t (ends at 0x0066fc60)
-//   DAT_0066fc60  .bss  0x1000 wchar_t (ends at 0x00671c60)
-//   DAT_006119f8  .data int = 0x1000, the count every caller passes for either buffer
+// g_NNTextScratchCapacity (0x1000) is the count every caller passes for either buffer.
 
 extern wchar_t g_NNTextScratchA[0x1000];
 extern wchar_t g_NNTextScratchB[0x1000];

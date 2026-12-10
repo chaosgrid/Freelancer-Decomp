@@ -2,69 +2,59 @@
 // (an idle cyan to a pulse amber), its phase helpers, the reputation colours and the table of
 // fixed UI colours.
 //
-// Retail: freelancer.exe, FUN_00561da0 and the palette static initializers.
+// Retail: freelancer.exe.
 
 #pragma once
 
-// Retail globals:
-//   DAT_0067dce8  phase accumulator (float seconds)
-//   DAT_0067dce4  direction byte (0/1)
-//   DAT_00679bb0  idle cyan   — LAB_00561c00 → bytes 87,C3,E0,FF
-//   DAT_00679ba4  pulse amber — LAB_00561c60 → bytes F5,EA,52,FF
-//   DAT_00679b78  mid grey    — lazy 0xFFB9B9B9 inside FUN_00561da0
-//
-// FUN_0059d570 = phase / 0.3; FUN_0059d560 = direction; FUN_0059d580 = reset
-// (dir=0, phase=0.3f*0.5f = 0.15). Advance is the head of FUN_0059e080 (phase += dt, wrap
-// every 0.3s flipping dir) — not the ToolTip/scene walk that follows.
+// The pulse is a phase in seconds and a direction flag. The phase wraps every 0.3 s and each
+// wrap flips the direction. The blend runs between the idle cyan (bytes 87,C3,E0,FF), a mid
+// grey (0xFFB9B9B9) and the pulse amber (bytes F5,EA,52,FF).
 
-// FUN_0059d580 — reset pulse on hover/focus enter (FUN_0055b8a0).
+// Resets the pulse when a control gains hover or focus: direction 0, phase 0.3 * 0.5 = 0.15 s.
 void NNUIPulseReset();
 
-// Pulse-advance slice of FUN_0059e080 (DAT_0067dce8 / DAT_0067dce4 only). Retail passes the
-// frame delta as a double; Win3DUpdateAll is the only caller.
+// Advances the pulse phase by the frame delta, which the original passes as a double;
+// Win3DUpdateAll is the only caller.
 void NNUIPulseAdvance(double deltaSeconds);
 
-// Write blended ARGB into *OutArgb.
+// Writes the blended ARGB into *outARGB.
 void NNUIPulseBlendARGB(unsigned long* outARGB);
 
-// FUN_00561f20 (cdecl) — the same pulse around a caller colour: BaseArgb takes the idle
-// colour's place and a grey made from the Base/amber midpoint takes the mid grey's place.
-// 14 retail callers (UIScroll arrows 005961a3 / 00596323, draw 005965d7, HUD, ...).
+// The same pulse around a caller colour: baseARGB takes the idle colour's place and a grey
+// made from the base/amber midpoint takes the mid grey's place. Callers include the scroll
+// arrows, list drawing and the HUD.
 void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB);
 
-// FUN_0045a650 (cdecl) -- the palette colour of a reputation Attitude: at or below -0.6 red
-// (DAT_00679ba8), at or below -0.2 white (DAT_00679b84), at or above 0.6 green
-// (DAT_00679bac), otherwise white (two branches, both DAT_00679b84). Callers: the nav map's
-// zone shading (0x0049ce39) and 0x004a82c9.
+// The palette colour of a reputation attitude: at or below -0.6 red, at or below -0.2 white,
+// at or above 0.6 green, otherwise white (two branches, both white). Callers include the nav
+// map's zone shading.
 void NNReputationColorARGB(unsigned long* outARGB, float attitude);
 
-// Idle palette colour DAT_00679bb0 (LAB_00561c00).
+// The idle palette colour, g_NNPaletteCyan.
 unsigned long NNUIPulseIdleARGB();
 
-// FUN_0059d570 -- the pulse phase over its period, DAT_0067dce8 / 0.3f (DAT_005e5dc4).
+// The pulse phase over its period (phase / 0.3).
 float NNUIPulsePhaseNorm();
 
-// FUN_0059d560 -- the pulse direction byte DAT_0067dce4.
+// The pulse direction flag.
 unsigned char NNUIPulseDirection();
 
-// DAT_00679bb4 -- the HUD chrome RGBA bytes 87,C3,E0,C0. Its only writer in the PE is the
-// static initializer LAB_00561be0; ~20 sites read it (ToolTip LineLoop, WinControl::Draw
-// FUN_005a0760 which scales each byte by 1/255 into the mesh holder's tint, HUD panels).
+// The HUD chrome colour, RGBA bytes 87,C3,E0,C0. Only its static initializer writes it; about
+// 20 sites read it (the tooltip line loop, the window control's Draw, which scales each byte
+// by 1/255 into the mesh holder's tint, HUD panels).
 extern unsigned char g_HUDChromeColorRGBA[4];
 
-// NeuroNet UI palette -- one 4-byte colour per static initializer, all in this TU's XC run
-// (LAB_00561be0 .. LAB_00561d80). Memory bytes are R,G,B,A, so the little-endian dword is
-// 0xAABBGGRR -- which is how most retail readers load them. None of them has a
-// writer in the PE besides its initializer. LAB_00561c80 and LAB_00561d20 seed two more
-// slots that nothing reads; they are not declared.
-extern unsigned long g_NNPaletteCyan;      // DAT_00679bb0 LAB_00561c00  87,C3,E0,FF  idle
-extern unsigned long g_NNPaletteGreen;     // DAT_00679bac LAB_00561c20  3B,BF,1D,FF  friendly attitude
-extern unsigned long g_NNPaletteRed;       // DAT_00679ba8 LAB_00561c40  BF,1D,1D,FF  hostile attitude
-extern unsigned long g_NNPaletteAmber;     // DAT_00679ba4 LAB_00561c60  F5,EA,52,FF  pulse
-extern unsigned long g_NNPalettePurple;    // DAT_00679b9c LAB_00561ca0  88,00,C2,FF
-extern unsigned long g_NNPaletteBlue;      // DAT_00679b98 LAB_00561cc0  48,48,E0,FF
-extern unsigned long g_NNPaletteGrey;      // DAT_00679b94 LAB_00561ce0  80,80,80,FF
-extern unsigned long g_NNPalettePaleGreen; // DAT_00679b90 LAB_00561d00  A8,FB,C5,FF
-extern unsigned long g_NNPalettePink;      // DAT_00679b88 LAB_00561d40  FF,7E,FD,FF
-extern unsigned long g_NNPaletteWhite;     // DAT_00679b84 LAB_00561d60  FF,FF,FF,FF  neutral attitude
-extern unsigned long g_NNPaletteViolet;    // DAT_00679b80 LAB_00561d80  CE,5A,FF,FF
+// NeuroNet UI palette: one 4-byte colour each, written only by its static initializer. Memory
+// bytes are R,G,B,A, so the little-endian value is 0xAABBGGRR, which is how most readers load
+// them. The original seeds two more slots that nothing reads; they are not declared.
+extern unsigned long g_NNPaletteCyan;      // 87,C3,E0,FF  idle
+extern unsigned long g_NNPaletteGreen;     // 3B,BF,1D,FF  friendly attitude
+extern unsigned long g_NNPaletteRed;       // BF,1D,1D,FF  hostile attitude
+extern unsigned long g_NNPaletteAmber;     // F5,EA,52,FF  pulse
+extern unsigned long g_NNPalettePurple;    // 88,00,C2,FF
+extern unsigned long g_NNPaletteBlue;      // 48,48,E0,FF
+extern unsigned long g_NNPaletteGrey;      // 80,80,80,FF
+extern unsigned long g_NNPalettePaleGreen; // A8,FB,C5,FF
+extern unsigned long g_NNPalettePink;      // FF,7E,FD,FF
+extern unsigned long g_NNPaletteWhite;     // FF,FF,FF,FF  neutral attitude
+extern unsigned long g_NNPaletteViolet;    // CE,5A,FF,FF

@@ -1,4 +1,4 @@
-// ListBox: row storage, drawing and selection. Declared in UIListBoxBase.h.
+// CUIListBoxBase: row storage, drawing and selection. Declared in UIListBoxBase.h.
 //
 // Retail: freelancer.exe, class ListBox.
 
@@ -25,9 +25,10 @@ namespace
     unsigned const ROW_CAPACITY = 0x100;
 } // namespace
 
+// Retail: 0x005a2100
 CUIListBoxBase::CUIListBoxBase()
 {
-    // FUN_005a2100. The item data at +0x8c and +0x898..+0x8b4 are not written.
+    // ItemData, Width and Height are not written.
     for (unsigned index = 0; index < ROW_CAPACITY; ++index)
         Items[index] = nullptr;
     SelectedIndex = -1;
@@ -43,9 +44,10 @@ CUIListBoxBase::CUIListBoxBase()
     TextScale = 0.002f;
 }
 
+// Retail: 0x005a1fe0
 CUIListBoxBase::~CUIListBoxBase()
 {
-    // FUN_005a1fe0: the rows released from the last to the first.
+    // The rows released from the last to the first.
     for (unsigned index = ROW_CAPACITY; index != 0; --index)
     {
         CFontStringChild*& row = Items[index - 1];
@@ -57,9 +59,10 @@ CUIListBoxBase::~CUIListBoxBase()
     }
 }
 
+// Retail: 0x005a26a0
 bool CUIListBoxBase::HitTest(Vector const* ray)
 {
-    // FUN_005a26a0: the ray's point at this object's depth inside [x, x + width] and
+    // The ray's point at this object's depth inside [x, x + width] and
     // [y - height, y]. The y product is rounded to float; the x difference stays double.
     double const t = (double)Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
@@ -127,8 +130,8 @@ void CUIListBoxBase::Update()
     int const row = (int)((pointY - screenY) / lineHeight);
     if (row < 0)
         return;
-    // Retail tests the visible row against the item count (005A233C `cmp eax,[edi+8A4h]`), so
-    // a scrolled list hovers rows past its last item; the port tests the item index.
+    // The original tests the visible row against the item count, so a scrolled list hovers
+    // rows past its last item; here the item index is tested.
     if (FirstVisible + row >= ItemCount)
         return;
     HoverIndex = FirstVisible + row;
@@ -200,7 +203,7 @@ void CUIListBoxBase::Draw()
     origin[0] = origin[2];
     origin[1] = origin[3];
 
-    // Retail's glMatrixMode(0x1701) calls here are an empty stub.
+    // The original's glMatrixMode(GL_PROJECTION) calls here are an empty stub.
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
@@ -256,15 +259,18 @@ void CUIListBoxBase::Draw()
     DrawChildren();
 }
 
+// Retail: 0x0059c8b0
 void CUIListBoxBase::MouseOver(Vector const* /*Ray*/)
 {
-    // LAB_0059c8b0 (RET 4). The original sets two timers that nothing reads to 10.0f.
+    // The original sets two timers that nothing reads to 10.0f.
 }
 
+// Retail: 0x005a2710
 bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
 {
-    // FUN_005a2710 (RET 4): a button event (-1) that is not kind 1 selects the hovered row and
-    // tells the parent -- 0xf001 for kind 2, 0xf002 for kind 3 -- with the row's text and index.
+    // A left-button event that is not a release selects the hovered row and tells the parent
+    // (WIN_MSG_PRESS for a press, WIN_MSG_DOUBLE_CLICK for a double click) with the row's text
+    // and index.
     if (Selectable == 0)
         return false;
     if (event->Action == WIN3D_MOUSE_RELEASE)
