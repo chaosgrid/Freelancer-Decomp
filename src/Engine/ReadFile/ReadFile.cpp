@@ -95,7 +95,7 @@ Genresult DACOM_API CSearchPathFactory::CreateInstance(ComponentDesc* desc, void
     return GR_OK;
 }
 
-BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*reserved*/)
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
@@ -110,8 +110,8 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
         g_Dacom->RegisterComponent(g_DosFactory, "FileSystem", reinterpret_cast<void*>(0x40000000));
         g_DosFactory->Release();
 
-        // FUN_06b73d60 / FUN_06b77900 / FUN_06b78020 return null on allocation failure; a
-        // null UTF or MEM factory is skipped, a null SearchPath factory ends the attach.
+        // A null UTF or MEM factory (allocation failure) is skipped, a null SearchPath factory
+        // ends the attach.
         CUTFFileSystem* utfFactory = new (std::nothrow) CUTFFileSystem();
         if (utfFactory != nullptr)
         {
@@ -134,8 +134,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
     }
     else if (reason == DLL_PROCESS_DETACH)
     {
-        // FUN_06b76220 param==0: FUN_06b73e00 is empty; Release DAT_06b7a220
-        // (ICOManager). No UnregisterComponent; DAT_06b7a220 is not cleared.
+        // Only g_Dacom is released. No UnregisterComponent; g_Dacom is not cleared.
         if (g_Dacom != nullptr)
             g_Dacom->Release();
     }

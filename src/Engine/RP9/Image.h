@@ -2,7 +2,7 @@
 // conversion, image info, texture and cube texture creation from file data, surface saving, and
 // HRESULT names.
 //
-// Port-only: replaces the D3DX and DxErr calls of retail's renderer, so RP9 needs no D3DX9.
+// Stands in for the D3DX and DxErr calls of the original renderer, so RP9 needs no D3DX9.
 
 #pragma once
 

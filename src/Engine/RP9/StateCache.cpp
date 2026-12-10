@@ -55,7 +55,7 @@ namespace
             // step is taken as one step of the depth buffer, 2^-ZBits (16-bit Z: 1/65536,
             // 24-bit Z: 1/16777216), negated because a larger ZBIAS pulls geometry towards the
             // viewer while a positive DEPTHBIAS pushes it away. ZBits is the auto depth format's
-            // depth width (create_buffers' mode blob dword 5).
+            // depth width (m_Mode.DepthBpp, set by CreateBuffers).
             const float bias = (float)(-(double)(LONG)(value) * ldexp(1.0, -depthBiasZBits));
             return device->SetRenderState(D3DRS_DEPTHBIAS, BitCast<DWORD>(bias));
         }
@@ -78,32 +78,32 @@ namespace
         }
     }
 
-    // ---- StateCache.cpp light state (FUN_06d2be34..FUN_06d2d032) ----
+    // ---- light state ----
     //
-    // One record per light handle (the map value at node+0x10, 0x10 bytes). Its destructor
-    // (inlined, also in the map's erase) returns the D3D index to the pool.
+    // One record per light handle. Its destructor (also run by the map's erase) returns the D3D
+    // index to the pool.
     struct Rp9LightRecord
     {
-        unsigned char Enabled;     // +0 LightEnable state last committed to the device
-        unsigned char WantEnabled; // +1 state asked for by set_light_enable
-        unsigned char DataDirty;   // +2 Data must be resent with SetLight at the next flush
-        long Generation;            // +4 manager generation the record was queued in
-        int D3DIndex;               // +8 D3D light index from the pool, -1 = none
-        const D3DLIGHT8* Data;      // +C light data (add_light passes the handle itself)
+        unsigned char Enabled;     // LightEnable state last committed to the device
+        unsigned char WantEnabled; // state asked for by SetLightEnable
+        unsigned char DataDirty;   // Data must be resent with SetLight at the next flush
+        long Generation;            // manager generation the record was queued in
+        int D3DIndex;               // D3D light index from the pool, -1 = none
+        const D3DLIGHT8* Data;      // light data (AddLight passes the handle itself)
         ~Rp9LightRecord();
     };
 
-    // The three globals in static-initializer order (table 06d64004/06d64008/06d6400c), so they
-    // are destroyed in reverse, as retail's atexit entries run: the map first (its records
-    // hand their indices back to the still-live pool), then the dirty list, then the pool.
-    // FUN_06d2bc44: DAT_06d728e0 = vector<int>(0x40, 0), the free-index pool.
+    // The three globals in the original's static-initializer order, so they are destroyed in
+    // reverse: the map first (its records hand their indices back to the still-live pool), then
+    // the dirty list, then the pool.
+    // The free-index pool.
     std::vector<int> g_LightIndexPool(0x40, 0);
-    // DAT_06d72908: pool entries handed out. DAT_06d7290c: next never-used D3D index.
+    // Pool entries handed out, and the next never-used D3D index.
     unsigned int g_LightIndexUsed = 0;
     unsigned int g_LightIndexNext = 0;
-    // FUN_06d2bd86: DAT_06d728f0 = empty vector of records queued for the next flush.
+    // Records queued for the next flush.
     std::vector<Rp9LightRecord*> g_DirtyLights;
-    // FUN_06d2c01a: DAT_06d728cc = map<handle, record> (keys compared unsigned).
+    // map<handle, record> (keys compared unsigned).
     std::map<unsigned long, Rp9LightRecord> g_LightRecords;
 
     // Take an index from the pool, growing it by 0x10 (with a warning) when full.
@@ -144,7 +144,7 @@ namespace
             LightIndexFree(D3DIndex);
     }
 
-    // map::find on DAT_06d728cc (FUN_06d2e9f0); the callers turn end into a null record.
+    // The record of a handle, or null.
     Rp9LightRecord* LightFind(unsigned long handle)
     {
         std::map<unsigned long, Rp9LightRecord>::iterator it = g_LightRecords.find(handle);
@@ -174,7 +174,6 @@ namespace
     }
 } // namespace
 
-// RP8: FRp8LightManager::Initialize
 void Rp9LightManager::Initialize()
 {
     m_Generation = 0;
@@ -182,7 +181,6 @@ void Rp9LightManager::Initialize()
     g_DirtyLights.reserve(0x40);
 }
 
-// RP8: FRp8LightManager::FindOrCreate
 int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
 {
     Rp9LightRecord record;
@@ -203,7 +201,6 @@ int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
     return result.first->second.D3DIndex;
 }
 
-// RP8: FRp8LightManager::Remove
 bool Rp9LightManager::Remove(unsigned long handle)
 {
     std::map<unsigned long, Rp9LightRecord>::iterator it = g_LightRecords.find(handle);
@@ -225,7 +222,6 @@ bool Rp9LightManager::Remove(unsigned long handle)
     return true;
 }
 
-// RP8: FRp8LightManager::GetEnable
 unsigned char Rp9LightManager::GetEnable(unsigned long handle)
 {
     Rp9LightRecord* record = LightFind(handle);
@@ -237,7 +233,6 @@ unsigned char Rp9LightManager::GetEnable(unsigned long handle)
     return record->WantEnabled;
 }
 
-// RP8: FRp8LightManager::Update
 bool Rp9LightManager::Update(unsigned long handle)
 {
     Rp9LightRecord* record = LightFind(handle);
@@ -251,7 +246,6 @@ bool Rp9LightManager::Update(unsigned long handle)
     return true;
 }
 
-// RP8: FRp8LightManager::SetEnable
 bool Rp9LightManager::SetEnable(unsigned long handle, int enable)
 {
     Rp9LightRecord* record = LightFind(handle);
@@ -267,7 +261,6 @@ bool Rp9LightManager::SetEnable(unsigned long handle, int enable)
     return true;
 }
 
-// RP8: FRp8LightManager::Reset
 void Rp9LightManager::Reset()
 {
     g_DirtyLights.clear();
@@ -287,7 +280,6 @@ void Rp9LightManager::Reset()
     }
 }
 
-// RP8: FRp8LightManager::Flush
 HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
 {
     HRESULT result = 0;
@@ -328,7 +320,6 @@ HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
 }
 
 // Requested states are deferred until Flush; failed device writes leave Cached unchanged.
-// RP8: FRp8RenderStateCache::Initialize
 void Rp9RenderStateCache::Initialize()
 {
     for (unsigned int index = 0; index < STATE_COUNT; ++index)
@@ -342,7 +333,6 @@ void Rp9RenderStateCache::Initialize()
     m_Generation = 0;
 }
 
-// RP8: FRp8RenderStateCache::ResetGeneration
 void Rp9RenderStateCache::ResetGeneration()
 {
     m_DirtyCount = 0;
@@ -350,14 +340,13 @@ void Rp9RenderStateCache::ResetGeneration()
 }
 
 // Returns the requested value even when a later device write fails.
-// RP8: FRp8RenderStateCache::GetPending
 unsigned long Rp9RenderStateCache::GetPending(unsigned int stateID) const
 {
     return m_Entries[stateID].Pending;
 }
 
-// RP8: FRp8RenderStateCache::Apply. StateId is a D3D8 number; the device receives its D3D9
-// translation (Rp9SendRenderState), the cache keeps the D3D8 value.
+// stateID is a D3D8 number; the device receives its D3D9 translation (Rp9SendRenderState), the
+// cache keeps the D3D8 value.
 HRESULT Rp9RenderStateCache::Apply(IDirect3DDevice9* device, unsigned int stateID,
                                     unsigned long value)
 {
@@ -377,7 +366,6 @@ namespace
 } // namespace
 
 // Disabled states ignore requests; the result indicates membership in this generation.
-// RP8: FRp8RenderStateCache::MarkDirty
 bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
 {
     Rp9RenderStateEntry& entry = m_Entries[stateID];
@@ -403,7 +391,6 @@ bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
     return entry.Generation == m_Generation;
 }
 
-// RP8: FRp8RenderStateCache::Flush
 void Rp9RenderStateCache::Flush(IDirect3DDevice9* device)
 {
     for (unsigned long index = 0; index < m_DirtyCount; ++index)
@@ -416,7 +403,6 @@ void Rp9RenderStateCache::Flush(IDirect3DDevice9* device)
     ResetGeneration();
 }
 
-// RP8: FRp8TransformCache::Commit
 void Rp9TransformCache::Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE type)
 {
     if (m_Committed != 0)
@@ -427,7 +413,6 @@ void Rp9TransformCache::Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE t
     m_Committed = hr >= 0 ? 1 : 0;
 }
 
-// RP8: FRp8DeviceStateCaches::ReadTextureStageState
 unsigned long Rp9DeviceStateCaches::ReadTextureStageState(IDirect3DDevice9* device,
                                                          unsigned long stage,
                                                          unsigned long type)
@@ -443,7 +428,6 @@ unsigned long Rp9DeviceStateCaches::ReadTextureStageState(IDirect3DDevice9* devi
     return entry.Value;
 }
 
-// RP8: FRp8StreamCache::Reset
 void Rp9StreamCache::Reset()
 {
     Fvf = 0;
@@ -453,7 +437,6 @@ void Rp9StreamCache::Reset()
     memset(&Flags, 0, sizeof(Flags));
 }
 
-// RP8: FRp8StreamCache::SelectVertexStream
 void Rp9StreamCache::SelectVertexStream(Rp9VB* buffer, unsigned long inFvf)
 {
     if (buffer != VertexBuffer || inFvf != Fvf)
@@ -464,7 +447,6 @@ void Rp9StreamCache::SelectVertexStream(Rp9VB* buffer, unsigned long inFvf)
     }
 }
 
-// RP8: FRp8StreamCache::SelectIndices
 void Rp9StreamCache::SelectIndices(Rp9IB* buffer, unsigned int inBaseVertex)
 {
     if (buffer != IndexBuffer || inBaseVertex != BaseVertex)
@@ -475,7 +457,6 @@ void Rp9StreamCache::SelectIndices(Rp9IB* buffer, unsigned int inBaseVertex)
     }
 }
 
-// RP8: FRp8TransformCache::StoreAffine
 void Rp9TransformCache::StoreAffine(const Transform* xform)
 {
     m_Matrix._11 = xform->rotation.e[0][0];
@@ -497,7 +478,6 @@ void Rp9TransformCache::StoreAffine(const Transform* xform)
     m_Committed = 0;
 }
 
-// RP8: FRp8TransformCache::LoadAffine
 void Rp9TransformCache::LoadAffine(Transform* out) const
 {
     out->rotation.e[0][0] = m_Matrix._11;
@@ -512,7 +492,6 @@ void Rp9TransformCache::LoadAffine(Transform* out) const
     out->translation = {m_Matrix._41, m_Matrix._42, m_Matrix._43};
 }
 
-// RP8: FRp8TransformCache::StoreTransposed
 void Rp9TransformCache::StoreTransposed(const float* m16)
 {
     m_Matrix._11 = m16[0];
@@ -534,7 +513,6 @@ void Rp9TransformCache::StoreTransposed(const float* m16)
     m_Committed = 0;
 }
 
-// RP8: FRp8TransformCache::LoadTransposed
 void Rp9TransformCache::LoadTransposed(float* out16) const
 {
     out16[0] = m_Matrix._11;

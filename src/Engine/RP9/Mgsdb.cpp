@@ -20,10 +20,10 @@
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_06d70748: the 0x100-byte global that FUN_06d23639 copies a quoted string into.
+    // The buffer ReadQuoted copies a quoted string into.
     char g_MgsdbQuoted[0x100];
 
-    // "true" result of FUN_06d23e0a (1); null is "false", anything else is a message.
+    // The "true" result of EvaluateIf; null is "false", anything else is a message.
     const char* const g_MgsdbTrue = (const char*)1;
 
     // The characters that may follow a keyword.
@@ -33,8 +33,8 @@ namespace
         return c == '>' || c == '<' || c == '!' || c == '=' || c == ' ' || c == '\r' || c == '\t';
     }
 
-    // FUN_06d23e0a's caps keys: offsets into the D3DCAPS8 copy at object+0x488, as Rp9Caps8
-    // members (pinned by Rp9D3d8Types.h). "MaxTextureHeight" (0x5C) has no key, as in RP8.
+    // EvaluateIf's caps keys: offsets of Rp9Caps8 members in the D3DCAPS8 copy m_Caps.
+    // "MaxTextureHeight" has no key, as in the original.
     struct MgsdbCapsKey
     {
         const char* Name;
@@ -89,6 +89,7 @@ namespace
 
 // ---- record set ----
 
+// Retail: 0x06d22810
 MgsdbRecordSet::MgsdbRecordSet(MgsdbDatabase* inOwner) : Owner(inOwner)
 {
 }
@@ -124,6 +125,7 @@ bool MgsdbRecordSet::Find(const char* name, char* out, size_t outSize) const
     return false;
 }
 
+// Retail: 0x06d27cd7
 void MgsdbReplay(MgsdbRecordSet* target, const MgsdbRecordSet* source)
 {
     for (size_t index = 0; index < source->Records.size(); ++index)
@@ -132,13 +134,15 @@ void MgsdbReplay(MgsdbRecordSet* target, const MgsdbRecordSet* source)
 
 // ---- object ----
 
+// Retail: 0x06d27d63
 MgsdbDatabase* MgsdbDatabase::Create()
 {
     return new (std::nothrow) MgsdbDatabase();
 }
 
-// FUN_06d25e9a leaves the scanner fields, the three counters and the two copied structs
+// The original leaves the scanner fields, the three counters and the two copied structs
 // unwritten (Load writes all of them before anything reads them); they start zeroed here.
+// Retail: 0x06d25e9a
 MgsdbDatabase::MgsdbDatabase()
     : m_Buffer(nullptr), m_Cursor(nullptr), m_End(nullptr), m_LineStart(nullptr), m_Line(0),
       m_Records(nullptr), m_ErrorFlag(false), m_CPUSpeed(0), m_Ram(0), m_VideoRam(0)
@@ -181,11 +185,13 @@ MgsdbRecordSet* MgsdbDatabase::FindPropertySet(const char* name)
     return it->second;
 }
 
+// Retail: 0x06d28010
 const char* MgsdbDatabase::GetDeviceName() const
 {
     return m_DeviceName.c_str();
 }
 
+// Retail: 0x06d28050
 const char* MgsdbDatabase::GetVendorName() const
 {
     return m_VendorName.c_str();
@@ -882,7 +888,7 @@ bool MgsdbDatabase::ReadPropertySets()
                 return false;
             }
             // A second definition of the same name replaces the pointer; the old set is not
-            // freed (retail stores the node value over it).
+            // freed, as in the original.
             m_PropertySets[name] = set;
         }
         else if (Match("vendor") || Match("applytoall"))

@@ -32,11 +32,11 @@ int CopyClampedPathSuffix(char* out, unsigned long maxChars, const char* source)
 bool IsJoinSeparator(char value);
 int JoinRoot(const char* root, const char* rel, char* out, long outChars);
 
-// The UTF archive map: a local of LAB_06b72990 and the object's +4..+0x14 (FUN_06b71420
-// default {-1, 0, 0, 0, 0}).
+// The UTF archive map: the file, its mapping and view, size and position (default
+// {-1, 0, 0, 0, 0}).
 struct UTFArchiveMap
 {
-    HANDLE File;           // +0x00  -1 when none
+    HANDLE File;           // -1 when none
     HANDLE Mapping;
     void* View;
     unsigned long Size;
@@ -52,7 +52,7 @@ struct UTFHandle
     const unsigned char* Node;
     unsigned long Position;
 
-    // Slot 1: 06b73e50 (byte [node+8] >> 4 & 1) / 06b73e90 (node[0] >> 31).
+    // The directory flag of the node record.
     bool IsDirectory() const
     {
         if (LargeNodes)
@@ -60,13 +60,13 @@ struct UTFHandle
         return (ReadUTFDword(Node, 0) >> 31) != 0;
     }
 
-    // Slot 2: 06b73e30 (node +0x1c) / 06b73e70 (node +8).
+    // The data size of the node record.
     unsigned long Size() const
     {
         return ReadUTFDword(Node, LargeNodes ? 0x1Cu : 0x08u);
     }
 
-    // Slot 3: 06b73e40 (node +0x10) / 06b73e80 (node +4).
+    // The data offset of the node record.
     unsigned long DataOffset() const
     {
         return ReadUTFDword(Node, LargeNodes ? 0x10u : 0x04u);
@@ -74,7 +74,6 @@ struct UTFHandle
 };
 
 // Find cursor, matched record, pattern and remaining record count.
-// Retail size 0x114.
 struct UTFFindSlot
 {
     const unsigned char* Next;
@@ -84,7 +83,6 @@ struct UTFFindSlot
 };
 
 // The first block is embedded; the walker owns and zero-initializes appended blocks.
-// Retail size 0x454.
 struct UTFFindBlock
 {
     UTFFindBlock* Next;
@@ -114,13 +112,13 @@ public:
     // Destroy owned find blocks; the handle list releases its own nodes.
     ~UTFWalker();
 
-    // Slot 0: LAB_06b714c0 ([+8]) / LAB_06b71f40 ([+0xc]).
+    // The root record's handle.
     UTFHandle* GetRootHandle() const
     {
         return m_RootHandle;
     }
 
-    // The view (+4), i.e. the archive header.
+    // The view, i.e. the archive header.
     const unsigned char* GetView() const
     {
         return m_View;
@@ -133,11 +131,10 @@ public:
 
     bool InitializeArchiveView(HANDLE file, const void* mapView, unsigned long mapSize);
 
-    // Slot 6: LAB_06b71640 / LAB_06b720f0 (Path, Handle). Directory bit of the record the
-    // path names (0x2C: byte [rec+8] & 0x10; 0x0C: bit 31 << 4), -1 when it is missing.
+    // The FILE_ATTRIBUTE_DIRECTORY bit of the record path names, -1 when it is missing.
     int GetAttributes(const char* path, unsigned long baseValue) const;
 
-    // -1 -> false; true when Value is the address of a handle in the
+    // -1 -> false; true when value is the address of a handle in the
     // list (released handles included).
     bool IsValidHandle(unsigned long value) const;
 
@@ -154,7 +151,7 @@ public:
 
     int FindNext(unsigned long id, WIN32_FIND_DATAA* out);
 
-    // Slot 13: LAB_06b71dd0 (both walkers): no slot or a free one -> 6, 0; else free it, 1.
+    // No slot or a free one -> error 6, 0; else free it, 1.
     int FindClose(unsigned long id);
 
     bool GetFileTimes(unsigned long handleValue, FILETIME* creation, FILETIME* access,
@@ -163,7 +160,8 @@ public:
 private:
     bool IsDirectoryRecord(const unsigned char* record) const;
 
-    // 0x2C: string block + rec[+4]; 0x0C: string block + (rec[0] & 0x7fffffff) + 4.
+    // The record's name in the string block: large records store its offset directly, small
+    // ones in the low 31 bits of their first dword (plus 4).
     const char* RecordName(const unsigned char* record) const;
 
     // The start record of slots 6 and 9: handle 0 and -1 mean the root record, a handle
@@ -176,8 +174,8 @@ private:
 
     UTFHandle* AllocHandle(const unsigned char* node);
 
-    // FUN_06b73ea0 and its inline copies: id - 1 (unsigned) walks one block per 4; a chain
-    // that ends first gives null (id 0 runs off the chain).
+    // id - 1 (unsigned) walks one block per 4; a chain that ends first gives null (id 0 runs
+    // off the chain).
     UTFFindSlot* SlotFromID(unsigned long id);
 
     void AdvanceSlot(UTFFindSlot* slot) const;
@@ -186,11 +184,11 @@ private:
     const unsigned char* m_View;
     UTFHandle* m_RootHandle;
     const char* m_Strings;
-    std::list<UTFHandle> m_Handles;    // +0x10 (list, count +0x18)
+    std::list<UTFHandle> m_Handles;
     unsigned long m_FreeCount;
     UTFFindBlock m_FirstBlock;
     unsigned long m_LastError;
-    FILETIME m_ArchiveTimes[3];         // +0x478 / +0x480 / +0x488 (0x0C walker only)
+    FILETIME m_ArchiveTimes[3];         // creation / access / write (small-node walker only)
 };
 
 class CNamedFactory : public IComponentFactory
@@ -229,8 +227,7 @@ public:
 
     void CopyNestedLastError();
 
-    // LAB_06b74060 (UTF, table 06b79204) / LAB_06b770a0 (DOS, table 06b792c0): one-entry
-    // {"1.11_IFileSystem", 0} table; hit -> AddRef + *Out = this; miss -> *Out = 0, -3.
+    // Knows only "1.11_IFileSystem"; hit -> AddRef + *out = this; miss -> *out = 0, -3.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
 
     unsigned long DACOM_API AddRef() override;
@@ -242,14 +239,14 @@ public:
     int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
                        unsigned long* bytesRead, unsigned long extra) override;
 
-    // DOS LAB_06b75e70 / UTF LAB_06b73d50: m_LastError=5, return 0.
+    // m_LastError=5, return 0.
     int DACOM_API Write(unsigned long, const void*, unsigned long, unsigned long*,
                          const void*) override;
-    // DOS LAB_06b75e90 / UTF LAB_06b73d40: m_LastError=5, return 0.
+    // m_LastError=5, return 0.
     int DACOM_API GetOverlappedResult(unsigned long, unsigned long, unsigned long, unsigned long) override;
     int DACOM_API SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                          unsigned long origin) override;
-    // DOS LAB_06b75e50: m_LastError=5, return 0 (UTF and MEM override).
+    // m_LastError=5, return 0 (UTF and MEM override).
     int DACOM_API SetEndOfFile(unsigned long) override;
 
     unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* highOut) override;
@@ -259,14 +256,14 @@ public:
                          unsigned long) override;
     int DACOM_API GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
                          FILETIME* writeOut) override;
-    // DOS LAB_06b75e90 / UTF LAB_06b73d40: m_LastError=5, return 0.
+    // m_LastError=5, return 0.
     int DACOM_API SetFileTimes(unsigned long, unsigned long, unsigned long, unsigned long) override;
     int DACOM_API CreateMapping(unsigned long fileKey, unsigned long security, unsigned long protect, unsigned long maxSizeHigh,
                          unsigned long maxSizeLow, unsigned long name) override;
     int DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
                          unsigned long offLow, unsigned long byteCount) override;
 
-    // DOS LAB_06b75350: always 1. Does not UnmapViewOfFile.
+    // Always 1; does not call UnmapViewOfFile.
     int DACOM_API UnmapFileView(unsigned long) override
     {
         return 1;
@@ -283,23 +280,23 @@ public:
     {
         return 0;
     }
-    // DOS LAB_06b75ef0 / UTF LAB_06b73d20: m_LastError=5, return 0.
+    // m_LastError=5, return 0.
     int DACOM_API CreateNode(const char*, unsigned long) override;
-    // DOS LAB_06b75e50 / UTF LAB_06b73d10: m_LastError=5, return 0.
+    // m_LastError=5, return 0.
     int DACOM_API RemoveNode(unsigned long) override;
 
     int DACOM_API GetCurrentPath(unsigned long maxChars, char* out) override;
 
     int DACOM_API OpenNode(const char* name) override;
 
-    // DOS LAB_06b75e50 / UTF LAB_06b73d10: m_LastError=5, return 0.
+    // m_LastError=5, return 0.
     int DACOM_API RemoveFile(unsigned long) override;
-    // DOS LAB_06b75ed0 / UTF LAB_06b73d30: m_LastError=5, return 0.
+    // m_LastError=5, return 0.
     int DACOM_API CopyFileTo(unsigned long, unsigned long, unsigned long) override;
-    // DOS LAB_06b75ef0 / UTF LAB_06b73d20: m_LastError=5, return 0.
+    // m_LastError=5, return 0.
     int DACOM_API MoveFileTo(unsigned long, unsigned long) override;
     int DACOM_API GetPathAttributes(const char* relPath) override;
-    // DOS LAB_06b75ef0 / UTF LAB_06b73d20: m_LastError=5, return 0.
+    // m_LastError=5, return 0.
     int DACOM_API SetPathAttributes(unsigned long, unsigned long) override;
     int DACOM_API GetFileSystemError() override
     {
@@ -313,28 +310,28 @@ public:
     {
         return (int)(m_AccessFlags);
     }
-    // DOS LAB_06b75e20: *Out = +0x120 (no Out check), AddRef it when set, return 0.
+    // *out = m_NestedChild (no out check), AddRef it when set, return 0.
     int DACOM_API GetParentFileSystem(IFileSystem** out) override;
     int DACOM_API FailOperation90(unsigned long, unsigned long) override
     {
-        // LAB_06b776a0: always fails.
+        // Always fails.
         return (int)(0xFFFFFFFF);
     }
     int DACOM_API FailOperation94(unsigned long, unsigned long) override
     {
-        // LAB_06b776a0 (shared with FailOperation90).
+        // Always fails (one body with FailOperation90 in the original).
         return (int)(0xFFFFFFFF);
     }
     int DACOM_API FailOperation98(unsigned long, unsigned long, unsigned long, unsigned long,
                          unsigned long) override
     {
-        // LAB_06b776b0: always fails.
+        // Always fails.
         return (int)(0xFFFFFFFF);
     }
     int DACOM_API FailOperation9C(unsigned long, unsigned long, unsigned long, unsigned long,
                          unsigned long) override
     {
-        // LAB_06b776b0 (shared with FailOperation98).
+        // Always fails (one body with FailOperation98 in the original).
         return (int)(0xFFFFFFFF);
     }
     int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override;
@@ -358,8 +355,8 @@ public:
 
     void DetachTokensFromOpen(const DosOpenFile* open);
 
-    // The hit path of FUN_06b74bf0. CloseFile has already rejected
-    // the current handle +0x130, so the entry is never the current file.
+    // The hit path of CloseFile, which has already rejected the current file handle, so the
+    // entry is never the current file.
     void CloseOneOpenFile(unsigned long handle);
 
     void CloseAllOpenFiles();
@@ -398,7 +395,7 @@ protected:
     unsigned long m_MappedPos;
     unsigned long m_LastError;
     unsigned long m_AccessFlags;
-    // Retail DOS +0x128: 1 once this instance is bound to one file (or to a nested
+    // 1 once this instance is bound to one file (or to a nested
     // parent file); CDosFileSystem::CreateInstance refuses to run on such an instance.
     unsigned long m_FileInstance;
     std::map<unsigned long, DosOpenFile*> m_OpenFiles;
@@ -408,10 +405,10 @@ protected:
 class CDosFileSystem final : public CFileSystemBase
 {
 public:
-    // FUN_06b74b20 (DOS part): a fresh instance's root is "\".
+    // A fresh instance's root is "\".
     CDosFileSystem();
 
-    // Single exit: *Instance = Created; every early failure leaves Created = 0.
+    // Single exit: *instance = created; every early failure leaves created = 0.
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 
 private:
@@ -421,7 +418,7 @@ private:
 
     Genresult CreateRelative(FileSystemDesc* fsDesc, void** created);
 public:
-    // OpenNode (+0x60) is CFileSystemBase::OpenNode = LAB_06b756b0.
+    // OpenNode is CFileSystemBase::OpenNode.
 
     int DACOM_API FindFirst(const char* pattern, WIN32_FIND_DATAA* findData) override;
     int DACOM_API FindNext(unsigned long handle, WIN32_FIND_DATAA* findData) override;
@@ -435,10 +432,12 @@ public:
 
     ~CUTFFileSystem() override;
 
-    // The walker every walker-backed slot uses: +0x230's +0x238, else the own +0x238.
+    // The walker every walker-backed method uses: m_ArchiveOwner's m_Walker, else the own
+    // m_Walker.
     UTFWalker* ActiveWalker() const;
 
-    // This object's root handle: the own walker's slot 0, else +0x23c (a clone's node).
+    // This object's root handle: the own walker's root handle, else m_OwnRootHandle (a
+    // clone's node).
     UTFHandle* RootHandle() const;
 
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
@@ -456,18 +455,18 @@ private:
 public:
     int DACOM_API GetCurrentPath(unsigned long maxChars, char* out) override;
 
-    // UTF LAB_06b73c70: signed clamp. No terminator fix-up when MaxChars cuts the path.
+    // Signed clamp. No terminator fix-up when maxChars cuts the path.
     void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) override;
 
-    // UTF LAB_06b73130: FUN_06b75420's body with the root = the current path +0x128.
+    // CFileSystemBase::ResolvePath's body with m_CurrentPath as the root.
     int DACOM_API ResolvePath(char* dest, const char* src, unsigned long destChars) override;
 
     int DACOM_API OpenNode(const char* name) override;
 
     UTFHandle* ResolveHandle(unsigned long handle) const;
 
-    // UTF LAB_06b72e90: no handle -> m_LastError=5, -1; else the handle's size (slot 2).
-    unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* /*HighOut*/) override;
+    // No handle -> m_LastError=5, -1; else the handle's size.
+    unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* /*highOut*/) override;
     int DACOM_API SeekFile(unsigned long handle, unsigned long offLow, unsigned long*,
                          unsigned long origin) override;
     int DACOM_API GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
@@ -478,21 +477,21 @@ public:
     int DACOM_API CloseFile(unsigned long handle) override;
 
     int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
-                       unsigned long* bytesRead, unsigned long /*Extra*/) override;
+                       unsigned long* bytesRead, unsigned long /*extra*/) override;
     int DACOM_API CreateMapping(unsigned long fileKey, unsigned long, unsigned long protect,
                          unsigned long, unsigned long, unsigned long) override;
     int DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long,
                          unsigned long offLow, unsigned long byteCount) override;
 
-    // The +0x240 token whose payload address is Value.
+    // The m_MapTokens entry whose payload address is value.
     std::list<UTFHandle*>::iterator FindMapToken(unsigned long value);
 
-    // UTF LAB_06b739e0: 1 if parent UTF at +0x230, else error 5 / 0.
+    // 1 if there is an m_ArchiveOwner, else error 5 / 0.
     int DACOM_API UnmapFileView(unsigned long) override;
 
     int DACOM_API OpenByDesc(FileSystemDesc* desc) override;
 
-    // UTF LAB_06b73cc0: *Out = +0x234 (no Out check), AddRef it when set, return 0.
+    // *out = m_ParentFileSystem (no out check), AddRef it when set, return 0.
     int DACOM_API GetParentFileSystem(IFileSystem** out) override;
     int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback, unsigned long arg1) override
     {
@@ -504,17 +503,18 @@ public:
     int DACOM_API FindClose(unsigned long handle) override;
 
 private:
-    // +0x20: the path this object was created from (Desc->Path, "\" for the factory),
-    // +0x124: its length / the clone's prefix, +0x128: the current path OpenNode keeps.
+    // m_OwnPath: the path this object was created from (desc->Path, "\" for the factory),
+    // m_OwnPathPrefix: its length / the clone's prefix, m_CurrentPath: the current path
+    // OpenNode keeps.
     char m_OwnPath[264];
     unsigned long m_OwnPathPrefix;
     char m_CurrentPath[264];
-    UTFHandle* m_OpenNodeHandle;       // +0x22c, the handle OpenNode last opened
-    CUTFFileSystem* m_ArchiveOwner;     // +0x230, AddRef'd
-    CUTFFileSystem* m_ParentFileSystem; // +0x234, AddRef'd
-    UTFWalker* m_Walker;               // +0x238, archives only
-    UTFHandle* m_OwnRootHandle;        // +0x23c, a clone's node handle (owner's walker)
-    std::list<UTFHandle*> m_MapTokens; // +0x240, Slot3C tokens
+    UTFHandle* m_OpenNodeHandle;       // the handle OpenNode last opened
+    CUTFFileSystem* m_ArchiveOwner;     // AddRef'd
+    CUTFFileSystem* m_ParentFileSystem; // AddRef'd
+    UTFWalker* m_Walker;               // archives only
+    UTFHandle* m_OwnRootHandle;        // a clone's node handle (owner's walker)
+    std::list<UTFHandle*> m_MapTokens; // MapFileView tokens
 };
 
 class CMemFileSystem final : public CFileSystemBase
@@ -531,8 +531,7 @@ public:
         }
         unsigned long DACOM_API AddRef() override { return m_Owner->AddRef(); }
         unsigned long DACOM_API Release() override { return m_Owner->Release(); }
-        // LAB_06b772a0 (slot 3 of the inner vtable 06b792e0, this = MEM+4): buffer [MEM+8],
-        // size [MEM+0xC]. No argument checks.
+        // The owner's view and allocation size. No argument checks.
         Genresult DACOM_API GetBuffer(void** outPtr, unsigned long* outSize) override
         {
             *outPtr = m_Owner->GetMappedView();
@@ -551,10 +550,10 @@ public:
 
     ~CMemFileSystem() override;
 
-    // LAB_06b77a50, table 06b79398: {"1.11_IFileSystem", 0}, {"1.11_IDataBuffer", 4}, null.
+    // "1.11_IFileSystem" resolves to this, "1.11_IDataBuffer" to m_Inner.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
 
-    // No null check of Instance.
+    // No null check of instance.
     Genresult DACOM_API CreateInstance(ComponentDesc*, void** instance) override;
     int DACOM_API GetAccessFlags() override
     {
@@ -563,12 +562,10 @@ public:
     Genresult InitializeFromDescriptor(FileSystemDesc* desc);
 
     // Owned (flags & 1) -> VirtualFree(MEM_RELEASE) when flags & 4, else
-    // free(); the view (+8) is released without a null test and cleared in every path.
+    // free(); the view is released without a null test and cleared in every path.
     void ReleaseMemBuffer();
 
-    // MEM (table 06b792f0) LAB_06b775b0: +0x10 / +0x44 / +0x50 / +0x58 / +0x60 /
-    // +0x64 / +0x70, and LAB_06b775d0: +0x54 / +0x5C / +0x6C / +0x74, return 0 and leave
-    // m_LastError alone (+0x50 comes from the base).
+    // The stubs below return 0 and leave m_LastError alone.
     int DACOM_API CloseFile(unsigned long) override { return 0; }
     int DACOM_API UnmapFileView(unsigned long) override { return 0; }
     int DACOM_API RemoveNode(unsigned long) override { return 0; }
@@ -591,11 +588,11 @@ public:
     int DACOM_API ResolvePath(char* destArg, const char* srcArg,
                          unsigned long destCharsArg) override;
 
-    // MEM LAB_06b77690: *Out = 0 (no Out check), return -1.
+    // *out = 0 (no out check), return -1.
     int DACOM_API GetParentFileSystem(IFileSystem** out) override;
     int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) override;
 
-    // MEM vtable 06b792f0 +0x18 = LAB_06b77330, not the DOS failure stub.
+    // A real write, not the base failure stub.
     int DACOM_API Write(unsigned long handle, const void* buffer, unsigned long size,
                          unsigned long* bytesWritten, const void* positionOverride) override;
     int DACOM_API SetEndOfFile(unsigned long) override;
@@ -671,8 +668,7 @@ public:
     // The vector frees itself here.
     ~CSearchPathInstance();
 
-    // LAB_06b78140, table 06b793d8: {"1.11_ISearchPath", 0}, {"1.11_IComponentFactory", 0},
-    // null. Both entries resolve to this.
+    // "1.11_ISearchPath" and "1.11_IComponentFactory" both resolve to this.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
 
     unsigned long DACOM_API AddRef() override;
@@ -687,16 +683,16 @@ public:
 
     void OpenSearchPathSlot(size_t slot, char* segment);
 
-    // Copy the path at +4.
+    // Copy m_PathText.
     int DACOM_API GetPath(char* dest, unsigned long maxChars) override;
 
-    // Inlined twice in retail: slots are released from the last to the first.
+    // Slots are released from the last to the first.
     void ReleaseChildren();
 
 private:
     unsigned long m_RefCount;
     char m_PathText[0x108];
-    std::vector<IFileSystem*> m_Children; // +0x10c block, slot count = size()
+    std::vector<IFileSystem*> m_Children; // slot count = size()
     int m_ChildCount;
 };
 
@@ -705,6 +701,6 @@ class CSearchPathFactory final : public CNamedFactory
 public:
     CSearchPathFactory() : CNamedFactory("SearchPath") {}
 
-    // Case-sensitive name compare; the object is calloc(0x118) in retail.
+    // Case-sensitive name compare.
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };

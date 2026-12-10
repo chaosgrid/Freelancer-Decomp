@@ -6,7 +6,7 @@
 // d3d8types.h cannot be included next to d3d9types.h, so the layouts are re-declared from the
 // DirectX 8.1 SDK and pinned with static_asserts. They are filled from the D3D9 structures.
 //
-// Port-only: Direct3D 9 build needs D3D8-shaped records that d3d8types.h cannot supply.
+// The Direct3D 9 build needs D3D8-shaped records that d3d8types.h cannot supply.
 
 #pragma once
 

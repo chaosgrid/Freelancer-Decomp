@@ -13,7 +13,7 @@ namespace
     // CMemFileSystem::m_MemFlags: who owns the view and how it may grow.
     enum MemFileState
     {
-        MEM_FILE_OWNS_VIEW = 0x1,     // the view is released with the file (FUN_06b77250)
+        MEM_FILE_OWNS_VIEW = 0x1,     // the view is released with the file (ReleaseMemBuffer)
         MEM_FILE_FIXED_SIZE = 0x2,    // wrapped caller buffer: writes are cut at m_AllocSize, no growing
         MEM_FILE_VIRTUAL_ALLOC = 0x4, // the view came from VirtualAlloc (else malloc)
     };
@@ -21,8 +21,8 @@ namespace
 
 int InvokeDosRootLockedCall(unsigned long arg0, unsigned long callback, unsigned long arg1)
 {
-    // FUN_06b76410: lock DAT_06b7a224+0x154, stdcall Callback(Arg0, Arg1)
-    // unconditionally, unlock, return its result.
+    // Lock g_DosRootLock, call callback(arg0, arg1) unconditionally, unlock, return its
+    // result.
     typedef int(__stdcall* FLockedCallFn)(unsigned long, unsigned long);
     EnterCriticalSection(g_DosRootLock);
     const int result = ((FLockedCallFn)(callback))(arg0, arg1);
@@ -69,7 +69,7 @@ Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
 {
     if (desc->Parent != nullptr)
         return (Genresult)(0xFFFFFFFE);
-    // FUN_06b777f0; "MEM" is DAT_06b7a1f0, compared case-sensitively.
+    // "MEM" is compared case-sensitively.
     if (desc->Implementation == nullptr || std::strcmp(desc->Implementation, "MEM") != 0)
         return GR_GENERIC;
 
@@ -215,7 +215,8 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
         }
         else
         {
-            // Retail's round-up (+0xFFFF, 4 KB mask): unsigned, wraps, no clamp.
+            // The original's round-up (add 0xFFFF, clear the low 12 bits): unsigned, wraps, no
+            // clamp.
             const unsigned long newSize = (end + 0xFFFF) & 0xFFFFF000;
             void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
             if (newView == nullptr)
@@ -286,7 +287,7 @@ int DACOM_API CMemFileSystem::Read(unsigned long handle, void* buffer, unsigned 
     unsigned long got = size;
     if (got > remain)
         got = remain;
-    // No checks on Buffer or BytesRead.
+    // No checks on buffer or bytesRead.
     std::memcpy(buffer, static_cast<char*>(m_MappedView) + m_MappedPos, got);
     *bytesRead = got;
     m_MappedPos = m_MappedPos + got;
@@ -305,8 +306,7 @@ unsigned long DACOM_API CMemFileSystem::GetSize(unsigned long handle, unsigned l
 int DACOM_API CMemFileSystem::SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                      unsigned long origin)
 {
-    // MEM LAB_06b77460: FILE_END is relative to the allocation size (+0xC), unsigned, no
-    // clamp.
+    // FILE_END is relative to m_AllocSize, unsigned, no clamp.
     if (handle != 0)
         return -1;
     unsigned long newPos = offLow;

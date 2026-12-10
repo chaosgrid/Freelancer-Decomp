@@ -3,7 +3,7 @@
 // texture creation with the stored mip levels, and the HRESULT name table. Declared in
 // Image.h.
 //
-// Port-only: replaces the D3DX and DxErr calls of retail's renderer.
+// Stands in for the D3DX and DxErr calls of the original renderer.
 
 #include "Image.h"
 

@@ -15,12 +15,11 @@
 #include <cstddef>
 #include <cstring>
 
-// Digital Anvil FileSystem creation descriptor (size 0x30 or 0x34). DALib::OpenData / ReadFile.dll.c.
-// FileSystemDesc::MemFlags of a "MEM" file system descriptor (FUN_06b777f0).
+// FileSystemDesc::MemFlags of a "MEM" file system descriptor.
 enum MemFileDescFlag
 {
-    MEM_DESC_USE_BUFFER = 0x1,    // wrap memBuffer in place instead of allocating a buffer of memSize
-    MEM_DESC_OWN_BUFFER = 0x2,    // with MEM_DESC_USE_BUFFER: the file object frees memBuffer on release
+    MEM_DESC_USE_BUFFER = 0x1,    // wrap MemBuffer in place instead of allocating a buffer of MemSize
+    MEM_DESC_OWN_BUFFER = 0x2,    // with MEM_DESC_USE_BUFFER: the file object frees MemBuffer on release
 };
 
 // Size is 0x30 or 0x34 (0x40 for MEM); InterfaceName is "FileSystem".
@@ -37,14 +36,13 @@ struct FileSystemDesc : ComponentDesc
     IDAComponent* Parent;            // +0x28
     unsigned long Extra;             // +0x2C
     unsigned long FindHandle;           // +0x30  0xFFFFFFFF when Size==0x34
-    void* MemBuffer;                 // +0x34  MEM size 0x40 only (FUN_06b777f0)
+    void* MemBuffer;                 // +0x34  MEM size 0x40 only
     unsigned long MemSize;           // +0x38
-    unsigned long MemFlags;          // +0x3C  bit0=wrap pointer, bit1=flag+1
+    unsigned long MemFlags;          // +0x3C  MemFileDescFlag bits
 
-    // Each module compiles its own copy (RendComp FUN_06c24980, Deformable2 FUN_065f3e80;
-    // thiscall, RET 8). The 0x34 descriptor for path with the interface name ("FileSystem"):
-    // GENERIC_READ, share 1, OPEN_EXISTING, 0x8000080, +0x30 = -1; returns this. Retail clears
-    // only +0x08..+0x33; the whole record is zeroed here.
+    // Each module compiles its own copy. The 0x34 descriptor for newPath with the interface
+    // name ("FileSystem"): GENERIC_READ, share 1, OPEN_EXISTING, 0x8000080, FindHandle = -1;
+    // returns this. The original clears only +0x08..+0x33; the whole record is zeroed here.
     FileSystemDesc* Init(const char* newPath, const char* newInterfaceName)
     {
         *this = FileSystemDesc{};
@@ -65,9 +63,9 @@ struct FileSystemDesc : ComponentDesc
 static_assert(offsetof(FileSystemDesc, FindHandle) == 0x30, "DOS/UTF desc prefix is 0x34");
 static_assert(sizeof(FileSystemDesc) == 0x40, "MEM tail extends the desc to 0x40");
 
-// File-system instances also expose their component factory. Slots +0x10..+0x78 follow the
-// Win32 file API one for one, in winbase.h order and with its argument counts (the MEM table
-// 06b792f0 confirms each RET size): CloseHandle, ReadFile, WriteFile, GetOverlappedResult,
+// File-system instances also expose their component factory. The methods from CloseFile to
+// GetFileSystemError follow the Win32 file API one for one, in winbase.h order and with its
+// argument counts: CloseHandle, ReadFile, WriteFile, GetOverlappedResult,
 // SetFilePointer, SetEndOfFile, GetFileSize, LockFile, UnlockFile, Get/SetFileTime, the mapping
 // trio, FindFirst/Next/Close, Create/RemoveDirectory, Get/SetCurrentDirectory (OpenNode),
 // DeleteFile, CopyFile, MoveFile, Get/SetFileAttributes, GetLastError. The names avoid the
@@ -102,7 +100,7 @@ struct IFileSystem : IComponentFactory
     virtual int DACOM_API FindFirst(const char* pattern, WIN32_FIND_DATAA* findData) = 0;
     virtual int DACOM_API FindNext(unsigned long handle, WIN32_FIND_DATAA* findData) = 0;
     virtual int DACOM_API FindClose(unsigned long handle) = 0;
-    // +0x54: alchemy's library savers call it with (name, 0) before OpenNode on that name.
+    // Alchemy's library savers call it with (name, 0) before OpenNode on that name.
     virtual int DACOM_API CreateNode(const char* name, unsigned long security) = 0;
     virtual int DACOM_API RemoveNode(unsigned long name) = 0;
     virtual int DACOM_API GetCurrentPath(unsigned long maxChars, char* out) = 0;
@@ -119,13 +117,14 @@ struct IFileSystem : IComponentFactory
     virtual void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) = 0;
     virtual int DACOM_API GetAccessFlags() = 0;
     virtual int DACOM_API GetParentFileSystem(IFileSystem** out) = 0;
-    virtual int DACOM_API FailOperation90(unsigned long a1, unsigned long a2) = 0; // +0x90 TODO: original operation contract.
-    virtual int DACOM_API FailOperation94(unsigned long a1, unsigned long a2) = 0; // +0x94 TODO: original operation contract.
+    // The four FailOperation methods have no known contract; every implementation returns -1.
+    virtual int DACOM_API FailOperation90(unsigned long a1, unsigned long a2) = 0;
+    virtual int DACOM_API FailOperation94(unsigned long a1, unsigned long a2) = 0;
     virtual int DACOM_API FailOperation98(unsigned long a1, unsigned long a2, unsigned long a3,
-                                 unsigned long a4, unsigned long a5) = 0; // +0x98 TODO: original operation contract.
+                                 unsigned long a4, unsigned long a5) = 0;
     virtual int DACOM_API FailOperation9C(unsigned long a1, unsigned long a2, unsigned long a3,
-                                 unsigned long a4, unsigned long a5) = 0; // +0x9C TODO: original operation contract.
-    // +0xA0: Callback(Arg0, Arg1) under the instance lock (DOS: its critical section).
+                                 unsigned long a4, unsigned long a5) = 0;
+    // callback(arg0, arg1) under the instance lock (DOS: its critical section).
     virtual int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback,
                                  unsigned long arg1) = 0;
     virtual int DACOM_API ResolvePath(char* dest, const char* src,

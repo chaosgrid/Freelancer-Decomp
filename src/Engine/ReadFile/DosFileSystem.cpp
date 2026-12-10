@@ -11,8 +11,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Retail DOS directory CreateInstance (LAB_06b746bf): cache strlen, drop one
-    // trailing slash, write '\' there.
+    // Drop one trailing slash, write '\' there and return the prefix length.
     unsigned long SealDirectoryPathPrefix(char* path, unsigned long pathChars)
     {
         if (path == nullptr || pathChars < 2)
@@ -37,7 +36,7 @@ CDosFileSystem::CDosFileSystem()
 // Retail: 0x06b74470
 Genresult DACOM_API CDosFileSystem::CreateInstance(ComponentDesc* desc, void** instance)
 {
-    // Retail compares 0xB bytes, which equals strcmp.
+    // The original compares 0xB bytes, which equals strcmp.
     if ((desc->Size != offsetof(FileSystemDesc, MemBuffer) && desc->Size != offsetof(FileSystemDesc, FindHandle)) ||
         std::strcmp(desc->InterfaceName, "FileSystem") != 0)
     {
@@ -81,9 +80,8 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
 
     if (fsDesc->Parent != nullptr)
     {
-        // Retail (06B7484C) uses the child without a null test and writes the path to
-        // the singleton (06B748A8 lea [ebx+0Dh]); the port tests the child and gives it
-        // the path.
+        // The original uses the child without a null test and writes the path to the
+        // singleton; this version tests the child and gives it the path.
         if (child == nullptr)
             return GR_GENERIC;
         child->AttachNestedChild(static_cast<IFileSystem*>(fsDesc->Parent));
@@ -140,11 +138,11 @@ Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
         return GR_OK;
     }
 
-    // DAT_06b7a1d8; retail's 4-byte compare equals a case-sensitive strcmp.
+    // The original's 4-byte compare equals a case-sensitive strcmp.
     if (fsDesc->Implementation != nullptr && std::strcmp(fsDesc->Implementation, "DOS") == 0)
     {
         CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
-        // Retail (06B74758) uses the new object untested; the port fails like the
+        // The original uses the new object untested; this version fails like the
         // directory branch above.
         if (child == nullptr)
             return GR_GENERIC;
@@ -154,7 +152,7 @@ Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
             m_LastError = GetLastError();
             return (Genresult)(0xFFFFFFFA);
         }
-        // The root keeps Desc->Path as given, not the resolved path.
+        // The root keeps fsDesc->Path as given, not the resolved path.
         child->SetRootFromPath(fsDesc->Path);
         child->SetAccessFlags(fsDesc->Access);
         child->SetFileInstance(1);
@@ -178,9 +176,9 @@ int DACOM_API CDosFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
         return -1;
     }
     char resolved[0x105] = {};
-    // Retail (06B753AD) inverts the join test, so a pattern that joins fails with 0xA1,
-    // and tests FindFirstFileA against 0; the port searches when the join succeeds and
-    // treats INVALID_HANDLE_VALUE as the failure it is.
+    // The original inverts the join test, so a pattern that joins fails with 0xA1, and tests
+    // FindFirstFileA against 0; this version searches when the join succeeds and treats
+    // INVALID_HANDLE_VALUE as the failure it is.
     if (JoinRoot(m_RootPath, pattern, resolved, 0x104) == 0)
     {
         m_LastError = ERROR_BAD_PATHNAME;

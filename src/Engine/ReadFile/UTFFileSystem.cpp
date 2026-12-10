@@ -18,29 +18,30 @@ namespace
     const unsigned long UTF_NODE12 = 0x0C;
     const unsigned long UTF_NODE2C = 0x2C;
 
-    // On-disk UTF header (FUN_06b71190 / FUN_06b714f0 / LAB_06b71f50). Retail ReadFile reads
-    // only Magic, Version, TreeOffset, nodeSize, StringOffset and DataOffset; the Unk fields are
-    // never touched.
+    // On-disk UTF header. ReadFile reads only Magic, Version, TreeOffset, NodeSize,
+    // StringOffset and DataOffset; the Unk fields are never touched.
     struct UTFHeader
     {
         unsigned long Magic;
         unsigned long Version;
         unsigned long TreeOffset;
-        unsigned long TreeSize; // +0x0C  bytes of the node tree (a multiple of nodeSize)
-        unsigned long Unk10; // +0x10  never read; 0 in 3034 of 3072 retail UTF files, unpatterned in the rest
-        unsigned long NodeSize;       // +0x14  0x0C or 0x2C
+        unsigned long TreeSize; // bytes of the node tree (a multiple of NodeSize)
+        // Never read; 0 in 3034 of 3072 retail UTF files, unpatterned in the rest.
+        unsigned long Unk10;
+        unsigned long NodeSize;       // 0x0C or 0x2C
         unsigned long StringOffset;
-        unsigned long StringSize; // +0x1C  allocated bytes of the name block (DataOffset/TreeOffset - StringOffset)
-        unsigned long StringUsedSize; // +0x20  bytes of the name block in use (ends at the last name's NUL)
-        unsigned long DataOffset;     // +0x24  IDataBuffer+4 → view; Read uses view[+0x24]
-        unsigned long Unk28; // +0x28  never read; 0 in 3034 of 3072 retail UTF files
-        unsigned long Unk2C; // +0x2C  never read; 0 in 3034 of 3072 retail UTF files
-        unsigned long FileTimeLow; // +0x30  low dword of the FILETIME the exporter stamped (with +0x34)
-        unsigned long FileTimeHigh; // +0x34  high dword of the FILETIME (with +0x30)
+        // Allocated bytes of the name block (DataOffset/TreeOffset - StringOffset).
+        unsigned long StringSize;
+        unsigned long StringUsedSize; // bytes of the name block in use (ends at the last name's NUL)
+        unsigned long DataOffset;     // start of the file data; Read adds it to the view
+        unsigned long Unk28; // never read; 0 in 3034 of 3072 retail UTF files
+        unsigned long Unk2C; // never read; 0 in 3034 of 3072 retail UTF files
+        unsigned long FileTimeLow; // low dword of the FILETIME the exporter stamped
+        unsigned long FileTimeHigh; // high dword of that FILETIME
     };
 
-    // FUN_06b72dd0 (thiscall on &Map->Mapping): with a mapping, unmap the view (if any,
-    // view and size -> 0) and close the mapping; without one, only view and size -> 0.
+    // With a mapping, unmap the view (if any, view and size -> 0) and close the mapping;
+    // without one, only view and size -> 0.
     void ReleaseArchiveMapping(UTFArchiveMap* map)
     {
         if (map->Mapping != nullptr)
@@ -151,10 +152,10 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** i
     void* created = nullptr;
     IDataBuffer* dataBuffer = nullptr;
     const char* openPath = fsDesc->Path;
-    // The root test is on the own path +0x20 == "\" (the registered factory; an
-    // archive or a clone holds the Desc->Path it was made from).
+    // The root test is m_OwnPath == "\" (the registered factory; an archive or a clone holds
+    // the desc->Path it was made from).
     const bool atRoot = m_OwnPath[0] == '\\' && m_OwnPath[1] == '\0';
-    // Named UB: _fullpath's result is not checked; on failure retail hands
+    // Named UB: _fullpath's result is not checked; on failure the original hands
     // uninitialised stack bytes to _access/CreateFileA. Zero-filled here.
     char fullPath[0x104] = {};
 
@@ -414,7 +415,7 @@ int DACOM_API CUTFFileSystem::OpenNode(const char* name)
     if (m_OpenNodeHandle != nullptr)
         activeW->CloseHandle(m_OpenNodeHandle);
     m_OpenNodeHandle = opened;
-    // m_CurrentPath is +0x128; Len >= 1 after a successful join.
+    // len >= 1 after a successful join.
     const size_t len = std::strlen(dest);
     std::memcpy(m_CurrentPath, dest, len + 1);
     if (!IsJoinSeparator(m_CurrentPath[len - 1]))
@@ -547,8 +548,7 @@ int DACOM_API CUTFFileSystem::CloseFile(unsigned long handle)
         utfHandle = UTFWalker::HandleFromValue(handle);
     if (utfHandle == nullptr)
     {
-        // FUN_06b737a0 formats into a 0x2000 stack buffer with the owner's (+0x230) or
-        // own +0x20 path.
+        // The message names m_ArchiveOwner's or the own m_OwnPath.
         char message[0x2000];
         const char* path = m_ArchiveOwner != nullptr ? m_ArchiveOwner->m_OwnPath : m_OwnPath;
         _snprintf(message, sizeof(message), "attempting to close invalid handle (%s)", path);

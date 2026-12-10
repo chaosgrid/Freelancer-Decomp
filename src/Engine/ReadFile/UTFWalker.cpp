@@ -9,7 +9,7 @@
 #include <list>
 #include <new>
 
-#include "DACOM/CallDacomStricmp.h" // DACOM.DLL!stricmp, the import the retail UTF walker lookups call
+#include "DACOM/CallDacomStricmp.h"
 
 // Helpers local to this file.
 namespace
@@ -38,8 +38,7 @@ namespace
         return (char)(byte);
     }
 
-    // FUN_06b761a0 (fastcall Name, Pattern) — recursive '*' / '?' matcher (UTF Find, not DOS
-    // FindFirst). No argument checks.
+    // Recursive '*' / '?' matcher (UTF Find, not DOS FindFirst). No argument checks.
     int MatchUTFStarQuestion(const char* name, const char* pattern)
     {
         char patternChar = *pattern;
@@ -131,7 +130,7 @@ unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset)
 namespace
 {
     // A packed UTF time (low word = DOS date, high word = DOS time) through
-    // DosDateTimeToFileTime, as LAB_06b71e30 and LAB_06b71c70 do; the BOOL result is ignored.
+    // DosDateTimeToFileTime; the BOOL result is ignored.
     void UTFPackedToFileTime(unsigned long packed, FILETIME* out)
     {
         DosDateTimeToFileTime((WORD)(packed), (WORD)(packed >> 16), out);
@@ -276,8 +275,8 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, unsigned lo
         mask = lastSeparator + 1;
         if (lastSeparator != pattern)
         {
-            // Named UB: retail copies the directory part without a bound into a
-            // 0x104-byte stack buffer; the port cuts it there.
+            // Named UB: the original copies the directory part without a bound into a fixed
+            // buffer; this version cuts it at the buffer's end.
             char directory[0x104];
             size_t length = (size_t)(lastSeparator - pattern);
             if (length > sizeof(directory) - 1)
@@ -387,7 +386,7 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
     const unsigned char* record = slot->Next;
     if (m_LargeNodes)
     {
-        // 06b71d25..06b71d98: raw flags, the packed times, size +0x1c.
+        // Raw flags, the packed times and the size from the record.
         out->dwFileAttributes = ReadUTFDword(record, 0x08);
         UTFPackedToFileTime(ReadUTFDword(record, 0x20), &out->ftCreationTime);
         UTFPackedToFileTime(ReadUTFDword(record, 0x24), &out->ftLastAccessTime);
@@ -399,8 +398,8 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
     }
     else
     {
-        // 06b727a9..06b7280d: directory bit << 4, the archive's times, size +8 for
-        // files and 0 for directories.
+        // Directory bit << 4, the archive's times, the record's size for files and 0 for
+        // directories.
         const bool directory = (ReadUTFDword(record, 0) >> 31) != 0;
         out->dwFileAttributes = directory ? 0x10u : 0u;
         out->ftCreationTime = m_ArchiveTimes[0];
@@ -411,7 +410,7 @@ int UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
         out->dwReserved0 = 0;
         out->dwReserved1 = 0;
     }
-    // Named UB: retail strcpy's the name without a bound; the port stops at MAX_PATH.
+    // Named UB: the original strcpy's the name without a bound; this version stops at MAX_PATH.
     const char* name = RecordName(record);
     unsigned long length = 0;
     while (name[length] != '\0' && length < MAX_PATH - 1)
