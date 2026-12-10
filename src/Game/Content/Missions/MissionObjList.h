@@ -1,24 +1,22 @@
 // The [m_ObjList] directives: the commands a mission ini or a guide gives an NPC ship (goto,
 // dock, formation, ...), one class per directive type.
 //
-// The loader FUN_06f25260 reads an [m_ObjList] section into a list of directives; the factory
-// FUN_06f24870 builds one directive per type; the TU50 ship (ContentShipBase.h) runs them one
-// after the other through slot 3 (Execute). The TU37 guides build them through the factory
-// and the setters below. Every class derives from the abstract base of ObjListDirective.h
-// (vtable 06fb8314) and embeds one pub::AI op at +0x10c; slots 0-2 (AddRef / Release / sdd
-// 06f06eb0) and slot 6 (Save 06f25f30) are the base's in every vtable unless stated. No RTTI
-// in Content: the class names are the [m_ObjList] keys that create them.
+// LoadObjList reads an [m_ObjList] section into a list of directives; CreateObjListDirective
+// builds one directive per type; CContentShipBase runs them one after the other through
+// Execute. The guides build them through the factory and the setters below. Every class
+// derives from CObjListDirective (ObjListDirective.h) and embeds one pub::AI op. Each class is
+// named after the [m_ObjList] key that creates it.
 //
 // Retail: Content.dll.
 
 #pragma once
 
-// Uninitialised retail members: the factory does not write every member (e.g. the goto int
-// +0x17c, SetPriority's +0x10c). Parse writes them before any reader runs; the port starts
-// them at 0 so no member is indeterminate.
+// The original factory does not write every member (the goto directives' m_FailTextID,
+// CObjListSetPriority::m_Priority). Parse writes them before any reader runs; here they start
+// at 0 so no member is indeterminate.
 
 #include "ObjListDirective.h"
-#include "Common/PubAI.h"       // pub::AI ops
+#include "Common/PubAI.h"
 #include "Common/FixedString.h"
 
 #include <list>
@@ -26,11 +24,11 @@
 
 class INIReader;
 class CContentShipBase;
-struct Formation;            // Formations.h (TU31)
+struct Formation;            // Formations.h
 
 // The directive types of CreateObjListDirective, named after the [m_ObjList] keys LoadObjList
-// (FUN_06f25260) maps to them. 0x19 has no key (only PatrolGuides creates it); 0x17 / 0x18
-// make nothing.
+// maps to them. OBJLIST_TRACTOR_BEAM has no key (only the patrol guide creates it); the two
+// values below it make nothing.
 enum ObjListDirectiveType
 {
     OBJLIST_AVOIDANCE = 0x0,                  // "Avoidance"
@@ -59,35 +57,34 @@ enum ObjListDirectiveType
     OBJLIST_TRACTOR_BEAM = 0x19,              // CObjListTractorBeam
 };
 
-// FUN_06f24870 (cdecl): *Out = a new directive of Type (0..0x16, 0x19; 0x17 / 0x18 and
-// anything above 0x19 give null); returns *Out != null.
+// *out = a new directive of the given type (OBJLIST_AVOIDANCE .. OBJLIST_WAIT_FOR_PLAYER_MANEUVER
+// and OBJLIST_TRACTOR_BEAM; any other type gives null); returns *out != null.
 bool __cdecl CreateObjListDirective(int type, CObjListDirective** out);
 
-// FUN_06f25260 (cdecl; callers in TU38): one [m_ObjList] section. *OutNickname
-// = CreateID("") first, then the "nickname" key; every directive key appends a new directive
-// (its Name = the whole line, then its Parse) to List, which holds one reference on it.
+// Reads one [m_ObjList] section. *outNickname is CreateID("") first, then the "nickname" key;
+// every directive key appends a new directive (its name is the whole line, then its Parse) to
+// list, which holds one reference on it.
 void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
                          unsigned int* outNickname);
 
-// Factory case 0, "Avoidance" (0x120, vtable 06fb9060).
+// "Avoidance": turns collision avoidance on or off for the ship and its formation mates.
 class CObjListAvoidance : public CObjListDirective
 {
 public:
-    bool Execute(CContentShipBase* ship) override;   // 06f25f60
+    bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
-    // FUN_06f26020 (caller TU21): flagID = 0, m_Value = bAvoid.
     void SetAvoidance(bool avoid);
 
 private:
     pub::AI::CSetFlagParams m_Op;
 };
 
-// Factory case 1, "Delay" (0x11c, vtable 06fb82f8).
+// "Delay": the ship waits a number of seconds.
 class CObjListDelay : public CObjListDirective
 {
 public:
-    bool Execute(CContentShipBase* ship) override;   // 06f27900
+    bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
     // m_DelaySeconds.
@@ -96,18 +93,18 @@ public:
     pub::AI::CDirectiveDelayOp Op;
 };
 
-// Factory case 2, "Idle" (0x118, vtable 06fb900c; Parse is the base's).
+// "Idle": the ship idles. Parse is the base's.
 class CObjListIdle : public CObjListDirective
 {
 public:
-    bool Execute(CContentShipBase* ship) override;   // 06f27900 (ICF with Delay)
+    bool Execute(CContentShipBase* ship) override;
     int GetType() override;
 
 private:
     pub::AI::CDirectiveIdleOp m_Op;
 };
 
-// Factory case 3, "GotoShip" (0x1e8, vtable 06fb8f64).
+// "GotoShip": the ship flies to an object.
 class CObjListGotoShip : public CObjListDirective
 {
 public:
@@ -115,8 +112,7 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
-    // FUN_06f26150 (callers TU31, TU37): m_GotoKind = 0 (target
-    // object), TargetId = *TargetId, bFlyThrough = 0, m_ArrivalRange = Range, MaxSpeed = maxSpeed.
+    // Goes to the object *targetID without flying through it.
     void SetTarget(unsigned int const* targetID, float range, float maxSpeed);
 
     int GetFailTextID() const { return m_FailTextID; }
@@ -131,16 +127,16 @@ private:
     // (GUIDE_NOT_FOLLOWED, CContentNpcShip::OnCommLineDone); 1 is the default text 0x5462.
     // The same member in GotoSpline, GotoVec, Follow, Guide and GuideShip.
     int m_FailTextID = 0;                             // +0x17c Parse: 1, value 9
-    FixedString<0x30> m_TargetName;                        // +0x180 -> Op.TargetId
+    FixedString<0x30> m_TargetName;                        // +0x180 -> Op.TargetID
     FixedString<0x30> m_ObjectName;                        // +0x1b4 -> Op.TetherObjectID
 };
 
-// Factory case 4, "GotoSpline" (0x1b4, vtable 06fb8f48).
+// "GotoSpline": the ship flies along a spline of four points.
 class CObjListGotoSpline : public CObjListDirective
 {
 public:
     CObjListGotoSpline();
-    bool Execute(CContentShipBase* ship) override;   // 06f263a0 (shared with GotoVec)
+    bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
 
@@ -151,10 +147,10 @@ private:
 
     pub::AI::CDirectiveGotoOp m_Op;                    // +0x10c
     int m_FailTextID = 0;                             // +0x17c Parse: 1, value 20
-    FixedString<0x30> m_ObjectName;                        // +0x180 -> Op.TetherObjectID
+    FixedString<0x30> m_ObjectName;                        // +0x180 -> m_Op.TetherObjectID
 };
 
-// Factory case 5, "GotoVec" (0x1b4, vtable 06fb8f2c).
+// "GotoVec": the ship flies to a point.
 class CObjListGotoVec : public CObjListDirective
 {
 public:
@@ -162,10 +158,8 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
-    // FUN_06f26460 (callers TU37, TU43, ...): m_GotoKind = 1 (a point), Destination,
-    // m_ArrivalRange / MaxSpeed, tetherObjectID =
-    // ObjectId when (ObjectId & 0x3fffffff) != 0, bFlyThrough = 0, m_GotoCruise = bCruise, m_GotoNoCruise
-    // = bNoCruise.
+    // Goes to *destination without flying through it; objectID becomes the tether object
+    // only when it holds an id value.
     void SetDestination(Vector const* destination, float range, float maxSpeed,
                         unsigned int objectID, bool noCruise, bool cruise);
 
@@ -174,7 +168,7 @@ public:
     FixedString<0x30> ObjectName;                        // +0x180 -> Op.TetherObjectID
 };
 
-// Factory case 6, "Trail" (0x15c, vtable 06fb8e30).
+// "Trail": the ship trails a target at a distance.
 class CObjListTrail : public CObjListDirective
 {
 public:
@@ -182,17 +176,16 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
-    // FUN_06f275b0 (caller TU37).
     void SetTarget(unsigned int const* targetID, float distance);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
 
 private:
     pub::AI::CDirectiveTrailOp m_Op;
-    FixedString<0x30> m_TargetName;                        // +0x128 -> Op.TargetId
+    FixedString<0x30> m_TargetName;                        // -> m_Op.TargetID
 };
 
-// Factory case 7, "Follow" (0x168, vtable 06fb8fb8).
+// "Follow": the ship follows a target at an offset.
 class CObjListFollow : public CObjListDirective
 {
 public:
@@ -207,11 +200,11 @@ private:
     struct LayoutCheck;
 
     int m_FailTextID = 0;                             // +0x10c Parse: 1 (no value)
-    FixedString<0x30> m_TargetName;                        // +0x110 -> Op.TargetId
+    FixedString<0x30> m_TargetName;                        // +0x110 -> m_Op.TargetID
     pub::AI::CDirectiveFollowOp m_Op;                   // +0x144
 };
 
-// Factory case 8, "Guide" (0x200, vtable 06fb8f9c).
+// "Guide": the ship leads a target to a point while the target follows it.
 class CObjListGuide : public CObjListDirective
 {
 public:
@@ -219,7 +212,6 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
-    // FUN_06f26770 (callers TU37).
     void SetGuide(unsigned int const* targetID, Vector const* followOffset,
                   Vector const* destination, float range, bool noCruise, bool cruise,
                   bool startFollowing, bool flyThrough);
@@ -232,10 +224,10 @@ private:
 
     pub::AI::CDirectiveGuideOp m_Op;                    // +0x10c
     int m_FailTextID = 0;                             // +0x1c8 Parse: 1, value 19
-    FixedString<0x30> m_TargetName;                        // +0x1cc -> gotoParams.TetherObjectID
+    FixedString<0x30> m_TargetName;                        // +0x1cc -> m_Op.GotoParams.TetherObjectID
 };
 
-// Factory case 9, "GuideShip" (0x234, vtable 06fb8f80).
+// "GuideShip": the ship leads a target to an object while the target follows it.
 class CObjListGuideShip : public CObjListDirective
 {
 public:
@@ -251,11 +243,11 @@ private:
 
     pub::AI::CDirectiveGuideOp m_Op;                    // +0x10c
     int m_FailTextID = 0;                             // +0x1c8 Parse: 1, value 17
-    FixedString<0x30> m_ObjectName;                        // +0x1cc -> gotoParams.TargetId
-    FixedString<0x30> m_TargetName;                        // +0x200 -> gotoParams.TetherObjectID
+    FixedString<0x30> m_ObjectName;                        // +0x1cc -> m_Op.GotoParams.TargetID
+    FixedString<0x30> m_TargetName;                        // +0x200 -> m_Op.GotoParams.TetherObjectID
 };
 
-// Factory case 0xa, "Face" (0x188, vtable 06fb8f10).
+// "Face": the ship turns to face an object or a point.
 class CObjListFace : public CObjListDirective
 {
 public:
@@ -266,10 +258,10 @@ public:
 
 private:
     pub::AI::CDirectiveFaceOp m_Op;
-    FixedString<0x30> m_TargetName;                        // +0x154 -> Op.TargetId
+    FixedString<0x30> m_TargetName;                        // -> m_Op.TargetID
 };
 
-// Factory case 0xb, "SetLifeTime" (0x110, vtable 06fb8e84).
+// "SetLifeTime": sets the lifetime of the ship and its formation mates.
 class CObjListSetLifeTime : public CObjListDirective
 {
 public:
@@ -281,22 +273,21 @@ private:
     int m_LifeTime = 0;
 };
 
-// Factory case 0xc, "SetPriority" (0x110, vtable 06fb8ea0).
+// "SetPriority": sets the ship's directive priority.
 class CObjListSetPriority : public CObjListDirective
 {
 public:
-    bool Execute(CContentShipBase* ship) override;   // 06f28260
+    bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
 
 private:
-    int m_Priority = 0;                                // +0x10c NORMAL 1, ALWAYS_EXECUTE 0
+    int m_Priority = 0;                                // NORMAL 1, ALWAYS_EXECUTE 0
 };
 
-// Factory cases 0xd "StayInRange" (vtable 06fb8e68) and 0xe "StayOutOfRange" (06fb8e4c),
-// both 0x180 with SetZoneBehaviorParams at +0x10c and a TString at +0x14c. Their Execute
-// (06f27cb0 / 06f27fa0) and Parse (06f27df0 / 06f280a0) bodies differ only in the value
-// Parse gives Op.ZoneInvertMode first (0 / 1).
+// "StayInRange" and "StayOutOfRange": keep the ship and its formation mates inside or outside
+// a box, a sphere, or a sphere around a named object. The two classes differ only in the
+// value Parse gives m_Op.ZoneInvertMode first (INVERT_NORMAL / INVERT_INVERTED).
 class CObjListStayInRange : public CObjListDirective
 {
 public:
@@ -304,13 +295,12 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
-    // FUN_06f27db0 (callers TU61): Mode = invertMode = 0,
-    // TargetPoint = *Center, Radius = Radius.
+    // A sphere of the given radius around *center, not inverted.
     void SetSphere(Vector const* center, float radius);
 
 private:
     pub::AI::CSetZoneBehaviorParams m_Op;
-    FixedString<0x30> m_ObjectName;                        // +0x14c -> Op.TargetId
+    FixedString<0x30> m_ObjectName;                        // -> m_Op.TargetID
 };
 
 class CObjListStayOutOfRange : public CObjListDirective
@@ -323,28 +313,28 @@ public:
 
 private:
     pub::AI::CSetZoneBehaviorParams m_Op;
-    FixedString<0x30> m_ObjectName;                        // +0x14c -> Op.TargetId
+    FixedString<0x30> m_ObjectName;                        // -> m_Op.TargetID
 };
 
-// Factory case 0xf, "MakeNewFormation" (0x124, vtable 06fb8ed8, dtor 06f25210).
+// "MakeNewFormation": forms a formation of the ship and the named ships.
 class CObjListMakeNewFormation : public CObjListDirective
 {
 public:
-    bool Execute(CContentShipBase* ship) override;   // 06f283b0
-    void Parse(INIReader* reader) override;         // 06f28560
+    bool Execute(CContentShipBase* ship) override;
+    void Parse(INIReader* reader) override;
     int GetType() override;
 
 private:
     Formation* m_Formation = nullptr;
-    std::vector<FixedString<0x30>> m_MemberNames;          // +0x110 (alloc byte, +0x114..+0x11c)
-    bool m_AddFollowers = false;                      // +0x120 "ADD_FOLLOWERS"
+    std::vector<FixedString<0x30>> m_MemberNames;
+    bool m_AddFollowers = false;                      // "ADD_FOLLOWERS"
 };
 
-// Factory case 0x10, "FollowPlayer" (0x120, vtable 06fb8ebc, dtor 06f25210).
+// "FollowPlayer": the named ships follow the ship at the offsets of their formation slots.
 class CObjListFollowPlayer : public CObjListDirective
 {
 public:
-    bool Execute(CContentShipBase* ship) override;   // 06f28840
+    bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
 
@@ -353,23 +343,24 @@ private:
     std::vector<FixedString<0x30>> m_MemberNames;
 };
 
-// Factory case 0x11, "BreakFormation" (0x10c, vtable 06fb9044; Parse is the base's).
+// "BreakFormation": the ship leaves its formation. Parse is the base's.
 class CObjListBreakFormation : public CObjListDirective
 {
 public:
-    bool Execute(CContentShipBase* ship) override;   // 06f28d70
+    bool Execute(CContentShipBase* ship) override;
     int GetType() override;
 };
 
-// Factory case 0x12, "CancelObjective" (0x10c, vtable 06fb9028; Parse is the base's).
+// "CancelObjective": cancels the ship's directives, or takes it out of its formation. Parse
+// is the base's.
 class CObjListCancelObjective : public CObjListDirective
 {
 public:
-    bool Execute(CContentShipBase* ship) override;   // 06f28d90
+    bool Execute(CContentShipBase* ship) override;
     int GetType() override;
 };
 
-// Factory case 0x13, "Dock" (0x16c, vtable 06fb8ff0).
+// "Dock": the ship docks with an object.
 class CObjListDock : public CObjListDirective
 {
 public:
@@ -377,22 +368,21 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
-    // FUN_06f276f0 (callers TU37, TU53).
     void SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID);
 
     pub::AI::CDirectiveDockOp Op;
 private:
-    FixedString<0x30> m_ObjectName;                        // +0x138 -> Op.TetherObjectID
+    FixedString<0x30> m_ObjectName;                        // -> Op.TetherObjectID
 };
 
-// Factory case 0x14, "InstantTradelane" (0x124, vtable 06fb8fd4).
+// "InstantTradelane": puts the ship into a trade lane at once.
 class CObjListInstantTradelane : public CObjListDirective
 {
 public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    int GetType() override;                          // 0x13 (same body as Dock's)
-    // FUN_06f27870 (caller TU53).
+    // OBJLIST_DOCK (same body as CObjListDock::GetType).
+    int GetType() override;
     void SetLane(unsigned int const* tradeLaneID, float offset,
                  unsigned int const* nextRingID);
 
@@ -400,14 +390,13 @@ public:
     pub::AI::CDirectiveInstantTradelaneOp Op;
 };
 
-// Factory case 0x15, "Launch" (0x124, vtable 06fb8ef4).
+// "Launch": the ship launches from a dock object.
 class CObjListLaunch : public CObjListDirective
 {
 public:
-    bool Execute(CContentShipBase* ship) override;   // 06f27970
+    bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
-    // FUN_06f27a10 (caller TU53).
     void SetLaunch(unsigned int const* launchObjectID, int dockIndex, int terminalType);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
@@ -416,28 +405,27 @@ private:
     pub::AI::CDirectiveLaunchOp m_Op;
 };
 
-// Factory case 0x16, "WaitForPlayerManeuver" (0x13c, ctor FUN_06f25140, vtable 06fb907c).
+// "WaitForPlayerManeuver": the ship waits until the player flies in its formation.
 class CObjListWaitForPlayerManeuver : public CObjListDirective
 {
 public:
     CObjListWaitForPlayerManeuver();
-    bool Execute(CContentShipBase* ship) override;   // 06f27b80
+    bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
 
 private:
-    pub::AI::CDirectiveWaitForPlayerManeuverOp m_Op;    // +0x10c (m_BehaviorName -> +0x11c)
+    // BehaviorName points at m_BehaviorName.
+    pub::AI::CDirectiveWaitForPlayerManeuverOp m_Op;
     char m_BehaviorName[0x20];
 };
 
-// Factory case 0x19 (0x120, ctor FUN_06f251b0, vtable 06fb9098; no [m_ObjList] key, Parse is
-// the base's).
+// A tractor beam on one target. No [m_ObjList] key creates it; Parse is the base's.
 class CObjListTractorBeam : public CObjListDirective
 {
 public:
     bool Execute(CContentShipBase* ship) override;
     int GetType() override;
-    // FUN_06f28df0 (caller TU37).
     void SetTarget(unsigned int targetID, bool field10);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
@@ -446,11 +434,11 @@ private:
     pub::AI::CDirectiveTractorBeamOp m_Op;
 };
 
-// Retail reads some directive members by raw offset, choosing the offset only by the
-// directive's GetType() code (the NPC ship's failure text read FUN_06f34100: 3/4/5 -> +0x17c,
-// 7 -> +0x10c, 8/9 -> +0x1c8). GetType 5 is shared by GotoVec, Guide and GuideShip (all
-// three vtables' slot +0x14 are 06ee99a0), so the +0x17c read also lands on the Guide ops'
-// gotoParams.TetherFarRange. These asserts pin the offsets that read depends on.
+// The NPC ship's failure-text lookup picks the member only by the directive's GetType() code
+// (OBJLIST_GOTO_SHIP / _SPLINE / _VEC at 0x17c, OBJLIST_FOLLOW at 0x10c, OBJLIST_GUIDE /
+// _GUIDE_SHIP at 0x1c8). CObjListGuide and CObjListGuideShip also report OBJLIST_GOTO_VEC, so
+// the raw 0x17c read also lands on their m_Op.GotoParams.TetherFarRange. These asserts pin
+// the offsets that lookup depends on.
 struct CObjListGotoShip::LayoutCheck
 {
     static_assert(offsetof(CObjListGotoShip, m_FailTextID) == 0x17c, "GotoShip +0x17c");

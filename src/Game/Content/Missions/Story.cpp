@@ -1,14 +1,10 @@
 // The "Story" controller: the per-player campaign controller that creates the story mission
 // controller of the current chapter, advances the campaign and saves and loads its progress.
 //
-// Retail object is 0x3c bytes: IDLL vptr +0 (06fb4274), story-event facet vptr +4 (06fb4270,
-// one slot LAB_06ea6280), ControllerId +8, PlayerId +0xc, m_MissionNum +0x10, m_DeltaWorth +0x14,
-// m_ShipBought +0x18, m_MissionName char[0x20] +0x19.
-//
 // Retail: Content.dll.
 
 #include "Core/ContentInternal.h"
-#include "Core/StaticIDs.h" // TU15 static IDs 06ea5c10..06ea5df0
+#include "Core/StaticIDs.h"
 #include "Core/ContentPlayerState.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
@@ -21,14 +17,14 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Retail DAT_06fced28, float[43] indexed by m_MissionNum. The Story ctor rewrites
-    // indices 5/9/12/15/18/21/24/27/30/33/36/39/42; the rest stay zero (.bss).
+    // Indexed by m_MissionNum. The CStory ctor rewrites indices
+    // 5/9/12/15/18/21/24/27/30/33/36/39/42; the rest stay zero.
     float g_StoryRankThresholds[43] = {};
 
-    // Retail DAT_06fcf388; Story save and load share this process-wide flag.
+    // CStory save and load share this process-wide flag.
     unsigned char g_StoryDebugFlag = 0;
 
-    // Retail DAT_06fcee14, last campaign controller created by Story.
+    // The last campaign controller created by CStory.
     unsigned int g_StoryMissionController = 0;
 
 
@@ -93,7 +89,8 @@ namespace
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 5.0f);
     }
 
-    // FUN_06ea5f60 / FUN_06ea5f80: vptr resets only, no members to release.
+    // No members to release.
+    // Retail: 0x06ea5f60
     CStory::~CStory() = default;
 
     // Retail: 0x06ea6d00
@@ -105,9 +102,9 @@ namespace
             playerState->SetMissionNumber(chapter, advanceRank);
     }
 
-    // Shared tail of FUN_06ea6c70 and the chapter 4/8/11/14/17 arms of LAB_06ea6280
-    // (worth = FUN_06f48070). The x87 sum is truncated unrounded for the rank money.
-    void CStory::SetNextRankWorth(CContentPlayerState* /*PlayerState*/, unsigned int chapter)
+    // Shared tail of FinishMission and the chapter 4/8/11/14/17 arms of OnMissionEvent. The
+    // x87 sum is truncated for the rank money without rounding to float first.
+    void CStory::SetNextRankWorth(CContentPlayerState* /*playerState*/, unsigned int chapter)
     {
         int cash = 0;
         float assetValue = 0.0f;
@@ -119,7 +116,7 @@ namespace
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, (int)newWorth);
     }
 
-    // Inlined in message 0x35 and event 1 / chapter 23.
+    // Used by PLAYER_SHIP_ARCH_SET and by the STORY_MISSION_EVENT_JOINED event of chapter 23.
     void CStory::SetShipBoughtReputation()
     {
         m_ShipBought = true;
@@ -171,7 +168,7 @@ namespace
         if (playerState == nullptr)
             return;
 
-        // Worth = FUN_06f48070 (x87); unordered does not exit.
+        // The worth in double (x87); a NaN does not exit.
         int cash = 0;
         float assetValue = 0.0f;
         pub::Player::InspectCash(m_PlayerID, cash);
@@ -180,7 +177,7 @@ namespace
         if (currentWorth < (double)m_DeltaWorth)
             return;
 
-        // The player's live mission controller (FUN_06f487c0).
+        // The player's live mission controller.
         if ((playerState->GetLiveMission() & ID_VALUE_MASK) != 0)
             return;
 
@@ -227,7 +224,7 @@ namespace
         }
     }
 
-    // LAB_06ea6280 (secondary vtable 06fb4270).
+    // Retail: 0x06ea6280
     void CStory::OnMissionEvent(unsigned int eventKind, unsigned int chapter,
                                 unsigned int controllerToDestroy)
     {
@@ -319,8 +316,8 @@ namespace
         fprintf(file, "%s = %d\n", "debug", g_StoryDebugFlag != 0 ? 1 : 0);
     }
 
-    // Retail copies both values (m_MissionName, genericMissionPath) with unbounded
-    // inline loops; the port stops at the buffer sizes (0x1f / 0x3b characters).
+    // The original copies both values (m_MissionName, GenericMissionPath) with unbounded
+    // loops; here the copies stop at the buffer sizes (0x1f / 0x3b characters).
     // Retail: 0x06ea6900
     void CStory::OnLoad(INIReader* reader)
     {
@@ -393,13 +390,13 @@ namespace
         reader->SetState(savedState);
     }
 
-    // LAB_06ea6120 (vtable 06fb4274 slot 0).
+    // Retail: 0x06ea6120
     void CStory::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
     {
         switch (messageID)
         {
         case pub::Controller::Message::PLAYER_WORTH_CHANGED:
-            // x87: unordered does not exit.
+            // A NaN m_DeltaWorth passes this test.
             if (m_DeltaWorth != -1.0f && m_MissionNum != STORY_CHAPTER_COMPLETE &&
                 *static_cast<unsigned int const*>(messageParms) == m_PlayerID)
                 AdvanceMission();

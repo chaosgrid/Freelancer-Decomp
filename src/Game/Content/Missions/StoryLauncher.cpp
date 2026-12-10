@@ -1,11 +1,9 @@
 // The "StoryLauncher" controller: starts the "Story" controller for a player.
 //
-// Retail object is 8 bytes: vptr 06fb43c0 (slot 0 LAB_06ea6f50) + ControllerId at +4.
-//
 // Retail: Content.dll.
 
 #include "Core/ContentInternal.h"
-#include "Core/StaticIDs.h" // TU16 static IDs 06ea6d50..06ea6f30
+#include "Core/StaticIDs.h"
 #include "NPCs/NpcArchetypes.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -21,7 +19,6 @@ namespace
     {
     public:
         explicit CStoryLauncher(unsigned int const* inControllerID);
-        // Slot 1, FUN_06ea7330 -> FUN_06ea7350.
         ~CStoryLauncher() override;
 
         void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
@@ -30,8 +27,9 @@ namespace
         unsigned int m_ControllerID;
     };
 
-    // FUN_06ea6ff0; Parms is not read. Fills DAT_06fd081c from missions\specific_npc.ini; neither
-    // the open nor FUN_06f32b70 is result-tested, and a repeated nickname keeps the first.
+    // Fills g_SpecificNpcs from missions\specific_npc.ini; neither the open nor
+    // LoadNpcCharacterDesc is result-tested, and a repeated nickname keeps the first.
+    // Retail: 0x06ea6ff0
     CStoryLauncher::CStoryLauncher(unsigned int const* inControllerID)
         : m_ControllerID(*inControllerID)
     {
@@ -50,15 +48,14 @@ namespace
         }
     }
 
-    // Empties the process-wide table DAT_06fd081c.
+    // Empties the process-wide table g_SpecificNpcs.
     // Retail: 0x06ea7350
     CStoryLauncher::~CStoryLauncher()
     {
         g_SpecificNpcs.clear();
     }
 
-    // Message 7 carries the player id. The parameter object has a vtable
-    // (06fb439c).
+    // PLAYER_LOGIN carries the player id.
     // Retail: 0x06ea6f50
     void CStoryLauncher::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
     {

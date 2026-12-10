@@ -5,8 +5,8 @@
 // Retail: Content.dll.
 
 #include "MissionScript.h"
-#include "Core/StaticIDs.h"   // TU21's 16 static-init thunks 06eb7360-06eb7540
-#include "Core/DefaultID.h"   // TU21's "default" thunk 06eb7560
+#include "Core/StaticIDs.h"
+#include "Core/DefaultID.h"
 #include "Bases/BaseDB.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
@@ -17,7 +17,7 @@
 #include "MissionDialogs.h"
 #include "MissionObjList.h"
 #include "Core/ContentRef.h"
-#include "NPCs/ContentShipBase.h"       // CContentShipBase::SetDirectives
+#include "NPCs/ContentShipBase.h"
 #include "SpaceSupport/DockQueues.h"
 #include "NPCs/NpcArchetypes.h"
 #include "NPCs/PilotPersonalities.h"
@@ -30,7 +30,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Server/GameObjectEvents.h"       // the records of controller messages 0x18, 0x39
+#include "Server/GameObjectEvents.h"
 
 #include <cmath>
 #include <cstddef>
@@ -42,10 +42,9 @@
 #include <string.h>
 #include <windows.h>
 
-// DAT_06fd1c79 (see MissionScript.h).
 unsigned char g_MissionScanClamp = 0;
 
-// DAT_06fcf018: stored 0 by the TU21 ctor; retail never reads it.
+// Stored 0 by the CMissionScript ctor; nothing reads it.
 unsigned int g_MissionScriptDat06Fcf018 = 0;
 
 // Constants local to this file.
@@ -57,7 +56,7 @@ namespace
 } // namespace
 
 // =======================================================================================
-// Retail trigger engine (TU21). See MissionScript.h.
+// The trigger engine. See MissionScript.h.
 // =======================================================================================
 
 // Types and helpers local to this file.
@@ -75,8 +74,8 @@ namespace
         return new T(mission);
     }
 
-    // One Cnd_* key of FUN_06ebb850: the class and the message ids pushed into trigger +0x18
-    // after Parse.
+    // One Cnd_* key of Trigger::Load: the class and the message ids pushed into the trigger's
+    // EventIDs after Parse.
     using pub::Controller::Message;
 
     struct CndFactoryEntry
@@ -87,7 +86,7 @@ namespace
         Message EventIDs[3];   // past EventCount: unused (value-initialized)
     };
 
-    // In the order of the is_value chain.
+    // In the order the original tests the keys.
     CndFactoryEntry const g_CndFactory[] = {
         {"Cnd_BaseEnter", &NewTriggerCondition<CCndBaseEnter>, 1, {Message::BASE_ENTER}},
         {"Cnd_BaseExit", &NewTriggerCondition<CCndBaseExit>, 1, {Message::BASE_EXIT}},
@@ -136,15 +135,15 @@ namespace
         {"Cnd_WatchVibe", &NewTriggerCondition<CCndWatchVibe>, 1, {Message::HEARTBEAT}},
     };
 
-    // One Act_* key of FUN_06ebb850 (new, ctor, Parse, push_back into trigger +0x08 with
-    // FUN_06ecfc30, FUN_06ebf700 with trigger +0x2c).
+    // One Act_* key of Trigger::Load (created, parsed, appended to the trigger's Actions and
+    // given the trigger's ID).
     struct ActFactoryEntry
     {
         char const* Name;
         CAct* (*Create)(CMissionScript* mission);
     };
 
-    // In the order of the is_value chain.
+    // In the order the original tests the keys.
     ActFactoryEntry const g_ActFactory[] = {
         {"Act_ActTrig", &NewTriggerAction<CActActTrig>},
         {"Act_AddAmbient", &NewTriggerAction<CActAddAmbient>},
@@ -235,7 +234,7 @@ namespace
 } // namespace
 
 // A second Cnd_* key replaces the condition without deleting the first (a leak,
-// as retail). An unknown InitState and "repeatable = false" leave the field.
+// as in the original). An unknown InitState and "repeatable = false" leave the field.
 // Retail: 0x06ebb850
 void Trigger::Load(INIReader* reader)
 {
@@ -291,12 +290,12 @@ void Trigger::Load(INIReader* reader)
                 Repeatable = 1;
             continue;
         }
-        // Retail tests "system" and ignores the result.
+        // Tests "system" and ignores the result, as in the original.
         reader->IsValue("system");
     }
 }
 
-// FUN_06eb84c0 [Trigger] branch, after is_header("Trigger").
+// The LoadMission [Trigger] branch, after IsHeader("Trigger").
 void CMissionScript::LoadTriggerSection(INIReader* reader)
 {
     unsigned int triggerID = 0;
@@ -317,13 +316,13 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
             trigger.Load(reader);
             // The copies share the condition and action pointers.
             m_TriggerMap.insert(TriggerMap::value_type(triggerID, trigger));
-            // An InitState ACTIVE trigger also goes into +0x1e4 as {id, id}.
+            // An InitState ACTIVE trigger also goes into m_InitiallyActive as {id, id}.
             if (trigger.State == TRIGGER_STATE_ACTIVE)
                 m_InitiallyActive.insert(
                     std::map<unsigned int, unsigned int>::value_type(triggerID, triggerID));
             continue;
         }
-        // "State" goes through vtbl +0x68 and the result is dropped.
+        // "State" goes through MissionStateFromName and the result is dropped.
         if (reader->IsValue("State"))
             (void)MissionStateFromName(reader->GetValueString(0));
     }
@@ -382,7 +381,7 @@ void CMissionScript::ActivateTrigger(unsigned int const* triggerID)
         std::list<CAct*>::iterator actIt = trigger.Actions.begin();
         for (; actIt != trigger.Actions.end(); ++actIt)
             (*actIt)->Execute();
-        // Trigger::Rearm inlined.
+        // Same as Trigger::Rearm.
         if (trigger.Repeatable != 0)
         {
             trigger.State = TRIGGER_STATE_ACTIVE;
@@ -421,7 +420,8 @@ void CMissionScript::DeactivateTrigger(unsigned int const* triggerID)
     }
 }
 
-// FUN_06eb9af0. *EventId is the message id the caller (FUN_06eb8f50) stored in its local.
+// *eventID is the message id the caller stored in its local.
+// Retail: 0x06eb9af0
 void CMissionScript::DispatchTriggerEvent(Message const* eventID, void const* eventParms)
 {
     std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
@@ -461,8 +461,8 @@ void CMissionScript::DispatchTriggerEvent(Message const* eventID, void const* ev
         ++activeIt;
     }
 
-    // Drain the pending map front to back. Retail also looks the source id up in the trigger
-    // map and discards the result; that lookup has no side effect and is not reproduced.
+    // Drain the pending map front to back. The original also looks the source id up in the
+    // trigger map and discards the result; that lookup has no side effect and is left out.
     while (!m_PendingActivations.empty())
     {
         std::map<unsigned int, unsigned int>::iterator first = m_PendingActivations.begin();
@@ -480,7 +480,7 @@ void CMissionScript::TickTimers(float deltaSeconds)
     while (it != m_Timers.end())
     {
         it->Remaining = it->Remaining - deltaSeconds;
-        // DAT_06fb444c; unordered does not run.
+        // A NaN does not run.
         if (it->Remaining <= 0.0f)
         {
             if (it->Action != nullptr)
@@ -492,7 +492,7 @@ void CMissionScript::TickTimers(float deltaSeconds)
     }
 }
 
-// LAB_06eb8260 (names at DAT_06fb47c0).
+// Retail: 0x06eb8260
 int CMissionScript::MissionStateFromName(char const* name)
 {
     if (_stricmp(name, "FAIL") == 0)
@@ -513,7 +513,6 @@ void CMissionScript::SetDesiredMissionState(int state, unsigned int madLibID)
     m_StateMessageID = madLibID;
 }
 
-// FUN_06eb8f50 case 0x1000.
 void CMissionScript::ActivateInitialMissionTriggers()
 {
     std::map<unsigned int, unsigned int>::iterator it = m_InitiallyActive.begin();
@@ -524,8 +523,8 @@ void CMissionScript::ActivateInitialMissionTriggers()
 // Helpers local to this file.
 namespace
 {
-    // The script's +0x10 (Roles._First) passed as FindCharacter's role: the first role's
-    // TString at +0x00; retail passes the raw pointer, null for an empty vector.
+    // The script's first role, passed as FindCharacter's role; null for an empty role list,
+    // as in the original.
     FixedString<32> const* GetFirstRTCRole(CharacterEncounter const* script)
     {
         if (script->Roles.empty())
@@ -578,8 +577,8 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
     float const deltaX = shipPosition.x - position->x;
     float const deltaY = shipPosition.y - position->y;
     float const deltaZ = shipPosition.z - position->z;
-    // (y*y + z*z) + x*x on the x87 stack; only a distance strictly beyond the radius (and not
-    // unordered) moves the ship.
+    // (y*y + z*z) + x*x in double, as on the x87; only a distance strictly beyond the radius
+    // (and not NaN) moves the ship.
     double const distanceSq = (double)deltaY * deltaY
                               + (double)deltaZ * deltaZ
                               + (double)deltaX * deltaX;
@@ -595,11 +594,11 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
 }
 
 // =======================================================================================
-// CMissionScript (TU21 script mission, vtable 06fb4710)
+// CMissionScript
 // =======================================================================================
 
-// Slots 18 and 2 are called directly, not through the vtable.
-// +0x2b4/+0x2b8/+0x2c0/+0x2c4 and +0x308 are left to the mission ctors.
+// The CMissionObject calls are made directly, not virtually. The chapters and string ids
+// (SetChapter) and m_CurrentLocationID are left to the mission ctors.
 // Retail: 0x06eb75a0
 CMissionScript::CMissionScript(unsigned int const* inControllerID,
                                CStoryMissionCreateParms const* parms)
@@ -607,8 +606,8 @@ CMissionScript::CMissionScript(unsigned int const* inControllerID,
     , m_StoryEvents(nullptr)
     , m_PreviousMissionState(MISSION_STATE_NO_STATE)
     , m_MissionState(MISSION_STATE_NO_STATE)
-    // Retail stores 0 (06eb7793); the port stores freelancer.ini [Developer]
-    // missions_cannot_fail (0 when absent).
+    // The original stores 0; here it is freelancer.ini [Developer] missions_cannot_fail
+    // (0 when absent).
     , m_IgnoreFail(ContentMissionsCannotFail())
     , m_StartChapter(0)
     , m_JoinedChapter(0)
@@ -629,7 +628,8 @@ CMissionScript::CMissionScript(unsigned int const* inControllerID,
     m_ElapsedTime = 0.0f;
 }
 
-// FUN_06eb7d30; the remaining members, then the TU38 base (FUN_06f0ed00), die afterwards.
+// The remaining members, then the CMissionObject base, die afterwards.
+// Retail: 0x06eb7d30
 CMissionScript::~CMissionScript()
 {
     m_ActiveTriggers.clear();
@@ -675,11 +675,9 @@ void CMissionScript::ReleaseRTCScripts()
             continue;
         if (base != nullptr && it->BarSceneHandle != -1)
         {
-            // RemoveBarScene = FUN_06ea9fc0.
             base->RemoveBarScene(it->BarSceneHandle, nullptr);
             it->BarSceneHandle = -1;
         }
-        // FUN_06eb8c40 is the script's member-wise teardown.
         delete it->Encounter;
         it->Encounter = nullptr;
     }
@@ -689,18 +687,16 @@ void CMissionScript::ReleaseRTCScripts()
 // Retail: 0x06eb8a20
 void CMissionScript::StartRTCScript(MissionRTC* rtc)
 {
-    // operator new(0x54) + FUN_06ed4420.
     CharacterEncounter* script = new CharacterEncounter();
     if (FindContentPlayerState(PlayerID) != nullptr)
     {
         CContentBase* base = PlayerState->GetBaseRecord();
-        // Load = FUN_06ed44a0; the script's base must be the player's.
+        // The script's base must be the player's.
         if (base != nullptr && script->Load(rtc->Path.Data) && base->BaseID == script->BaseID)
         {
             // A mission text without a live mission takes the loaded text id.
             if (script->MissionTextID != 0 && (PlayerState->GetLiveMission() & ID_VALUE_MASK) == 0)
                 script->MissionTextID = script->LoadedMissionTextID;
-            // AllocateFormationID = FUN_06efeb00, CreateBarScene = FUN_06ea9640.
             script->SequenceID = AllocateFormationID();
             rtc->BarSceneHandle = base->CreateBarScene(script, PlayerID, ControllerID);
             rtc->Encounter = script;
@@ -754,7 +750,7 @@ void CMissionScript::LoadMissionINI(char const* iniPath)
     reader.Close();
 }
 
-// LAB_06eba010 (m_NNPath.bActive is +0x290).
+// Retail: 0x06eba010
 void CMissionScript::UpdateObjectiveTimer(Message messageID, void const* messageParms)
 {
     if (m_NNPath.IsActive())
@@ -769,8 +765,6 @@ void CMissionScript::OnNpcSystemEnter(void const* parms)
     DispatchTriggerEvent(&eventID, parms);
 }
 
-// OnMissionFail / OnMissionSucceed are vtbl +0x60 / +0x5c; OnMissionEvent is
-// m_StoryEvents vtbl 0.
 // Retail: 0x06eb9aa0
 void CMissionScript::ApplyDesiredMissionState()
 {
@@ -837,8 +831,8 @@ void CMissionScript::EndMission()
     }
     // The timer actions stay owned by their triggers.
     m_Timers.clear();
-    // Retail quirk: only a player without a ship gets lock_maneuvers(false), with that (unset)
-    // ship id. The player state is not null-tested.
+    // As in the original, only a player without a ship gets LockManeuvers(false), with that
+    // (unset) ship id. The player state is not null-tested.
     if ((PlayerState->GetShipID() & ID_VALUE_MASK) == 0)
         pub::AI::LockManeuvers(PlayerState->GetShipID(), false);
     std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
@@ -847,7 +841,7 @@ void CMissionScript::EndMission()
     ReleaseRTCScripts();
     m_FriendlyFireOffLabels.clear();
     RandEncs.clear();
-    // The global dialog map DAT_06fcf260 (TU28).
+    // The global dialog map.
     g_MissionDialogs.erase(g_MissionDialogs.begin(), g_MissionDialogs.end());
     // The SpacePop clamps back to their defaults.
     SpacePopSetAttackClamp(0);
@@ -868,13 +862,13 @@ void CMissionScript::EndMission()
     CMissionObject::EndMission();
 }
 
-// Inlined by FUN_06eb84c0 and the Act_* comm senders (insert FUN_06ed1d30).
+// Used by LoadMission and the Act_* comm senders.
 void CMissionScript::AddDialogCostume(Costume const* speakerCostume)
 {
     std::vector<Costume>::iterator it = m_DialogCostumes.begin();
     for (; it != m_DialogCostumes.end(); ++it)
     {
-        if (*it == *speakerCostume) // Costume::operator==, FUN_06eb8ef0
+        if (*it == *speakerCostume)
             return;
     }
     m_DialogCostumes.push_back(*speakerCostume);
@@ -892,10 +886,9 @@ void CMissionScript::LoadMission(INIReader* reader)
             LoadTriggerSection(reader);
             continue;
         }
-        // DAT_06fb43a0 = "NPC".
         if (reader->IsHeader("NPC"))
         {
-            // LoadMsnNpc = FUN_06f31470; a duplicate id keeps the first block.
+            // A duplicate id keeps the first block.
             MsnNpc npc;
             IDString nickname;
             nickname.Clear();
@@ -906,7 +899,7 @@ void CMissionScript::LoadMission(INIReader* reader)
         if (!reader->IsHeader("Dialog"))
             continue;
 
-        // Every "line" spoken to "Player": the speaker's costume goes into +0x31c.
+        // Every "line" spoken to "Player": the speaker's costume goes into m_DialogCostumes.
         while (reader->ReadValue())
         {
             if (!reader->IsValue("line"))
@@ -924,9 +917,10 @@ void CMissionScript::LoadMission(INIReader* reader)
     }
 }
 
-// FUN_06eb8f50. Every case ends either with the TU38 body (FUN_06f0f150) and the tail, or the
-// tail only; the tail runs the NN path and the nag objects unless the mission is ending, then
-// always vtbl +0x78.
+// Every case ends either with the CMissionObject body and the tail, or the tail only; the
+// tail runs the NN path and the nag objects unless the mission is ending, then always
+// ApplyDesiredMissionState.
+// Retail: 0x06eb8f50
 void CMissionScript::HandleMissionMessage(Message messageID, void const* messageParms)
 {
     // Nothing at all without a live player state.
@@ -972,7 +966,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     case Message::PLAYER_SAVE:
     {
-        // The TU38 body runs inside, only when the gate passes.
+        // The CMissionObject body runs inside, only when the gate passes.
         baseBody = false;
         pub::Controller::PlayerSaveMessage const* const save =
             static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
@@ -1005,7 +999,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
             LoadMissionState(reader);
             reader->SetState(savedState);
         }
-        // The TU38 body only while a player state is live.
+        // The CMissionObject body only while a player state is live.
         if (FindContentPlayerState(PlayerID) == nullptr)
             baseBody = false;
         break;
@@ -1057,8 +1051,8 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     }
     case Message::HEARTBEAT:
     {
-        // Event 0x20 gets a local copy of dt, event 0x1011 no parms, the TU38 body the real
-        // parms.
+        // HEARTBEAT gets a local copy of dt, TETHER_OBJECT no parms, the CMissionObject body
+        // the real parms.
         float deltaSeconds = *static_cast<float const*>(messageParms);
         m_ElapsedTime = deltaSeconds + m_ElapsedTime;
         TickTimers(deltaSeconds);
@@ -1068,7 +1062,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     }
     case Message::ABORT_MISSION:
-        // The TU38 body first.
+        // The CMissionObject body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         OnAbortMission(static_cast<pub::Controller::AbortMissionMessage const*>(messageParms));
         baseBody = false;
@@ -1128,7 +1122,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     }
     case Message::SPACE_ENTER:
     {
-        // The TU38 body first.
+        // The CMissionObject body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         pub::Controller::SpaceEnterMessage const* const spaceEnter =
             static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
@@ -1138,7 +1132,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     }
     case Message::SPACE_EXIT:
-        // The TU38 body first.
+        // The CMissionObject body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         if (static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID == PlayerID)
             DispatchTriggerEvent(&eventID, messageParms);
@@ -1153,7 +1147,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     case Message::SYSTEM_ENTER:
     {
-        // The TU38 body first.
+        // The CMissionObject body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         pub::Controller::SystemEnterMessage const* const systemEnter =
             static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
@@ -1202,7 +1196,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     }
     default:
-        // Every other message id, inside or outside the two jump tables.
+        // Every other message id.
         break;
     }
 
@@ -1262,7 +1256,7 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
 // Retail: 0x06eb9ef0
 void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
 {
-    // The scripts are only walked with a base record (FUN_06eac0c0).
+    // The scripts are only walked with a base record.
     CContentBase* base = FindContentBaseInfo(&baseExit->BaseID);
     if (base != nullptr)
     {
@@ -1379,7 +1373,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
         DispatchTriggerEvent(&eventID, response);
         return;
     }
-    // An empty FmtStr shown with type 10, broadcast.
+    // An empty FmtStr shown as MISSION_MSG_PRUNE_HISTORY, broadcast.
     {
         FmtStr emptyMsg;
         pub::Player::DisplayMissionMessage(PlayerID, emptyMsg,
@@ -1402,7 +1396,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     SpacePopSetAttackClamp(1);
     SpacePopSetEncounterEnabled(0);
     g_MissionScanClamp = 1;
-    // The group joins this mission (FUN_06f488b0).
+    // The group joins this mission.
     IDString noVnpc;
     noVnpc.Clear();
     PlayerState->JoinMissionAsGroup(ControllerID, 0, &noVnpc, true, m_JoinSaveStringID);
@@ -1413,7 +1407,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
 {
     if (spaceEnter->PlayerID != PlayerID)
         return;
-    // A CostumeHint per dialog costume (Costume's inline operator= copies `count` accessories).
+    // A CCostumeHint per dialog costume (Costume's operator= copies `count` accessories).
     std::vector<Costume>::iterator it = m_DialogCostumes.begin();
     for (; it != m_DialogCostumes.end(); ++it)
     {
@@ -1535,7 +1529,7 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
         SetDesiredMissionState(MISSION_STATE_FAIL, 0x5460);
         return;
     }
-    // DAT_06fb4660 (-0.2f); unordered does not fail.
+    // A NaN attitude does not fail.
     if (attitude >= -0.2f)
         SetDesiredMissionState(MISSION_STATE_FAIL, 0x5463);
 }
@@ -1547,8 +1541,8 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         && changed->MissionControllerID != ControllerID)
     {
         MissionRTC restart;
-        // The first unfinished script with a mission text (+0x2c) is restarted, while the
-        // player has a base.
+        // The first unfinished script with a mission text (MissionTextID) is restarted, while
+        // the player has a base.
         std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
         for (; it != m_RTCScripts.end(); ++it)
         {
@@ -1575,7 +1569,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
             m_RTCScripts.push_back(restart);
         }
     }
-    // Without a mission (missionControllerID 0) the player's first objective is resent with its
+    // Without a mission (MissionControllerID 0) the player's first objective is resent with its
     // type or-ed with 0x30.
     // The first objective is not null-tested.
     if (changed->MissionControllerID != 0)
@@ -1631,7 +1625,7 @@ void CMissionScript::SaveMissionState(FILE* file)
     for (; labelIt != m_FriendlyFireOffLabels.end(); ++labelIt)
         fprintf(file, "friendly_fire_excused = %s\n", labelIt->Data);
     fprintf(file, "story_cue = %d\n", m_StoryCue);
-    // A [TriggerSave] per active trigger with its condition's Save (slot 5, +0x14).
+    // A [TriggerSave] per active trigger with its condition's Save.
     std::list<TriggerMap::iterator>::iterator activeIt = m_ActiveTriggers.begin();
     for (; activeIt != m_ActiveTriggers.end(); ++activeIt)
     {
@@ -1673,8 +1667,8 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 }
                 if (reader->IsValue("ambi_scene"))
                 {
-                    // Retail also fills an AmbientScriptDescription on the stack that is never
-                    // passed anywhere.
+                    // The original also fills an AmbientScriptDescription on the stack that is
+                    // never passed anywhere.
                     MissionAmbientScene scene;
                     scene.Path.Clear();
                     scene.Handle = -1;
@@ -1709,7 +1703,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 }
                 if (reader->IsValue("att_clamp"))
                 {
-                    // DAT_06fd1c78 in place.
+                    // Written directly, not through a setter.
                     g_SpacePopAttackClamp = reader->GetValueBool(0) ? 1 : 0;
                     continue;
                 }
@@ -1738,7 +1732,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                     SpacePopSetHostileClamp(reader->GetValueBool(0) ? 1 : 0);
                     continue;
                 }
-                // A non-zero id rebuilds the offer / title mad lib (i0 is read again).
+                // A non-zero id rebuilds the offer / title mad lib (value 0 is read again).
                 FmtStr* madLib = nullptr;
                 if (reader->IsValue("msn_offer"))
                 {
@@ -1772,20 +1766,20 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 if (!reader->IsValue("trigger"))
                     continue;
                 // The first "trigger" drops the active list (the triggers' states untouched),
-                // +0x1e4 and +0x1d0.
+                // m_InitiallyActive and m_PendingActivations.
                 if (!triggersDropped)
                 {
                     m_ActiveTriggers.clear();
                     m_InitiallyActive.clear();
                     m_PendingActivations.clear();
                 }
-                // {i0, i0} unique into +0x1e4 (activated by message 0x1000). The key is the
-                // second read, the value the first.
+                // {value 0, value 0} unique into m_InitiallyActive (activated by
+                // MISSION_START). The key is the second read, the value the first.
                 unsigned int const firstRead = (unsigned int)reader->GetValueInt(0);
                 unsigned int const secondRead = (unsigned int)reader->GetValueInt(0);
                 m_InitiallyActive.insert(
                     std::map<unsigned int, unsigned int>::value_type(secondRead, firstRead));
-                // Every trigger with id i0 (read a third time) loads its condition (slot 6).
+                // Every trigger with value 0 as its id (read a third time) loads its condition.
                 unsigned int const triggerID = (unsigned int)reader->GetValueInt(0);
                 TriggerMap::iterator it = m_TriggerMap.begin();
                 for (; it != m_TriggerMap.end(); ++it)
@@ -1813,7 +1807,8 @@ void CMissionScript::LoadMissionState(INIReader* reader)
     }
 }
 
-// FUN_06ebb620 (stdcall, no this); case 0x1010 passes (*parms, 0).
+// NPC_SHIP_CREATED passes (*parms, 0).
+// Retail: 0x06ebb620
 void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
 {
     if (npc == nullptr)
@@ -1835,7 +1830,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
     else if (mode == 1)
     {
         // The job fields come from the ship's own pilot or, when that is empty, from the
-        // pilot of its npcships entry (FUN_06f324d0).
+        // pilot of its npcships entry.
         pub::AI::Personality pilotPersonality;
         IDString pilotID = npc->GetPilotID();
         bool loaded = false;
@@ -1864,7 +1859,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
     params.SetPersonality = 1;
     params.Value = localPersonality;
     params.StateGraphID = pub::AI::GetStateGraphID(flid);
-    // npc +0x174 (ContentCallback) and +0x118 (DirectiveCallback).
+    // The NPC's CContentCallback and CDirectiveCallback bases.
     params.ContentCallbackObject = static_cast<pub::AI::CContentCallback*>(npc);
     params.DirectiveCallbackObject = static_cast<pub::AI::CDirectiveCallback*>(npc);
     pub::AI::SubmitState(flid, &params);

@@ -9,10 +9,9 @@
 #include "Server/Pub.h"
 
 // ---------------------------------------------------------------------------------------
-// CMissionPlayer (vtable 06fb85b8)
+// CMissionPlayer
 // ---------------------------------------------------------------------------------------
 
-// Inlined in FUN_06f1b6d0.
 CMissionPlayer::CMissionPlayer(unsigned int inPlayerID, CMissionObject* inMission)
     : m_PlayerID(inPlayerID)
     , m_Mission(inMission)
@@ -20,11 +19,10 @@ CMissionPlayer::CMissionPlayer(unsigned int inPlayerID, CMissionObject* inMissio
     , m_TradelanePathChecked(0)
     , m_ForceResendObjectives(0)
 {
-    // After the vtable store.
     m_Objectives.Owner = this;
 }
 
-// 06f0e2b0 -> FUN_06f1cd40.
+// Retail: 0x06f1cd40
 CMissionPlayer::~CMissionPlayer()
 {
     m_SentObjectives.Clear();
@@ -78,9 +76,9 @@ void CMissionPlayer::SendObjectives()
         return;
     }
 
-    // Element ctor FUN_06f1a5d0 (Type 1). Retail quirk: the fill loop below writes one entry
-    // per visible objective without the BuildDescription test, so it would write past the
-    // array if a BuildDescription failed above (every override returns true).
+    // Every element starts with Type 1. As in the original, the fill loop below writes one
+    // entry per visible objective without the BuildDescription test, so it would write past
+    // the array if a BuildDescription failed above (every override returns true).
     pub::Player::MissionObjective* sent = new pub::Player::MissionObjective[count];
     for (unsigned int slot = 0; slot < count; ++slot)
         sent[slot].Type = 1;
@@ -128,7 +126,7 @@ void CMissionPlayer::SendObjectives()
             }
             else
             {
-                // Keep a clone in +0x28.
+                // Keep a clone in m_SentObjectives.
                 if ((objective->Objective.Type & 0x40) != 0)
                     objective->Objective.Type = objective->Objective.Type & ~0x40u;
                 CMissionObjective* kept = objective->Clone();
@@ -155,8 +153,8 @@ void CMissionPlayer::ClearObjectives()
     m_Objectives.Clear();
 }
 
-// The placeholder gets Type 0x89 with no null test. Temp is destroyed before
-// Backup; both delete their elements.
+// The placeholder gets Type 0x89 with no null test. temp is destroyed before
+// backup; both delete their elements.
 // Retail: 0x06f1cee0
 void CMissionPlayer::SendPlaceholderObjective()
 {

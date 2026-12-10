@@ -3,15 +3,13 @@
 //
 // Each class derives from the script mission CMissionScript (MissionScript.h), sets its
 // chapter numbers and loads its mission ini; a few add their own message handling or save
-// block (Mission_01a, Mission_01b, Mission_13). The port merges the 15 retail mission
-// translation units into this file.
+// block (Mission_01a, Mission_01b, Mission_13). The original builds each mission from its own
+// source; this file holds them all.
 //
-// Retail: Content.dll, TU0-TU14 (06ea1000-06ea5c10).
+// Retail: Content.dll.
 
 #include "Core/ContentInternal.h"
-#include "SpaceSupport/SpacePop.h"     // the SpacePop flag and sphere accessors
-// TU0-14 static IDs (06ea1000..06ea58c0: 16 ids + "default" per retail TU; the port merges
-// the 15 mission TUs into this file, so one copy stands for all 15).
+#include "SpaceSupport/SpacePop.h"
 #include "Core/StaticIDs.h"
 #include "Core/DefaultID.h"
 #include "Bases/BaseDB.h"
@@ -31,17 +29,17 @@
 #include <new>
 #include <string.h>
 
-// Mission_01a..Mission_13 / GenericMission (TU0-TU14) over the TU21 script mission
-// CMissionScript (MissionScript.h); the TU38 base is CMissionObject (MissionObject.h).
+// Mission_01a..Mission_13 / GenericMission over CMissionScript (MissionScript.h), whose base
+// is CMissionObject (MissionObject.h).
 
 // Types and helpers local to this file.
 namespace
 {
-    // Retail DAT_06fce968 / DAT_06fce964: base ids looked up by the Mission_01a ctor.
+    // Base ids looked up by the Mission_01a ctor.
     unsigned int g_Li0101BaseID = 0;
     unsigned int g_Li0102BaseID = 0;
 
-    // GenericMission: 0x32c bytes, vtable 06fb37d0 (TU21 table, own dtor slot only).
+    // GenericMission: a script mission whose ini path comes from the story save.
     class CGenericMission : public CMissionScript
     {
     public:
@@ -57,7 +55,7 @@ namespace
         }
     };
 
-    // Mission_01a: 0x440 bytes, vtable 06fb38a8 (slot 21 = 06ea1b60).
+    // Mission_01a: the first story mission, with its own base-enter handling and save block.
     class CMission01a : public CMissionScript
     {
     public:
@@ -65,12 +63,11 @@ namespace
         void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
-        // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-        // +0x32c once-flag: set when the player first enters Li01_01_Base; gates the
+        // Once-flag: set when the player first enters Li01_01_Base; gates the
         // [Mission01aSave] block.
         unsigned char m_BaseEnterHandled;
-        // The original has two 0x84-byte blocks here (+0x334, +0x3b8) whose first dwords the
-        // constructor sets to -1, and two bytes (+0x43c, +0x43d) that it zeroes; nothing reads them.
+        // The original has two blocks here whose first values the constructor sets to -1,
+        // and two bytes that it zeroes; nothing reads them.
     };
 
     // The heartbeat is set to 0.0333 again here.
@@ -96,7 +93,6 @@ namespace
         using pub::Controller::Message;
         if (messageID == Message::BASE_ENTER)
         {
-            // BaseMessage {baseID, playerID}.
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
             pub::Controller::BaseMessage const* baseEnter =
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
@@ -107,7 +103,6 @@ namespace
             if (m_BaseEnterHandled != 0)
                 return;
             m_BaseEnterHandled = 1;
-            // Virtual slot 30 (FUN_06eb9aa0).
             ApplyDesiredMissionState();
             return;
         }
@@ -158,7 +153,7 @@ namespace
         CMissionScript::HandleMissionMessage(messageID, messageParms);
     }
 
-    // Mission_01b: 0x330 bytes, vtable 06fb3998 (slot 21 = 06ea21c0).
+    // Mission_01b: joins the group on the first base enter and starts its RTC script.
     class CMission01b : public CMissionScript
     {
     public:
@@ -168,7 +163,7 @@ namespace
     private:
         void LoadSuccessState(INIReader* reader);
 
-        // +0x32c once-flag: set by msg 1 after the group join, by msg 5 and by
+        // Once-flag: set by BASE_ENTER after the group join, by PLAYER_LOAD and by
         // LoadSuccessState.
         unsigned char m_BaseEnterHandled;
     };
@@ -192,7 +187,6 @@ namespace
         using pub::Controller::Message;
         if (messageID == Message::BASE_ENTER)
         {
-            // BaseMessage {baseID, playerID}.
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
             pub::Controller::BaseMessage const* baseEnter =
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
@@ -202,13 +196,12 @@ namespace
                 return;
             unsigned int baseID = 0;
             pub::GetBaseID(baseID, "Li01_02_base");
-            // JoinMissionAsGroup = FUN_06f488b0 (TU46).
             IDString vnpc;
             vnpc.Clear();
             PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);
             GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
                                         ControllerID);
-            SpacePopSetAttackClamp(1);                // DAT_06fd1c78 = 1
+            SpacePopSetAttackClamp(1);
             m_BaseEnterHandled = 1;
             MissionRTC node;
             node.Path = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
@@ -256,8 +249,7 @@ namespace
         PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);
         GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
                                     ControllerID);
-        SpacePopSetAttackClamp(1);                    // DAT_06fd1c78 = 1
-        // CMissionScript::RemoveRTC = FUN_06eba430.
+        SpacePopSetAttackClamp(1);
         FixedString<0x80> rtcPath;
         rtcPath = "missions\\m01a\\rtc_success.ini";
         RemoveRTC(&rtcPath);
@@ -283,10 +275,8 @@ namespace
         char const* INIPath;
     };
 
-    // Mission_02 .. Mission_12 in this order. Retail has one class per chapter (vtable = the TU21
-    // table with only the dtor slot changed); the ctors (FUN_06ea2760, 06ea2be0, 06ea3060,
-    // 06ea34e0, 06ea3960, 06ea3de0, 06ea4260, 06ea46e0, 06ea4b60, 06ea4fe0, 06ea5460) differ only
-    // in the four stores and the ini.
+    // Mission_02 .. Mission_12 in this order. The original has one class per chapter; their
+    // ctors differ only in the four stores and the ini.
     StoryChapterRow const STORY_CHAPTER_ROWS[11] = {
         {STORY_CHAPTER_MISSION02, 8, 0x56b8, 0x7dc8, "Missions\\M02\\m02.ini"}, // Mission_02
         {STORY_CHAPTER_MISSION03, 11, 0x5780, 0x7e2c, "Missions\\M03\\m03.ini"}, // Mission_03
@@ -314,7 +304,7 @@ namespace
         }
     };
 
-    // Mission_13: vtable 06fb4198, slot 23 overridden by 06ea5b50.
+    // Mission_13: adds an objective-history message on success.
     class CMission13 : public CMissionScript
     {
     public:
@@ -326,7 +316,8 @@ namespace
             LoadMissionINI("Missions\\M13\\m13.ini");
         }
 
-        // FUN_06ea5b50 (calls the base FUN_06eb9760 directly).
+        // Calls the CMissionScript body directly.
+        // Retail: 0x06ea5b50
         void OnMissionSucceed() override
         {
             unsigned int const targetPlayerID = PlayerID;
