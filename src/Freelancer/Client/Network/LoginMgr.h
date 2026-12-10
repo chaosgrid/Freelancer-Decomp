@@ -66,7 +66,7 @@ struct ServerInfo
     // to ""; nothing reads it.
     int PlayerCount;                // 0 in single player; dwCurrentPlayers - 1
     int MaxPlayers;                 // 1 in single player; dwMaxPlayers - 1
-    unsigned int Version;           // g_Client.PackedVersion in single player
+    unsigned int Version;           // g_ClientGlobals.PackedVersion in single player
     unsigned int ID;                // key of FindServer / the login history
     unsigned char Password;        // PageServerSelect asks for a password
     unsigned char AllowNewPlayers;

@@ -244,7 +244,7 @@ namespace
         if (light != nullptr)
         {
             light->SetType(LIGHT_POINT, true);
-            light->SetColorBytesAlt(arch->GetLgtColor());
+            light->SetColorBytes(arch->GetLgtColor());
             light->SetRadius(arch->LgtRadius);
             if (!light->Enable())
             {

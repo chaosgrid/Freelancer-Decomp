@@ -123,34 +123,30 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     static void SetStaticCameraTransform(const Transform* csys);
 
 private:
-    struct LayoutCheck;
-
     // The two-way tail of OnEvent after the rear view closes.
     void RestoreViewAfterRear();
 
-    // Member offsets in the comments are the original's. The cameras leave out the original's
-    // unused members (GameCam.h), so from m_ThirdPerson on the members sit lower than these.
-    unsigned char      m_CameraReady;        // +0x008  set by Init, cleared by Destroy
-    unsigned char      m_PlayerLostHandled;  // +0x009  the ship-lost message already posted
-    unsigned char      m_LeaveRequested;     // +0x00a  the frame returns CLIENT_STATE_MENU
-    unsigned char      m_InitInProgress;     // +0x00b  read by IsInitInProgress
-    CFirstPersonCamera m_FirstPerson;         // +0x00c
-    CThirdPersonCamera m_ThirdPerson;         // +0x1b0
-    CTurretCamera      m_Turret;              // +0x3c8
-    CRearViewCamera    m_RearView;            // +0x500
-    CDeathCamera       m_Death;               // +0x60c
-    CScriptCamera      m_Script;              // +0x760
-    CStaticCamera      m_Static;              // +0x9a4
-    CDockingCamera     m_Docking;             // +0xa9c
-    CGameCamera*       m_ActiveCamera;        // +0xba0
-    int                m_PlayerPreference;    // +0xba4  0 first person, 1 third (ctor 1)
+    unsigned char      m_CameraReady;        // set by Init, cleared by Destroy
+    unsigned char      m_PlayerLostHandled;  // the ship-lost message already posted
+    unsigned char      m_LeaveRequested;     // the frame returns CLIENT_STATE_MENU
+    unsigned char      m_InitInProgress;     // read by IsInitInProgress
+    CFirstPersonCamera m_FirstPerson;
+    CThirdPersonCamera m_ThirdPerson;
+    CTurretCamera      m_Turret;
+    CRearViewCamera    m_RearView;
+    CDeathCamera       m_Death;
+    CScriptCamera      m_Script;
+    CStaticCamera      m_Static;
+    CDockingCamera     m_Docking;
+    CGameCamera*       m_ActiveCamera;
+    int                m_PlayerPreference;   // 0 first person, 1 third (ctor 1)
     // Raised by SetupScriptCamera (a script camera was set up) and read by
     // GetScriptCameraLatch; the frame drops it when the view returns to "player", and
     // UpdateSpaceDocking keeps the camera where it is while it is up.
-    unsigned char      m_ScriptCameraLatch;  // +0xba8
-    unsigned char      m_SpaceReady;         // +0xba9  set by Init, dropped once the launch ends
-    unsigned char      m_DockingPending;     // +0xbaa
-    unsigned char      m_DockingActive;      // +0xbab
+    unsigned char      m_ScriptCameraLatch;
+    unsigned char      m_SpaceReady;         // set by Init, dropped once the launch ends
+    unsigned char      m_DockingPending;
+    unsigned char      m_DockingActive;
 
 private:
     // Reads cameras.ini and hands every entry of [WinCamera] (the Win3D camera),
@@ -163,13 +159,6 @@ private:
 
     CSpaceApp(CSpaceApp const&) = delete;
     CSpaceApp& operator=(CSpaceApp const&) = delete;
-};
-
-struct CSpaceApp::LayoutCheck
-{
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_CameraReady) == 0x008, "CSpaceApp +0x008");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_InitInProgress) == 0x00b, "CSpaceApp +0x00b");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_FirstPerson) == 0x00c, "CSpaceApp +0x00c");
 };
 
 // The in-flight client state (SpaceApp.cpp).

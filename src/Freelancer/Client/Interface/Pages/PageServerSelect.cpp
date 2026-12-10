@@ -398,8 +398,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_ListRequested = 0;
     m_ListStatus = IGunConnection::STATUS_DISCONNECTED;
-    m_Filter.VersionMin = (unsigned)g_Client.PackedVersion;
-    m_Filter.VersionMax = (unsigned)g_Client.PackedVersion;
+    m_Filter.VersionMin = (unsigned)g_ClientGlobals.PackedVersion;
+    m_Filter.VersionMax = (unsigned)g_ClientGlobals.PackedVersion;
     m_SelectedServerID = 0xffffffff;
     Result = MENU_STATE_NONE;
 
@@ -431,7 +431,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         wchar_t format[0x100];
         GetIDsStringWWithRawFallback(IDS_VERSION_FORMAT, format, 0x100);
         unsigned const versionWord =
-            ((unsigned)g_Client.PackedVersion >> 16) & 0xffff;
+            ((unsigned)g_ClientGlobals.PackedVersion >> 16) & 0xffff;
         wchar_t text[0x100];
         swprintf(text, 0x100, format, (versionWord >> 8) & 0xff, versionWord & 0xff);
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
@@ -802,7 +802,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     // A server of another version is greyed and inert. The columns are filled in the order
     // 1, 3, 2, 0, 4, 5, 6, 7, as in the original.
     bool const versionMatch =
-        server->Version == (unsigned)g_Client.PackedVersion;
+        server->Version == (unsigned)g_ClientGlobals.PackedVersion;
     bool const selected = server->ID == m_SelectedServerID;
 
     {
@@ -861,7 +861,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         stream << (unsigned long)((server->Version >> 24) & 0xff) << L"."
                << (unsigned long)((server->Version >> 16) & 0xff) << std::ends;
         RenderDisplayList text;
-        if (server->Version != (unsigned)g_Client.PackedVersion)
+        if (server->Version != (unsigned)g_ClientGlobals.PackedVersion)
         {
             TextRenderAttributes const attrs = PackTextAttributes(0, 0, 0, 0, 0x1d1dbf);
             CTRANode const tra(attrs, 0xffffff00, 0);

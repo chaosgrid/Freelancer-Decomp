@@ -122,7 +122,7 @@ namespace
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_Client.Window, message, caption, 0x10030);
+        MessageBoxW(g_ClientGlobals.Window, message, caption, 0x10030);
         exit(1);
     }
 
@@ -143,7 +143,7 @@ namespace
             // _vsnprintf into a 0x2000-byte buffer, "%s\%s" (data path, movie).
             char path[0x2000];
             _snprintf(path, 0x2000, "%s\\%s", g_Display.DataPath.Text, movie.Text);
-            MediaPlayer::PlayMovie(g_Client.Window, g_Display.Fullscreen != 0, path);
+            MediaPlayer::PlayMovie(g_ClientGlobals.Window, g_Display.Fullscreen != 0, path);
             if (MediaPlayer::UpdateMovie())
             {
                 do
@@ -308,7 +308,7 @@ namespace
 // Retail: 0x005b1300
 bool InitializeEngine(const ClientCommandLine* commandLine)
 {
-    if (!DALib::Startup(g_Client.Window, nullptr))
+    if (!DALib::Startup(g_ClientGlobals.Window, nullptr))
         return false;
     DALib::OpenData(g_Display.DataPath.CStr());
     if (!PumpInitMessages())
@@ -407,7 +407,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
                 } while (ShowCursor(TRUE) < 0);
             }
             INT_PTR const result =
-                DialogBoxParamA(g_Client.Resources, MAKEINTRESOURCEA(0x82), g_Client.Window,
+                DialogBoxParamA(g_ClientGlobals.Resources, MAKEINTRESOURCEA(0x82), g_ClientGlobals.Window,
                                 LowMachineWarningDialogProc,
                                 reinterpret_cast<LPARAM>(&warningText));
             if (extraShows >= 0)
@@ -428,7 +428,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     }
 
     mode.ApplyCmdlineOverrides(commandLine);
-    if (!SelectInitialRenderMode(g_Client.Window, &mode, mode.Fullscreen))
+    if (!SelectInitialRenderMode(g_ClientGlobals.Window, &mode, mode.Fullscreen))
         ShowEngineFatalError(IDS_ERR_NO_3D_VIDEO_CARD);
 
     if (!perfOptionsCurrent)

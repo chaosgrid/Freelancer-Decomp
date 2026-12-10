@@ -629,9 +629,9 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         m_PuffWeights[i] = 1.0f;
     m_NearFadeStart = 50.0f;
     m_NearFadeEnd = 100.0f;
-    m_FullVisibility = BitCast<float>(0x3dcccccdu);
-    m_BudgetVisibility = BitCast<float>(0x3e99999au);
-    m_AcceptVisibility = BitCast<float>(0x3e99999au);
+    m_FullVisibility = 0.1f;
+    m_BudgetVisibility = 0.3f;
+    m_AcceptVisibility = 0.3f;
 
     // How many puff_colora / puff_colorb keys were taken (at most two).
     int colorCount = 0;

@@ -118,7 +118,7 @@ float CParticleEffect::GetWorldPos(Vector* out)
     Transform world;
     GetWorldTransform(&world);
     *out = world.translation;
-    return m_Radius74;
+    return m_Radius;
 }
 
 
@@ -275,7 +275,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_STARTED);
     EffectFlags &= ~EFFECT_FLAG_DEACTIVATED;
     m_RunTime = typeInfo->RunTime;
-    m_Radius74 = typeInfo->Radius;
+    m_Radius = typeInfo->Radius;
 
     // LinkToTypeList is where the one RefCount increment happens.
     if (IsAlive() != 0)
@@ -557,7 +557,7 @@ void CParticleEffect::SetLOD(float lod)
 float CParticleEffectCruise::GetWorldPos(Vector* out)
 {
     // The unrounded product strictly below 10.0 becomes 10.0f.
-    double const product = (double)m_CruiseScale * m_Radius74;
+    double const product = (double)m_CruiseScale * m_Radius;
     float radius = (float)product;
     if (product < 10.0)
         radius = 10.0f;
@@ -876,7 +876,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
         light->SetType(LIGHT_POINT, true);
         unsigned char const rgb[3] = {effectArch->LgtColorR, effectArch->LgtColorG,
                                       effectArch->LgtColorB};
-        light->SetColorBytesAlt(rgb);
+        light->SetColorBytes(rgb);
         light->SetRadius(effectArch->LgtRadius);
         if (!light->Enable())
         {
@@ -1021,7 +1021,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
         light->SetType(LIGHT_POINT, true);
         unsigned char const rgb[3] = {effectArch->LgtColorR, effectArch->LgtColorG,
                                       effectArch->LgtColorB};
-        light->SetColorBytesAlt(rgb);
+        light->SetColorBytes(rgb);
         light->SetRadius(effectArch->LgtRadius);
         if (!light->Enable())
         {

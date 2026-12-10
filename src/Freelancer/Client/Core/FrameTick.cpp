@@ -100,9 +100,9 @@ void TickClientFrame(double deltaSeconds)
     // IServer Update and ElapseTime, both inside TickLocalServer.
     TickLocalServer((float)deltaSeconds);
 
-    // CLIENT_STATE_STAY = stay; currentState is g_Client.CurrentState as last read.
+    // CLIENT_STATE_STAY = stay; currentState is g_ClientGlobals.CurrentState as last read.
     int nextState = CLIENT_STATE_STAY;
-    IEnvironment* currentState = g_Client.CurrentState;
+    IEnvironment* currentState = g_ClientGlobals.CurrentState;
     bool forceIntro = false;
 
     // The server went away this frame while the current state is not CIntroFocus: in
@@ -115,7 +115,7 @@ void TickClientFrame(double deltaSeconds)
     }
     else
     {
-        // A live state runs its Update unless a quit is pending; g_Client.CurrentState is read
+        // A live state runs its Update unless a quit is pending; g_ClientGlobals.CurrentState is read
         // again after it.
         if (currentState != nullptr)
         {
@@ -126,7 +126,7 @@ void TickClientFrame(double deltaSeconds)
             else
             {
                 nextState = currentState->Update((float)deltaSeconds);
-                currentState = g_Client.CurrentState;
+                currentState = g_ClientGlobals.CurrentState;
             }
         }
         // A quit pending now (set before or by the Update) forces the intro.
@@ -147,7 +147,7 @@ void TickClientFrame(double deltaSeconds)
     if (nextState != CLIENT_STATE_STAY)
     {
         currentState = EnterClientState(nextState, currentState);
-        g_Client.CurrentState = currentState;
+        g_ClientGlobals.CurrentState = currentState;
     }
 
     if (currentState == nullptr)

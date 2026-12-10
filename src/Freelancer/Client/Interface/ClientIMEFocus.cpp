@@ -252,7 +252,7 @@ IMEFocus* EnsureClientIMEFocus()
     if (LoadLibraryA("ImeUi.dll") == nullptr)
         return g_ClientIMEFocus;
 
-    CClientIMEFocus* focus = new CClientIMEFocus(g_Client.Window);
+    CClientIMEFocus* focus = new CClientIMEFocus(g_ClientGlobals.Window);
     // Stored before the check.
     g_ClientIMEFocus = focus;
 

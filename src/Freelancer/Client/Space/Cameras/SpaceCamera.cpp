@@ -321,7 +321,7 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
     {
         // The game window's client rect as an inclusive view rect.
         RECT client;
-        GetClientRect(g_Client.Window, &client);
+        GetClientRect(g_ClientGlobals.Window, &client);
         int view[4];
         view[0] = 0;
         view[1] = 0;

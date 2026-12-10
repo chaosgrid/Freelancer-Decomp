@@ -197,7 +197,7 @@ CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[
     CGameLight* const light = GameLightConstruct(static_cast<CGameLight*>(mem));
     light->SetType(LIGHT_POINT, true);
     light->SetPosition(pos3);
-    light->SetColorBytesAlt(rgb);
+    light->SetColorBytes(rgb);
     light->SetRadius(range);
     if (light->Enable())
         return light;
@@ -420,7 +420,7 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
             rgb[channel] = (unsigned char)(
                 (int)(delta * (double)blend + from.Color[channel]));
         }
-        light->SetColorBytesAlt(rgb);
+        light->SetColorBytes(rgb);
 
         double const intensity =
             ((double)to.Intensity - from.Intensity) * blend + from.Intensity;
@@ -434,7 +434,7 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
         return;
     }
 
-    light->SetColorBytesAlt(last->Color);
+    light->SetColorBytes(last->Color);
     light->SetRadius(last->Intensity * RangeScale);
 }
 

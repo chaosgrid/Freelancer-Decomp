@@ -378,7 +378,7 @@ namespace
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_Client.Window, message, caption, 0x10030);
+        MessageBoxW(g_ClientGlobals.Window, message, caption, 0x10030);
         exit(1);
     }
 
@@ -413,7 +413,7 @@ namespace
             } while (ShowCursor(TRUE) < 0);
         }
 
-        const bool continueFlag = MessageBoxW(g_Client.Window, message, caption, 0x10024) == IDYES;
+        const bool continueFlag = MessageBoxW(g_ClientGlobals.Window, message, caption, 0x10024) == IDYES;
         if (!continueFlag)
         {
             ShutdownRenderMgr(true);
@@ -456,7 +456,7 @@ namespace
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_Client.Window, message, caption, 0x10030);
+        MessageBoxW(g_ClientGlobals.Window, message, caption, 0x10030);
         exit(1);
     }
 
@@ -554,10 +554,10 @@ namespace
         // Delete the loading screen's Image and its progress bar tree, set its shut-down flag.
         CLoadingScreen::Shutdown();
         Async::Shutdown();
-        if (g_Client.CurrentState != nullptr)
+        if (g_ClientGlobals.CurrentState != nullptr)
         {
-            g_Client.CurrentState->Destroy();
-            g_Client.CurrentState = nullptr;
+            g_ClientGlobals.CurrentState->Destroy();
+            g_ClientGlobals.CurrentState = nullptr;
         }
         ShutdownServerConnection();
         g_LoginMgr.Reset();
@@ -608,10 +608,10 @@ namespace
         Archetype::FlushMaterialCache(); // result discarded
         ALELibShutdown();
         DALib::CloseData();
-        DALib::Shutdown(g_Client.Window);
+        DALib::Shutdown(g_ClientGlobals.Window);
         g_LoginMgr.Cleanup(); // CDPClient::Cleanup on the login manager's client
-        FreeLibrary(g_Client.Resources);
-        g_Client.Resources = nullptr;
+        FreeLibrary(g_ClientGlobals.Resources);
+        g_ClientGlobals.Resources = nullptr;
         ErrorHandler::Deactivate();
         FLIDMaker::Shutdown();
         StringShutdown();
@@ -804,9 +804,9 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         g_CriticalWarningFn = ClientCriticalWarning;
         CoInitialize(nullptr);
         atexit(ClientAtExitTeardown);
-        g_Client.Instance = instance;
-        g_Client.Resources = LoadLibraryA("resources.dll");
-        RegisterIDsResourceModule(g_Client.Resources);
+        g_ClientGlobals.Instance = instance;
+        g_ClientGlobals.Resources = LoadLibraryA("resources.dll");
+        RegisterIDsResourceModule(g_ClientGlobals.Resources);
 
         unsigned int major;
         unsigned int minor;
@@ -821,7 +821,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
             minor = 0;
             build = 0xb;
         }
-        g_Client.PackedVersion = (((minor & 0xFF) | (major << 8)) << 16) | (build & 0xFFFF);
+        g_ClientGlobals.PackedVersion = (((minor & 0xFF) | (major << 8)) << 16) | (build & 0xFFFF);
 
         ClientCommandLine commandLine;
         commandLine.Parse(cmd);
@@ -854,14 +854,14 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         windowClass.lpszClassName = className;
         RegisterClassA(&windowClass);
 
-        g_Client.Window = CreateGameWindow(className, &g_Display, "Freelancer");
+        g_ClientGlobals.Window = CreateGameWindow(className, &g_Display, "Freelancer");
         ShowCursor(FALSE);
 
         if (InitializeEngine(&commandLine))
         {
             ClientNoteEngineReady(); // a close that came early raises the quit dialog now
 
-            g_Client.CurrentState = EnterClientState(ComputeInitialEnvironment(), nullptr);
+            g_ClientGlobals.CurrentState = EnterClientState(ComputeInitialEnvironment(), nullptr);
 
             RegisterAcceleratorGroup("IDR_ALWAYS_PRESENT");
 

@@ -188,8 +188,8 @@ public:
     // by CHUD_Steer::Render, ClientShipGameobj.cpp, UpdateSpecialModeCaptions and OnEvent
     // USER_REMAPPABLE_LEFT..USER_REMAPPABLE_DOWN.
     unsigned char TurretView;
-    // The rear view is up -- the key-down byte of the command record, cleared by command 0x39
-    // (the same switch).
+    // The rear view is up -- the key-down byte of the USER_REARVIEW_CAMERA_MODE record,
+    // cleared by USER_REARVIEW_CAMERA_MODE_OFF (the same switch).
     unsigned char RearView;
 private:
     CWinControl* m_SpecialModeText;       // "SpecialModeText"

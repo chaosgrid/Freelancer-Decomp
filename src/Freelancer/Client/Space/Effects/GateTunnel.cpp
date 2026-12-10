@@ -344,7 +344,7 @@ void CGateTunnel::EnterJumpOutState()
     Vector const origin = {0.0f, 0.0f, 0.0f};
     m_Light->SetPosition(&origin);
     unsigned char const white[3] = {0xff, 0xff, 0xff};
-    m_Light->SetColorBytesAlt(white);
+    m_Light->SetColorBytes(white);
     m_Light->SetRangeRaw(500000.0f);
 
     // The first rand() is kept as a double for z; the second becomes x.

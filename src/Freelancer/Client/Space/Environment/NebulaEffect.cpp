@@ -714,7 +714,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             Vector zero = {0.0f, 0.0f, 0.0f};
             light->SetPosition(&zero);
             unsigned char white[3] = {0xff, 0xff, 0xff};
-            light->SetColorBytesAlt(white);
+            light->SetColorBytes(white);
             light->SetRangeRaw(500000.0f);
             // Success turns it straight off again when it is enabled (AmbientTick's flicker
             // enables it).
@@ -972,16 +972,19 @@ float CNebulaEffect::ZoneExteriorFactor(Vector const* camPos)
 }
 
 // Plain float getters, no test of `this`.
+// Retail: 0x00509470
 float CNebulaEffect::GetInsideFade()
 {
     return m_InsideFade;
 }
 
+// Retail: 0x00504bf0
 float CNebulaEffect::GetSunBurnthroughIntensity()
 {
     return m_SunBurnthroughIntensity;
 }
 
+// Retail: 0x00504c00
 float CNebulaEffect::GetSunBurnthroughScaler()
 {
     return m_SunBurnthroughScaler;
@@ -1074,6 +1077,7 @@ ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
     return outRGB3;
 }
 
+// Retail: 0x00509660
 float CNebulaEffect::GetFogStart()
 {
     return m_FogStart;
@@ -1103,6 +1107,7 @@ float CNebulaEffect::FogFactor(Vector const* camPos)
     return (float)(farZ / f);
 }
 
+// Retail: 0x00509670
 float CNebulaEffect::GetFogEnd()
 {
     return m_FogEnd;

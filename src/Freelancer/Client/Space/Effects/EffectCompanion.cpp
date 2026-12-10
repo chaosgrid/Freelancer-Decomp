@@ -43,7 +43,8 @@ void GameobjEffectListStorage::Insert(void const* payload)
 // Retail: 0x004fcef0
 unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
 {
-    // No test of the list, its head or the companion. The node is not unlinked.
+    // No test of the list, its head or the companion. The node is cleared but not unlinked;
+    // the original does the same.
     EffectListNode* const head = m_Head;
 
     for (EffectListNode* cursor = head->Next; cursor != head; cursor = cursor->Next)

@@ -85,7 +85,7 @@ struct ClientGlobals
 };
 
 extern DisplaySettings g_Display;
-extern ClientGlobals g_Client;
+extern ClientGlobals g_ClientGlobals;
 
 // "+X"/"-X" (LoadStartupConfig's command-line loop); WinMain and the frame bracket
 // (TryBeginFrame / EndSceneHalf) gate SetFpuExceptionTrap on it.

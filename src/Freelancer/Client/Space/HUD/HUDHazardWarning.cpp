@@ -46,6 +46,11 @@ namespace
 
     unsigned const VOICE_INCREASED_DRAG = CreateID("increased_drag_detected");
 
+    // Object-zone bits of the zone property flags (Universe::ZoneProperty) that the hazard
+    // announcements react to.
+    constexpr unsigned ZONE_PROP_MINES = 0x1000;
+    constexpr unsigned ZONE_PROP_VOLATILE_GASES = 0x4000;
+
     HUDHazardWarning g_HUDHazardWarning = {0, 0, 2.0f};
 
     bool g_HUDRadiationZoneWarning = false;
@@ -84,7 +89,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
     }
     if (reset)
     {
-        MineID = 0;
+        AnomalyID = 0;
         ZoneFlags = 0;
         Timer = 2.0f;
         g_HUDRadiationZoneWarning = false;
@@ -94,8 +99,9 @@ void HUDHazardWarning::Update(float deltaSeconds)
     Vector const& shipPos = player->GetPosition();
 
     // The ship's scanner, used as the CEScanner it is with no cast check. Any scanned object of
-    // type OBJ_JUMP_HOLE closer than 2000 m counts; the first new such id is announced.
-    bool mineInRange = false;
+    // type OBJ_JUMP_HOLE closer than 2000 m counts; the first new such id is announced as an
+    // anomaly.
+    bool anomalyInRange = false;
     CShip* const shipForScan = static_cast<CShip*>(HazardObjectOfClass(player, CObject::CLASS_SHIP));
     // The original uses the ship here and below (IsUsingTradelane) untested; here a player
     // object that is no ship ends the update with the hazard state unchanged.
@@ -126,17 +132,17 @@ void HUDHazardWarning::Update(float deltaSeconds)
                                     (double)dx * dx;
             if (!(lengthSq < 4000000.0))
                 continue;
-            mineInRange = true;
+            anomalyInRange = true;
             unsigned const id = candidate->GetID();
-            if (MineID != id)
+            if (AnomalyID != id)
             {
-                MineID = id;
+                AnomalyID = id;
                 QueueHazardVoiceLine(VOICE_ANOMALY_DETECTED);
             }
         }
     }
-    if (!mineInRange)
-        MineID = 0;
+    if (!anomalyInRange)
+        AnomalyID = 0;
 
     // Nothing more while the ship rides a trade lane (no reset either).
     CShip* const ship = static_cast<CShip*>(HazardObjectOfClass(player, CObject::CLASS_SHIP));
@@ -182,12 +188,13 @@ void HUDHazardWarning::Update(float deltaSeconds)
                 QueueHazardVoiceLine(VOICE_RADIATION_DAMAGE);
             }
         }
-        else if ((newFlags & 0x1000) != 0 && (ZoneFlags & 0x1000) == 0)
+        else if ((newFlags & ZONE_PROP_MINES) != 0 && (ZoneFlags & ZONE_PROP_MINES) == 0)
         {
             QueueHazardVoiceLine(VOICE_DANGER);
             QueueHazardVoiceLine(VOICE_MINES_DETECTED);
         }
-        else if ((newFlags & 0x4000) != 0 && (ZoneFlags & 0x4000) == 0)
+        else if ((newFlags & ZONE_PROP_VOLATILE_GASES) != 0 &&
+                 (ZoneFlags & ZONE_PROP_VOLATILE_GASES) == 0)
         {
             QueueHazardVoiceLine(VOICE_DANGER);
             QueueHazardVoiceLine(VOICE_VOLATILE_GASES);

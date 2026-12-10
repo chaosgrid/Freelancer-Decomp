@@ -43,6 +43,11 @@ namespace
     unsigned const VOICE_INCOMING_TORPEDO = CreateID("incoming_torpedo");
 
     unsigned const VOICE_INCOMING_MISSILE = CreateID("incoming_missile");
+
+    // The lag alert's ping thresholds in milliseconds: lit above the first, red and blinking
+    // above the second.
+    constexpr int LAG_ALERT_PING_MS = 600;
+    constexpr int LAG_ALERT_SEVERE_PING_MS = 1200;
 } // namespace
 
 // Retail: 0x004f1dd0
@@ -468,8 +473,8 @@ void CHUDTargetableObjects::UpdateLagAlert()
     m_LagTimer = (float)(timer - 1.0);
 
     // Lit above 600 ms; above 1200 ms red and blinking, otherwise amber and steady.
-    bool const slow = CDPClient::GetPingDelay() > 0x258;
-    if (CDPClient::GetPingDelay() > 0x4b0)
+    bool const slow = CDPClient::GetPingDelay() > LAG_ALERT_PING_MS;
+    if (CDPClient::GetPingDelay() > LAG_ALERT_SEVERE_PING_MS)
     {
         m_LagBlinkOn = (m_LagBlinkOn == 0) ? 1 : 0;
         uintptr_t const red = reinterpret_cast<uintptr_t>(&g_NNPaletteRed);

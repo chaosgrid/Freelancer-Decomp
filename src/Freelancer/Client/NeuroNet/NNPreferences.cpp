@@ -2240,7 +2240,7 @@ bool CNNPreferences::TryApplyVideoMode(int width, int height, unsigned char b32)
     }
     if (mode.Width == 0 || mode.Height == 0)
         return false;
-    SetRenderModeWithFallback(g_Client.Window, &mode);
+    SetRenderModeWithFallback(g_ClientGlobals.Window, &mode);
     m_ConfirmCountdown = 10.0;
     return true;
 }

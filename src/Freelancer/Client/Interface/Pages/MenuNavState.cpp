@@ -370,9 +370,9 @@ void MenuNavState::EnterState(int state)
 
     case MENU_STATE_FLASHER:
         // Minimise, run Flasher.exe and wait for it, maximise again.
-        ShowWindow(g_Client.Window, SW_MINIMIZE);
+        ShowWindow(g_ClientGlobals.Window, SW_MINIMIZE);
         _spawnl(_P_WAIT, "Flasher.exe", "Flasher.exe", nullptr);
-        ShowWindow(g_Client.Window, SW_MAXIMIZE);
+        ShowWindow(g_ClientGlobals.Window, SW_MAXIMIZE);
         break;
 
     case MENU_STATE_SINGLE_CHARACTER_SELECT:
@@ -464,9 +464,9 @@ void MenuNavState::EnterMainMenu()
 
         wchar_t format[0x100];
         GetIDsStringWWithRawFallback(IDS_VERSION_FORMAT, format, 0x100);
-        // The version word is the high half of g_Client.PackedVersion.
+        // The version word is the high half of g_ClientGlobals.PackedVersion.
         unsigned const versionWord =
-            ((unsigned)g_Client.PackedVersion >> 16) & 0xffff;
+            ((unsigned)g_ClientGlobals.PackedVersion >> 16) & 0xffff;
         wchar_t text[0x100];
         swprintf(text, 0x100, format, (versionWord >> 8) & 0xff, versionWord & 0xff);
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);

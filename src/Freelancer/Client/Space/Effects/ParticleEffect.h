@@ -54,7 +54,7 @@ private:
     IDAComponent* m_FXNode;
 
 protected:
-    float m_Radius74;                // from EffectTypeInfo.Radius
+    float m_Radius;              // from EffectTypeInfo.Radius
 
 private:
     float m_RunTime;               // from EffectTypeInfo.RunTime

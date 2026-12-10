@@ -15,6 +15,7 @@
 
 #include "Common/Equip.h"
 #include "Common/Archetype.h"
+#include "Common/CliArch.h"
 #include "Common/Object.h"
 #include "Common/Loot.h"
 #include "Common/Csys.h"
@@ -276,11 +277,12 @@ unsigned char CCliTractorBeam::Init(CClientEquip* owner)
     this->m_Owner = owner;
 
     // The tractor companion's colour bytes (no tests), scaled by 1/255.
-    unsigned char const* const comp =
-        reinterpret_cast<unsigned char const*>(owner->GetEquip()->EquipArch()->Companion);
-    m_Color.r = (float)comp[0x54] * BYTE_TO_UNIT;
-    m_Color.g = (float)comp[0x55] * BYTE_TO_UNIT;
-    m_Color.b = (float)comp[0x56] * BYTE_TO_UNIT;
+    unsigned char const* const color =
+        static_cast<Archetype::CCliTractorArchetype const*>(owner->GetEquip()->EquipArch()->Companion)
+            ->GetColor();
+    m_Color.r = (float)color[0] * BYTE_TO_UNIT;
+    m_Color.g = (float)color[1] * BYTE_TO_UNIT;
+    m_Color.b = (float)color[2] * BYTE_TO_UNIT;
 
     // The ShapeDB find FDUMPs a miss.
     m_LineShape = g_EffectShapeDB.Find("line");

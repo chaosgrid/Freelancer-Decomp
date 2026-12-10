@@ -60,8 +60,8 @@ struct JumpEffectDesc
 // JumpShipEffectDesc (the original name, from JumpShipEffectDescGet's warning string). Five
 // ids, each cleared by the default construction. The [JumpShipEffect] loader
 // JumpEffectINILoad fills IDs[1] jump_out_effect, IDs[2] jump_in_effect, IDs[3]
-// jump_done_effect_player, IDs[4] jump_done_effect_nonplayer; nothing writes IDs[0] and its
-// purpose is not known.
+// jump_done_effect_player, IDs[4] jump_done_effect_nonplayer. IDs[0] is an unused slot:
+// nothing writes or reads it, only the construction clears it.
 struct JumpShipEffectDesc
 {
     IDString IDs[5];

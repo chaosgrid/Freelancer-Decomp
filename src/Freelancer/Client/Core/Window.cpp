@@ -22,7 +22,7 @@
 #include <windows.h>
 
 DisplaySettings g_Display = {};
-ClientGlobals g_Client = {};
+ClientGlobals g_ClientGlobals = {};
 
 // Helpers local to this file.
 namespace
@@ -144,12 +144,12 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
 {
     // The IME gets first refusal on every message; a true return means it consumed it, and the
     // LRESULT comes back through the out parameter. The IME's WndProc gets the global window
-    // handle (g_Client.Window) rather than the hwnd this was called with, as in the original.
+    // handle (g_ClientGlobals.Window) rather than the hwnd this was called with, as in the original.
     IMEFocus* const ime = IMEFocus::GetSingleton();
     if (ime != nullptr)
     {
         int handled = 0;
-        if (ime->WndProc(g_Client.Window, msg, wparam, lparam, &handled))
+        if (ime->WndProc(g_ClientGlobals.Window, msg, wparam, lparam, &handled))
             return handled;
     }
 

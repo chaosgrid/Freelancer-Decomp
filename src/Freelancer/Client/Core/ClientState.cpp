@@ -253,7 +253,7 @@ IEnvironment* EnterClientState(int stateID, IEnvironment* previousState)
 bool IsClientIntroEnvironment()
 {
     // Only CIntroFocus answers ENVIRONMENT_INTRO.
-    IEnvironment* const current = g_Client.CurrentState;
+    IEnvironment* const current = g_ClientGlobals.CurrentState;
     if (current == nullptr)
         return false;
     return current->GetEnvironmentType() == ENVIRONMENT_INTRO;
@@ -261,7 +261,7 @@ bool IsClientIntroEnvironment()
 
 void CallClientStateUpdateSlot(float deltaSeconds)
 {
-    IEnvironment* const current = g_Client.CurrentState;
+    IEnvironment* const current = g_ClientGlobals.CurrentState;
     if (current != nullptr)
         current->Update(deltaSeconds);
 }

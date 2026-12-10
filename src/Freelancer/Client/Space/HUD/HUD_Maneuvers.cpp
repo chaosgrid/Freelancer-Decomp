@@ -190,9 +190,8 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         if (m_Maneuvers.size() >= 4)
             continue;
 
-        // An empty local is appended; the rest is written on the new element.
-        HUDManeuver local;
-        memset(&local, 0, sizeof(local));
+        // A zeroed local is appended; the rest is written on the new element.
+        HUDManeuver const local = {};
         m_Maneuvers.push_back(local);
         HUDManeuver& maneuver = m_Maneuvers.back();
 

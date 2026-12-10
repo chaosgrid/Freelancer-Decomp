@@ -2,7 +2,7 @@
 // the state objects.
 //
 // The state objects are IEnvironment classes (IEnvironment.h). The callers store the
-// answer of a state's Update in g_Client.CurrentState.
+// answer of a state's Update in g_ClientGlobals.CurrentState.
 //
 // Retail: freelancer.exe, Client\main.cpp.
 
@@ -15,7 +15,7 @@
 // Init(0), BASE CGF Init(from intro), DOCKED CGF Slot10 (state kept), LAUNCHING space Slot10
 // (state kept), MENU CIntroFocus Init(0), LOAD_GAME reconnect on g_LoadGameCharacterID then CGF
 // Init(1) or space Init(0), MISSION_BRIEFING CMissionBriefing Init(0). The callers store the
-// answer in g_Client.CurrentState.
+// answer in g_ClientGlobals.CurrentState.
 
 enum ClientState : int
 {
@@ -43,7 +43,7 @@ void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave);
 // Inlined in the frame: a queued state (g_PendingClientStateID) replaces stateID and is cleared.
 int ConsumePendingClientState(int stateID);
 
-// The call NN_Prompt's modal loops and ServerFilterDialog's inline: g_Client.CurrentState->Update
+// The call NN_Prompt's modal loops and ServerFilterDialog's inline: g_ClientGlobals.CurrentState->Update
 // with the frame time when there is a state, the answer dropped.
 void CallClientStateUpdateSlot(float deltaSeconds);
 

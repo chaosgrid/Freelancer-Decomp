@@ -999,7 +999,6 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
         ring = new TradeLaneRingRuntime;
         ring->LiveNext = nullptr;
         ring->LivePrev = nullptr;
-        ring->Side = side;
         ring->ShipListSentinel = TlNewShipListNode(nullptr, nullptr);
         ring->ShipListCount = 0;
         ring->RingWatcher.Set(nullptr);

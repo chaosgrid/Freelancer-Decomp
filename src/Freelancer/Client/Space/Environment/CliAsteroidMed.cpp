@@ -223,7 +223,8 @@ void CliAsteroid::CubeMapConstruct()
     new (m_CubeMapStorage) CliAsteroidCubeMap();
 }
 
-// Retail: 0x00527310
+// Inline in the original's CliAsteroid destructor: the map's range erase over all pairs,
+// then the head node freed.
 void CliAsteroid::CubeMapDestruct()
 {
     // Each pair's destructor runs ~CliAsteroidCube.

@@ -75,7 +75,8 @@ public:
 private:
     // The original keeps the death method in the base class's m_WatchListed slot; here
     // CClientGameobj owns that byte, so the death method is a field of its own and Init also
-    // stores its low byte into m_WatchListed, as the original's store does.
+    // stores its low byte into m_WatchListed, as the original's store does (the HUD's contact
+    // lists read that byte through GetWatchListed).
     int m_DeathMethod;                     // DebrisArch::DeathMethod
     float m_LifetimeMin;                   // DebrisArch::LifetimeMin
     float m_LifetimeMax;                   // DebrisArch::LifetimeMax

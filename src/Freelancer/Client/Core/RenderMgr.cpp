@@ -298,9 +298,9 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     }
     // The current client state's Resize: CSpaceApp, CGF / CIntroFocus (a shared body),
     // CMissionBriefing.
-    if (g_Client.CurrentState != nullptr)
+    if (g_ClientGlobals.CurrentState != nullptr)
     {
-        g_Client.CurrentState->Resize((int)g_RenderSurfaceWidth,
+        g_ClientGlobals.CurrentState->Resize((int)g_RenderSurfaceWidth,
                                        (int)g_RenderSurfaceHeight);
     }
     MouseSetEnabled(ClientAppIsActive(), (int)g_RenderSurfaceWidth,

@@ -1034,7 +1034,8 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
     if (equip == nullptr)
         return -2;
 
-    // The equipment is used as found; any failure code -> -5.
+    // The equipment is used as found, with no tractor test, as in the original; any failure
+    // code -> -5.
     if (static_cast<CETractor*>(equip)->AddTarget(TractorLootOf(target)) != TRACTOR_OK)
         return -5;
 

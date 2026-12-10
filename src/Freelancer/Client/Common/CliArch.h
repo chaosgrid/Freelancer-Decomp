@@ -313,6 +313,8 @@ namespace Archetype
 
         IDString const& GetOperatingEffect() const { return m_OperatingEffect; }
         IDString const& GetCompleteSound() const { return m_CompleteSound; }
+        // The beam colour bytes: red, green, blue.
+        unsigned char const* GetColor() const { return m_Color; }
 
     private:
         unsigned char m_Color[3];     // "color" (truncated to bytes), ctor 0xff each

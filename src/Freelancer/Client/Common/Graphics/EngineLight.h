@@ -126,11 +126,9 @@ public:
     // Orient[5], Orient[8]) from it, then pushes the update.
     void SetDirection(Vector const* dir3);
 
-    // Byte-triplet colour setters with the same body (m_Color + m_D3d.Diffuse rgb from RGB/255,
-    // Diffuse alpha 1, then push); the original has two separate functions with their own
-    // callers.
+    // Byte-triplet colour setter: m_Color and m_D3d.Diffuse rgb from RGB/255, Diffuse alpha 1,
+    // then push.
     void SetColorBytes(unsigned char const rgb[3]);
-    void SetColorBytesAlt(unsigned char const rgb[3]);
 
     // "SetConeAngleDegrees": Falloff=1, Phi=degrees in radians, Theta=Phi/2. Does not push
     // the update, as in the original (unlike every other setter).
@@ -197,8 +195,6 @@ private:
     void UnlinkFromList();
     // The destructor body.
     void DestructLightBody();
-    // The byte-triplet colour setters' shared body.
-    void SetColorFromBytes(unsigned char const rgb[3]);
 };
 
 #include <stddef.h>

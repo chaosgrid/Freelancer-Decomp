@@ -367,7 +367,7 @@ namespace
             // A windowed session picks the cursor up where the OS pointer is.
             POINT point;
             if (g_Display.Width != 0 && g_Display.Height != 0 && g_Display.Fullscreen == 0 &&
-                GetCursorPos(&point) != 0 && ScreenToClient(g_Client.Window, &point) != 0)
+                GetCursorPos(&point) != 0 && ScreenToClient(g_ClientGlobals.Window, &point) != 0)
             {
                 g_CursorX = point.x;
                 g_CursorY = point.y;
@@ -395,7 +395,7 @@ namespace
         UnacquireAndFlush();
         if (g_Mouse.Device != nullptr)
         {
-            g_Mouse.Device->SetCooperativeLevel(g_Client.Window,
+            g_Mouse.Device->SetCooperativeLevel(g_ClientGlobals.Window,
                                                 DISCL_NONEXCLUSIVE | DISCL_BACKGROUND);
             g_Mouse.Flags = (unsigned char)(g_Mouse.Flags & ~MOUSE_EXCLUSIVE);
         }
@@ -409,7 +409,7 @@ namespace
         POINT point;
         point.x = g_CursorX;
         point.y = g_CursorY;
-        if (ClientToScreen(g_Client.Window, &point) != 0)
+        if (ClientToScreen(g_ClientGlobals.Window, &point) != 0)
             SetCursorPos(point.x, point.y);
         while (ShowCursor(TRUE) <= 0)
         {
@@ -426,7 +426,7 @@ namespace
 
         UnacquireAndFlush();
         HRESULT const result = g_Mouse.Device->SetCooperativeLevel(
-            g_Client.Window, DISCL_EXCLUSIVE | DISCL_FOREGROUND);
+            g_ClientGlobals.Window, DISCL_EXCLUSIVE | DISCL_FOREGROUND);
         g_Mouse.Flags = (unsigned char)((g_Mouse.Flags & ~MOUSE_EXCLUSIVE) |
                                                    (result >= 0 ? MOUSE_EXCLUSIVE : 0));
         return (g_Mouse.Flags & MOUSE_EXCLUSIVE) != 0;
@@ -437,7 +437,7 @@ namespace
     // Retail: 0x0041f7b0
     bool Acquire()
     {
-        if ((g_Mouse.Flags & MOUSE_ACQUIRED) != 0 || GetForegroundWindow() != g_Client.Window)
+        if ((g_Mouse.Flags & MOUSE_ACQUIRED) != 0 || GetForegroundWindow() != g_ClientGlobals.Window)
             return (g_Mouse.Flags & MOUSE_ACQUIRED) != 0;
 
         HRESULT result = 0;
@@ -1030,7 +1030,7 @@ void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
     }
 
     // A windowed session only takes the mouse while the window has the focus.
-    if (!fullscreen && GetFocus() != g_Client.Window)
+    if (!fullscreen && GetFocus() != g_ClientGlobals.Window)
         return;
 
     EnsureDevice();

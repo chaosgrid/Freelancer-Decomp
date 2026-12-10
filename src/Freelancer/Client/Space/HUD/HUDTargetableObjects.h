@@ -354,7 +354,7 @@ bool HUDIsWaypointObjectID(unsigned objectID);
 // HUD-camera frame through UpdateHUDHazardWarning.
 struct HUDHazardWarning
 {
-    unsigned MineID;    // the id of the last scanned mine within 2000 m, 0 when none
+    unsigned AnomalyID; // the id of the last scanned jump hole within 2000 m, 0 when none
     unsigned ZoneFlags; // the zone mask of the last zone sample
     float Timer;        // seconds since the last zone sample
 

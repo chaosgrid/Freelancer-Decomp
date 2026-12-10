@@ -165,9 +165,12 @@ namespace
     // EffectVertexBatch::Destroy (the linker folded both into one body): it touches only +0x04,
     // +0x10 and +0x18, which sit at the same offsets in both types.
     // EffectVertexBatch::LayoutCheck asserts the same offsets on the effect batch.
-    static_assert(offsetof(PanelVertexBatcher, Verts) == 0x04, "FUN_0046e9c0 frees +0x04");
-    static_assert(offsetof(PanelVertexBatcher, Indices) == 0x10, "FUN_0046e9c0 frees +0x10");
-    static_assert(offsetof(PanelVertexBatcher, Pipeline) == 0x18, "FUN_0046e9c0 releases +0x18");
+    static_assert(offsetof(PanelVertexBatcher, Verts) == 0x04,
+                  "EffectVertexBatch::Destroy frees the vertex array");
+    static_assert(offsetof(PanelVertexBatcher, Indices) == 0x10,
+                  "EffectVertexBatch::Destroy frees the index array");
+    static_assert(offsetof(PanelVertexBatcher, Pipeline) == 0x18,
+                  "EffectVertexBatch::Destroy releases the pipeline");
 
     // Once-flag of the batch's exit cleanup.
     unsigned char g_PanelBatcherDtorOnce = 0;

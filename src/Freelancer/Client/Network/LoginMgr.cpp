@@ -812,7 +812,7 @@ bool CLoginMgr::SetupSinglePlayer()
     m_CurrentServer.PlayerCount = 0;
     m_CurrentServer.MaxPlayers = 1;
     m_CurrentServer.SessionValid = 2;
-    m_CurrentServer.Version = g_Client.PackedVersion;
+    m_CurrentServer.Version = g_ClientGlobals.PackedVersion;
     m_CurrentServer.Name = L"";
     m_CurrentServer.Description = L"";
 

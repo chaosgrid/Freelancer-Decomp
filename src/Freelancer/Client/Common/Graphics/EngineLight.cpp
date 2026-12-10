@@ -180,18 +180,6 @@ void CEngineLight::DestructLightBody()
     }
 }
 
-void CEngineLight::SetColorFromBytes(unsigned char const rgb[3])
-{
-    // The body of SetColorBytes and SetColorBytesAlt.
-    m_D3d.Diffuse[3] = 1.f;
-    m_Color.r = (float)rgb[0] * (1.f / 255.f);
-    m_Color.g = (float)rgb[1] * (1.f / 255.f);
-    m_Color.b = (float)rgb[2] * (1.f / 255.f);
-    m_D3d.Diffuse[0] = m_Color.r;
-    m_D3d.Diffuse[1] = m_Color.g;
-    m_D3d.Diffuse[2] = m_Color.b;
-    PushLightUpdate();
-}
 // Retail: 0x00410ca0
 void EngineLightInit(CEngineLight* light, int lightType)
 {
@@ -460,18 +448,19 @@ void CEngineLight::SetDirection(Vector const* dir3)
     PushLightUpdate();
 }
 
+// The original has a second function with this body for part of the callers.
 // Retail: 0x004114f0
 void CEngineLight::SetColorBytes(unsigned char const rgb[3])
 {
     // No test of the light or the byte pointer.
-    SetColorFromBytes(rgb);
-}
-
-// Retail: 0x004115b0
-void CEngineLight::SetColorBytesAlt(unsigned char const rgb[3])
-{
-    // The same body; no tests.
-    SetColorFromBytes(rgb);
+    m_D3d.Diffuse[3] = 1.f;
+    m_Color.r = (float)rgb[0] * (1.f / 255.f);
+    m_Color.g = (float)rgb[1] * (1.f / 255.f);
+    m_Color.b = (float)rgb[2] * (1.f / 255.f);
+    m_D3d.Diffuse[0] = m_Color.r;
+    m_D3d.Diffuse[1] = m_Color.g;
+    m_D3d.Diffuse[2] = m_Color.b;
+    PushLightUpdate();
 }
 
 // Retail: 0x00411670

@@ -7,7 +7,7 @@
 #include "EffectTypeBucket.h"
 #include "EffectBase.h"
 
-EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_BUCKET_COUNT] = {};
+EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_COUNT] = {};
 
 // Retail: 0x004fc920
 void EffectTypeBucket::PushFront(EffectTypeLink* node)
@@ -96,7 +96,7 @@ void EffectTypeListKillAll()
     // take the head's effect (the node's owner), run its Kill (which links it if needed), then
     // unlink it and drop the link's reference. The head is re-read each time,
     // so the loop ends when the bucket is empty.
-    for (int index = 0; index < EFFECT_TYPE_BUCKET_COUNT; ++index)
+    for (int index = 0; index < EFFECT_TYPE_COUNT; ++index)
     {
         EffectTypeBucket* const bucket = &g_EffectTypeBuckets[index];
         while (bucket->Head != nullptr)

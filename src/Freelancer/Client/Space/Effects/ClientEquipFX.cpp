@@ -313,7 +313,7 @@ namespace
         rgb[0] = LightColorByte(view->Color.r);
         rgb[1] = LightColorByte(view->Color.g);
         rgb[2] = LightColorByte(view->Color.b);
-        light->SetColorBytesAlt(rgb);
+        light->SetColorBytes(rgb);
         light->SetRadius(view->Intensity);
 
         // A cone below 180 is a spot, anything else (NaN too) a point.

@@ -14,7 +14,7 @@
 // (the message-shaped arguments, a bool answer) are in IInputEvent and the rest in IEnvironment;
 // the virtual function order is the original order either way.
 //
-// Callers (every reader of g_Client.CurrentState and of the four state getters):
+// Callers (every reader of g_ClientGlobals.CurrentState and of the four state getters):
 //   GetEnvironmentType  IsClientIntroEnvironment, EnterClientState (CLIENT_STATE_BASE)
 //   PreInit             InitializeEngine
 //   Shutdown            the atexit teardown

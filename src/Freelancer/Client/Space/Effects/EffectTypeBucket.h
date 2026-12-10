@@ -4,15 +4,13 @@
 // Filled by CEffectBase::LinkToTypeList when an effect instance activates, not by the
 // [EffectType] ini data. A live effect is linked with CEffectBase::LinkToTypeList so the
 // bucket walk sees it, through its TypeLink; its EffectTypeID must be in
-// [0, EFFECT_TYPE_BUCKET_COUNT).
+// [0, EFFECT_TYPE_COUNT).
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp.
 
 #pragma once
 
-// One bucket per effect type; the startup clear and the teardown walk cover exactly this
-// many.
-constexpr int EFFECT_TYPE_BUCKET_COUNT = 0x2f;
+#include "EffectTypes.h"
 
 struct CEffectBase;
 
@@ -36,7 +34,8 @@ struct EffectTypeBucket
     void PushFront(EffectTypeLink* node);
 };
 
-extern EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_BUCKET_COUNT];
+// One bucket per effect type; the startup clear and the teardown walk cover exactly this many.
+extern EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_COUNT];
 
 // Every live effect in every bucket: Kill, then unlink-and-release.
 void EffectTypeListKillAll();

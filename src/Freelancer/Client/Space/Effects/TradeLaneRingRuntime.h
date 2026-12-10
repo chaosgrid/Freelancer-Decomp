@@ -40,10 +40,9 @@ struct TradeLaneRingRuntime
 {
     TradeLaneRingRuntime* LiveNext; // live / free list link
     TradeLaneRingRuntime* LivePrev;
-    // A list of ship ids. Side is its allocator byte in the original (the constructor stores the
-    // side argument there; nothing reads it), ShipListSentinel the head node, ShipListCount the
-    // size.
-    unsigned char Side;
+    // A list of ship ids: ShipListSentinel the head node, ShipListCount the size. (The original
+    // holds the list's allocator byte before them, where the constructor stores the side
+    // argument; nothing reads it.)
     TlShipListNode* ShipListSentinel;
     int ShipListCount;
     BaseWatcher RingWatcher;         // the ring gameobj's watchable

@@ -398,6 +398,9 @@ bool IsMouseFlightHoldThresholdReached()
 // Variables local to this file.
 namespace
 {
+    // The server's "target_window" / "status_window" interface notification parameters
+    // (IClientImpl::SendServerCfgInterfaceNotification). Only the setters below write them;
+    // nothing reads them, in the original either.
     float g_TargetWindowNotification = 0.0f;
     float g_StatusWindowNotification = 0.0f;
 } // namespace
