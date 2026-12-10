@@ -12,15 +12,15 @@
 #include "X86Math/X86Math.h"
 #include "Common/Csys.h"
 #include "Common/PhySys.h"
-#include "Common/CmnMisc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"
 #include "Common/Equip.h"
-#include "Common/Object.h"       // CObject::CLASS_SHIP
-#include "Behavior.h"      // Behavior_* helpers
-#include "Common/SystemManager.h" // SystemManager, SystemManagerTimerTable
-#include "Common/PathfindManager.h"      // PathfindManager (embeds ObstacleAvoidance at +0x268)
-#include "Common/IObjDB.h"        // IObjDB
+#include "Common/Object.h"
+#include "Behavior.h"
+#include "Common/SystemManager.h"
+#include "Common/PathfindManager.h"
+#include "Common/IObjDB.h"
 #include "Common/Spatial.h"
-#include "Math/X87Trig.h"             // retail's inline FSIN / FCOS
+#include "Math/X87Trig.h"             // the original's inline x87 FSIN / FCOS
 
 #include <cmath>
 #include <cstdint>
@@ -32,31 +32,29 @@ using namespace CmnAiSteer;
 // Helpers local to this file.
 namespace
 {
-    // DAT_063fc9a0 / DAT_063fca14. A 25-dword all-zero .data table that FUN_062de490 shuffles
-    // once and nothing ever reads; the only observable effect is the 50 rand() calls of the
-    // first tick.
+    // A 25-entry all-zero table that ObstacleAvoidance::Update shuffles once and nothing ever
+    // reads; the only observable effect is the 50 rand() calls of the first tick.
     unsigned g_AvoidIndexTable[25] = {};
     unsigned g_AvoidIndexTableShuffled = 0;
 
-    // The solar object types ClassifyShipObstaclePhase scans as obstacles alongside the round
-    // bodies (moon / planet / sun, scanned separately): the 0xfd58 filter mask of its
-    // GetOwnScanList call and of the per-candidate re-test.
+    // The solar object types ClassifyObstaclePhase scans as obstacles alongside the round
+    // bodies (moon / planet / sun, scanned separately): the filter mask of its GetOwnScanList
+    // call and of the per-candidate re-test.
     unsigned const OBSTACLE_SOLAR_TYPE_MASK = OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_JUMP_GATE | OBJ_STATION |
                                             OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_WEAPONS_PLATFORM |
                                             OBJ_DESTROYABLE_DEPOT | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE;
 
-    // DAT_063ec6a8, a writable .data float (2.0f), read once by FUN_062de490.
+    // A writable global (2.0f) that SteerTowardTarget reads.
     float g_AvoidTurnGain = 2.0f;
 } // namespace
 
 // ============================================================================
-// ObstacleAvoidance -- construction and owner bind (PathfindManager+0x268)
+// ObstacleAvoidance -- construction and owner bind
 // ============================================================================
 
 ObstacleAvoidance::ObstacleAvoidance()
 {
-    // Inlined into FUN_062db3b0; the 25 slots (0x1c bytes, from this+0x14) are built by the
-    // vector constructor iterator, whose element ctor (0x062db770) only zeroes Timer.
+    // Built inside PathfindManager's constructor; the slot constructor only zeroes Timer.
     for (int index = 0; index < 25; ++index)
     {
         Slots[index].Timer = 0.0f;
@@ -65,9 +63,9 @@ ObstacleAvoidance::ObstacleAvoidance()
     ResetContact();
 }
 
+// Retail: 0x062db780
 void ObstacleAvoidance::ResetContact()
 {
-    // FUN_062db780, ECX = this+0x2d4.
     Active = 0;
     HasContact = 0;
     ContactObjectID = 0;
@@ -75,9 +73,10 @@ void ObstacleAvoidance::ResetContact()
     ContactTimer = 0.0f;
 }
 
+// Retail: 0x062de220
 void ObstacleAvoidance::AttachOwner(IBehaviorManager* newOwner)
 {
-    // FUN_062de220. Breadth takes SpanY on equal or unordered spans.
+    // Breadth takes spanY on equal or unordered spans.
     Owner = newOwner;
     ElapsedTime = 0.0f;
 
@@ -99,12 +98,12 @@ float ObstacleAvoidance::GetCloseRateScale() const
     {
         return 1.0f;
     }
-    // Retail tests both `W == 0` and `W - 8 == 0`.
+    // Both the watched pointer and the owner object are tested.
     if (Owner->GetOwnerWatcher().Target() == nullptr || Owner->OwnerObject() == nullptr)
     {
         return 1.0f;
     }
-    if (ContactCloseRate > 5.0) // double DAT_0639fa58
+    if (ContactCloseRate > 5.0)
     {
         return 0.8f;
     }
@@ -112,7 +111,7 @@ float ObstacleAvoidance::GetCloseRateScale() const
     {
         return 0.4f;
     }
-    // _CIpow with the double 2.0.
+    // pow with the double 2.0.
     double const excess = ((double)(ContactCloseRate) - 1.0) * 0.25;
     return (float)(std::pow(excess, 2.0) * 0.4f + 0.4f);
 }
@@ -335,7 +334,7 @@ namespace
         toTarget.y = (float)(toTarget.y * invLength);
         toTarget.z = (float)(toTarget.z * invLength);
 
-        // Axis = Forward x ToTarget; Dot stays unrounded.
+        // axis = forward x toTarget; dot stays unrounded.
         Vector const& forward = frame.Forward;
         Vector const axis{
             (float)((double)(toTarget.z) * forward.y - (double)(forward.z) * toTarget.y),
@@ -501,10 +500,11 @@ namespace
     }
 } // namespace
 
+// Retail: 0x062de490
 void ObstacleAvoidance::Update(float dt)
 {
-    // FUN_062de490. Values kept on the x87 stack are held in double; a float local is a float
-    // store. The steps above are parts of it.
+    // Values the original keeps on the x87 stack are held in double; a float local is a float
+    // store. The helpers above are its steps.
 
     // The watched object (0 when nothing is watched); it is dereferenced without a test.
     IObjRW* const ship = Owner->OwnerObject();
@@ -533,7 +533,6 @@ void ObstacleAvoidance::Update(float dt)
     float const spiralAngle = (float)(
         std::fmod((double)(6.89f) * ElapsedTime, 6.2831854820251465));
 
-    // Slot 4 (get_orientation) shares its body with get_transform.
     Transform const& shipXform = ship->GetTransform();
 
     ProbeFrame frame;
@@ -636,7 +635,7 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
         sum.z = term.z + sum.z;
     }
 
-    // No active slot: false, OutDirection untouched.
+    // No active slot: false, outDirection untouched.
     if (count <= 0)
     {
         return false;
@@ -647,8 +646,7 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
     outDirection.y = (float)(sum.y * invCount);
     outDirection.z = (float)(sum.z * invCount);
 
-    // Against double 1e-05 (DAT_0639f418); a short or unordered result is returned
-    // un-normalised.
+    // Against the double 1e-05; a short or unordered result is returned un-normalised.
     double const lengthSq = (double)(outDirection.x) * outDirection.x
                             + (double)(outDirection.y) * outDirection.y
                             + (double)(outDirection.z) * outDirection.z;
@@ -665,26 +663,24 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 }
 
 // ----------------------------------------------------------------------------
-// Ship heading-blend classifier pair -- see AISteer.h for the field layout.
+// Ship heading-blend classifier pair; see AISteer.h.
 // ----------------------------------------------------------------------------
 
 // Helpers local to this file.
 namespace
 {
-    // The ship's current Transform via m_OwnerWatcher's object, shared by ClassifyShipObstaclePhase
-    // and UpdateShipHeadingBlend. Retail tests only the watched pointer for the -8 adjust
-    // and then calls through the result unconditionally; there is no null return.
+    // The ship's current Transform via m_OwnerWatcher's object, shared by ClassifyObstaclePhase
+    // and UpdateHeadingBlend. The owner object is used with no null test.
     Transform const* ResolveShipTransform(IBehaviorManager* owner)
     {
         IObjRW* const providerBase = owner->OwnerObject();
-        // Retail calls slot 4 (get_orientation), folded with get_transform.
         return &providerBase->GetTransform();
     }
 } // namespace
 
-// FUN_062dc440, cdecl (Out, From, To, Angle). See AISteer.h for the algorithm and the
-// shapes of the two math-engine calls. 0.999 is double DAT_0639fd40; Axis x and y stay
-// unrounded, z is rounded to float. The math engine is used with no null test.
+// See AISteer.h for the algorithm. 0.999 is a double; axis x and y stay unrounded, z is
+// rounded to float. The math engine is used with no null test.
+// Retail: 0x062dc440
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
 {
     double const dot = ((double)(from.x) * to.x + (double)(to.z) * from.z) +
@@ -706,20 +702,19 @@ Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
     quat.z = (float)((double)(axisZ) * sinOverLength);
 
     Matrix rotMatrix;
-    Acquire3DMathEngine()->QuaternionToMatrix(rotMatrix, quat); // +0x54
+    Acquire3DMathEngine()->QuaternionToMatrix(rotMatrix, quat);
     Vector result;
     Acquire3DMathEngine()->TransformMatrix(result,
                                            rotMatrix,
-                                           from); // +0x2C
+                                           from);
     return result;
 }
 
-// FUN_062dbfb0. See AISteer.h for the algorithm and field shapes.
 // Helpers local to this file.
 namespace
 {
-    // FUN_062dc3e0, cdecl, result left unrounded in ST0. Not the arithmetic of FUN_062df7f0
-    // (1.5f*y - (0.5f*X*y)*(y*y)).
+    // The bit-trick inverse square root with one Newton step; the result is left unrounded.
+    // Retail: 0x062dc3e0
     double FastInvSqrtNewton(float x)
     {
         int bits = BitCast<int>(x);
@@ -736,13 +731,15 @@ namespace
     }
 } // namespace
 
+// See AISteer.h for the algorithm.
+// Retail: 0x062dbfb0
 int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
                                        Transform const& obstacle, Vector* outPoint, bool extraCheck)
 {
     Vector const midpoint = Add(candidate.Point, Scale(candidate.Direction, 0.5f));
-    Vector const& obstaclePos = obstacle.translation; // Obstacle + 0x24
+    Vector const& obstaclePos = obstacle.translation;
 
-    // Scaled by the unrounded reciprocal of the FUN_06347e60 length.
+    // Scaled by the unrounded reciprocal of the LengthX87 length.
     Vector dirToObstacle = Sub(obstaclePos, midpoint);
     {
         double const inv = 1.0 / LengthX87(dirToObstacle);
@@ -751,12 +748,12 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
         dirToObstacle.z = (float)(dirToObstacle.z * inv);
     }
 
-    // FUN_062e1330 with the candidate's capsule record.
+    // Against the candidate's capsule.
     Vector hitPoint0;
     if (!RaySegmentCapsuleFirstHit(midpoint, dirToObstacle, candidate.Timer, candidate.Point, candidate.Direction, &hitPoint0))
         return 3;
 
-    // The unrounded length is compared with 1.0f; FUN_062dc410 normalises by the float image.
+    // The unrounded length is compared with 1.0f; the division normalises by the float image.
     Vector obstacleDir = Sub(obstaclePos, midpoint);
     double const distToObstacle = std::sqrt(LenSqZyx(obstacleDir));
     if (distToObstacle < 1.0)
@@ -787,7 +784,7 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
     {
         if (!extraCheck)
             return 1;
-        // -column 2 of the obstacle's rotation (FUN_0628b030); NaN returns 1.
+        // -column 2 of the obstacle's rotation; NaN returns 1.
         Vector const negForward{ -obstacle.rotation.e[0][2], -obstacle.rotation.e[1][2], -obstacle.rotation.e[2][2] };
         double const facingDot = ((double)negForward.z * obstacleToPointDir.z + (double)negForward.y * obstacleToPointDir.y) +
                                  (double)negForward.x * obstacleToPointDir.x;
@@ -803,7 +800,7 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
     if (approxDistA < approxDistB)
         return 2;
 
-    // C is rounded to float; not-greater (and NaN) hands Point straight back.
+    // C is rounded to float; not-greater (and NaN) hands point straight back.
     Vector const pointToObstacle = Sub(point, obstaclePos);
     float const lenSqC = (float)LenSqZyx(pointToObstacle);
     if (!(FastInvSqrtNewton(lenSqC) * lenSqC > 100.0f))
@@ -812,21 +809,19 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
         return 0;
     }
 
-    // Swing ObstacleDir 0.3 rad toward PointDir and cast again, straight into OutPoint.
+    // Swing obstacleDir 0.3 rad toward pointDir and cast again, straight into *outPoint.
     Vector const rotatedDir = RotateTowardBySlerp(obstacleDir, pointDir, 0.3f);
     if (!RaySegmentCapsuleFirstHit(midpoint, rotatedDir, candidate.Timer, candidate.Point, candidate.Direction, outPoint))
         return 3;
     return 0;
 }
 
-// A PathfindManager thiscall in retail whose `this` is never read, RET 8
-// (Candidate, Slot).
+// A PathfindManager member in the original that never reads `this`.
 // Retail: 0x062dbbe0
 bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot)
 {
     IObjRW* const obj = candidate;
 
-    // Retail calls slot +0x10, folded with get_transform.
     Transform const& candXform = obj->GetTransform();
     Vector minimum;
     Vector maximum;
@@ -858,7 +853,7 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
     localCentre.y = sum.y * 0.5f;
     localCentre.z = sum.z * 0.5f;
 
-    // The result is never read again (kept as retail).
+    // The result is never read again (kept as in the original).
     Vector worldCentre;
     Acquire3DMathEngine()->TransformXform(worldCentre, candXform, localCentre);
 
@@ -902,7 +897,7 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
         across = (extentX > extentY) ? extentX : (double)(extentY);
     }
 
-    outSlot.Timer = (float)(across * 0.5); // double DAT_0639df88
+    outSlot.Timer = (float)(across * 0.5);
 
     Vector worldPoint;
     Acquire3DMathEngine()->TransformXform(worldPoint, candXform, outSlot.Point);
@@ -913,8 +908,9 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
     return true;
 }
 
-// FUN_062dc840 (Owner at +0x1C0). Returns 4 for "no reaction", 0 after committing a reaction,
-// or NudgeObstaclePathPoint's own non-zero result.
+// Returns 4 for "no reaction", 0 after committing a reaction, or NudgeObstaclePathPoint's own
+// non-zero result.
+// Retail: 0x062dc840
 int PathfindManager::ClassifyObstaclePhase()
 {
     m_Reaction.State = 3;
@@ -931,7 +927,7 @@ int PathfindManager::ClassifyObstaclePhase()
     Vector workingTarget = owner->GetPathfind()->CachedTargetPosition;
     m_TargetPosition = workingTarget;
 
-    // Behaviour 10 never reacts.
+    // Formation never reacts.
     int const behaviorIndex = owner->GetCurrentBehaviorIndex();
     if (behaviorIndex == BEHAVIOR_FORMATION)
         return 4;
@@ -949,7 +945,7 @@ int PathfindManager::ClassifyObstaclePhase()
 
     Transform const* const shipXform = ResolveShipTransform(owner);
 
-    // No target (unordered keeps it): look 2000 ahead of the ship, or give up without FlagA.
+    // No target (unordered keeps it): look 2000 ahead of the ship, or give up without flagA.
     double const targetLenSq = ((double)(workingTarget.x) * workingTarget.x +
                                 (double)(workingTarget.y) * workingTarget.y) +
                                (double)(workingTarget.z) * workingTarget.z;
@@ -971,7 +967,7 @@ int PathfindManager::ClassifyObstaclePhase()
         m_BlendEnabled = true;
     }
 
-    // 0.1 is double DAT_063a0460.
+    // 0.1 is a double.
     float throttle = 1.0f;
     owner->OwnerObject()->GetThrottle(throttle);
     if ((double)(throttle) < 0.1)
@@ -995,9 +991,9 @@ int PathfindManager::ClassifyObstaclePhase()
         bucket->QuerySphere(&query, &nearby);
     }
 
-    // Pass 0 walks the scan list (mask 0xfd58), pass 1 the sphere query (mask 7). A candidate
-    // id missing from m_RecentObstacleIDs takes the next deflection slot, refilled by
-    // FUN_062dbbe0.
+    // Pass 0 walks the scan list (OBSTACLE_SOLAR_TYPE_MASK), pass 1 the sphere query (moons,
+    // planets and suns). A candidate id missing from m_RecentObstacleIDs takes the next
+    // deflection slot, refilled by ResolveObstacleCandidateSlot.
     float bestDistance = 3.40282347e+38f;
     IObjRW* bestCandidate = nullptr;
     ObstacleAvoidance::Slot bestSlot{};   // read only after a candidate set it
@@ -1055,7 +1051,7 @@ int PathfindManager::ClassifyObstaclePhase()
             slotPtr->Timer = (float)(((double)(margin) + slotPtr->Timer) +
                                                 (double)(m_CoastDistanceFrom300) * 0.5);
 
-            // FUN_062e1410; the nearest slot midpoint to WorkingTarget wins.
+            // The nearest slot midpoint to workingTarget wins.
             if (PointInCapsule(shipXform->translation, slotPtr->Timer, slotPtr->Point, slotPtr->Direction))
             {
                 Vector mid;
@@ -1081,8 +1077,7 @@ int PathfindManager::ClassifyObstaclePhase()
     if (bestCandidate == nullptr)
         return 4;
 
-    // Behaviour 2: a winner sitting on the target (within 1.0) does not count; unordered
-    // continues.
+    // Goto: a winner sitting on the target (within 1.0) does not count; unordered continues.
     if (behaviorIndex == BEHAVIOR_GOTO)
     {
         Vector const& winnerPos = bestCandidate->GetPosition();
@@ -1113,7 +1108,7 @@ int PathfindManager::ClassifyObstaclePhase()
         if (InlineFastLength(lenSqF) <= (double)(range))
             m_Reaction.CloseEncounter = true;
 
-        // With FlagA, a ship target farther than 500 replaces WorkingTarget.
+        // With flagA, a ship target farther than 500 replaces workingTarget.
         if (flagA)
         {
             IObjRW* target = nullptr;
@@ -1154,8 +1149,8 @@ int PathfindManager::ClassifyObstaclePhase()
         }
     }
 
-    // The shared commit (LAB_062dd273). The normalisation has no zero test; inReaction is
-    // set when the heading is more than ~60 degrees off the ship's forward.
+    // The shared commit. The normalisation has no zero test; InReaction is set when the heading
+    // is more than ~60 degrees off the ship's forward.
     auto commitReaction = [&](Vector const& outPoint) -> int
     {
         m_Reaction.ActiveSlot = bestSlot;
@@ -1191,8 +1186,8 @@ int PathfindManager::ClassifyObstaclePhase()
 
     if (hasCloseFlags)
     {
-        // Ray from the ship toward WorkingTarget against the larger of radius and atmosphere
-        // range plus 200 (FUN_062df830).
+        // Ray from the ship toward workingTarget against the larger of radius and atmosphere
+        // range plus 200.
         float radius = 0.0f;
         Vector center;
         bestCandidate->GetPhysicalRadius(radius, center);
@@ -1284,7 +1279,7 @@ void PathfindManager::UpdateHeadingBlend(float dt)
                 Quaternion quat;
                 quat.w = X87CosF(halfAngle);
 
-                // FUN_06288830 scales Axis by K (one float product per component).
+                // axis is scaled by k (one float product per component).
                 double const axisLength = std::sqrt(((double)(axis.z) * axis.z +
                                                      (double)(axis.x) * axis.x) +
                                                     (double)(axis.y) * axis.y);
@@ -1293,7 +1288,7 @@ void PathfindManager::UpdateHeadingBlend(float dt)
                 quat.y = axis.y * k;
                 quat.z = axis.z * k;
 
-                // The engine (DAT_063fc994) is created lazily with no null test.
+                // The engine is created lazily with no null test.
                 Matrix rotMatrix;
                 Acquire3DMathEngine()->QuaternionToMatrix(rotMatrix, quat);
                 Acquire3DMathEngine()->TransformMatrix(newHeading, rotMatrix, m_BlendStart);

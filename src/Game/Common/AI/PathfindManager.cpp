@@ -12,14 +12,14 @@
 #include "Core/GeometryInternal.h"
 #include "Common/AISteer.h"
 #include "Behavior.h"
-#include "Common/Equip.h"        // IObject::THRUST_EQUIP_ENGINE (PathfindManager ctor)
+#include "Common/Equip.h"
 #include "Common/IObjDB.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/CmnMisc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
-#include "Common/SystemManager.h" // SystemManager (Owner->Sys)
-#include "Common/Universe.h"      // Universe::ISystem::GetSphereProperties (PathfindManager::Update's zone probe), GetId
-#include "X86Math/X86Math.h"              // CI3DMathEngine::TransposeTransform (vtable +0x38)
+#include "Common/CmnMisc.h"
+#include "Common/SystemManager.h"
+#include "Common/Universe.h"
+#include "X86Math/X86Math.h"
 #include "AISteerInternal.h"
 
 #include <cmath>
@@ -31,9 +31,10 @@
 // PathfindManager (PathfindManager.h)
 // ============================================================================
 
+// Retail: 0x062db7a0
 void PathfindManager::ObstacleReaction::ResetState()
 {
-    // FUN_062db7a0, in retail's store order.
+    // In the original's store order.
     State = 3;
     LastObstacleTag = 0;
     Heading.z = 0.0f;
@@ -43,13 +44,14 @@ void PathfindManager::ObstacleReaction::ResetState()
     CloseEncounter = false;
 }
 
+// Retail: 0x062db3b0
 PathfindManager::PathfindManager(IBehaviorManager* newOwner)
-    // Members are built in declaration order, which is retail's order for every member with
-    // a constructor: Zone (FUN_062db740), m_DeflectionSlots, m_Watcher1C8, m_AvoidObstacleWatcher
-    // (FUN_062de190 with a null object), Avoidance.
+    // Members are built in declaration order, which is the original's order for every member
+    // with a constructor: m_Zone, m_DeflectionSlots, m_Watcher1C8, m_AvoidObstacleWatcher (with
+    // a null object), m_Avoidance.
 {
-    // FUN_062db3b0. The stores follow retail's order; the member constructors have already
-    // run (retail clears m_UserZoneActive before Zone's ctor).
+    // The stores follow the original's order; the member constructors have already run (the
+    // original clears m_UserZoneActive before m_Zone's constructor).
     m_UserZoneActive = false;
     for (int index = 0; index < 8; ++index)
     {
@@ -103,8 +105,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     CachedTargetPosition.x = 0.0f;
     m_ZoneProbePeriod = 1.0f;
 
-    // Three phase offsets, rand() * (1/32768) (DAT_063997d0) * Period, rand() called in
-    // this order.
+    // Three phase offsets, rand() * (1/32768) * period, rand() called in this order.
     m_ZoneProbeTimer = (float)std::rand() * 3.0517578e-05f * m_ZoneProbePeriod;
     m_AvoidanceTickPeriod = 0.5f;
     m_AvoidanceTickTimer = (float)std::rand() * 3.0517578e-05f * m_AvoidanceTickPeriod;
@@ -119,7 +120,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_BlendTimer = 0.0f;
     m_BlendEnabled = false;
 
-    // Only an exact -1.0f (DAT_06399404) zeroes both distances; unordered goes on.
+    // Only an exact -1.0f zeroes both distances; unordered goes on.
     float const speed = m_Owner->OwnerObject()->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
     m_MaxEngineSpeed = speed;
     if (speed == -1.0f)
@@ -129,7 +130,6 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     }
     else
     {
-        // 1000.0f is DAT_063a05b4.
         m_MaxSpeedCoastDistance = m_Owner->OwnerObject()->GetDistanceTravelled(
             0.0f, speed, 1000.0f, IObject::THRUST_EQUIP_ENGINE);
         m_CoastDistanceFrom300 = m_Owner->OwnerObject()->GetDistanceTravelled(
@@ -141,7 +141,8 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_BlendStart.z = 0.0f;
 }
 
-// FUN_062db7c0, thiscall. Sole caller is IBehaviorManager::ConnectObjectDB (FUN_062d2830).
+// Sole caller is IBehaviorManager::ConnectObjectDB.
+// Retail: 0x062db7c0
 void PathfindManager::SetObjectDB(IObjDB* objectDB)
 {
     if (objectDB == nullptr)
@@ -150,7 +151,7 @@ void PathfindManager::SetObjectDB(IObjDB* objectDB)
         return;
     }
 
-    // Retail runs the GetZoneDB()->GetId() pair twice and stores only the second result.
+    // The original runs the GetZoneDB()->GetID() pair twice and stores only the second result.
     // The zone database is the system's Universe::ISystem (the same chain
     // CheckLauncherLineOfFireCached walks).
     Universe::ISystem const* zoneDB = objectDB->GetZoneDB();
@@ -165,16 +166,18 @@ void PathfindManager::ClearUserZone()
     m_UserZoneActive = false;
 }
 
+// Retail: 0x062db800
 void PathfindManager::SubmitUserZone(UserZone const& newZone)
 {
-    // FUN_062db800; the 0x58-byte zone is copied whole.
+    // The zone is copied whole.
     m_UserZoneActive = true;
     m_Zone = newZone;
 }
 
+// Retail: 0x062c5ac0
 bool PathfindManager::GetUserZone(UserZone& outZone)
 {
-    // FUN_062c5ac0; OutZone is untouched when no zone is set.
+    // outZone is untouched when no zone is set.
     if (m_UserZoneActive)
     {
         outZone = m_Zone;
@@ -195,7 +198,6 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
     if (byte != 0)
         return;
 
-    // FUN_062e8ce0 on the owner's ThrustManager.
     if (bit0 != 0 && (m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0)
     {
         Vector zero;
@@ -205,8 +207,8 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
         m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
     }
 
-    // Retail assigns the +0x214 record from a default-constructed temporary; field by field
-    // that is the following (the temporary's watcher branches are never taken).
+    // The original assigns the avoidance record from a default-constructed temporary; field by
+    // field that is the following (the temporary's watcher branches are never taken).
     m_AvoidRecordKind = AVOID_RECORD_NONE;
     m_AvoidObstacleWatcher.Set(nullptr);
     m_AvoidNudgeDirection.x = 0.0f;
@@ -220,10 +222,10 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
     m_AvoidRecordSource = AVOID_SOURCE_NONE;
 }
 
+// Retail: 0x062dd760
 void PathfindManager::Update(float dt)
 {
-    // FUN_062dd760. Clock sums stay on the x87 stack for the compare (double here); the
-    // stored timers are floats.
+    // Clock sums stay in double for the compare; the stored timers are floats.
     if ((m_OwnerType & OBJ_SHIP_MASK) == 0)
     {
         return;
@@ -260,7 +262,7 @@ void PathfindManager::Update(float dt)
         }
     }
 
-    // Behaviours 6, 8, 0x13 and none drop the obstacle state (FUN_062db780 inlined).
+    // Idle, Launch, FreeFlight and no behavior drop the obstacle state.
     if (behaviorIndex == BEHAVIOR_IDLE || behaviorIndex == BEHAVIOR_LAUNCH || behaviorIndex == BEHAVIOR_FREE_FLIGHT || behaviorIndex == -1)
     {
         m_Avoidance.ResetContact();
@@ -280,8 +282,8 @@ void PathfindManager::Update(float dt)
         RefreshAvoidance();
     }
 
-    // A live nudge record is blended into the ThrustManager (FUN_062e8e60) when m_BlendAvoidNudge
-    // allows; one that has just ended hands it a zero vector (FUN_062e8ce0).
+    // A live nudge record is blended into the ThrustManager when m_BlendAvoidNudge allows; one
+    // that has just ended hands it a zero vector.
     if ((m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0)
     {
         if (m_BlendAvoidNudge)
@@ -306,7 +308,7 @@ void PathfindManager::Update(float dt)
     UpdateHeadingBlend(dt);
 
     // The avoidance runs on its own clock and is handed its period as its Dt; the period
-    // becomes 0.1f (DAT_0639d20c) while it is active or has a contact, 0.5f otherwise.
+    // becomes 0.1f while it is active or has a contact, 0.5f otherwise.
     double const avoidClock = (double)dt + m_AvoidanceTickTimer;
     float const avoidClockStored = (float)avoidClock;
     m_AvoidanceTickTimer = avoidClockStored;
@@ -325,7 +327,7 @@ void PathfindManager::Update(float dt)
         }
     }
 
-    // Retail calls is_player and drops the result; no null test.
+    // IsPlayer is called and its result dropped, as in the original; no null test.
     (void)m_Owner->OwnerObject()->IsPlayer();
 }
 
@@ -350,12 +352,12 @@ void PathfindManager::RefreshAvoidance()
         m_AvoidObstacleWatcher.Set(nullptr);
         m_AvoidRecordKind = AVOID_RECORD_POINT;
         m_AvoidRecordSource = kind;
-        // Retail reads get_center_of_mass into a local that is never used.
+        // The original reads GetCenterOfMass into a local that is never used.
         (void)m_Owner->OwnerObject()->GetCenterOfMass();
         return;
     }
 
-    // Only owner types in 0x130000 look for an obstacle to nudge around.
+    // Only fighters, freighters and transports look for an obstacle to nudge around.
     if ((m_OwnerType & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_TRANSPORT)) == 0)
     {
         return;
@@ -367,7 +369,7 @@ void PathfindManager::RefreshAvoidance()
         return;
     }
 
-    // Watch the obstacle (its Watchable at +8).
+    // Watch the obstacle.
     m_AvoidObstacleWatcher.Set(obstacle != nullptr ? static_cast<CWatchable const*>(obstacle) : nullptr);
     m_AvoidRecordSource = AVOID_SOURCE_NUDGE;
 
@@ -380,7 +382,7 @@ void PathfindManager::RefreshAvoidance()
         WatchedObject(m_AvoidObstacleWatcher)->GetType(obstacleType);
     }
 
-    // Without blending the direction goes straight to the ThrustManager (FUN_062e8ce0).
+    // Without blending the direction goes straight to the ThrustManager.
     SystemManager* const sys = m_Owner->GetSys();
     bool const blend = (!cruise || (obstacleType & OBJ_SHIP_MASK) != 0);
     m_BlendAvoidNudge = blend;
@@ -405,7 +407,7 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Avo
     Vector exitDirection;
     if (GetUserZoneApproachDirection(&exitDirection) == 0)
     {
-        // *OutScale untouched. Retail calls get_orientation, folded with get_transform.
+        // *outScale is untouched.
         *outKind = AVOID_SOURCE_USER_ZONE;
         m_LastAvoidPointKind = AVOID_SOURCE_USER_ZONE;
         Transform const& xform = ship->GetTransform();
@@ -429,8 +431,8 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Avo
 
         *outScale = static_cast<float>(EstimateTurnCircleApproachCost(self, *outPoint, 0.0f, 0.0f));
 
-        // In a close encounter, a heading off the owner's forward by more than the 0.93f
-        // (DAT_063a05d0) dot zeroes the scale.
+        // In a close encounter, a heading off the owner's forward by more than the 0.93f dot
+        // zeroes the scale.
         if (m_Reaction.CloseEncounter)
         {
             float const forwardX = -xform.rotation.e[0][2];
@@ -480,7 +482,7 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
         return 2;
     }
 
-    // The closest obstacle first (FUN_062e7a30, type mask m_NudgeObstacleTypeMask).
+    // The closest obstacle first (type mask m_NudgeObstacleTypeMask).
     SystemManager* const sys = m_Owner->GetSys();
     outDirection->z = 0.0f;
     outDirection->y = 0.0f;
@@ -490,7 +492,7 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
         sys->Timers.FindClosestObstacleToAvoid(excludeID, (unsigned)m_NudgeObstacleTypeMask);
     if (obstacle != nullptr)
     {
-        // The shape-biased direction around it (FUN_062e55b0).
+        // The shape-biased direction around it.
         Vector direction;
         *outDirection = *ComputeShapeBiasedAvoidDirection(&direction, &sys->SelfTarget, obstacle);
         *outObstacle = static_cast<IObjRW*>(obstacle);
@@ -511,28 +513,16 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
 }
 
 // ============================================================================
-// The AI proximity-volume probe family: FUN_062dbb90, FUN_062dba00, FUN_062db830,
-// FUN_062ddcd0. The receiver is `*(IBehaviorManager+0x0c)`, the PathfindManager (both
-// FUN_062ed780 call sites pass it). Receiver offsets, as these bodies read them (m_Zone, the
-// UserZone, starts at +0x00C):
-//   +0x008 bool   Active        -- probe disabled when clear
-//   +0x00C int    Mode          -- 0 = point+radius sphere, 1 = oriented box,
-//                                  2 = live-interface target, >=3 = inert
-//   +0x010 int    Invert        -- dword, tested as a whole (not a byte)
-//   +0x014 Vector TargetPoint   -- mode 0's target; mode 2 caches into it
-//   +0x020 float  Radius        -- mode 0's sphere radius / distance bias
-//   +0x024 ZoneFrame box        -- rotation, centre +0x048, half extents +0x054:
-//                                  a 0x3C-byte oriented box in matrix-first order (not
-//                                  VectorOps.h's OrientedBox, which puts Center first)
-//   +0x060 Zone.TargetKey       -- an object id; its address goes to IObjDB::FindByID
-//   +0x1C0 IBehaviorManager* Owner
-// FUN_06288800 (Vec3Sub) and FUN_0628b030 (Vec3Assign) are written out inline.
+// The user-zone probes and the oriented-box helpers they share with the zone shapes in
+// Zone.cpp. The box is m_Zone.Box, a ZoneFrame in matrix-first order (rotation, centre, half
+// extents), not VectorOps.h's OrientedBox, which puts the centre first. Vector subtraction and
+// assignment are written out inline.
 // ============================================================================
 
-// FUN_062dbb90, cdecl (Out, M, Src). Rotates a world-space delta into the box's local frame
-// via CI3DMathEngine::TransposeTransform (+0x38, stdcall), cached per call site in
-// DAT_063FC994. The bounce through Scratch is retail's, so Out/Src aliasing is harmless.
-// Also called directly by the zone shapes in Zone.cpp. Retail has no null guard.
+// Rotates a world-space delta into the box's local frame through the math engine's
+// TransposeTransform. The result goes through a scratch vector, so out and src may alias.
+// Also called by the zone shapes in Zone.cpp. No null test on the engine.
+// Retail: 0x062dbb90
 void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector const* src)
 {
     CI3DMathEngine* const engine = Acquire3DMathEngine();
@@ -542,13 +532,12 @@ void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector 
     *out = scratch;
 }
 
-// FUN_062dba00, thiscall (Src, Dst), RET 8. The box is the 0x3C-byte block at
-// PathfindManager+0x24 (m_Zone.Box, UserZone+0x18; half extents at Box+0x30). Each axis
-// with |Src| - HalfExtent >= 0 (equality included) is clamped to the face and latches
-// "outside". A point strictly inside still has its nearest
-// face axis (largest overshoot; ties resolve as in the chain below) snapped onto the surface,
-// but returns false. So the result means "the input was outside", while Dst always lies on
-// the surface; both callers rely on that. Also called by the zone box shape (Zone.cpp).
+// Each axis with |src| - half extent >= 0 (equality included) is clamped to the face and
+// latches "outside". A point strictly inside still has its nearest face axis (largest
+// overshoot; ties resolve as in the chain below) snapped onto the surface, but returns false.
+// So the result means "the input was outside", while dst always lies on the surface; both
+// callers rely on that. Also called by the zone box shape (Zone.cpp).
+// Retail: 0x062dba00
 bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 {
     float const* const extent = dim;
@@ -590,13 +579,13 @@ bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
     return wasOutside;
 }
 
-// Both user-zone probes start by fetching the owner position (GetIfacePositionOrZero,
-// FUN_062e60e0) on every mode. Mode 2 resolves Zone.TargetKey through
-// IBehaviorManager::ObjectDb->FindByID and takes the found object's position.
+// Both user-zone probes start by fetching the owner position (GetIfacePositionOrZero) in
+// every mode. Mode 2 resolves m_Zone.TargetKey through the owner's object database and takes
+// the found object's position.
 
-// Is ProbePoint inside the volume? Retail is thiscall(This, ProbePoint, float*)
-// with a float out-param it never touches; the dead argument is dropped.
-//   * A disabled probe admits everything (retail, not a stub).
+// Is probePoint inside the volume? The original has a float* out-parameter it never touches;
+// it is dropped here.
+//   * A disabled probe admits everything, as in the original.
 //   * Mode 0 / 2: sphere at TargetPoint (mode 2 does not write the cache); a missing
 //     database or target returns false outright, ignoring Invert.
 //   * Mode 1: oriented box; the squared distance to the clamped point is negated when the
@@ -679,20 +668,21 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
     return inside;
 }
 
-// FUN_062ddcd0 (thunk 0x062de040), thiscall, RET 4. "How far am I from the volume": returns 0
-// with a unit approach direction in *OutDir, or 2 ("not applicable") on every rejection.
+// "How far am I from the volume": returns 0 with a unit approach direction in *outDir, or 2
+// ("not applicable") on every rejection.
 //   * Disabled -> 2.
-//   * Mode 0: gate = |OwnerPos - TargetPoint| - Radius, Dir = normalize(TargetPoint - OwnerPos).
-//   * Mode 1: the owner's own position is clamped to the box (retail runs the chain twice with
-//     identical inputs; computed once here); gate = sqrt of the signed squared distance when
-//     it is > 0, else 0. Dir = normalize(BoxCenter - OwnerPos).
+//   * Mode 0: gate = |ownerPos - TargetPoint| - Radius, dir = normalize(TargetPoint - ownerPos).
+//   * Mode 1: the owner's own position is clamped to the box (the original runs the clamp
+//     twice with identical inputs; once here); gate = sqrt of the signed squared distance when
+//     it is > 0, else 0. dir = normalize(boxCenter - ownerPos).
 //   * Mode 2: refreshes (writes) TargetPoint from the live object, then as mode 0; a missing
 //     database or target -> 2.
-//   * Mode >= 3: the 0.0 gate fails both tests, so always 2; OutDir untouched.
-//   * Gate: Invert == 0 needs gate > 0 and writes Dir; Invert != 0 needs gate < 0 and writes
-//     -Dir.
-// Callers: SelectAvoidancePoint, DodgeIdea, BreakAwayIdea, DodgeMissileIdea and
-// TargetManager::UpdateAttackTargetOverride.
+//   * Mode >= 3: the 0.0 gate fails both tests, so always 2; *outDir untouched.
+//   * Gate: Invert == 0 needs gate > 0 and writes dir; Invert != 0 needs gate < 0 and writes
+//     -dir.
+// Callers: SelectAvoidancePoint, CDodgeIdea, CBreakAwayIdea, CDodgeMissileIdea and
+// CTargetManager::UpdateAttackTargetOverride.
+// Retail: 0x062ddcd0
 int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 {
     if (!m_UserZoneActive)
@@ -703,7 +693,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
     int const mode = m_Zone.Mode;
 
-    // The gate value lives on the x87 stack (double here) until the final compare.
+    // The gate value stays in double until the final compare.
     double gateValue = 0.0f;
     Vector dir;
     dir.x = 0.0f;
@@ -734,7 +724,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         float const radius = m_Zone.Radius;
         gateValue = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx) - radius;
 
-        // No zero-length guard, as in retail.
+        // No zero-length guard, as in the original.
         dir.x = target->x - ownerPos.x;
         dir.y = target->y - ownerPos.y;
         dir.z = target->z - ownerPos.z;
@@ -767,11 +757,11 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         if (!wasOutside)
             signedSq = -signedSq;
 
-        // A NaN gate is rejected below either way. Retail evaluates the chain twice with
-        // identical results; only the second run's sqrt, rounded to float, is kept.
+        // A NaN gate is rejected below either way. The original evaluates the chain twice
+        // with identical results; only the second run's sqrt, rounded to float, is kept.
         gateValue = (signedSq > 0.0f) ? (float)std::sqrt(signedSq) : 0.0f;
 
-        // No zero-length guard, as in retail.
+        // No zero-length guard, as in the original.
         dir.x = boxCenter->x - ownerPos.x;
         dir.y = boxCenter->y - ownerPos.y;
         dir.z = boxCenter->z - ownerPos.z;
