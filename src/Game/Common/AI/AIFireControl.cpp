@@ -102,7 +102,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         if (target == nullptr)
             continue;
 
-        if (CanFireLauncherAtTarget(slot.HardpointID, target, m_GunRange) != 1)
+        if (CanFireLauncherAtTarget(slot.HardpointID, target, m_GunRange) != LAUNCHER_CAN_FIRE)
             continue;
 
         // pi/60.
@@ -155,30 +155,31 @@ int SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpoi
         if (launcher == nullptr)
             return 0;
 
-        // Out of range (or unordered) -> 5, else 1 and the line-of-fire check.
+        // Out of range (or unordered) -> LAUNCHER_OUT_OF_RANGE, else LAUNCHER_CAN_FIRE and the
+        // line-of-fire check.
         Vector const barrelPos = launcher->GetBarrelPosWS(0);
         double const dx = (double)targetPos.x - barrelPos.x;
         double const dy = (double)targetPos.y - barrelPos.y;
         double const dz = (double)targetPos.z - barrelPos.z;
         double const dist = InlineFastLength((dz * dz + dy * dy) + dx * dx);
         if (!(dist < (double)rangeThreshold))
-            return 5;
-        result = 1;
+            return LAUNCHER_OUT_OF_RANGE;
+        result = LAUNCHER_CAN_FIRE;
     }
     else
     {
         if ((flags & 1) == 0)
             result = 0;
         if ((equipFlags & LAUNCHER_STATUS_INSUFFICIENT_AMMO) != 0)
-            result = 4;
+            result = LAUNCHER_NO_AMMO;
         if ((equipFlags & LAUNCHER_STATUS_POWER_NEEDS_MET) != 0)
             return 3;
-        if (result != 1)
+        if (result != LAUNCHER_CAN_FIRE)
             return result;
     }
 
     if (IsLineOfFireBlocked(target, hardpointID))
-        result = 7;
+        result = LAUNCHER_LINE_OF_FIRE_BLOCKED;
     return result;
 }
 
@@ -480,7 +481,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
             continue;
 
         result = CanFireLauncherAtTarget(slot.HardpointID, CurrentTarget(), m_GunRange);
-        if (result != 1 && forceAll == 0)
+        if (result != LAUNCHER_CAN_FIRE && forceAll == 0)
             continue;
 
         m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, -1);
@@ -609,7 +610,7 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
         }
 
         result = CanFireLauncherAtTarget(slot.HardpointID, CurrentTarget(), m_MissileLaunchRange);
-        if (result != 1)
+        if (result != LAUNCHER_CAN_FIRE)
             continue;
 
         m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, -1);

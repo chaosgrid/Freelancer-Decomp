@@ -50,6 +50,11 @@ namespace LaunchActionVars
 // Helpers local to this file.
 namespace
 {
+    // The speed a launched ship leaves the dock with.
+    constexpr float LAUNCH_SPEED = 80.0f;
+    // How far ahead of the launch point the interpolated path starts.
+    constexpr float LAUNCH_PUSH_DISTANCE = 150.0f;
+
     // The `obj is a CEqObj ? obj : null` receiver the original builds before every
     // CEqObj::SetControlExclusion call in this file; the call itself is made through the
     // possibly-null result with no test.
@@ -182,12 +187,12 @@ void CLaunchAction::Start()
 
     m_BaseObj->LaunchPos(m_LaunchPos, m_LaunchOrient, m_DockPortIndex);
 
-    // Push the launch point 150 along the forward axis, then correct by the docked ship's
-    // origin-to-"hpmount" offset.
+    // Push the launch point LAUNCH_PUSH_DISTANCE along the forward axis, then correct by the
+    // docked ship's origin-to-"hpmount" offset.
     Vector forward{-m_LaunchOrient.e[0][2], -m_LaunchOrient.e[1][2], -m_LaunchOrient.e[2][2]};
-    m_LaunchPos.x += forward.x * 150.0f;
-    m_LaunchPos.y += forward.y * 150.0f;
-    m_LaunchPos.z += forward.z * 150.0f;
+    m_LaunchPos.x += forward.x * LAUNCH_PUSH_DISTANCE;
+    m_LaunchPos.y += forward.y * LAUNCH_PUSH_DISTANCE;
+    m_LaunchPos.z += forward.z * LAUNCH_PUSH_DISTANCE;
 
     Vector hpOut;
     HardpointPosition(docked->GetIndex(), "hpmount", &hpOut, nullptr);
@@ -198,7 +203,7 @@ void CLaunchAction::Start()
 
     m_LaunchDir = Vector{m_LaunchOrient.e[0][2], m_LaunchOrient.e[1][2], m_LaunchOrient.e[2][2]};
 
-    m_CoastTimer = LaunchActionVars::LAUNCH_COAST_TIME * 80.0f;
+    m_CoastTimer = LaunchActionVars::LAUNCH_COAST_TIME * LAUNCH_SPEED;
 
     PhySys::CController::Register(this, docked);
 
@@ -234,13 +239,13 @@ bool CLaunchAction::Update(float /*Dt*/)
 
         if (m_UpdateComplete)
         {
-            // Throttle first, then a -80.0f push along the docked object's current forward
-            // axis (not m_LaunchOrient); no null test on Cobject().
+            // Throttle first, then a LAUNCH_SPEED push along the docked object's current
+            // forward axis (not m_LaunchOrient); no null test on Cobject().
             ObjAffectOf(dock)->SetThrottle(1.0f);
 
             CObject* docked0 = (CObject*)dock->Cobject();
 
-            float const scale = -80.0f;
+            float const scale = -LAUNCH_SPEED;
             Vector delta{ docked0->GetOrientation().e[0][2] * scale,
                           docked0->GetOrientation().e[1][2] * scale,
                           docked0->GetOrientation().e[2][2] * scale };
@@ -361,7 +366,8 @@ void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     {
         double const remaining = (double)decel - m_CoastElapsed;
         double const frac = remaining / decel;
-        x = (150.0 * frac * frac + 80.0 * remaining) + m_CoastTimer;
+        x = ((double)LAUNCH_PUSH_DISTANCE * frac * frac + (double)LAUNCH_SPEED * remaining) +
+            m_CoastTimer;
     }
     else
     {

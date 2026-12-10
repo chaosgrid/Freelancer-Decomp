@@ -242,7 +242,6 @@ Reputation::Vibe::VibeValue::VibeValue()
     , AffiliationGroup(nullptr)
     , Infocard(0)
     , Rank(0)
-    , Reserved78(0)
     , Deltas(nullptr)
 {
     // The default record Alloc builds.
@@ -285,7 +284,6 @@ Reputation::Vibe::VibeValue::VibeValue(VibeValue const& other)
     , AffiliationGroup(nullptr)
     , Infocard(0)
     , Rank(0)
-    , Reserved78(0)
     , Deltas(nullptr)
 {
     DisplayName[0] = L'\0';

@@ -165,6 +165,12 @@ namespace CmnPhySys
     // Each helper below is exactly one IEngine call on an engine instance id (-1 for "none"),
     // nothing more.
     // GetRelatedInstance(from, flags, cursor): cursor -1 starts a walk, -1 ends it.
+    // RELATED_CHILDREN walks from's direct children, RELATED_DESCENDANTS its whole subtree.
+    enum : unsigned long
+    {
+        RELATED_DESCENDANTS = 0,
+        RELATED_CHILDREN = 1,
+    };
     inline long PhySys_RelatedInstance(long from, unsigned long flags, long cursor)
     {
         return DALib::g_Engine->GetRelatedInstance(from, flags, cursor);

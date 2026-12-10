@@ -45,6 +45,17 @@ namespace
                                    EQUIP_TYPE_SCANNER | EQUIP_TYPE_TRACTOR | EQUIP_TYPE_REPAIR_DROID |
                                    EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE | EQUIP_TYPE_ARMOR;
     static_assert(INTERNAL_EQUIP_MASK == 0x1ff0000, "the 0x1ff0000 traverser mask");
+
+    // An attitude at or below this makes the other object an enemy.
+    const float HOSTILE_ATTITUDE = -0.6f;
+
+    // A follower's place per formation ring: this far out from the leader's axis and this far
+    // behind it, times the ring number.
+    const float FOLLOW_RING_RADIUS = 50.0f;
+    const float FOLLOW_RING_DEPTH = 20.0f;
+
+    // The radius around the ship searched for a solar whose atmosphere holds it.
+    const float ATMOSPHERE_QUERY_RADIUS = 14000.0f;
 } // namespace
 
 
@@ -647,7 +658,7 @@ bool CShip::IsEnemy(IObjInspect* otherInspect)
         return false;
 
     // Unordered is not an enemy.
-    return attitude <= -0.6f;
+    return attitude <= HOSTILE_ATTITUDE;
 }
 
 // Retail: 0x062b2640
@@ -814,9 +825,9 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
 
     // Each product rounded once.
     Vector offset;
-    offset.x = (float)((double)(50.0f) * ring);
+    offset.x = (float)((double)FOLLOW_RING_RADIUS * ring);
     offset.y = (float)((double)(0.0f) * ring);
-    offset.z = (float)(ring * (double)(20.0f));
+    offset.z = (float)(ring * (double)FOLLOW_RING_DEPTH);
 
     // angle = quad * pi (float) * 0.5 (double). As on the original's x87 stack, the cosine
     // takes the unrounded angle and the sine the rounded one.
@@ -1146,16 +1157,16 @@ float CShip::GetDistanceTravelled(float forceOverMass, float mass, float drag,
 }
 
 // Retail: 0x062b44f0
-float CShip::GetInitialSpeedToCoastDistance(float a, float b, float c) const
+float CShip::GetInitialSpeedToCoastDistance(float speed, float mass, float drag) const
 {
     // NaN passes.
-    if (a <= 0.0f)
+    if (speed <= 0.0f)
         return 0.0f;
-    if (c < 0.01f)
+    if (drag < 0.01f)
         return 0.0f;
-    if (b < 0.0f)
+    if (mass < 0.0f)
         return 0.0f;
-    return (float)((double)(a) / b * c);
+    return (float)((double)(speed) / mass * drag);
 }
 
 // Retail: 0x0628f050
@@ -1690,7 +1701,8 @@ int CShip::Update(float dt, unsigned flags)
             m_BayState = BAY_CLOSED;
     }
 
-    // The atmosphere the ship is inside: the solar bucket, QuerySphere with radius 14000.
+    // The atmosphere the ship is inside: the solar bucket, QuerySphere with
+    // ATMOSPHERE_QUERY_RADIUS.
     m_AtmosphereSolar = nullptr;
 
     if (GetObjectDatabase() != nullptr && PhySys::GetCollisionState(this))
@@ -1700,7 +1712,7 @@ int CShip::Update(float dt, unsigned flags)
         {
             Geometry::Sphere query;
             query.center = m_WorldPosition;
-            query.radius = 14000.0f;
+            query.radius = ATMOSPHERE_QUERY_RADIUS;
             SpatialQueryResult found;
             found.Capacity = 0x800;
             found.Count = 0;
@@ -2056,7 +2068,7 @@ namespace
     }
 
     // The candidate test NextEnemy / PreviousEnemy inline: a CEqObj whose attitude towards the
-    // ship is <= -0.6f (unordered fails).
+    // ship is <= HOSTILE_ATTITUDE (unordered fails).
     bool IsHostileEqObj(IObjRW* object, int myVibe)
     {
         CObject const* const obj = object->Cobject();
@@ -2067,7 +2079,7 @@ namespace
         float attitude = 0.0f;
         if (Reputation::Vibe::AttitudeTowards(theirVibe, ownVibe, attitude) != 0)
             return false;
-        return attitude <= -0.6f;
+        return attitude <= HOSTILE_ATTITUDE;
     }
 
     // Each difference rounded to float, then the root of (y, z, x) unrounded.

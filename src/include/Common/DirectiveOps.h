@@ -95,7 +95,7 @@ public:
     uint32_t TetherObjectID;       // +0x5C  0
     float   TetherNearRange;       // +0x60  200.0
     float   TetherFarRange;        // +0x64  500.0  (Validate: must be >= TetherNearRange)
-    uint32_t TetherCruiseRatio;    // +0x68  0     float bits
+    float   TetherCruiseRatio;     // +0x68  0.0    the cruise speed ratio near the tether
     // +0x6C: set = the pathfinder's obstacle avoidance is switched off for this goto
     // (CBehavior::SetAvoidanceAllowed(DisableAvoidance == 0, both AvoidanceMask bits)).
     uint8_t DisableAvoidance;     // +0x6C  0
@@ -235,9 +235,10 @@ public:
 class COMMON_API CDirectiveDrasticEvadeOp : public CBaseOp  // retail: DirectiveDrasticEvadeOp
 {
 public:
-    // CDrasticEvadeBehavior's mode: 0 = nudge sideways along Nudge.x / Nudge.y for Duration
-    // seconds, 1 = full reverse throttle for Duration, other values end at once. Validate()
-    // always returns true.
+    // CDrasticEvadeBehavior's DrasticEvadeMode (DrasticEvadeBehavior.h): DRASTIC_EVADE_NUDGE (0)
+    // nudges sideways along Nudge.x / Nudge.y for Duration seconds, DRASTIC_EVADE_REVERSE (1)
+    // runs full reverse throttle for Duration, other values end at once. Validate() always
+    // returns true.
     Uint     Mode;
     // Copied whole into the behavior only in mode 0; its z is not used there. Never sent to a
     // client (SETDIRECTIVE carries no drastic-evade op); only the ctors write it.
@@ -263,7 +264,7 @@ public:
     Uint     DockObjectID;         // +0x0C  0      object to dock with
     // +0x10: with a trade-lane ring as DockObjectID, the ring the ship continues to (Content's
     // Dock second value, "NONE" = 0); CDockBehavior keeps it as m_LaneNextRing.
-    int32_t  NextRingID;           // +0x10  0
+    Uint     NextRingID;           // +0x10  0
     // +0x14: DockPortIndex is given (every writer sets both; Validate: not with index -1);
     // CDockBehavior otherwise picks its own port.
     uint8_t  HasDockPortIndex;    // +0x14  0     (+0x15..+0x17 padding)
@@ -271,7 +272,7 @@ public:
     int32_t  TetherObjectID;       // +0x1C  0
     float    TetherNearRange;      // +0x20  200.0
     float    TetherFarRange;       // +0x24  500.0  (Validate: must be >= TetherNearRange)
-    int32_t  TetherCruiseRatio;    // +0x28  0     float bits
+    float    TetherCruiseRatio;    // +0x28  0.0    > 0: the cruise speed ratio near the tether
 
     CDirectiveDockOp();
     CDirectiveDockOp(CDirectiveDockOp const& other);
@@ -290,8 +291,9 @@ class COMMON_API CDirectiveLaunchOp : public CBaseOp  // retail: DirectiveLaunch
 public:
     Uint    LaunchObjectID;        // 0      object to launch from (Validate: != 0)
     int32_t DockPortIndex;         // -1     (Validate: != -1); CLaunchBehavior's dock port index
-    // Content's Launch terminal kind, NONE / BERTH / PAD / MOOR_SMALL / MOOR_MEDIUM /
-    // MOOR_LARGE / RING / JUMP_GATE = 0..7 (Validate: != 0).
+    // A TerminalType (IObjInspect.h), TERM_NONE .. TERM_JUMP from Content's Launch keywords
+    // NONE / BERTH / PAD / MOOR_SMALL / MOOR_MEDIUM / MOOR_LARGE / RING / JUMP_GATE
+    // (Validate: != TERM_NONE).
     int32_t TerminalType;
 
     CDirectiveLaunchOp();

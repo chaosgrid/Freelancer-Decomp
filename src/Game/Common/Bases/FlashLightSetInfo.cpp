@@ -1,6 +1,6 @@
 ﻿// FlashLightSetInfo: the per-object table of resolved flashlight hardpoint frames.
 //
-// Fills 64 hardpoint and setpoint names and Csys frames from a CHardpointSummary and a RoomData,
+// Fills LIGHT_SLOTS hardpoint and setpoint names and Csys frames from a CHardpointSummary and a RoomData,
 // either verbatim or interpolated along a line between two frames. Declared in RoomData.h.
 //
 // Retail: Common.dll, Common\RoomData.cpp.
@@ -33,7 +33,7 @@ FlashLightSetInfo::~FlashLightSetInfo()
 // Retail: 0x06273bf0
 void FlashLightSetInfo::Destroy()
 {
-    for (int i = 0; i < 64; ++i)
+    for (int i = 0; i < LIGHT_SLOTS; ++i)
     {
         MallocStrfree(const_cast<char**>(&m_HardpointNames[i]));
         MallocStrfree(const_cast<char**>(&m_SetpointNames[i]));
@@ -53,7 +53,7 @@ void FlashLightSetInfo::Clear()
     m_EndPause = 1.0f;
     m_Mode = 0;
 
-    for (int i = 0; i < 64; ++i)
+    for (int i = 0; i < LIGHT_SLOTS; ++i)
     {
         m_HardpointNames[i] = nullptr;
         m_SetpointNames[i] = nullptr;
@@ -64,14 +64,14 @@ void FlashLightSetInfo::Clear()
     m_NumLineLights = 0;
     m_Cursor = 0;
 
-    for (int i = 0; i < 64; ++i)
+    for (int i = 0; i < LIGHT_SLOTS; ++i)
         m_FinalFrames[i].SetIdentity();
 }
 
 // Retail: 0x06273d70
 void FlashLightSetInfo::AddLightCsys(Csys const& lightFrame)
 {
-    // No bound check of m_Cursor against the 64-slot bank, as in the original.
+    // No bound check of m_Cursor against the LIGHT_SLOTS bank, as in the original.
     m_FinalFrames[m_Cursor] = lightFrame;
     ++m_Cursor;
 }

@@ -79,6 +79,9 @@ IObjInspectImpl& IObjInspectImpl::operator=(IObjInspectImpl const& other)
 // Helpers local to this file.
 namespace
 {
+    // The value bits of an id; an id with none of them set means "none".
+    constexpr unsigned ID_VALUE_MASK = 0x3fffffff;
+
     CSimple* InspectSimple(CObject const* object)
     {
         if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE)) {
@@ -1487,8 +1490,7 @@ int IObjInspectImpl::GetRingSide(Transform const& xform, bool* outSide) const
 // Retail: 0x062c0fe0
 int IObjInspectImpl::TraverseRings(Uint& outRing, bool forward) const
 {
-    // Lane rings only. The top two bits of the ring id are masked off before the
-    // zero test.
+    // Lane rings only. The ring id's value bits are tested, not the whole id.
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_SOLAR))
         return -4;
 
@@ -1497,7 +1499,7 @@ int IObjInspectImpl::TraverseRings(Uint& outRing, bool forward) const
         return -4;
 
     outRing = forward ? solar->GetNextTradeRing() : solar->GetPrevTradeRing();
-    return ((outRing & 0x3fffffff) != 0) ? 0 : -2;
+    return ((outRing & ID_VALUE_MASK) != 0) ? 0 : -2;
 }
 
 // Retail: 0x0629ba00

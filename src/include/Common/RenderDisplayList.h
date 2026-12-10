@@ -217,9 +217,9 @@ private:
 class COMMON_API CAttribStackNode : public CRDLNode  // retail: AttribStackNode
 {
 public:
-    // Execute() handles OP_PUSH, OP_POP and 2 (clear the attribute stack); the default
-    // constructor's 3 does nothing. 2 and 3 stay unnamed (hence the fixed int type).
-    enum Op : int { OP_PUSH = 0, OP_POP = 1 };
+    // Execute() pushes, pops or clears the attribute stack; OP_NONE, the default
+    // constructor's value, does nothing.
+    enum Op : int { OP_PUSH = 0, OP_POP = 1, OP_CLEAR = 2, OP_NONE = 3 };
 
     CAttribStackNode();
     explicit CAttribStackNode(Op op);

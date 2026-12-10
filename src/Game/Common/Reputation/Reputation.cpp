@@ -113,6 +113,7 @@ namespace
     }
 
 
+    // One `rep` value of LoadFeelings, which the original has inline.
     void ReadRepValue(Group& group, INIReader& reader)
     {
         // A unique insert: a group already in the map keeps its first value.

@@ -40,7 +40,9 @@ namespace
     const char g_INISource[] = "E:\\FL\\Scratch\\Source\\Common\\Ini.cpp";
     const char g_ParseSource[] = "E:\\FL\\Scratch\\Source\\Common\\Parse.cpp";
     const unsigned int BINI_MAGIC = 0x494E4942; // 'BINI'
-    const unsigned int BINI_HEADER_BYTES = 0xC;
+    const unsigned int BINI_HEADER_BYTES = sizeof(BINI_Header);
+    const unsigned int BINI_BLOCK_BYTES = sizeof(BINI_Block);
+    const unsigned int BINI_VALUE_BYTES = sizeof(BINI_Value);
     const unsigned int BINI_PARAM_BYTES = sizeof(BiniParam); // 5
     const char g_EmptyC[] = "";
 
@@ -650,9 +652,9 @@ bool INIReader::ReadBiniHeader()
     {
         while (m_Bini.m_ValueIndex < m_Bini.m_Block->ValueCount)
         {
-            unsigned int got = 3;
+            unsigned int got = BINI_VALUE_BYTES;
             m_Bini.m_Value = static_cast<BINI_Value const*>(m_Bini.RequestPointer(got));
-            if (got != 3)
+            if (got != BINI_VALUE_BYTES)
                 m_Bini.m_Value = nullptr;
             else
                 m_Bini.Seek(m_Bini.Tell() + m_Bini.m_Value->ParamCount * BINI_PARAM_BYTES);
@@ -665,9 +667,9 @@ bool INIReader::ReadBiniHeader()
     if (!(m_Bini.Tell() < m_Bini.m_FileHeader->StringTableOffset))
         return false;
 
-    unsigned int got = 4;
+    unsigned int got = BINI_BLOCK_BYTES;
     m_Bini.m_Block = static_cast<BINI_Block const*>(m_Bini.RequestPointer(got));
-    if (got != 4)
+    if (got != BINI_BLOCK_BYTES)
     {
         m_Bini.m_Block = nullptr;
         return false;
@@ -738,9 +740,9 @@ bool INIReader::ReadValue()
     if (!(m_Bini.m_ValueIndex < m_Bini.m_Block->ValueCount))
         return false;
 
-    unsigned int got = 3;
+    unsigned int got = BINI_VALUE_BYTES;
     m_Bini.m_Value = static_cast<BINI_Value const*>(m_Bini.RequestPointer(got));
-    if (got != 3)
+    if (got != BINI_VALUE_BYTES)
     {
         m_Bini.m_Value = nullptr;
         return false;

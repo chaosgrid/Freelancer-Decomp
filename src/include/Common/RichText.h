@@ -7,7 +7,6 @@
 
 #include "Common/Exports.h"
 
-#include <windows.h> // RECT
 #include <cstddef>
 
 // Forward declarations

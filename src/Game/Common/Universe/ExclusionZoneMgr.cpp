@@ -584,7 +584,7 @@ bool CNebulaExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType ty
 {
     // outValue is not touched; no null tests.
     (void)outValue;
-    if ((int)(type) != 4)
+    if (type != EOT_NEBULA)
         return false;
     for (NebulaExclusionZone** it = m_Begin; it != m_End; ++it)
     {

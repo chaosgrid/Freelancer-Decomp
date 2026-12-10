@@ -154,8 +154,9 @@ private:
     float m_CurrentHitPoints;         // returned by GetHitPoints()
     double m_OfflineEndTime;          // compared against Timing::GetGlobalTime()
     unsigned char m_MissionFlagCopy;  // the ctor's missionFlag argument, never read
-    std::vector<CEShieldGenerator*>* m_Gens; // heap-allocated
-    unsigned char m_Opaque68[8];      // the rest of the original's vector block; unused
+    // Heap-allocated. The original's member is a whole vector, whose last 8 bytes nothing
+    // reads; they are left out.
+    std::vector<CEShieldGenerator*>* m_Gens;
     // Set by AddGen: the archetype of the linked generator with the highest Toughness (the
     // archetype, not the CEShieldGenerator itself).
     Archetype::CShieldGeneratorArchetype* m_DominantGenArch;

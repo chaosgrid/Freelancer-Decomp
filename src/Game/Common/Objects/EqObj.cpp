@@ -41,6 +41,9 @@ namespace
                                       EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD |
                                       EQUIP_TYPE_CLOAK;
     static_assert(ATTACHED_NO_SHIELD_MASK == 0x1ee0, "the 0x1ee0 traverser mask");
+
+    // The value bits of an id; an id with none of them set means "none".
+    constexpr unsigned ID_VALUE_MASK = 0x3fffffff;
 } // namespace
 
 // Retail: 0x062a9010
@@ -1129,7 +1132,7 @@ int CEqObj::EnumerateSubObjs() const
 unsigned CEqObj::GetBaseName() const
 {
     // The base's name string id; no null test on GetBase.
-    if ((m_DockingBaseID & 0x3fffffff) == 0)
+    if ((m_DockingBaseID & ID_VALUE_MASK) == 0)
         return 0;
     return (unsigned)Universe::GetBase(m_DockingBaseID)->GetStridName();
 }

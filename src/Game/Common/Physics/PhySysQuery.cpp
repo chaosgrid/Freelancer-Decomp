@@ -400,8 +400,8 @@ namespace
                                    bool includeChildren, uint32_t useHullSlot)
     {
         float maximum = 0.0f;
-        for (long child = PhySys_RelatedInstance(instance, 1, -1); child != -1;
-             child = PhySys_RelatedInstance(instance, 1, child))
+        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); child != -1;
+             child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
         {
             CObject const* const childObject = PhySys_InstanceObject(child);
             double candidate;
@@ -518,8 +518,8 @@ namespace
     void PhySys_BeamR_Children(CObject* object, long instance, Transform const* newXform,
                                Transform const* invXform, bool optimize)
     {
-        for (long childInstance = PhySys_RelatedInstance(instance, 1, -1); childInstance != -1;
-             childInstance = PhySys_RelatedInstance(instance, 1, childInstance))
+        for (long childInstance = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); childInstance != -1;
+             childInstance = PhySys_RelatedInstance(instance, RELATED_CHILDREN,childInstance))
         {
             CObject* const childObject = PhySys_InstanceObject(childInstance);
             if (childObject == object)

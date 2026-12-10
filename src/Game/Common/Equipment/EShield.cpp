@@ -184,8 +184,9 @@ CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldA
     m_MaxHitPoints = 0.0f;
     m_IntruderChecker = nullptr;
 
-    // The inherited m_Fate (1) is overridden with 3; the meaning of 3 is not known.
-    m_Fate = 3;
+    // A shield disappears when its attachment is cut: Disconnect detaches it in place without
+    // the unknown-fate warning, and SetFate does not change it.
+    m_Fate = (int)DamageEntry::SubObjFate::DISAPPEAR;
 
     Activate(true);
 }

@@ -61,7 +61,7 @@ private:
     // Update() returns !m_UpdateComplete.
     bool m_UpdateComplete;
     Matrix m_LaunchOrient;              // identity from the constructor, refined by CEqObj::LaunchPos in Start()
-    float m_CoastTimer;                 // Start(): LAUNCH_COAST_TIME (0.5) * 80.0
+    float m_CoastTimer;                 // Start(): LAUNCH_COAST_TIME (0.5) * LAUNCH_SPEED (80)
 };
 
 // The hyperspace jump-in controller: an eased approach toward m_JumpPos over m_JumpDuration

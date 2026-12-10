@@ -1458,7 +1458,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 
     m_TargetType = GetObjectTypeOrZero(
         WatchedObject(m_TargetWatcher));
-    m_LaneNextRing = objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_DockOp.NextRingID));   // stored raw
+    m_LaneNextRing = objDB->FindVerifiedObject(&m_DockOp.NextRingID);   // stored raw
     m_ApproachCleared = m_DockOp.HasDockPortIndex;
     m_DockPointRadius = -1.0f;
     if (m_DockOp.HasDockPortIndex != 0)
@@ -1485,7 +1485,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
         // TetherCruiseRatio as a float against double 0.0; not greater (or unordered) derives
         // the ratio from speeds.
-        float const ratio = *reinterpret_cast<float const*>(&m_DockOp.TetherCruiseRatio);
+        float const ratio = m_DockOp.TetherCruiseRatio;
         if (ratio > 0.0)
         {
             m_ProxWatcher.CruiseSpeedRatio = ratio;

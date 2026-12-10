@@ -71,6 +71,7 @@ ActionDB::ActionDB()
 {
 }
 
+// The original exports the destructor and Free as one shared body.
 // Retail: 0x062a00c0
 ActionDB::~ActionDB()
 {

@@ -4,6 +4,8 @@
 
 #include "Common/RichText.h"
 
+#include <windows.h> // RECT
+
 Rect::Rect()
 {
     Left = 0;

@@ -108,8 +108,8 @@ namespace CmnPhySys
         Transform const* const parentTransform =
             engine->GetInstanceTransform(instance);
 
-        for (long child = PhySys_RelatedInstance(instance, 1, -1); child != -1;
-             child = PhySys_RelatedInstance(instance, 1, child))
+        for (long child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,-1); child != -1;
+             child = PhySys_RelatedInstance(instance, RELATED_CHILDREN,child))
         {
             if (PhySys_InstanceObject(child) != object)
                 continue;

@@ -27,6 +27,13 @@
 // Helpers local to this file.
 namespace
 {
+    // The lane's full speed; m_TransitRamp is the fraction of it the traveller moves at.
+    constexpr float LANE_TOP_SPEED = 2500.0f;
+    // The speed the leaving ramp ends at when the traveller joined the lane at its first ring.
+    constexpr float LANE_RING_EXIT_SPEED = 80.0f;
+    // The speed the last leg slows to.
+    constexpr float LANE_LAST_LEG_END_SPEED = 400.0f;
+
     // out = MatrixToQuaternion(in) through the 3D math engine (no null test); returns &out.
     // Retail: 0x0628b070
     Quaternion* MatrixToQuaternionViaMathEngine(Quaternion& out, Matrix const& in)
@@ -191,11 +198,11 @@ void CLaneAction::InitializeApproach()
 
         m_TransitRamp = 1.0f;
         m_TransitElapsed = 3.0f;
-        m_TransitRampTarget = 80.0f / 2500.0f;
+        m_TransitRampTarget = LANE_RING_EXIT_SPEED / LANE_TOP_SPEED;
     }
     else
     {
-        // LANE_SPIN_UP: the traveller's speed / 2500 through the fast inverse-square-root
+        // LANE_SPIN_UP: the traveller's speed / LANE_TOP_SPEED through the fast inverse-square-root
         // length, written out.
         m_LaneState = LANE_SPIN_UP;
 
@@ -209,7 +216,7 @@ void CLaneAction::InitializeApproach()
         float const guess = BitCast<float>(bits);
         // One rounding into each of m_TransitRampTarget and m_TransitRamp.
         double const refine = 1.5 - (((double)guess * guess) * speedSq) * 0.5;
-        double const ramp = ((speedSq / 2500.0) * refine) * guess;
+        double const ramp = ((speedSq / (double)LANE_TOP_SPEED) * refine) * guess;
         m_TransitRampTarget = (float)ramp;
         m_TransitRamp = (float)ramp;
     }
@@ -488,13 +495,14 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     }
     else if (m_LaneState == LANE_LAST_LEG)
     {
-        // The ramp falls from 1 to 400 / 2500 over the last leg.
-        m_TransitRamp = (float)(1.0 - (1.0 - 400.0 / 2500.0) * progress);
+        // The ramp falls from 1 to LANE_LAST_LEG_END_SPEED / LANE_TOP_SPEED over the last leg.
+        m_TransitRamp =
+            (float)(1.0 - (1.0 - (double)LANE_LAST_LEG_END_SPEED / LANE_TOP_SPEED) * progress);
     }
 
     // Advance along the lane pose's backward axis. x87: x and y are rounded before they are
     // added, z is added unrounded.
-    float const laneSpeed = 2500.0f * m_TransitRamp;
+    float const laneSpeed = LANE_TOP_SPEED * m_TransitRamp;
     double const advance = (double)laneSpeed * dt;
     float const dx = (float)(-m_LanePose.rotation.e[0][2] * advance);
     float const dy = (float)(-m_LanePose.rotation.e[1][2] * advance);

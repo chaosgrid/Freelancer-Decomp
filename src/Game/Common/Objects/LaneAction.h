@@ -104,7 +104,7 @@ private:
     Quaternion m_CapturedShipOrient;
 
     // m_TransitElapsed: seconds since construction. m_TransitRamp: speed fraction (lane speed
-    // = 2500 * it). m_TransitRampTarget: the fraction the leaving ramp ends at.
+    // = LANE_TOP_SPEED (2500) * it). m_TransitRampTarget: the fraction the leaving ramp ends at.
     float m_TransitElapsed;
     float m_TransitRamp;
     float m_TransitRampTarget;

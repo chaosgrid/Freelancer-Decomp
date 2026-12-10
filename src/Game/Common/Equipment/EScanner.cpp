@@ -47,6 +47,12 @@ namespace
 {
     const float SCANNER_ONE = 1.0f;
 
+    // The object types a scanner lists: solars (no waypoints), ships, guided missiles, mines,
+    // loot and asteroids. A scanner on a static solar leaves out the solars and asteroids.
+    constexpr unsigned SCAN_TYPES = OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_GUIDED |
+                                    OBJ_MINE | OBJ_LOOT | OBJ_ASTEROID;
+    constexpr unsigned STATIC_SOLAR_SCAN_TYPES = OBJ_SHIP_MASK | OBJ_GUIDED | OBJ_MINE | OBJ_LOOT;
+
     // Every ScanList member converts an IObjRW to its CWatchable base, keeping null as null.
     CWatchable const* ScannerWatchableOf(IObjRW* obj)
     {
@@ -319,9 +325,9 @@ bool CEScanner::Update(float dt, unsigned flags)
         goto Done;
 
     {
-        unsigned effectiveMask = 0x357ffdff;
+        unsigned effectiveMask = SCAN_TYPES;
         if (OwnerIsStaticSolar(m_Owner))
-            effectiveMask = 0x157f0000;
+            effectiveMask = STATIC_SOLAR_SCAN_TYPES;
 
         unsigned newTypes = effectiveMask & ~CachedTypeMask;
 

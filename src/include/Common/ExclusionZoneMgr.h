@@ -32,6 +32,8 @@ enum ExcludeObjectType
     EOT_CMN_ASTEROID       = 1,
     EOT_BILLBOARD         = 2,
     EOT_DYNAMIC_ASTEROID   = 3,
+    // The only kind CNebulaExclusionZoneMgr::IsExcluded answers.
+    EOT_NEBULA             = 4,
 };
 
 // The exclusion data of one zone inside an asteroid field.

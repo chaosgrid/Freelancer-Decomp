@@ -539,7 +539,7 @@ bool CTextPtrNode::SplitAtSize(const CTextRenderContext& ctx, int maxSize, unsig
 
 // The operation starts as 3, which Execute ignores.
 // Retail: 0x063294b0
-CAttribStackNode::CAttribStackNode() : CRDLNode() { m_Operation = (Op)3; }
+CAttribStackNode::CAttribStackNode() : CRDLNode() { m_Operation = OP_NONE; }
 
 // No validation.
 // Retail: 0x063294c0
@@ -577,7 +577,7 @@ CRDLNode* CAttribStackNode::Clone() const { return new (std::nothrow) CAttribSta
 void CAttribStackNode::Execute(CTextRenderContext& ctx, bool)
 {
     // Each case is the matching CTextRenderContext call inlined.
-    switch ((int)m_Operation)
+    switch (m_Operation)
     {
     case CAttribStackNode::OP_PUSH:
         ctx.PushDefaultAttributes();
@@ -585,7 +585,7 @@ void CAttribStackNode::Execute(CTextRenderContext& ctx, bool)
     case CAttribStackNode::OP_POP:
         ctx.PopDefaultAttributes();
         break;
-    case 2:
+    case CAttribStackNode::OP_CLEAR:
         ctx.ClearDefaultAttributes();
         break;
     default:

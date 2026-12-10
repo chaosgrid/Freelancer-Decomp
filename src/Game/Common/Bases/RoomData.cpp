@@ -622,7 +622,7 @@ void RoomData::Clear()
     Nickname = nullptr;
     FilePath = nullptr;
     int slot = 0;
-    for (slot = 0; slot < 0x20; ++slot)
+    for (slot = 0; slot < ANIMATION_SLOTS; ++slot)
     {
         Animations[slot] = nullptr;
         AnimationLoop[slot] = false;
@@ -795,7 +795,8 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
         }
         else if (reader->IsValue("animation"))
         {
-            // No bound check: a 33rd name runs into the loop-flag array, as in the original.
+            // No bound check: a name past ANIMATION_SLOTS runs into the loop-flag array, as in
+            // the original.
             MallocStrcpy(&Animations[AnimationCount], reader->GetValueString());
             AnimationLoop[AnimationCount] = true;
             ++AnimationCount;

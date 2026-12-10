@@ -300,6 +300,9 @@ enum FlashLightMode
 struct COMMON_API FlashLightSetInfo
 {
 public:
+    // The number of light slots of each bank.
+    enum : int { LIGHT_SLOTS = 64 };
+
     FlashLightSetInfo();
     ~FlashLightSetInfo();
 
@@ -351,25 +354,25 @@ private:
     // FLASH_LIGHT_MODE_LINE interpolates m_LightFrames[0]/[1] over m_NumLineLights steps.
     long  m_Mode;     // +0x1C  0
 
-    // +0x020/+0x120: 64 parallel malloc'd string slots. m_HardpointNames[i]/m_SetpointNames[i]
+    // +0x020/+0x120: LIGHT_SLOTS parallel malloc'd string slots. m_HardpointNames[i]/m_SetpointNames[i]
     // form a pair per light slot (Fixup() resolves m_HardpointNames[i] against a
     // CHardpointSummary, then overrides that Csys from a room setpoint lookup when
     // m_SetpointNames[i] is also set). Freed with MallocStrfree.
-    char const* m_HardpointNames[64];  // +0x020
-    char const* m_SetpointNames[64];   // +0x120
+    char const* m_HardpointNames[LIGHT_SLOTS];  // +0x020
+    char const* m_SetpointNames[LIGHT_SLOTS];   // +0x120
 
-    // +0x220: bank of 64 Csys, identity by default. Filled by Fixup() from
+    // +0x220: bank of LIGHT_SLOTS Csys, identity by default. Filled by Fixup() from
     // m_HardpointNames/m_SetpointNames.
-    Csys m_LightFrames[64];            // +0x220
+    Csys m_LightFrames[LIGHT_SLOTS];            // +0x220
 
     long m_NumLights;      // +0xE20 -- count of valid m_HardpointNames/m_LightFrames slots
     // +0xE24 -- "numlights" ([FlashlightLine] only); Fixup() reads it in FLASH_LIGHT_MODE_LINE.
     long m_NumLineLights;
     long m_Cursor;         // +0xE28 -- write index into m_FinalFrames; reset to 0 by Unfixup()
 
-    // +0xE2C: second bank of 64 Csys, also identity by default. AddLightCsys() appends to
-    // m_FinalFrames[m_Cursor++].
-    Csys m_FinalFrames[64];            // +0xE2C
+    // +0xE2C: second bank of LIGHT_SLOTS Csys, also identity by default. AddLightCsys() appends
+    // to m_FinalFrames[m_Cursor++].
+    Csys m_FinalFrames[LIGHT_SLOTS];            // +0xE2C
     struct LayoutCheck;
 };
 
@@ -429,10 +432,7 @@ public:
     RoomCameraInfo const* GetCameraInfo() const;  // retail: get_camera_info
 
 private:
-    // Everything below is private in the original. The original's FlashLightSetInfo::Fixup
-    // calls ApplySetpoint, so it is a friend.
-    friend struct FlashLightSetInfo;
-
+    // Everything below is private in the original.
     void Warn(INIReader* reader, bool error);  // retail: warn
 
     void ReadFromINI(char const* relPath);  // retail: read_from_ini
@@ -497,8 +497,9 @@ public:
     char* FilePath;                         // MallocStrcpy (Init)
     // The "animation" / "animation_oneshot" names, their loop flags (true / false) and the
     // count. ReadRoomInfoBlock indexes both arrays by the count with no bound check.
-    char* Animations[0x20];
-    bool AnimationLoop[0x20];
+    enum : int { ANIMATION_SLOTS = 0x20 };
+    char* Animations[ANIMATION_SLOTS];
+    bool AnimationLoop[ANIMATION_SLOTS];
     int AnimationCount;
     char* GoodscartScript;              // "goodscart_script" value 0
     unsigned GoodscartPriorityID;       // CreateID(value 1), 0 without one; RtcSlider gate

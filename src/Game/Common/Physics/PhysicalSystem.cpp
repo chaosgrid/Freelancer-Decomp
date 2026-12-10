@@ -197,7 +197,6 @@ namespace
         Matrix orientation;
         Acquire3DMathEngine()->QuaternionToMatrix(orientation, quat);
 
-        static_assert(sizeof(Matrix) == sizeof(Matrix), "CEngineObject orientation is 9 floats");
         object->SetPosition(position);
         object->SetOrientation(orientation);
 
@@ -446,7 +445,6 @@ namespace CmnPhySys
     // the (W, X, Y, Z) result stored as IVP's (x, y, z, w).
     void PhySys_OrientationToIvpQuat(Matrix const& orientation, IVP_U_Quat& out)
     {
-        static_assert(sizeof(Matrix) == sizeof(Matrix), "CEngineObject orientation is 9 floats");
         Quaternion quat;
         Acquire3DMathEngine()->MatrixToQuaternion(quat, orientation);
         out.x = quat.x;

@@ -171,7 +171,7 @@ void ArchGroup::Kill(DamageEntry::SubObjFate fateValue)
 // Retail: 0x062a0160
 DamageEntry::SubObjFate ArchGroup::GetFate() const
 {
-    // m_Fate is an int because Destroy also tests 4 and 5, which SubObjFate does not name.
+    // m_Fate is an int because Destroy also tests 5, which SubObjFate does not name.
     return (DamageEntry::SubObjFate)m_Fate;
 }
 
@@ -186,7 +186,7 @@ void ArchGroup::Destroy()
         // The result is not used.
         (void)DALib::g_Engine->GetInstanceParent(m_RootIndex);
 
-        if (m_Fate == 2)
+        if (m_Fate == (int)DamageEntry::SubObjFate::SEPARATED)
         {
             // Impulses scaled by ParentImpulse / ChildImpulse (float products).
             Vector parentPush;
@@ -229,7 +229,9 @@ void ArchGroup::Destroy()
                 m_Owner->Notify(INotify::ARCH_GROUP_SEPARATED, this);
             }
         }
-        else if (m_Fate == 3 || m_Fate == 4 || m_Fate == 5)
+        // 5 is the fate Server.dll's destroy_hp_attachment fuse writes for "fate = loot".
+        else if (m_Fate == (int)DamageEntry::SubObjFate::DISAPPEAR ||
+                 m_Fate == (int)DamageEntry::SubObjFate::LOOT || m_Fate == 5)
         {
             m_Owner->Notify(INotify::ARCH_GROUP_DETACHED_IN_PLACE, this);
             DetachInstanceInPlace(m_RootIndex);

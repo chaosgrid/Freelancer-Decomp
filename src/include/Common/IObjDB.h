@@ -50,8 +50,8 @@ struct IObjDB
     // The client returns the Universe::ISystem of the current star system.
     virtual Universe::ISystem* __thiscall GetZoneDB() = 0;
 
-    // The client returns its "BSP" spatial partition when typeMask has a bit of 0xfdff set,
-    // else null.
+    // The client returns its "BSP" spatial partition when typeMask has a bit of
+    // OBJ_SOLAR_NO_WAYPOINT_MASK (0xfdff) set, else null.
     //
     // Not pure: the base returns null, no spatial bucket for any mask. Both known
     // implementations override it.

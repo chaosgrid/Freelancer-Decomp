@@ -384,7 +384,7 @@ void CObjListGotoShip::Parse(INIReader* reader)
     Op.TetherNearRange = (float)reader->GetValueInt(6);
     Op.TetherFarRange = (float)reader->GetValueInt(7);
     if (!reader->IsValueEmpty(8))
-        Op.TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(8));
+        Op.TetherCruiseRatio = (float)reader->GetValueFloat(8);
     if (!reader->IsValueEmpty(9))
         m_FailTextID = reader->GetValueInt(9);
 }
@@ -424,7 +424,7 @@ void CObjListGotoSpline::Parse(INIReader* reader)
     ParseGotoKind(reader->GetValueString(0), &m_Op.GotoNoCruise, &m_Op.GotoCruise);
     m_Op.GotoKind = GOTO_KIND_SPLINE;
 
-    // CDirectiveGotoOp declares the spline points and TetherCruiseRatio as integers; the
+    // CDirectiveGotoOp declares the spline points as integers; the
     // float's bits are stored.
     m_Op.SplineP0X = BitCast<uint32_t>((float)reader->GetValueFloat(1));
     m_Op.SplineP0Y = BitCast<uint32_t>((float)reader->GetValueFloat(2));
@@ -449,7 +449,7 @@ void CObjListGotoSpline::Parse(INIReader* reader)
     m_Op.TetherNearRange = (float)reader->GetValueInt(17);
     m_Op.TetherFarRange = (float)reader->GetValueInt(18);
     if (!reader->IsValueEmpty(19))
-        m_Op.TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(19));
+        m_Op.TetherCruiseRatio = (float)reader->GetValueFloat(19);
     if (!reader->IsValueEmpty(20))
         m_FailTextID = reader->GetValueInt(20);
 }
@@ -491,7 +491,7 @@ void CObjListGotoVec::Parse(INIReader* reader)
     Op.TetherNearRange = (float)reader->GetValueInt(8);
     Op.TetherFarRange = (float)reader->GetValueInt(9);
     if (!reader->IsValueEmpty(10))
-        Op.TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(10));
+        Op.TetherCruiseRatio = (float)reader->GetValueFloat(10);
     if (!reader->IsValueEmpty(11))
         FailTextID = reader->GetValueInt(11);
 }
@@ -1262,7 +1262,7 @@ void CObjListDock::Parse(INIReader* reader)
     if (_stricmp(reader->GetValueString(1), "NONE") == 0)
         Op.NextRingID = 0;
     else
-        Op.NextRingID = (int32_t)pub::GetNicknameID(reader->GetValueString(1));
+        Op.NextRingID = pub::GetNicknameID(reader->GetValueString(1));
     if (reader->IsValueEmpty(2))
         return;
     m_ObjectName = reader->GetValueString(2);
@@ -1280,7 +1280,7 @@ int CObjListDock::GetType()
 void CObjListDock::SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID)
 {
     Op.DockObjectID = *dockObjectID;
-    Op.NextRingID = (int32_t)(*nextRingID);
+    Op.NextRingID = *nextRingID;
 }
 
 // Calls IsNpcShip() and drops the result, as in the original.

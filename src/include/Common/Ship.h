@@ -297,10 +297,11 @@ private:
     // retail: get_distance_travelled
     float GetDistanceTravelled(float forceOverMass, float mass, float drag,
                                  float fromSpeed, float time) const;
-    // Internal coast distance helper: (a / b) * c with a > 0, b >= 0, c >= 0.01f. The meaning
-    // of b and c is not known; nothing but the export calls it.
+    // Internal coast distance helper: (speed / mass) * drag with speed > 0, mass >= 0,
+    // drag >= 0.01f: the tests of the public overload, which computes (drag / mass) * speed
+    // from the ship's own mass and drag. Nothing but the export calls it.
     // retail: get_initial_speed_to_coast_distance
-    float GetInitialSpeedToCoastDistance(float a, float b, float c) const;
+    float GetInitialSpeedToCoastDistance(float speed, float mass, float drag) const;
     // Does nothing: CShip's own PhySys controller exerts no force; its equipment controllers
     // (CEEngine, CEThruster, CSteering, ...) do. Private, as in the original.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,

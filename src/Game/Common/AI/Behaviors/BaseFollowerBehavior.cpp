@@ -322,7 +322,7 @@ int CBaseFollowerBehavior::OnUpdate()
         {
             pub::AI::CDirectiveDockOp op;
             op.DockObjectID = order.DockObjectID;
-            op.NextRingID = (int32_t)order.SecondaryObjectID;
+            op.NextRingID = order.SecondaryObjectID;
             m_DockDelegate->OnApplyDirective(&op);
             // The offset goes into the delegate's m_DestPointOffset.
             Vector const offset = GetRotatedOffset();

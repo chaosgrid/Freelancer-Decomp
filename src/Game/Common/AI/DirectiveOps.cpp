@@ -46,7 +46,7 @@ CDirectiveGotoOp::CDirectiveGotoOp()
     , TetherObjectID(0)
     , TetherNearRange(200.0f)
     , TetherFarRange(500.0f)
-    , TetherCruiseRatio(0)
+    , TetherCruiseRatio(0.0f)
     , DisableAvoidance(0)
 {
 }
@@ -223,7 +223,7 @@ CDirectiveDockOp::CDirectiveDockOp()
     , TetherObjectID(0)
     , TetherNearRange(200.0f)
     , TetherFarRange(500.0f)
-    , TetherCruiseRatio(0)
+    , TetherCruiseRatio(0.0f)
 {
 }
 
@@ -245,7 +245,7 @@ CDirectiveLaunchOp::CDirectiveLaunchOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_LAUNCH_OP)
     , LaunchObjectID(0)
     , DockPortIndex(-1)
-    , TerminalType(0)
+    , TerminalType(TERM_NONE)
 {
 }
 
@@ -258,7 +258,7 @@ bool CDirectiveLaunchOp::Validate()
         return false;
     if (DockPortIndex == -1)
         return false;
-    return TerminalType != 0;
+    return TerminalType != TERM_NONE;
 }
 
 CDirectiveInstantTradelaneOp::CDirectiveInstantTradelaneOp()

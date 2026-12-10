@@ -48,7 +48,7 @@ struct IDirectiveInfo
     // SetDirectivePriority.
     pub::AI::DirectivePriority Priority;
     // The behavior id the directive selects (Server's SubmitDirective OpType -> id table;
-    // FleeBehavior tests it for 2 = Goto / 7 = Dock).
+    // FleeBehavior tests it for BEHAVIOR_GOTO / BEHAVIOR_DOCK).
     unsigned BehaviorID;
 
     unsigned GetBehaviorID() const { return BehaviorID; }
@@ -168,8 +168,8 @@ struct IObjRW;
 // Not members of this interface: a destructor (IObjInspectImpl's destructor overrides
 // IObjAffect's, the second base) and IObjInspectImpl's private non-virtual FindEquipment.
 //
-// GetTransform and GetOrientation have one shared body in the original; their order here
-// (transform, then orientation) is an assumption.
+// GetTransform and GetOrientation have one shared body in the original, so both slots return
+// the same address and their order here (transform, then orientation) changes nothing.
 struct IObjInspect
 {
     // Nested enumerator callback types, for EnumerateCargo and EnumerateSubtargets.

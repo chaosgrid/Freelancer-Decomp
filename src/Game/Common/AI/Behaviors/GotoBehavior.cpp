@@ -671,7 +671,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         proxTarget = objDB->FindVerifiedObject(&m_GotoOp.TetherObjectID);
         proxNear = op.TetherNearRange;
         proxFar = op.TetherFarRange;
-        proxRatio = *reinterpret_cast<float const*>(&op.TetherCruiseRatio);
+        proxRatio = op.TetherCruiseRatio;
     }
     m_ProxWatcher.Init(m_SysMgr, proxTarget,
                     proxNear, proxFar, proxRatio);

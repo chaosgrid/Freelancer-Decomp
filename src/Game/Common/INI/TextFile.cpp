@@ -194,10 +194,12 @@ unsigned int FileMap::Read(void* dest, unsigned int bytes)
 // Helpers local to this file.
 namespace
 {
-    // The body of the three ReadPtr overloads: RequestPointer; a short read nulls the out pointer.
+    // The body of the three ReadPtr overloads: RequestPointer for one record; a short read
+    // nulls the out pointer.
     template <typename T>
-    bool ReadBiniPtr(FileMap& map, T*& out, unsigned int want)
+    bool ReadBiniPtr(FileMap& map, T*& out)
     {
+        unsigned int const want = sizeof(T);
         unsigned int got = want;
         out = static_cast<T*>(map.RequestPointer(got));
         if (got != want)
@@ -212,19 +214,19 @@ namespace
 // Retail: 0x0626c010
 bool FileMap::ReadPtr(BINI_Header*& out)
 {
-    return ReadBiniPtr(*this, out, 0x0c);
+    return ReadBiniPtr(*this, out);
 }
 
 // Retail: 0x0626c060
 bool FileMap::ReadPtr(BINI_Block*& out)
 {
-    return ReadBiniPtr(*this, out, 4);
+    return ReadBiniPtr(*this, out);
 }
 
 // Retail: 0x0626c0b0
 bool FileMap::ReadPtr(BINI_Value*& out)
 {
-    return ReadBiniPtr(*this, out, 3);
+    return ReadBiniPtr(*this, out);
 }
 
 // Retail: 0x062624c0

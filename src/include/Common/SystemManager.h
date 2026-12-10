@@ -612,6 +612,16 @@ struct CmDropperWatcher
 struct SystemManagerGunGroupManager
 {
 private:
+    // The CanFireLauncherAtTarget answers with one meaning each; 0, 2 and 3 cover several
+    // launcher states (see the function).
+    enum : int
+    {
+        LAUNCHER_CAN_FIRE = 1,
+        LAUNCHER_NO_AMMO = 4,
+        LAUNCHER_OUT_OF_RANGE = 5,
+        LAUNCHER_LINE_OF_FIRE_BLOCKED = 7,
+    };
+
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     int m_LastGunFireResult;              // +0x00 RunFireControlTick stores UpdateGunFireState's result
     SystemManager* m_Owner;               // +0x04 SystemManager::Init writes it
@@ -714,7 +724,8 @@ public:
 
     // Every auto-turret in
     // its fire tick (or all of them under the fire-guns damage reaction) fires at its own
-    // gun's target when CanFireLauncherAtTarget answers 1 and it points there within pi/60.
+    // gun's target when CanFireLauncherAtTarget answers LAUNCHER_CAN_FIRE and it points there
+    // within pi/60.
     bool FireAutoTurrets();
 
     // A cached
@@ -722,8 +733,9 @@ public:
     // a stale record is recomputed through PhySys::FindRayCollisions.
     bool IsLineOfFireBlocked(IObjRW* target, unsigned short hardpointID);
 
-    // 1 = can fire; 5 = out of rangeThreshold; 7 = line of
-    // fire blocked; 2 / 0 / 4 / 3 from the launcher's EquipStatus; 2 without target or ship.
+    // LAUNCHER_CAN_FIRE; LAUNCHER_OUT_OF_RANGE beyond rangeThreshold;
+    // LAUNCHER_LINE_OF_FIRE_BLOCKED; 2 / 0 / LAUNCHER_NO_AMMO / 3 from the launcher's
+    // EquipStatus; 2 without target or ship.
     int CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target, float rangeThreshold);
 
     // The lead position on target (useDirectAim: the own

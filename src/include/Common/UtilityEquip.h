@@ -101,9 +101,6 @@ protected:
 
     Transform m_HPXform;               // beam source hardpoint, parent(ship)-space
     std::vector<TractorArm> m_Arms;    // (TractorArm is completed right after CETractor)
-    // The offset check of m_Arms lives in the CETractor(CShip*, ...) constructor body in
-    // ETractor.cpp: m_Arms is protected, and a member function added here only for the check
-    // would be exported with the class (the original exports no such member).
 };
 
 // TractorArm: one grab arm of a CETractor (tractor beam equipment), tracking a single CLoot
