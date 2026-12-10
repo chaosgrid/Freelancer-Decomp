@@ -308,6 +308,11 @@ struct ServerSetMissionObjectivesInfo {
 static_assert(sizeof(ServerSetMissionObjectivesInfo) == 0x40,
               "SETMISSIONOBJECTIVES argument struct 0x40");
 
+// CPlayerGroup::SetMissionObjectives's argument (Pub.h): the same record under the name the
+// Server.dll export is mangled with.
+struct MissionObjectives : ServerSetMissionObjectivesInfo {
+};
+
 // ---------------------------------------------------------------------------
 // IClient::SendServerRequestSpaceScript, FLPACKET_SERVER_REQUESTSPACESCRIPT (channel 2,
 // opcode 0x32).
@@ -388,14 +393,16 @@ static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerDestroyObject, FLPACKET_SERVER_DESTROYOBJECT (channel 2, opcode 0x06).
-// The sender reads the dword at +0x00 and the byte at +0x04 through its second argument; the
-// receiver stores them in a file-static record and passes its address. The wire shape is
+// CObserver builds it with the whole destroy kind; the senders put the object id and the
+// kind's low byte on the wire; the receivers zero-extend that byte into a file-static record
+// and pass its address, and freelancer.exe reads the whole dword. The wire shape is
 // PayloadServerDestroyObject (Payloads.h).
 // ---------------------------------------------------------------------------
 struct ServerDestroyObjectInfo {
     unsigned int ObjectID;      // +0x00
-    unsigned char DestroyType;  // +0x04  0 = vanish / out-of-range, 1 = destroyed (explosion/death camera)
-    unsigned char Pad_0x05[3];
+    // +0x04 a DestroyType (SpaceObjInfo.h): 0 = vanish / out-of-range, 1 = destroyed
+    // (explosion / death camera), 2 = tractored in.
+    unsigned int DestroyType;
 };
 static_assert(sizeof(ServerDestroyObjectInfo) == 0x08, "DESTROYOBJECT arg struct 0x08");
 

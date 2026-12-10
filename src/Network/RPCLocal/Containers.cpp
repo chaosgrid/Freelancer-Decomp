@@ -467,19 +467,13 @@ void RPCCollisionGroupList::Init() {
                                                             std::nothrow));
     dummy->Next = dummy;
     dummy->Prev = dummy;
-    dummy->Value.ID = 0;   // the dummy's value is never read
-    dummy->Value.HealthBits = 0;
+    // The dummy's value is never read.
+    dummy->Value.ID = 0;
+    dummy->Value.Pad02 = 0;
+    dummy->Value.Health = 0.0f;
     Allocator = 0;
     Head = dummy;
     Size = 0;
-}
-
-// List assignment in retail's three phases from an array of 8-byte values; the phases
-// live in AssignRange (Containers.h).
-void RPCCollisionGroupList::Assign(const RPCCollisionGroupDescMirror* items,
-                                   unsigned int count) {
-    Init();
-    AssignRange(items, items + count);
 }
 
 // The payload list = source. Retail's self-assignment test (`payload ==
@@ -627,36 +621,21 @@ __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt
 // the declarations in Containers.h.
 // ===========================================================================
 
-// Helpers local to this file.
-namespace
-{
-    // One CollisionGroupDesc as retail's node copy moves it: two dwords, the first holding the
-    // ushort id and the struct's two padding bytes.
-    void RPCCollisionGroupDescDecode(CollisionGroupDesc& desc, unsigned int idWord,
-                                     unsigned int healthBits) {
-        desc.ID = (unsigned short)(idWord & 0xffff);
-        desc.Pad02 = (unsigned short)(idWord >> 16);
-        std::memcpy(&desc.Health, &healthBits, sizeof(healthBits));
-    }
-} // namespace
-
-// std::list assignment. The receiver's static has been cleared since the previous
-// packet, so in practice only the append runs.
+// std::list assignment, each value a byte copy of the whole record. The receiver's static
+// has been cleared since the previous packet, so in practice only the append runs.
 __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGroupDesc>& dest,
                                    const RPCCollisionGroupList* source) {
     const RPCCollisionGroupNode* dummy = source->Head;
     const RPCCollisionGroupNode* node = dummy->Next;
     std::list<CollisionGroupDesc>::iterator it = dest.begin();
     while (it != dest.end() && node != dummy) {
-        RPCCollisionGroupDescDecode(*it, node->Value.ID, node->Value.HealthBits);
+        std::memcpy(&*it, &node->Value, sizeof(node->Value));
         ++it;
         node = node->Next;
     }
     dest.erase(it, dest.end());
     while (node != dummy) {
-        CollisionGroupDesc desc;
-        RPCCollisionGroupDescDecode(desc, node->Value.ID, node->Value.HealthBits);
-        dest.push_back(desc);
+        dest.push_back(node->Value);
         node = node->Next;
     }
 }
@@ -1049,8 +1028,8 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
         wire->EquipmentCount = (header != nullptr) ? (unsigned char)(header->Size & 0xff) : 0;
     }
 
-    // List assignment of the caller's CollisionGroups onto the record's, each value moved as
-    // two raw dwords.
+    // List assignment of the caller's CollisionGroups onto the record's, each value a byte
+    // copy of the whole record.
     wire->CollisionGroups.AssignRange(source->CollisionGroups.begin(),
                                       source->CollisionGroups.end());
 }
@@ -1111,10 +1090,7 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
     dest->CollisionGroups.clear();
     for (const RPCCollisionGroupNode* node = wire->CollisionGroups.Head->Next;
          node != wire->CollisionGroups.Head; node = node->Next) {
-        // The value moves as two raw dwords, pad included.
-        CollisionGroupDesc item;
-        std::memcpy(&item, &node->Value, sizeof(item));
-        dest->CollisionGroups.push_back(item);
+        dest->CollisionGroups.push_back(node->Value);
     }
 }
 
@@ -1305,7 +1281,7 @@ void RPCCharacterInfoWireList::Copy(const RPCCharacterInfoWireList* source) {
             to->EquipmentCount = (header != nullptr) ? (unsigned char)(header->Size & 0xff) : 0;
         }
 
-        // List assignment inlined, each value moved as two raw dwords.
+        // List assignment inlined, each value a byte copy of the whole record.
         to->CollisionGroups.AssignRange(
             RPCCollisionGroupNodeIterator(from->CollisionGroups.Head->Next),
             RPCCollisionGroupNodeIterator(from->CollisionGroups.Head));

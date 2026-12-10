@@ -1,8 +1,8 @@
 // Parameter structures and enums of the IServer interface: login info, fire-weapon, activate,
-// set-target, trade-lane, cargo and goods records, object and collision updates, CharacterID,
-// ChatID, ServerStats and the result codes.
+// set-target, trade-lane, cargo and goods records, object and collision updates, the
+// visited-state and best-path blocks, CharacterID, ChatID, ServerStats and the result codes.
 //
-// Shared by Server.dll, rpclocal.dll and freelancer.exe.
+// Shared by Server.dll, rpclocal.dll and freelancer.exe; Content.dll builds the best-path reply.
 // RetailVector is the VC6 vector layout that some records use.
 //
 // Retail: Server.dll, the IServer interface.
@@ -13,6 +13,7 @@
 #include "Math/Math3D.h"
 
 #include <cfloat>
+#include <cstddef>
 #include <cstring>
 #include <list>
 #include <vector>
@@ -244,6 +245,52 @@ struct SPBadLandsObjCollisionInfo {  // retail: SSPBadLandsObjCollisionInfo
     unsigned short SubObjID;  // serialized by rpclocal; Server.dll does not read it
     unsigned short Pad_0x0a;
 };
+
+// One visit of the visited-state block that IServer::SetVisitedState and
+// IClient::SendCommonSetVisitedState carry: a signed dword count, then count of these at a
+// 5-byte stride. The client sends one visit (SetPlayerVisitFlags), PlayerData::SendVisitedState
+// the whole visit map.
+#pragma pack(push, 1)
+struct VisitedStateEntry {
+    unsigned int ID;            // +0x00 the key of the visit map (PlayerData::VisitMap)
+    unsigned char VisitFlags;   // +0x04
+};
+#pragma pack(pop)
+static_assert(sizeof(VisitedStateEntry) == 5, "visited-state entry is 5 bytes");
+
+// The best-path block: this header, then Count points. The client's request
+// (RequestPlayerBestPath, IServer::RequestBestPath) is a BestPathRequest; the reply (Content's
+// GameSupport, pub::Player::ReturnBestPath, IClient::SendCommonRequestBestPath) is the header
+// and the points of the path.
+struct BestPathHeader {
+    unsigned int ClientCookie;   // +0x00 the requester's cookie, echoed in the reply
+    int Count;                   // +0x04 the points that follow
+    // +0x08 the reply: no path was found (the client shows its no-best-path text); the
+    // request: 0.
+    unsigned char NoPath;
+    unsigned char Pad_0x09[3];
+};
+static_assert(sizeof(BestPathHeader) == 0x0c, "best-path header is 0x0c bytes");
+
+struct BestPathPoint {
+    Vector Position;             // +0x00
+    // +0x0c the reply: the trade-lane ring or jump connection the point belongs to; the
+    // request: 0.
+    unsigned int ObjectID;
+    unsigned int SystemID;       // +0x10
+};
+static_assert(sizeof(BestPathPoint) == 0x14, "best-path point is 0x14 bytes");
+
+// The request: the header with Count 2, the start point and the end point. Server.dll reads
+// the cookie, both positions and both system ids.
+struct BestPathRequest {
+    BestPathHeader Header;       // +0x00
+    BestPathPoint From;          // +0x0c
+    BestPathPoint To;            // +0x20
+};
+static_assert(offsetof(BestPathRequest, From) == 0x0c, "BestPathRequest::From offset");
+static_assert(offsetof(BestPathRequest, To) == 0x20, "BestPathRequest::To offset");
+static_assert(sizeof(BestPathRequest) == 0x34, "best-path request is 0x34 bytes");
 
 // CollisionGroupDesc: ReqCollisionGroups takes a std::list of them. Defined once, in
 // Archetype.h.

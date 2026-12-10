@@ -327,14 +327,12 @@ void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData) {
 }
 
 // FLPACKET_SERVER_SETMISSIONOBJECTIVES per member; no IClient null test. MissionObjectives
-// is the ServerSetMissionObjectivesInfo record (IClientArgs.h); Pub.h declares it as a
-// one-pointer placeholder, so the reference is reinterpreted.
+// is the ServerSetMissionObjectivesInfo record (IClientArgs.h).
 // Retail: 0x06d5bfd0
 void CPlayerGroup::SetMissionObjectives(MissionObjectives& objs) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
-        g_ClientInterface->SendServerSetMissionObjectives(
-            *it, reinterpret_cast<const ServerSetMissionObjectivesInfo&>(objs));
+        g_ClientInterface->SendServerSetMissionObjectives(*it, objs);
     }
 }
 

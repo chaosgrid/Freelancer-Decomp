@@ -13,6 +13,7 @@
 #include "Server/CharacterSet.h"
 #include "RPC/EquipWireRecord.h"
 
+#include <cstring>
 #include <list>
 #include <new>
 #include <string>
@@ -76,23 +77,12 @@ class CRPCEquipListPacket;
 // The retail std::list, laid out by hand
 // ===========================================================================
 
-// The 8-byte element on its own: a CollisionGroupDesc, { ushort ID; ushort Pad02; float Health; }.
-// The CREATESHIP/CREATESOLAR codec sends only the id's LOW BYTE and the health as a 255-scale
-// byte. The fields stay `unsigned int` because every other user moves the pair as raw
-// dwords; the codecs bit-cast.
-struct RPCCollisionGroupDescMirror {
-    unsigned int ID;                // +0x00  low byte == CollisionGroupDesc::ID
-    unsigned int HealthBits;        // +0x04  float health fraction, bit pattern
-};
-
-static_assert(sizeof(RPCCollisionGroupDescMirror) == 8,
-              "CollisionGroupDesc mirror must be 8 like the real one");
-
-// One node of a retail list whose value is a CollisionGroupDesc.
+// One node of a retail list whose value is a CollisionGroupDesc. The value is copied as a
+// whole 8-byte record, so its pad and the health's bit pattern travel unchanged.
 struct RPCCollisionGroupNode {
     RPCCollisionGroupNode* Next;
     RPCCollisionGroupNode* Prev;
-    RPCCollisionGroupDescMirror Value;
+    CollisionGroupDesc Value;
 };
 
 // The list header. For the two COLLISIONGROUPS types this struct IS the payload, exactly
@@ -110,9 +100,6 @@ struct RPCCollisionGroupList {
     // The retail std::list::operator= in its three phases, generic over the SOURCE (below).
     template<typename IteratorType>
     void AssignRange(IteratorType first, IteratorType last);
-
-    // Init, then AssignRange over count 8-byte values; with count 0 every node is erased.
-    void Assign(const RPCCollisionGroupDescMirror* items, unsigned int count);
 };
 
 // ===========================================================================
@@ -249,7 +236,7 @@ struct RPCCollisionGroupNodeIterator {
 
     explicit RPCCollisionGroupNodeIterator(const RPCCollisionGroupNode* inNode)
         : Node(inNode) {}
-    const RPCCollisionGroupDescMirror& operator*() const {
+    const CollisionGroupDesc& operator*() const {
         return Node->Value;
     }
     RPCCollisionGroupNodeIterator& operator++() {
@@ -412,24 +399,22 @@ struct RPCCreateObjectWire : RPCCreateObjectHead {
 // std::list::operator= in retail's three phases: the body of
 // CRPCCollisionGroupPacket::AssignGroups, and inlined in the CHARACTERINFO record conversion
 // and copy. Generic over the SOURCE: the port's callers hand either a
-// std::list<CollisionGroupDesc> or an array of 8-byte mirrors. The value travels as 8 raw
-// bytes in two dword moves, whatever type the iterator yields.
+// std::list<CollisionGroupDesc> or a retail-layout node chain. Each value is a byte copy of
+// the whole record.
 //
 // Retail's self-assignment guard (`payload == source`) has no counterpart: the port's
 // source and destination are never the same object. The destination's dummy node exists
 // already (RPCCollisionGroupList::Init, the stand-in for the packet constructor).
 template<typename IteratorType>
 void RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
-    static_assert(sizeof(*first) == 8, "a CollisionGroupDesc value is 8 bytes");
     RPCCollisionGroupNode* dummy = Head;
 
     // Phase 1: overwrite the values of the nodes already there, stopping at whichever of
     // the two lists runs out first.
     RPCCollisionGroupNode* node = dummy->Next;
     while (node != dummy && first != last) {
-        const unsigned int* value = reinterpret_cast<const unsigned int*>(&(*first));
-        node->Value.ID = value[0];
-        node->Value.HealthBits = value[1];
+        const CollisionGroupDesc& value = *first;
+        std::memcpy(&node->Value, &value, sizeof(value));
         node = node->Next;
         ++first;
     }
@@ -457,9 +442,8 @@ void RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
         newNode->Prev = tail;
         dummy->Prev = newNode;
         newNode->Prev->Next = newNode;
-        const unsigned int* value = reinterpret_cast<const unsigned int*>(&(*first));
-        newNode->Value.ID = value[0];
-        newNode->Value.HealthBits = value[1];
+        const CollisionGroupDesc& value = *first;
+        std::memcpy(&newNode->Value, &value, sizeof(value));
         ++Size;
         ++first;
     }
@@ -475,7 +459,7 @@ __declspec(dllexport) void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest,
 
 // The one conversion left between a retail-image collision list (SETCOLLISIONGROUPS /
 // REQCOLLISIONGROUPS keep the VC6 node image in their payload) and the std::list the
-// callers hold: a three-phase assignment, two dwords per node.
+// callers hold: a three-phase assignment, one record copy per node.
 __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGroupDesc>& dest,
                                    const RPCCollisionGroupList* source);
 

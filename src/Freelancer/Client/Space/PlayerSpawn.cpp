@@ -126,25 +126,21 @@ unsigned GetPlayerWaypointTailTag()
 // Retail: 0x004c4eb0
 void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID)
 {
-    // The request through IServer::RequestBestPath. The bytes the request does not write are
-    // zero (the original leaves them as stack garbage). The server
-    // forwards the cookie, the from system, the from position, the to position and the to
-    // system as the BestPathRequestMessage's clientCookie, fromSystemID, fromPosition,
-    // toPosition and toSystemID; the cookie comes back in the reply header. The second dword
-    // is not forwarded.
+    // The request through IServer::RequestBestPath. NoPath and the points' object ids are
+    // zero; so is the pad after NoPath, which the original leaves as stack garbage. The server
+    // forwards the cookie, both positions and both system ids as the BestPathRequestMessage;
+    // the cookie comes back in the reply header.
     g_PlayerWaypointTailTag = tag;
-    unsigned char request[0x34];
-    memset(request, 0, sizeof(request));
-    unsigned const clientCookie = (unsigned)GetPlayerRepVibe();
-    unsigned const field04 = 2;
-    unsigned const fromSystemID = GetPlayerStarSystemID();
-    memcpy(request + 0x00, &clientCookie, sizeof(clientCookie));
-    memcpy(request + 0x04, &field04, sizeof(field04));
-    memcpy(request + 0x0c, &from, sizeof(from));
-    memcpy(request + 0x1c, &fromSystemID, sizeof(fromSystemID));
-    memcpy(request + 0x20, &to, sizeof(to));
-    memcpy(request + 0x30, &toSystemID, sizeof(toSystemID));
-    g_Server->RequestBestPath(GetPlayerConnectionID(), request, 0x34);
+    BestPathRequest request;
+    memset(&request, 0, sizeof(request));
+    request.Header.ClientCookie = (unsigned)GetPlayerRepVibe();
+    request.Header.Count = 2;
+    request.From.Position = from;
+    request.From.SystemID = GetPlayerStarSystemID();
+    request.To.Position = to;
+    request.To.SystemID = toSystemID;
+    g_Server->RequestBestPath(GetPlayerConnectionID(), reinterpret_cast<unsigned char*>(&request),
+                              (int)sizeof(request));
 }
 
 // Retail: 0x004c55b0

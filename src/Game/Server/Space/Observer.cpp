@@ -92,7 +92,7 @@ CObserver::~CObserver()
 //   IServer::SetTarget takes.
 //
 // SendServerDestroyObject (ch2 op 0x06, 0x28): ServerDestroyObjectInfo, the object id and
-//   a kind byte (always 0 here) plus pad.
+//   the destroy kind (DESTROY_VANISH here).
 //
 // SendCommonUpdateObject (ch1 op 0x01, 0x4c): CommonUpdateObjectInfo, the id, quaternion,
 //   position, m_ElapsedTime as a float, the CShip throttle (a float), and a state byte
@@ -377,10 +377,7 @@ void CObserver::Update(double dt)
             // Clearing the flag lets the next frame's phase 2 create it again.
             ServerDestroyObjectInfo msg;
             msg.ObjectID = obj->GetID();
-            msg.DestroyType = 0;
-            msg.Pad_0x05[0] = 0;
-            msg.Pad_0x05[1] = 0;
-            msg.Pad_0x05[2] = 0;
+            msg.DestroyType = DESTROY_VANISH;
             g_ClientInterface->SendServerDestroyObject(playerID, msg);
             record->CreatedOnClient = false;
             continue;
@@ -637,15 +634,10 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 {
     // No null test on obj.
 
-    // Built BEFORE the search and reused on every exit. kind is stored as a whole dword,
-    // as in the original, so its upper three bytes land in the pad.
+    // Built BEFORE the search and reused on every exit.
     ServerDestroyObjectInfo wire;
     wire.ObjectID = obj->GetID();
-    unsigned int const kindDword = (unsigned int)kind;
-    wire.DestroyType = (unsigned char)(kindDword & 0xff);
-    wire.Pad_0x05[0] = (unsigned char)((kindDword >> 8) & 0xff);
-    wire.Pad_0x05[1] = (unsigned char)((kindDword >> 16) & 0xff);
-    wire.Pad_0x05[2] = (unsigned char)((kindDword >> 24) & 0xff);
+    wire.DestroyType = (unsigned int)kind;
 
     std::list<SystemTrackedObject*>::iterator const node = FindByID(wire.ObjectID);
 

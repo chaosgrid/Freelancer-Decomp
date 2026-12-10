@@ -114,7 +114,7 @@ void CClientImpl::SendServerDestroyObject(unsigned int clientID, const ServerDes
     if (m_PacketFactory->AllocateAs(FLPACKET_SERVER_DESTROYOBJECT, &packet) != 0)
         return;
     packet->ObjectID = info.ObjectID;
-    packet->DestroyType = info.DestroyType;
+    packet->DestroyType = (unsigned char)info.DestroyType;
     PushToClient(clientID, packet);
 }
 

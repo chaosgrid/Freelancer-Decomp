@@ -211,8 +211,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     static_cast<const CServerDestroyObjectPacket*>(packet);
                 static ServerDestroyObjectInfo gDestroyObjectStatic;
                 gDestroyObjectStatic.ObjectID = typed->ObjectID;
-                const unsigned int widened = typed->DestroyType;
-                std::memcpy(&gDestroyObjectStatic.DestroyType, &widened, sizeof(widened));
+                gDestroyObjectStatic.DestroyType = typed->DestroyType;
                 client->SendServerDestroyObject(1, gDestroyObjectStatic);
                 break;
             }

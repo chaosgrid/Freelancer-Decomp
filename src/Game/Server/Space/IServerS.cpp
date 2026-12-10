@@ -28,6 +28,7 @@
 #include "X86Math/X86Math.h"
 #include "../ServerInternal.h"
 #include "Common/Solar.h"
+#include "Common/RichText.h"
 #include "Port/BitCast.h"
 #include <windows.h>
 #include <vector>
@@ -657,7 +658,8 @@ void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, in
     p->SetWeaponGroupName(reinterpret_cast<const char*>(data));
 }
 
-// A signed count, then 5-byte records merged into the visit map. No `data` null test.
+// A signed count, then VisitedStateEntry records merged into the visit map. No `data` null
+// test.
 // Retail: 0x06cf0e90
 void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, int dataLen) {
     if (!g_Players.IsValid(sessionID)) return;
@@ -667,35 +669,34 @@ void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, i
     // shorter than its count says is refused.
     if (dataLen < 4) return;
     int count = *(int*)data;
-    if (count < 0 || count > (dataLen - 4) / 5) return;
-    unsigned char* ptr = data + 4;
-    for (int i = 0; i < count; i++) {
-        unsigned int systemID = *(unsigned int*)ptr;
-        unsigned char visitFlags = ptr[4];
-        ptr += 5;
+    if (count < 0 || count > (dataLen - 4) / (int)sizeof(VisitedStateEntry)) return;
+    const VisitedStateEntry* entry = reinterpret_cast<const VisitedStateEntry*>(data + 4);
+    for (int i = 0; i < count; i++, ++entry) {
         // OR the flags into the visited MAP (PlayerData::VisitMap), not the pending queue
         // (see PlayerData.h).
-        p->MergeVisitFlags(systemID, visitFlags);
+        p->MergeVisitFlags(entry->ID, entry->VisitFlags);
     }
 }
 
-// Packs nine dwords from the buffer into REQUEST_BEST_PATH. No test on `data`.
+// Packs the request's cookie, positions and system ids into REQUEST_BEST_PATH. No test on
+// `data`.
 // Retail: 0x06cf0f00
 void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, int dataLen) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // The original reads the fields without looking at dataLen; here a block shorter than
-    // the client's 0x34-byte request is refused.
-    if (dataLen < 0x34) return;
+    // the client's request is refused.
+    if (dataLen < (int)sizeof(BestPathRequest)) return;
 
     // The fields are read in the original's order.
+    const BestPathRequest* const request = reinterpret_cast<const BestPathRequest*>(data);
     pub::Controller::BestPathRequestMessage msgData;
     msgData.PlayerID = sessionID;
-    msgData.ClientCookie = *(unsigned int*)(data + 0x00);
-    msgData.FromSystemID = *(unsigned int*)(data + 0x1c);
-    msgData.FromPosition = *(Vector const*)(data + 0x0c);
-    msgData.ToPosition = *(Vector const*)(data + 0x20);
-    msgData.ToSystemID = *(unsigned int*)(data + 0x30);
+    msgData.ClientCookie = request->Header.ClientCookie;
+    msgData.FromSystemID = request->From.SystemID;
+    msgData.FromPosition = request->From.Position;
+    msgData.ToPosition = request->To.Position;
+    msgData.ToSystemID = request->To.SystemID;
     Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_BEST_PATH, &msgData);
 }
 
@@ -782,28 +783,28 @@ const unsigned int LOG_NODE_TEXT = 2 + 10 + 2 + 5 + 2 + 3;
 const unsigned int LOG_LINE_SIZE = 0x1000;
 // The nesting Common's ExtractMissionLogData admits (FMT_STR_FLAT_MAX_DEPTH).
 const unsigned int LOG_ENTRY_MAX_DEPTH = 16;
+// A flattened node's tag and flags, ahead of its value.
+const unsigned int LOG_NODE_HEADER_SIZE = offsetof(FmtValFlat, Value);
 
-// Walks one flattened FmtStr (FmtStr::Flatten: {mad-lib id dword, node count word}, then
-// per node a {tag word, flags byte} header and a 4-byte value, the nav-marker block for
-// TAG_NAV_MARKER, or for TAG_FMT_STR a nested flattened FmtStr) within size bytes.
+// Walks one flattened FmtStr (FmtStr::Flatten: an FmtStrFlat header, then per node the
+// FmtValFlat tag and flags and a 4-byte value, the nav-marker block for TAG_NAV_MARKER, or for
+// TAG_FMT_STR a nested flattened FmtStr) within size bytes.
 // Returns the bytes it takes, or 0 when it does not fit, nests deeper than depth, holds a
 // nav marker in multiplayer (the save writer would store its pointer), or would format to
 // more than the save writer's line holds; text carries the formatted length.
 unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int size,
                                         unsigned int& text, unsigned int depth)
 {
-    if (size < 6)
+    if (size < sizeof(FmtStrFlat))
         return 0;
-    unsigned short nodeCount;
-    memcpy(&nodeCount, data + 4, sizeof(nodeCount));
+    unsigned short const nodeCount = reinterpret_cast<const FmtStrFlat*>(data)->NodeCount;
     text += LOG_ENTRY_HEADER_TEXT;
-    unsigned int used = 6;
+    unsigned int used = sizeof(FmtStrFlat);
     for (unsigned int index = 0; index < nodeCount; ++index) {
-        if (size - used < 3)
+        if (size - used < LOG_NODE_HEADER_SIZE)
             return 0;
-        unsigned short tag;
-        memcpy(&tag, data + used, sizeof(tag));
-        used += 3;
+        unsigned short const tag = reinterpret_cast<const FmtValFlat*>(data + used)->TypeTag;
+        used += LOG_NODE_HEADER_SIZE;
         text += LOG_NODE_TEXT;
         if (text >= LOG_LINE_SIZE)
             return 0;
@@ -823,9 +824,9 @@ unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int 
                 return 0;
             used += nested;
         } else {
-            if (size - used < 4)
+            if (size - used < sizeof(FmtValFlat::Value))
                 return 0;
-            used += 4;
+            used += sizeof(FmtValFlat::Value);
         }
     }
     return text < LOG_LINE_SIZE ? used : 0;
@@ -840,16 +841,16 @@ void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
 
-    // The original reads the two header dwords and the entries without looking at dataLen.
-    // Here the request is refused when they do not fit in dataLen, an entry nests deeper
-    // than Common's reader admits, holds a nav marker in multiplayer, or would not fit the
-    // save writer's line.
-    if (dataLen < 8) return;
-    int* const ops = reinterpret_cast<int*>(data);
-    if (ops[0] == 1) {
-        unsigned int left = (unsigned int)dataLen - 8;
-        unsigned char const* walk = data + 8;
-        for (int count = ops[1]; count > 0; --count) {
+    // The original reads the header and the entries without looking at dataLen. Here the
+    // request is refused when they do not fit in dataLen, an entry nests deeper than Common's
+    // reader admits, holds a nav marker in multiplayer, or would not fit the save writer's
+    // line.
+    if (dataLen < (int)sizeof(MissionLogDataHeader)) return;
+    const MissionLogDataHeader* const header = reinterpret_cast<const MissionLogDataHeader*>(data);
+    if (header->Type == 1) {
+        unsigned int left = (unsigned int)dataLen - sizeof(MissionLogDataHeader);
+        unsigned char const* walk = data + sizeof(MissionLogDataHeader);
+        for (int count = header->Count; count > 0; --count) {
             unsigned int text = 0;
             unsigned int const used =
                 Server_MissionLogEntrySize(walk, left, text, LOG_ENTRY_MAX_DEPTH);

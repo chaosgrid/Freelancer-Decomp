@@ -441,9 +441,8 @@ namespace SrvAsteroid {
 // the dead player's id). Defined in FLChatServer.cpp.
 void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param);
 
-struct MissionObjectives {  // retail: CMissionObjectives
-    void* Data;
-};
+// The mission objectives record; defined in IClientArgs.h.
+struct MissionObjectives;  // retail: CMissionObjectives
 
 // A text and a type; defined in IClientArgs.h.
 struct SetMissionMessageInfo;

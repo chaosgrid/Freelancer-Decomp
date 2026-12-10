@@ -182,7 +182,7 @@ namespace
     // The receiver delivers through a file-static pair (lazily initialised, atexit-registered
     // in the original).
     // ===========================================================================
-    ServerDestroyObjectInfo g_DestroyObjectStatic = { 0, 0, { 0, 0, 0 } };
+    ServerDestroyObjectInfo g_DestroyObjectStatic = { 0, 0 };
 
     bool MarshalDestroyObject(CServerDestroyObjectPacket& packet,
                               const unsigned int* args, unsigned int argCount) {
@@ -190,7 +190,7 @@ namespace
             reinterpret_cast<const ServerDestroyObjectInfo*>(args[1]);
         PayloadServerDestroyObject* wire = &packet.Wire;
         wire->ObjectID = info->ObjectID;
-        wire->DestroyType = info->DestroyType;
+        wire->DestroyType = (unsigned char)info->DestroyType;
         return true;
     }
 
@@ -198,11 +198,8 @@ namespace
                               IClient* client, IChatClient*) {
         const PayloadServerDestroyObject& wire = packet.Wire;
         g_DestroyObjectStatic.ObjectID = wire.ObjectID;
-        // A zero-extended dword: the byte plus three cleared pad bytes.
+        // The byte zero-extended into the dword.
         g_DestroyObjectStatic.DestroyType = wire.DestroyType;
-        g_DestroyObjectStatic.Pad_0x05[0] = 0;
-        g_DestroyObjectStatic.Pad_0x05[1] = 0;
-        g_DestroyObjectStatic.Pad_0x05[2] = 0;
         client->SendServerDestroyObject(1, g_DestroyObjectStatic);
         return true;
     }

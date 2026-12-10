@@ -22,6 +22,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/GameObjectEvents.h"
+#include "Server/IServerTypes.h"
 
 #include "RandomMissions/RandomMissionDB.h"
 
@@ -84,26 +85,10 @@ namespace
     };
     static_assert(sizeof(PlayerStatsBlock) == 0x34, "retail stats header is 0x34 bytes");
 
-    // Reply block of Message::REQUEST_BEST_PATH for pub::Player::ReturnBestPath: this 0xc-byte
-    // header, then Count points.
-    struct BestPathHeader
-    {
-        unsigned int ClientCookie;                            // +0x00 the request's ClientCookie
-        int Count;                                            // +0x04
-        // +0x08: same system -- set when BuildBestPathLegs found no lane path;
-        // across systems -- the failure flag (no route, a locked gate, a missing system
-        // or a failed system path).
-        bool Flag8;
-    };
-    static_assert(sizeof(BestPathHeader) == 0xc, "retail best path header is 0xc bytes");
-
-    struct BestPathPoint
-    {
-        Vector Position;                                      // +0x00
-        unsigned int ObjectID;                                // +0x0c leg ring / connection
-        unsigned int SystemID;                                // +0x10
-    };
-    static_assert(sizeof(BestPathPoint) == 0x14, "retail best path point is 0x14 bytes");
+    // The reply block of Message::REQUEST_BEST_PATH for pub::Player::ReturnBestPath is a
+    // BestPathHeader, then Count BestPathPoint (IServerTypes.h). NoPath: same system -- set
+    // when BuildBestPathLegs found no lane path; across systems -- the failure flag (no route,
+    // a locked gate, a missing system or a failed system path).
 
     struct CGameSupport : IDLL
     {
@@ -185,7 +170,7 @@ namespace
 
             header->ClientCookie = request->ClientCookie;
             header->Count = count;
-            header->Flag8 = !path;
+            header->NoPath = !path;
             pub::Player::ReturnBestPath(request->PlayerID, data.data(),
                                         count * (int)sizeof(BestPathPoint) +
                                             (int)sizeof(BestPathHeader));
@@ -217,7 +202,7 @@ namespace
         {
             header->ClientCookie = request->ClientCookie;
             header->Count = 0;
-            header->Flag8 = true;
+            header->NoPath = true;
             pub::Player::ReturnBestPath(request->PlayerID, data.data(),
                                         (int)sizeof(BestPathHeader));
             return;
@@ -332,7 +317,7 @@ namespace
         if (failed)
             count = 0;
         header->ClientCookie = request->ClientCookie;
-        header->Flag8 = failed;
+        header->NoPath = failed;
         header->Count = count;
         pub::Player::ReturnBestPath(request->PlayerID, data.data(),
                                     count * (int)sizeof(BestPathPoint) +

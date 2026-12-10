@@ -1008,10 +1008,7 @@ void IClientImpl::SendCommonUpdateObject(unsigned int /*clientID*/, const Common
 // Retail: 0x0053bc80
 void IClientImpl::SendServerDestroyObject(unsigned int /*clientID*/, const ServerDestroyObjectInfo& info)
 {
-    // As in the original, the destroy type is read as a whole dword: the byte field together
-    // with the three pad bytes after it.
-    unsigned int destroyType = 0;
-    memcpy(&destroyType, reinterpret_cast<unsigned char const*>(&info) + 4, sizeof(destroyType));
+    unsigned int const destroyType = info.DestroyType;
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
     if (go == nullptr)
     {
@@ -1630,7 +1627,7 @@ void IClientImpl::SendCommonSetWeaponGroup(unsigned int /*clientID*/, const unsi
     g_WeaponGroups.ReadFromServer(reinterpret_cast<char const*>(data), (int)size);
 }
 
-// SET_VISITED_STATE, data = {int count, then count records of 5 bytes {dword id, byte flags}}:
+// SET_VISITED_STATE, data = {int count, then count VisitedStateEntry records}:
 // SetPlayerVisitFlags(id, flags, false) for each. The original does not read size; here a block
 // that does not hold its count and records is ignored.
 // Retail: 0x0053c330
@@ -1640,73 +1637,50 @@ void IClientImpl::SendCommonSetVisitedState(unsigned int /*clientID*/, unsigned 
     {
         return;
     }
-    int blockCount = 0;
-    memcpy(&blockCount, data, sizeof(blockCount));
-    if ((unsigned int)blockCount > (size - 4) / 5)
+    int const count = *reinterpret_cast<int const*>(data);
+    if ((unsigned int)count > (size - 4) / sizeof(VisitedStateEntry))
     {
         return;
     }
-    unsigned char const* const info = data;
-    int count = 0;
-    memcpy(&count, info, sizeof(count));
-    unsigned char const* record = info + 4;
-    for (int index = 0; index < count; ++index)
+    VisitedStateEntry const* entry = reinterpret_cast<VisitedStateEntry const*>(data + 4);
+    for (int index = 0; index < count; ++index, ++entry)
     {
-        unsigned id = 0;
-        memcpy(&id, record, sizeof(id));
-        SetPlayerVisitFlags(id, record[4], false);
-        record += 5;
+        SetPlayerVisitFlags(entry->ID, entry->VisitFlags, false);
     }
 }
 
-// REQUEST_BEST_PATH, data = {a dword, the count, a flag byte and three pad bytes, then records
-// of 20 bytes {Vector, object id, system id}}: g_NavMapNoBestPath = the flag byte,
-// ResetPlayerWaypoints, then AddPlayerWaypoint(pos, system id, object id) for each record but
-// the last, which gets GetPlayerWaypointTailTag() in place of the object id. The count is
-// re-read every pass. The original does not read size; here a block that does not hold its
-// header and records is ignored.
+// REQUEST_BEST_PATH, data = {BestPathHeader, then Count BestPathPoint}: g_NavMapNoBestPath =
+// NoPath, ResetPlayerWaypoints, then AddPlayerWaypoint(position, system id, object id) for each
+// point but the last, which gets GetPlayerWaypointTailTag() in place of the object id. The
+// original does not read size; here a block that does not hold its header and points is
+// ignored.
 // Retail: 0x0053c370
 void IClientImpl::SendCommonRequestBestPath(unsigned int /*clientID*/, const unsigned char* data,
                                             unsigned int size)
 {
-    unsigned char const* const info = data;
-    if (size < 0xc)
+    if (size < sizeof(BestPathHeader))
     {
         return;
     }
-    int blockCount = 0;
-    memcpy(&blockCount, info + 4, sizeof(blockCount));
-    if (blockCount > 0 && (unsigned int)blockCount > (size - 0xc) / 0x14)
+    BestPathHeader const* const header = reinterpret_cast<BestPathHeader const*>(data);
+    if (header->Count > 0 &&
+        (unsigned int)header->Count > (size - sizeof(BestPathHeader)) / sizeof(BestPathPoint))
     {
         return;
     }
-    g_NavMapNoBestPath = info[8];
+    g_NavMapNoBestPath = header->NoPath;
     ResetPlayerWaypoints();
-    unsigned char const* record = info + 0xc;
-    for (int index = 0;; ++index)
+    BestPathPoint const* point = reinterpret_cast<BestPathPoint const*>(data + sizeof(BestPathHeader));
+    for (int index = 0; index < header->Count; ++index, ++point)
     {
-        int count = 0;
-        memcpy(&count, info + 4, sizeof(count));
-        if (index >= count)
+        if (index == header->Count - 1)
         {
-            break;
-        }
-        Vector pos;
-        memcpy(&pos, record, sizeof(pos));
-        // Content's FBestPathPoint: the position, the object id, then the system id.
-        unsigned objectID = 0;
-        unsigned systemID = 0;
-        memcpy(&objectID, record + 0xc, sizeof(objectID));
-        memcpy(&systemID, record + 0x10, sizeof(systemID));
-        if (index == count - 1)
-        {
-            AddPlayerWaypoint(pos, systemID, GetPlayerWaypointTailTag());
+            AddPlayerWaypoint(point->Position, point->SystemID, GetPlayerWaypointTailTag());
         }
         else
         {
-            AddPlayerWaypoint(pos, systemID, objectID);
+            AddPlayerWaypoint(point->Position, point->SystemID, point->ObjectID);
         }
-        record += 0x14;
     }
 }
 
@@ -1717,24 +1691,23 @@ void IClientImpl::SendCommonRequestBestPath(unsigned int /*clientID*/, const uns
 void IClientImpl::SendCommonRequestPlayerStats(unsigned int /*clientID*/, const unsigned char* data,
                                                unsigned int size)
 {
-    unsigned char const* const stats = data;
-    if (size < 0x34)
+    if (size < sizeof(NNPlayerStatsBlock))
     {
         return;
     }
-    unsigned killEntries = 0;
-    unsigned repEntries = 0;
-    memcpy(&killEntries, data + 0x20, sizeof(killEntries));
-    memcpy(&repEntries, data + 0x30, sizeof(repEntries));
-    unsigned const tableEntries = (size - 0x34) / 8;
+    NNPlayerStatsBlock const* const block = reinterpret_cast<NNPlayerStatsBlock const*>(data);
+    unsigned int const killEntries = (unsigned int)block->ShipKillCount;
+    unsigned int const repEntries = (unsigned int)block->ReputationCount;
+    // Both tables hold 8-byte entries.
+    unsigned int const tableEntries =
+        (size - sizeof(NNPlayerStatsBlock)) / sizeof(NNPlayerStatsShipKills);
     if (killEntries > tableEntries || repEntries > tableEntries - killEntries)
     {
         return;
     }
-    unsigned shipKillCount = 0;
-    memcpy(&shipKillCount, stats + 0x20, sizeof(shipKillCount));
-    unsigned char const* const shipKills = stats + 0x34;
-    NNPlayerInfoOnPlayerStats(stats, shipKills, shipKills + shipKillCount * 8);
+    NNPlayerStatsShipKills const* const shipKills =
+        reinterpret_cast<NNPlayerStatsShipKills const*>(data + sizeof(NNPlayerStatsBlock));
+    NNPlayerInfoOnPlayerStats(data, shipKills, shipKills + killEntries);
 }
 
 // POP_UP_DIALOG.
