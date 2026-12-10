@@ -14,7 +14,7 @@
 #include "ivp_mindist_minimize.h"
 #include "../ivp_physics/ivp_real_object.h" // IVP_NarrowPhaseCacheSlot (the cache object)
 #include "../ivp_utility/ivp_u_bigvector.h"
-#include "../ivp_utility/ivp_core_trap.h"   // IVP_CoreTrap: retail's `MOV dword ptr [0],0`
+#include "../ivp_utility/ivp_core_trap.h"
 
 // Helpers local to this file.
 namespace
@@ -26,13 +26,13 @@ namespace
         return Bits;
     }
 
-    // Sample parameters of calc_unscaled_KK_vals' near-parallel branch (stack-built at
-    // :0635b6ea). The K samples use the first 11, the L samples the first 9.
+    // Sample parameters of calc_unscaled_KK_vals' near-parallel branch. The K samples use the
+    // first 11, the L samples the first 9.
     const float GKKSampleParams[13] = { -1.0f, 0.5f, 2.0f, 0.0f, 1.0f, -0.001f, 0.001f, 0.999f, 1.001f,
                                         -1.0e-6f, 1.0e-6f, 0.999999f, 1.000001f };
 } // namespace
 
-// B = P1 - p is spilled as floats; e and a stay double.
+// B = P1 - p is rounded to float; e and a stay double.
 // Retail: 0x0635b150
 void IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(const IVP_Compact_Ledge* Ledge,
                                                            const IVP_Compact_Edge* Edge,
@@ -85,7 +85,7 @@ double IVP_Compact_Ledge_Solver::quad_dist_edge_to_point_K_space(const IVP_Compa
 
     const double QuadLength = ((double)(Fz) * Fz + (double)(Fx) * Fx) +
                               (double)(Fy) * Fy;
-    const double InvQuadLength = 1.0 / QuadLength; // FDIVR DAT_063a53d0
+    const double InvQuadLength = 1.0 / QuadLength;
     const double QuadCross = ((double)(Cz) * Cz + Cy * Cy) + (double)(Cx) * Cx;
     return QuadCross * InvQuadLength;
 }
@@ -175,8 +175,8 @@ void IVP_Compact_Ledge_Solver::get_all_ledges(const IVP_Compact_Surface* Surface
 
 // ---- helpers of IVP_Mindist_Minimize_Solver ----
 
-// Point of CacheP's ledge -> world (cache_object + 0x1c) -> CacheOther's
-// object space. The x and y partial sums are spilled as floats, z stays double throughout.
+// Point of CacheP's ledge -> world (cache_object->WorldTransform) -> CacheOther's
+// object space. The x and y partial sums are rounded to float, z stays double throughout.
 // Retail: 0x0635ae60
 void IVP_Compact_Ledge_Solver::calc_pos_other_space(const IVP_Compact_Edge* P, const IVP_Cache_Ledge_Point* CacheP,
                                                     const IVP_Cache_Ledge_Point* CacheOther, IVP_U_Point* OutPos)
@@ -232,7 +232,8 @@ double IVP_Compact_Ledge_Solver::calc_qlen_PK_K_space(const IVP_U_Point* Point, 
     return quad_dist_edge_start_to_point(Ledge, Edge->GetNextEdge(), Point);
 }
 
-// FUN_0635bda0, cdecl. The edge's start point through FUN_0634d8d0 on cache->cache_object.
+// The edge's start point through cache->cache_object's transform_slot_to_world_space.
+// Retail: 0x0635bda0
 void IVP_Compact_Ledge_Solver::give_world_coords_AT(const IVP_Compact_Edge* Edge, const IVP_Cache_Ledge_Point* Cache,
                                                     IVP_U_Point* OutWorld)
 {
@@ -304,7 +305,7 @@ void IVP_Compact_Ledge_Solver::calc_hesse_object(const IVP_Compact_Edge* Edge, c
 }
 
 // (P1 - P0) x (P2 - P0) with P1 / P2 the next / prev
-// edge's start; b = P2 - P0 is spilled as floats, a stays double.
+// edge's start; b = P2 - P0 is rounded to float, a stays double.
 // Retail: 0x0635b940
 void IVP_Compact_Ledge_Solver::calc_hesse_vec_object_not_normized(const IVP_Compact_Edge* Edge,
                                                                   const IVP_Compact_Ledge* Ledge,
@@ -327,11 +328,12 @@ void IVP_Compact_Ledge_Solver::calc_hesse_vec_object_not_normized(const IVP_Comp
     OutNormal->k[2] = (float)(Ax * By - Ay * Bx);
 }
 
-// FUN_0635b210, cdecl. The vertices come from the TRIANGLE (edge & ~0xf), not
+// The vertices come from the TRIANGLE (edge & ~0xf), not
 // from the edge, relative to T1. Products are rounded to float, the three
-// weights (X for T0, Y for T2, W1 for T1) stay extended until stored; the
-// byte table DAT_063ee500 = {00,08,04,00,08}, indexed by the edge's position
+// weights (X for T0, Y for T2, W1 for T1) stay extended until stored;
+// SlotTable, indexed by the edge's position
 // in its triangle, rotates them into Checks[] relative to the given edge.
+// Retail: 0x0635b210
 void IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(const IVP_Compact_Ledge* Ledge,
                                                              const IVP_Compact_Edge* Edge,
                                                              const IVP_U_Point* Point,
@@ -412,7 +414,8 @@ IVP_KK_Input::IVP_KK_Input(const IVP_Compact_Edge* KIn, const IVP_Compact_Edge* 
     cross_KL_Los.calc_cross_product(&K_vec_Los, &L_vec_Los);
 }
 
-// FUN_0635b4d0, thiscall. q <= 1e-12f (DAT_063a5494) or unordered takes the point-edge fallback.
+// q <= 1e-12f or unordered takes the point-edge fallback.
+// Retail: 0x0635b4d0
 double IVP_KK_Input::calc_quad_distance_edge_edge() const
 {
     const double Cx = cross_KL_Los.k[0];
@@ -429,9 +432,10 @@ double IVP_KK_Input::calc_quad_distance_edge_edge() const
     return IVP_Compact_Ledge_Solver::calc_qlen_PK_K_space(&K_Los[0], L->GetCompactLedge(), L);
 }
 
-// FUN_0635b570, cdecl. Returns 1 for the analytic case; when q <= 1e-6f (DAT_063a5610) or
+// Returns 1 for the analytic case; when q <= 1e-6f or
 // unordered, samples points along K against L, then along L (in K space) against K without
 // resetting the minimum, and returns 0.
+// Retail: 0x0635b570
 int32_t IVP_Compact_Ledge_Solver::calc_unscaled_KK_vals(const IVP_KK_Input* In, IVP_Unscaled_KK_Result* OutResult)
 {
     const IVP_U_Point* const C = &In->cross_KL_Los;
@@ -521,9 +525,10 @@ int32_t IVP_Compact_Ledge_Solver::calc_unscaled_KK_vals(const IVP_KK_Input* In, 
     return 0;
 }
 
-// FUN_0635bdd0, cdecl. The KK_vals return value is unused. When the K checks have no sign bit
-// and both L checks are > 0, the CORE trap (:0635bf2c) fires and execution falls through to the
+// The KK_vals return value is unused. When the K checks have no sign bit
+// and both L checks are > 0, the CORE trap fires and execution falls through to the
 // four-endpoint minimum.
+// Retail: 0x0635bdd0
 double IVP_Compact_Ledge_Solver::calc_qlen_KK(const IVP_Compact_Edge* K, const IVP_Compact_Edge* L,
                                               const IVP_Cache_Ledge_Point* CacheK, const IVP_Cache_Ledge_Point* CacheL)
 {

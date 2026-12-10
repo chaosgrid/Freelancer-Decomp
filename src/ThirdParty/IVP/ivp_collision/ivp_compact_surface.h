@@ -2,17 +2,12 @@
 // tree, in the Ipion layout.
 //
 // The field offsets are those read by IVP_SurfaceManager_Polygon, the ray solver and the radius
-// query; the ledge-soup compiler writes the same node layout. The retail functions are listed in
-// the block below.
+// query; the ledge-soup compiler (IVP_SurfaceBuilder_Ledge_Soup::CompileNode) writes the same
+// node layout.
 //
 // Retail: Common.dll (Ipion physics), IVP_Compact_Surface and IVP_Compact_Ledgetree_Node.
 
 #pragma once
-
-// Compiled IVP surface blob: IVP_Compact_Surface header + its IVP_Compact_Ledgetree_Node tree
-// (Ipion layout). Field offsets as read by IVP_SurfaceManager_Polygon (0634ac70 / ac90 / acb0 /
-// ad40), the ray solver (0634a3f0 / 0634a4e0) and the radius query (0634a9b0); the same node
-// layout is written by the ledge-soup compiler (IVP_SurfaceBuilder_Ledge_Soup::CompileNode, 0636b5e0).
 
 #include <cstddef>
 #include <cstdint>
@@ -57,7 +52,7 @@ public:
     float    upper_limit_radius;      // +0x18
     uint32_t max_deviation_and_size;  // +0x1c: low byte = max_factor_surface_deviation
     int32_t  offset_ledgetree_root;   // +0x20: self-relative
-    // +0x24..+0x2f: zeroed by the ledge-soup compiler (FUN_0636b190); the
+    // +0x24..+0x2f: zeroed by the ledge-soup compiler; the
     // ledges follow the header at +0x30.
     int32_t  dummy[3];
 

@@ -1,8 +1,7 @@
 // The stateless per-triangle and per-tree geometry helpers of the compact ledge code (Ipion
 // IVP_Compact_Ledge_Solver, IVP_CLS).
 //
-// Every function takes the raw IVP_Compact_Ledge* (retail reads the point array as
-// `ledge + *(int*)ledge`); there is no {ledge, matrix} wrapper. All of them are defined in
+// Every function takes the raw IVP_Compact_Ledge*; there is no {ledge, matrix} wrapper. All of them are defined in
 // ivp_compact_ledge_solver.cpp.
 //
 // Retail: Common.dll (Ipion physics), IVP_Compact_Ledge_Solver.
@@ -19,7 +18,7 @@ struct IVP_Cache_Ledge_Point; // ivp_mindist_minimize.h
 class IVP_KK_Input;           // below
 struct IVP_Unscaled_KK_Result; // below
 
-// Output of calc_unscaled_qr_vals_F_space (FUN_0635b210): four floats.
+// Output of calc_unscaled_qr_vals_F_space: four floats.
 // Checks[i] is the unscaled barycentric weight of the vertex OPPOSITE the i-th edge counted
 // from the edge passed in (i = 0: that edge, 1: its next, 2: next of next); a point lies
 // over the triangle when all three are > 0. Det = |a|^2 |b|^2 - (a.b)^2, the common scale.
@@ -29,7 +28,7 @@ struct IVP_Unscaled_QR_Result
     float Det;
 };
 
-// Output of calc_unscaled_s_val_K_space (FUN_0635b150): the projection of a point onto an
+// Output of calc_unscaled_s_val_K_space: the projection of a point onto an
 // edge, unscaled. Checks[0] = (P1-P0).(p-P0), Checks[1] = (P1-P0).(P1-p); the projection
 // lies on the edge when both are >= 0.
 struct IVP_Unscaled_S_Result
@@ -45,7 +44,7 @@ public:
     static void calc_hesse_vec_object_not_normized(const IVP_Compact_Edge* Edge, const IVP_Compact_Ledge* Ledge,
                                                    IVP_U_Point* OutNormal);
 
-    // FUN_0635b210 (cdecl): unscaled barycentric weights of a point (object space of Ledge)
+    // Unscaled barycentric weights of a point (object space of Ledge)
     // against the triangle that owns Edge.
     static void calc_unscaled_qr_vals_F_space(const IVP_Compact_Ledge* Ledge, const IVP_Compact_Edge* Edge,
                                               const IVP_U_Point* Point, IVP_Unscaled_QR_Result* OutResult);
@@ -63,10 +62,10 @@ public:
     static double calc_qlen_PF_F_space(const IVP_Compact_Ledge* Ledge, const IVP_Compact_Triangle* Triangle,
                                        const IVP_U_Point* Point);
 
-    // FUN_0635aba0 (cdecl): appends every terminal ledge below Node, left subtree first.
+    // Appends every terminal ledge below Node, left subtree first.
     static void get_all_ledges(const IVP_Compact_Ledgetree_Node* Node, IVP_SurfaceManager_OutList* OutLedges);
 
-    // FUN_0635abf0 (cdecl): get_all_ledges from the surface's ledge-tree root.
+    // get_all_ledges from the surface's ledge-tree root.
     static void get_all_ledges(const IVP_Compact_Surface* Surface, IVP_SurfaceManager_OutList* OutLedges);
 
     // ---- helpers of IVP_Mindist_Minimize_Solver ----
@@ -85,13 +84,13 @@ public:
     static double calc_qlen_PK_K_space(const IVP_U_Point* Point, const IVP_Compact_Ledge* Ledge,
                                        const IVP_Compact_Edge* Edge);
 
-    // FUN_0635bdd0 (cdecl, 4 args, returns on the x87 stack): squared distance between the
-    // edge SEGMENTS K (CacheK's ledge) and L (CacheL's ledge), routed by the KK values.
+    // Squared distance between the edge SEGMENTS K (CacheK's ledge) and L (CacheL's ledge),
+    // routed by the KK values.
     static double calc_qlen_KK(const IVP_Compact_Edge* K, const IVP_Compact_Edge* L,
                                const IVP_Cache_Ledge_Point* CacheK, const IVP_Cache_Ledge_Point* CacheL);
 
-    // FUN_0635bda0 (cdecl): the start point of Edge (Cache's ledge) in world space, through
-    // the cache object's matrix (FUN_0634d8d0).
+    // The start point of Edge (Cache's ledge) in world space, through the cache object's
+    // matrix.
     static void give_world_coords_AT(const IVP_Compact_Edge* Edge, const IVP_Cache_Ledge_Point* Cache,
                                      IVP_U_Point* OutWorld);
 
@@ -109,12 +108,12 @@ public:
     // Ledge's object space, through start(Edge), start(prev Edge), start(next Edge).
     static void calc_hesse_object(const IVP_Compact_Edge* Edge, const IVP_Compact_Ledge* Ledge, IVP_U_Point* OutHesse);
 
-    // FUN_0635b570 (cdecl, returns EAX): the unscaled edge / edge parameters. Returns 1 from
+    // The unscaled edge / edge parameters. Returns 1 from
     // the analytic branch, 0 from the sampled one (near-parallel edges).
     static int32_t calc_unscaled_KK_vals(const IVP_KK_Input* In, IVP_Unscaled_KK_Result* OutResult);
 };
 
-// Output of calc_unscaled_KK_vals (FUN_0635b570), 4 floats. checks_K: where the closest point
+// Output of calc_unscaled_KK_vals, 4 floats. checks_K: where the closest point
 // lies on K (both > 0: inside the segment), checks_L likewise on L. The sampled branch
 // stores (t, 1 - t) for the sampled side and calc_unscaled_s_val_K_space for the other.
 struct IVP_Unscaled_KK_Result
@@ -123,28 +122,26 @@ struct IVP_Unscaled_KK_Result
     float checks_L[2];
 };
 
-// IVP_KK_Input, 0x68 bytes, built on the caller's stack by FUN_0635b3b0 (thiscall, RET 0x10,
-// returns this). Everything is expressed in L's object space (CacheL). Library (Ipion) names;
-// none are in the binary.
+// IVP_KK_Input: the edge / edge input of calc_unscaled_KK_vals and calc_quad_distance_edge_edge,
+// built on the caller's stack. Everything is expressed in L's object space (CacheL). Library
+// (Ipion) names.
 class IVP_KK_Input
 {
 public:
-    const IVP_U_Float_Point* L_Los[2];     // +0x00 / +0x04: start points of L and next(L)
-    IVP_U_Point K_Los[2];                  // +0x08 / +0x18: start points of K and next(K), in L space
-    IVP_U_Point K_vec_Los;                 // +0x28: float(K1 - K0) rotated into L space (0635af70)
-    IVP_U_Point L_vec_Los;                 // +0x38: float(L1 - L0)
+    const IVP_U_Float_Point* L_Los[2];     // start points of L and next(L)
+    IVP_U_Point K_Los[2];                  // start points of K and next(K), in L space
+    IVP_U_Point K_vec_Los;                 // float(K1 - K0) rotated into L space (transform_vec_other_space)
+    IVP_U_Point L_vec_Los;                 // float(L1 - L0)
     const IVP_Compact_Edge* K;
     const IVP_Compact_Edge* L;
     const IVP_Cache_Ledge_Point* cache_K;
     const IVP_Cache_Ledge_Point* cache_L;
-    IVP_U_Point cross_KL_Los;              // +0x58: K_vec_Los x L_vec_Los (FUN_0628bed0)
+    IVP_U_Point cross_KL_Los;              // K_vec_Los x L_vec_Los
 
     IVP_KK_Input(const IVP_Compact_Edge* KIn, const IVP_Compact_Edge* LIn, const IVP_Cache_Ledge_Point* CacheKIn,
                  const IVP_Cache_Ledge_Point* CacheLIn);
 
-    // FUN_0635b4d0 (thiscall, returns on the x87 stack): squared distance between the two
-    // edge LINES; near-parallel lines fall back to K's start point against the segment L.
+    // Squared distance between the two edge LINES; near-parallel lines fall back to K's start
+    // point against the segment L.
     double calc_quad_distance_edge_edge() const;
 };
-
-// FUN_0628bed0 (IVP_U_Point::calc_cross_product) lives in ../ivp_utility/ivp_math.h.

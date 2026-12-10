@@ -3,24 +3,24 @@
 //
 // Declared in ivp_mindist.h.
 //
-// Retail: Common.dll (Ipion physics), IVP_Complex_Mindist (06362620..063632b0).
+// Retail: Common.dll (Ipion physics), IVP_Complex_Mindist.
 
 #include "ivp_mindist.h"
 #include "ivp_mindist_internal.h"
 #include "../ivp_physics/ivp_mindist_settings.h"
 #include "../ivp_physics/ivp_environment.h"
-#include "../ivp_physics/ivp_ov_element.h" // IVP_Mindist_Manager (IVP_Environment::mindist_manager, +0x10) -- DetachMindist is defined in this file.
+#include "../ivp_physics/ivp_ov_element.h" // IVP_Mindist_Manager
 #include "../ivp_physics/ivp_material.h"
-#include "ivp_listmanager_topology.h" // declarations of the functions defined here (FUN_06355c10, FUN_063562d0)
-#include "../ivp_utility/ivp_core_trap.h" // IVP_CoreTrap (retail's `MOV dword ptr [0],0`)
-#include "../ivp_utility/ivp_signed_byte.h" // IVP_SignedLowByte (insert_exact_mindist)
+#include "ivp_listmanager_topology.h"
+#include "../ivp_utility/ivp_core_trap.h"
+#include "../ivp_utility/ivp_signed_byte.h"
 #include "Common/PhySys.h"
-#include "ivp_ledge_sweep_solver.h" // the collision-time estimator dispatch layer and its drivers
-#include "ivp_mindist_create.h" // IVP_Create_Exact_Mindists (FUN_0634e0b0), called by SpawnOrDeferChild (06362c70)
-#include "IVP/ivp_phantom.h" // IVP_Controller_Phantom (06350310 / 06350350)
-#include "ivp_mindist_minimize.h" // IVP_Mindist_Minimize_Solver: 06352cf0 / 06352b90 build it on the stack
-#include "ivp_compact_ledge_solver.h" // IVP_Compact_Ledge_Solver: the contact-frame leaves 06359850 / 06359ae0 and 0635a1e0
-#include "../ivp_physics/ivp_impact.h" // IVP_Mindist_Do_Impact (FUN_06358680), called by 06358cb0
+#include "ivp_ledge_sweep_solver.h"
+#include "ivp_mindist_create.h" // IVP_Create_Exact_Mindists (SpawnOrDeferChild)
+#include "IVP/ivp_phantom.h"
+#include "ivp_mindist_minimize.h"
+#include "ivp_compact_ledge_solver.h"
+#include "../ivp_physics/ivp_impact.h"
 #include "ivp_compact_surface.h"
 #include <cmath>
 #include <cstdlib>
@@ -33,8 +33,8 @@
 namespace
 {
 
-    // The radius of a ledge's ledgetree node, as FUN_06362840 / LAB_06362920
-    // read it through the ledge's self-relative LedgetreeNodeOffset.
+    // The radius of a ledge's ledgetree node, read through the ledge's
+    // self-relative LedgetreeNodeOffset.
     inline float LedgetreeNodeRadius(const IVP_Compact_Ledge* Ledge)
     {
         const char* Base = reinterpret_cast<const char*>(Ledge);
@@ -43,8 +43,8 @@ namespace
         return Node->radius;
     }
 
-    // The "does FeatureA or FeatureB win" decision shared by FUN_06362840 and
-    // LAB_06362920: A flagged (SizeAndFlags & 3) and B not -> B (0); both
+    // The "does FeatureA or FeatureB win" decision shared by RecalcWinnerLedgePair and
+    // exact_mindist_went_invalid: A flagged (SizeAndFlags & 3) and B not -> B (0); both
     // flagged -> the larger ledgetree-node radius (ties to A); else A (1).
     int32_t RecalcWinnerFlag(const IVP_Compact_Edge* FeatureA, const IVP_Compact_Edge* FeatureB)
     {
@@ -58,8 +58,8 @@ namespace
         return 1;
     }
 
-    // Used by IVP_Complex_Mindist::do_impact (LAB_06362650): bit 31 of the
-    // OWNING TRIANGLE's TriInfo (retail masks the edge pointer, :0636278c) --
+    // Used by IVP_Complex_Mindist::do_impact: bit 31 of the
+    // OWNING TRIANGLE's TriInfo (the edge pointer masked to its triangle) --
     // a different bit from IVP_Compact_Edge::IsPiercing() (the edge's own
     // word); do_impact uses both in different branches.
     inline bool TriangleFlagBit31Set(const IVP_Compact_Edge* Feature)
@@ -71,12 +71,10 @@ namespace
 // ---------------------------------------------------------------------------
 // IVP_Complex_Mindist
 // ---------------------------------------------------------------------------
-// The hull pool (FUN_06362ef0/f70/f90/06363280) is IVP_Priority_Pool inside
-// each object's hull manager (ivp_real_object.h).
+// The hull pool is the IVP_Priority_Pool inside each object's hull manager
+// (ivp_real_object.h).
 
-// FUN_06362ab0, RET 8: base FUN_0634dd10, the +0x80 IVP_Collision_Delegator
-// sub-object, an empty Children vector (+0x88), SpawnedMindistCount (+0x90) = 0,
-// WinnerFlag (+0x84) = -1.
+// Retail: 0x06362ab0
 IVP_Complex_Mindist::IVP_Complex_Mindist(IVP_Environment* Environment, IVP_Collision_Delegator* Delegator)
     : IVP_Ledge_Mindist(Environment, Delegator)
     , IVP_Collision_Delegator()
@@ -88,25 +86,25 @@ IVP_Complex_Mindist::IVP_Complex_Mindist(IVP_Environment* Environment, IVP_Colli
     WinnerFlag = -1;
 }
 
-// FUN_06362b50 (deleting wrapper FUN_06362b30). Retail's second vector clear
-// after FUN_06362a30 is Children's own destructor here; the delegator
-// sub-object's dtor (vptr := 063a5750) is the IVP_Collision_Delegator base
-// dtor; FUN_0634dd60's base teardown is ~IVP_Ledge_Mindist.
+// Children's own destructor clears the vector a second time; the
+// IVP_Collision_Delegator and IVP_Ledge_Mindist base destructors do the rest
+// of the teardown.
+// Retail: 0x06362b50
 IVP_Complex_Mindist::~IVP_Complex_Mindist()
 {
     ClearChildren();
 }
 
-// FUN_06362840, RET 4. Caller insert_lazy_mindist (:0634eba6) pushes the
-// manager; retail never reads it. Over the spawn cap -> return; else
-// WinnerFlag, the intra-object collision range (range_manager slot 0),
-// StateFlags = (x & 0xffd3ffff) | 0x100000, SpawnOrDeferChild(R0 + R1). No
-// DetachMindist and no insert_hull_mindist here (unlike 06362650/06362920).
+// The caller insert_lazy_mindist passes the manager; it is not read. Over the
+// spawn cap -> return; else WinnerFlag, the intra-object collision range
+// (get_coll_range_intra_objects), StateFlags = (x & 0xffd3ffff) | 0x100000,
+// SpawnOrDeferChild(R0 + R1). No DetachMindist and no insert_hull_mindist here
+// (unlike do_impact / exact_mindist_went_invalid).
+// Retail: 0x06362840
 void IVP_Complex_Mindist::RecalcWinnerLedgePair(IVP_Mindist_Manager* /*Manager*/)
 {
-    // DAT_0658ab3c is IVP_Mindist_Settings+0x12c, which PhySys world init
-    // copies from PhySys::MAX_SPAWNED_MINDIST_COUNT (:0628c997); retail does
-    // not read the PhySys global here.
+    // PhySys world init copies PhySys::g_MaxSpawnedMindistCount into
+    // max_spawned_mindist_count; the PhySys global is not read here.
     if (get_spawned_mindist_count() > G_IVP_MindistSettings.max_spawned_mindist_count) return;
 
     WinnerFlag = RecalcWinnerFlag(synapse[0].edge, synapse[1].edge);
@@ -119,27 +117,29 @@ void IVP_Complex_Mindist::RecalcWinnerLedgePair(IVP_Mindist_Manager* /*Manager*/
     SpawnOrDeferChild((float)((double)(Range0) + Range1));
 }
 
-// LAB_06362650, vtable 063a5878 slot 8 (063a5898): this class's do_impact
-// override, dispatched by UpdatePerTick. Two jump tables
-// (switchdataD_0636281c on ShapeTypeA, switchdataD_0636282c on ShapeTypeB).
+// This class's do_impact override, dispatched by UpdatePerTick. A and B are
+// ShapeTypeA and ShapeTypeB.
 //   Over the spawn cap -> hand-off.
-//   "Hand-off" = a direct call of the base IVP_Ledge_Mindist::do_impact
-//     (FUN_06358cb0, :06362797), skipping the epilogue.
-//   A outside 0..3 (unsigned JA) -> null-store trap (:063627b1) -> epilogue.
-//   A = 0 / 3 (:0636268d): B outside 0..3 -> trap; B = 0 / 3 -> hand-off;
-//     B = 1 (:063626a1) FeatureB's own bit 31 (unmasked), B = 2 (:063626ac)
+//   "Hand-off" = a direct call of the base IVP_Ledge_Mindist::do_impact,
+//     skipping the epilogue.
+//   A outside IVP_SYNAPSE_POINT..IVP_SYNAPSE_BALL -> null-store trap -> epilogue.
+//   A = IVP_SYNAPSE_POINT / IVP_SYNAPSE_BALL: B out of range -> trap;
+//     B = IVP_SYNAPSE_POINT / IVP_SYNAPSE_BALL -> hand-off;
+//     B = IVP_SYNAPSE_EDGE FeatureB's own bit 31 (unmasked), B = IVP_SYNAPSE_POLY
 //     FeatureB's triangle bit 31 (masked): set -> WinnerFlag 1, clear ->
 //     hand-off.
-//   A = 1 (:063626cd): B = 0 / 3 (:06362773) FeatureA's triangle bit 31:
-//     set -> 0, clear -> hand-off. B = 1 (:063626f2): own bits of B then A:
+//   A = IVP_SYNAPSE_EDGE: B = IVP_SYNAPSE_POINT / IVP_SYNAPSE_BALL FeatureA's
+//     triangle bit 31: set -> 0, clear -> hand-off. B = IVP_SYNAPSE_EDGE: own
+//     bits of B then A:
 //     B clear & A set -> 0, both clear -> hand-off, B set & A clear -> 1,
 //     both set -> radius(ledgeA) <= radius(ledgeB) or unordered -> 1,
 //     A > B -> 0.
-//     Any other B -> :063626e7 null-store trap (EDX = 0) -> epilogue.
-//   A = 2 (:06362789): FeatureA's triangle bit 31: set -> 0, clear -> hand-off.
-//   Epilogue LAB_063627bb: DetachMindist (env's manager), the intra-object
+//     Any other B -> null-store trap -> epilogue.
+//   A = IVP_SYNAPSE_POLY: FeatureA's triangle bit 31: set -> 0, clear -> hand-off.
+//   Epilogue: DetachMindist (env's manager), the intra-object
 //     range, insert_hull_mindist(R0 + R1), StateFlags = (x & 0xffd3ffff) |
 //     0x100000, SpawnOrDeferChild(R0 + R1).
+// Retail: 0x06362650
 void IVP_Complex_Mindist::do_impact()
 {
     if (get_spawned_mindist_count() > G_IVP_MindistSettings.max_spawned_mindist_count)
@@ -212,12 +212,12 @@ void IVP_Complex_Mindist::do_impact()
         }
         else
         {
-            // Any other ShapeTypeB: the same null-store trap (:063626e7).
+            // Any other ShapeTypeB: the same null-store trap.
             IVP_CoreTrap();
         }
     }
 
-    // LAB_063627bb shared epilogue.
+    // Shared epilogue.
     IVP_Real_Object* const Object0 = synapse[0].l_obj;
     IVP_Environment* const Env = Object0->environment;
     Env->mindist_manager->DetachMindist(this);
@@ -229,10 +229,10 @@ void IVP_Complex_Mindist::do_impact()
     SpawnOrDeferChild((float)((double)(Range0) + Range1));
 }
 
-// LAB_06362920, vtable 063a5878 slot 7, RET 4 (argument = the mindist
-// manager). Over the spawn cap -> detach and insert_invalid_mindist; else the
-// RecalcWinnerFlag and 06362650-style epilogue, with DetachMindist on the
+// Over the spawn cap -> detach and insert_invalid_mindist; else
+// RecalcWinnerFlag and the do_impact epilogue, with DetachMindist on the
 // ARGUMENT rather than the environment's manager.
+// Retail: 0x06362920
 void IVP_Complex_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 {
     if (get_spawned_mindist_count() > G_IVP_MindistSettings.max_spawned_mindist_count)
@@ -254,11 +254,12 @@ void IVP_Complex_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manage
     SpawnOrDeferChild((float)((double)(Range0) + Range1));
 }
 
-// FUN_06362c70, thiscall, RET 4. With w = WinnerFlag: the losing side's ledge
-// is the single ledge, the winning side's the root, and FUN_0634e0b0
-// re-synchronises Children with this+0x80 as delegator; the change in count
-// goes to change_spawned_mindist_count. Retail does no range check on w (the
-// recalc family writes 0 / 1 before calling).
+// With w = WinnerFlag: the losing side's ledge
+// is the single ledge, the winning side's the root, and IVP_Create_Exact_Mindists
+// re-synchronises Children with this object's IVP_Collision_Delegator base as
+// delegator; the change in count goes to change_spawned_mindist_count. As in the
+// original, w is not range-checked (the recalc family writes 0 / 1 before calling).
+// Retail: 0x06362c70
 void IVP_Complex_Mindist::SpawnOrDeferChild(float Radius)
 {
     IVP_Real_Object* const Object1 = synapse[1].l_obj; // read before the cap test
@@ -290,16 +291,17 @@ void IVP_Complex_Mindist::DeactivateToSimple()
     StateFlags &= 0xffffcfffu;
 }
 
-// FUN_06362d90 -- the library's rec_hull_limit_exceeded_event, reached from
-// IVP_Ledge_Mindist::hull_limit_exceeded_event (0634fa40) when
+// The library's rec_hull_limit_exceeded_event, reached from
+// IVP_Ledge_Mindist::hull_limit_exceeded_event when
 // (StateFlags & 0x3c0000) == 0x100000. A valid mindist whose SeparationGap
-// exceeds DAT_0658ab1c (friction_dist; <= or unordered skips) drops back to
-// simple tracking; otherwise ++env->range_intra_exceeded (+0x78), respawn the
+// exceeds G_IVP_MindistSettings.friction_dist (<= or unordered skips) drops back to
+// simple tracking; otherwise ++env->range_intra_exceeded, respawn the
 // children, and re-key both hull pool entries by the intra-object ranges
 // (`now` read once; each key unrounded until stored).
+// Retail: 0x06362d90
 void IVP_Complex_Mindist::RecalcAndMaybeDeactivate()
 {
-    recalc_mindist(); // FUN_06352b90, result unused
+    recalc_mindist(); // result unused
 
     if (((StateFlags & 0xc000u) == 0) && (SeparationGap > G_IVP_MindistSettings.friction_dist))
     {
@@ -335,7 +337,7 @@ void IVP_Complex_Mindist::RecalcAndMaybeDeactivate()
 // Delete every child from the top down (null entries skipped,
 // elems re-read), report -n (n = the count on entry) through
 // change_spawned_mindist_count, then clear the vector (elems is freed unless
-// it is the inline this+0x90).
+// it is the vector's inline storage).
 // Retail: 0x06362a30
 void IVP_Complex_Mindist::ClearChildren()
 {
@@ -350,9 +352,9 @@ void IVP_Complex_Mindist::ClearChildren()
     Children.Clear();
 }
 
-// LAB_06362c00, RET 4: slot 0 of the +0x80 delegator sub-object. The same
-// O(1) swap-with-last removal as IVP_OV_Element::remove_oo_collision
-// (FUN_0635c250), on Children.
+// The IVP_Collision_Delegator callback. The same O(1) swap-with-last removal
+// as IVP_OV_Element::remove_oo_collision, on Children.
+// Retail: 0x06362c00
 void IVP_Complex_Mindist::collision_is_going_to_be_deleted_event(IVP_Collision* Collision)
 {
     // IndexInElement0 is trusted only if in range and pointing back here.
@@ -377,17 +379,16 @@ void IVP_Complex_Mindist::collision_is_going_to_be_deleted_event(IVP_Collision* 
         Collision->IndexInElement1 = -1;
 }
 
-// Slot 3 of the +0x80 sub-object. Retail asks the owning
-// delegator TWICE when the first answer is positive.
+// As in the original, the owning delegator is asked TWICE when the first
+// answer is positive.
 // Retail: 0x06362ec0
 int32_t IVP_Complex_Mindist::get_spawned_mindist_count()
 {
     if (delegator->get_spawned_mindist_count() > 0)
         return delegator->get_spawned_mindist_count();
-    return SpawnedMindistCount; // this+0x90
+    return SpawnedMindistCount;
 }
 
-// Slot 2 of the +0x80 sub-object.
 // Retail: 0x06362ea0
 void IVP_Complex_Mindist::change_spawned_mindist_count(int32_t Change)
 {

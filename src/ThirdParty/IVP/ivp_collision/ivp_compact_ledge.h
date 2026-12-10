@@ -3,7 +3,7 @@
 // 16-byte IVP_U_Float_Point they index.
 //
 // The classes are a byte layout over the blob the surface builders emit; the accessors walk it
-// the way retail's inlined code does.
+// by address arithmetic.
 //
 // Retail: Common.dll (Ipion physics), IVP_Compact_Edge, IVP_Compact_Triangle, IVP_Compact_Ledge.
 
@@ -26,9 +26,10 @@ struct alignas(16) IVP_U_Float_Point
     float HesseVal; // or padding
 };
 
-// 16-byte lookup tables matching retail Common.dll DAT_063ee4e0 and DAT_063ee4f0
-alignas(16) static const int32_t G_IVP_Compact_Edge_Next_Lut[4] = { 0,  4,  4, -8 }; // DAT_063ee4e0
-alignas(16) static const int32_t G_IVP_Compact_Edge_Prev_Lut[4] = { 0,  8, -4, -4 }; // DAT_063ee4f0
+// Byte steps from an edge to the next / previous edge of its triangle, indexed by the edge's
+// position in the triangle (its address & 0xC).
+alignas(16) static const int32_t G_IVP_Compact_Edge_Next_Lut[4] = { 0,  4,  4, -8 };
+alignas(16) static const int32_t G_IVP_Compact_Edge_Prev_Lut[4] = { 0,  8, -4, -4 };
 
 // 4-byte packed compact half-edge
 class IVP_Compact_Edge
@@ -141,7 +142,7 @@ public:
         return TriInfo & 0x0FFF;
     }
 
-    // Bits [23:12] of TriInfo (as read by FUN_06353840): the classic IVP
+    // Bits [23:12] of TriInfo (as read by IVP_WalkPiercingTriangleChain): the classic IVP
     // pierce_index, a triangle index into the same ledge. The classic
     // material_index:7 / is_virtual:1 sub-fields inside these bits are not
     // confirmed and not modeled.
@@ -170,7 +171,7 @@ public:
 };
 static_assert(sizeof(IVP_Compact_Triangle) == 16, "IVP_Compact_Triangle must be 16 bytes");
 
-// The IVP_Compact_Triangle constructor (FUN_0635aa20, 16 zero bytes) on raw memory; defined in
+// The IVP_Compact_Triangle constructor (16 zero bytes) on raw memory; defined in
 // ivp_collision/ivp_mindist.cpp.
 extern "C" void* IVP_Compact_Triangle_Init(void* Memory);
 
@@ -190,10 +191,9 @@ public:
     // +0x08: one packed dword.
     //  - bits 0..1: has-children flag. The ledge-soup compiler clears them on a
     //    terminal node's ledge and sets 01 on an inner node's hull ledge; a
-    //    nonzero value selects IVP_Complex_Mindist over the plain mindist
-    //    (0634e5ad, 06360cdf).
+    //    nonzero value selects IVP_Complex_Mindist over the plain mindist.
     //  - bits 8..31: the ledge's byte size / 16.
-    //  - bits 2..7: not interpreted by any traced code.
+    //  - bits 2..7: no code reads them.
     uint32_t SizeAndFlags;
     int16_t NTriangles;             // +0x0C: Number of triangles in this ledge
     int16_t HasChildrenFlag;        // +0x0E: Flags / has child ledges
@@ -281,9 +281,9 @@ inline const IVP_U_Float_Point* IVP_Compact_Edge::GetStartPoint() const
     return GetCompactLedge()->GetPoint(this);
 }
 
-// Retail FUN_06353840: starting at the pierce triangle of StartEdge's
+// Starting at the pierce triangle of StartEdge's
 // triangle, walks across edges toward Position (ledge object space) until
-// every edge of the current triangle has a positive QR weight (FUN_0635b210)
+// every edge of the current triangle has a positive QR weight (calc_unscaled_qr_vals_F_space)
 // or leads to an already visited triangle; returns that triangle's edge.
 struct IVP_U_Point;
 IVP_Compact_Edge* IVP_WalkPiercingTriangleChain(IVP_Compact_Edge* StartEdge, const IVP_U_Point* Position);
