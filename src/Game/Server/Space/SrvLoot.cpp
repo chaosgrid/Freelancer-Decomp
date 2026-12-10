@@ -1,32 +1,32 @@
-// The Loot object wrapper: creation, update, decay, stack splitting and damage of loot floating
+// The CSrvLoot object wrapper: creation, update, decay, stack splitting and damage of loot floating
 // in space.
 //
 // The class is declared in src/Game/Server/Space/SrvGameObject.h.
 //
-// Retail: Server.dll, Server\Space\Loot.cpp (06cf24c0..06cf2c03).
+// Retail: Server.dll, Server\Space\Loot.cpp, class Loot.
 
 #include "SrvGameObject.h"
 #include "Common/Constants.h"
-#include "Server/StarSystem.h"   // StarSystem::explode / FindObject, StarSystem::DamageObject
+#include "Server/StarSystem.h"
 #include "Server/Controller.h"
-#include "Common/CmnMisc.h"    // LOOT_UNSEEN_*, SUBOBJ_ID_ROOT / SUBOBJ_ID_POWER
+#include "Common/CmnMisc.h"
 #include "Common/FLIDMaker.h"
 #include "DACOM/DACOM.h"
-#include "DALib/DALib.h"          // DALib::g_Engine (Loot::create)
-#include "EngBase/EngBase.h"      // IEngine +0x6c
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "Common/Loot.h"
 
 #include <cstdlib>
 #include <list>
 #include <vector>
 
-// Server_ControllerDispatch is pub::Controller::_SendMessage's dispatch core; retail
-// FUN_06d43650 is `_SendMessage(0 /* broadcast */, MsgId, MsgData)`.
+// Server_ControllerDispatch is pub::Controller::_SendMessage's dispatch core; a target of 0
+// broadcasts.
 
 // Constants local to this file.
 namespace
 {
-// .rdata:06d65f9c -- the __FILE__ every Loot.cpp FDUMP passes.
+// The source path every FDUMP of the original's Loot.cpp passes.
 char const g_LootCppPath[] = "E:\\FL\\Scratch\\Source\\Server\\Space\\Loot.cpp";
 } // namespace
 
@@ -47,8 +47,9 @@ bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
 
     Advise(true);
 
-    // Unlike Ship/Solar, Loot makes the engine instance after open and advise; the engine
-    // stores the id at CObject+4 through IEngineInstance::initialize_instance.
+    // Unlike CSrvShip and CSrvSolar, CSrvLoot makes the engine instance after Open and
+    // Advise; the engine stores the id in the CObject through
+    // IEngineInstance::InitializeInstance.
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
     // No null test on the engine.
@@ -61,26 +62,19 @@ CSrvLoot::~CSrvLoot()
 {
 }
 
-// ---------------------------------------------------------------------------
-// Loot -- create .text:06cf2440
-// ---------------------------------------------------------------------------
-
 CSrvLoot::CSrvLoot()
     : m_CheckTimer(0.0f)
     , m_UnseenLife(0.0f)
     , m_DecayAccum(0.0f)
 {
-    // Retail has no Loot constructor of its own: the spawner FUN_06d08a40 runs
-    // GameObject's (FUN_06cee360), zeroes +0x60/+0x64/+0x68 and stores the
-    // three Loot vtables.
+    // The original has no constructor of its own: the loot spawner runs
+    // CSrvGameObject's and zeroes the three timers inline.
 }
 
-// Loot::create (.text:06cf2440) lives in SrvLoot.cpp.
-
+// Retail: 0x06d02cb0
 bool CSrvLoot::Find(unsigned int const& id)
 {
-    // .text:06d02cb0, the shared "return false" ICF body: a Loot is never found
-    // by id, it is only ever created.
+    // Loot is never found by id, it is only ever created.
     (void)id;
     return false;
 }
@@ -94,7 +88,7 @@ bool CSrvLoot::Update(float dt)
         return false;
 
     // Player-owned loot updates as a dumb (client-driven) object. The CSimple narrowing
-    // (+0xb4) is not null-tested; the update goes through the raw CBase::Object.
+    // is not null-tested; the update goes through the unguarded m_Object.
     unsigned int const mode = (Csimple()->GetOwnerPlayer() != 0) ? CObject::UPDATE_DUMB
                                                             : CObject::UPDATE_DEFAULT;
     m_Object->Update(dt, mode);
@@ -111,11 +105,10 @@ bool CSrvLoot::Update(float dt)
         double const newCheckTimer = (double)dt + (double)m_CheckTimer;
         m_CheckTimer = (float)newCheckTimer;
         m_UnseenLife = m_UnseenLife - dt;
-        // Scan only once more than 3.0f (.rdata:06d65f90) seconds have passed.
+        // Scan only once more than 3 seconds have passed.
         if (newCheckTimer > 3.0)
         {
-            // RadiusSq is rounded to float; the IObjDB cursor {0, 0, 0x7f0000} walks the
-            // system's ships.
+            // radiusSq is rounded to float; the cursor walks the system's ships.
             float const radiusSq = g_LootUnseenRadius * g_LootUnseenRadius;
             ObjDBCursor cursor(OBJ_SHIP_MASK);
             IObjRW* other = GetOwnerSystem()->GetNext(&cursor);
@@ -154,8 +147,8 @@ bool CSrvLoot::Update(float dt)
 // Retail: 0x06cf2660
 bool CSrvLoot::Destroy(int kind, unsigned int objID)
 {
-    // Controller message 0x39 with an empty drop list; read order is id, system id
-    // (FUN_06d06cd0), position.
+    // Controller message OBJECT_DESTROYED with an empty drop list; read order is id,
+    // system id, position.
     ObjectDestroyedMessage event;
     event.ObjID = GetID();
     event.KillerID = objID;
@@ -165,7 +158,7 @@ bool CSrvLoot::Destroy(int kind, unsigned int objID)
     event.Position = GetPosition();
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &event);
 
-    // GameObject's destroy (FUN_06cee630); its result is not used.
+    // CSrvGameObject's Destroy; its result is not used.
     CSrvGameObject::Destroy(kind, objID);
 
     // A real kill also blows the crate up and spills its cargo.
@@ -211,12 +204,12 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
             }
             else if (entry.HitPts > 0.0f)
             {
-                // A positive value becomes the current unit's hit points (CLoot+0xf4).
+                // A positive value becomes the current unit's hit points.
                 Cloot()->SetContentsHitPts(entry.HitPts);
             }
             else
             {
-                // One unit is gone (CLoot+0xf0) and the next starts at the contents
+                // One unit is gone and the next starts at the contents
                 // archetype's full hit points.
                 Cloot()->SetUnits(Cloot()->GetUnits() - 1);
                 Cloot()->SetContentsHitPts(Cloot()->ContentsArch()->HitPts);
@@ -225,7 +218,7 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
         GetOwnerSystem()->DamageObject(this, &damage);
     }
 
-    // The invincibility gate (+0x1b8) can block the kill.
+    // The invincibility gate (IsDamageBlocked) can block the kill.
     if (damage.Destroyed && !IsDamageBlocked(damage) && !IsDestroyed())
         Destroy(DESTROY_FUSE, damage.InflictorID);
 
@@ -263,8 +256,8 @@ bool CSrvLoot::UpdateDecay(float dt)
         return false;
     }
 
-    // Cause 0x14 with one non-positive SUBOBJ_ID_POWER entry; ApplyDamageList (+0x188)
-    // turns that into "one unit fewer".
+    // Cause LOOT_DECAY with one non-positive SUBOBJ_ID_POWER entry; ApplyDamageList turns
+    // that into "one unit fewer".
     {
         DamageList damage;
         damage.Cause = DamageCause::LOOT_DECAY;
@@ -281,7 +274,6 @@ bool CSrvLoot::UpdateDecay(float dt)
 // Retail: 0x06cf2b10
 void CSrvLoot::ExplodeOnDestroy()
 {
-    // explosion_arch is Root+0x24.
     Archetype::CRootArchetype* const arch = Cloot()->GetArchetype();
     IDString const& explosionID = arch->ExplosionArch;
     if (explosionID.IsEmpty())
@@ -291,8 +283,7 @@ void CSrvLoot::ExplodeOnDestroy()
     if (explosion == nullptr)
         return;
 
-    // Needs a radius and at least one of impulse, hull or energy damage (double 0.0001 at
-    // .rdata:06d65190).
+    // Needs a radius and at least one of impulse, hull or energy damage above 0.0001.
     double const epsilon = 0.0001;
     if (!((double)explosion->Radius > epsilon))
         return;
@@ -303,7 +294,6 @@ void CSrvLoot::ExplodeOnDestroy()
         return;
     }
 
-    // StarSystem::explode (FUN_06d0b260).
     ExplosionDamageEvent blast;
     blast.InflictorID = 0;
     blast.SkipCollisionGroup = nullptr;
@@ -315,7 +305,7 @@ void CSrvLoot::ExplodeOnDestroy()
 }
 
 // ---------------------------------------------------------------------------
-// A destroyed CargoPod spills its units as new loot crates.
+// A destroyed cargo pod spills its units as new loot crates.
 // ---------------------------------------------------------------------------
 // Retail: 0x06cf2c10
 void CSrvLoot::SplitStack()
@@ -323,15 +313,14 @@ void CSrvLoot::SplitStack()
     if (Cloot()->GetArchetype()->GetClassType() != Archetype::A_CLASS_CARGO_POD)
         return;
 
-    // Unsigned compare of Units (CLoot+0xf0) with unitsPerContainer (ContentsArch+0x64):
-    // nothing to split unless strictly more.
+    // Unsigned compare of the units with the contents' UnitsPerContainer: nothing to split
+    // unless strictly more.
     unsigned int remaining = Cloot()->GetUnits();
     unsigned int const perContainer =
         (unsigned int)Cloot()->ContentsArch()->UnitsPerContainer;
     if (!(perContainer < remaining))
         return;
 
-    // 0x6c-byte records.
     std::vector<FLootRecord> records;
     FLIDMaker* const maker = FLIDMaker::GetInstance();
 
@@ -341,8 +330,8 @@ void CSrvLoot::SplitStack()
     {
         index = index + 1;
 
-        // FUN_06cf3040 appends a template: first eight dwords zero (no player to mark, +0x18,
-        // no name id, +0x1c), +0x68 = 1, +0x69 = 0; the rest is written below.
+        // Each record starts zeroed (no player to mark, no name id) with CanAITractor set
+        // and Mission clear; the rest is written below.
         FLootRecord templateObject = {};
         templateObject.CanAITractor = 1;
         templateObject.Mission = 0;
@@ -351,11 +340,10 @@ void CSrvLoot::SplitStack()
 
         // The maker's dynamic counter, post-incremented, 30 bits.
         record.ID = maker->AllocateObjectID();
-        // CLoot+0xec / +0xf4.
         record.ContentsArch = Cloot()->ContentsArch();
         record.ContentsHitPts = Cloot()->GetContentsHitPts();
         record.Count = (int)((remaining > perContainer) ? perContainer : remaining);
-        // The crate is the contents' loot appearance (Equipment vt+0x1c).
+        // The crate is the contents' loot appearance.
         Archetype::CEquipmentArchetype* const appearance =
             const_cast<Archetype::CEquipmentArchetype*>(record.ContentsArch)->GetLootAppearance();
         record.Arch = appearance;
@@ -364,8 +352,8 @@ void CSrvLoot::SplitStack()
         record.Orientation = GetTransform().rotation;
         record.Velocity = GetVelocity();
 
-        // Random push: rand() * 2^-15 (.rdata:06d656b8) kept as a double and doubled, times
-        // random_on_unit_sphere (stored as floats), times 10.0f (.rdata:06d65f98).
+        // Random push: rand() * 2^-15 kept as a double and doubled, times
+        // RandomOnUnitSphere (stored as floats), times 10.
         int const speedRoll = rand();
         double const speed = (double)speedRoll * (1.0 / 32768.0);
         Vector const direction = RandomOnUnitSphere();
@@ -385,8 +373,8 @@ void CSrvLoot::SplitStack()
         record.Velocity.z = (float)((double)kick.z +
                                                (double)record.Velocity.z);
 
-        // Spin about the crate's first column, scaled by rand() * 2^-15 * 0.8 - 0.4
-        // (doubles at .rdata:06d656b0 / 06d656a8), the scale rounded to float.
+        // Spin about the crate's first column, scaled by rand() * 2^-15 * 0.8 - 0.4 in
+        // double, the scale rounded to float.
         Matrix const& rot = record.Orientation;
         int const spinRollA = rand();
         float const spinA = (float)(
@@ -405,7 +393,6 @@ void CSrvLoot::SplitStack()
                  (float)((double)rot.e[1][2] * (double)spinB),
                  (float)((double)rot.e[2][2] * (double)spinB)};
 
-        // Record +0x5c.
         record.AngularVelocity.x =
             (float)((double)spinX.x + (double)spinZ.x);
         record.AngularVelocity.y =
@@ -416,8 +403,8 @@ void CSrvLoot::SplitStack()
         remaining = remaining - (unsigned int)record.Count;
     }
 
-    // The system's loot spawner (FUN_06d08a40) in mode 2; retail reads this crate's id only
-    // after the emptiness test.
+    // The system's loot spawner in mode 2; this crate's id is read only after the emptiness
+    // test.
     if (!records.empty())
     {
         int const count = (int)records.size();

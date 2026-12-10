@@ -1,37 +1,34 @@
-// GameObject, the base of Server.dll's IObjRW wrappers: destroy and destroy notification,
+// CSrvGameObject, the base of Server.dll's IObjRW wrappers: destroy and destroy notification,
 // entering and leaving a star system, collisions and damage (invincibility, damage lists),
 // relative health, formation and follow leaders, and the request entry points (thrusters, cruise,
-// tradelane, targeting, items) that EqObj and Ship override.
+// tradelane, targeting, items) that CSrvEqObj and CSrvShip override.
 //
 // The class is declared in SrvGameObject.h.
 //
 // Retail: Server.dll, Server\space\Gameobj.cpp, class GameObject.
 
 #include "SrvGameObject.h"
-#include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
-#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
-#include "Common/Equip.h"  // CEquipTraverser / CEquip (GetDamageList)
+#include "Server/StarSystem.h"
+#include "Common/CmnMisc.h"
+#include "Common/Equip.h"
 #include "Server/CreateInfo.h"
-#include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
+#include "X86Math/X86Math.h"
 #include "Common/PhySys.h"
 #include <cmath>
 #include <windows.h>
-#include "RPC/IClient.h"   // IClient (Ship::RequestReturned / set_formation_*)
-#include "DALib/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create)
-#include "EngBase/EngBase.h"     // IEngine +0x6c
-#include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
-#include "Server/Pub.h"           // Server_BroadcastGroupControl (EqObj::destroy)
+#include "RPC/IClient.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
 #include "../ServerInternal.h"
 
 // ---------------------------------------------------------------------------
-// GameObject
+// CSrvGameObject
 // ---------------------------------------------------------------------------
 
-// The IObjRW / IObjInspectImpl prefix is built by the base
-// initialiser; this sets GameObject's own state: m_MarkedByPlayers (+0x14),
-// LastDamageTime (+0x20) = 0, m_OwnerSystem (+0x28) = 0, Invincibilities (+0x2c),
-// +0x38 / +0x39 = 0, +0x3c = 1.0f, m_Destroyed (+0x40) / m_InDamageCallback
-// (+0x41) = 0, m_PendingDamage (+0x44) with Cause (+0x54) = 0x18.
+// The IObjRW and IObjInspectImpl part is built by the base initialiser; this sets
+// CSrvGameObject's own state.
 // Retail: 0x06cee360
 CSrvGameObject::CSrvGameObject()
     : m_LastDamageTime(0.0)
@@ -45,14 +42,11 @@ CSrvGameObject::CSrvGameObject()
     m_PendingDamage.Cause = DamageCause::PENDING;
 }
 
-// FUN_06cee4a0, entered with ECX on the CBase sub-object at +0x0c (the scalar
-// deleting destructor FUN_06cee470 is the CBase vtable's slot 0, .rdata:06d65764).
-// Retail: advise(false), then CObject::Release on CBase::Object with no null test.
-// The reference released is the one the wrapper took when bound: CObject::Alloc
-// returns a count of 1 and CObject::Find adds one, so create() and find() both
-// leave the wrapper owning exactly one reference that only this destructor gives
-// back. The compiler then destroys m_PendingDamage (+0x44), Invincibilities (+0x2c)
-// and m_MarkedByPlayers (+0x14) and the bases in the same order as retail.
+// Advise(false), then CObject::Release on m_Object with no null test. The reference
+// released is the one the wrapper took when bound: CObject::Alloc returns a count of 1 and
+// CObject::Find adds one, so Create() and Find() both leave the wrapper owning exactly one
+// reference that only this destructor gives back.
+// Retail: 0x06cee4a0
 CSrvGameObject::~CSrvGameObject()
 {
     Advise(false);
@@ -65,12 +59,11 @@ bool CSrvGameObject::Destroy(int kind, unsigned int objID)
     // No null test on the guarded CSimple in retail.
     Csimple()->SetHitPts(0.0f);
 
-    // FUN_06d0b160 (StarSystem::OnObjectDestroyed). Only Kind is passed on;
-    // ObjId is unused. m_OwnerSystem is not null-tested.
+    // Only kind is passed on; objID is unused. m_OwnerSystem is not null-tested.
     m_OwnerSystem->OnObjectDestroyed(this, kind);
     (void)objID;
 
-    DestroyNotify();   // own vtable +0x15c
+    DestroyNotify();
     return true;
 }
 
@@ -79,16 +72,15 @@ void CSrvGameObject::DestroyNotify()
 {
     m_Destroyed = 1;
 
-    // In single player an object owned by a player (CSimple+0xb4) stays
-    // connected. The guarded CSimple is read without a null test.
+    // In single player an object owned by a player stays connected. The guarded
+    // CSimple is read without a null test.
     if (SinglePlayer())
     {
         if (Csimple()->GetOwnerPlayer() != 0)
             return;
     }
 
-    // CSimple::disconnect (CObject vt +0x94) with m_OwnerSystem as the IObjDB*;
-    // no null test on either.
+    // CSimple::Disconnect with m_OwnerSystem as the IObjDB; no null test on either.
     Csimple()->Disconnect(m_OwnerSystem);
 }
 
@@ -99,8 +91,7 @@ bool CSrvGameObject::IsDestroyed() const
 }
 
 // ---------------------------------------------------------------------------
-// GameObject's extension slots +0x170 .. +0x1b8 (declaration order == retail
-// slot order, see SrvGameObject.h).
+// CSrvGameObject's own virtual functions, EnterSystem to IsDamageBlocked.
 // ---------------------------------------------------------------------------
 
 // Retail: 0x06cee6e0
@@ -108,7 +99,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
 {
     m_OwnerSystem = sys;
 
-    // Uses the raw CBase Object (no class guard).
+    // Uses the unguarded m_Object.
     if (parms != nullptr)
         m_Object->RemakePhysical(*parms, 0.0f);
 
@@ -126,8 +117,8 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
         PhySys::RCBegin(simple, m_Object->GetPosition(), velocity, orientation, angularVelocity);
     }
 
-    // connect(Sys) unless a player's object in single player. Retail's
-    // null-guard arm calls through a null pointer; there is no extra test.
+    // Connect(sys) unless a player's object in single player. As in the original, a
+    // null guarded CSimple is called through; there is no extra test.
     if (SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
         return;
     Csimple()->Connect(sys);
@@ -136,11 +127,11 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
 // Retail: 0x06cee810
 void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 {
-    // Every physics read below goes through the raw Object (no guard).
+    // Every physics read below goes through the unguarded m_Object.
     CObject* const raw = m_Object;
 
-    // FUN_06d0cfa0: every ship and solar of the system hears that this object
-    // is leaving (their +0x178).
+    // Every ship and solar of the system hears that this object is leaving (their
+    // OnObjectLeftSystem).
     m_OwnerSystem->NotifyObjectLeft(Csimple()->GetID());
 
     if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
@@ -151,7 +142,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
     {
         outParms->Mass = raw->GetMass();
         outParms->HasInertia = 1;
-        // BodyPtr (+0x54) picks the IVP moment of inertia or a zero vector.
+        // BodyPtr picks the IVP moment of inertia or a zero vector.
         Vector inertia;
         if (raw->BodyPtr != nullptr)
             inertia = PhySys::GetMomentOfInertia(raw);
@@ -163,8 +154,8 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
         outParms->EnableCollisions = PhySys::GetCollisionState(raw) ? 1 : 0;
         PhySys::GetDamping(raw, outParms->LinearDamping,
                            outParms->AngularDamping);
-        // Unbounded byte copy of the collision group name into +0x1e, terminator
-        // included (retail's inlined strcpy).
+        // Unbounded byte copy of the collision group name into Name, terminator
+        // included (an inlined strcpy in the original).
         char const* src = PhySys::GetCollisionGroup(raw);
         char* dst = outParms->Name;
         char ch;
@@ -187,7 +178,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 // Retail: 0x06cee980
 void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
 {
-    // Only a CEqObj (class mask 0x103) does anything.
+    // Only a CEqObj does anything.
     CObject* const obj = m_Object;
     if (obj == nullptr)
         return;
@@ -197,8 +188,6 @@ void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
     if (behavior == nullptr)
         return;
 
-    // IBehaviorManager vt slot 0 (Common LAB_062d3f90, the notification
-    // switch); event type 3 is "an object left the system".
     BehaviorLeftSystemEvent payload;
     payload.GateID = 0;
     payload.GateType = 0;
@@ -236,13 +225,13 @@ void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 
     float const ownMass = GetMass();
     float const otherMass = hit.Other->GetMass();
-    // Squares, sum and FSQRT stay on the x87 stack; one rounding to float.
+    // Squares, sum and square root stay on the x87 stack; one rounding to float.
     float const speed = (float)sqrt(((double)rx * rx
                                                  + (double)rz * rz)
                                                 + (double)ry * ry);
     float const amount = Collision::CalcCollisionDamage(speed, otherMass, ownMass);
 
-    // The record FUN_06d0d730 reads.
+    // The record CStarSystem::CollisionDamage reads.
     CollisionDamageInfo record;
     record.SourceID = GetID();
     record.SourceSubObjID = hit.SubObjID;
@@ -263,14 +252,13 @@ void CSrvGameObject::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 void CSrvGameObject::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     if (hit.SubObjID == SUBOBJ_ID_ROOT || hit.SubObjID == SUBOBJ_ID_NONE)
-        DamageHull(hit.Munition->HullDamage, damage);     // Munition+0x80
+        DamageHull(hit.Munition->HullDamage, damage);
 }
 
 // Retail: 0x06ceeb80
 void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
-    // Inner bands are the squares of 2/3 and 1/3 of the radius
-    // (DAT_06d655d4 = 4/9, DAT_06d655d0 = 1/9).
+    // Inner bands are the squares of 2/3 and 1/3 of the radius.
     float const radius = blast.ExplosionArch->Radius;
     float const radius2 = radius * radius;
     float const band2 = radius2 * (4.0f / 9.0f);
@@ -299,8 +287,7 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
     else
         return;
 
-    // 1/3f is DAT_06d655cc; ExplosionResistance is Root+0x28. One rounding to
-    // float at the end.
+    // One rounding to float at the end.
     float const resistance = m_Object->GetArchetype()->ExplosionResistance;
     float const amount = (float)(
         (((double)factor * (1.0f / 3.0f)) * blast.ExplosionArch->HullDamage) * resistance);
@@ -326,16 +313,16 @@ bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
     }
     else if (amount < 0.0f)
     {
-        // Retail quirk: a negative amount zeroes the hull.
+        // As in the original, a negative amount zeroes the hull.
         newHitPts = 0.0f;
     }
 
-    // Invincibility floor: the hull may not go below (1 - MaxHpLoss) of
+    // Invincibility floor: the hull may not go below (1 - m_MaxHPLoss) of
     // its maximum. Already below it -> unchanged; crossing it -> clamped onto it.
     if (IsDamageBlocked(damage))
     {
-        // Max and Floor are stored floats; 1/Max stays on the x87 stack for both
-        // products, so it is a double here.
+        // maxHitPts and floor are stored floats; 1/maxHitPts stays on the x87 stack for
+        // both products, so it is a double here.
         float const maxHitPts = Csimple()->GetMaxHitPts();
         float const floor = 1.0f - GetMaxHPLoss();
         double const invMax = 1.0 / (double)maxHitPts;
@@ -362,32 +349,33 @@ CSimple* CSrvGameObject::Csimple() const
     return static_cast<CSimple*>(Cobj());
 }
 
+// Retail: 0x06ce61a0
 unsigned char CSrvGameObject::GetInvincibleFlag() const
 {
     return m_InvincibleFlag;
 }
 
+// Retail: 0x06ce61b0
 unsigned char CSrvGameObject::IsInvincible() const
 {
     return m_Invincible;
 }
 
+// Retail: 0x06ce61c0
 float CSrvGameObject::GetMaxHPLoss() const
 {
     return m_MaxHPLoss;
 }
 
 // ---------------------------------------------------------------------------
-// Retail slot +0x1a8: a DamageList of every sub-object whose relative health is
-// below StatusCeiling.
+// A DamageList of every sub-object whose relative health is below statusCeiling.
 //
-// FUN_06ceee20 is the base body that ten of the thirteen wrapper classes carry
-// unchanged; EqObj, Ship and Solar override it with .text:06ceb210, which calls
-// this one first. The base only reports the hull (SUBOBJ_ID_ROOT).
+// CSrvEqObj overrides it and calls this one first. The base only reports the hull
+// (SUBOBJ_ID_ROOT).
 //
-// x87 predicate (FCOMP / TEST AH,0x5 / JP): the entry is added only when health
-// is strictly below the ceiling; equal and unordered both skip. That is why the
-// observer's 2.0f means "everything".
+// The entry is added only when health is strictly below the ceiling; equal and NaN both
+// skip. That is why the observer's 2.0f means "everything".
+// Retail: 0x06ceee20
 void CSrvGameObject::GetDamageList(DamageList& out, float statusCeiling) const
 {
     CSimple* const simple = Csimple();
@@ -414,8 +402,8 @@ void CSrvGameObject::ApplyDamageList(DamageList& damage)
 
     SetInDamageCallback(true);
 
-    // Only a non-empty list: every ROOT entry goes through vt +0x1b4, then the
-    // system broadcast (FUN_06d0b800).
+    // Only a non-empty list: every SUBOBJ_ID_ROOT entry goes through ApplyRootDamage,
+    // then the system broadcast.
     if (damage.Count != 0)
     {
         for (std::list<DamageEntry>::iterator it = damage.Entries.begin();
@@ -433,7 +421,7 @@ void CSrvGameObject::ApplyDamageList(DamageList& damage)
     SetInDamageCallback(false);
 }
 
-// +0x1b4 -- .text:06ceef70: tail-jump into CSimple vt +0x98.
+// Retail: 0x06ceef70
 void CSrvGameObject::ApplyRootDamage(DamageEntry const& entry)
 {
     Csimple()->SetHitPts(entry.HitPts);
@@ -445,10 +433,10 @@ bool CSrvGameObject::IsInDamageCallback() const
     return m_InDamageCallback != 0;
 }
 
-// The flush that SetInDamageCallback (+0x190) and SetRelativeHealth (+0x1ac)
-// both inline: a fresh DamageList gets a copy of m_PendingDamage's entries and its
-// four scalars; m_PendingDamage's entries are erased (Count back to 0, m_Destroyed
-// NOT reset), and the copy goes through ApplyDamageList (vt +0x188).
+// The flush SetInDamageCallback and SetRelativeHealth share: a fresh DamageList gets a
+// copy of m_PendingDamage's entries and its four scalars; m_PendingDamage's entries are
+// erased (Count back to 0, Destroyed not reset), and the copy goes through
+// ApplyDamageList.
 void CSrvGameObject::FlushPendingDamage(DamageList& pending)
 {
     DamageList local;
@@ -476,7 +464,7 @@ void CSrvGameObject::SetInDamageCallback(bool in)
 // Retail: 0x06cef0b0
 bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
 {
-    // Signed compare of the cause (JGE).
+    // Signed compare of the cause.
     if ((int)damage.Cause >= 0x10)
         return false;
     if (damage.InflictorOwner != 0)
@@ -518,8 +506,8 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
         m_Invincibilities.push_back(cmd);
 }
 
-// Retail inlines this guard at every call site: load CBase::Object and null it
-// unless (ObjectClass & 3) == 3 (e.g. .text:06cef1c0, .text:06cf9069).
+// The original inlines this guard at every call site: m_Object, or null unless it is a
+// CSimple.
 CObject* CSrvGameObject::Cobj() const
 {
     CObject* obj = m_Object;
@@ -529,11 +517,6 @@ CObject* CSrvGameObject::Cobj() const
         return nullptr;
     return obj;
 }
-
-// ---------------------------------------------------------------------------
-// The four retail slots between IObjInspect's last and create(). See the
-// header for the vtable arithmetic that pins them down.
-// ---------------------------------------------------------------------------
 
 // Retail: 0x06cef1c0
 unsigned int CSrvGameObject::GetTypeBits() const
@@ -628,18 +611,17 @@ int CSrvGameObject::GoTradelane(IObjInspect const*, IObjInspect const*, bool, fl
 // Retail: 0x06cef390
 int CSrvGameObject::StopTradelane() { return -3; }
 
-// Ship::create's body (.text:06d01040). Only Ship uses it: Solar::create opens
-// before it advises and Loot::create has a different order and return value, so
-// those two spell their own sequence out below. The import at .rdata:06d6418c
-// is Root::create_instance (one argument), not Root::AddRef. No null checks:
-// retail dereferences Arch and Object unconditionally.
+// CSrvShip's create sequence. Only CSrvShip uses it: CSrvSolar::Create opens before it
+// advises and CSrvLoot::Create has a different order and return value, so those two spell
+// their own sequence out. No null checks: arch and m_Object are dereferenced
+// unconditionally.
 bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(objectClass);
 
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    // IEngine::UpdateInstance (DALib::g_Engine vt +0x6c), as in Loot/Mine::create.
+    // As in CSrvLoot::Create and CSrvMine::Create.
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
     Advise(true);
@@ -649,7 +631,7 @@ bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
     return m_Object != nullptr;
 }
 
-// Ship::find at .text:06d010a0 -- the same shape with CObject::Find instead of
+// CSrvShip's find sequence: the same shape with CObject::Find instead of
 // CObject::Alloc, no archetype and no engine touch.
 bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const& id)
 {
@@ -659,15 +641,11 @@ bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const&
 }
 
 // ---------------------------------------------------------------------------
-// IObjAffect -- GameObject's own table, .rdata:06d6576c (stored at +4 by the ctor).
-// Every GameObject entry is a one-instruction error stub (-3, -8, or 0 for
-// .text:06d567c0, ICF-folded with pub::Player::SetCostume); eleven of the thirteen
-// Server wrappers keep it slot for slot (table dumps in IObjInspectImpl.h). The real
-// bodies are Ship's (.rdata:06d6709c) and EqObj/Solar's (.rdata:06d651c4 /
-// .rdata:06d673ec) overrides: EqObj::slot_34/3c/40/44/4c/58 below and the Ship
-// items .text:06d01f30..06d02ad0.
+// IObjAffect -- CSrvGameObject's own entries are error stubs (-3, -8, or 0). The real
+// bodies are CSrvShip's and CSrvEqObj's overrides.
 // ---------------------------------------------------------------------------
-int CSrvGameObject::SetThrottle(float) { return -3; }                                   // 06cef3a0
+// Retail: 0x06cef3a0
+int CSrvGameObject::SetThrottle(float) { return -3; }
 
 // Retail: 0x06cef3a0
 int CSrvGameObject::SetAxisThrottle(Vector const&) { return -3; }
@@ -688,12 +666,12 @@ int CSrvGameObject::JumpInComplete(unsigned) { return -3; }
 // Retail: 0x06cef3b0
 void CSrvGameObject::MarkForPlayer(unsigned int playerID, int markType)
 {
-    // The search runs before MarkType is looked at and stops on the first match.
+    // The search runs before markType is looked at and stops on the first match.
     std::list<unsigned int>::iterator it = m_MarkedByPlayers.begin();
     while (it != m_MarkedByPlayers.end() && *it != playerID)
         ++it;
 
-    // Retail compares against the literals 1 and 0; any other MarkType does
+    // The original compares against the literals 1 and 0; any other markType does
     // nothing. Do not turn this into a bool.
     if (markType == 1) {
         if (it == m_MarkedByPlayers.end())
