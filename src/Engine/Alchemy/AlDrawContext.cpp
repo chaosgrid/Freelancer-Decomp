@@ -9,14 +9,10 @@
 #include "AlDrawContext.h"
 #include "Port/BitCast.h"
 #include "Render/ICamera.h"
-#include "Port/MsvcrtCompat.h"
 
 // CGenericFXObjectBase's definition, for the batch links; included here rather than in
 // AlDrawContext.h to avoid an include cycle.
 #include "GenericFXObjectBase.h"
-#include "FXParticleAppearance.h"
-
-#include "Ramp.h"
 
 #include <cmath>
 #include <cstdio>

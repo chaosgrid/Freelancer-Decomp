@@ -15,15 +15,12 @@
 
 namespace AlchemyImpl
 {
-    // GetKeyFactoryName on the flat ramps (single and colour): a flat ramp has no key
-    // objects to create.
-    static const Genresult RAMP_NO_KEY_FACTORY = (Genresult)0xFFFFFFF9;
-
     // The ramp interpolation mode (SetMode / GetMode, and CFXAnimatedSingle::ComputeSlopes):
     // the weight between two keys is U (linear), U*U (ease-in), 1-(1-U)^2 (ease-out) or
     // U*U*(3-2U) (ease-in-out); modes 5 / 6 pick ease-in when the value falls / rises
     // across the segment and ease-out otherwise. The nested ramps blend any other mode
-    // linearly.
+    // linearly. The flat ramps' interpolator tables swap 5 and 6 (entry 5 eases in on a
+    // rise), as the original's do.
     enum RampMode : unsigned long
     {
         RAMP_MODE_STEP = 0,

@@ -573,12 +573,12 @@ namespace AlchemyImpl
             held.Reset();
 
             ParticleAppRecord* const tail = AsParticleRecord(m_InstanceListTail);
-            tail->UnusedSpawnWords_0x30[0] = 0;
-            tail->UnusedSpawnWords_0x30[1] = 0x3f800000;
-            tail->UnusedSpawnWords_0x30[2] = 0;
-            tail->UnusedSpawnWords_0x4c[0] = 0x3f800000;
-            tail->UnusedSpawnWords_0x4c[1] = 0;
-            tail->UnusedSpawnWords_0x4c[2] = 0;
+            tail->UnusedUnitY.x = 0.0f;
+            tail->UnusedUnitY.y = 1.0f;
+            tail->UnusedUnitY.z = 0.0f;
+            tail->UnusedUnitX.x = 1.0f;
+            tail->UnusedUnitX.y = 0.0f;
+            tail->UnusedUnitX.z = 0.0f;
             tail->BlendQuat.w = 1.0f;
             tail->BlendQuat.z = 0.0f;
             tail->BlendQuat.y = 0.0f;

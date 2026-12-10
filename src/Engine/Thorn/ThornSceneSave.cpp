@@ -266,7 +266,8 @@ namespace
         return AppendVariadic(format, key, promoted);
     }
 
-    // One integer argument, fixed scratch buffer.
+    // One integer argument, fixed scratch buffer. The original has a second, identical copy
+    // of this function, which other save functions call.
     // Retail: 0x06f2ce00
     int ThornSaveBuf::AppendInteger(const char* format, int value)
     {
@@ -325,7 +326,7 @@ namespace
     }
 
     // Loads in Z/Y/X order, double args.
-    // Retail: 0x06f2cf10
+    // Retail: 0x06f2d080
     int ThornSaveBuf::AppendVector(const char* format, const float* values)
     {
         char temporary[512];
@@ -336,6 +337,8 @@ namespace
         return AppendText(temporary);
     }
 
+    // The original has the same body here as the float-array overload.
+    // Retail: 0x06f2cf10
     int ThornSaveBuf::AppendVector(const char* format, const Vector* values)
     {
         return AppendVector(format, &values->x);
@@ -1098,7 +1101,10 @@ namespace
         const ThornAudioPropEventDesc* packet = static_cast<const ThornAudioPropEventDesc*>(descriptor);
         static const char* const audioKeys[] = {
             "attenuation", "pan", "dmin", "dmax", "ain", "aout", "atout", "rmix"};
-        static const int audioBits[] = {0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40, 0x80};
+        static const int audioBits[] = {
+            THORN_AUDIO_BIT_ATTENUATION, THORN_AUDIO_BIT_PAN, THORN_AUDIO_BIT_DMIN,
+            THORN_AUDIO_BIT_DMAX, THORN_AUDIO_BIT_AIN, THORN_AUDIO_BIT_AOUT,
+            THORN_AUDIO_BIT_ATOUT, THORN_AUDIO_BIT_RMIX};
         buf->AppendLiteral(", audioprops = {");
         bool wroteAudioField = false;
         for (int audio = 0; audio < 8; ++audio)

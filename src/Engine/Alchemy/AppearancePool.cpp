@@ -16,8 +16,7 @@
 // included here rather than in AppearancePool.h to avoid an include cycle.
 #include "GenericFXObjectBase.h"
 #include "FXParticleAppearance.h"
-
-#include "Ramp.h"
+#include "FXEffectObject.h"
 
 #include <cmath>
 #include <cstdio>
@@ -222,7 +221,7 @@ namespace AlchemyImpl
     PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link)
     {
         if (pool == nullptr || link == nullptr || pool->Items == nullptr ||
-            pool->FreeNodes == nullptr || pool->Stride < 0x30)
+            pool->FreeNodes == nullptr || pool->Stride < sizeof(PooledParticle))
             return nullptr;
         const unsigned long index = (unsigned long)(link - pool->FreeNodes);
         if (index >= pool->Capacity)
@@ -262,7 +261,7 @@ namespace AlchemyImpl
             Vector* axis = &reinterpret_cast<PooledPerpParticle*>(item)->Axis;
             *axis = {0.0f, 0.0f, 0.0f};
         }
-        else if (pool->Stride >= 0x34)
+        else if (pool->Stride >= sizeof(PooledBeamParticle))
             AssignComPtr(&reinterpret_cast<PooledBeamParticle*>(item)->Component, nullptr);
         return particle;
     }
@@ -398,7 +397,7 @@ namespace AlchemyImpl
                 (*meshSlot)->Destroy();
             meshOwner.Release();
         }
-        else if (pool->Stride != STRIDE_PERP && pool->Stride >= 0x34 &&
+        else if (pool->Stride != STRIDE_PERP && pool->Stride >= sizeof(PooledBeamParticle) &&
                  pool != &g_PoolParticle)
         {
             ReleaseComPtr(&reinterpret_cast<PooledBeamParticle*>(bytes)->Component);
@@ -411,9 +410,9 @@ namespace AlchemyImpl
             PoolComponentSlotOwner<IFxEffect> lifeOwner = {life};
             PoolComponentSlotOwner<IFxEffect> deathOwner = {death};
             if (*life != nullptr)
-                (*life)->DestroyNodes(reinterpret_cast<void*>(7));
+                (*life)->DestroyNodes(reinterpret_cast<void*>(FX_NODE_CLASS_ALL));
             if (*death != nullptr)
-                (*death)->DestroyNodes(reinterpret_cast<void*>(7));
+                (*death)->DestroyNodes(reinterpret_cast<void*>(FX_NODE_CLASS_ALL));
             deathOwner.Release();
             lifeOwner.Release();
         }

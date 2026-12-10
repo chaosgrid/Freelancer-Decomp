@@ -26,12 +26,17 @@
 #include <windows.h>
 
 #include "ThornSceneInternal.h"
-#include "Port/BitCast.h"
 
 // Helpers local to this file.
 namespace
 {
     unsigned int g_NextEventID = 0; // Module lifetime, wrapping counter.
+
+    // The audio target defaults: inner and outer cone angles (degrees) and the minimum and
+    // maximum distances.
+    const int AUDIO_DEFAULT_CONE_ANGLE = 360;
+    const float AUDIO_DEFAULT_DMIN = 50.0f;
+    const float AUDIO_DEFAULT_DMAX = 1000.0f;
 
     void IdentityQuat4(Quaternion& output)
     {
@@ -286,15 +291,14 @@ CThornEvent::CThornEvent(int descriptorStorageType)
     std::memset(m_PointAt, 0, sizeof(m_PointAt));
     TransformSetIdentity(m_AttachXform);
     // Audio defaults, written into the descriptor packet.
-    m_AudioTarget.Dmin = 50.0f;
-    m_AudioTarget.Dmax = 1000.0f;
-    m_AudioTarget.Ain = 0x168;
-    m_AudioTarget.Aout = 0x168;
+    m_AudioTarget.Dmin = AUDIO_DEFAULT_DMIN;
+    m_AudioTarget.Dmax = AUDIO_DEFAULT_DMAX;
+    m_AudioTarget.Ain = AUDIO_DEFAULT_CONE_ANGLE;
+    m_AudioTarget.Aout = AUDIO_DEFAULT_CONE_ANGLE;
     std::memset(&m_FogTarget, 0, sizeof(m_FogTarget));
     std::memset(m_FogCaptureColor, 0, sizeof(m_FogCaptureColor));
     std::memset(&m_FogCapturePacked, 0, sizeof(m_FogCapturePacked));
-    // Port-only: the original leaves the four reverb target words unwritten
-    // on a type mismatch; here they are zeroed.
+    // The four reverb capture words; StartReverbPropAnim writes them before any read.
     std::memset(m_ReverbCapture, 0, sizeof(m_ReverbCapture));
 }
 
@@ -727,8 +731,8 @@ void CThornEvent::ApplyAttachDesc(const void* descIn)
 // Retail: 0x06f450a0
 void CThornEvent::ApplyPathAnimDesc(const void* descIn)
 {
-    // Common eleven words, force THORN_TYPE_PATH_ANIM, then the path payload
-    // (floats copied as raw bits) or, on a mismatch, the constructor defaults.
+    // Common eleven words, force THORN_TYPE_PATH_ANIM, then the path payload or, on a
+    // mismatch, the constructor defaults.
     ApplyCommonDesc(descIn);
     m_Desc.Type = THORN_TYPE_PATH_ANIM;
     const ThornPathEventDesc* const in = static_cast<const ThornPathEventDesc*>(descIn);
@@ -994,12 +998,12 @@ void CThornEvent::ApplyReverbPropAnimDesc(const void* descIn)
 void CThornEvent::ApplyAudioPropAnimDesc(const void* descIn)
 {
     // Defaults, written before the common curve callbacks.
-    m_AudioTarget.Ain = 0x168;
-    m_AudioTarget.Aout = 0x168;
+    m_AudioTarget.Ain = AUDIO_DEFAULT_CONE_ANGLE;
+    m_AudioTarget.Aout = AUDIO_DEFAULT_CONE_ANGLE;
     m_AudioTarget.Attenuation = 0.0f;
     m_AudioTarget.Pan = 0.0f;
-    m_AudioTarget.Dmin = BitCast<float>(0x42480000u);
-    m_AudioTarget.Dmax = BitCast<float>(0x447a0000u);
+    m_AudioTarget.Dmin = AUDIO_DEFAULT_DMIN;
+    m_AudioTarget.Dmax = AUDIO_DEFAULT_DMAX;
     m_AudioTarget.Atout = 0.0f;
     m_AudioTarget.Rmix = 0.0f;
     ApplyCommonDesc(descIn);

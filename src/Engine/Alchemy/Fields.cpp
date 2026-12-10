@@ -10,6 +10,7 @@
 #include "Ramp.h"
 #include "Port/BitCast.h"
 
+#include <cfloat>
 #include <cmath>
 #include <cstring>
 #include <new>
@@ -39,9 +40,6 @@ namespace AlchemyImpl
         // impact position is written, the velocity is not reflected.
         const double COLLIDE_SPEED_EPSILON = 0.001;
 
-        // Read once, by CFLDustField::ApplyFieldToVel; nothing writes it, so it stays 0.
-        unsigned char g_DustAgeMinusUpdateDt = 0;
-
         // Field property-name hashes (the names of the rows below).
         const unsigned long GRAVITY_FIELD_GRAVITY_HASH = 0xE02B8BD4;
         const unsigned long AIR_FIELD_MAGNITUDE_HASH = 0xE5E3524C;
@@ -55,6 +53,11 @@ namespace AlchemyImpl
         const unsigned long COLLIDE_FIELD_REFLECTIVITY_HASH = 0xF2468210;
         const unsigned long COLLIDE_FIELD_WIDTH_HASH = 0x138BDB51;
         const unsigned long COLLIDE_FIELD_HEIGHT_HASH = 0x11336C98;
+        // The second hash each collide ramp answers to in GetPropAnimatedSingleRamp; the
+        // names behind them are not known.
+        const unsigned long COLLIDE_FIELD_REFLECTIVITY_ALIAS_HASH = 0xE462B789;
+        const unsigned long COLLIDE_FIELD_WIDTH_ALIAS_HASH = 0x061AAF28;
+        const unsigned long COLLIDE_FIELD_HEIGHT_ALIAS_HASH = 0x16FF3474;
         const unsigned long SPHERE_EMITTER_MAX_RADIUS_HASH = 0x1874DE74;
 
         // The field sets' property tables, each enumerated after the base rows.
@@ -721,11 +724,11 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXCollideFieldPropertySet::GetPropAnimatedSingleRamp(
         unsigned long hash, INestedSingleRamp** out)
     {
-        if (hash == COLLIDE_FIELD_REFLECTIVITY_HASH || hash == 0xE462B789)
+        if (hash == COLLIDE_FIELD_REFLECTIVITY_HASH || hash == COLLIDE_FIELD_REFLECTIVITY_ALIAS_HASH)
             return HandOutFieldRamp(m_ReflectRamp, out);
-        if (hash == COLLIDE_FIELD_WIDTH_HASH || hash == 0x061AAF28)
+        if (hash == COLLIDE_FIELD_WIDTH_HASH || hash == COLLIDE_FIELD_WIDTH_ALIAS_HASH)
             return HandOutFieldRamp(m_WidthRamp, out);
-        if (hash == COLLIDE_FIELD_HEIGHT_HASH || hash == 0x16FF3474)
+        if (hash == COLLIDE_FIELD_HEIGHT_HASH || hash == COLLIDE_FIELD_HEIGHT_ALIAS_HASH)
             return HandOutFieldRamp(m_HeightRamp, out);
         return GR_ALE_CREATE_FAIL;
     }
@@ -937,8 +940,9 @@ namespace AlchemyImpl
 
     // The particle position in the field's space; outside the radius the age becomes
     // FLT_MAX and the original returns -1 (<= or unordered goes on). Otherwise the age is
-    // rewritten from the height and a bottom fade band. The g_DustAgeMinusUpdateDt branch
-    // is never taken, since nothing sets the flag.
+    // rewritten from the height and a bottom fade band. The original also subtracts
+    // m_UpdateDt from the new age when a module flag is set; nothing sets that flag, so the
+    // branch is left out.
     // Retail: 0x06212c90
     void DACOM_API CFLDustField::ApplyFieldToVel(float* posVel6, float* age)
     {
@@ -954,7 +958,7 @@ namespace AlchemyImpl
         StoreAlchemyFpuFloat(distSq, distSqExt);
         if (distSqExt > m_RadiusSq)
         {
-            *age = BitCast<float>(0x7F7FFFFFu);
+            *age = FLT_MAX;
             return;
         }
         const double height =
@@ -970,8 +974,6 @@ namespace AlchemyImpl
         }
         const double newAge = height * fade * 10.0f;
         *age = (float)newAge;
-        if (g_DustAgeMinusUpdateDt != 0)
-            *age = (float)(newAge - m_UpdateDt);
     }
 
 } // namespace AlchemyImpl

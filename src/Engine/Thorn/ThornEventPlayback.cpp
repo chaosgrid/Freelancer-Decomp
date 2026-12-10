@@ -802,8 +802,8 @@ namespace
 {
 
     // Stores T as float but subtracts from the extended value;
-    // later compares reload the stored float.
-    // Retail: 0x06f46a40
+    // later compares reload the stored float. The original has this inline in
+    // TickSpatialPropAnim.
     void SpatialWrapScale(float* last, const ThornExtendedProgress* progress, float* roundedProgress, float* resultScale)
     {
         static const float zero = 0.0f;
@@ -966,6 +966,10 @@ namespace
         return value;
     }
 
+    // The reverb capture of a SCENE without a reverb control: environment 0 (the slot holds
+    // the id's integer bits), volume 0, decay 1, damping 1.
+    const float REVERB_CAPTURE_DEFAULTS[4] = {0.0f, 0.0f, 1.0f, 1.0f};
+
     // The original keeps the 80-bit progress in a register; here it is rounded to float first
     // (docs/deviations.md, "Thorn camera property animation: fields interpolated with the progress
     // rounded to float"). Fov, aspect, near, far in the original's order.
@@ -974,13 +978,13 @@ namespace
                                 const ThornExtendedProgress* progress, int mask)
     {
         const float u = StoreAnimT(progress);
-        if ((mask & 1) != 0)
+        if ((mask & THORN_CAM_BIT_FOVH) != 0)
             resultValues[0] = (targetValues[0] - capturedValues[0]) * u + capturedValues[0];
-        if ((mask & 8) != 0)
+        if ((mask & THORN_CAM_BIT_FAR) != 0)
             resultValues[3] = (targetValues[3] - capturedValues[3]) * u + capturedValues[3];
-        if ((mask & 2) != 0)
+        if ((mask & THORN_CAM_BIT_ASPECT) != 0)
             resultValues[1] = (targetValues[1] - capturedValues[1]) * u + capturedValues[1];
-        if ((mask & 4) != 0)
+        if ((mask & THORN_CAM_BIT_NEAR) != 0)
             resultValues[2] = (targetValues[2] - capturedValues[2]) * u + capturedValues[2];
     }
 
@@ -1387,6 +1391,7 @@ unsigned char CThornEvent::StartSetCamera(ThornScene* scene)
     return 0;
 }
 
+// Retail: 0x06f460f0
 unsigned char CThornEvent::StartCameraPropAnim(ThornScene* scene)
 {
     // Only a THORN_ENTITY_CAMERA primary is captured; otherwise the previous capture stays.
@@ -1599,10 +1604,7 @@ unsigned char CThornEvent::StartReverbPropAnim(ThornScene* scene)
             control->GetReverb(&m_ReverbCapture[0], &m_ReverbCapture[1],
                               &m_ReverbCapture[2], &m_ReverbCapture[3]);
         else
-        {
-            const unsigned int defaults[4] = {0, 0, 0x3f800000, 0x3f800000};
-            std::memcpy(m_ReverbCapture, defaults, sizeof(m_ReverbCapture));
-        }
+            std::memcpy(m_ReverbCapture, REVERB_CAPTURE_DEFAULTS, sizeof(m_ReverbCapture));
     }
     // Flags/start/duration are read after the GET.
     ApplyEndTime();
@@ -1928,7 +1930,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
     if (m_Type != THORN_TYPE_REVERB_PROP_ANIM)
         return 0;
 
-    // SCENE primaries only: GetReverb; a null control gives 0, 0, 1.0, 1.0.
+    // SCENE primaries only: GetReverb; a null control gives REVERB_CAPTURE_DEFAULTS.
     if (primary != nullptr && primary->GetType() == THORN_ENTITY_SCENE)
     {
         if (primary->GetReverbControl() != nullptr)
@@ -1937,12 +1939,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
                                               &m_ReverbCapture[2], &m_ReverbCapture[3]);
         }
         else
-        {
-            BitCopy(m_ReverbCapture[0], 0u); // the environment id slot holds integer bits
-            m_ReverbCapture[1] = 0.0f;
-            m_ReverbCapture[2] = 1.0f;
-            m_ReverbCapture[3] = 1.0f;
-        }
+            std::memcpy(m_ReverbCapture, REVERB_CAPTURE_DEFAULTS, sizeof(m_ReverbCapture));
     }
     ApplyEndTime();
     return 1;
@@ -2082,6 +2079,7 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
     return 0;
 }
 
+// Retail: 0x06f461c0
 unsigned char CThornEvent::TickCameraPropAnim(int timeMs, ThornScene* scene)
 {
     if (m_CamMask != 0)
@@ -2215,6 +2213,7 @@ unsigned char CThornEvent::TickLightPropAnim(int timeMs, ThornScene* scene)
     return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
+// Retail: 0x06f46a40
 unsigned char CThornEvent::TickSpatialPropAnim(int timeMs, ThornScene* scene)
 {
     // A zero mask skips the progress call and lookups. SPATIAL's progress does

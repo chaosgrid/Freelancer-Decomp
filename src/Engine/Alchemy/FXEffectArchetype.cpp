@@ -11,6 +11,7 @@
 
 namespace AlchemyImpl
 {
+    // Retail: 0x06222840
     Genresult DACOM_API CFXEffectArchetype::QueryInterface(const char* iid, void** out)
     {
         if (Iids::EqualNoNullTest(iid, Iids::g_FXEffectArchetype) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
@@ -34,6 +35,7 @@ namespace AlchemyImpl
         return 0;
     }
 
+    // Retail: 0x0621e670
     Genresult DACOM_API CFXEffectArchetype::ResetRecords()
     {
         m_NextID = 0;
@@ -43,12 +45,14 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621e6f0
     Genresult DACOM_API CFXEffectArchetype::SetName(const char* name)
     {
         m_Name = name;
         return GR_OK;
     }
 
+    // Retail: 0x0621e7d0
     Genresult DACOM_API CFXEffectArchetype::AddRec16(const ALERec16* rec, unsigned long* outID,
                                                       unsigned long flag)
     {
@@ -84,6 +88,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621e890
     Genresult DACOM_API CFXEffectArchetype::RemoveRec16(unsigned long id)
     {
         unsigned long found = m_Rec16Count;
@@ -118,6 +123,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621e950
     Genresult DACOM_API CFXEffectArchetype::SetRec16Parent(unsigned long id, unsigned long value)
     {
         for (unsigned long index = 0; index < m_Rec16Count; ++index)
@@ -131,6 +137,7 @@ namespace AlchemyImpl
         return GR_GENERIC;
     }
 
+    // Retail: 0x0621e990
     Genresult DACOM_API CFXEffectArchetype::AddRec8(const ALERec8* rec)
     {
         for (unsigned long index = 0; index < m_Rec8Count; ++index)
@@ -145,6 +152,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621eb70
     Genresult DACOM_API CFXEffectArchetype::RemoveRec8(const ALERec8* rec)
     {
         unsigned long found = m_Rec8Count;
@@ -164,6 +172,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621ec80
     Genresult DACOM_API CFXEffectArchetype::GetRec16(unsigned long index, ALERec16* out)
     {
         const ALERec16* stored = &m_Rec16[index];
@@ -174,6 +183,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621ecc0
     Genresult DACOM_API CFXEffectArchetype::GetRec8(unsigned long index, ALERec8* out)
     {
         out->a = m_Rec8[index].a;
@@ -181,6 +191,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621ebe0
     Genresult DACOM_API CFXEffectArchetype::GetRec16ByID(unsigned long id, ALERec16* out)
     {
         const ALERec16* stored = m_Rec16;
@@ -199,6 +210,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621ec20
     Genresult DACOM_API CFXEffectArchetype::FindRec8Index(const ALERec8* rec,
                                                            unsigned long* outIndex)
     {
@@ -213,6 +225,7 @@ namespace AlchemyImpl
         return GR_GENERIC;
     }
 
+    // Retail: 0x0621ecf0
     Genresult DACOM_API CFXEffectArchetype::RemapRec16FieldD(unsigned long oldID,
                                                               unsigned long newID)
     {
@@ -224,6 +237,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621ed20
     Genresult DACOM_API CFXEffectArchetype::GetHeader16(unsigned char* out16)
     {
         for (unsigned long index = 0; index < 16; index += 4)
@@ -235,6 +249,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621ed50
     Genresult DACOM_API CFXEffectArchetype::SetHeader16(const unsigned char* header16)
     {
         for (unsigned long index = 0; index < 16; index += 4)

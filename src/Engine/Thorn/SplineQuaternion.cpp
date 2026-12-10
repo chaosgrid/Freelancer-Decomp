@@ -426,8 +426,9 @@ namespace
             jmp ExpCos
         ExpPopSin:
             fstp st(0)
-            // Standalone fallback copies via FLD/FSTP; the inline first
-            // control copies raw words. Preserve even signaling NaN handling.
+            // The standalone exp copies the vector part through the FPU; the first
+            // inline exp of EvalCrOrientation copies the raw words, so a signalling NaN
+            // keeps its bits there.
             cmp keepNormForSin, 0
             jne ExpCos
             lea ecx, result

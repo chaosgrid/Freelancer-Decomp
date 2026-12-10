@@ -26,6 +26,7 @@ namespace AlchemyImpl
         DetachEffectList();
     }
 
+    // Retail: 0x062229f0
     Genresult DACOM_API CFXEffectLibrary::QueryInterface(const char* iid, void** out)
     {
         if (Iids::EqualNoNullTest(iid, Iids::g_FXEffectLibrary) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
@@ -50,6 +51,7 @@ namespace AlchemyImpl
         return 0;
     }
 
+    // Retail: 0x0621fd30
     Genresult DACOM_API CFXEffectLibrary::BindAlchemy(IAlchemy* alchemy, IFxNodeLibrary* nodeLibrary)
     {
         g_EffectAlchemy = alchemy;
@@ -111,6 +113,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621ff90
     Genresult DACOM_API CFXEffectLibrary::RemoveByHash(unsigned long hash)
     {
         ArchetypeMap::iterator found = m_Entries->find(hash);
@@ -169,6 +172,7 @@ namespace AlchemyImpl
         return result;
     }
 
+    // Retail: 0x06220140
     Genresult DACOM_API CFXEffectLibrary::SaveALE(IFileSystem* filesys)
     {
         ALEChunk chunk;
@@ -289,6 +293,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06220600
     Genresult DACOM_API CFXEffectLibrary::ClearEffects()
     {
         m_EntryCount = 0;
@@ -296,6 +301,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x062206d0
     Genresult DACOM_API CFXEffectLibrary::EnumerateArchetypes(EffectLibraryEnumCallback callback,
                                                             void* context)
     {
@@ -323,6 +329,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06220840
     Genresult DACOM_API CFXEffectLibrary::MakeUniqueName(const char* name, const char** out)
     {
         const char* currentName = name;
@@ -358,6 +365,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06220950
     Genresult DACOM_API CFXEffectLibrary::RemapAllRec16FieldD(unsigned long oldID,
                                                                unsigned long newID)
     {

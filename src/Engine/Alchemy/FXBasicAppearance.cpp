@@ -39,16 +39,13 @@ namespace AlchemyImpl
 
         // ~1/30: the streak's backward shift per unit of camera-space speed along the
         // screen axis.
-        float StreakShiftScale()
-        {
-            return BitCast<float>(0x3d088880u);
-        }
+        const float STREAK_SHIFT_SCALE = 0.0333333f;
 
         // sqrt(3)/2: the triangle's lower corners.
-        float TriangleCornerScale()
-        {
-            return BitCast<float>(0x3f5db3d7u);
-        }
+        const float TRIANGLE_CORNER_SCALE = 0.8660254f;
+
+        // A particle with a lower alpha is not drawn.
+        const float MIN_ALPHA = 0.01f;
 
         // FillTriangleGeometry's per-corner UV table: flag 1 selects (U 0,0,1  V 1,0,1),
         // otherwise (U 0.5,0,1  V 0,1,1).
@@ -329,7 +326,7 @@ namespace AlchemyImpl
     // ordered alpha < 0.01 are skipped.
     //   Streak (APP_FLAG_MOTION_BLUR): V = the velocity in camera space; U = (C x V) x C
     //     normalized with one Newton step; the base point is shifted back by
-    //     (V . U) * StreakShiftScale(); corners (B-U-P, C+U-P, B-U+P, C+U+P), UVs (U1,V0)
+    //     (V . U) * STREAK_SHIFT_SCALE; corners (B-U-P, C+U-P, B-U+P, C+U+P), UVs (U1,V0)
     //     (U1,V1) (U0,V0) (U0,V1).
     //   Plain: corners C+W+H, C+W-H, C-W+H, C-W-H, UVs (U1,V0) (U0,V0) (U1,V1) (U0,V1).
     // The ramps are not null-checked, as in the original: BuildBasicDescriptorRamps builds
@@ -367,7 +364,7 @@ namespace AlchemyImpl
                 m_Descriptor->SizeRamp, outerTime, innerTime));
             const float size = static_cast<float>(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
-            if (alpha < BitCast<float>(0x3c23d70au))
+            if (alpha < MIN_ALPHA)
                 continue;
             const unsigned long color = ForwardAppearanceColorEval(
                 m_Descriptor->ColorRamp, m_AppearanceOuterTime, innerTime);
@@ -427,7 +424,7 @@ namespace AlchemyImpl
                 const double dotY = static_cast<double>(v.y) * normalY;
                 const double dotX = static_cast<double>(v.x) * normalX;
                 const double sumYx = dotY + dotX;
-                const double shift = (sumYx + static_cast<double>(v.z) * normalZ) * StreakShiftScale();
+                const double shift = (sumYx + static_cast<double>(v.z) * normalZ) * STREAK_SHIFT_SCALE;
                 const double shiftX = static_cast<double>(normalX) * shift;
                 const float shiftY = static_cast<float>(shift * normalY);
                 bx = static_cast<float>(static_cast<double>(c.x) - shiftX);
@@ -535,7 +532,7 @@ namespace AlchemyImpl
                 m_Descriptor->SizeRamp, m_AppearanceOuterTime, innerTime);
             const float size = (float)(ForwardAppearanceSingleEval(
                 m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
-            if (alpha < BitCast<float>(0x3c23d70au))
+            if (alpha < MIN_ALPHA)
                 continue;
             Vector c;
             Shared3DMath()->TransformXform(c,
@@ -548,7 +545,7 @@ namespace AlchemyImpl
             const double doubledSize = (double)size + size;
             const volatile float size2 = (float)doubledSize;
             // The next trig output overwrites this stored product in the original.
-            const volatile float roundedCornerProduct = (float)(doubledSize * TriangleCornerScale());
+            const volatile float roundedCornerProduct = (float)(doubledSize * TRIANGLE_CORNER_SCALE);
             const float angle = (float)ForwardAppearanceSingleEval(
                 m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime);
             float trig[2];

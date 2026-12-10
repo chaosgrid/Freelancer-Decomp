@@ -364,7 +364,7 @@ namespace AlchemyImpl
         float m_Radius;          // Eval(radius ramp), this frame
         float m_RadiusSq;        // Radius^2 (float)
         Transform m_BeginXform;  // the field in the appearance's space; nothing reads it
-        float m_UpdateDt;        // the dt of the last update
+        float m_UpdateDt;        // the dt of the last update; nothing reads it
     };
 
 } // namespace AlchemyImpl

@@ -8,12 +8,6 @@
 #include "AlDrawContext.h"
 #include "Port/BitCast.h"
 #include "Render/ICamera.h"
-#include "Port/MsvcrtCompat.h"
-
-#include "GenericFXObjectBase.h"
-#include "FXParticleAppearance.h"
-
-#include "Ramp.h"
 
 #include <cmath>
 #include <cstdio>

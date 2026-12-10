@@ -25,10 +25,7 @@ namespace AlchemyImpl
         // Perp's spawn tail: the squared distance of the spawn velocity from +X, and its Y
         // and Z squares, are each compared against about 1.0e-6 (one step above the 1.0e-6
         // used by the draw).
-        float PerpAxisParallelEpsilon()
-        {
-            return BitCast<float>(0x358637BEu);
-        }
+        const float PERP_AXIS_PARALLEL_EPSILON = 1.0000001e-6f;
     } // namespace
 
     CFXPerpAppearance::CFXPerpAppearance(const char* primaryIID, const char* factoryName)
@@ -166,7 +163,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXPerpAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         SpawnListParticle(&g_PoolPerp, spawn, age, duration);
-        const float epsilon = PerpAxisParallelEpsilon();
+        const float epsilon = PERP_AXIS_PARALLEL_EPSILON;
         const double deltaX = (double)spawn->Vel.x - 1.0f;
         const bool parallel = deltaX * deltaX <= epsilon &&
             (double)spawn->Vel.y * spawn->Vel.y <= epsilon &&
@@ -257,11 +254,11 @@ namespace AlchemyImpl
     // Retail: 0x06233330
     void CFXPerpAppearance::FillGeometry()
     {
-        const float tinyLength = BitCast<float>(0x358637bdu);
-        const float tinyAxisSquared = BitCast<float>(0x322bcc76u);
-        const float facingCull = BitCast<float>(0x3f7c1c5cu);
-        const float facingFade = BitCast<float>(0x3f5db3d7u);
-        const float facingFadeScale = BitCast<float>(0x4106b33du);
+        const float tinyLength = 1e-6f;
+        const float tinyAxisSquared = 9.999999e-9f;
+        const float facingCull = 0.9848077f;      // cos 10 degrees
+        const float facingFade = 0.8660254f;      // cos 30 degrees
+        const float facingFadeScale = 8.418759f;  // 1 / (facingCull - facingFade)
 
         ++g_DrawCounters[5];
         PooledParticle* particle = m_InstanceListHead;

@@ -16,11 +16,10 @@ namespace AlchemyImpl
     // on the list tail.
     struct ParticleAppRecord : PooledParticle
     {
-        // Raw spawn words; the complete field Apply contract exposes only +0x0c..+0x27.
-        // Particle's own operations never consume these six seeded words.
-        std::uint32_t UnusedSpawnWords_0x30[3];
+        // Two unit vectors the spawn writes and nothing reads: (0, 1, 0) and (1, 0, 0).
+        Vector UnusedUnitY;     // +0x30
         Quaternion BlendQuat;   // +0x3c, w x y z: the SmoothRotation slerp state
-        std::uint32_t UnusedSpawnWords_0x4c[3];
+        Vector UnusedUnitX;     // +0x4c
         Quaternion VelQuat;     // +0x58, w x y z: orientation from the velocity
         float Blend;            // +0x68
         IFxEffect* LifeEffect;  // +0x6c

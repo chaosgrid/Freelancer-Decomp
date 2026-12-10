@@ -243,12 +243,12 @@ namespace AlchemyImpl
     // Retail: 0x06238a70
     void CFXRectAppearance::FillGeometry()
     {
-        const float tinyLength = BitCast<float>(0x358637bdu);
-        const float tinyAlpha = BitCast<float>(0x38d1b717u);
-        const float speedStretch = BitCast<float>(0x3d08850au);
-        const float facingCull = BitCast<float>(0x3f7c1c5cu);
-        const float facingFade = BitCast<float>(0x3f5db3d7u);
-        const float facingFadeScale = BitCast<float>(0x4106b33du);
+        const float tinyLength = 1e-6f;
+        const float tinyAlpha = 0.0001f;
+        const float speedStretch = 0.03333f;
+        const float facingCull = 0.9848077f;      // cos 10 degrees
+        const float facingFade = 0.8660254f;      // cos 30 degrees
+        const float facingFadeScale = 8.418759f;  // 1 / (facingCull - facingFade)
         ++g_DrawCounters[4];
         const PooledParticle* particle = m_InstanceListHead;
         const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;

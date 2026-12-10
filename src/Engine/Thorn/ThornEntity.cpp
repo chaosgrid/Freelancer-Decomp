@@ -10,7 +10,6 @@
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
-#include "Port/BitCast.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -192,8 +191,8 @@ void ThornInitLightEntityDefaults(ThornLightProps* props)
     props->D3d.Attenuation[0] = 0.0f;
     props->D3d.Attenuation[1] = 0.0f;
     props->D3d.Attenuation[2] = 0.0001f;
-    props->D3d.Theta = BitCast<float>(0x4020d97cu);  // 0.8 pi
-    props->D3d.Phi = BitCast<float>(0x40490fdbu); // pi
+    props->D3d.Theta = 2.5132742f; // 0.8 pi
+    props->D3d.Phi = 3.1415927f;   // pi
 }
 
 void ThornConvertCompactLight(ThornLightProps* blob)
@@ -1006,8 +1005,9 @@ void CThornEntity::BindMotionPathFromDescObject()
 {
     // Called by the MOTION_PATH constructor with the entity's own m_Snap.MotionPath pair.
     // m_MotionPathBoundType is a second cache of the one m_PathType string, set before any
-    // interface call; null clears only the cache. How the original allocates it when the
-    // source is the string itself is not known.
+    // interface call; null clears only the cache. The original assigns the text into the
+    // string with its grow-then-copy, with no alias test, and caches the string's buffer
+    // (the shared empty string when there is none).
     const char* source = m_Snap.MotionPath.PathType;
     m_MotionPathBoundType = source != nullptr ? AssignMotionPathType(source, true) : nullptr;
     // Releases the old m_MotionPathBoundObject, takes the descriptor's path object (AddRef),

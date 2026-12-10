@@ -30,7 +30,7 @@ namespace AlchemyImpl
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
         // Fixed unsupported result, no side effects.
-        Genresult DACOM_API Pad42() override { return (Genresult)0xfffffff9; }
+        Genresult DACOM_API Pad42() override { return GR_NOT_IMPLEMENTED; }
 
         Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;
         Genresult DACOM_API GetQueuedIndexCount(unsigned long* out) override;

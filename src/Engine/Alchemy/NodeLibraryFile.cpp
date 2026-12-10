@@ -8,10 +8,6 @@
 #include "NodeLibraryFile.h"
 #include "Port/BitCast.h"
 #include "Render/ICamera.h"
-#include "Port/MsvcrtCompat.h"
-
-#include "GenericFXObjectBase.h"
-#include "FXParticleAppearance.h"
 
 // The concrete ramp classes the node-lib readers construct with `new`, as the original
 // does.

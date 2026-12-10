@@ -92,7 +92,9 @@ namespace AlchemyImpl
         return ((double)b - a) * w + a;
     }
 
-    // Entry 5: equal and unordered take the ease-out body.
+    // Entry 5: ease-in when the value rises (a < b), so a flat ramp's mode 5 is the
+    // opposite of the nested ramps' RAMP_MODE_EASE_IN_WHEN_FALLING; the original's tables
+    // have the same order. Equal and unordered take the ease-out body.
     // Retail: 0x06242a20
     static double RampSingleEaseByRise(float a, float b, float t)
     {
@@ -191,7 +193,8 @@ namespace AlchemyImpl
             a, b, ((double)RAMP_THREE - ((double)t + t)) * t * t);
     }
 
-    // Entry 5: unsigned compare of the packed dwords.
+    // Entry 5: unsigned compare of the packed dwords; ease-in when b is the larger, as in
+    // the single ramp's entry 5.
     // Retail: 0x06241f10
     static unsigned long RampColorEaseByRise(unsigned long a, unsigned long b, float t)
     {
@@ -481,11 +484,11 @@ namespace AlchemyImpl
         return m_Keys.Count();
     }
 
-    // Out is not written.
+    // A flat ramp has no key objects to create; Out is not written.
     // Retail: 0x06209130
     Genresult DACOM_API CRampSingle::GetKeyFactoryName(const char** /*Out*/)
     {
-        return RAMP_NO_KEY_FACTORY;
+        return GR_NOT_IMPLEMENTED;
     }
 
     // Called only by the factory.
@@ -709,11 +712,11 @@ namespace AlchemyImpl
         return m_Keys.Count();
     }
 
-    // Out is not written.
+    // A flat ramp has no key objects to create; Out is not written.
     // Retail: 0x062097b0
     Genresult DACOM_API CRampColor::GetKeyFactoryName(const char** /*Out*/)
     {
-        return RAMP_NO_KEY_FACTORY;
+        return GR_NOT_IMPLEMENTED;
     }
 
     // The AddKey body over a caller-packed value.
@@ -873,6 +876,7 @@ namespace AlchemyImpl
         return index;
     }
 
+    // Retail: 0x062076f0
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::RemoveKey(int index)
     {
@@ -949,6 +953,7 @@ namespace AlchemyImpl
         return floorValue * (one - w) + (double)nextValue * w;
     }
 
+    // Retail: 0x06207880
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyTime(int index, float* out)
     {
@@ -978,6 +983,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06207b70
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::SetKeyValue(int index, IDAComponent* child)
     {
@@ -997,6 +1003,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06207bb0
     template <typename TraitsType>
     unsigned long DACOM_API CNestedSingleRamp<TraitsType>::GetMode()
     {
@@ -1012,12 +1019,14 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06207bd0
     template <typename TraitsType>
     int DACOM_API CNestedSingleRamp<TraitsType>::GetKeyCount()
     {
         return m_Keys.Count();
     }
 
+    // Retail: 0x06209b40
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyFactoryName(const char** out)
     {

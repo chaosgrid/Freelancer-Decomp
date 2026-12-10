@@ -355,10 +355,17 @@ namespace AlchemyImpl
         const unsigned long BILLBOARD_TEX_NAME_HASH = 0x1BA23359;
         const unsigned long BILLBOARD_BLEND_INFO_HASH = 0x1506EB6C;
         const unsigned long BILLBOARD_COLOR_HASH = 0x048767E8;
+
+        // The transform property hashes for which GetPropTransform hands out
+        // LocalTransform: the oriented set's MeshApp_ParticleTransform, and the beam set's,
+        // whose name is not known.
+        const unsigned long ORIENTED_PARTICLE_TRANSFORM_HASH = 0xF0004D58;
+        const unsigned long BEAM_TRANSFORM_HASH = 0x0BA0B3BB;
     } // namespace
 
     // GetPropTransform: basic / rect / perp / dust use the base getter alone; oriented
-    // (MeshApp_ParticleTransform) and beam (hash 0x0BA0B3BB) hand out LocalTransform first.
+    // (ORIENTED_PARTICLE_TRANSFORM_HASH) and beam (BEAM_TRANSFORM_HASH) hand out
+    // LocalTransform first.
     const BillboardPropertyClass BASIC_CLASS = {
         g_BasicFlags, CountOf(g_BasicFlags), g_BasicSingleRamps, CountOf(g_BasicSingleRamps),
         g_BasicAnimatedRamps, CountOf(g_BasicAnimatedRamps), 0, g_BasicPropertyRows};
@@ -373,14 +380,15 @@ namespace AlchemyImpl
     const BillboardPropertyClass ORIENTED_CLASS = {
         g_OrientedFlags, CountOf(g_OrientedFlags), g_OrientedSingleRamps,
         CountOf(g_OrientedSingleRamps), g_CommonTexFrameAnimatedRamps,
-        CountOf(g_CommonTexFrameAnimatedRamps), 0xF0004D58, g_OrientedPropertyRows};
+        CountOf(g_CommonTexFrameAnimatedRamps), ORIENTED_PARTICLE_TRANSFORM_HASH,
+        g_OrientedPropertyRows};
     const BillboardPropertyClass DUST_CLASS = {
         g_DustFlags, CountOf(g_DustFlags), g_PerpSingleRamps, CountOf(g_PerpSingleRamps),
         g_AxisOverrideAnimatedRamps, CountOf(g_AxisOverrideAnimatedRamps), 0,
         g_DustPropertyRows};
     const BillboardPropertyClass BEAM_CLASS = {
         g_BeamFlags, CountOf(g_BeamFlags), g_BeamSingleRamps, CountOf(g_BeamSingleRamps),
-        g_AxisOverrideAnimatedRamps, CountOf(g_AxisOverrideAnimatedRamps), 0x0BA0B3BBu,
+        g_AxisOverrideAnimatedRamps, CountOf(g_AxisOverrideAnimatedRamps), BEAM_TRANSFORM_HASH,
         g_BeamPropertyRows};
 
     // The name every texture key and the TexName getter hand out.

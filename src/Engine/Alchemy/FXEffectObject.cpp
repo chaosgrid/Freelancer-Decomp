@@ -20,6 +20,10 @@ namespace AlchemyImpl
     // The parent index of a root node in the effect's node records.
     constexpr unsigned long NODE_PARENT_ROOT = 0x8000;
 
+    // The node-name hash of the folder record whose node becomes the effect's transform node
+    // (m_TransformExtra); the name behind it is not known.
+    constexpr unsigned long TRANSFORM_FOLDER_NAME_HASH = 0xEE223B51;
+
     // Every node this object holds is an IGenericFx; the original calls their methods
     // straight off the stored pointer with no QueryInterface, so this is a cast.
     static IGenericFx* AsFX(IDAComponent* node)
@@ -356,7 +360,7 @@ namespace AlchemyImpl
             if ((unsigned char)AsFX(record->Node)->IsNodeDead() != 0)
                 continue;
 
-            if (flags == (FX_NODE_CLASS_EMITTER | FX_NODE_CLASS_FIELD | FX_NODE_CLASS_APPEARANCE))
+            if (flags == FX_NODE_CLASS_ALL)
                 return 0;
             if ((flags & FX_NODE_CLASS_EMITTER) != 0 && CallNodeFlagSlot(record->Node, &IGenericFx::GetIsEmitter) != 0)
                 return 0;
@@ -371,7 +375,7 @@ namespace AlchemyImpl
     Genresult CFXEffectObject::DispatchFlagsToAlchemy(unsigned long flags)
     {
         FXEffectNodeRec* record = m_Nodes;
-        if (flags == (FX_NODE_CLASS_EMITTER | FX_NODE_CLASS_FIELD | FX_NODE_CLASS_APPEARANCE))
+        if (flags == FX_NODE_CLASS_ALL)
         {
             const unsigned long count = m_NodeCount;
             for (long index = 0; index < m_RootNodeCount &&
@@ -669,7 +673,7 @@ namespace AlchemyImpl
                           0x11d, "couldn't create instace of folder\n");
                     return GR_GENERIC;
                 }
-                if (rec.b == 0xEE223B51)
+                if (rec.b == TRANSFORM_FOLDER_NAME_HASH)
                     overrideID = rec.d;
             }
 

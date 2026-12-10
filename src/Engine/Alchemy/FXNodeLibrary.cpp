@@ -335,7 +335,7 @@ namespace AlchemyImpl
             fx.Value->GetPropertySet(&set.Value);
             ReadNodeLibProperties(&chunk, set.Value, versionBits);
             const char* currentName = nullptr;
-            set.Value->GetPropName(0xefa8ce01, &currentName);
+            set.Value->GetPropName(NODE_NAME_HASH,&currentName);
             if (currentName == nullptr || currentName[0] == '\0')
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
@@ -352,8 +352,8 @@ namespace AlchemyImpl
                     std::sprintf(g_ResolvedName, "unnamed#%d", (int)suffix);
                     currentName = g_ResolvedName;
                 }
-                set.Value->SetPropName(0xefa8ce01, currentName);
-                set.Value->GetPropName(0xefa8ce01, &currentName);
+                set.Value->SetPropName(NODE_NAME_HASH,currentName);
+                set.Value->GetPropName(NODE_NAME_HASH,&currentName);
             }
             result = library->InsertNode(currentName, fx.Value, nullptr);
         }

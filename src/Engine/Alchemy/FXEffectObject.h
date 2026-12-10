@@ -17,7 +17,8 @@ namespace AlchemyImpl
     {
         FX_NODE_CLASS_EMITTER = 0x1,
         FX_NODE_CLASS_FIELD = 0x2,
-        FX_NODE_CLASS_APPEARANCE = 0x4
+        FX_NODE_CLASS_APPEARANCE = 0x4,
+        FX_NODE_CLASS_ALL = FX_NODE_CLASS_EMITTER | FX_NODE_CLASS_FIELD | FX_NODE_CLASS_APPEARANCE
     };
 
     class CFXEffectObject final : public IFxEffect

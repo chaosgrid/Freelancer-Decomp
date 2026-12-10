@@ -126,19 +126,25 @@ namespace AlchemyImpl
         IDAComponent* DACOM_API GetFirstChild() override { return m_FirstChild; }
         IDAComponent* DACOM_API GetPrevSibling() override { return m_PrevSibling; }
         IDAComponent* DACOM_API GetNextSibling() override { return m_NextSibling; }
-        // One constant per family: FxNode 0x190, every appearance 0x64, every field 0xc8,
-        // every emitter 0x12c. LinkNodeTree orders siblings by it. There are no family base
-        // classes here, so the family tags (m_IsAppearanceNode, m_IsFieldNode,
-        // m_IsEmitterNode) select it.
+        // The GetSortKey constant of each node family; LinkNodeTree orders siblings by it.
+        enum SortKey : int
+        {
+            SORT_KEY_APPEARANCE = 0x64,
+            SORT_KEY_FIELD = 0xc8,
+            SORT_KEY_EMITTER = 0x12c,
+            SORT_KEY_FX_NODE = 0x190,
+        };
+        // One constant per family. There are no family base classes here, so the family tags
+        // (m_IsAppearanceNode, m_IsFieldNode, m_IsEmitterNode) select it.
         int DACOM_API GetSortKey() override
         {
             if (m_IsAppearanceNode != 0)
-                return 0x64;
+                return SORT_KEY_APPEARANCE;
             if (m_IsFieldNode != 0)
-                return 0xc8;
+                return SORT_KEY_FIELD;
             if (m_IsEmitterNode != 0)
-                return 0x12c;
-            return 0x190;
+                return SORT_KEY_EMITTER;
+            return SORT_KEY_FX_NODE;
         }
         Genresult DACOM_API SetNodeTransform(unsigned long index, const Transform* source) override;
         Genresult DACOM_API GetNodeTransform(unsigned long index, Transform** outSlot) override;
@@ -233,11 +239,11 @@ namespace AlchemyImpl
             m_LODInput = lodInput;
             return GR_OK;
         }
-        // For every node that has no sphere: 0xfffffff9, nothing written. Every appearance
-        // overrides it.
+        // For every node that has no sphere: GR_NOT_IMPLEMENTED, nothing written. Every
+        // appearance overrides it.
         Genresult DACOM_API GetBoundingSphere(float* /*OutSphere*/) override
         {
-            return (Genresult)0xfffffff9;
+            return GR_NOT_IMPLEMENTED;
         }
         // The family tags.
         Genresult DACOM_API GetIsAppearance(unsigned char* out) override
@@ -266,8 +272,8 @@ namespace AlchemyImpl
             return GR_OK;
         }
         Genresult DACOM_API EndBatchedDraw() override { return GR_OK; }
-        // Every original body returns 0xfffffff9.
-        Genresult DACOM_API Pad42() override { return (Genresult)0xfffffff9; }
+        // Every original body returns GR_NOT_IMPLEMENTED.
+        Genresult DACOM_API Pad42() override { return GR_NOT_IMPLEMENTED; }
         // Removes field from the field array; the original's erase is broken (see the
         // definition).
         Genresult DACOM_API RemoveField(IDAComponent* field) override;
@@ -515,7 +521,7 @@ namespace AlchemyImpl
         {
         }
 
-        int DACOM_API GetSortKey() override { return 0x190; }
+        int DACOM_API GetSortKey() override { return SORT_KEY_FX_NODE; }
 
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
 

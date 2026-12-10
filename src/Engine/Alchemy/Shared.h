@@ -20,6 +20,11 @@ namespace AlchemyImpl
     // only alchemy's own ALE codes live here.
     constexpr Genresult GR_ALE_LOAD_FAIL = (Genresult)0xFFFFFFFA;
     constexpr Genresult GR_ALE_CREATE_FAIL = (Genresult)0xFFFFFFF8;
+    // CAlchemy::FindNode: no node has the searched instance-name hash.
+    constexpr Genresult GR_NODE_NOT_FOUND = (Genresult)0xFFFFFFF8;
+    // A slot the object does not implement (GetBoundingSphere on a node without a sphere,
+    // Pad42, GetKeyFactoryName on a flat ramp); nothing is written.
+    constexpr Genresult GR_NOT_IMPLEMENTED = (Genresult)0xFFFFFFF9;
 
     extern const char g_FXNodeFactory[];
     extern const char g_ALELeaveNode[];
@@ -29,6 +34,8 @@ namespace AlchemyImpl
 
     // Node_ClassName, the first property of every node's set (NodePropertySet.cpp's base table).
     constexpr unsigned long NODE_CLASS_NAME_HASH = 0xF54EF296;
+    // Node_Name, the node's instance name (the second property of every node's set).
+    constexpr unsigned long NODE_NAME_HASH = 0xEFA8CE01;
 
     // The Alchemy.cpp source path the FDUMP messages name.
     extern const char g_AlchemyCppPath[];

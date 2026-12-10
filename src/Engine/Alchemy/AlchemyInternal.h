@@ -431,8 +431,8 @@ namespace AlchemyImpl
         // value), hence the name. The setter is reached from IFxEffect::SetLODInput.
         virtual Genresult DACOM_API GetNodeLODInput(float* out) = 0;
         virtual Genresult DACOM_API SetNodeLODInput(float lodInput) = 0;
-        // One out-parameter. CFXEffectObject reads four floats out of it (x, y, z, radius);
-        // the original reads only the first, so the other three are not confirmed.
+        // Writes the sphere as four floats: centre x, y, z, then the radius. Every appearance
+        // body writes all four; CFXEffectObject merges the spheres of its nodes.
         virtual Genresult DACOM_API GetBoundingSphere(float* outSphere) = 0;
         // "Is an appearance / emitter / field": three bytes of the node block. The node-base
         // initialisation zeroes all three; the shared appearance init, the three emitter
@@ -452,8 +452,8 @@ namespace AlchemyImpl
         // CFXBasicAppearance increments g_DrawCounters[3], then picks one of two fills by
         // APP_FLAG_QUAD_TEXTURE.
         virtual Genresult DACOM_API FillBatchedGeometry() = 0;
-        // On an appearance all eight bodies return 0xfffffff9 and alchemy.dll has no caller.
-        // Its purpose is not known.
+        // On an appearance all eight bodies return GR_NOT_IMPLEMENTED and alchemy.dll has no
+        // caller. Its purpose is not known.
         virtual Genresult DACOM_API Pad42() = 0;
         virtual Genresult DACOM_API AssociateField(IDAComponent* field) = 0;
         // Erase one entry of the associated-field vector.

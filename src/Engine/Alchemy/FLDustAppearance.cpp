@@ -36,7 +36,7 @@ namespace AlchemyImpl
     // Retail: 0x0620f4e0
     CFLDustAppearance::CFLDustAppearance(const char* primaryIID, const char* factoryName)
         : CFXBillboardAppearance(primaryIID, factoryName, &DUST_CLASS),
-          m_LastDt(BitCast<float>(0x3d4ccccdu)), m_LastCameraStep(0.0f)
+          m_LastDt(0.05f), m_LastCameraStep(0.0f)
     {
         FillIdentity3X3(&m_ViewXform.rotation);
         m_ViewXform.translation = {0.0f, 0.0f, 0.0f};
@@ -227,15 +227,15 @@ namespace AlchemyImpl
     // Retail: 0x0620fcb0
     Genresult DACOM_API CFLDustAppearance::DrawOrEnqueue()
     {
-        const float FADE_NEAR = BitCast<float>(0x42c80000u);    // 100
-        const float FADE_FAR = BitCast<float>(0x44960000u);     // 1200
-        const float JERK_LOW = BitCast<float>(0x41a00000u);     // 20
-        const float JERK_HIGH = BitCast<float>(0x420c0000u);    // 35
-        const float STREAK_SCALE = BitCast<float>(0x3d0f5c29u); // 0.035
-        const float STREAK_MAX = BitCast<float>(0x42c80000u);   // 100
-        const float TAIL_SCALE = BitCast<float>(0x3f266666u);   // 0.65
-        const float HEAD_SCALE = BitCast<float>(0x3fc4ec4fu);   // 1.53846
-        const float MIN_ALPHA = BitCast<float>(0x3c23d70au);    // 0.01
+        const float FADE_NEAR = 100.0f;
+        const float FADE_FAR = 1200.0f;
+        const float JERK_LOW = 20.0f;
+        const float JERK_HIGH = 35.0f;
+        const float STREAK_SCALE = 0.035f;
+        const float STREAK_MAX = 100.0f;
+        const float TAIL_SCALE = 0.65f;
+        const float HEAD_SCALE = 1.5384616f; // 1 / TAIL_SCALE
+        const float MIN_ALPHA = 0.01f;
 
         ++g_DrawCounters[8];
         PooledParticle* particle = m_InstanceListHead;

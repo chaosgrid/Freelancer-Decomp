@@ -1164,13 +1164,20 @@ namespace
         std::memcpy(&descriptor->SceneBlob[7], &fogTarget, sizeof(fogTarget));
     }
 
-    // ForeachEntity CAMERA / MONITOR case: the four defaults (fovh 60, near 0.1, far 100000,
-    // aspect 4/3) as raw words, then the "cameraprops" keys that are present.
+    // The camera defaults of a CAMERA / MONITOR entity.
+    const float CAMERA_DEFAULT_FOVH = 60.0f;
+    const float CAMERA_DEFAULT_NEAR_PLANE = 0.1f;
+    const float CAMERA_DEFAULT_FAR_PLANE = 100000.0f;
+    const float CAMERA_DEFAULT_ASPECT = 1.3333334f; // 4/3
+
+    // ForeachEntity CAMERA / MONITOR case: the four defaults, then the "cameraprops" keys
+    // that are present.
     void LoadCameraEntityDesc(lua_Object table, ThornEntitySnap* descriptor)
     {
-        const unsigned int defaults[4] = {
-            0x42700000u, 0x3dcccccdu, 0x47c35000u, 0x3faaaaabu};
-        std::memcpy(&descriptor->Camera, defaults, sizeof(defaults));
+        descriptor->Camera.Fovh = CAMERA_DEFAULT_FOVH;
+        descriptor->Camera.NearPlane = CAMERA_DEFAULT_NEAR_PLANE;
+        descriptor->Camera.FarPlane = CAMERA_DEFAULT_FAR_PLANE;
+        descriptor->Camera.Aspect = CAMERA_DEFAULT_ASPECT;
         const lua_Object camera = GetFieldOrNil(table, "cameraprops");
         if (lua_istable(camera) == 0)
             return;
@@ -1834,7 +1841,7 @@ namespace
         const lua_Object props = ParseEventCommon(table, common);
         // The type may change with the entity descriptors that GetEntityDesc returned.
         if (type == THORN_TYPE_PATH_ANIM && secondaryDesc != nullptr &&
-            secondaryDesc->Type > 0 && secondaryDesc->Type <= 8)
+            secondaryDesc->Type > 0 && secondaryDesc->Type <= THORN_ENTITY_HARDPOINT)
             type = THORN_TYPE_ATTACH_ENTITY;
         else if (type == THORN_TYPE_SCRIPT_START)
             type = primaryDesc->Type == THORN_ENTITY_SOUND

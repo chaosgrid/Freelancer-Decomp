@@ -238,8 +238,8 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
                                                   INestedSingleRamp** out) override;
 
-        // A list nothing in alchemy.dll populates or reads.
-        std::list<std::uint32_t> UnusedValues;
+        // The original also holds a list here that nothing in alchemy.dll populates or
+        // reads; it is left out.
         INestedSingleRamp* EffectScaleRamp; // Appearance_LODCurve
     };
 }

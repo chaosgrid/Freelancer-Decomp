@@ -4,7 +4,6 @@
 // Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp.
 
 #include "Alchemy.h"
-#include "Port/MsvcrtCompat.h"
 
 #include "Shared.h"
 #include "GenericFXObjectBase.h"
@@ -536,7 +535,7 @@ namespace AlchemyImpl
         if (start == nullptr)
             start = g_RootNode;
         if (start == nullptr)
-            return (Genresult)0xfffffff8;
+            return GR_NODE_NOT_FOUND;
 
         bool found = false;
         WalkNodePreOrder(start, [&](IDAComponent* node) {
@@ -551,7 +550,7 @@ namespace AlchemyImpl
             }
             return true;
         });
-        return found ? GR_OK : (Genresult)0xfffffff8;
+        return found ? GR_OK : GR_NODE_NOT_FOUND;
     }
 
     // Retail: 0x062024c0

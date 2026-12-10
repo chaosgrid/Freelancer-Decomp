@@ -17,8 +17,8 @@ namespace AlchemyImpl
     // Types and helpers local to this file.
     namespace
     {
-        // The base set's hashes (the table below).
-        const unsigned long NODE_NAME_HASH = 0xEFA8CE01;
+        // The base set's hashes (the table below); NODE_CLASS_NAME_HASH and NODE_NAME_HASH
+        // are in Shared.h.
         const unsigned long NODE_LIFE_SPAN_HASH = 0xF27FDE7D;
         const unsigned long NODE_TRANSFORM_HASH = 0xE13A59A1;
         const unsigned long APPEARANCE_LOD_CURVE_HASH = 0x0C53B008;
