@@ -3,40 +3,29 @@
 // tests, the intercept, clearance and heading-cone predicates on an AITarget and the
 // steering-frame builders are private to Common (AI/AISteerInternal.h).
 //
-// The idea classes (BaseIdea and its subclasses) are in src/Game/Common/AI/Ideas/; SystemManager,
+// The idea classes (CBaseIdea and its subclasses) are in src/Game/Common/AI/Ideas/; SystemManager,
 // ThrustManager, AITarget and the timer table are in SystemManager.h. The definitions are
 // spread over src/Game/Common/AI/ (the list is in the comment below the includes).
 //
-// Retail: Common.dll (062d6000..062ee000).
+// Retail: Common.dll.
 
 #pragma once
 
 #include "Exports.h"
-#include "INIReader.h"      // Vector, OrientedBox
-#include "Csys.h"     // Matrix, Transform, MatrixColumn0/1/2
+#include "INIReader.h"
+#include "Csys.h"
 #include "IObjInspectImpl.h"
-#include "Object.h"  // CObject
+#include "Object.h"
 
 #include <cstddef>
 
 // ============================================================================
-// Common.dll AI steering helpers, address range 0x062d6000-0x062ee000.
-//
-// This header declares the shared geometry and steering helpers the AI behaviors and
-// ideas use: ObstacleAvoidance (PathfindManager+0x268), ICRSplineSegment, the ray / box /
-// capsule tests, the intercept / clearance / heading-cone predicates on an AITarget,
-// the steering-frame builders (BuildOrientationBasis, ComputeBankedSteeringFrame,
-// TurnHelper) and GenericWeightedPick. The idea classes themselves (BaseIdea and its
-// eleven subclasses) are in src/Game/Common/AI/Ideas/; SystemManager, its ThrustManager, AITarget
-// and the timer table are in SystemManager.h.
-//
-// Definitions (src/Game/Common/AI/): SystemManagerTimerTable.cpp (ObstacleAvoidance, obstacle
-// candidates / heading blend, SystemManagerTimerTable::FindClosestObstacleToAvoid), ICRSplineSegment.cpp
-// (ICRSplineSegment), AIIntercept.cpp (intercept / clearance / heading cones /
-// GetIfacePositionOrZero), SystemManagerTimerTable.cpp (SustainedThresholdTimer, weapon fire
-// control, the CM-dropper watcher), AIRaycast.cpp (ray / box / capsule tests,
+// Definitions (src/Game/Common/AI/): ObstacleAvoidance.cpp (ObstacleAvoidance and its free
+// helpers), ICRSplineSegment.cpp (ICRSplineSegment), AIIntercept.cpp (intercept / clearance /
+// heading cones / GetIfacePositionOrZero), AIFireControl.cpp (SustainedThresholdTimer, weapon
+// fire control, the CM-dropper watcher), AIRaycast.cpp (ray / box / capsule tests,
 // bearings), AISteer.cpp (steering frames, TurnHelper), AITargetList.cpp
-// (AITarget), SystemManagerFormationLeader.cpp (the SystemManager+0x1364 block), the idea
+// (AITarget), SystemManagerFormationLeader.cpp (FormationLeaderState), the idea
 // Update bodies in FaceIdea.cpp / DodgeIdea.cpp / SplineMoveIdea.cpp,
 // and Idea.cpp (GenericWeightedPick). Shared file-local helpers:
 // AISteerInternal.h.
@@ -45,61 +34,57 @@
 // ----------------------------------------------------------------------------
 // ObstacleAvoidance -- per-ship forward-raycast obstacle steering.
 //
-// PathfindManager embeds it at +0x268 (PathfindManager.h; 0x268 + 0x318 == 0x580,
-// PathfindManager's size). Its ctor is inlined into PathfindManager's (FUN_062db3b0),
-// which also calls AttachOwner with the owning IBehaviorManager.
+// PathfindManager embeds it (PathfindManager.h). Its constructor runs inside
+// PathfindManager's, which also calls AttachOwner with the owning IBehaviorManager.
 // ----------------------------------------------------------------------------
-// Retail size 0x318.
 struct ObstacleAvoidance
 {
-    // Inlined into FUN_062db3b0: the vector ctor iterator over Slots (ICF-folded
-    // Watchable::Watchable) only zeroes each Slot.Timer; then cursorIndex = 0 and
-    // ResetContact. Nothing else is written; Owner/noseDistance/Breadth/ElapsedTime come
-    // from AttachOwner and PathfindManager's ctor zeroes physSystemID afterwards.
+    // Zeroes each Slot's Timer, then CursorIndex = 0 and ResetContact. Nothing else is
+    // written; Owner, NoseDistance, Breadth and ElapsedTime come from AttachOwner and
+    // PathfindManager's constructor zeroes PhysSystemID afterwards.
     ObstacleAvoidance();
 
-    // Owner = NewOwner, ElapsedTime = 0; then the owner's
-    // get_archetype_extents(Min, Max) (IObjInspect slot 10) sets noseDistance = -Min.z and
-    // Breadth = max(|Max.x - Min.x|, |Max.y - Min.y|).
+    // Owner = newOwner, ElapsedTime = 0; then the owner's
+    // GetArchetypeExtents(min, max) sets NoseDistance = -min.z and
+    // Breadth = max(|max.x - min.x|, |max.y - min.y|).
     void AttachOwner(IBehaviorManager* newOwner);
 
-    // Called on this+0x2D4: Active, hasContact, contactObjectID,
-    // contactCloseRate, contactTimer = 0, in that order.
+    // Active, HasContact, ContactObjectID, ContactCloseRate, ContactTimer = 0, in that
+    // order.
     void ResetContact();
 
     // One candidate deflection direction. Timer counts down to 0 every tick
     // (Update's decay loop); a slot is only overwritten once its timer has
     // expired, so a heading that was just tried and failed isn't immediately
     // retried on the very next attempt.
-    // Retail size 0x1c.
     struct Slot
     {
-        float Timer;        // +0x00  cooldown; > 0 while "reserved"
-        Vector Point;        // +0x04  candidate deflection point (world space)
-        Vector Direction;     // +0x10  candidate deflection direction (unit-ish)
+        float Timer;        // cooldown; > 0 while "reserved"
+        Vector Point;        // candidate deflection point (world space)
+        Vector Direction;     // candidate deflection direction (unit-ish)
     };
 
-    // Update reads Owner+0xf0 (IBehaviorManager::m_OwnerWatcher) and Owner+0xc
-    // (IBehaviorManager::Pathfind, the PathfindManager this object is embedded in).
+    // Update reads the owner's m_OwnerWatcher and m_Pathfind (the PathfindManager this
+    // object is embedded in).
     IBehaviorManager* Owner;
-    unsigned PhysSystemID;             // +0x04  PhySys system id (FindRayCollisions)
+    unsigned PhysSystemID;             // PhySys system id (FindRayCollisions)
     // Both written only by AttachOwner from the owner's archetype extents. Update moves the
-    // ray start from the ship's position noseDistance units along -Z (the nose), sizes the
-    // look-ahead from noseDistance * 50 and the probe spiral radius from Breadth.
-    float NoseDistance;                  // +0x08  -Min.z
-    float Breadth;                       // +0x0C  max(|Max.x - Min.x|, |Max.y - Min.y|)
-    float ElapsedTime;                   // +0x10  running dt accumulator (drives the probe spiral angle)
+    // ray start from the ship's position NoseDistance units along -Z (the nose), sizes the
+    // look-ahead from NoseDistance * 50 and the probe spiral radius from Breadth.
+    float NoseDistance;                  // -min.z
+    float Breadth;                       // max(|max.x - min.x|, |max.y - min.y|)
+    float ElapsedTime;                   // running dt accumulator (drives the probe spiral angle)
 
     Slot Slots[25];
 
-    int CursorIndex;                         // +0x2D0  round-robin slot cursor for replacement
-    unsigned char Active;                     // +0x2D4  true while actively steering around a contact
+    int CursorIndex;                         // round-robin slot cursor for replacement
+    unsigned char Active;                     // true while actively steering around a contact
 
-    // Point and Normal of the PhySys::RayHit that triggered avoidance (hit+0x04 and
-    // hit+0x10; the hit's Object is not kept).
+    // Point and Normal of the PhySys::RayHit that triggered avoidance (the hit's Object is
+    // not kept).
     Vector ContactPoint;
     Vector ContactNormal;
-    unsigned ContactObjectID;                     // +0x2F0  hit CSimple::Id (hit.Object+0xb0)
+    unsigned ContactObjectID;                     // id of the hit object
     Vector AvoidDirection;
     Vector AvoidPoint;
     unsigned char HasContact;
@@ -113,138 +98,88 @@ struct ObstacleAvoidance
     // a slot, and the active slots are averaged into the escape direction.
     void Update(float dt);
 
-    // Float on the x87 stack (its one caller FSTPs it).
-    // 1.0f unless Active with a watched owner; then by contactCloseRate: > 5.0 -> 0.8f,
+    // 1.0f unless Active with a watched owner; then by ContactCloseRate: > 5.0 -> 0.8f,
     // < 1.0 -> 0.4f, otherwise ((rate - 1.0) * 0.25)^2 * 0.4f + 0.4f.
     float GetCloseRateScale() const;
 
-    // While Active: *OutDirection = avoidDirection,
-    // *OutObjectId = contactObjectID, true; otherwise false with both untouched.
+    // While Active: *outDirection = AvoidDirection,
+    // *outObjectID = ContactObjectID, true; otherwise false with both untouched.
     bool GetAvoidDirection(Vector* outDirection, unsigned* outObjectID) const;
 
-    // GetAvoidDirection's twin over avoidPoint.
+    // GetAvoidDirection's twin over AvoidPoint.
     bool GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) const;
 };
 
-// FUN_062de2a0, __thiscall on &Slots[0], RET 8. For every active (Timer > 0) slot,
-// accumulates `2 * normalize(Ship.Translation - Slot.Point) + Slot.Direction`, then
-// averages; false when no slot is active. The average is normalised unless its squared
-// length is <= 1e-5, and true is returned either way. Ship is the Transform the caller
-// got from the owner's get_orientation (slot 4, folded with get_transform).
+// For every active (Timer > 0) slot, accumulates
+// `2 * normalize(ship.translation - slot.Point) + slot.Direction`, then averages; false when
+// no slot is active. The average is normalised unless its squared length is <= 1e-5, and
+// true is returned either way. ship is the owner's transform.
 bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slots,
                                               Transform const& ship,
                                               Vector& outDirection);
 
-// FUN_062dc440. Rotates From toward To by a fixed, caller-supplied Angle (not the angle
-// between them) around the shortest-arc axis cross(From, To). Returns To unchanged when
-// the two are within ~2.56 degrees (dot > 0.999), avoiding a degenerate axis. The two
-// math-engine calls are QuaternionToMatrix
-// (vtable +0x54) and TransformMatrix (+0x2C). Sole caller NudgeObstaclePathPoint passes
-// Angle = 0.3f.
+// Rotates `from` toward `to` by a fixed, caller-supplied angle (not the angle between them)
+// around the shortest-arc axis cross(from, to). Returns `to` unchanged when the two are within
+// ~2.56 degrees (dot > 0.999), avoiding a degenerate axis. The rotation goes through the math
+// engine's QuaternionToMatrix and TransformMatrix. Sole caller NudgeObstaclePathPoint passes
+// angle = 0.3f.
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
 
-// ----------------------------------------------------------------------------
-// Ship heading-blend classifier pair (FUN_062dc590 / FUN_062dc840), now
-// PathfindManager::UpdateHeadingBlend / ClassifyObstaclePhase. PathfindManager layout used
-// by them:
-//   +0x068 unsigned                   m_NextDeflectionSlot -- round-robin cursor
-//   +0x06C unsigned[8]                m_RecentObstacleIDs  -- recent-candidate cache
-//   +0x08C ObstacleAvoidance::Slot[8] m_DeflectionSlots (stride 0x1c, tiles exactly to +0x16C)
-//   +0x16C int    State       -- 0/1 while actively deflecting, 3 = idle
-//                                (this classifier's own default each tick)
-//   +0x170 unsigned  lastObstacleTag -- cached vtable+0x20 id of whichever
-//                                obstacle drove the most recent decision
-//   +0x174..+0x17C Vector Heading -- current computed heading direction,
-//                                read+blended by UpdateHeadingBlend
-//   +0x180 bool   InReaction
-//   +0x181 bool   CloseEncounterFlag
-//   +0x184..+0x19F ObstacleAvoidance::Slot ActiveDeflectionSlot -- cached
-//                                copy of whichever m_DeflectionSlots[] entry
-//                                drove the current reaction
-//   +0x1A0 float  m_BlendTimer  -- owned by UpdateHeadingBlend, not
-//                                touched by ClassifyObstaclePhase
-//   +0x1B0 bool   BlendEnabled
-//   +0x1B4..+0x1BC Vector TargetPosition -- effective steering target, refreshed
-//                                every tick from *(Owner+0xc)+0x200
-//   +0x1C0 IBehaviorManager* Owner
-//   +0x260 unsigned m_CachedObstacleID
-//   +0x264 bool     HasCachedObstacle
-// ----------------------------------------------------------------------------
-
-// FUN_062dbfb0. Candidate is a m_DeflectionSlots[] entry with Timer reused as the clearance
-// Radius (Point = segment start, Direction = segment vector); Obstacle is a Transform
+// candidate is a m_DeflectionSlots[] entry with Timer reused as the clearance radius
+// (Point = segment start, Direction = segment vector); obstacle is a Transform
 // (backward = -MatrixColumn2).
 //
-// Algorithm: builds Midpoint = Candidate.SegStart + 0.5*Candidate.SegDir,
-// then DirToObstacle = normalize(Obstacle.Translation - Midpoint) (a real
-// reciprocal sqrt via FUN_06347e60, not the fast-invsqrt idiom used later); bails
-// with 3 ("path irrelevant to this obstacle") if a ray from Midpoint along
-// DirToObstacle doesn't even intersect the candidate's own swept-capsule volume
-// (RaySegmentCapsuleFirstHit). Three more re-derived unit directions
-// (ObstacleDir, PointDir, ObstacleToPointDir -- all bailing with 1, "too
+// Algorithm: builds midpoint = candidate.Point + 0.5*candidate.Direction,
+// then dirToObstacle = normalize(obstacle.translation - midpoint) (a real square root, not
+// the fast-length idiom used later); returns 3 ("path irrelevant to this obstacle") if a ray
+// from midpoint along dirToObstacle doesn't even intersect the candidate's own swept-capsule
+// volume (RaySegmentCapsuleFirstHit). Three more re-derived unit directions
+// (obstacleDir, pointDir, obstacleToPointDir -- all returning 1, "too
 // close/urgent", if their source distance is under 1 unit) feed a
-// "roughly-aligned" gate (dot(ObstacleDir,PointDir) > 0.9, i.e. the obstacle
-// sits within ~25.8 degrees of the straight line to Point) that returns 1
-// UNLESS the caller opted into the extra orientation check (ExtraCheck) AND
+// "roughly-aligned" gate (dot(obstacleDir, pointDir) > 0.9, i.e. the obstacle
+// sits within ~25.8 degrees of the straight line to point) that returns 1
+// unless the caller opted into the extra orientation check (extraCheck) and
 // the obstacle's own -MatrixColumn2 (its "backward" direction) is more than
-// ~31.8 degrees off ObstacleToPointDir (dot < 0.85) -- i.e. the obstacle is
-// facing roughly away from Point, making the straight-line proximity less
-// concerning. Past that gate, a fast-invsqrt-approximated-distance compare
-// (RayCapsuleHitPoint-to-Midpoint * 1.2 vs Obstacle-to-Midpoint) returns 2
+// ~31.8 degrees off obstacleToPointDir (dot < 0.85) -- i.e. the obstacle is
+// facing roughly away from point, making the straight-line proximity less
+// concerning. Past that gate, a fast-length distance compare
+// (capsule-hit-to-midpoint * 1.2 vs obstacle-to-midpoint) returns 2
 // ("close enough already, no reroute needed") if the capsule's own surface
-// is closer than 1.2x the obstacle itself. Otherwise, if Point is already
-// within a fast-invsqrt-approximated 100 units of the obstacle, *OutPoint =
-// Point unchanged (0, "use Point as-is"); else RotateTowardBySlerp(From=
-// ObstacleDir, To=PointDir, Angle=0.3f) computes a nudged direction, and a
-// second RaySegmentCapsuleFirstHit along it produces the final *OutPoint (0
-// on success, 3 if even the nudged direction misses the capsule).
+// is closer than 1.2x the obstacle itself. Otherwise, if point is already
+// within a fast-length 100 units of the obstacle, *outPoint = point unchanged
+// (0, "use point as-is"); else RotateTowardBySlerp(obstacleDir, pointDir, 0.3f)
+// computes a nudged direction, and a second RaySegmentCapsuleFirstHit along it
+// produces the final *outPoint (0 on success, 3 if even the nudged direction misses
+// the capsule).
 int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
                                        Transform const& obstacle, Vector* outPoint, bool extraCheck);
 
-// A PathfindManager thiscall
-// in retail that never reads `this`; fills a deflection slot (Timer = capsule radius,
-// Point = segment start, Direction = segment vector) for an obstacle candidate:
-// from get_physical_radius / get_atmosphere_range when get_archetype_extents
+// A PathfindManager member in the original that never reads `this`; fills a deflection slot
+// (Timer = capsule radius, Point = segment start, Direction = segment vector) for an obstacle
+// candidate: from GetPhysicalRadius / GetAtmosphereRange when GetArchetypeExtents
 // reports a sphere, otherwise a capsule along the longest extent of the archetype
 // box, transformed to world space. Always returns true.
 bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot);
 
-// FUN_062e74e0 is SystemManagerTimerTable::GetOwnScanList (SystemManager.h), defined in
-// SystemManagerTimerTable.cpp. FUN_062dc840 / FUN_062dc590 are
-// PathfindManager::ClassifyObstaclePhase /
-// UpdateHeadingBlend (PathfindManager.h). Both are defined in
-// ObstacleAvoidance.cpp.
-
-// LAB_062d68b0 and LAB_062d7950 are FaceIdea::Update and DodgeIdea::Update
-// (FaceIdea.cpp / DodgeIdea.cpp); the steering helpers they share are in
-// AISteer.cpp (AISteerInternal.h).
-
 // ----------------------------------------------------------------------------
-// TurnHelper::get_angular_throttle -- retail 0x062e28f0,
-// `?get_angular_throttle@TurnHelper@@YA?AVVector@@ABVMatrix@@0PAM@Z`.
-// A namespace in retail, not a class: YA marks a free __cdecl function, and nothing
-// else of TurnHelper is exported. Four stack dwords (hidden Vector return, A, B,
-// OutAngle).
+// TurnHelper::GetAngularThrottle. TurnHelper is a namespace in the original, not a class,
+// and GetAngularThrottle is the only export it has.
 //
 // Pipeline:
-//   1. TransposedA = Transpose(A)                       [Matrix ctor, retail FUN_06284f70]
-//   2. RelativeMat = MulMatrix(A=B, B=TransposedA)       [Acquire3DMathEngine +0x20]
-//   3. Quat(W,X,Y,Z) = MatrixToQuaternion(RelativeMat)   [+0x50]
-//   4. Angle2 = 2*acos(clamp(W,-1,1))                    (candidate *OutAngle)
-//   5. Axis = (asin(X),asin(Y),asin(Z)), normalized when |Axis|^2 > 1e-5f
-//   6. LocalAxis = TransposeTransform(A, Axis)           [+0x38] (world->local)
-//   7. dominant-plane scale: if max(|LocalAxis.x|,|LocalAxis.y|) > 0.001,
-//      scale both by 1/max (FDIVR double 1.0, no square root); Z snapped to
-//      +1 (z > 0) or -1 when |Z| > 0.1, otherwise kept
-//   8. WorldThrottle = TransformMatrix(A, ScaledLocalAxis) [+0x2c] (local->world)
-//   9. if Angle2 > +pi:      WorldThrottle = -WorldThrottle; Angle2 = 2*pi - Angle2
-//      else if Angle2 < -pi: WorldThrottle = -WorldThrottle; Angle2 = Angle2 + 2*pi
-//  10. if OutAngle != null: *OutAngle = Angle2 (post step-9 adjustment)
-//  return WorldThrottle
-//
-// Constants: DAT_06399404=-1.0f, DAT_0639a1d0=1.0f, DAT_0639b984=1e-5f,
-// DAT_06399410=1.0 (double), DAT_0639c9f0=0.001 (double), DAT_063a0460=0.1 (double),
-// DAT_0639c430=0.0 (double), DAT_0639d208=+pi, DAT_0639d2a0=-pi, DAT_0639c9e8=2*pi (floats).
+//   1. transposedA = Transpose(a)
+//   2. relativeMat = MulMatrix(b, transposedA)
+//   3. quat(w,x,y,z) = MatrixToQuaternion(relativeMat)
+//   4. angle2 = 2*acos(clamp(w,-1,1))                    (candidate *outAngle)
+//   5. axis = (asin(x),asin(y),asin(z)), normalized when |axis|^2 > 1e-5f
+//   6. localAxis = TransposeTransform(a, axis)           (world->local)
+//   7. dominant-plane scale: if max(|localAxis.x|,|localAxis.y|) > 0.001,
+//      scale both by 1/max (double reciprocal, no square root); z snapped to
+//      +1 (z > 0) or -1 when |z| > 0.1, otherwise kept
+//   8. worldThrottle = TransformMatrix(a, scaled)        (local->world)
+//   9. if angle2 > +pi:      worldThrottle = -worldThrottle; angle2 = 2*pi - angle2
+//      else if angle2 < -pi: worldThrottle = -worldThrottle; angle2 = angle2 + 2*pi
+//  10. if outAngle != null: *outAngle = angle2 (after step 9)
+//  return worldThrottle
 namespace TurnHelper
 {
     // retail: get_angular_throttle

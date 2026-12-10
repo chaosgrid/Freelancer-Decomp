@@ -4,13 +4,13 @@
 // Also the turn-circle approach cost and GetIfacePositionOrZero. See AISteerInternal.h for the
 // subsystem write-up and the raw "Elem" layout note.
 //
-// Retail: Common.dll (062e4350..062e6200, 062e6a80).
+// Retail: Common.dll.
 
 #include "Common/AISteer.h"
 #include "AISteerInternal.h"
 #include "X86Math/X86Math.h"
 #include "Common/Csys.h"
-#include "Common/IObjDB.h"        // IObjDB::GetNext (FindObjectDockingAtBase)
+#include "Common/IObjDB.h"
 
 #include <cmath>
 
@@ -24,7 +24,8 @@ using namespace CmnAiSteer;
 // Helpers local to this file.
 namespace
 {
-    // Shared body of FUN_062e4350 / FUN_062e4d00 when both cachedFlags have bit 0x30000:
+    // Shared body of IsWithinInterceptRange / GetInterceptClearance when both objects'
+    // cached flags have OBJ_FIGHTER | OBJ_FREIGHTER:
     // distance between cached positions minus the sum of the cached radii, clamped to
     // >= 0, returned unrounded. Each RefreshPos is retail's inlined guard, re-checks
     // included.
@@ -42,8 +43,7 @@ namespace
         double const dy = (double)elemPos.y - targetPos.y;
         double const dz = (double)elemPos.z - targetPos.z;
         double const distSq = (dz * dz + dy * dy) + dx * dx;
-        // 0x5f3759df fast length (0.5f DAT_0639c13c, 1.5f DAT_0639e6d0); the distance
-        // is the only rounding.
+        // 0x5f3759df fast length; the distance is the only rounding.
         float const dist = (float)InlineFastLength(distSq);
 
         elem->RefreshPos();
@@ -55,16 +55,16 @@ namespace
     }
 } // namespace
 
-// Result in ST0 (double).
+// The result is returned unrounded.
 // Retail: 0x062e4660
 double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIface)
 {
     AITarget* const self = elem;
     IObjInspect const* const target = targetIface;
 
-    // Bounding-box corner cache, guarded by +0x7f (set before the calls). Retail uses
-    // slot +0x10 (get_orientation), ICF-folded with get_transform; the callee reads a
-    // whole Transform, so the port calls get_transform().
+    // Bounding-box corner cache, guarded by CornersValid (set before the calls). The
+    // original reads the transform through GetOrientation, which shares one implementation
+    // with GetTransform; the callee reads a whole Transform, so the port calls GetTransform().
     if (self->CornersValid == 0)
     {
         self->CornersValid = 1;
@@ -79,7 +79,7 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
 
     Vector dir{ targetPos.x - elemPos.x, targetPos.y - elemPos.y, targetPos.z - elemPos.z };
 
-    // Normalise in place with the unrounded reciprocal (1.0f is DAT_0639a1d0).
+    // Normalise in place with the unrounded reciprocal.
     double const invLen = 1.0f / std::sqrt(((double)dir.z * dir.z +
                                             (double)dir.y * dir.y) +
                                            (double)dir.x * dir.x);
@@ -94,8 +94,8 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
     Vector const offset{ dir.x * radius, dir.y * radius, dir.z * radius };
     Vector const rayOrigin{ elemPos.x + offset.x, elemPos.y + offset.y, elemPos.z + offset.z };
 
-    // De-interleaved into the {MinX, MaxX, MinY, MaxY, MinZ, MaxZ} layout FUN_062dffd0
-    // takes.
+    // De-interleaved into the {MinX, MaxX, MinY, MaxY, MinZ, MaxZ} layout
+    // RayTransformedBoxNearestHit takes.
     Vector boxMin;
     Vector boxMax;
     target->GetArchetypeExtents(boxMin, boxMax);
@@ -105,7 +105,7 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
     Vector hitPoint;
     if (!RayTransformedBoxNearestHit(rayOrigin, dir, target->GetTransform(), aabb, &hitPoint, &startsInside))
     {
-        // Miss: fast length of (Centre - ElemPos). The radius is fetched and never read.
+        // Miss: fast length of (centre - elemPos). The radius is fetched and never read.
         float unusedRadius;
         Vector centre;
         target->GetPhysicalRadius(unusedRadius, centre);
@@ -115,8 +115,8 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
         return InlineFastLength((dz * dz + dy * dy) + dx * dx);
     }
 
-    // Hit: 0.0f (DAT_06399408) when the ray origin is already inside the box, else the
-    // fast length of (HitPoint - RayOrigin).
+    // Hit: 0.0f when the ray origin is already inside the box, else the
+    // fast length of (hitPoint - rayOrigin).
     double const dx = (double)hitPoint.x - rayOrigin.x;
     double const dy = (double)hitPoint.y - rayOrigin.y;
     double const dz = (double)hitPoint.z - rayOrigin.z;
@@ -129,8 +129,8 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
 // Retail: 0x062e4350
 bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold)
 {
-    // AITarget::GetFlags inlined twice by retail; the target's flags are read only
-    // when Elem's have 0x30000.
+    // AITarget::GetFlags inlined twice by the original; the target's flags are read only
+    // when elem's have OBJ_FIGHTER | OBJ_FREIGHTER.
     bool haveBoth = false;
     if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
         haveBoth = (target->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
@@ -155,11 +155,13 @@ double GetInterceptClearance(AITarget* elem, AITarget* target)
         : EstimateLeadInterceptDistance(elem, target->Iface);
 }
 
-// FUN_062e4500 (three arguments). The overload of
+// The overload of
 // IsWithinInterceptRange for callers holding only the target's interface: the
 // target's flags, position and radius are fetched fresh every call (no cache byte),
-// and the direct path is also taken when the target's flags have any of 0x207 set,
-// regardless of Elem's own 0x30000 bit.
+// and the direct path is also taken when the target's flags have any of
+// OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT set, regardless of elem's own
+// OBJ_FIGHTER | OBJ_FREIGHTER bits.
+// Retail: 0x062e4500
 bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold)
 {
     unsigned targetFlags = 0;
@@ -205,10 +207,10 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
     return clearance <= threshold;
 }
 
-// FUN_062e4bb0, __cdecl (Elem, TargetIface). Both argument slots are reused as float
-// scratch inside the body. IsWithinInterceptRangeOfIface
+// IsWithinInterceptRangeOfIface
 // minus the final compare: the direct path returns the clearance clamped at zero,
 // the fallback returns EstimateLeadInterceptDistance unclamped.
+// Retail: 0x062e4bb0
 double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface)
 {
     unsigned targetFlags = 0;
@@ -246,20 +248,19 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     return clearance;
 }
 
-// Three arguments. See AISteerInternal.h for the predicate's
+// See AISteerInternal.h for the predicate's
 // meaning.
 // Retail: 0x062e53e0
 bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
                                           float cosThreshold)
 {
-    // Retail passes the param_2 home slot as the scratch Radius.
     Vector centre{ 0.0f, 0.0f, 0.0f };
     if (iface != nullptr)
     {
         float radius = 0.0f;
         if (iface->GetPhysicalRadius(radius, centre) != 0)
         {
-            // Retail quirk: a non-zero return calls get_id(), discards it, and uses the
+            // As in the original: a non-zero return calls GetID(), discards it, and uses the
             // origin as the centre, as for a null Iface. Only a zero return uses the
             // filled centre.
             (void)iface->GetID();
@@ -270,7 +271,7 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
     // From the iface's centre to Point.
     Vector dir{ point.x - centre.x, point.y - centre.y, point.z - centre.z };
 
-    // Unrounded length against 0.01f (DAT_0639e6b8); not-greater zeroes the direction.
+    // Unrounded length against 0.01f; not-greater zeroes the direction.
     double const length = std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
     if (length > 0.01f)
     {
@@ -292,17 +293,17 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
         Vec3Assign(&heading, -col2.x, -col2.y, -col2.z);
     }
 
-    // Unrounded dot clamped into [-1, 1] (DAT_0639a1d0 / DAT_06399404).
+    // Unrounded dot clamped into [-1, 1].
     double const dot = ClampCos11(DotZyx(dir, heading));
 
     // Only strictly less returns true.
     return dot < cosThreshold;
 }
 
-// FUN_062e5190, __cdecl, three arguments (every call site cleans
-// 0xc, e.g. 062d9384). The two-object sibling of IsPointOutsideHeadingCone: same
-// clamp and final compare, but the point is Elem's cached centre, the cone belongs
-// to TargetIface, and the two headings must also agree (dot > 0).
+// The two-object sibling of IsPointOutsideHeadingCone: same
+// clamp and final compare, but the point is elem's cached centre, the cone belongs
+// to targetIface, and the two headings must also agree (dot > 0).
+// Retail: 0x062e5190
 bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIface, float cosThreshold)
 {
     IObjInspect const* const target = targetIface;
@@ -324,7 +325,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
     float const headingAlignment = (float)DotZyx(targetHeading, ownerHeading);
 
     // Same quirk as IsPointOutsideHeadingCone: only a zero return uses the filled
-    // centre; a non-zero return calls get_id() and keeps the origin.
+    // centre; a non-zero return calls GetID() and keeps the origin.
     Vector targetCentre{ 0.0f, 0.0f, 0.0f };
     if (target != nullptr)
     {
@@ -347,8 +348,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
     Vector dir{ elemCentre.x - targetCentre.x,
                 elemCentre.y - targetCentre.y,
                 elemCentre.z - targetCentre.z };
-    // The unrounded length is compared against 0.01f (DAT_0639e6b8); FUN_062dc410
-    // gets a rounded copy.
+    // The unrounded length is compared against 0.01f; the divide uses a rounded copy.
     double const distance = std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
     if (distance > 0.01f)
     {
@@ -359,7 +359,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
         Vec3Assign(&dir, 0.0f, 0.0f, 0.0f);
     }
 
-    // Retail rebuilds TargetIface's heading a second time rather than reusing it.
+    // The original rebuilds targetIface's heading a second time rather than reusing it.
     Vector heading{ 0.0f, 0.0f, 0.0f };
     if (target != nullptr)
     {
@@ -397,8 +397,7 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
     return (double)dist - elem->CachedRadius;
 }
 
-// See AISteerInternal.h's declaration for the operand order; names
-// follow the call-site order, not retail's ESI/EDI assignment.
+// See AISteerInternal.h's declaration for the operand order.
 // Retail: 0x062e4f60
 bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosThreshold)
 {
@@ -417,8 +416,8 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
     direction.y = target->CachedPos.y - reference->CachedPos.y;
     direction.z = target->CachedPos.z - reference->CachedPos.z;
 
-    // A real sqrt here, not the fast-length idiom; compared unrounded against 0.01f
-    // (.rdata:0639e6b8), not-greater zeroes. Only the normalised components round.
+    // A real sqrt here, not the fast-length idiom; compared unrounded against 0.01f,
+    // not-greater zeroes. Only the normalised components round.
     double const length = std::sqrt(((double)direction.z * direction.z +
                                      (double)direction.y * direction.y) +
                                     (double)direction.x * direction.x);
@@ -442,7 +441,7 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
     Vector const refHeading{ -refForwardAgain.x, -refForwardAgain.y, -refForwardAgain.z };
     double const cosine = ClampCos11(DotZyx(direction, refHeading));
 
-    // Strictly greater than 0.0f (.rdata:06399408).
+    // Strictly greater than 0.0f.
     if (!(headingDot > 0.0f))
     {
         return false;
@@ -480,10 +479,11 @@ double GetIfaceVectorMagnitude(IObjInspect const* iface)
     return std::sqrt((x * x + y * y) + z * z);
 }
 
-// FUN_062e4910 (parameters: see AISteerInternal.h). Retail unrolls eight
-// blocks, one per corner of [Min, Max] in 3-bit order (X high, Z low), each transformed
-// by the math engine's TransformXform (+0x28). Each block re-acquires the engine
-// (DAT_063fca48), hence the call inside the loop.
+// The original unrolls eight
+// blocks, one per corner of [minimum, maximum] in 3-bit order (X high, Z low), each
+// transformed by the math engine's TransformXform. Each block re-acquires the engine,
+// hence the call inside the loop.
+// Retail: 0x062e4910
 void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
                                             Vector const& maximum, Vector* outCorners)
 {
@@ -499,9 +499,9 @@ void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
     }
 }
 
-// FUN_062e55b0 (parameters: see AISteerInternal.h).
-// A dodge direction around Target, biased by the obstacle's shape and returned in
+// A dodge direction around target, biased by the obstacle's shape and returned in
 // world space.
+// Retail: 0x062e55b0
 Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target)
 {
     // Zeroed before the null test.
@@ -518,12 +518,12 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     Vector targetCentre;
     target->GetPhysicalRadius(radius, targetCentre);
 
-    // The target centre in Elem's local space (InverseTransform, +0x3c).
+    // The target centre in elem's local space (InverseTransform).
     Vector localPos;
     Acquire3DMathEngine()->InverseTransform(localPos, elem->Iface->GetTransform(), targetCentre);
 
-    // Fast length of the unrounded squared length against the double 1e-5
-    // (DAT_0639f418); only "less" answers (1, 0, 0).
+    // Fast length of the unrounded squared length against the double 1e-5; only "less"
+    // answers (1, 0, 0).
     float const workX = localPos.x;
     float workY = localPos.y;
     float workZ = localPos.z;
@@ -538,7 +538,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
         return out;
     }
 
-    // In double: flat = H / V > 2.0 (DAT_0639c420), tall = V / H > 2.0f (DAT_063a0498).
+    // In double: flat = H / V > 2.0, tall = V / H > 2.0f.
     Vector extentsMin;
     Vector extentsMax;
     target->GetArchetypeExtents(extentsMin, extentsMax);
@@ -548,8 +548,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     bool const flatObstacle = (horizontalHalf / verticalExtent) > 2.0;
     bool const tallObstacle = (verticalExtent / horizontalHalf) > 2.0;
 
-    // Flat: damp x by 0.3f (DAT_063a0788) and renormalise; Axial stays unrounded, y and
-    // z use float(Inv).
+    // Flat: damp x by 0.3f and renormalise; axial stays unrounded, y and z use float(inv).
     double axial;
     if (flatObstacle)
     {
@@ -575,8 +574,8 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
         workY = (float)(inv * scaled);
     }
 
-    // The local dodge direction: unit (-Axial, -W.y, 0); x uses the unrounded Inv2, y
-    // and z float(Inv2) (z = Inv2F * 0.0f, DAT_06399408).
+    // The local dodge direction: unit (-axial, -workY, 0); x uses the unrounded inv2, y
+    // and z float(inv2) (z = inv2F * 0.0f).
     double const negAxial = -axial;
     double const negY = -(double)workY;
     double const inv2 = 1.0 / std::sqrt(negY * negY + negAxial * negAxial);
@@ -585,15 +584,15 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     direction.y = (float)(negY * inv2F);
     direction.z = (float)((double)inv2F * 0.0f);
 
-    // Back to world space (Rotate, +0x30).
+    // Back to world space (Rotate).
     Vector world;
     Acquire3DMathEngine()->Rotate(world, elem->Iface->GetTransform(), direction);
     *out = world;
     return out;
 }
 
-// FUN_062e5c00 (parameters: see AISteerInternal.h). The
-// result is returned unrounded (the MoveIdea caller compares it before storing).
+// The result is returned unrounded (the CMoveIdea caller compares it before storing).
+// Retail: 0x062e5c00
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed)
 {
@@ -614,14 +613,14 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     toPoint.y = point.y - frame.translation.y;
     toPoint.z = point.z - frame.translation.z;
 
-    // A rounded copy of LenSq is kept; the fast length uses the unrounded sum.
+    // A rounded copy of lenSq is kept; the fast length uses the unrounded sum.
     double const lenSq = ((double)toPoint.z * toPoint.z + (double)toPoint.y * toPoint.y) +
                          (double)toPoint.x * toPoint.x;
     float const lenSqF = (float)lenSq;
     double const dist = InlineFastLength(lenSq);
 
-    // MaxRange = max(Radius * 5.0f, 100.0) unrounded; Dist must lie strictly inside
-    // (0.01f, MaxRange), else 1.0f.
+    // maxRange = max(radius * 5.0f, 100.0) unrounded; dist must lie strictly inside
+    // (0.01f, maxRange), else 1.0f.
     double maxRange = (double)radius * 5.0f;
     if (!(maxRange > 100.0))
         maxRange = 100.0;
@@ -630,13 +629,13 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     if (!(dist < maxRange))
         return defaultResult;
 
-    // Normalise by 1 / sqrt(rounded LenSq), kept unrounded.
+    // Normalise by 1 / sqrt(rounded lenSq), kept unrounded.
     double const inv = 1.0 / std::sqrt((double)lenSqF);
     toPoint.x = (float)(toPoint.x * inv);
     toPoint.y = (float)(toPoint.y * inv);
     toPoint.z = (float)(toPoint.z * inv);
 
-    // A zero speed argument is refilled from the iface (slots +0xf0 / +0xd8).
+    // A zero speed argument is refilled from the iface (GetAngularSpeedXY / GetSpeed).
     if (angularSpeed == 0.0f)
         angularSpeed = iface->GetAngularSpeedXY(0.0f, 1.0f);
     if (linearSpeed == 0.0f)
@@ -674,7 +673,7 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
         (double)toLeft.x * toLeft.x);
 
     // Unordered keeps the left distance. Inside a turn circle (strictly less than the
-    // rounded TurnRadius) the approach costs extra; otherwise 1.0f.
+    // rounded turnRadius) the approach costs extra; otherwise 1.0f.
     double const minCentreDist = ((double)distRight < distLeft) ? distRight : distLeft;
     if (!(minCentreDist < (double)turnRadius))
         return defaultResult;
@@ -692,13 +691,12 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     if (facingD < 0.0)
         facing = 0.0f;
 
-    // _CIpow(Facing, 2.0) (DAT_0639c420), unrounded.
+    // pow(facing, 2.0), unrounded.
     return std::pow((double)facing, 2.0) * scaled / linearSpeed;
 }
 
-// The null guard is retail's. Retail reuses its argument slot as the
-// out buffer (not pre-zeroed); failure returns 0 either way, so the zero-init is
-// equivalent.
+// The null guard is the original's. The original does not pre-zero the out value;
+// failure returns 0 either way, so the zero-init is equivalent.
 // Retail: 0x062e6200
 unsigned GetObjectTypeOrZero(IObjInspect const* iface)
 {
@@ -706,7 +704,7 @@ unsigned GetObjectTypeOrZero(IObjInspect const* iface)
         return 0;
 
     unsigned type = 0;
-    if (iface->GetType(type) != 0) // vtable +0x88, nonzero == failure
+    if (iface->GetType(type) != 0) // nonzero == failure
         return 0;
     return type;
 }
@@ -717,8 +715,8 @@ void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface)
 {
     if (iface != nullptr)
     {
-        // Writes the object's physical centre (get_physical_radius), not its position;
-        // the radius is discarded. A non-zero status calls get_id() and returns zero.
+        // Writes the object's physical centre (GetPhysicalRadius), not its position;
+        // the radius is discarded. A non-zero status calls GetID() and returns zero.
         float unusedRadius = 0.0f;
         int const status = iface->GetPhysicalRadius(unusedRadius, *outPos);
         if (status == 0)

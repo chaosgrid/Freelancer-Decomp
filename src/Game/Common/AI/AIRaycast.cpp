@@ -3,14 +3,14 @@
 //
 // See AISteerInternal.h for the per-function write-up.
 //
-// Retail: Common.dll (062df830..062e1c90).
+// Retail: Common.dll.
 
 #include "Common/AISteer.h"
 #include "AISteerInternal.h"
 #include "Port/BitCast.h"
-#include "Common/Csys.h"          // Matrix, Transform, MatrixColumn0/1/2, Acquire3DMathEngine
-#include "Common/CmnMisc.h"          // FastInvSqrt
-#include "X86Math/X86Math.h"              // CI3DMathEngine::TransformXform
+#include "Common/Csys.h"
+#include "Common/CmnMisc.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstring>
@@ -122,9 +122,8 @@ namespace
     // once in RayTransformedBoxNearestHit. Builds an OrientedBox from a Transform and a local
     // AABB given as {MinX,MaxX,MinY,MaxY,MinZ,MaxZ}:
     //   axes       = the rotation's columns 0/1/2, raw, no sign flip;
-    //   HalfExtent = |max - min| * 0.5, with the double 0.5 at DAT_0639df88, one float round;
-    //   Center     = FUN_06299880(Xform, LocalMin + HalfExtent): float add (FUN_062887d0),
-    //                then 3DMathEngine slot 0x28 (TransformXform).
+    //   halfExtent = |max - min| * 0.5 with the double 0.5, one float round;
+    //   center     = TransformXform(xform, localMin + halfExtent), the add in float.
     OrientedBox BuildOBBFromTransformAndAABB(Transform const& xform, float const* aabbMinMax)
     {
         OrientedBox box;
@@ -141,6 +140,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x062e0a60
 bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Transform const& xformB, float const* aabbB)
 {
     OrientedBox const boxA = BuildOBBFromTransformAndAABB(xformA, aabbA);
@@ -158,8 +158,8 @@ namespace
     // Slab-test half-space clip, inlined six times in RayAABBIntersect (once per box face):
     // the two per-axis blocks pass (Dir[i], -(Origin[i]+Half[i])) and
     // (-Dir[i], Origin[i]-Half[i]). Rejects if the ray starts on the wrong side and points
-    // away; otherwise tightens whichever of TMin/TMax this plane bounds.
-    // Precision: Denom and Numer are floats, the Denom*TMin / Denom*TMax products stay on the
+    // away; otherwise tightens whichever of tMin/tMax this plane bounds.
+    // Precision: denom and numer are floats, the denom*tMin / denom*tMax products stay on the
     // x87 stack for their compare (NaN skips the store), and the quotient is rounded to float.
     bool ClipHalfSpace(float denom, float numer, float& tMin, float& tMax)
     {
@@ -179,7 +179,7 @@ namespace
             if ((double)denom * tMax < numer)
                 tMax = (float)((double)numer / denom);
         }
-        else // Denom == 0 (or NaN): ray parallel to this face's plane.
+        else // denom == 0 (or NaN): ray parallel to this face's plane.
         {
             // Greater and unordered both reject.
             if (!(numer <= 0.0f))
@@ -192,7 +192,7 @@ namespace
 // Retail: 0x062df830
 bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector const& sphereCenter, float const& radius, float* outT)
 {
-    // L = Center - Origin stays on the x87 stack; B is rounded to float, Disc is not.
+    // L = center - origin stays on the x87 stack; b is rounded to float, disc is not.
     double const lx = (double)sphereCenter.x - rayOrigin.x;
     double const ly = (double)sphereCenter.y - rayOrigin.y;
     double const lz = (double)sphereCenter.z - rayOrigin.z;
@@ -221,7 +221,7 @@ bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector co
             *outT = t0;
         return true;
     }
-    // Not-less or NaN writes T1.
+    // Not-less or NaN writes t1.
     if (outT)
         *outT = (t0 < t1) ? t0 : t1;
     return true;
@@ -254,7 +254,7 @@ bool RayAABBIntersect(Vector const& localOrigin, Vector const& localDir, Vector 
 // Retail: 0x062dfd80
 bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, OrientedBox const& box, int* outHitType, Vector* outPoints)
 {
-    // FUN_06288800, float per component.
+    // Float per component.
     Vector const o = Sub(rayOrigin, box.center);
 
     // Each sum (z-term + y-term) + x-term on the x87 stack, rounded to float.
@@ -271,15 +271,15 @@ bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, Orie
     };
 
     float tMin = 0.0f;
-    float tMax = 3.4028235e+38f; // 0x7f7fffff (FLT_MAX)
-    // Retail has no null test on OutHitType or OutPoints; its one caller passes both.
+    float tMax = 3.4028235e+38f; // FLT_MAX
+    // No null test on outHitType or outPoints, as in the original; its one caller passes both.
     if (!RayAABBIntersect(localOrigin, localDir, box.halfExtent, tMin, tMax))
     {
         *outHitType = RAY_BOX_MISS;
         return false;
     }
 
-    // The exit point both arms write: TMax*D.z is rounded before its add, x and y add the
+    // The exit point both arms write: tMax*rayDir.z is rounded before its add, x and y add the
     // origin to the unrounded product.
     float const exitZProduct = tMax * rayDir.z;
     Vector const exit{
@@ -290,8 +290,8 @@ bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, Orie
     // Not-greater (and NaN) is the inside arm.
     if (tMin > 0.0f)
     {
-        // Entered from outside: hit type 2, entry point (TMin*D rounded into a Vector,
-        // then + origin, two roundings) in [0], exit point in [1].
+        // Entered from outside: RAY_BOX_ENTER, entry point (tMin*rayDir rounded into a
+        // Vector, then + origin, two roundings) in [0], exit point in [1].
         *outHitType = RAY_BOX_ENTER;
         Vector const scaled{ tMin * rayDir.x, tMin * rayDir.y, tMin * rayDir.z };
         outPoints[0] = Vector{ scaled.x + rayOrigin.x, scaled.y + rayOrigin.y, scaled.z + rayOrigin.z };
@@ -299,8 +299,8 @@ bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, Orie
         return true;
     }
 
-    // Ray origin already inside the box: hit type 1, ONLY the exit point, into
-    // OutPoints[0]; OutPoints[1] is left untouched.
+    // Ray origin already inside the box: RAY_BOX_INSIDE, ONLY the exit point, into
+    // outPoints[0]; outPoints[1] is left untouched.
     *outHitType = RAY_BOX_INSIDE;
     outPoints[0] = exit;
     return true;
@@ -312,8 +312,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
                                             Transform const& xform, float const* aabbMinMax,
                                             Vector* outPoint, bool* outStartsInside)
 {
-    // The same inlined box setup as TransformedBoxesIntersect; the 15 contiguous float locals
-    // are the OrientedBox FUN_062dfd80 indexes.
+    // The same inlined box setup as TransformedBoxesIntersect.
     OrientedBox const box = BuildOBBFromTransformAndAABB(xform, aabbMinMax);
 
     // Cleared before any test, so it is written even on the "no intersection" exits.
@@ -326,7 +325,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
                        rayOrigin.z - box.center.z };
 
     // The rest is Eberly's ray-vs-OBB separating-axis test (Wild Magic Ray3Box3
-    // "TestIntersection"), unrolled over the three box axes and then the three RayDir x Diff
+    // "TestIntersection"), unrolled over the three box axes and then the three rayDir x diff
     // cross axes. The parallel term is deliberately not part of the first three tests: this
     // is the ray form ("started outside the slab and heading away from it"), not the segment
     // form ("|DdU| > extent + |WdU|").
@@ -354,35 +353,36 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
     if (std::fabs(ddU2) > box.halfExtent.z && ddU2 * wdU2 >= 0.0)
         return false;
 
-    // WxD = RayDir x Diff. x and y are rounded; z is stored rounded but the first cross test
-    // uses the unrounded z still in ST0.
+    // WxD = rayDir x diff. x and y are rounded; z is stored rounded but the first cross test
+    // uses the unrounded z still on the x87 stack.
     float const wxDx = (float)((double)diff.z * rayDir.y - (double)diff.y * rayDir.z);
     float const wxDy = (float)((double)diff.x * rayDir.z - (double)diff.z * rayDir.x);
     double const wxDzExact = (double)diff.y * rayDir.x - (double)diff.x * rayDir.y;
     float const wxDz = (float)wxDzExact;
 
-    // --- RayDir x Box.axisX --- returns 0 only on |dot| > radius.
+    // --- rayDir x box.axisX --- returns 0 only on |dot| > radius.
     double const aWxDdU0 = std::fabs((wxDzExact * box.axisX.z + (double)wxDy * box.axisX.y) + (double)wxDx * box.axisX.x);
     if (aWxDdU0 > (double)aWdU2 * box.halfExtent.y + (double)box.halfExtent.z * aWdU1)
         return false;
 
-    // --- RayDir x Box.axisY ---
+    // --- rayDir x box.axisY ---
     double const aWxDdU1 = std::fabs(((double)box.axisY.z * wxDz + (double)box.axisY.y * wxDy) + (double)box.axisY.x * wxDx);
     if (aWxDdU1 > (double)aWdU2 * box.halfExtent.x + (double)box.halfExtent.z * aWdU0)
         return false;
 
-    // --- RayDir x Box.axisZ --- compiled the other way up (continues on radius >= |dot| and
+    // --- rayDir x box.axisZ --- compiled the other way up (continues on radius >= |dot| and
     // NaN); same sense as the two above.
     double const aWxDdU2 = std::fabs(((double)box.axisZ.z * wxDz + (double)box.axisZ.y * wxDy) + (double)box.axisZ.x * wxDx);
     if ((double)box.halfExtent.y * aWdU0 + (double)aWdU1 * box.halfExtent.x < aWxDdU2)
         return false;
 
-    // The slab clipper for the actual points. Retail seeds the hit-type slot with 0 and
-    // ignores FUN_062dfd80's bool, switching on the slot.
+    // The slab clipper for the actual points. The hit type starts as RAY_BOX_MISS and
+    // RayOrientedBoxIntersect's bool is ignored; the code switches on the hit type.
     int hitType = RAY_BOX_MISS;
-    // RETAIL UB: this two-Vector scratch is uninitialised in retail. When FUN_062dfd80 reports type 0 after the SAT passed (reachable, e.g.
-    // a NaN RayDir from a zero-length normalise in the caller, or a zero RayDir with
-    // the origin inside the box), retail reads stack garbage in the two-point branch
+    // RETAIL UB: the original leaves this two-Vector scratch uninitialised. When
+    // RayOrientedBoxIntersect reports RAY_BOX_MISS after the SAT passed (reachable, e.g.
+    // a NaN rayDir from a zero-length normalise in the caller, or a zero rayDir with
+    // the origin inside the box), the original reads stack garbage in the two-point branch
     // below; the port zero-fills it instead.
     Vector hitPoints[2] = { Vector{ 0.0f, 0.0f, 0.0f }, Vector{ 0.0f, 0.0f, 0.0f } };
     RayOrientedBoxIntersect(rayOrigin, rayDir, box, &hitType, hitPoints);
@@ -412,13 +412,12 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
     return true;
 }
 
-// BuildPerpendicularBasis is FUN_062e0cf0; see AISteerInternal.h.
 // Helpers local to this file.
 namespace
 {
-    // FUN_062df7f0, cdecl, one float, result left unrounded in ST0; only called from
-    // BuildPerpendicularBasis. 0.5f at DAT_063a073c, 1.5f at DAT_063a0740; the shift is
-    // logical (SHR).
+    // The result is left unrounded; only called from BuildPerpendicularBasis. The shift is
+    // logical (unsigned).
+    // Retail: 0x062df7f0
     double FastInvSqrtX87(float x)
     {
         double const half = (double)x * 0.5f;
@@ -443,7 +442,7 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
     }
 
     // Greater and unordered take the y-dominant arm. Each arm passes the float-rounded sum of
-    // squares to FUN_062df7f0 and multiplies by its unrounded result.
+    // squares to FastInvSqrtX87 and multiplies by its unrounded result.
     if (!(std::fabs(dir->y) <= std::fabs(dir->x)))
     {
         double const scale = FastInvSqrtX87((float)((double)dir->y * dir->y + (double)dir->z * dir->z));
@@ -459,7 +458,7 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
         out1->z = (float)(scale * dir->x);
     }
 
-    // Out2 = Out1 x Dir, one rounding per component.
+    // out2 = out1 x dir, one rounding per component.
     float const x = (float)((double)out1->z * dir->y - (double)out1->y * dir->z);
     float const y = (float)((double)out1->x * dir->z - (double)out1->z * dir->x);
     float const z = (float)((double)out1->y * dir->x - (double)out1->x * dir->y);
@@ -473,7 +472,8 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
 int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, float* outT)
 {
-    // Retail passes SegStart and SegDir by value; the const references read the same floats.
+    // The original passes segStart and segDir by value; the const references read the same
+    // floats.
     // Precision: a name ending in Exact stays on the x87 stack, every float is a rounded image.
 
     // Height = the inlined fast length (magic from L's float image, Newton step and multiply
@@ -485,7 +485,7 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
     double const invAxisLen = 1.0 / std::sqrt(axisLenSqExact);
     Vector unitAxis{ (float)(segDir.x * invAxisLen), (float)(segDir.y * invAxisLen), (float)(segDir.z * invAxisLen) };
 
-    // Already normalised, so UnitAxis is not modified.
+    // Already normalised, so unitAxis is not modified.
     Vector basis1, basis2;
     BuildPerpendicularBasis(&basis1, &basis2, &unitAxis, true);
 
@@ -501,7 +501,8 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
     double const dirLenSqExact = ((double)d3 * d3 + d2Sq) + d1Sq;
     float const invDirLen = (float)(1.0 / InlineFastLength(dirLenSqExact));
 
-    // r = RayOrigin - SegStart on the x87 stack; o1 / o2 / o3 against b1 / b2 / the axis.
+    // r = rayOrigin - segStart on the x87 stack; o1 / o2 / o3 against basis1 / basis2 / the
+    // axis.
     double const rx = (double)rayOrigin.x - segStart.x;
     double const ry = (double)rayOrigin.y - segStart.y;
     double const rz = (double)rayOrigin.z - segStart.z;
@@ -511,7 +512,7 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
 
     double const radiusSqExact = (double)radius * radius;
 
-    // Double 0.999999999999 at DAT_063a0750; less and unordered take the general path.
+    // Double 0.999999999999; less and unordered take the general path.
     if (std::fabs(d3) >= 0.999999999999)
     {
         // Ray parallel to the axis. Returns 0 on less and unordered.
@@ -571,7 +572,7 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
         }
     }
 
-    // The cap at SegStart. B' and C' overwrite B / C rounded; the discriminant stays unrounded.
+    // The cap at segStart. B' and C' overwrite B / C rounded; the discriminant stays unrounded.
     b = (float)((double)o3 * d3 + b);
     c = (float)((double)o3 * o3 + c);
     double const discApex = (double)b * b - c;
@@ -611,7 +612,7 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
         }
     }
 
-    // The cap at SegStart + SegDir. B'' is stored rounded, and its square is the unrounded
+    // The cap at segStart + segDir. B'' is stored rounded, and its square is the unrounded
     // B'' times the rounded image; C'' stays unrounded.
     double const bTopExact = (double)b - (double)d3 * height;
     b = (float)bTopExact;
@@ -657,13 +658,13 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
 bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, Vector* outPoint)
 {
-    // Retail takes a pointer to one 7-dword record {Radius, SegStart, SegDir} and copies it
-    // onto the stack as FUN_062e0e10's by-value arguments; the port passes the three pieces.
+    // The original takes a pointer to one record {radius, segStart, segDir} and copies it
+    // into RaySegmentCapsuleIntersect's by-value arguments; the port passes the three pieces.
     float ts[2];
     int const hitCount = RaySegmentCapsuleIntersect(rayOrigin, rayDir, radius, segStart, segDir, ts);
 
-    // RETAIL UB: Points[0] is copied to *OutPoint unconditionally; with no valid t retail
-    // copies uninitialised stack. The port zero-fills instead.
+    // RETAIL UB: points[0] is copied to *outPoint unconditionally; with no valid t the
+    // original copies uninitialised stack. The port zero-fills instead.
     Vector points[2] = { Vector{ 0.0f, 0.0f, 0.0f }, Vector{ 0.0f, 0.0f, 0.0f } };
     int validCount = 0;
     for (int i = 0; i < hitCount; ++i)
@@ -690,7 +691,7 @@ bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, fl
 // Retail: 0x062e1410
 bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, Vector const& segDir)
 {
-    // Retail takes the same 7-dword capsule record as RaySegmentCapsuleFirstHit; the port
+    // The original takes the same capsule record as RaySegmentCapsuleFirstHit; the port
     // passes the pieces. The offset stays on the x87 stack.
     double ox = (double)point.x - segStart.x;
     double oy = (double)point.y - segStart.y;
@@ -715,7 +716,7 @@ bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, V
         }
         else
         {
-            // Past the far end, offset from SegStart + SegDir.
+            // Past the far end, offset from segStart + segDir.
             ox -= segDir.x;
             oy -= segDir.y;
             oz -= segDir.z;
@@ -728,7 +729,7 @@ bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, V
 }
 
 // Clamps the dot to [-1, 1]; NaN passes unchanged. The result is
-// returned in ST0 without a float store, so it is a double here: a caller that rounds it to
+// returned on the x87 stack without a float store, so it is a double here: a caller that rounds it to
 // float rounds where retail does, and one that keeps it on the stack keeps the full value.
 // Retail: 0x062e1630
 double ClampedDot3(Vector const& a, Vector const& b)
@@ -775,20 +776,19 @@ bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
         return true;
     }
 
-    // 4.0f at DAT_063a05c0.
     float const disc = (float)((double)b * b - ((c0 - combinedRadiusSq) * a) * 4.0f);
-    // Less and unordered both fail to *OutT = -1.
+    // Less and unordered both fail to *outT = -1.
     if (disc >= 0.0f && (double)a * a >= 0.01f)
     {
-        // Root2 is rounded, Root1 stays unrounded.
+        // root2 is rounded, root1 stays unrounded.
         double const sqrtDisc = std::sqrt((double)disc);
         double const invTwoA = 1.0f / ((double)a + a);
         float const root2 = (float)((sqrtDisc - b) * invTwoA);
         double const root1 = (-(double)b - sqrtDisc) * invTwoA;
-        // Root1 only when Root2 is strictly greater; equal and unordered keep Root2.
+        // root1 only when root2 is strictly greater; equal and unordered keep root2.
         float const t = (root2 > root1) ? (float)root1 : root2;
         *outT = t;
-        // Only a negative T returns 0 (OutT keeps it); zero, positive and NaN return 1.
+        // Only a negative t returns 0 (outT keeps it); zero, positive and NaN return 1.
         return !(t < 0.0f);
     }
 
@@ -799,8 +799,8 @@ bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
 // Helpers local to this file.
 namespace
 {
-    // The clamp + _CIacos + FABS tail both bearing helpers inline. The dot arrives rounded to
-    // float; the clamps are strict (NaN passes). The result stays unrounded in ST0 for the
+    // The clamp + acos + fabs tail both bearing helpers inline. The dot arrives rounded to
+    // float; the clamps are strict (NaN passes). The result stays unrounded for the
     // caller, hence double.
     double BearingClampedAcos(float dot)
     {
@@ -816,8 +816,8 @@ namespace
     }
 } // namespace
 
-// Two-interface bearing: the angle between (Self's centre - Target's
-// centre) and column 2 of Self's own transform.
+// Two-interface bearing: the angle between (self's centre - target's
+// centre) and column 2 of self's own transform.
 // Retail: 0x062e1aa0
 double BearingAngleToIface(IObjInspect const* self, IObjInspect const* target)
 {
@@ -826,13 +826,13 @@ double BearingAngleToIface(IObjInspect const* self, IObjInspect const* target)
         return 0.0;
     }
 
-    // Retail queries Target first, then Self, each with the inlined GetIfacePositionOrZero.
+    // target first, then self, as in the original.
     Vector posTarget;
     GetIfacePositionOrZero(&posTarget, target);
     Vector posSelf;
     GetIfacePositionOrZero(&posSelf, self);
 
-    // The matrix is read at +8/+0x14/+0x20 (column 2).
+    // Only column 2 of the matrix is read.
     Matrix const& m = self->GetTransform().rotation;
 
     float const dx = posSelf.x - posTarget.x;
@@ -866,9 +866,9 @@ double BearingAngleToIface(IObjInspect const* self, IObjInspect const* target)
     return BearingClampedAcos(dot);
 }
 
-// FUN_062e1c90, cdecl(Self, Vector const* Point), two parameters; all three
-// callers push two dwords. Same bearing as BearingAngleToIface against a caller-supplied
+// Same bearing as BearingAngleToIface against a caller-supplied
 // point, but its normalisation rounds differently (see below).
+// Retail: 0x062e1c90
 double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoint)
 {
     if (self == nullptr)
