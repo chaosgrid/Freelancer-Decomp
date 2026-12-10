@@ -23,7 +23,7 @@ namespace
         int Exponent;              // Bias 0x3fff; sign is applied after conversion.
     };
 
-    // MSVCRT's 12-byte decimal power tables (SysWOW64 file RVAs 0xb5410/0xb5570).
+    // MSVCRT's 12-byte decimal power tables.
     // Five words of mantissa followed by the biased exponent. The table is indexed
     // in groups of seven: 10^(1..7), 10^(8,16..56), then powers of 64,512,4096.
     static unsigned short const g_PositivePowers[29][6] = {
@@ -230,7 +230,7 @@ namespace
                     (significand & UINT64_C(0xfffffffffffff));
             else
             {
-                // 10162f37 restores the original mantissa, shifts relative to
+                // The CRT restores the original mantissa, shifts relative to
                 // -1023, rounds to 53 bits, then packs with a 12-bit shift. The
                 // final extra bit is discarded rather than rounded again.
                 unsigned int shift = -1023 - (value.Exponent - 0x3fff);

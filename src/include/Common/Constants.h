@@ -15,7 +15,7 @@
 class INIReader;
 
 // ---------------------------------------------------------------------------
-// ReadConstants — globals use retail namespace names for mangles.
+// ReadConstants — the globals keep the original namespace names.
 // ---------------------------------------------------------------------------
 COMMON_API bool __cdecl ReadConstants(char const* relPath);
 
@@ -25,8 +25,8 @@ COMMON_API extern float g_LootUnseenLifeTime;  // retail: LOOT_UNSEEN_LIFE_TIME
 COMMON_API extern float g_LootUnseenRadius;  // retail: LOOT_UNSEEN_RADIUS
 COMMON_API extern float g_MusicCrossFadeDelay;  // retail: MUSIC_CROSS_FADE_DELAY
 COMMON_API extern float g_JettisonedCargoVelocity;  // retail: JETTISONED_CARGO_VELOCITY
-// SND_CARGO_JETTISONED and FIRE_FAILED_SOUND are ?<name>@@3UID_String@@A in retail, not
-// unsigned; they are declared with the rest of the ID_String globals in CmnMisc.h.
+// g_SndCargoJettisoned and g_FireFailedSound are IDString objects, not unsigned; they are
+// declared with the rest of the IDString globals in CmnMisc.h.
 COMMON_API extern float g_MuzzleConeAngle;  // retail: MUZZLE_CONE_ANGLE
 COMMON_API extern float g_FireFailedDelay;  // retail: FIRE_FAILED_DELAY
 // retail: PLAYER_COLLISION_GROUP_HIT_PTS_SCALE
@@ -71,7 +71,7 @@ namespace ShieldEquipConsts
 
 namespace ThrusterEquipConsts
 {
-    // ?INTERIOR_SOUND_NAME@ThrusterEquipConsts@@3UID_String@@A -- an ID_String, not a bare id.
+    // An IDString, not a bare id.
     COMMON_API extern IDString g_InteriorSoundName;  // retail: INTERIOR_SOUND_NAME
     COMMON_API extern IDString g_ExteriorSoundName;  // retail: EXTERIOR_SOUND_NAME
     COMMON_API extern float g_MaxVolumeForce;  // retail: MAX_VOLUME_FORCE

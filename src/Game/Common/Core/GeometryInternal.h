@@ -12,6 +12,5 @@
 #include "Common/Csys.h"
 #include <cstddef>
 
-// FUN_062dbb90: Out = the 3DMathEngine's TransposeTransform (slot +0x38) of Src by M, bounced
-// through a scratch Vector.
+// Sets *out to the 3DMathEngine's TransposeTransform of src by m, through a scratch Vector.
 void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector const* src);

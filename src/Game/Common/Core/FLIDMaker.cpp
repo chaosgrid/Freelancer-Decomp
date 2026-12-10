@@ -1,5 +1,5 @@
-// Name ids: CFLIDMaker, the CRC hash that turns a name into an id, CreateID, MakeId and
-// MakeLocationID, and the ID_String and CHARACTER_ID types.
+// Name ids: FLIDMaker, the CRC hash that turns a name into an id, CreateID, MakeID and
+// MakeLocationID, and the IDString and CharacterID types.
 //
 // The declarations are in FLIDMaker.h.
 //
@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Retail FLIDMaker CRC state, 0x41c bytes.
+// The FLIDMaker CRC state.
 struct FlidCRCState
 {
     unsigned int Table[256];
@@ -29,7 +29,7 @@ struct FlidCRCState
     unsigned char UseTablePath;
     unsigned int RunningCRC;
 
-    // Feeds one byte into runningCRC.
+    // Feeds one byte into RunningCRC.
     void UpdateCRC(unsigned char byte);
 };
 
@@ -81,7 +81,7 @@ namespace
 
     void InitMakeIDTable()
     {
-        // DAT_063ed230: CRC-16-CCITT poly 0x1021, MSB-first table.
+        // CRC-16-CCITT poly 0x1021, MSB-first table.
         if (g_MakeIDTableReady)
             return;
 
@@ -108,8 +108,7 @@ namespace
 
     unsigned int ReflectBits(unsigned int value, int bitCount)
     {
-        // Overwrites the low BitCount bits with Value's bits reversed (inlined twice in
-        // Initialize in retail).
+        // Overwrites the low bitCount bits with value's bits reversed.
         unsigned int result = value;
         unsigned int source = value;
         int bitIndex = 0;
@@ -258,11 +257,12 @@ int FLIDMaker::Initialize()
     return 1;
 }
 
+// Initialize's result is not checked (a failed allocation faults on the next read, as in the
+// original). Port-only: the original copies the name into a 0x100-byte stack buffer unbounded;
+// here at most 0xff bytes are copied and hashed.
+// Retail: 0x0630d1f0
 unsigned int FLIDMaker::CreateStaticID(char const* name)
 {
-    // FUN_0630d1f0. Initialize's result is not checked (a failed allocation faults on the next
-    // read, as in retail). Deviation: retail copies the name into a 0x100-byte stack buffer
-    // unbounded; the port copies at most 0xff bytes and hashes what it copied.
     if (m_CRCState == nullptr)
         Initialize();
 
@@ -322,7 +322,7 @@ bool IDString::IsEmpty() const
 
 char const* IDString::GetString() const
 {
-    // Four rotating 0x20-byte slots at DAT_0640a780 (counter DAT_0658a818); "0x" + hex.
+    // Four rotating 0x20-byte slots; "0x" + hex.
     unsigned int slotOffset = (g_IDStringHexSlot & 3) * ID_STRING_HEX_SLOT_BYTES;
     g_IDStringHexSlot += 1;
     char* slot = g_IDStringHexScratch + slotOffset;
@@ -333,15 +333,15 @@ char const* IDString::GetString() const
 }
 
 // ---------------------------------------------------------------------------
-// CHARACTER_ID — the seven symbols retail Common.dll exports. See the export
-// table transcribed in IServerTypes.h; all seven are COMMON_API there,
-// so all seven must have exactly one out-of-line definition, here.
+// CharacterID — the seven symbols Common.dll exports. All seven are COMMON_API in
+// IServerTypes.h, so all seven must have exactly one out-of-line definition, here.
 // ---------------------------------------------------------------------------
 
+// Port-only: the original writes only Buffer[0]; here the whole buffer is zeroed (nothing reads
+// past the terminator).
+// Retail: 0x06261030
 CharacterID::CharacterID()
 {
-    // RVA 0x1030. Deviation: retail writes only Buffer[0]; the port zeroes the whole buffer
-    // (nothing reads past the terminator).
     memset(Buffer, 0, sizeof(Buffer));
 }
 
@@ -350,51 +350,57 @@ bool CharacterID::IsValid() const
     return Buffer[0] != '\0';
 }
 
+// One byte only.
+// Retail: 0x06261050
 void CharacterID::Invalidate()
 {
-    // RVA 0x1050: one byte only.
     Buffer[0] = '\0';
 }
 
+// A strcpy, not a full-buffer copy.
+// Retail: 0x0632e720
 CharacterID const& CharacterID::operator=(CharacterID const& other)
 {
-    // RVA 0xce720: a strcpy loop, not a full-buffer copy.
     strcpy(Buffer, other.Buffer);
     return *this;
 }
 
-// The comparisons (0632e740 / 0632e760 / 0632e780) use DACOM.DLL stricmp.
+// The comparisons use DACOM.DLL stricmp.
+// Retail: 0x0632e740
 bool operator<(CharacterID const& lhs, CharacterID const& rhs)
 {
     return CallDacomStricmp(lhs.Buffer, rhs.Buffer) < 0;
 }
 
+// Retail: 0x0632e760
 bool operator==(CharacterID const& lhs, CharacterID const& rhs)
 {
     return CallDacomStricmp(lhs.Buffer, rhs.Buffer) == 0;
 }
 
+// Retail: 0x0632e780
 bool operator!=(CharacterID const& lhs, CharacterID const& rhs)
 {
     return CallDacomStricmp(lhs.Buffer, rhs.Buffer) != 0;
 }
 
+// No null or length checks (a null name prints "(null)" in both CRTs). Port-only: the original's
+// sprintf is unbounded; here it truncates at the 0x100 buffer.
+// Retail: 0x062662d0
 unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
 {
-    // FUN_062662d0. No null or length checks (a null Name prints "(null)" in both CRTs).
-    // Deviation: retail's sprintf is unbounded; the port truncates at the 0x100 buffer.
     char local[0x100];
     _snprintf(local, sizeof(local), "%X_%s", baseID, name);
     local[sizeof(local) - 1] = '\0';
     return CreateID(local);
 }
 
+// Lower-cased, CRC from 0xFFFF through g_MakeIDTable. No null check. Port-only: the original's
+// copy into the 0x80-byte buffer is unbounded; here at most 0x7f bytes are copied. The original's
+// table is initialised data; here the same table is computed on first use.
+// Retail: 0x0630e510
 unsigned short __cdecl MakeID(char const* name)
 {
-    // FUN_0630e510: lower-cased, CRC from 0xFFFF through DAT_063ed230. No null check.
-    // Deviation: retail's copy into the 0x80-byte buffer is unbounded; the port copies at most
-    // 0x7f bytes. DAT_063ed230 is initialised data in retail; the port computes the same table
-    // on first use.
     InitMakeIDTable();
 
     char local[MAKE_ID_COPY_BYTES];

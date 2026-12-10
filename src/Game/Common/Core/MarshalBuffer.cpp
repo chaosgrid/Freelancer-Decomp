@@ -1,12 +1,12 @@
 // MarshalBuffer, the network message serialiser: put and get for the plain types, strings, FmtStr
-// and costumes, and for EquipDescList and GoodDescList.
+// and costumes, and for EquipDescList and CGoodDescList.
 //
 // The class is declared in MarshalBuffer.h.
 //
 // Retail: Common.dll, class MarshalBuffer.
 
 #include "Common/GoodList.h"
-#include "Common/INIReader.h"   // StringAlloc -- get_EquipDescList's hardpoint names
+#include "Common/INIReader.h"   // StringAlloc for GetEquipDescList's hardpoint names
 #include "Port/BitCast.h"
 
 #include <cstdint>
@@ -29,10 +29,10 @@ MarshalBuffer::MarshalBuffer()
 {
 }
 
+// A raw copy, no self-assignment check.
+// Retail: 0x06263b40
 MarshalBuffer& MarshalBuffer::operator=(const MarshalBuffer& other)
 {
-    // RVA 0x3b40 (ICF-folded with Personality::RepairUseStruct::operator=): a raw copy, no
-    // self-assignment check.
     m_BufferBase = other.m_BufferBase;
     m_BufferSize = other.m_BufferSize;
     m_Cursor = other.m_Cursor;
@@ -54,7 +54,7 @@ void MarshalBuffer::Clear()
 
 void MarshalBuffer::UseDefault()
 {
-    // The static 0x4000-byte buffer at DAT_063fd2c8.
+    // The shared static 0x4000-byte buffer.
     static unsigned char gDefaultBuffer[0x4000];
     m_BufferBase = gDefaultBuffer;
     m_BufferSize = 0x4000;
@@ -84,7 +84,7 @@ void MarshalBuffer::UseWriteBuffer(unsigned char* data, int size)
     m_ReadMode = 0;
 }
 
-// --- Core put/get_void ---
+// --- Core PutVoid/GetVoid ---
 
 void MarshalBuffer::PutVoid(const void* src, int count)
 {
@@ -94,7 +94,7 @@ void MarshalBuffer::PutVoid(const void* src, int count)
     unsigned char* dst = m_Cursor;
     const unsigned char* s = static_cast<const unsigned char*>(src);
 
-    // Dwords, then the 0..3 tail bytes, as retail.
+    // Dwords, then the 0..3 tail bytes, as in the original.
     unsigned int dwords = (unsigned int)count >> 2;
     for (unsigned int i = 0; i < dwords; i++)
     {
@@ -157,10 +157,10 @@ void MarshalBuffer::PutU8(unsigned char value)
     PutVoid(&value, 1);
 }
 
-// get_U8 / get_U16 / get_U32 / get_float (06263aa0 / 06263ad0 / 06263af0 / 06263b20) keep their
-// result in the stack slot made by PUSH ECX, so when get_void reads nothing they return the
-// bytes of `this` that sit there: the high byte, the high word, the whole pointer, the
-// pointer's bits as a float. Retail quirk, reproduced on purpose.
+// GetU8, GetU16, GetU32 and GetFloat start their result from the value of `this`, so when
+// GetVoid reads nothing they return the high byte, the high word, the whole pointer, or the
+// pointer's bits as a float. As in the original, on purpose.
+// Retail: 0x06263aa0
 unsigned char MarshalBuffer::GetU8()
 {
     unsigned char v = (unsigned char)((std::uintptr_t)this >> 24);
@@ -173,6 +173,7 @@ void MarshalBuffer::PutU16(unsigned short value)
     PutVoid(&value, 2);
 }
 
+// Retail: 0x06263ad0
 unsigned short MarshalBuffer::GetU16()
 {
     unsigned short v = (unsigned short)((std::uintptr_t)this >> 16);
@@ -185,6 +186,7 @@ void MarshalBuffer::PutU32(unsigned long value)
     PutVoid(&value, 4);
 }
 
+// Retail: 0x06263af0
 unsigned long MarshalBuffer::GetU32()
 {
     unsigned long v = (unsigned long)(std::uintptr_t)this;
@@ -209,6 +211,7 @@ void MarshalBuffer::PutFloat(float value)
     PutVoid(&value, 4);
 }
 
+// Retail: 0x06263b20
 float MarshalBuffer::GetFloat()
 {
     unsigned long bits = (unsigned long)(std::uintptr_t)this;
@@ -218,17 +221,18 @@ float MarshalBuffer::GetFloat()
 
 void MarshalBuffer::PutBool(bool value)
 {
-    // Retail writes the byte directly (not via put_void), with no bounds check.
+    // As in the original, writes the byte directly rather than through PutVoid, with no bounds
+    // check.
     *m_Cursor = value ? 1 : 0;
     m_Cursor++;
     m_Remaining--;
     m_NumWritten++;
 }
 
+// An empty buffer compares the high byte of `this` with 1, as in the original.
+// Retail: 0x06312970
 bool MarshalBuffer::GetBool()
 {
-    // FUN_06312970. An empty buffer compares the high byte of the pushed `this` with 1 -- a
-    // retail quirk, reproduced on purpose.
     if (m_Remaining < 1)
         return (unsigned char)((std::uintptr_t)this >> 24) == 1;
 
@@ -264,11 +268,11 @@ void MarshalBuffer::PutString(const char* str)
     }
 }
 
+// With fewer than 4 bytes left the length is the value of `this`, as in the original; a real
+// object address is >= 0x4000, so that returns NULL. malloc is not tested.
+// Retail: 0x06312b70
 char* MarshalBuffer::GetString()
 {
-    // FUN_06312b70. With fewer than 4 bytes left the length is the PUSH ECX slot, i.e.
-    // (unsigned)this -- a retail quirk; a real object address is >= 0x4000, so that returns
-    // NULL. malloc is not tested.
     unsigned int len = (unsigned int)(std::uintptr_t)this;
     if (m_Remaining >= 4)
     {
@@ -286,13 +290,14 @@ char* MarshalBuffer::GetString()
     return result;
 }
 
+// Retail: 0x06312bf0
 void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
 {
-    // FUN_06312bf0. MaxLen - 1 is compared unsigned with the length.
+    // maxLen - 1 is compared unsigned with the length.
     unsigned int const cap = (unsigned int)(maxLen - 1);
 
-    // With fewer than 4 bytes left the length is read from the Buf argument's own slot, i.e.
-    // (unsigned)Buf -- a retail quirk; for a real pointer (>= 0x4000) that ends in Buf[0] = 0.
+    // With fewer than 4 bytes left the length is the value of buf, as in the original; for a
+    // real pointer (>= 0x4000) that ends in buf[0] = 0.
     unsigned int len = (unsigned int)(std::uintptr_t)buf;
     if (m_Remaining >= 4)
     {
@@ -309,8 +314,8 @@ void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
 
     if (len > cap)
     {
-        // Truncating: only Cap bytes fit in Buf, but retail still consumes the full Len bytes
-        // so later reads stay cursor-aligned.
+        // Truncating: only cap bytes fit in buf, but the full len bytes are still consumed so
+        // later reads stay cursor-aligned.
         GetVoid(buf, (int)cap);
         buf[cap] = '\0';
         m_Cursor += (len - cap);
@@ -348,10 +353,10 @@ void MarshalBuffer::PutWstring(const wchar_t* str)
     }
 }
 
+// The wide twin of GetString (the same `this`-as-length behaviour; malloc not tested).
+// Retail: 0x06312a40
 wchar_t* MarshalBuffer::GetWstring()
 {
-    // FUN_06312a40, the wide twin of get_string (same `this`-as-length quirk; malloc not
-    // tested).
     unsigned int charLen = (unsigned int)(std::uintptr_t)this;
     if (m_Remaining >= 4)
     {
@@ -392,10 +397,10 @@ void MarshalBuffer::PutFLID(unsigned int id)
     m_NumWritten += 4;
 }
 
+// Fewer than 4 bytes left returns the value of `this`, as in the original.
+// Retail: 0x06313560
 unsigned int MarshalBuffer::GetFLID()
 {
-    // FUN_06313560. Fewer than 4 bytes left returns the pushed `this` -- a retail quirk,
-    // reproduced on purpose.
     if (m_Remaining < 4)
         return (unsigned int)(std::uintptr_t)this;
 
@@ -407,11 +412,12 @@ unsigned int MarshalBuffer::GetFLID()
 
 // --- Complex type marshalling ---
 
+// An upper-bound size from the recursive per-node sizer (FmtStr::Val::GetFlattenedSize),
+// Flatten() into a temporary, then exactly what Flatten() reports writing is copied out. The
+// allocation is not tested.
+// Retail: 0x06312ce0
 void MarshalBuffer::PutFmtStr(const FmtStr& fmt)
 {
-    // RVA 0xb2ce0: an upper-bound size from the recursive per-node sizer (FUN_06312d80, the
-    // same recursion as FmtStr::Val::get_flattened_size), flatten() into a temporary, then
-    // exactly what flatten() reports writing is copied out. The allocation is not tested.
     unsigned int totalSize = 6;
     for (FmtStr::Val const* node = fmt.GetHead(); node != nullptr; node = node->Next)
         totalSize += node->GetFlattenedSize();
@@ -426,14 +432,13 @@ void MarshalBuffer::PutFmtStr(const FmtStr& fmt)
     delete[] tempBuf;
 }
 
+// Unflatten with a size argument of 0; the cursor moves by its result. The original's Unflatten
+// ignores the size and reads on past the buffer when the FmtStr there is longer than what is
+// left; here an empty FmtStr comes back and nothing moves, as GetVoid moves nothing for a value
+// that does not fit.
+// Retail: 0x06312dd0
 FmtStr MarshalBuffer::GetFmtStr()
 {
-    // FUN_06312dd0: unflatten with a size argument of 0; the cursor moves by its result.
-    // Retail copy-constructs the result from the local; returning the local has the same
-    // effect.
-    // Retail's unflatten ignores the size and reads on past the buffer when the FmtStr there is
-    // longer than what is left. The port returns an empty FmtStr and moves nothing then, as
-    // get_void moves nothing for a value that does not fit.
     FmtStr result;
     if (m_Remaining <= 0 || FmtStrFlatSize(m_Cursor, (unsigned int)m_Remaining) == 0)
         return result;
@@ -444,18 +449,14 @@ FmtStr MarshalBuffer::GetFmtStr()
 }
 
 // ---------------------------------------------------------------------------
-// MarshalBuffer::put_EquipDescList / get_EquipDescList (0xb2ea0 / 0xb2ff0).
+// MarshalBuffer::PutEquipDescList / GetEquipDescList.
 //
-// Several of get_EquipDescList's setter calls carry symbol names of unrelated classes
-// (SetSourcePlayerID, SetOwner, set_cause, set_destroyed): these are /OPT:ICF folds of
-// one-line field stores. The real targets: 0x06309b30 archID (+0x4), 0x06309b40 Hardpoint
-// (+0x8), 0x0633bad0 Count (+0x14), 0x06332f50 Health (+0x10), 0x06309b20 Id (+0x2, u16),
-// 0x06309b50 equipped (+0xc).
-// Wire format: item count (int), then per item: archID (u32), Hardpoint (length-prefixed,
-// null as -1), Count (int), Health (float), Id (u16 widened to 4 bytes), equipped (byte
-// 0/1), bMission (byte 0/1). EquipDesc::Cached (+0x00) and Owner (+0x1c) are not on the wire.
+// Wire format: item count (int), then per item: ArchID (u32), Hardpoint (length-prefixed,
+// null as -1), Count (int), Health (float), ID (u16 widened to 4 bytes), Equipped (byte
+// 0/1), Mission (byte 0/1). EquipDesc::Cached and Owner are not on the wire.
 // ---------------------------------------------------------------------------
 
+// Retail: 0x06312ea0
 void MarshalBuffer::PutEquipDescList(const EquipDescList& list)
 {
     PutInt((int)list.Count());
@@ -472,6 +473,7 @@ void MarshalBuffer::PutEquipDescList(const EquipDescList& list)
     }
 }
 
+// Retail: 0x06312ff0
 EquipDescList MarshalBuffer::GetEquipDescList()
 {
     EquipDescList result;
@@ -481,7 +483,7 @@ EquipDescList MarshalBuffer::GetEquipDescList()
         EquipDesc item;
         item.ArchID = GetU32();
 
-        // The malloc'd text is never freed -- retail leaks it on every item.
+        // As in the original, the malloc'd text is never freed; it leaks on every item.
         char* hpText = GetString();
         CacheString hpCache;
         hpCache.Value = StringAlloc(hpText, false);
@@ -499,10 +501,11 @@ EquipDescList MarshalBuffer::GetEquipDescList()
 }
 
 // ---------------------------------------------------------------------------
-// MarshalBuffer::put_GoodDescList / get_GoodDescList (0xb3250 / 0xb3330). Wire format: item
-// count (int), then per item GoodId (u32), Count (int), Price (float), Field0C (float).
+// MarshalBuffer::PutGoodDescList / GetGoodDescList. Wire format: item count (int), then per
+// item GoodID (u32), Count (int), Price (float), Field0C (float).
 // ---------------------------------------------------------------------------
 
+// Retail: 0x06313250
 void MarshalBuffer::PutGoodDescList(const CGoodDescList& list)
 {
     PutInt((int)list.Count());
@@ -516,7 +519,8 @@ void MarshalBuffer::PutGoodDescList(const CGoodDescList& list)
     }
 }
 
-// Retail allocates each element with ??2GoodDesc and reads straight into it.
+// Each element is allocated with new GoodDesc and read straight into.
+// Retail: 0x06313330
 CGoodDescList MarshalBuffer::GetGoodDescList()
 {
     CGoodDescList result;
@@ -533,10 +537,11 @@ CGoodDescList MarshalBuffer::GetGoodDescList()
     return result;
 }
 
+// The four part ids, the accessory count, then that many accessory ids (signed loop, no clamp
+// to 8), with no bounds check.
+// Retail: 0x06313590
 void MarshalBuffer::PutCostume(const Costume& c)
 {
-    // FUN_06313590: the four part ids, the accessory count, then that many accessory ids
-    // (signed loop, no clamp to 8), with no bounds check.
     for (int index = 0; index < 4; ++index)
         PutFLID(c.PartIDs[index]);
     PutFLID(c.AccessoryCount);
@@ -544,12 +549,12 @@ void MarshalBuffer::PutCostume(const Costume& c)
         PutFLID(c.AccessoryIDs[index]);
 }
 
+// The inverse of PutCostume. A short read keeps the previous value. Port-only: in the original a
+// short read of the first five dwords stores the hidden return pointer and unwritten accessory
+// slots are left unset; here those read as 0 and the local starts zeroed.
+// Retail: 0x06313680
 Costume MarshalBuffer::GetCostume()
 {
-    // FUN_06313680, the inverse of put_Costume. Retail re-reads the loop bound each pass; the
-    // port bounds it by the eight slots. A short read keeps the previous value. Deviation:
-    // retail's short read of the first five dwords stores the hidden return pointer and
-    // unwritten accessory slots are stack garbage; the port uses 0 and zeroes the local.
     Costume c;
     memset(&c, 0, sizeof(c));
     unsigned int scratch = 0;
@@ -572,10 +577,10 @@ Costume MarshalBuffer::GetCostume()
         m_Remaining -= 4;
     }
     c.AccessoryCount = scratch;
-    // Retail re-reads the bound from the count every pass (06313759..06313761), so a count above
-    // the eight accessoryIDs writes the ninth id over the count and runs on past the costume. The
-    // port reads at most eight ids and stores a count of at most eight; a negative count reads
-    // none, as in retail.
+    // The original re-reads the bound from the count every pass, so a count above the eight
+    // AccessoryIDs writes the ninth id over the count and runs on past the costume. Here at most
+    // eight ids are read and the stored count is at most eight; a negative count reads none, as
+    // in the original.
     if ((int)c.AccessoryCount > 8)
         c.AccessoryCount = 8;
     scratch = 0;
@@ -606,14 +611,14 @@ int MarshalBuffer::GetNumWritten() const
     return m_NumWritten;
 }
 
+// Retail: 0x06261d90
 unsigned char const* MarshalBuffer::GetBuffer() const
 {
-    // .text:06261d90 (shared ICF body).
     return m_BufferBase;
 }
 
+// Retail: 0x062d1ad0
 int MarshalBuffer::GetBufferSize() const
 {
-    // .text:062d1ad0 (shared ICF body).
     return m_BufferSize;
 }

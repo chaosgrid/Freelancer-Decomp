@@ -4,7 +4,7 @@
 // Delta takes QueryPerformanceCounter readings and falls back to GetTickCount when the two
 // disagree by more than 50 ms. The declarations are in Timing.h.
 //
-// Retail: Common.dll, Common\CTiming.cpp (06307f20..063089d0).
+// Retail: Common.dll, Common\CTiming.cpp.
 
 #include "Common/Timing.h"
 #include "DACOM/DACOM.h"
@@ -22,7 +22,7 @@ namespace
     double g_TimingPeriod = 0.0;
     double g_TimingGlobal = 0.0;
 
-    // DAT_063ed210: the cached GetMachineSpeed() result in whole MHz; negative = not measured.
+    // The cached GetMachineSpeed() result in whole MHz; negative = not measured.
     int g_MachineSpeedMhz = -1;
 
     long long ReadPerformanceCounterOrZero()
@@ -199,10 +199,10 @@ namespace Timing
         return g_TimingGlobal;
     }
 
+    // Whole MHz via tenths; both _ftol conversions keep the low 32 bits.
+    // Retail: 0x06307f20
     int __cdecl GetMachineSpeed()
     {
-        // FUN_06307f20: whole MHz via tenths (constants 063a30f0 / 0639c478 / 063a0460); both
-        // _ftol calls keep the low 32 bits.
         if (g_MachineSpeedMhz < 0)
         {
             int const tenthsMhz = (int)(long long)(TestClockSpeed() / 1000000.0 * 10.0);
@@ -211,9 +211,9 @@ namespace Timing
         return g_MachineSpeedMhz;
     }
 
+    // Retail: 0x063084f0
     Delta::Delta()
     {
-        // RVA 0xa84f0 (no vptr)
         m_Dt = 0.0;
         m_StartTicks = 0;
         m_StopTicks = 0;
@@ -257,10 +257,10 @@ namespace Timing
         return CalculateDeltaSeconds();
     }
 
+    // Start, Stop, CalcDt and swap in one call.
+    // Retail: 0x063089d0
     double Delta::ReadDt()
     {
-        // RVA 0xa89d0: start / stop / calc_dt / swap inlined. Its FDUMP masks come from an
-        // out-of-line builder (FUN_062b7750) and equal 0x100001.
         if (!m_Started)
             Start();
         Stop();

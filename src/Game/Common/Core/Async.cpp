@@ -5,7 +5,7 @@
 // that AddWork signals after the run, for a caller that waits on it. DumpWorkQueue and
 // WorkQueueSize are empty stubs. The declarations are in Async.h.
 //
-// Retail: Common.dll (062fd400..062fd5e0).
+// Retail: Common.dll, namespace Async.
 
 #include "Common/Async.h"
 
@@ -37,9 +37,10 @@ namespace Async
         m_Event = nullptr;
     }
 
+    // Copies both fields, the event handle included.
+    // Retail: 0x062fd420
     CAction::CAction(CAction const& other)
     {
-        // 0x062fd420: copies both fields, the event handle included.
         m_DeleteWhenDone = other.m_DeleteWhenDone;
         m_Event = other.m_Event;
     }
@@ -51,15 +52,15 @@ namespace Async
             CloseHandle(m_Event);
     }
 
+    // Retail: 0x062fd560
     void* CAction::operator new(size_t size)
     {
-        // 0x062fd560: msvcrt malloc
         return malloc(size);
     }
 
+    // Retail: 0x062fd570
     void CAction::operator delete(void* ptr)
     {
-        // 0x062fd570: msvcrt free
         free(ptr);
     }
 
@@ -81,9 +82,9 @@ namespace Async
         return true;
     }
 
+    // Retail: 0x062a8920
     void __cdecl DumpWorkQueue()
     {
-        // 0x062a8920 (empty)
     }
 
     // Retail: 0x06325390

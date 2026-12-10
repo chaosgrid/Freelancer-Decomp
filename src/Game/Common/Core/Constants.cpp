@@ -10,14 +10,14 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/PhySys.h" // PhySys constants (DEFAULT_LINEAR_DAMPING, etc.)
+#include "Common/PhySys.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 
 #include <cstring>
 
-// Static-initialisation order: g_TestString and ThrusterEquipConsts::INTERIOR/EXTERIOR_SOUND_NAME
-// are dynamically initialised; this TU follows EquipDesc.cpp and precedes
+// Static-initialisation order: g_TestString and ThrusterEquipConsts::g_InteriorSoundName and
+// g_ExteriorSoundName are dynamically initialised; this TU follows EquipDesc.cpp and precedes
 // Loadout.cpp and GoodList.cpp.
 
 using CmnGoods::PATH_CHARS;
@@ -130,22 +130,21 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // [Constants] TestValue: .data:063ed180. Written by ReadConstants, read by nothing.
+    // [Constants] TestValue. Written by ReadConstants, read by nothing.
     float g_TestValue = 3.1415f;
 
-    // [Constants] TestString: a fixed 0x80-byte string -- length at .data:063fce20, text at
-    // .data:063fce24 -- seeded with "sample" by the static initializer 063048d0 and refilled
-    // by ReadConstants through FUN_06306020 (copy at most size-1 chars, NUL, return the
-    // length). Read by nothing else in the module.
+    // [Constants] TestString: a fixed 0x80-byte string with its length, seeded with "sample" by
+    // a static initializer and refilled by ReadConstants through CopyBounded. Read by nothing
+    // else in the module.
     struct FixedString80
     {
         unsigned Length;
         char Text[0x80];
     };
 
-    // FUN_06306020(dest, size, src): a null source copies nothing and returns 0 (the
-    // destination is left as it was); otherwise min(strlen, size - 1) chars, a NUL, that
-    // count returned.
+    // A null source copies nothing and returns 0 (the destination is left as it was); otherwise
+    // min(strlen, size - 1) chars, a NUL, that count returned.
+    // Retail: 0x06306020
     unsigned CopyBounded(char* dest, unsigned size, char const* source)
     {
         if (source == nullptr)
@@ -169,9 +168,8 @@ namespace
     FixedString80 g_TestString = MakeTestString();
 } // namespace
 
-// [Constants] tuning values (declared in Common/Constants.h). The defaults are the original's
-// .data values, which follow TestValue without a gap. FIRE_FAILED_SOUND and SND_CARGO_JETTISONED
-// are ID_String globals defined in CmnMisc.cpp.
+// [Constants] tuning values (declared in Common/Constants.h), with the original's defaults.
+// g_FireFailedSound and g_SndCargoJettisoned are IDString globals defined in CmnMisc.cpp.
 float g_CollisionDamageFactor = 0.25f;
 float g_LootOwnerSafeTime = 1.0f;
 float g_LootUnseenLifeTime = 60.0f;
@@ -183,7 +181,7 @@ float g_CommPlayerFarDistAtten = -15.0f;
 float g_ChatterMaxDist = 2000.0f;
 float g_ChatterStartAtten = -5.0f;
 float g_ChatterMaxDistAtten = -20.0f;
-int g_CommConflictPriorityCutoff = -2;          // DAT_063ed1b0 (retail default; ini can override)
+int g_CommConflictPriorityCutoff = -2;
 float g_WallaMaxDist = 2500.0f;
 float g_WallaMaxDistAtten = -26.0f;
 float g_WallaStartAtten = -8.0f;
@@ -196,8 +194,7 @@ int g_MaxPlayerAmmo = 50;
 
 namespace EngineEquipConsts
 {
-    // .data 0x063eb5cc-0x063eb5dc: the first five have compiled-in nonzero defaults; the rest
-    // are zero-initialized .bss. All are INI-overridable by ReadConstants.
+    // The original's defaults; most start at zero. ReadConstants can override all of them.
     float g_CruisingSpeed = 300.0f;
     float g_CruiseAccelTime = 5.0f;
     float g_CruiseDrag = 3.0f;
@@ -220,8 +217,7 @@ namespace ShieldEquipConsts
 
 namespace ThrusterEquipConsts
 {
-    // Retail's static initializers LAB_0629d3c0 / LAB_0629d3e0 set these before ReadConstants
-    // applies any ini override.
+    // Set by static initializers before ReadConstants applies any ini override.
     IDString g_InteriorSoundName = {CreateID("interior_thruster_sound")};
     IDString g_ExteriorSoundName = {CreateID("exterior_thruster_sound")};
     float g_MaxVolumeForce = 20000.0f;
@@ -233,7 +229,7 @@ namespace ThrusterEquipConsts
 
 namespace PhySys
 {
-    // Compiled-in retail defaults from .data 0x063eb318-0x063eb35c.
+    // The original's defaults.
     float g_PhysicalSimRate = 16.0f;
     int g_MaxSpawnedMindistCount = 100;
     float g_AnomLimitsMaxVelocity = 1000.0f;
@@ -245,23 +241,24 @@ namespace PhySys
     float g_RmgrLookAheadMaxRadiusWorld = 5.0f;
     float g_RmgrLookAheadMinDistanceWorld = 100.0f;
     float g_RmgrLookAheadMaxDistanceWorld = 1000.0f;
-    // CRT initializer LAB_06290890: DAT_0639c418 (2.1f) / PHYSICAL_SIM_RATE into DAT_063fc0f8.
-    // The PE's zero-filled storage is not the runtime default.
+    // A static initializer sets this to 2.1f / g_PhysicalSimRate; zero is not the runtime
+    // default.
     float g_RmgrLookAheadMinSecondsWorld = (float)((double)2.1f / g_PhysicalSimRate);
     float g_RmgrLookAheadTimeIntra = 0.5f;
     float g_RmgrLookAheadMaxRadiusIntra = 0.89999998f;
     float g_RmgrLookAheadMinDistanceIntra = 5.0f;
     float g_RmgrLookAheadMaxDistanceIntra = 50.0f;
-    // CRT initializer LAB_062908b0 performs the same division for DAT_063fc0f4.
+    // The same division, from its own static initializer.
     float g_RmgrLookAheadMinSecondsIntra = (float)((double)2.1f / g_PhysicalSimRate);
 }
 
 
-// 0x06304990 ?ReadConstants@@YA_NPBD@Z. Path through GetFileSysPath with *DALib::g_DataFileSystem; an
-// unopenable file returns false with no message; otherwise every block is read and true is
-// returned (the reader is never closed explicitly, its destructor does it). The retail body is
-// one long is_value chain per block; the port walks key tables per block, which tests the same
-// names against the same destinations -- the order of is_value tests has no side effect.
+// The path goes through GetFileSysPath with DALib::g_DataFileSystem; an unopenable file returns
+// false with no message; otherwise every block is read and true is returned (the reader is never
+// closed explicitly, its destructor does it). Key tables per block test the same names against
+// the same destinations as the original's IsValue chains; the order of IsValue tests has no
+// side effect.
+// Retail: 0x06304990
 bool __cdecl ReadConstants(char const* relPath)
 {
     char fullPath[PATH_CHARS];
@@ -319,7 +316,7 @@ bool __cdecl ReadConstants(char const* relPath)
         {"OUTSIDE_CONE_ANGLE", &ThrusterEquipConsts::g_OutsideConeAngle},
         {"OUTSIDE_CONE_ATTENUATION", &ThrusterEquipConsts::g_OutsideConeAttenuation},
     };
-    // The two thruster sound keys are ID_String, so their id field is what the loader fills.
+    // The two thruster sound keys are IDString, so their id field is what the loader fills.
     UintKey thrusterIDs[] = {
         {"INTERIOR_SOUND_NAME", &ThrusterEquipConsts::g_InteriorSoundName.ID},
         {"EXTERIOR_SOUND_NAME", &ThrusterEquipConsts::g_ExteriorSoundName.ID},

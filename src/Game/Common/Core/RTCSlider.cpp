@@ -1,7 +1,7 @@
 // RtcSlider, the performance slider: loads named settings from an ini file and says which are
 // enabled at the current slider value, and gives the frame-rate cap.
 //
-// A setting is enabled when the slider is above (or below) its threshold. get_fps_cap picks 20,
+// A setting is enabled when the slider is above (or below) its threshold. GetFpsCap picks 20,
 // 30 or 200 frames per second from the fps_20_cap and fps_30_cap settings. The declarations are
 // in NewCharDB.h.
 //
@@ -32,7 +32,7 @@ namespace
     float g_RTCSliderValue = 0.0f;
     std::map<unsigned, RTCSliderSetting> g_RTCSliderSettings;
 
-    // The setting test inlined in every caller: mode 0 is enabled when the slider is not below
+    // The setting test: mode 0 is enabled when the slider is not below
     // the threshold, mode 1 when it is below; NaN and any other mode are false.
     bool SettingIsEnabled(RTCSliderSetting const& setting)
     {
@@ -43,7 +43,8 @@ namespace
         return false;
     }
 
-    // FUN_06301640 on the map at DAT_063fbbc8.
+    // Looks nameID up in the settings map.
+    // Retail: 0x06301640
     RTCSliderSetting const* FindSliderSetting(unsigned nameID)
     {
         std::map<unsigned, RTCSliderSetting>::const_iterator it = g_RTCSliderSettings.find(nameID);
@@ -67,10 +68,11 @@ namespace
     }
 } // namespace
 
+// The original export only forwards the path to the slider object's loader, whose body is
+// written out here.
+// Retail: 0x0627a5b0
 void __cdecl RtcSlider::Load(char const* path)
 {
-    // FUN_0627a110 (the RtcSlider object at DAT_063fbbc4: the slider value, then the map); the
-    // export 0x0627a5b0 only forwards the path.
     INIReader reader;
     if (!reader.Open(path, false))
     {
@@ -126,9 +128,10 @@ void __cdecl RtcSlider::Load(char const* path)
     }
 }
 
+// An absent name is reported and enabled.
+// Retail: 0x0627a5c0
 bool __cdecl RtcSlider::IsEnabled(char const* name)
 {
-    // FUN_0627a5c0: an absent name is reported and enabled.
     RTCSliderSetting const* setting = FindSliderSetting(CreateID(name));
     if (setting == nullptr)
     {
@@ -139,9 +142,10 @@ bool __cdecl RtcSlider::IsEnabled(char const* name)
     return SettingIsEnabled(*setting);
 }
 
+// crc 0 is enabled without a lookup; an absent crc is reported and enabled.
+// Retail: 0x0627a660
 bool __cdecl RtcSlider::IsEnabled(unsigned long nameCRC)
 {
-    // FUN_0627a660: crc 0 is enabled without a lookup; an absent crc is reported and enabled.
     if (nameCRC == 0)
         return true;
     RTCSliderSetting const* setting = FindSliderSetting(nameCRC);
@@ -164,10 +168,10 @@ float __cdecl RtcSlider::GetSlider()
     return g_RTCSliderValue;
 }
 
+// The two IsEnabled tests written out; an absent name is enabled, so it returns that cap.
+// Retail: 0x0627a740
 float __cdecl RtcSlider::GetFpsCap()
 {
-    // FUN_0627a740: the two is_enabled calls inlined; an absent name is enabled, so it returns
-    // that cap. 20.0 is DAT_0639b21c, 30.0 DAT_0639b20c.
     RTCSliderSetting const* fps20 = FindSliderSetting(CreateID("fps_20_cap"));
     if (fps20 == nullptr)
     {
@@ -195,9 +199,10 @@ float __cdecl RtcSlider::GetDefaultFpsCap()
     return DEFAULT_FPS_HIGH;
 }
 
+// Checks nothing.
+// Retail: 0x0627a710
 bool __cdecl RtcSlider::ValidateSetting(char const* name, char const* fileName)
 {
-    // FUN_0627a710: retail checks nothing.
     (void)name;
     (void)fileName;
     return true;

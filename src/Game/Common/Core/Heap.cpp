@@ -34,8 +34,7 @@ void* Heap::Malloc()
 
 void Heap::Free(void* ptr)
 {
-    // RVA 0xae5a0. A negative MaxFreeCount means no cap. Pooled blocks get the 0xCD debug
-    // fill.
+    // A negative m_MaxFreeCount means no cap. Pooled blocks get the 0xCD debug fill.
     if (m_MaxFreeCount <= m_CurrentFreeCount && m_MaxFreeCount >= 0)
     {
         free(ptr);

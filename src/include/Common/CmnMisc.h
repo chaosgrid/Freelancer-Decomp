@@ -12,15 +12,12 @@
 #include "Exports.h"
 #include "DACOM/DACOM.h"
 
-// Common.dll MISC batch: global utilities, File I/O, DamageList/Entry, culling helpers
-// Wave 5 catch-all for remaining exports not covered by other batches
-
 #include <cstddef>
 #include <cstdio>
 #include <list>
-#include "INIReader.h"  // Vector, StringAlloc declaration
-#include "FLIDMaker.h"   // ID_String (the four sound/fuse id globals below)
-#include "Csys.h" // Transform (Geometry::Frustum below)
+#include "INIReader.h"
+#include "FLIDMaker.h"
+#include "Csys.h"
 #include "Render/ICamera.h"
 
 // Forward declarations
@@ -30,11 +27,10 @@ namespace Universe { struct IZone; }
 struct CObject;
 
 // ============================================================================
-// CRT-heap string helpers (malloc_strcpy family; StringAlloc lives in StringCache.h)
+// CRT-heap string helpers (MallocStrcpy family; StringAlloc lives in StringCache.h)
 // ============================================================================
 
-// Retail exports only ??4option_spec@@QAEAAU0@ABU0@@Z (ord 882, .text:06280ee0, the
-// two-dword copy ICF-shared with ActionDB/CollisionGroupDesc/... operator=).
+// One entry of the option table SelectOptionFromString searches: a name and its value.
 struct COMMON_API OptionSpec  // retail: option_spec
 {
     // User-declared so that no implicit move members are generated and exported:
@@ -52,15 +48,13 @@ COMMON_API char const* __cdecl MallocStrcpy(char** dest, char const* src);  // r
 
 COMMON_API void __cdecl MallocStrfree(char** str);  // retail: malloc_strfree
 
-// Retail ?malloc_wstrcpy@@YAPBGPAPAGPBG@Z  RVA 0xd4450 (VC6 spells wchar_t `unsigned short`, G;
-// ours is the same function over wchar_t, _W).
 // retail: malloc_wstrcpy
 COMMON_API wchar_t const* __cdecl MallocWstrcpy(wchar_t** dest, wchar_t const* src);
 
 COMMON_API void __cdecl MallocWstrfree(wchar_t** str);  // retail: malloc_wstrfree
 
 // ============================================================================
-// Client/server run-permission handshake (0x0631d970 .. 0x0631da4c)
+// Client/server run-permission handshake
 // Two named manual-reset events, both created already signalled. Only the client waits with
 // a 5 s budget; the server side gets 500 ms. A wait that times out signals its own event
 // again, so a dead peer degrades to "everyone runs" instead of deadlocking.
@@ -74,30 +68,29 @@ COMMON_API void __cdecl GiveClientRunPermission();
 
 COMMON_API void __cdecl GiveServerRunPermission();
 
-// ?SafeWaitForSingleObject@@YAKPAXK@Z  RVA 0x9d4c0. WaitForSingleObject that keeps pumping the
-// message queue. Returns WAIT_TIMEOUT (0x102) when WM_QUIT shows up.
+// WaitForSingleObject that keeps pumping the message queue. Returns WAIT_TIMEOUT (0x102) when
+// WM_QUIT shows up.
 COMMON_API unsigned long __cdecl SafeWaitForSingleObject(HANDLE handle, unsigned long timeout);
 
 // ============================================================================
-// Hex <-> wide-string and GUID text parsing (0x063032b0 / 0x06303260 / 0x0631b980)
+// Hex <-> wide-string and GUID text parsing
 // ============================================================================
 
-// Retail ?HexToWide@@YAXPBDPAG@Z  RVA 0xa32b0 (G = VC6 wchar_t). If every character of Src is a hex digit the string is
-// read back four characters at a time as UTF-16 code units; otherwise it is converted with
-// mbstowcs. Dst is NUL-terminated in the hex path only.
+// If every character of src is a hex digit the string is read back four characters at a time as
+// UTF-16 code units; otherwise it is converted with mbstowcs.
 COMMON_API void __cdecl HexToWide(char const* src, wchar_t* dst);
 
-// Retail ?WideToHex@@YAXPBGPAD@Z  RVA 0xa3260. The inverse of the hex path: "%04x" per code unit.
+// The inverse of the hex path: "%04x" per code unit.
 COMMON_API void __cdecl WideToHex(wchar_t const* src, char* dst);
 
-// Retail ?filetime_to_wstring@@YAPBGABU_FILETIME@@@Z  RVA 0xa3360. Short date, a space, the
-// 24-hour time, in one shared static buffer (DAT_063fcc78) that every call overwrites.
+// Short date, a space, the 24-hour time, in one shared static buffer that every call
+// overwrites.
 struct _FILETIME;
 // retail: filetime_to_wstring
 COMMON_API wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time);
 
-// ?ParseGUID@@YAPAU_GUID@@PBDPAU1@@Z  RVA 0xbb980. Parses "{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}"
-// into Out. Returns Out, or NULL when the text is the null GUID (Out is still filled with zeros).
+// Parses "{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}" into out. Returns out, or NULL when the text
+// is the null GUID (out is still filled with zeros).
 struct _GUID;
 COMMON_API _GUID* __cdecl ParseGUID(char const* text, _GUID* out);
 
@@ -105,23 +98,23 @@ COMMON_API _GUID* __cdecl ParseGUID(char const* text, _GUID* out);
 // Math utilities
 // ============================================================================
 
-// FUN_062df7f0 (the unexported fast inverse square root) is ported next to its only two
-// callers as FastInvSqrtX87 in AIRaycast.cpp.
+// The unexported fast inverse square root lives next to its only two callers as FastInvSqrtX87
+// in AIRaycast.cpp.
 
 // ============================================================================
 // Math/utility globals
 // ============================================================================
 
 #ifdef COMMON_EXPORTS
-// DAT_063ed17c (.data byte, init 01h). Retail does not export it: other modules go through
-// SinglePlayer()/SetMultiPlayer(). Visible only inside Common.dll (MPCritSec::lock/unlock and
-// the SinglePlayer family read it directly, as retail does).
+// True in single player, which is the start value. Not exported: other modules go through
+// SinglePlayer()/SetMultiPlayer(). Visible only inside Common.dll (MPCritSec::Lock/Unlock and
+// the SinglePlayer family read it directly).
 extern bool g_SinglePlayer;
 #endif
-COMMON_API extern bool g_PlayerTrailAvailable; // DAT_063ece0d; retail: PlayerTrailAvailable
+COMMON_API extern bool g_PlayerTrailAvailable; // retail: PlayerTrailAvailable
 
-// ID_String constants. The real definition, not a local forward declaration: these four are
-// ?<name>@@3UID_String@@A in retail, and a bare "struct ID_String;" here would disagree with
+// IDString constants. The real definition, not a local forward declaration: these four are
+// IDString objects in the original too, and a bare "struct IDString;" here would disagree with
 // FLIDMaker.h's dllimport-decorated one (C2371).
 COMMON_API extern IDString g_DeathCommFuse;  // retail: DEATH_COMM_FUSE
 COMMON_API extern IDString g_FireFailedSound;  // retail: FIRE_FAILED_SOUND
@@ -129,19 +122,16 @@ COMMON_API extern IDString g_SndCargoJettisoned;  // retail: SND_CARGO_JETTISONE
 COMMON_API extern IDString g_SpaceflightLocationID;  // retail: SpaceflightLocationID
 
 // Constants
-// Values: NONE=0, ROOT=1, POWER=2 -- see CmnMisc.cpp for the retail-address verification note.
+// Values: SUBOBJ_ID_NONE = 0, SUBOBJ_ID_ROOT = 1, SUBOBJ_ID_POWER = 2.
 COMMON_API extern unsigned short const SUBOBJ_ID_NONE;
 COMMON_API extern unsigned short const SUBOBJ_ID_ROOT;
 COMMON_API extern unsigned short const SUBOBJ_ID_POWER;
 
-// State-machine message-type ids, NOT tuning values. Retail declares both as
-// `unsigned int const` (?SMM_TIMEOUT@@3IB ord 1949, ?SMM_CHANGE_STATE@@3IB ord 1948) but leaves
-// the .data slots uninitialised in the image and fills them from a CRT static initialiser that
-// inlines StateMachineMessage::GenerateUniqueMessageType() (.text:06332f70). Values are pinned
-// to 1 and 2 by CRT-table slot order -- see the derivation note in CmnMisc.cpp, where the
-// definition order is load-bearing.
-COMMON_API extern unsigned const SMM_TIMEOUT;            // .data:0640a764 (assigned 2)
-COMMON_API extern unsigned const SMM_CHANGE_STATE;       // .data:0640a768 (assigned 1)
+// State-machine message-type ids, not tuning values. Both are filled by static initialisers
+// that call CStateMachineMessage::GenerateUniqueMessageType(); the initialisation order pins
+// them to 1 and 2. See the note in CmnMisc.cpp, where the definition order is load-bearing.
+COMMON_API extern unsigned const SMM_TIMEOUT;            // 2
+COMMON_API extern unsigned const SMM_CHANGE_STATE;       // 1
 
 // ============================================================================
 // Utility functions
@@ -163,8 +153,8 @@ COMMON_API Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle
 // retail: random_sphere_constrained_2
 COMMON_API Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, float maxAngle);
 
-// Safe string ops. Size is sizeof(Dest) in BYTES for all three (safe_wcscpy divides by 2
-// internally to get a wchar_t count, matching 0x06304840's `Size >> 1`).
+// Safe string ops. size is sizeof(dest) in BYTES for all three (SafeWcscpy divides by 2
+// internally to get a wchar_t count).
 COMMON_API char* __cdecl SafeStrcpy(char* dest, int size, char const* src);  // retail: safe_strcpy
 COMMON_API char* __cdecl SafeStrcat(char* dest, int size, char const* src);  // retail: safe_strcat
 // retail: safe_wcscpy
@@ -183,41 +173,35 @@ COMMON_API void __cdecl DebugPrint(char const* format, ...);
 // in CmnMisc.cpp.
 struct IFileSystem;
 
-// Common.dll.c @ 0xa3220 / 0xa3210 — not Timing. Default g_SinglePlayer = true (.data 01h).
+// Not part of Timing. g_SinglePlayer starts true.
 COMMON_API bool __cdecl SinglePlayer();
 COMMON_API void __cdecl SetMultiPlayer(bool multiPlayer);
 COMMON_API bool __cdecl IsMPServer();
 COMMON_API void __cdecl SetIsMPServer(bool isMPServer);
-// Common.dll.c @ 0xa4870 — JMP Reputation::Vibe::FreeDynamic (not CObjDB / not class lists).
-// Connect calls this *before* spawn — must not run DataConfig::shutdown.
+// Only frees the dynamic vibe map (Reputation::Vibe::FreeDynamic), not CObjDB or the class
+// lists. Connect calls this *before* spawn, so it must not run DataConfig::Shutdown.
 COMMON_API void __cdecl CleanUpDatabases();
 
-// Common.dll.c GetFileSysPath @ 0xa2df0
-// ?GetFileSysPath@@YAXPADPBDPAUIFileSystem@@@Z
 COMMON_API void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* filesys);
 
-// Common.dll.c GetFullFilename @ 0xa2ea0
-// ?GetFullFilename@@YAPBDPBD@Z — returns static 0x104 buffer (DAT_063fccf8).
+// Returns a static 0x104-byte buffer.
 COMMON_API char const* __cdecl GetFullFilename(char const* relOrAbs);
 
-// SHGetFolderPath + _mkdir. Mangle QAD = char * const. No GetUserPath export.
-// ?GetUserLocalDataPath@@YA_NQAD@Z  CSIDL_LOCAL_APPDATA|CREATE + "Freelancer"
-// ?GetUserDataPath@@YA_NQAD@Z       CSIDL_PERSONAL|CREATE + "My Games" + "Freelancer"
-// ?GetScreenShotPath@@YA_NQAD@Z     CSIDL_MYPICTURES|CREATE + "FreelancerShots"
+// SHGetFolderPath + _mkdir. No GetUserPath export.
+//   GetUserLocalDataPath  CSIDL_LOCAL_APPDATA|CREATE + "Freelancer"
+//   GetUserDataPath       CSIDL_PERSONAL|CREATE + "My Games" + "Freelancer"
+//   GetScreenShotPath     CSIDL_MYPICTURES|CREATE + "FreelancerShots"
 COMMON_API bool __cdecl GetUserLocalDataPath(char* const dest);
 COMMON_API bool __cdecl GetUserDataPath(char* const dest);
 COMMON_API bool __cdecl GetScreenShotPath(char* const dest);
 
-// Common.dll.c DAEngine_create_filesystem @ 0xa3140 / release @ 0x1ba10
-// ?DAEngine_create_filesystem@@YAXPBDPAPAUIFileSystem@@0@Z
-// ?DAEngine_release_filesystem@@YAXPAPAUIFileSystem@@@Z
 // retail: DAEngine_create_filesystem
 COMMON_API void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
                                         char const* implementation);
 // retail: DAEngine_release_filesystem
 COMMON_API void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys);
 
-// Common.dll 06304320: the intersection volume of two spheres whose centres are Dist apart.
+// The intersection volume of two spheres whose centres are dist apart.
 COMMON_API float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB);
 // retail: get_projected_bounding_sphere
 COMMON_API long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius, float& out1, float& out2, float& out3, float& out4);

@@ -1,15 +1,15 @@
 // The ErrorHandler: the backend of the FDUMP logging hook, writing each message to named log
 // channels (files, or the virtual "$Text" and "$Window" sinks).
 //
-// activate installs the hook and creates channels from the ini file's [Error] entries;
-// deactivate restores the previous hook. The declarations are in ErrorHandler.h.
+// Activate installs the hook and creates channels from the ini file's [Error] entries;
+// Deactivate restores the previous hook. The declarations are in ErrorHandler.h.
 //
-// Retail: Common.dll (0630ab90..0630b6e0).
+// Retail: Common.dll, namespace ErrorHandler.
 
 #include "Common/ErrorHandler.h"
-#include "Common/INIReader.h"  // INI_Reader (activate)
+#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/File.h"    // File (the log node's embedded file)
+#include "Common/File.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
 
@@ -25,22 +25,23 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The log-channel node, sizeof 0xA0 (operator new(0xa0) in new_log and activate).
+    // The log-channel node.
     struct LogEntry
     {
         LogEntry* Next;
         bool Enabled;
-        int LogID;         // +0x08  FdumpHook matches it against (Flags >> 4) unless -1
-        int SeverityLimit; // +0x0C  FdumpHook drops a call whose severity nibble is
-                           //        above it (unsigned compare); 100 by default, the exe
-                           //        passes 7 (new_log(path, -1, 7, ..))
-        bool Active;      // +0x10  cached bEnabled && (bText||bWindow||File.Handle);
-                           //        the gate FdumpHook reads
-        bool Text;        // +0x11  "$Text" virtual sink; FdumpHook upper-cases the line
-                           //        for such a channel when severity <= 2
-        bool Window;      // +0x12  "$Window" virtual sink
-        ::File LogFile;       // +0x14  the exported File class (File.h);
-                           //        File.Handle is node +0x94
+        // FdumpHook matches it against (flags >> 4) unless -1.
+        int LogID;
+        // FdumpHook drops a call whose severity nibble is above it (unsigned compare); 100 by
+        // default, the exe passes 7 (NewLog(path, -1, 7, ..)).
+        int SeverityLimit;
+        // Cached Enabled && (Text || Window || LogFile open); the gate FdumpHook reads.
+        bool Active;
+        // "$Text" virtual sink; FdumpHook upper-cases the line for such a channel when
+        // severity <= 2.
+        bool Text;
+        bool Window;      // "$Window" virtual sink
+        ::File LogFile;       // the exported File class (File.h)
 
         // Default-reset a freshly allocated node.
         void ResetDefaults();
@@ -63,9 +64,9 @@ namespace
         Enabled = true;
     }
 
-    // Name[0]=='$' selects a virtual sink (DACOM stricmp) instead of opening a
-    // real file ("wb"). Deviation: retail copies Name into the 0x80-byte buffer with an
-    // unbounded loop; the port stops at the buffer.
+    // name[0]=='$' selects a virtual sink (DACOM stricmp) instead of opening a
+    // real file ("wb"). Port-only: the original copies name into the 0x80-byte buffer with an
+    // unbounded loop; here the copy stops at the buffer.
     // Retail: 0x0630b0f0
     void LogEntry::Configure(char const* name, int id, int limit, bool flagText,
                              bool flagWindow)
@@ -108,9 +109,7 @@ namespace
         LogFile.Close();
     }
 
-    // Recomputes and returns a node's cached "effectively active" flag. No function of its own in
-    // the original: written out inside the cdecl exports new_log (0630b320), log_enable
-    // (0630b460), is_log_enabled (0630b4e0, 0630b503..0630b52d) and log_comment (0630b540).
+    // Recomputes and returns a node's cached "effectively active" flag.
     bool LogEntryRefreshActive(LogEntry* e)
     {
         e->Active = e->Enabled && (e->Text || e->Window || e->LogFile.IsOpen());
@@ -119,14 +118,14 @@ namespace
 
     LogEntry* g_ErrorLogListHead = nullptr;
     LogEntry* g_ErrorLogListTail = nullptr;
-    void(__cdecl* g_PreviousFdump)(int, char const*, ...) = nullptr;  // DAT_063fcf38
-    // DAT_063fcf30 / DAT_063fcf34: FdumpHook counts warnings and errors; activate zeroes both.
-    // Retail never reads them back.
+    void(__cdecl* g_PreviousFdump)(int, char const*, ...) = nullptr;
+    // FdumpHook counts warnings and errors; Activate zeroes both. Nothing reads them back.
     int g_FdumpWarningCount = 0;
     int g_FdumpErrorCount = 0;
 
-    // LAB_0630ab90, the default AssertHandler: PTR_LAB_063ed214 is statically initialised to it
-    // and activate() leaves it installed when given a null handler.
+    // The default assert handler: g_ErrorAssertHandler is statically initialised to it and
+    // Activate() leaves it installed when given a null handler.
+    // Retail: 0x0630ab90
     int __cdecl AssertHandlerDefault(char const* text, char const* caption, bool ignoreIcon)
     {
         UINT style = ignoreIcon ? MB_ABORTRETRYIGNORE : (MB_ICONHAND | MB_ABORTRETRYIGNORE);
@@ -142,8 +141,8 @@ namespace ErrorHandler
     // Retail: 0x0630b320
     void* __cdecl NewLog(char const* name, int logID, int severityLimit, bool text, bool window)
     {
-        // 0xab320. Retail's operator new returns null on failure and the next read faults; the
-        // port's throws, so there is no null branch.
+        // The original's operator new returns null on failure and the next read faults; here
+        // it throws, so there is no null branch.
         LogEntry* e = new LogEntry;
         e->Next = nullptr;
         e->ResetDefaults();
@@ -155,8 +154,8 @@ namespace ErrorHandler
             return nullptr;
         }
 
-        // Retail's asymmetric insert: non-$Window channels are pushed to the front of
-        // the list; $Window channels are appended at the back. First-ever node becomes
+        // The asymmetric insert of the original: non-$Window channels are pushed to the front
+        // of the list; $Window channels are appended at the back. First-ever node becomes
         // both head and tail either way.
         if (!e->Window)
         {
@@ -177,6 +176,7 @@ namespace ErrorHandler
         return e;
     }
 
+    // Retail: 0x0630b460
     void __cdecl LogEnable(int logID)
     {
         for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
@@ -189,6 +189,7 @@ namespace ErrorHandler
         }
     }
 
+    // Retail: 0x0630b4b0
     void __cdecl LogDisable(int logID)
     {
         for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
@@ -204,7 +205,7 @@ namespace ErrorHandler
     // Retail: 0x0630b4e0
     bool __cdecl IsLogEnabled(int logID)
     {
-        // 0xab4e0. No -1 wildcard here, unlike log_enable/log_disable.
+        // No -1 wildcard here, unlike LogEnable/LogDisable.
         for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
         {
             if (e->LogID == logID)
@@ -213,13 +214,13 @@ namespace ErrorHandler
         return false;
     }
 
+    // Formats only while buffer[0] is still 0 (an empty result is re-formatted for the next
+    // node), appends "\n" through a 0x200-byte buffer, and writes only to nodes with a FILE*.
+    // Port-only: the original's format buffer is 0x100 bytes with an unbounded vsprintf; here it
+    // formats into 0x400 bytes, truncated, identical for lines shorter than 0x100.
+    // Retail: 0x0630b540
     void __cdecl LogComment(int logID, char const* format, ...)
     {
-        // FUN_0630b540. Retail formats only while Buffer[0] is still 0 (an empty result is
-        // re-formatted for the next node), appends "\n" through a 0x200-byte buffer, and writes
-        // only to nodes with a FILE*. Deviation: retail's format buffer is 0x100 bytes with an
-        // unbounded vsprintf; the port formats into 0x400 bytes, truncated, identical for lines
-        // shorter than 0x100.
         char buffer[0x400];
         buffer[0] = '\0';
 
@@ -258,9 +259,10 @@ namespace ErrorHandler
         }
     }
 
+    // Disables the LogID 0x52 nodes before freeing every node.
+    // Retail: 0x0630b2a0
     void __cdecl Deactivate()
     {
-        // FUN_0630b2a0. Retail disables the LogId 0x52 nodes before freeing every node.
         g_Fdump = g_PreviousFdump;
         g_PreviousFdump = nullptr;
 
@@ -287,12 +289,12 @@ namespace ErrorHandler
     // Helpers local to this file.
     namespace
     {
-        // Installed as FDUMP by activate. Retail returns 0 in EAX; the port's
-        // FDUMP pointer type (DACOM.h) is void.
+        // Installed as FDUMP by Activate. The original returns 0; the FDUMP pointer type here
+        // (DACOM.h) returns void.
         // Retail: 0x0630abd0
         void __cdecl FdumpHook(int flags, char const* format, ...)
         {
-            // Severity is the signed low nibble of Flags; 2 counts a warning, 1 an error.
+            // Severity is the signed low nibble of flags; 2 counts a warning, 1 an error.
             int const severity = (int)((unsigned)flags << 28) >> 28;
             unsigned const severityBits = (unsigned)severity;
             if (severityBits <= 2)
@@ -305,7 +307,7 @@ namespace ErrorHandler
 
             for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
             {
-                // The LogId route (Flags >> 4, unless -1) and the unsigned severity limit.
+                // The LogID route (flags >> 4, unless -1) and the unsigned severity limit.
                 if (!e->Active)
                     continue;
                 if (e->LogID != -1 && (flags >> 4) != e->LogID)
@@ -313,9 +315,9 @@ namespace ErrorHandler
                 if (severityBits > (unsigned)e->SeverityLimit)
                     continue;
 
-                // Formatted per node into 0x400 bytes. Retail (0630ac52) calls an unbounded
-                // vsprintf into its 0x400-byte buffer; the port truncates (safety fix,
-                // docs/deviations.md "error log hook").
+                // Formatted per node into 0x400 bytes. Port-only: the original calls an
+                // unbounded vsprintf into its 0x400-byte buffer; here it truncates
+                // (docs/deviations.md "error log hook").
                 char line[0x400];
                 va_list args;
                 va_start(args, format);
@@ -348,10 +350,11 @@ namespace ErrorHandler
         }
     } // namespace
 
+    // No null check of iniPath of its own.
+    // Retail: 0x0630ad30
     void __cdecl Activate(char const* iniPath,
                            int (__cdecl* assertHandler)(char const*, char const*, bool))
     {
-        // FUN_0630ad30. No null check of IniPath of its own.
         g_PreviousFdump = g_Fdump;
         g_Fdump = &FdumpHook;
         if (assertHandler != nullptr)
@@ -372,9 +375,9 @@ namespace ErrorHandler
                 if (!reader.IsValue("log"))
                     continue;
 
-                // get_value_string(0) returns a shared static buffer (DAT_06401350)
-                // that the get_value_float calls below overwrite, so retail copies
-                // the name into a local 128-byte buffer first.
+                // GetValueString(0) returns a shared static buffer that the GetValueFloat
+                // calls below overwrite, so the name is copied into a local 128-byte buffer
+                // first.
                 char name[0x80];
                 name[0] = '\0';
                 char const* nameSource = reader.GetValueString(0);
@@ -386,8 +389,8 @@ namespace ErrorHandler
                     memcpy(name, nameSource, nameLen);
                     name[nameLen] = '\0';
                 }
-                // Retail builds the node inline with the same steps new_log takes
-                // (FUN_0630b6e0 is the $Window append), so the port calls new_log.
+                // The original builds the node inline with the same steps NewLog takes, so
+                // NewLog is called here.
                 int logID = -1;
                 int severityLimit = 100;
                 if (!reader.IsValueEmpty(1))
@@ -399,10 +402,11 @@ namespace ErrorHandler
         } while (reader.ReadHeader());
     }
 
+    // format is the caller's; source / line / msgBuf are its substitutions.
+    // Retail: 0x0630b680
     void __cdecl LogLastError(char const* source, int line, SeverityLevel severity,
                                  char* format, unsigned long errorCode)
     {
-        // FUN_0630b680. Format is the caller's; Source / Line / MsgBuf are its substitutions.
         char* msgBuf = nullptr;
         FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
                             FORMAT_MESSAGE_IGNORE_INSERTS,

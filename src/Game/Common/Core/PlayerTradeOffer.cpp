@@ -7,8 +7,6 @@
 
 #include "Common/PlayerTradeOffer.h"
 
-// Retail 0x0631d620 onwards, plus ICF-shared accessors.
-
 // Retail: 0x0631d8a0
 CPlayerTradeOffer::CPlayerTradeOffer()
     : m_SourcePlayerID(0)
@@ -30,9 +28,10 @@ CPlayerTradeOffer::CPlayerTradeOffer(CPlayerTradeOffer const& other)
 {
 }
 
+// No self test beyond the list's own.
+// Retail: 0x0631d720
 CPlayerTradeOffer& CPlayerTradeOffer::operator=(CPlayerTradeOffer const& other)
 {
-    // 0x0631d720. No self test beyond the list's own.
     m_SourcePlayerID = other.m_SourcePlayerID;
     m_TargetPlayerID = other.m_TargetPlayerID;
     m_TargetOffer = other.m_TargetOffer;
@@ -52,21 +51,25 @@ unsigned long CPlayerTradeOffer::GetMoneyOffered()
     return m_MoneyOffered;
 }
 
+// Retail: 0x0631d950
 void CPlayerTradeOffer::SetMoneyOffered(unsigned long money)
 {
     m_MoneyOffered = money;
 }
 
+// Retail: 0x0631d620
 bool CPlayerTradeOffer::GetAccepted()
 {
     return m_Accepted;
 }
 
+// Retail: 0x0631d960
 void CPlayerTradeOffer::SetAccepted(bool accepted)
 {
     m_Accepted = accepted;
 }
 
+// Retail: 0x06309b30
 void CPlayerTradeOffer::SetSourcePlayerID(unsigned int id)
 {
     m_SourcePlayerID = id;
@@ -77,11 +80,13 @@ unsigned int CPlayerTradeOffer::GetTargetPlayerID()
     return m_TargetPlayerID;
 }
 
+// Retail: 0x0631d940
 void CPlayerTradeOffer::SetTargetPlayerID(unsigned int id)
 {
     m_TargetPlayerID = id;
 }
 
+// Retail: 0x06332f40
 void CPlayerTradeOffer::SetTargetOffer(CPlayerTradeOffer* offer)
 {
     m_TargetOffer = offer;

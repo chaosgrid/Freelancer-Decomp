@@ -1,17 +1,17 @@
-// Watchable, the head of a BaseWatcher chain, BaseWatcher, one link of that chain (the safe
+// CWatchable, the head of a BaseWatcher chain, BaseWatcher, one link of that chain (the safe
 // reference by which the AI and other code hold an object that may be destroyed), and
-// CommReferrable, the holder of a message id prefix.
+// CCommReferrable, the holder of a message id prefix.
 //
-// Watchable's destructor and unwatch detach every watcher still pointing at the object. Watchable
-// and CommReferrable are declared in Watchable.h, BaseWatcher in Watchable.h.
+// CWatchable's destructor and Unwatch detach every watcher still pointing at the object.
+// CWatchable and CCommReferrable are declared in Watchable.h, BaseWatcher in Watchable.h.
 //
 // Retail: Common.dll, classes Watchable, BaseWatcher and CommReferrable.
 
-#include "Common/INIReader.h" // INI_Reader -- CommReferrable::read_comm_ini_data
+#include "Common/INIReader.h"
 #include "Common/IObjInspectImpl.h"
 
 // ===========================================================================
-// Watchable
+// CWatchable
 // ===========================================================================
 
 CWatchable::CWatchable()
@@ -19,22 +19,24 @@ CWatchable::CWatchable()
 {
 }
 
+// Retail: 0x06280b30
 CWatchable::~CWatchable()
 {
-    // .text:06280b30: JMP Watchable::unwatch (the count is discarded).
+    // The count is discarded.
     Unwatch();
 }
 
 CWatchable& CWatchable::operator=(const CWatchable& other)
 {
-    // Retail copies a single DWORD
+    // Copies only the head pointer, as in the original.
     Head = other.Head;
     return *this;
 }
 
+// Detaches every node and returns how many there were.
+// Retail: 0x063415e0
 unsigned int CWatchable::Unwatch()
 {
-    // 0x063415e0: detaches every node and returns how many there were.
     unsigned int count = 0;
     BaseWatcher* node = Head;
     while (node != nullptr)
@@ -50,7 +52,7 @@ unsigned int CWatchable::Unwatch()
 }
 
 // ===========================================================================
-// CommReferrable
+// CCommReferrable
 // ===========================================================================
 
 // Retail: 0x06261060
@@ -60,15 +62,17 @@ CCommReferrable::CCommReferrable()
     m_MsgIDPrefix.Data[0] = '\0';
 }
 
+// The whole FixedString<64> block-copied.
+// Retail: 0x06261080
 CCommReferrable::CCommReferrable(const CCommReferrable& other)
 {
-    // .text:06261080: the whole TString<64> block-copied.
     m_MsgIDPrefix = other.m_MsgIDPrefix;
 }
 
+// FixedString<64>::operator=(other.m_MsgIDPrefix.Data); no self check.
+// Retail: 0x062610a0
 CCommReferrable& CCommReferrable::operator=(const CCommReferrable& other)
 {
-    // .text:062610a0: TString<64>::operator=(Other.m_MsgIDPrefix.Data) inlined; no self check.
     m_MsgIDPrefix = other.m_MsgIDPrefix.Data;
     return *this;
 }
@@ -95,11 +99,9 @@ bool CCommReferrable::HasVoiceInfo() const
     return m_MsgIDPrefix.Length != 0;
 }
 
-// Retail's three "clear the BaseWatcher embedded at +0x14 / +0x28 / +0x8" helpers
-// (FUN_062c3040 / FUN_062c5c20 / FUN_062d27b0) are called only from EH unwind funclets
-// (Unwind@06394a48 .. Unwind@0639536e): they are the compiler's member destructor on the
-// exception path. In the port the BaseWatcher members' own destructor (set(nullptr)) runs
-// there, so those helpers have no body of their own here.
+// The original's three "clear the embedded BaseWatcher" helpers run only on the exception path:
+// they are the compiler's member destructor. Here the BaseWatcher members' own destructor
+// (Set(nullptr)) runs there, so those helpers have no body of their own.
 
 // ---------------------------------------------------------------------------
 // BaseWatcher
@@ -111,25 +113,27 @@ BaseWatcher::BaseWatcher()
 {
 }
 
+// The original's second null test, of the CWatchable sub-object, is never false once target is
+// not null and is left out.
+// Retail: 0x062c2920
 BaseWatcher::BaseWatcher(IObjRW* target)
     : m_Watched(nullptr)
     , m_Next(nullptr)
 {
-    // FUN_062c2920. Target+8 is IObjRW's Watchable sub-object. Retail's redundant
-    // "(Watchable*)(param_1+8) != 0" test, never false once param_1 != 0, is omitted.
     if (target != nullptr)
     {
-        CWatchable* watchedObj = target;   // IObjRW -> its Watchable base (+8)
+        CWatchable* watchedObj = target;   // IObjRW -> its CWatchable base
         SetPointer(watchedObj);
     }
 }
 
+// Dereferences src once (no adjustment, unlike the IObjRW* overload above) and watches the
+// value only when it names an object (the null test on the downcast).
+// Retail: 0x062ed070
 BaseWatcher::BaseWatcher(CWatchable* const* src)
     : m_Watched(nullptr)
     , m_Next(nullptr)
 {
-    // FUN_062ed070. Dereferences Src once (no adjustment, unlike the IObjRW* overload above)
-    // and watches the value only when it names an object (the null test on the downcast).
     CWatchable* v = *src;
     if (IsLiveWatchable(v))
         SetPointer(v);
@@ -140,10 +144,11 @@ BaseWatcher::~BaseWatcher()
     Set(nullptr);
 }
 
+// A raw copy of both fields (m_Watched, m_Next). It does not unlink from the old chain or link
+// into the new one.
+// Retail: 0x06280ee0
 BaseWatcher& BaseWatcher::operator=(BaseWatcher const& other)
 {
-    // .text:06280ee0: a raw copy of both dwords (Watched, Next). It does not unlink from the
-    // old chain or link into the new one.
     m_Watched = other.m_Watched;
     m_Next = other.m_Next;
     return *this;
@@ -155,10 +160,11 @@ void BaseWatcher::Set(CWatchable const* target)
         SetPointer(target);
 }
 
+// Unlinks `this` from its current chain, which is rooted at m_Watched->Head (not
+// this->m_Next): walks the slot that holds `this` from &m_Watched->Head.
+// Retail: 0x06341610
 void BaseWatcher::SetPointer(CWatchable const* target)
 {
-    // Retail 0xe1610: unlink `this` from its current chain, which is rooted at
-    // Watched->Head (not this->Next): walk the slot that holds `this` from &Watched->Head.
     if (m_Watched != nullptr)
     {
         BaseWatcher** slot = &const_cast<CWatchable*>(m_Watched)->Head;
@@ -177,10 +183,10 @@ void BaseWatcher::SetPointer(CWatchable const* target)
     m_Watched = target;
 }
 
+// The CWatchable -> IObjRW downcast of m_Watched, then the owner's GetID().
+// Retail: 0x062c2ab0
 unsigned int BaseWatcher::GetWatchedID() const
 {
-    // FUN_062c2ab0, thiscall: Watched - 8 (the Watchable -> IObjRW downcast), then a tail
-    // JMP to IObjInspect slot 0x20, get_id(), a plain thiscall virtual (not __stdcall).
     IObjRW* const owner = ObjRwFromWatchable(m_Watched);
     if (owner == nullptr)
         return 0;

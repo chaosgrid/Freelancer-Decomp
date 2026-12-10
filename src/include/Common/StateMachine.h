@@ -1,4 +1,4 @@
-// The state machine family: StateMachine, StateMachineGroup and MessageHandler, with the
+// The state machine family: CStateMachine, CStateMachineGroup and CMessageHandler, with the
 // messages and event records they exchange.
 //
 // Implemented in Core/StateMachine.cpp.
@@ -8,18 +8,18 @@
 #pragma once
 
 #include "Exports.h"
-#include "MarshalBuffer.h" // MarshalBuffer (state machine messages are marshalled)
+#include "MarshalBuffer.h"
 
 #include <cstddef>
 #include <list>
 
 // ---------------------------------------------------------------------------
-// STATE_MACHINE_EVENT_TYPE enum
+// StateMachineEventType enum
 // ---------------------------------------------------------------------------
 
-// Enter goes to the new state after a change (and from start / add_state_machine), Exit to
-// the old state before it; Message is SMMessage's type, Controller SMControllerEvent's.
-// is_user_event() is type >= 4.
+// Enter goes to the new state after a change (and from Start / AddStateMachine), Exit to
+// the old state before it; Message is CSMMessage's type, Controller CSMControllerEvent's.
+// IsUserEvent() is type >= 4.
 enum StateMachineEventType  // retail: STATE_MACHINE_EVENT_TYPE
 {
     SMET_NONE           = 0,
@@ -36,17 +36,14 @@ enum StateMachineEventType  // retail: STATE_MACHINE_EVENT_TYPE
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// SMEventData — base event passed to state machine process()
-// Layout: vtable+0, m_EventType+4 → sizeof == 8. The vtable (.rdata:063a4998) has one slot,
-// get_event_type -- no virtual destructor. SMMessage (063a49f8) and SMControllerEvent
-// (063a4a00) have their own one-slot tables holding the same body.
+// CSMEventData — base event passed to the state machine's Process(). Its one virtual function
+// is GetEventType; there is no virtual destructor.
 // ---------------------------------------------------------------------------
 
 struct CSMEventData  // retail: SMEventData
 {
     COMMON_API CSMEventData(StateMachineEventType type);
 
-    // Slot 0. 0x062d1ad0 (ICF-shared): MOV EAX,[this+4].
     COMMON_API virtual StateMachineEventType GetEventType() const;  // retail: get_event_type
 
     // retail: is_sm_event
@@ -62,8 +59,7 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// SMControllerEvent — controller-type event (type==4)
-// Layout: vtable+0, type(4)+4, ControllerId+8, DataPtr+0xC → sizeof == 0x10
+// CSMControllerEvent — controller-type event (SMET_CONTROLLER)
 // ---------------------------------------------------------------------------
 
 struct CSMControllerEvent : CSMEventData  // retail: SMControllerEvent
@@ -75,8 +71,7 @@ struct CSMControllerEvent : CSMEventData  // retail: SMControllerEvent
 };
 
 // ---------------------------------------------------------------------------
-// SMMessage — wraps a StateMachineMessage* as an event (type==3)
-// Layout: vtable+0, type(3)+4, MessagePtr+8 → sizeof == 0x0C
+// CSMMessage — wraps a CStateMachineMessage* as an event (SMET_MESSAGE)
 // ---------------------------------------------------------------------------
 
 class CStateMachineMessage; // forward
@@ -89,7 +84,7 @@ struct CSMMessage : CSMEventData  // retail: SMMessage
 };
 
 // ---------------------------------------------------------------------------
-// SM_MESSAGE_SCOPE enum
+// SmMessageScope enum
 // ---------------------------------------------------------------------------
 
 enum SmMessageScope  // retail: SM_MESSAGE_SCOPE
@@ -100,42 +95,30 @@ enum SmMessageScope  // retail: SM_MESSAGE_SCOPE
 };
 
 // ---------------------------------------------------------------------------
-// StateMachineMessage — network/delayed message base class
-// Layout from clone() which allocates 0x1c and copies offsets 4..0x18:
-//   +0x00  vtable  (.rdata:063a4980: [0] scalar deleting dtor, [1] clone)
-//   +0x04  messageType      (unsigned int)
-//   +0x08  Sender           (unsigned int)
-//   +0x0C  Receiver         (unsigned int)
-//   +0x10  deliveryState    (int, default -1)
-//   +0x14  DeliveryTime     (float)
-//   +0x18  delivered       (bool/byte)
-// sizeof == 0x1C
+// CStateMachineMessage — network/delayed message base class. DeliveryState starts at -1.
 // ---------------------------------------------------------------------------
 
 class CStateMachineMessage  // retail: StateMachineMessage
 {
 public:
-    COMMON_API CStateMachineMessage();                                   // 0x06333290
-    COMMON_API CStateMachineMessage(unsigned int type);                  // 0x063332c0
-    // 0x063332f0 (??0StateMachineMessage@@QAE@MIIIH@Z -- float,uint,uint,uint,int).
-    // +0x04 = Type, +0x08 = Sender, +0x0C = Receiver, +0x10 = State, +0x14 = Time, and
-    // delivered = 0 unconditionally.
+    COMMON_API CStateMachineMessage();
+    COMMON_API CStateMachineMessage(unsigned int type);
+    // Sets MessageType, Sender, Receiver, DeliveryState and DeliveryTime; Delivered = 0
+    // unconditionally.
     COMMON_API CStateMachineMessage(float deliveryTime, unsigned int type, unsigned int sender,
                                    unsigned int receiver, int state);
-    COMMON_API CStateMachineMessage(const CStateMachineMessage& other);   // 0x06333330
+    COMMON_API CStateMachineMessage(const CStateMachineMessage& other);
     COMMON_API virtual ~CStateMachineMessage();
     // retail: clone
     COMMON_API virtual CStateMachineMessage* Clone() const;
 
-    // ??2/??3StateMachineMessage: a bare jump to msvcrt malloc / free (0x062fd560 /
-    // 0x062fd570, ICF-shared with Async::Action, GoodDesc, IAction, FmtStr::Val).
-    // noexcept: a VC6 new-expression tests the result for null before constructing
-    // (clone 06332f00 / 06332fe0 return null on a failed malloc); a non-throwing allocation
+    // Plain msvcrt malloc and free. noexcept: a VC6 new-expression tests the result for null
+    // before constructing (Clone returns null on a failed malloc); a non-throwing allocation
     // function gives the same test.
     COMMON_API static void* operator new(size_t size) noexcept;
     COMMON_API static void operator delete(void* ptr);
 
-    // Field accessors. Most bodies are ICF-shared one-liners elsewhere in the image.
+    // Field accessors.
     // retail: get_message_type
     COMMON_API unsigned int GetMessageType() const;
     // retail: set_message_type
@@ -174,15 +157,13 @@ public:
     unsigned char Delivered;
 
 private:
-    // Retail: ?s_unique_message_type_generator@StateMachineMessage@@0IA (0 = private static).
     // retail: s_unique_message_type_generator
     COMMON_API static unsigned int s_UniqueMessageTypeGenerator;
 };
 
 // ---------------------------------------------------------------------------
-// SMMChangeState — change-state message (extends StateMachineMessage)
-// Adds NewState at +0x1C → sizeof == 0x20. Vtable .rdata:063a498c: [0] scalar deleting dtor
-// (implicit, not exported), [1] clone.
+// CSMMChangeState — change-state message (extends CStateMachineMessage); adds NewState. Its
+// destructor is implicit and not exported.
 // ---------------------------------------------------------------------------
 
 class CSMMChangeState : public CStateMachineMessage  // retail: SMMChangeState
@@ -198,14 +179,14 @@ public:
 // ---------------------------------------------------------------------------
 // IMessageRouter — abstract message routing interface. Nothing of it is exported and nothing
 // in Common.dll implements it; the class only stores the pointer and calls through it.
-// Slots from the call sites -- there is NO virtual destructor in front of them:
-//   +0x00  MessageHandler::send_immediate_message 0x06333429 `CALL [EDX]` (5 args)
-//   +0x04  MessageHandler::MessageHandler         0x063333ad `CALL [EAX+0x4]`, result = id
-//   +0x08  MessageHandler::~MessageHandler        0x063333fe `CALL [EDX+0x8]`
-//   +0x0C  StateMachineGroup::remove_state_machine 0x0633380d `CALL [EAX+0xc]`(Id), result
-//          is the registered MessageHandler sub-object (the group subtracts 0x10)
-// The handler passed to and returned from slots 1-3 is always the MessageHandler (sub-)object
-// that registered itself. Method names are this port's own.
+// There is no virtual destructor. The callers:
+//   RouteMessage       CMessageHandler's Send* functions
+//   RegisterHandler    the CMessageHandler constructor; the result is the handler's id
+//   UnregisterHandler  the CMessageHandler destructor
+//   LookupHandlerByID  CStateMachineGroup::RemoveStateMachine(id); the result is the
+//                      registered CMessageHandler sub-object
+// The handler passed to and returned from the last three is always the CMessageHandler
+// (sub-)object that registered itself. Method names are this port's own.
 // ---------------------------------------------------------------------------
 
 class CMessageHandler;
@@ -222,22 +203,18 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// MessageHandler — sends messages via IMessageRouter
-// Layout: vtable+0, Router+4, m_HandlerID+8 → sizeof == 0x0C
-// Vtable .rdata:063a49cc: [0] scalar deleting dtor, [1] receive_message = MSVCRT purecall
-// (retail MessageHandler is abstract), [2] send_immediate_message, [3] send_delayed_message,
-// [4] send_delayed_message_to_me.
+// CMessageHandler — sends messages via IMessageRouter. ReceiveMessage is pure; the class is
+// abstract in the original too.
 // ---------------------------------------------------------------------------
 
 class CMessageHandler  // retail: MessageHandler
 {
 public:
     COMMON_API virtual ~CMessageHandler();
-    virtual void ReceiveMessage(CStateMachineMessage* msg) = 0;         // slot 1, pure
+    virtual void ReceiveMessage(CStateMachineMessage* msg) = 0;
 
-    COMMON_API CMessageHandler(IMessageRouter* router);                  // 0x063333a0
+    COMMON_API CMessageHandler(IMessageRouter* router);
 
-    // MOV EAX,[this+8].
     COMMON_API unsigned int GetID() const;  // retail: get_id
 
 protected:
@@ -253,9 +230,7 @@ protected:
 };
 
 // ---------------------------------------------------------------------------
-// StateMachine — simple two-state FSM
-// Layout: vtable+0, m_CurrentState+4, m_PendingState+8, m_PendingChange+0xC, m_Processing+0xD
-// sizeof == 0x10 (with alignment padding)
+// CStateMachine — simple two-state FSM
 // ---------------------------------------------------------------------------
 
 class CStateMachine  // retail: StateMachine
@@ -265,21 +240,14 @@ public:
     // retail: process
     COMMON_API virtual void Process(const CSMEventData* event);
 
-    // Retail vtable slot 2, read out of StateMachine's own vtable at .rdata:0x063a49e4:
-    //     063a49e4  LAB_06333200                      <- slot 0, scalar deleting dtor
-    //     063a49e8  StateMachine::process             <- slot 1
-    //     063a49ec  LAB_06391fb0                      <- slot 2, MSVCRT purecall
-    //     063a49f0  StateMachine::handle_state_change <- slot 3
-    // The same purecall entry is still present in both derived tables
-    // (StateMachineMessageHandler 0x063a49a8, StateMachineGroup 0x063a4a10), so all three are
-    // abstract in retail; concrete machines in other modules supply it. Common.dll never
-    // implements it, so there is nothing to name it from. Its shape comes from the calls in
-    // process (0x063339d5 / 063339e6) and handle_state_change (06333a2d / 06333a4f):
-    // (event, pointer to a state -- &m_CurrentState, or the .rdata -1 "any state"), returning
-    // a bool that process tests. The second argument is taken as a const reference.
+    // Pure in CStateMachine and in both derived classes, as in the original; concrete
+    // machines in other modules supply it. Common.dll never implements it, so there is
+    // nothing to name it from. Its shape comes from the calls in Process and
+    // HandleStateChange: (event, a state -- m_CurrentState, or the -1 "any state"), returning
+    // a bool that Process tests. The second argument is taken as a const reference.
     virtual bool OnStateEvent(const CSMEventData* event, int const& state) = 0;
 
-    COMMON_API CStateMachine();                                          // 0x063331e0
+    COMMON_API CStateMachine();
 
     // retail: get_state
     COMMON_API int GetState() const;
@@ -299,18 +267,12 @@ protected:
 };
 
 // ---------------------------------------------------------------------------
-// StateMachineMessageHandler — receives messages, extends MessageHandler
+// CStateMachineMessageHandler — receives messages, extends CMessageHandler
 //
-// From retail's vtables (0x063a49a0 / 0x063a49b4) and the ctor (0x06333080): this is
-// multiple inheritance,
-// StateMachine first (offset 0x00, its vtable) then MessageHandler second
-// (offset 0x10, its own vtable) — sizeof 0x10 + 0x0C == 0x1C matches exactly,
-// and no other fields are needed. The destructor is implicit (not exported).
-//
-// This is also why every "Handler->vtable[1](event)" call site elsewhere
-// (StateMachineGroup::add_state_machine, ::process's machine-iteration loop) is
-// really just `Handler->process(Event)`: StateMachine is the first base, so a
-// StateMachineMessageHandler* converts to StateMachine* with no adjustment.
+// Multiple inheritance: CStateMachine first, then CMessageHandler, and no fields of its own.
+// The destructor is implicit (not exported). CStateMachine is the first base, so a
+// CStateMachineMessageHandler* converts to CStateMachine* with no adjustment, and
+// CStateMachineGroup calls handler->Process(event) directly.
 // ---------------------------------------------------------------------------
 
 // retail: StateMachineMessageHandler
@@ -323,28 +285,19 @@ public:
     COMMON_API virtual void ReceiveMessage(CStateMachineMessage* msg) override;
 
 protected:
-    // Not virtual: ?send_delayed_message_to_me@StateMachineMessageHandler@@IAEX... (IAE).
+    // Not virtual, as in the original.
     // retail: send_delayed_message_to_me
     COMMON_API void SendDelayedMessageToMe(CStateMachineMessage* msg, float delay,
                                                SmMessageScope scope, int targetID);
 };
 
 // ---------------------------------------------------------------------------
-// StateMachineGroup — manages multiple StateMachineMessageHandlers
-//
-// Confirmed via retail's ctor (Common.dll.c @0xd3530): it performs the exact
-// same base-construction vtable sequence as StateMachineMessageHandler's own
-// ctor before patching in its own final vtables — i.e. StateMachineGroup
-// inherits StateMachineMessageHandler (single inheritance).
-// Vtable .rdata:063a4a08: [0] dtor, [1] process, [2] purecall, [3] handle_state_change,
-// [4] add_state_machine, [5] remove_state_machine(unsigned), [6] remove_state_machine(const*).
+// CStateMachineGroup — manages multiple CStateMachineMessageHandlers (single inheritance from
+// CStateMachineMessageHandler).
 // MSVC lays out overloaded virtuals in reverse declaration order, hence the pointer overload
 // is declared first.
-// Layout: StateMachineMessageHandler (0x1C), then two VC6 std::lists (allocator byte, head
-// node, size; nodes are {next, prev, value}): +0x1C the machines, +0x28 the machines marked
-// for removal, held as iterators into the first list (remove_state_machine 0x063337a0 stores
-// the found node). Retail sizeof 0x34; the port's lists are the current CRT's, so this class
-// is smaller here and nothing reaches its fields by offset.
+// Two lists: the machines, and the machines marked for removal, held as iterators into the
+// first list.
 // ---------------------------------------------------------------------------
 
 class CStateMachineGroup : public CStateMachineMessageHandler  // retail: StateMachineGroup
@@ -352,14 +305,14 @@ class CStateMachineGroup : public CStateMachineMessageHandler  // retail: StateM
 public:
     COMMON_API virtual ~CStateMachineGroup();
 
-    COMMON_API CStateMachineGroup(IMessageRouter* router);              // 0x06333530
+    COMMON_API CStateMachineGroup(IMessageRouter* router);
 
     // retail: add_state_machine
     COMMON_API virtual void AddStateMachine(CStateMachineMessageHandler* handler);
     // retail: remove_state_machine
-    COMMON_API virtual void RemoveStateMachine(const CStateMachineMessageHandler* handler); // 0x063337a0
+    COMMON_API virtual void RemoveStateMachine(const CStateMachineMessageHandler* handler);
     // retail: remove_state_machine
-    COMMON_API virtual void RemoveStateMachine(unsigned int id);                          // 0x06333800
+    COMMON_API virtual void RemoveStateMachine(unsigned int id);
 
 protected:
     // retail: process

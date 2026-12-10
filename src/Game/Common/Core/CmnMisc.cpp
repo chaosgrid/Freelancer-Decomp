@@ -2,19 +2,20 @@
 // system paths, the client and server run-permission events, DllMain and screen projection of
 // bounding spheres.
 //
-// Also the module's shared constants and ids such as SUBOBJ_ID_NONE and DEATH_COMM_FUSE. The
+// Also the module's shared constants and ids such as SUBOBJ_ID_NONE and g_DeathCommFuse. The
 // declarations are in CmnMisc.h.
 //
 // Retail: Common.dll, Common\CmnMisc.cpp.
 
 #include "Common/CmnMisc.h"
-#include "X86Math/X86Math.h" // CI3DMathEngine
+#include "X86Math/X86Math.h"
 #include "Common/Reputation.h"
 #include "ReadFile/ReadFile.h"
-#include "DALib/DALib.h"         // DALib::g_DataFileSystem for filesystem ops
+#include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"
-#include "Math/X87Trig.h"      // retail's inline FSIN / FCOS / FPTAN / FPATAN (random_*, get_projected_bounding_sphere)
+// x87 sine, cosine, tangent and arctangent for the Random* family and GetProjectedBoundingSphere
+#include "Math/X87Trig.h"
 #include "DACOM/CallDacomStricmp.h"
 
 #include <cstdarg>
@@ -32,7 +33,7 @@
 #include <shlobj.h>
 #include "Common/Csys.h"
 #include "Common/Universe.h"
-#include "Common/FLIDMaker.h"       // ID_String -- the four globals below are really ID_String
+#include "Common/FLIDMaker.h"
 #include "Common/RichText.h"
 #include "Common/StateMachine.h"
 #include "Common/Constants.h"  // the tuning globals defined here
@@ -41,8 +42,8 @@
 // Math utilities
 // ============================================================================
 
-// Strtok only cuts the first token in place; every compare then uses String
-// itself (DACOM.DLL stricmp). DefaultName is never read.
+// strtok only cuts the first token in place; every compare then uses string
+// itself (DACOM.DLL stricmp). defaultName is never read.
 // Retail: 0x06303840
 COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count, char const* defaultName)
 {
@@ -61,15 +62,16 @@ COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec
 }
 
 // ============================================================================
-// CRT-heap string helpers (malloc_strcpy family; StringAlloc is the StringCache in StringCache.cpp)
+// CRT-heap string helpers (MallocStrcpy family; StringAlloc is the StringCache in StringCache.cpp)
 // ============================================================================
 
 // CRT-heap string helpers. Unlike StringAlloc (StringCache pool, never freed) these strings
-// are owned by the caller and released with malloc_strfree / malloc_wstrfree.
+// are owned by the caller and released with MallocStrfree / MallocWstrfree.
 
+// The old *dest is not freed; dest is dereferenced unchecked.
+// Retail: 0x06334400
 char const* __cdecl MallocStrcpy(char** dest, char const* src)
 {
-    // FUN_06334400. The old *Dest is not freed; Dest is dereferenced unchecked.
     if (src != nullptr)
     {
         *dest = _strdup(src);
@@ -79,9 +81,10 @@ char const* __cdecl MallocStrcpy(char** dest, char const* src)
     return *dest;
 }
 
+// One body with MallocWstrfree. str is dereferenced unchecked.
+// Retail: 0x06334430
 void __cdecl MallocStrfree(char** str)
 {
-    // FUN_06334430 (also exported as malloc_wstrfree, one body). Str is dereferenced unchecked.
     if (*str != nullptr)
     {
         free(*str);
@@ -101,9 +104,10 @@ wchar_t const* __cdecl MallocWstrcpy(wchar_t** dest, wchar_t const* src)
     return *dest;
 }
 
+// The same body as MallocStrfree.
+// Retail: 0x06334430
 void __cdecl MallocWstrfree(wchar_t** str)
 {
-    // FUN_06334430, the same body as malloc_strfree.
     if (*str != nullptr)
     {
         free(*str);
@@ -118,8 +122,8 @@ void __cdecl MallocWstrfree(wchar_t** str)
 // Helpers local to this file.
 namespace
 {
-    // Both events come from CRT static initialisers, client first (LAB_0631d970 / LAB_0631d990):
-    // manual reset, initially signalled. Nothing closes them.
+    // Both events come from static initialisers, client first: manual reset, initially
+    // signalled. Nothing closes them.
     HANDLE g_RunPermissionClientEvent =
         CreateEventA(nullptr, TRUE, TRUE, "MicrosoftFreelancerClientCanRunEvent");
     HANDLE g_RunPermissionServerEvent =
@@ -137,9 +141,10 @@ void __cdecl WaitForClientRunPermission()
         SetEvent(g_RunPermissionClientEvent);
 }
 
+// The mirror image of WaitForClientRunPermission, with the shorter budget.
+// Retail: 0x0631d9f0
 void __cdecl WaitForServerRunPermission()
 {
-    // FUN_0631d9f0: the mirror image, with the shorter budget.
     ResetEvent(g_RunPermissionClientEvent);
     if (WaitForSingleObject(g_RunPermissionServerEvent, SERVER_RUN_TIMEOUT_MS) == WAIT_TIMEOUT)
         SetEvent(g_RunPermissionServerEvent);
@@ -157,10 +162,11 @@ void __cdecl GiveServerRunPermission()
     SetEvent(g_RunPermissionServerEvent);
 }
 
+// Waits on one object but keeps the message queue moving. WM_QUIT stops the wait and reports a
+// timeout; as in the original, it is removed from the queue and not re-posted.
+// Retail: 0x062fd4c0
 unsigned long __cdecl SafeWaitForSingleObject(HANDLE handle, unsigned long timeout)
 {
-    // FUN_062fd4c0. Wait on one object but keep the message queue moving. WM_QUIT stops the
-    // wait and reports a timeout; retail removes it from the queue and does not re-post it.
     for (;;)
     {
         MSG msg;
@@ -189,7 +195,7 @@ unsigned long __cdecl SafeWaitForSingleObject(HANDLE handle, unsigned long timeo
 // Helpers local to this file.
 namespace
 {
-    // Retail inlines this test three times inside ParseGUID, on the raw signed char.
+    // ParseGUID's hex digit test, on the raw signed char.
     bool IsGUIDHexDigit(char ch)
     {
         if (ch >= '0' && ch <= '9')
@@ -223,7 +229,7 @@ namespace
 // Variables local to this file.
 namespace
 {
-    // DAT_063fcc78 -- one shared static that every filetime_to_wstring call overwrites.
+    // One shared buffer that every FiletimeToWstring call overwrites.
     wchar_t g_FileTimeText[0x100];
 } // namespace
 
@@ -258,10 +264,11 @@ wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
     return g_FileTimeText;
 }
 
+// The empty string takes the hex path too, where the first sscanf fails and only the
+// terminator is written.
+// Retail: 0x063032b0
 void __cdecl HexToWide(char const* src, wchar_t* dst)
 {
-    // FUN_063032b0. The empty string takes the hex path too, where the first sscanf fails and
-    // only the terminator is written.
     bool allHex = true;
     for (char const* scan = src; *scan != '\0'; ++scan)
     {
@@ -294,9 +301,10 @@ void __cdecl HexToWide(char const* src, wchar_t* dst)
     *out = 0;
 }
 
+// Four characters per code unit, no terminator until the end.
+// Retail: 0x06303260
 void __cdecl WideToHex(wchar_t const* src, char* dst)
 {
-    // FUN_06303260. Four characters per code unit, no terminator until the end.
     wchar_t const* cursor = src;
     char* out = dst;
     while (*cursor != 0)
@@ -308,10 +316,11 @@ void __cdecl WideToHex(wchar_t const* src, char* dst)
     *out = '\0';
 }
 
+// As in the original, the brace search runs over text, but the null-GUID shortcut compares the
+// start of text, not the position found.
+// Retail: 0x0631b980
 _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
 {
-    // FUN_0631b980. Retail quirk: the brace search runs over Text, but the null-GUID shortcut
-    // compares the original Text, not the position found.
     char const* cursor = text;
     while (*cursor != '\0' && *cursor != '{')
         cursor += 1;
@@ -325,9 +334,9 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
         return nullptr;
     }
 
-    // Retail (0631b9e7) also strcpy's the rest of the string into a stack buffer here and never
-    // reads it back; a long tail overruns the frame. The copy is omitted (safety fix, listed in
-    // docs/deviations.md as "ParseGUID").
+    // Port-only: the original also copies the rest of the string into a stack buffer here and
+    // never reads it back, so a long tail overruns the frame; here the copy is left out
+    // (docs/deviations.md, "ParseGUID").
     cursor += 1;
 
     char const* field = cursor;
@@ -374,32 +383,30 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
 // FrustumCull / SphereCull and their helpers live in Zone.cpp (Systems.cpp in retail).
 
 // ============================================================================
-// Global constants (initialized from retail .data values)
+// Global constants (initialized with the original's values)
 // ============================================================================
 
-double g_DaysPerSecond = 1.0 / 60.0;         // DAT_063edb78 (1/60: the game's "day" is 60 real seconds)
+double g_DaysPerSecond = 1.0 / 60.0;         // 1/60: the game's "day" is 60 real seconds
 
 bool g_PlayerTrailAvailable = false;
 
-// These four are ?<name>@@3UID_String@@A in retail, so they must be the real ID_String.
-// Retail sets each from its own static-initializer thunk (LAB_06304930 / 06304950 / 06304970,
-// LAB_0632e6d0 for SpaceflightLocationID). CreateID only touches CFLIDMaker's lazily built
-// singleton, so this is safe regardless of TU init order. ReadConstants can override the first
-// three from the ini, as in retail.
-IDString g_DeathCommFuse = { CreateID("death_comm") };       // DAT_0644ce10
-IDString g_FireFailedSound = { CreateID("fire_dry") };       // DAT_0644ce14
-IDString g_SndCargoJettisoned = { CreateID("cargo_jettison") }; // DAT_0644ce18
-IDString g_SpaceflightLocationID = { CreateID("Spaceflight") };   // DAT_063f270c
+// These four are IDString objects in the original too, each set by its own static initializer.
+// CreateID only touches FLIDMaker's lazily built singleton, so this is safe regardless of
+// translation-unit init order. ReadConstants can override the first three from the ini, as in
+// the original.
+IDString g_DeathCommFuse = { CreateID("death_comm") };
+IDString g_FireFailedSound = { CreateID("fire_dry") };
+IDString g_SndCargoJettisoned = { CreateID("cargo_jettison") };
+IDString g_SpaceflightLocationID = { CreateID("Spaceflight") };
 
 unsigned short const SUBOBJ_ID_NONE = 0;
 unsigned short const SUBOBJ_ID_ROOT = 1;
 unsigned short const SUBOBJ_ID_POWER = 2;
 
-// SMM_CHANGE_STATE (.data 0x0640a768, ordinal 1948) and SMM_TIMEOUT (.data 0x0640a764, ordinal
-// 1949) are message-type ids, not literals: each has its own CRT static initialiser
-// (LAB_063331a0 / LAB_063331c0), an inlined StateMachineMessage::GenerateUniqueMessageType()
-// (0x06332f70). Nothing else draws an id first, so they are 1 and 2 and the first runtime call
-// returns 3. Declaration order below is load-bearing: it reproduces the CRT table order.
+// SMM_CHANGE_STATE and SMM_TIMEOUT are message-type ids, not literals: each has its own static
+// initialiser that calls CStateMachineMessage::GenerateUniqueMessageType(). Nothing else draws
+// an id first, so they are 1 and 2 and the first runtime call returns 3. The declaration order
+// below is load-bearing: it reproduces the original initialisation order.
 unsigned const SMM_CHANGE_STATE = CStateMachineMessage::GenerateUniqueMessageType();  // == 1
 unsigned const SMM_TIMEOUT = CStateMachineMessage::GenerateUniqueMessageType();       // == 2
 
@@ -407,18 +414,18 @@ unsigned const SMM_TIMEOUT = CStateMachineMessage::GenerateUniqueMessageType(); 
 // Utility functions
 // ============================================================================
 
-// Constants shared by the random_* family (values read from the retail .rdata).
-// Values that stay on the x87 stack in retail are held as double here.
+// Constants shared by the Random* family, with the original's values.
+// Values that stay on the x87 stack in the original are held as double here.
 // Helpers local to this file.
 namespace
 {
-float const RAND_UNIT_SCALE = 3.0517578125e-05f;      // DAT_063997d0 (float, 1/32768)
-double const RAND_TWO_PI = 6.2831854820251465;        // DAT_0639c9e0 (double; 2*pi rounded through float)
-double const RAND_ONE_THIRD = 0.3333333333333333;     // DAT_0639e0e8 (double)
-float const RAND_ZERO = 0.0f;                        // DAT_06399408 (float)
-float const RAND_HALF = 0.5f;                        // DAT_0639c13c (float)
-float const RAND_ONE = 1.0f;                         // DAT_0639a1d0 (float)
-double const RAND_ALIGNED_DOT = 0.998;                // DAT_063a3c50 (double)
+float const RAND_UNIT_SCALE = 3.0517578125e-05f;      // 1/32768
+double const RAND_TWO_PI = 6.2831854820251465;        // 2*pi rounded through float
+double const RAND_ONE_THIRD = 0.3333333333333333;
+float const RAND_ZERO = 0.0f;
+float const RAND_HALF = 0.5f;
+float const RAND_ONE = 1.0f;
+double const RAND_ALIGNED_DOT = 0.998;
 
 // The product stays unrounded.
 double RandUnit()
@@ -427,10 +434,11 @@ double RandUnit()
 }
 } // namespace
 
+// x and y are rounded to float, z stays exact; no rejection loop. All three draws equal to
+// 0x3fff divide by zero, as in the original.
+// Retail: 0x06303450
 Vector __cdecl RandomVector(float radius)
 {
-    // FUN_06303450. x and y are rounded to float, z stays exact; no rejection loop. All three
-    // draws equal to 0x3fff divide by zero, as in retail.
     float const x = (float)(rand() - 0x3fff);
     float const y = (float)(rand() - 0x3fff);
     double const z = (double)(rand() - 0x3fff);
@@ -444,9 +452,10 @@ Vector __cdecl RandomVector(float radius)
     return result;
 }
 
+// The lower clamp tests the unrounded value, the upper one the stored float.
+// Retail: 0x0631da50
 Vector __cdecl RandomOnUnitSphere()
 {
-    // FUN_0631da50. The lower clamp tests the unrounded value, the upper one the stored float.
     float const u1 = (float)(RandUnit());
     float const u2 = (float)(RandUnit());
 
@@ -468,9 +477,10 @@ Vector __cdecl RandomOnUnitSphere()
     return result;
 }
 
+// acos takes the unrounded cosine; the stored float feeds y.
+// Retail: 0x0631db20
 Vector __cdecl RandomInsideSphere(float radius)
 {
-    // FUN_0631db20. acos takes the unrounded cosine; the stored float feeds y.
     float const scaled = (float)(pow(RandUnit(), RAND_ONE_THIRD) * radius);
 
     double const cosRaw = RandUnit() * 2.0 - 1.0;
@@ -486,9 +496,10 @@ Vector __cdecl RandomInsideSphere(float radius)
     return result;
 }
 
+// The box is [0, extent), not centred.
+// Retail: 0x0631dd30
 Vector __cdecl RandomInsideBox(float x, float y, float z)
 {
-    // FUN_0631dd30: the box is [0, extent), not centred.
     float const resultX = (float)((double)(rand()) * x * RAND_UNIT_SCALE);
     float const resultY = (float)((double)(rand()) * y * RAND_UNIT_SCALE);
     float const resultZ = (float)((double)(rand()) * z * RAND_UNIT_SCALE);
@@ -500,9 +511,10 @@ Vector __cdecl RandomInsideBox(float x, float y, float z)
     return result;
 }
 
+// The cylinder axis is y.
+// Retail: 0x0631dbd0
 Vector __cdecl RandomInsideCylinder(float radius, float halfHeight)
 {
-    // FUN_0631dbd0. The cylinder axis is y.
     float const scaled = (float)(sqrt(RandUnit()) * radius);
     float const negHalfHeight = -halfHeight;
     double const t = RandUnit();
@@ -515,9 +527,10 @@ Vector __cdecl RandomInsideCylinder(float radius, float halfHeight)
     return result;
 }
 
+// Three radius draws, then theta and phi.
+// Retail: 0x0631ddb0
 Vector __cdecl RandomInsideEllipsoid(float a, float b, float c)
 {
-    // FUN_0631ddb0. Three radius draws, then theta and phi.
     float const scaledA = (float)(pow(RandUnit(), RAND_ONE_THIRD) * a);
     float const scaledB = (float)(pow(RandUnit(), RAND_ONE_THIRD) * b);
     float const scaledC = (float)(pow(RandUnit(), RAND_ONE_THIRD) * c);
@@ -535,9 +548,10 @@ Vector __cdecl RandomInsideEllipsoid(float a, float b, float c)
     return result;
 }
 
+// As RandomInsideCylinder (axis y) with the radius in [inner, outer).
+// Retail: 0x0631dc80
 Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight)
 {
-    // FUN_0631dc80. As random_inside_cylinder (axis y) with R in [Inner, Outer).
     float const scaled = (float)(sqrt(RandUnit()) * ((double)(outer) - inner) + inner);
     float const negHalfHeight = -halfHeight;
     double const t = RandUnit();
@@ -550,11 +564,12 @@ Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight)
     return result;
 }
 
+// A random direction inside a cone of half-angle angle around +z, rotated so that +z maps onto
+// dir. The axis dir x (0,0,1) keeps the original's 0.0f products. No guard: dir == +z gives 0/0,
+// as in the original.
+// Retail: 0x0631deb0
 Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
 {
-    // FUN_0631deb0. A random direction inside a cone of half-angle Angle around +z, rotated so
-    // that +z maps onto Dir. Axis = Dir x (0,0,1) keeps retail's 0.0f products. No guard:
-    // Dir == +z gives 0/0, as in retail. DAT_06401814 is the lazy math-engine pointer.
     double const zeroZ = (double)(dir.z) * RAND_ZERO;
     float const axisX = (float)((double)(dir.y) - zeroZ);
     float const axisY = (float)(zeroZ - dir.x);
@@ -568,7 +583,7 @@ Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
     float const axisScale = (float)(X87Sin(halfAngle) /
         sqrt((double)(axisZ) * axisZ + (double)(axisY) * axisY +
              (double)(axisX) * axisX));
-    // FUN_06288830: each product rounded to float.
+    // Each product rounded to float.
     rotation.x = axisScale * axisX;
     rotation.y = axisScale * axisY;
     rotation.z = axisScale * axisZ;
@@ -596,12 +611,13 @@ Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
     return result;
 }
 
+// A random direction at an angle in [minAngle, maxAngle) from +z, spun about z, then rotated so
+// that +z maps onto dir, unless dir is already within the 0.998 dot (NaN included), when the
+// spun vector is returned as is. As in the original, cos takes the unrounded phi but sin the
+// float-rounded one.
+// Retail: 0x0631e050
 Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, float maxAngle)
 {
-    // FUN_0631e050. A random direction at an angle in [MinAngle, MaxAngle) from +z, spun about
-    // z, then rotated so that +z maps onto Dir -- unless Dir is already within the 0.998 dot
-    // (NaN included), when the spun vector is returned as is. Retail retakes cos of the
-    // unrounded phi but sin of the float-rounded one.
     double const angleValue = RandUnit() * ((double)(maxAngle) - minAngle) + minAngle;
     Vector cone;
     cone.x = X87SinF(angleValue);
@@ -668,18 +684,20 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
     return result;
 }
 
+// No argument checks.
+// Retail: 0x063047d0
 char* __cdecl SafeStrcpy(char* dest, int size, char const* src)
 {
-    // FUN_063047d0. No argument checks.
     char* const result = strncpy(dest, src, (size_t)size);
     dest[size - 1] = '\0';
     return result;
 }
 
+// A full destination returns null. strncat's terminator may land on dest[size], as in the
+// original.
+// Retail: 0x06304800
 char* __cdecl SafeStrcat(char* dest, int size, char const* src)
 {
-    // FUN_06304800. A full destination returns null. strncat's terminator may land on
-    // Dest[Size], as in retail.
     int const length = (int)strlen(dest);
     if (!(length < size))
         return nullptr;
@@ -689,27 +707,30 @@ char* __cdecl SafeStrcat(char* dest, int size, char const* src)
     return result;
 }
 
+// size is a byte count. No checks.
+// Retail: 0x06304840
 wchar_t* __cdecl SafeWcscpy(wchar_t* dest, int size, wchar_t const* src)
 {
-    // FUN_06304840. Size is a byte count. No checks.
     unsigned int const count = (unsigned int)size >> 1;
     wchar_t* const result = wcsncpy(dest, src, count);
     dest[(int)count - 1] = 0;
     return result;
 }
 
+// Case-sensitive. Both null -> true, exactly one null -> false.
+// Retail: 0x06334480
 bool __cdecl Strequal(char const* a, char const* b)
 {
-    // RVA 0xd4480: case-sensitive. Both null -> true, exactly one null -> false.
     if (a == nullptr || b == nullptr)
         return a == b;
     return strcmp(a, b) == 0;
 }
 
+// No null check on path. Each prefix ending at a '\\', and the whole path, is created when
+// missing; a trailing '\\' ends the walk.
+// Retail: 0x06304410
 void __cdecl BuildDirectory(char const* path)
 {
-    // FUN_06304410. No null check on Path. Each prefix ending at a '\\', and the whole path, is
-    // created when missing; a trailing '\\' ends the walk.
     char buffer[0x104];
     strncpy(buffer, path, 0x104);
     buffer[0x103] = '\0';
@@ -741,12 +762,12 @@ void __cdecl BuildDirectory(char const* path)
     }
 }
 
+// Formats and sends the text nowhere. Port-only: the original formats with an unbounded
+// vsprintf into its 0x100-byte buffer, so a text of 0x100 chars or more overruns the stack;
+// here the copy is bounded to the buffer (the text is discarded either way).
+// Retail: 0x06302dc0
 void __cdecl DebugPrint(char const* format, ...)
 {
-    // FUN_06302dc0: formats and sends the text nowhere. Retail formats with an unbounded
-    // vsprintf into its 0x100-byte frame buffer (06302ddc), so a text of 0x100 chars or more
-    // overruns the stack; the port bounds the copy to the buffer (the text is discarded either
-    // way).
     if (format == nullptr)
         return;
 
@@ -759,7 +780,7 @@ void __cdecl DebugPrint(char const* format, ...)
 
 // ============================================================================
 // CmnMisc.cpp file-system paths, the single-player / MP-server flags,
-// CleanUpDatabases and DllMain (retail 0x06302df0..0x06304880).
+// CleanUpDatabases and DllMain.
 // ============================================================================
 
 // Helpers local to this file.
@@ -768,12 +789,10 @@ namespace
     const char g_CmnMiscSource[] = "E:\\FL\\Scratch\\Source\\Common\\CmnMisc.cpp";
     const unsigned long PATH_CHARS = 0x104;
 
-    // DAT_063fccf8, the static buffer GetFullFilename returns.
+    // The static buffer GetFullFilename returns.
     char g_FullFilename[PATH_CHARS];
 
     bool g_IsMPServer = false;
-
-    // Desc layout is asserted once, in ReadFile.h (DOS/UTF prefix 0x34, MEM tail to 0x40).
 
     void CallIfsGetRootPath(IFileSystem* filesys, char* out, unsigned long maxChars)
     {
@@ -794,7 +813,7 @@ namespace
         return false;
     }
 
-    // Failure empties Dest.
+    // Failure empties dest.
     bool FillSpecialFolder(char* const dest, int csIdl)
     {
         if (SHGetFolderPathA(nullptr, csIdl, nullptr, 0, dest) != 0)
@@ -806,14 +825,16 @@ namespace
     }
 } // namespace
 
-// DAT_063ed17c, initialised to 1. True = single-player.
+// True = single player.
 bool g_SinglePlayer = true;
 
+// Retail: 0x06303220
 bool __cdecl SinglePlayer()
 {
     return g_SinglePlayer;
 }
 
+// Retail: 0x06303210
 void __cdecl SetMultiPlayer(bool multiPlayer)
 {
     g_SinglePlayer = !multiPlayer;
@@ -832,16 +853,18 @@ void __cdecl SetIsMPServer(bool isMPServer)
     }
 }
 
+// Frees the dynamic vibe map only, not ArchDB, Groups or the class lists.
+// Retail: 0x06304870
 void __cdecl CleanUpDatabases()
 {
-    // RVA 0xa4870: the dynamic vibe map only -- not ArchDB / Groups / class lists.
     Reputation::Vibe::FreeDynamic();
 }
 
+// An absolute path ('\\' first, or ':' second) is copied as is; otherwise it is joined to the
+// file system's root (filesys, else DALib::g_DataFileSystem).
+// Retail: 0x06302df0
 void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* filesys)
 {
-    // FUN_06302df0. An absolute path ('\\' first, or ':' second) is copied as is; otherwise it
-    // is joined to the file system's root (Filesys, else DALib::g_DataFileSystem).
     if (relOrAbs == nullptr)
     {
         *dest = '\0';
@@ -879,9 +902,10 @@ void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* files
     _makepath(dest, nullptr, rootDir, relOrAbs, nullptr);
 }
 
+// No absolute-path short-circuit and no null check of DALib::g_DataFileSystem.
+// Retail: 0x06302ea0
 char const* __cdecl GetFullFilename(char const* relOrAbs)
 {
-    // FUN_06302ea0. No absolute-path short-circuit and no null check of DALib::g_DataFileSystem.
     IFileSystem* filesys = DALib::g_DataFileSystem;
     char rootDir[PATH_CHARS];
     char joined[PATH_CHARS];
@@ -917,12 +941,13 @@ bool __cdecl GetScreenShotPath(char* const dest)
     return AppendAndEnsureDir(dest, "FreelancerShots");
 }
 
+// No null checks of out or DALib::g_DataFileSystem, and no retry: a "FileSystem" path that is a
+// UTF file is resolved by the DOS file system itself (ReadFile re-enters ICOManager with the DOS
+// object as parent), not here.
+// Retail: 0x06303140
 void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
                                         char const* implementation)
 {
-    // FUN_06303140. No null checks of Out or DALib::g_DataFileSystem, and no retry: a "FileSystem" path
-    // that is a UTF file is resolved by the DOS file system itself (ReadFile re-enters
-    // ICOManager with Parent = the DOS object), not here.
     *out = nullptr;
     if (path == nullptr || path[0] == '\0')
     {
@@ -944,9 +969,10 @@ void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
     }
 }
 
+// No null check of filesys itself.
+// Retail: 0x0627ba10
 void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys)
 {
-    // FUN_0627ba10 (ICF-shared with ThornScriptDestroy). No null check of Filesys itself.
     IFileSystem* instance = *filesys;
     if (instance == nullptr)
         return;
@@ -955,8 +981,8 @@ void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys)
     *filesys = nullptr;
 }
 
-// FUN_06304880, the user DllMain (called from the CRT's _DllMainCRTStartup).
-
+// The user DllMain, called from the CRT's _DllMainCRTStartup.
+// Retail: 0x06304880
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID /*lpvReserved*/)
 {
     if (fdwReason == DLL_PROCESS_ATTACH)
@@ -967,16 +993,16 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID /*lpvReserved*/)
 }
 
 
-// Dist (the centre distance) is the first argument. Values retail keeps on the
+// dist (the centre distance) is the first argument. Values the original keeps on the
 // x87 stack are double here; the result is narrowed by the float return type.
 // Retail: 0x06304320
 float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
 {
-    // Equal and unordered radii take RadiusB for both.
+    // Equal and unordered radii take radiusB for both.
     const double smallValue = (radiusA < radiusB) ? radiusA : radiusB;
     const double large = (radiusA > radiusB) ? radiusA : radiusB;
 
-    // The small sphere lies inside the large one: its volume (4/3 pi, DAT_063a2718).
+    // The small sphere lies inside the large one: its volume (4/3 pi).
     if (large - smallValue > dist)
         return (float)(smallValue * (smallValue * smallValue) * 4.1887903f);
 
@@ -984,7 +1010,7 @@ float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
     if ((large + smallValue) < dist)
         return 0.0f;
 
-    // The lens; constants DAT_063a271c (2/3 pi), DAT_0639f520 (1/3), DAT_0639d208 (pi).
+    // The lens; constants 2/3 pi, 1/3 and pi.
     const double d = dist;
     const double smallSq = smallValue * smallValue;
     const double largeSq = large * large;
@@ -996,13 +1022,13 @@ float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
     return (float)(caps - lens);
 }
 
-// x87 intermediates are carried in double; every retail float store is a float.
-//   Out1 / Out2: the sphere centre on screen; Out3: its projected radius; Out4: its depth.
+// x87 intermediates are carried in double; every float store of the original is a float here.
+//   out1 / out2: the sphere centre on screen; out3: its projected radius; out4: its depth.
 //   Returns 1 when the projected disc reaches into the viewport, 0 otherwise.
 // Retail: 0x063044d0
 long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius, float& out1, float& out2, float& out3, float& out4)
 {
-    // The centre in view space (the math engine cached in DAT_063fce08).
+    // The centre in view space.
     Transform const cameraXform = camera->GetTransform();
     Vector view;
     Acquire3DMathEngine()->InverseTransform(view, cameraXform, center);
@@ -1012,7 +1038,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
         return 0;
     out4 = -view.z;
 
-    // The viewport centre (0.5f is DAT_0639c13c); InvZ = -1.0 (DAT_063a03f0) / z.
+    // The viewport centre; invZ = -1.0 / z.
     int const* const viewport = camera->GetViewport();
     float const centerX = (float)(
         (double)(viewport[2] - viewport[0]) * (double)(0.5f) +
@@ -1028,7 +1054,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
                                   (double)(xOverZ) +
                               (double)(centerX));
 
-    // y * InvZ stays unrounded; the unrounded ScreenY also feeds DeltaY below.
+    // y * invZ stays unrounded; the unrounded screenY also feeds deltaY below.
     float const yScale = (float)(camera->GetYScaleOverNear());
     double const screenY = (double)(camera->GetZNear()) * (double)(yScale) *
                                ((double)(view.y) * (double)(invZ)) +
@@ -1043,12 +1069,12 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     if (radius > dist)
         radius = dist;
 
-    // DeltaX uses the stored Out1, DeltaY the unrounded ScreenY.
+    // deltaX uses the stored out1, deltaY the unrounded screenY.
     float const deltaX = (float)(
         std::fabs((double)(out1) - (double)(centerX)));
     float const deltaY = (float)(std::fabs(screenY - (double)(centerY)));
 
-    // Retail's inline FPATAN / FPTAN with _CIasin.
+    // x87 arctangent and tangent, as in the original, with the CRT asin.
     float const absXOverZ = (float)(std::fabs((double)(xOverZ)));
     double const angle = X87Atan((double)(absXOverZ));
     double const halfAngle =
@@ -1071,7 +1097,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     return 1;
 }
 
-// get_projected_bounding_sphere, then centre +/- extent into edges.
+// GetProjectedBoundingSphere, then centre +/- extent into edges.
 // Retail: 0x063046d0
 long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, float radius, ViewRect* rect, float& outZ)
 {
@@ -1088,14 +1114,10 @@ long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, floa
     return 1;
 }
 
-// RVA 0x4a680, ?ComputeExplosiveImpulses@@YAXJAAVVector@@00@Z (heavy x87 and stack-slot
-// reuse). GetInstanceRelative returns the joint block, whose Type
-// the first branch tests and whose two vectors it rotates.
-// The math engine is cached in DAT_063fc2e4. Neither engine pointer is tested.
 // Helpers local to this file.
 namespace
 {
-    // Inlined three times. Only an ordered-equal zero length is skipped (NaN normalises).
+    // Only an ordered-equal zero length is skipped (NaN normalises).
     void NormalizeExplosionVector(Vector& v)
     {
         double const x = v.x;
@@ -1112,6 +1134,9 @@ namespace
     }
 } // namespace
 
+// GetInstanceRelative returns the joint block, whose Type the first branch tests and whose two
+// vectors it rotates. Neither engine pointer is tested.
+// Retail: 0x062aa680
 void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vector& outAngular1, Vector& outAngular2)
 {
     const InstanceIndex instance = engineHandle;
@@ -1124,7 +1149,7 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
     // Signed; 1..4 takes the first branch.
     if (type > 0 && type <= 4)
     {
-        // Items[1] by the instance's orientation, plus its position.
+        // items[1] by the instance's orientation, plus its position.
         Matrix const* const orient = DALib::g_Engine->GetInstanceOrientation(instance);
         Vector local;
         Acquire3DMathEngine()->TransformMatrix(local, *orient, items[1]);
@@ -1136,7 +1161,7 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
         outAngular2.y = pos->y + outAngular2.y;
         outAngular2.z = pos->z + outAngular2.z;
 
-        // Items[0] by the parent's orientation.
+        // items[0] by the parent's orientation.
         Matrix const* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
         Acquire3DMathEngine()->TransformMatrix(local, *parentOrient, items[0]);
         outAngular1.x = local.x;
@@ -1157,7 +1182,7 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
     outAngular2.y = pos->y;
     outAngular2.z = pos->z;
 
-    // Items[1] by the parent's orientation.
+    // items[1] by the parent's orientation.
     Matrix const* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
     Vector local;
     Acquire3DMathEngine()->TransformMatrix(local, *parentOrient, items[1]);

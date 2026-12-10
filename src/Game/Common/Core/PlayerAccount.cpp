@@ -4,16 +4,16 @@
 //
 // Retail: Common.dll, class CPlayerAccount.
 
-#pragma comment(lib, "winmm.lib")  // For timeGetTime() (also used by PhysicalSystem.cpp)
+#pragma comment(lib, "winmm.lib")  // For timeGetTime()
 #pragma comment(lib, "rpcrt4.lib") // For UuidCreate() in SeedMachineHash
 
 #include "Common/PlayerAccount.h"
-#include "DALib/MD5Hash.h" // CMD5Hash for CPlayerAccount
+#include "DALib/MD5Hash.h"
 #include "DACOM/FdumpSeverity.h"
 
 #include <windows.h>
-#include <mmsystem.h> // timeGetTime -- SeedMachineHash
-#include <rpc.h>      // UUID / UuidCreate for SeedMachineHash's fallback
+#include <mmsystem.h>
+#include <rpc.h>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -25,8 +25,8 @@ namespace
 {
     const char g_AccountKeyPath[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
 
-    // The tail the text-key checksum uses: Str + strlen(Str) - 4, the last four characters
-    // of an MD5 text (inlined at 06306f6d, 063070a5, 063073cf).
+    // The tail the text-key checksum uses: str + strlen(str) - 4, the last four characters
+    // of an MD5 text.
     const char* LastFourChars(const char* str)
     {
         return str + strlen(str) - 4;
@@ -42,7 +42,7 @@ namespace
         return true;
     }
 
-    // Seeds Hash with the machine's DigitalProductId (Windows 9x key first,
+    // Seeds hash with the machine's DigitalProductId (Windows 9x key first,
     // then the NT key; a UuidCreate fallback when neither has a usable one) and the user name
     // (timeGetTime as text when GetUserNameA fails). Always returns true.
     // Retail: 0x06306720
@@ -95,7 +95,8 @@ namespace
         return true;
     }
 
-    // The widening tail shared by 0xa6940 / 0xa6ad0 / 0xa6c40: strlen+1 wide characters are
+    // The widening tail shared by GetAccountName, GetAccountNameSig and GetServerSignature:
+    // strlen+1 wide characters are
     // malloc'd, mbstowcs converts the whole string including its terminator, wcslen of the
     // result is what gets assigned, and the buffer is freed.
     void AssignWidenedHash(std::wstring& out, const char* source)
@@ -131,9 +132,10 @@ CPlayerAccount::~CPlayerAccount()
     TossHashes();
 }
 
+// Ignores index and leaves s_AccountIndex untouched, as in the original.
+// Retail: 0x062a8920
 void CPlayerAccount::SetAcctIndex(unsigned long index)
 {
-    // 0x062a8920 (empty): retail ignores Index and leaves g_dwAccountIndex untouched.
     (void)index;
 }
 
@@ -152,9 +154,10 @@ void CPlayerAccount::TossHashes()
     }
 }
 
+// AsString is called twice (length, then pointer), as in the original.
+// Retail: 0x063065d0
 void CPlayerAccount::GenerateAccount(const char* name)
 {
-    // 0x063065d0. AsString is called twice (length, then pointer), as retail does.
     TossHashes();
     m_HashName = new CMD5Hash();
     m_HashVerify = new CMD5Hash();
@@ -174,9 +177,10 @@ void CPlayerAccount::GenerateAccount(const char* name)
     m_HashVerify->CalcValue();
 }
 
+// True once the key opened, whether or not the values were there.
+// Retail: 0x063063a0
 bool CPlayerAccount::LoadAccount()
 {
-    // 0x063063a0: true once the key opened, whether or not the values were there.
     TossHashes();
     m_HashName = new CMD5Hash();
     m_HashVerify = new CMD5Hash();
@@ -224,10 +228,11 @@ bool CPlayerAccount::VerifyAccount()
     return m_HashVerify->Compare(tempHash);
 }
 
+// outKey = MD5(machine seed [+ account index]) text + "-" + the last four characters of the MD5
+// of that text. The three debug lines are the original's own.
+// Retail: 0x06306df0
 bool CPlayerAccount::GenerateTextKey(char* outKey)
 {
-    // 0x06306df0: OutKey = MD5(machine seed [+ account index]) text + "-" + the last four
-    // characters of the MD5 of that text. The three debug lines are retail's own.
     char debugLine[0x2000];
     CMD5Hash keyHash;
     if (!SeedMachineHash(keyHash))
@@ -254,12 +259,13 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
     return true;
 }
 
+// key's first 0x23 bytes are MD5-hashed; the last four characters of that text must equal the
+// string at key+0x24, or nothing is written. Then, under HKCU, "InstallKey" = key,
+// "MPAccountName" = MD5(key) text and "MPAccountNameSig" = MD5 of that text -- the two values
+// LoadAccount reads back.
+// Retail: 0x06307010
 bool CPlayerAccount::SetTextKey(char* key)
 {
-    // 0x06307010. Key's first 0x23 bytes are MD5-hashed; the last four characters of that
-    // text must equal the string at Key+0x24, or nothing is written. Then, under HKCU,
-    // "InstallKey" = Key, "MPAccountName" = MD5(Key) text and "MPAccountNameSig" = MD5 of
-    // that text -- the two values LoadAccount reads back.
     char debugLine[0x2000];
     CMD5Hash keyHash;
     OutputDebugStringA(FormatFdumpText(debugLine, "Key length: %d\n", 0x23));
@@ -295,14 +301,15 @@ bool CPlayerAccount::SetTextKey(char* key)
     return true;
 }
 
+// Reads "InstallKey" (up to 0x29 bytes) and, when the same checksum as SetTextKey holds, copies
+// it into outKey. RegCloseKey runs on every path, the failed open included (with the handle
+// still 0).
+// Retail: 0x06307310
 bool CPlayerAccount::GetTextKey(char* outKey)
 {
-    // 0x06307310. Reads "InstallKey" (up to 0x29 bytes) and, when the same checksum as
-    // SetTextKey holds, copies it into OutKey. RegCloseKey runs on every path, the failed
-    // open included (with the handle still 0).
     HKEY key = nullptr;
     bool result = false;
-    // Retail's stack buffer is 0x2c bytes and uninitialised; the port zeroes it.
+    // Port-only: the original leaves the 0x2c-byte stack buffer unset; here it starts zeroed.
     char buffer[0x2c] = {};
     if (RegOpenKeyExA(HKEY_CURRENT_USER, g_AccountKeyPath, 0, KEY_QUERY_VALUE, &key) ==
         ERROR_SUCCESS)
@@ -341,6 +348,7 @@ const char* CPlayerAccount::GetAccountNameSigChar()
     return "";
 }
 
+// Retail: 0x06306940
 std::wstring CPlayerAccount::GetAccountName()
 {
     std::wstring result(L"");
@@ -349,6 +357,7 @@ std::wstring CPlayerAccount::GetAccountName()
     return result;
 }
 
+// Retail: 0x06306ad0
 std::wstring CPlayerAccount::GetAccountNameSig()
 {
     std::wstring result(L"");
@@ -357,9 +366,10 @@ std::wstring CPlayerAccount::GetAccountNameSig()
     return result;
 }
 
+// The digest of text is XORed with m_HashVerify's digest taken backwards.
+// Retail: 0x06306c40
 std::wstring CPlayerAccount::GetServerSignature(const char* text)
 {
-    // RVA 0xa6c40. The digest of Text is XORed with m_HashVerify's digest taken backwards.
     std::wstring result(L"");
     if (m_HashVerify != nullptr)
     {

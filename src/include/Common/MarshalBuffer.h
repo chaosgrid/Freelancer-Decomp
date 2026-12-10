@@ -22,9 +22,7 @@ struct CGoodDescList;    // GoodList.h
 class INIReader;       // INIReader.h
 
 // ---------------------------------------------------------------------------
-// MPCritSec — lazy-initialized CRITICAL_SECTION wrapper
-// Layout: CRITICAL_SECTION (0x18 bytes on x86) + byte flag at +0x18 (MOV/TEST byte
-// [this+0x18] in the ctor/dtor/lock, 06304750..0630479a). Total sizeof == 0x1C.
+// MPCritSec — a CRITICAL_SECTION wrapper that creates the section on the first Lock().
 // ---------------------------------------------------------------------------
 
 struct COMMON_API MPCritSec
@@ -33,36 +31,26 @@ public:
     MPCritSec();
     ~MPCritSec();
 
-    // 0x06261d70 -- retail's operator= is a raw 7-dword memberwise copy of
-    // the whole object (CRITICAL_SECTION bytes and the m_Initialized flag included). That
-    // aliases the OS critical section between the two objects; retail carries the same
-    // footgun (whichever copy is destroyed first invalidates the other). No caller in the
-    // port copies a live MPCritSec today; the member-wise copy keeps that aliasing.
+    // A memberwise copy of the whole object, the CRITICAL_SECTION bytes and m_Initialized
+    // included. As in the original, that aliases the OS critical section between the two
+    // objects: whichever copy is destroyed first invalidates the other. Nothing in the port
+    // copies a live MPCritSec.
     MPCritSec& operator=(MPCritSec const& other);
 
-    // 0x06304780 ?lock@MPCritSec@@QAEXXZ / 0x063047b0 ?unlock@MPCritSec@@QAEXXZ.
-    // Both are no-ops while DAT_063ed17c (single-player flag) is set.
+    // Both are no-ops while g_SinglePlayer is set.
     void Lock();  // retail: lock
     void Unlock();  // retail: unlock
 
 private:
-    CRITICAL_SECTION m_CriticalSection; // +0x00, initialised on the first lock()
+    CRITICAL_SECTION m_CriticalSection; // initialised on the first Lock()
     bool m_Initialized;
 };
 
 static_assert(sizeof(CRITICAL_SECTION) == 0x18, "CRITICAL_SECTION is 0x18 bytes on x86");
 
 // ---------------------------------------------------------------------------
-// MarshalBuffer — binary serialization buffer
-// Layout (the ctor writes 5 DWORDs + 1 byte):
-//   +0x00  m_BufferBase     (unsigned char*)
-//   +0x04  BufferSize     (int)
-//   +0x08  Cursor         (unsigned char*)
-//   +0x0C  Remaining      (int)
-//   +0x10  m_NumWritten     (int)
-//   +0x14  m_ReadMode      (unsigned char / bool)
-// sizeof == 0x15 → padded to 0x18 by MSVC alignment
-// operator= copies 6 DWORDs = 24 bytes → confirms 0x18 with padding
+// MarshalBuffer — the binary serialization buffer that network messages are read from and
+// written to.
 // ---------------------------------------------------------------------------
 
 class COMMON_API MarshalBuffer
@@ -106,11 +94,11 @@ public:
     char* GetString();                              // malloc'd — caller frees; retail: get_string
     void GetStringToBuffer(char* buf, int maxLen);  // retail: get_string_to_buffer
 
-    // Retail put_wstring/get_wstring (PBG/PAG = VC6 wchar_t); wchar_t here.
+    // Wide strings, two bytes per character on the wire.
     void PutWstring(const wchar_t* str);  // retail: put_wstring
     wchar_t* GetWstring();                          // malloc'd — caller frees; retail: get_wstring
 
-    // Image helpers (trivial wrappers around put/get_void)
+    // Image helpers (trivial wrappers around PutVoid/GetVoid)
     void PutImage(const unsigned char& v);  // retail: put_image
     void GetImage(unsigned char* v);  // retail: get_image
     void PutImage(const unsigned short& v);  // retail: put_image
@@ -143,9 +131,9 @@ public:
     bool IsEmpty() const;  // retail: is_empty
     int  GetNumWritten() const;  // retail: get_num_written
     // retail: get_buffer
-    unsigned char const* GetBuffer() const;    // .text:06261d90 (ICF fold): m_BufferBase
+    unsigned char const* GetBuffer() const;
     // retail: get_buffer_size
-    int  GetBufferSize() const;               // .text:062d1ad0 (ICF fold): BufferSize
+    int  GetBufferSize() const;
 
 private:
     unsigned char* m_BufferBase;
@@ -154,5 +142,4 @@ private:
     int            m_Remaining;
     int            m_NumWritten;
     unsigned char  m_ReadMode;
-    // padding to 0x18
 };

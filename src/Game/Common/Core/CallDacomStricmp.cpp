@@ -6,9 +6,6 @@
 //
 // Retail: Common.dll, import of DACOM.DLL!stricmp.
 
-// Retail IAT entry PTR 0639902c; callers include the StringCache intern tree (find 06333ea0,
-// insert 06333f30, node insert 063341a0).
-
 extern "C" __declspec(dllimport) int __cdecl stricmp(const char* left, const char* right);
 
 int CallDacomStricmp(const char* left, const char* right)

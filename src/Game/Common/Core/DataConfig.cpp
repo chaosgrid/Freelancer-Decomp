@@ -6,15 +6,15 @@
 // Retail: Common.dll, Common\DataConfig.cpp.
 
 #include "Common/DataConfig.h"
-#include "Common/Archetype.h"  // Archetype::Load* / Free / FreeExplosions
+#include "Common/Archetype.h"
 #include "Common/Fuse.h"
-#include "Common/PetalInterfaceDatabase.h"  // PetalDB_*
-#include "Common/WeaponModDB.h"  // WeaponModDB_*
-#include "Common/BaseData.h"       // BaseDataList_*
+#include "Common/PetalInterfaceDatabase.h"
+#include "Common/WeaponModDB.h"
+#include "Common/BaseData.h"
 #include "Common/Constants.h"
-#include "Common/GoodList.h"       // GoodList_*
+#include "Common/GoodList.h"
 #include "Common/Loadout.h"
-#include "Common/INIReader.h"        // INI_Reader
+#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
 #include "Common/PubStateGraph.h"
@@ -30,7 +30,7 @@ namespace
     const char g_DataConfigSource[] = "E:\\FL\\Scratch\\Source\\Common\\DataConfig.cpp";
     const unsigned long PATH_CHARS = 0x104;
 
-    // DAT_063fcee8, the startup refcount.
+    // The startup refcount.
     int g_DataConfigRefCount = 0;
 
     const char g_FmtEquipmentEmpty[] =
@@ -48,7 +48,6 @@ namespace
 
     int CallProgressCb(DataConfig::CProgressCB* progress, char const* valueString)
     {
-        // Vtable slot 0.
         return progress->OnProgress(valueString);
     }
 
@@ -169,10 +168,11 @@ namespace
     }
 } // namespace
 
+// No DALib::g_Data test.
+// Retail: 0x06308e60
 int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* factory,
                                 CProgressCB* progress)
 {
-    // FUN_06308e60. No DALib::g_Data test.
     if (g_DataConfigRefCount != 0)
     {
         g_DataConfigRefCount += 1;
@@ -217,7 +217,7 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
             } while (reader.ReadHeader());
         }
 
-        // After successful open (even on ProgressCB abort): state_graph binary.
+        // After a successful open (even on a progress-callback abort): the state_graph binary.
         char stateGraphPath[PATH_CHARS];
         GetFileSysPath(stateGraphPath, "AI\\state_graph.db", nullptr);
         pub::StateGraph::LoadFromFile(stateGraphPath);
@@ -226,9 +226,10 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
     return abort ? 1 : 0;
 }
 
+// Shutdown without Startup goes to -1 and skips the teardown.
+// Retail: 0x06309850
 void __cdecl DataConfig::Shutdown()
 {
-    // FUN_06309850. Shutdown without startup goes to -1 and skips the teardown.
     g_DataConfigRefCount -= 1;
     if (g_DataConfigRefCount != 0)
         return;
