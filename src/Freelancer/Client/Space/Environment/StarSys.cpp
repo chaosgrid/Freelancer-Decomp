@@ -1,7 +1,7 @@
 // The per-system hub: entering and leaving a system, loading the system ini, the preload lists,
 // the nebula list, texture panels, the background star sphere, and the per-frame tick of them.
 //
-// The globals are mapped in StarSys.h.
+// The declarations are in StarSys.h.
 //
 // Retail: freelancer.exe, Client\space\StarSys.cpp (with the StarSphere.h background object).
 
@@ -23,7 +23,7 @@
 #include "SpaceDust.h"
 #include "Space/SceneObjDraw.h"
 #include "SolarWorld.h"
-#include "Space/Cameras/SpaceCamera.h" // CSpaceCamera: the listener camera
+#include "Space/Cameras/SpaceCamera.h"
 #include "StarSphere.h"
 #include "TexturePanels.h"
 #include "Common/Graphics/ShapeDB.h"
@@ -39,7 +39,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
-#include "IVP/ivp_real_object.h" // IVP_Real_Object::client_data (+0xa4), the collision filter
+#include "IVP/ivp_real_object.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/IIDs.h"
@@ -56,30 +56,30 @@ namespace
     char const* const g_StarSysFile = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSys.cpp";
     char const* const g_StarSphereFile = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSphere.h";
 
-    // {voice, msg} pair of the [Archetype] voice = list (node payload 8 bytes, FUN_00553590).
+    // {voice, msg} pair of the [Archetype] voice = list.
     struct StarSysVoiceLine
     {
         unsigned VoiceID;
         unsigned MsgID;
     };
 
-    // DAT_00679870 -- roots still loaded when the previous system was left (FUN_00554e20).
+    // Roots still loaded when the previous system was left (CKeepLoadedRoots).
     std::list<Archetype::CRootArchetype*> g_KeepAliveRoots;
-    // DAT_0067987c -- [Archetype] voice = pairs.
+    // [Archetype] voice = pairs.
     std::list<StarSysVoiceLine> g_PreloadVoices;
-    // DAT_00679888 -- [Archetype] snd = ids.
+    // [Archetype] snd = ids.
     std::list<unsigned> g_PreloadSounds;
-    // DAT_00679894 -- [Archetype] archetype preloads.
+    // [Archetype] archetype preloads.
     std::list<Archetype::CRootArchetype*> g_PreloadArchetypes;
-    // DAT_006798a0 -- [Object] archetype= preloads (FUN_005547c0), released once the INI loaded.
+    // [Object] archetype= preloads (PreloadSystemObjectArchetypes), released once the INI loaded.
     std::list<Archetype::CRootArchetype*> g_ObjectArchetypes;
-    // DAT_006798ac -- the [TexturePanels] shape DB (static ctor LAB_00552e40, dtor LAB_00552e60).
+    // The [TexturePanels] shape DB.
     ShapeDB g_StarSysShapeDB;
-    // DAT_006798c4 -- the nebulae of the current system.
+    // The nebulae of the current system.
     std::list<CNebulaEffect*> g_Nebulae;
 
-    // DAT_006798d0..e4 -- the scripted music override (FUN_00553340 / FUN_00553380).
-    // Retail .bss (no static initializer writes d0/d4/6c); FUN_005545a0 stores 1 / -1.0f /
+    // The scripted music override (StarSysSetMusicOverride / StarSysClearMusicOverride).
+    // Nothing initialises them statically in the original; StarSysEnter stores 1 / -1.0f /
     // 1000.0f on every system enter.
     unsigned char g_MusicOverrideNoFade = 0;
     float g_MusicOverrideFade = 0.0f;
@@ -87,17 +87,17 @@ namespace
     unsigned g_MusicOverrideBattle = 0;
     unsigned g_MusicOverrideDanger = 0;
     unsigned g_MusicOverrideSpace = 0;
-    // DAT_006798e8..f4 -- the system's own tracks ([Music] battle/danger/space; e8 is only
+    // The system's own tracks ([Music] battle/danger/space; g_MusicSystemOverride is only
     // ever zeroed).
     unsigned g_MusicSystemOverride = 0;
     unsigned g_MusicSystemBattle = 0;
     unsigned g_MusicSystemDanger = 0;
     unsigned g_MusicSystemSpace = 0;
 
-    // DAT_00679954 -- the current system.
+    // The current system.
     Universe::ISystem const* g_System = nullptr;
 
-    // DAT_00679958..70 -- music state machine.
+    // Music state machine.
     // g_MusicState: the track the music state machine plays.
     enum MusicState
     {
@@ -115,14 +115,13 @@ namespace
     float g_MusicDangerScanTime = 0.0f;
     unsigned char g_MusicDanger = 0;
 
-    // DAT_00679978 -- player collisions are not reported until this client time.
+    // Player collisions are not reported until this client time.
     double g_PlayerCollisionsSuppressedUntil = 0.0;
 
-    // DAT_006140b4..b6 -- [System] space_color (.data initial {0, 0, 0x40}).
+    // [System] space_color.
     unsigned char g_SpaceColor[3] = {0x00, 0x00, 0x40};
 
-    // FUN_0054baf0 hands out the player's IObjRW; the CObject behind it is IObjInspectImpl's
-    // CBase::Object.
+    // The player's IObjRW; the CObject behind it is IObjInspectImpl's CBase::Object.
     IObjRW* PlayerObjRW()
     {
         return GetPlayerObjRW();
@@ -133,13 +132,12 @@ namespace
         return static_cast<IObjInspectImpl*>(player)->GetCObject();
     }
 
-    // FUN_005416c0(id, 0) -- the client ObjDB lookup (ClientObjDB_FindObject).
+    // The client ObjDB lookup.
     IObjRW* FindClientObject(unsigned id)
     {
         return ClientObjDB_FindObject(id, 0);
     }
 
-    // ------------------------------------------------------------ FUN_00553100
     // Pin one [Object] archetype of the system file: resolve it by kind (0 simple, 2 solar,
     // 4 asteroid), build the companion's material cache, AddRef, remember it.
     enum PreloadArchKind
@@ -148,12 +146,13 @@ namespace
         PRELOAD_ARCH_SOLAR = 2,
         PRELOAD_ARCH_ASTEROID = 4
     };
+    // Retail: 0x00553100
     void PreloadObjectArchetype(char const* name, int kind)
     {
-        // Retail (0x0055315f / 0x005531b4, then 0x005531ef) goes on with the NAME pointer as the
-        // archetype after a miss on a solar or asteroid lookup (an error is logged) and for an
-        // unknown Kind, and preloads and AddRefs through it. The port skips the entry then (and
-        // when GetSimple finds nothing), so nothing is pinned for it.
+        // The original goes on with the name pointer as the archetype after a miss on a solar
+        // or asteroid lookup (an error is logged) and for an unknown kind, and preloads and
+        // AddRefs through it. Here the entry is skipped then (and when GetSimple finds
+        // nothing), so nothing is pinned for it.
         Archetype::CRootArchetype* arch = nullptr;
         if (kind == PRELOAD_ARCH_SIMPLE)
         {
@@ -191,7 +190,6 @@ namespace
         g_ObjectArchetypes.push_back(arch);
     }
 
-    // Retail: 0x00553590
     void PreloadVoiceLine(unsigned voiceID, unsigned msgID)
     {
         CVoiceProfile* const voice = LookupClientVoice(voiceID);
@@ -238,7 +236,7 @@ namespace
         }
     }
 
-    // Copy Src into a TString<N>-shaped buffer: at most N-1 characters, always terminated;
+    // Copy src into a TString<N>-shaped buffer: at most N-1 characters, always terminated;
     // a null source gives the empty string.
     void CopyTruncated(char* dest, unsigned capacity, char const* src)
     {
@@ -322,7 +320,7 @@ namespace
                     {
                         IDString snd;
                         snd.ID = CreateID(value);
-                        PreloadClientSoundArch(&snd); // FUN_00427a10(&id, 1)
+                        PreloadClientSoundArch(&snd);
                         g_PreloadSounds.push_back(CreateID(value));
                         continue;
                     }
@@ -354,9 +352,9 @@ namespace
 
                     if (arch != nullptr)
                     {
-                        arch->Load(); // Root slot 3
+                        arch->Load();
                         if (arch->Companion != nullptr)
-                            arch->Companion->Load(1); // ICliObj slot 8
+                            arch->Companion->Load(1);
                         g_PreloadArchetypes.push_back(arch);
                     }
                     else
@@ -460,8 +458,8 @@ namespace
                 {
                     if (reader.IsValue("file"))
                     {
-                        // Every file= creates a new nebula (FUN_00509b00); an earlier one of the
-                        // same block is dropped without being freed, as in retail.
+                        // Every file= creates a new nebula; an earlier one of the same block is
+                        // dropped without being freed, as in the original.
                         CopyTruncated(file, sizeof(file), reader.GetValueString());
                         nebula = NebulaCreate();
                     }
@@ -511,7 +509,7 @@ namespace
             }
             CVoiceMsg* const msg = voice->FindMessage(it->MsgID);
             if (msg != nullptr)
-                msg->Release(); // slot 4 (+0x10)
+                msg->Release();
             else
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Voice message %u is invalid for voice %u\n",
@@ -520,11 +518,11 @@ namespace
         g_PreloadVoices.clear();
     }
 
-    // ------------------------------------------------------------ FUN_00554e20
     // The Archetype::Enum* callback of the leave path: keep every loaded root alive across the
-    // system switch (released again by the next FUN_005545a0).
+    // system switch (released again by the next StarSysEnter).
     struct CKeepLoadedRoots : Archetype::CArchEnumeratorArchetype
     {
+        // Retail: 0x00554e20
         bool Enumerate(Archetype::CRootArchetype* record) override
         {
             if (record->LoadCount > 0)
@@ -536,9 +534,9 @@ namespace
         }
     };
 
-    // ------------------------------------------------------------ LAB_005544e0
-    // PhySys::m_pCollisionFilter while in a system: in multiplayer, collisions that involve the
-    // local player's own objects are ignored until DAT_00679978.
+    // PhySys::g_CollisionFilter while in a system: in multiplayer, collisions that involve the
+    // local player's own objects are ignored until g_PlayerCollisionsSuppressedUntil.
+    // Retail: 0x005544e0
     IVP_BOOL __cdecl StarSysCollisionFilter(IVP_Real_Object* a, IVP_Real_Object* b)
     {
         if (SinglePlayer())
@@ -546,7 +544,7 @@ namespace
         if (a == nullptr || b == nullptr)
             return IVP_TRUE;
 
-        // IVP_Real_Object::client_data (+0xa4), the CObject back-pointer.
+        // IVP_Real_Object::client_data, the CObject back-pointer.
         CObject* objA = static_cast<CObject*>(a->client_data);
         CObject* objB = static_cast<CObject*>(b->client_data);
 
@@ -566,7 +564,7 @@ namespace
         if (ownerA != self && ownerB != self)
             return IVP_FALSE;
 
-        // TRUE once now > DAT_00679978 (or unordered).
+        // TRUE once now > g_PlayerCollisionsSuppressedUntil (or unordered).
         if (GetClientElapsedTime() <= g_PlayerCollisionsSuppressedUntil)
             return IVP_FALSE;
         return IVP_TRUE;
@@ -595,7 +593,7 @@ namespace
             IObjRW const* const target = WatchedObject(scanner->Scans.GetEntries()[i]);
             if (target == nullptr)
                 continue;
-            // FUN_0045a490(player, target): the target's attitude towards the player.
+            // GetAttitudeClass(player, target): the target's attitude towards the player.
             if (GetAttitudeClass(PlayerObjRW(), target) == -1)
                 return true;
         }
@@ -681,13 +679,14 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
 unsigned char g_StarSysAmbientRGB[3] = {0, 0, 0};
 unsigned char g_StarSysAmbientWorkRGB[3] = {0, 0, 0};
 
-StarSphereBackground g_StarSphereBackground; // DAT_00679900, static ctor LAB_00552b60
+StarSphereBackground g_StarSphereBackground;
 
 // ------------------------------------------------------------------------ StarSphere
 
+// Retail: 0x00552b80
 StarSphereBackground::StarSphereBackground()
 {
-    // FUN_00552b80: each layer = FUN_00420d40 + CacheString::clear.
+    // Each layer: the holder constructed, the name cleared.
     for (int i = 0; i < 3; ++i)
     {
         Layers[i].Holder.Construct();
@@ -697,10 +696,11 @@ StarSphereBackground::StarSphereBackground()
     DesiredQuality = STAR_SPHERE_QUALITY_COMPLEX_STARS;
 }
 
+// Retail: 0x00552c70
 StarSphereBackground::~StarSphereBackground()
 {
-    // FUN_00552c70: FUN_00420d10 on the layers, last first. That base destructor only resets
-    // the helper's vptr; the instance is not destroyed here.
+    // The original runs the holders' base destructor on the layers, last first. It only resets
+    // the helper's vtable pointer; the instance is not destroyed here.
 }
 
 // Retail: 0x00552e70
@@ -710,10 +710,10 @@ void StarSphereDraw(CSpaceCamera* camera)
         g_StarSphereBackground.Render(camera);
 }
 
+// Retail: 0x00552cd0
 void StarSphereApplyDetail(float value)
 {
-    // LAB_00552cd0: the thresholds are doubles (DAT_005debf8 0.75, DAT_005c75e8 0.5,
-    // DAT_005c75f8 0.001); every step is strictly greater.
+    // The thresholds are doubles; every step is strictly greater.
     double const v = (double)value;
     if (v > 0.75)
     {
@@ -732,19 +732,21 @@ void StarSphereApplyDetail(float value)
 
 // ------------------------------------------------------------------------ StarSys
 
+// Retail: 0x005556a0
 Universe::ISystem const* StarSysGetSystem()
 {
     return g_System;
 }
 
+// Retail: 0x00554e90
 unsigned StarSysGetActiveSystemID()
 {
-    // FUN_00554e90: ISystem slot 0.
     if (g_System == nullptr)
         return 0;
     return g_System->GetID();
 }
 
+// Retail: 0x005553a0
 std::list<CNebulaEffect*>& StarSysNebulaList()
 {
     return g_Nebulae;
@@ -791,7 +793,7 @@ void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
     if (nebula != nullptr && factor >= 1.0f)
     {
         ColorRGB rgb = {0.0f, 0.0f, 0.0f};
-        nebula->FillFogRGB(&rgb); // slot 13 (+0x34)
+        nebula->FillFogRGB(&rgb);
         outRGB[0] = FloatToByte(rgb.r * 255.0f);
         outRGB[1] = FloatToByte(rgb.g * 255.0f);
         outRGB[2] = FloatToByte(rgb.b * 255.0f);
@@ -802,14 +804,16 @@ void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
     outRGB[2] = g_SpaceColor[2];
 }
 
+// Retail: 0x00555460
 unsigned char const* StarSysSpaceColor()
 {
     return g_SpaceColor;
 }
 
+// Retail: 0x00555470
 unsigned char const* StarSysAmbientColor()
 {
-    // FUN_00555470: base + AMBIENT (option 0x3b), clamped at 0xff only (JG).
+    // Base + GAME_OPT_AMBIENT, clamped at 0xff only (a signed compare).
     int const ambient = GetGameOption(GAME_OPT_AMBIENT);
     for (int i = 0; i < 3; ++i)
     {
@@ -871,7 +875,7 @@ void StarSysEnter(unsigned systemID)
     {
         CObject* const obj = PlayerCObject(player);
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-            static_cast<CSimple*>(obj)->Connect(GetClientObjDB()); // vt+0x90
+            static_cast<CSimple*>(obj)->Connect(GetClientObjDB());
     }
 
     for (std::list<Archetype::CRootArchetype*>::iterator it = g_KeepAliveRoots.begin();
@@ -885,7 +889,7 @@ void StarSysLeave(IObjRW* player)
 {
     if (player != nullptr)
     {
-        CKeepLoadedRoots keep; // vtable PTR_FUN_005e1210 -> FUN_00554e20
+        CKeepLoadedRoots keep;
         Archetype::EnumSimples(&keep);
         Archetype::EnumShips(&keep);
         Archetype::EnumSolars(&keep);
@@ -894,25 +898,24 @@ void StarSysLeave(IObjRW* player)
         Archetype::EnumEquipment(&keep);
     }
 
-    // A local list holding Player -- pushed even when Player is null -- handed to FUN_00541210
-    // below. The Gameobj list entries are the IObjRW pointers themselves (IObjRW is the
-    // Gameobj's first base).
+    // A local list holding player -- pushed even when player is null -- handed to
+    // ClientObjDB_ClearExcept below. The Gameobj list entries are the IObjRW pointers themselves
+    // (IObjRW is the Gameobj's first base).
     std::list<CClientGameobj*> keepObjects;
     keepObjects.push_back(static_cast<CClientGameobj*>(player));
-    // Slot 100 (LAB_00524e60 on the Gameobj base: draw states cleared, +0x34 = 10.0f).
+    // Clears the current nebula and its fog factor and sets the nebula update timer to 10.0f.
     if (player != nullptr)
         static_cast<CClientGameobj*>(player)->ResetNebula();
     RefreshLoadingProgress();
-    // FUN_005200b0 -- destroy every client asteroid field.
     CliAsteroidDestroyAll();
     if (!SinglePlayer())
         CmnAsteroid::Unload(StarSysGetActiveSystemID());
     RefreshLoadingProgress();
     TradeLaneShutdown();
-    // FUN_00541210 -- the ObjDB cleared except the list.
+    // The ObjDB cleared except the list.
     ClientObjDB_ClearExcept(&keepObjects);
-    // FUN_005382f0 (light grid reset), then FUN_005383c0 (every GameLight detached and
-    // disabled, the still-referenced ones re-enabled).
+    // The light grid reset, then every GameLight detached and disabled, the still-referenced
+    // ones re-enabled.
     LightGridReset();
     CGameLight::LeaveSystem();
     PhySys::Shutdown(StarSysGetActiveSystemID());
@@ -929,7 +932,7 @@ void StarSysLeave(IObjRW* player)
     StarSphereDestroyAll();
 
     for (std::list<CNebulaEffect*>::iterator it = g_Nebulae.begin(); it != g_Nebulae.end(); ++it)
-        NebulaDestroy(*it); // FUN_00509b70: slot 22 (+0x58) with 1
+        NebulaDestroy(*it);
     g_Nebulae.clear();
 
     TexturePanelsDestroyAll();
@@ -960,14 +963,14 @@ void StarSysUpdate(float dt)
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
     {
-        // Every nebula through its vtable slot 2 with (camera, dt).
+        // Every nebula's Update with (camera, dt).
         if (GetGameOption(GAME_OPT_NEBULA) != 0 && !g_Nebulae.empty())
         {
             for (std::list<CNebulaEffect*>::iterator it = g_Nebulae.begin();
                  it != g_Nebulae.end(); ++it)
                 (*it)->Update(camera, dt);
         }
-        TexturePanelsUpdateAll(camera, dt); // FUN_00509f20 walk, slot 3 (+0x0c)
+        TexturePanelsUpdateAll(camera, dt);
     }
 
     if ((int)CliAsteroidRegistryCount() > 0)
@@ -979,9 +982,9 @@ void StarSysUpdate(float dt)
 
     // ---- music ----
     ISoundSource* source = nullptr;
-    if (BindClientBackgroundMusic(&source)) // FUN_00428ba0 (AddRef'd)
+    if (BindClientBackgroundMusic(&source)) // AddRef'd
     {
-        if (source->IsFinished()) // slot 29 (+0x74)
+        if (source->IsFinished())
             StarSysClearMusicOverride();
         source->Release();
     }
@@ -999,8 +1002,8 @@ void StarSysUpdate(float dt)
         IObjRW* const player = PlayerObjRW();
         if (g_System != nullptr && player != nullptr)
         {
-            // ISystem slot 12 (+0x30): the zone at the player's position with mask 0x400000;
-            // its slot 29 (+0x74) music replaces the system's space track.
+            // The smallest music zone at the player's position; its music replaces the
+            // system's space track.
             Universe::IZone const* const zone =
                 g_System->GetSmallestZoneWithPropertiesAt(&player->GetPosition(), Universe::ZONE_PROP_MUSIC);
             if (zone != nullptr)
@@ -1019,7 +1022,7 @@ void StarSysUpdate(float dt)
     bool playerFlag = false;
     {
         IObjRW* const player = GetPlayerObjRW();
-        // The player ship Gameobj's jump state (+0x158), read with no class test.
+        // The player ship Gameobj's jump state, read with no class test.
         if (player != nullptr)
             playerFlag = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != 0;
     }
@@ -1055,7 +1058,7 @@ void StarSysUpdate(float dt)
     else if (g_MusicCrossFading != 0)
         return;
 
-    // The same unrounded compare against 2.0f (DAT_005d55b4).
+    // The same unrounded compare against 2.0f.
     double const scanTime = (double)g_MusicDangerScanTime + (double)dt;
     g_MusicDangerScanTime = (float)scanTime;
     if (scanTime >= 2.0)
@@ -1126,10 +1129,11 @@ void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID)
     PreloadVoiceLine(voiceID, msgID);
 }
 
+// Retail: 0x00553340
 void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned battleMusic,
                              unsigned overrideMusic, float fade, bool noFadeFlag)
 {
-    // FUN_00553340: the byte flag stores SETZ of the sixth argument.
+    // The byte flag stores the negation of noFadeFlag.
     g_MusicOverrideSpace = spaceMusic;
     g_MusicOverrideTrack = overrideMusic;
     g_MusicOverrideDanger = dangerMusic;
@@ -1138,9 +1142,10 @@ void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned
     g_MusicOverrideNoFade = noFadeFlag ? 0 : 1;
 }
 
+// Retail: 0x00553380
 void StarSysClearMusicOverride()
 {
-    // FUN_00553380 (the same six stores are inlined in FUN_00554eb0).
+    // The original inlines the same six stores in StarSysUpdate.
     g_MusicOverrideTrack = 0;
     g_MusicOverrideBattle = 0;
     g_MusicOverrideDanger = 0;
@@ -1149,9 +1154,10 @@ void StarSysClearMusicOverride()
     g_MusicOverrideNoFade = 1;
 }
 
+// Retail: 0x00553250
 void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
 {
-    // FUN_00553250. The inflictor is read inline (+0x14), not through get_inflictor_id.
+    // The inflictor is read inline, not through GetInflictorID.
     IObjRW* const player = PlayerObjRW();
     if (player == nullptr)
         return;
@@ -1195,7 +1201,7 @@ void StarSysNoteTargetChange(unsigned shipID)
     IObjRW* const target = static_cast<CShip*>(obj)->GetTarget();
     if (target == nullptr)
         return;
-    if (GetAttitudeClass(PlayerObjRW(), target) == -1) // FUN_0045a490(player, target)
+    if (GetAttitudeClass(PlayerObjRW(), target) == -1)
         g_MusicBattleHit = 1;
 }
 
@@ -1205,15 +1211,16 @@ void StarSysSuppressPlayerCollisions(double seconds)
     g_PlayerCollisionsSuppressedUntil = GetClientElapsedTime() + seconds;
 }
 
+// Retail: 0x0045a490
 int GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer)
 {
-    // FUN_0045a490: -1 hostile (<= -0.6), 1 friendly (>= 0.6), 0 otherwise / on failure.
+    // -1 hostile (<= -0.6), 1 friendly (>= 0.6), 0 otherwise / on failure.
     if (target == nullptr || viewer == nullptr)
         return 0;
     float attitude = 0.0f;
     if (viewer->GetAttitudeTowards(attitude, target) != 0)
         return 0;
-    // -1 unless Attitude > -0.6 (or unordered).
+    // -1 unless attitude > -0.6 (or unordered).
     if (attitude <= -0.6f)
         return -1;
     // 0 when below (or unordered).

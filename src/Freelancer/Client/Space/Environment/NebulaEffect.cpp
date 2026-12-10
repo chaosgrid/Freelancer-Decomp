@@ -10,18 +10,18 @@
 #include "Port/BitCast.h"
 #include "Common/ColorRGB.h"
 
-#include "Space/Effects/CliLauncher.h" // CliEffectCompanionArmStop / EffectCompanion::Clear (+0xe4)
+#include "Space/Effects/CliLauncher.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
-#include "Space/Effects/EffectBase.h"    // CEffectBase (the effect at Nebula +0xec)
+#include "Space/Effects/EffectBase.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
 #include "Common/ClientMath.h"
-#include "Render/PixelFormat.h"   // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
+#include "Render/PixelFormat.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SpaceApp.h"
 #include "StarSys.h"
@@ -35,7 +35,7 @@
 #include "Render/RenderPipeline.h"
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
-#include "Render/Slots.h"      // Render::DeviceAbility
+#include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 
 #include <list>
@@ -49,28 +49,27 @@
 #include <string.h>
 #include <windows.h>
 
-// The zone_shell mesh an [Exclusion Zones] section loads (operator new(0x38)).
-// +0x00 the ObjectHandle (FUN_00420d40); the seven floats +0x10..+0x28 start at 1.0f;
-// +0x10 is handed to the engine as the instance's user data, and the exclusion-shell draw
-// copies the tint into +0x10..+0x18 and the faded alpha into +0x20. +0x24 shell_scalar
-// (raised to 1), +0x28 max_alpha (capped at 1), +0x2c..+0x34 exclusion_tint (each capped at
-// 1) -- the tint is never initialised when the key is absent, as in retail.
+// The zone_shell mesh an [Exclusion Zones] section loads. The five user-data floats, the
+// shell scalar and the max alpha start at 1.0f. UserData is handed to the engine as the
+// instance's user data, and the exclusion-shell draw copies the tint into its first three
+// floats and the faded alpha into the fifth. ShellScalar (shell_scalar) is raised to 1,
+// MaxAlpha (max_alpha) is capped at 1, and each Tint channel (exclusion_tint) is capped at
+// 1 -- the tint is never initialised when the key is absent, as in the original.
 struct NebulaZoneShell
 {
     CMeshHolder Handle;
-    float UserData[5];    // +0x10 colour r, g, b; +0x1c; +0x20 alpha
+    float UserData[5];    // colour r, g, b; one unused float; alpha
     float ShellScalar;
     float MaxAlpha;
     ColorRGB Tint;
 
-    // FUN_00506eb0
     ~NebulaZoneShell();
 };
 
 // Helpers local to this file.
 namespace
 {
-    // .data defaults.
+    // Detail defaults.
     float g_NebulaDetail = 1.0f;
     float g_NebulaDetailEase = 0.707f;
     float g_NebulaDetailMix = 0.35f;
@@ -78,7 +77,7 @@ namespace
 
     CI3DMathEngine* AcquireNebulaMath()
     {
-        // DAT_00675000 — lazy 3DMathEngine (FUN_005b73e0).
+        // The math engine, acquired on first use.
         static CI3DMathEngine* gNebulaMath = nullptr;
         if (gNebulaMath == nullptr)
             gNebulaMath = Acquire3DMathEngine();
@@ -106,8 +105,8 @@ void ReadColor255(INIReader& reader, float* out)
     out[2] = bl * (1.0f / 255.0f);
 }
 
-// FUN_00506eb0 -- FUN_00420f70 (instance and both material slots released), then the
-// handle's own destructor FUN_00420d10 (vptr reset only).
+// Releases the mesh instance and both material slots of the handle.
+// Retail: 0x00506eb0
 NebulaZoneShell::~NebulaZoneShell()
 {
     Handle.Release();
@@ -117,8 +116,8 @@ NebulaZoneShell::~NebulaZoneShell()
 namespace
 {
 
-    // DAT_0067505c/60/64 is the TexturePanels instance list, not a nebula list; it and its
-    // walks (FUN_00509f30 / FUN_00509f60) live in TexturePanels.cpp.
+    // The TexturePanels instance list and its walks (TexturePanelsDrawAll /
+    // TexturePanelsApplyDetailAll) live in TexturePanels.cpp.
 
     int ClampByte255(int v)
     {
@@ -131,9 +130,10 @@ namespace
 
 } // namespace
 
-// FUN_00422440 (cdecl). Each colour channel * 255.0f (DAT_005c75d8), truncated and clamped
-// to [0,0xff]; the float*float product is exact in double, as in the x87 register. No null
-// tests: retail dereferences Rgb3 and DALib::g_Pipeline directly.
+// Sets the fog colour and the linear fog range. Each colour channel * 255.0f, truncated and
+// clamped to [0,0xff]; the float*float product is exact in double, as in the x87 register.
+// No null tests on rgb3 or DALib::g_Pipeline.
+// Retail: 0x00422440
 void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
 {
     int r = (int)((double)rgb3[0] * 255.0);
@@ -152,8 +152,7 @@ void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
     else if (b > 0xff)
         b = 0xff;
 
-    // Pipeline vt+0x20 queries device ability 0xd (W-fog), preset to 0. (GetPipelineState,
-    // vt+0x18, reads an unrelated setting.)
+    // Queries the W-fog device ability, preset to 0.
     unsigned long wFogAbility = 0;
     DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_FOG_W, &wFogAbility);
     if (wFogAbility == 0)
@@ -182,7 +181,7 @@ void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
 namespace
 {
 
-    // DALib::g_MaterialBatcher slot +0x20. Retail calls through the import with no null test.
+    // No null test on DALib::g_MaterialBatcher.
     void SetMaterialBatchBinOrder(unsigned long index, long key)
     {
         DALib::g_MaterialBatcher->SetBinOrder(index, key);
@@ -190,12 +189,12 @@ namespace
 
 } // namespace
 
-// Ambient GameLight at +0x270: SetPosition, flicker accum, colour/enable.
+// The ambient light m_DynamicLight: position, flicker timer, colour and enable.
 // Called from CNebulaEffect::Update. No test of `this` or of the position pointer.
 // Retail: 0x005097c0
 void CNebulaEffect::AmbientTick(Vector const* camPos3)
 {
-    // The light at +0x270 is the one pointer retail tests.
+    // m_DynamicLight is the one pointer tested.
     CGameLight* const gLight = m_DynamicLight;
     if (gLight == nullptr)
         return;
@@ -241,7 +240,7 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
         dir.y = (float)(y * inv);
         dir.z = (float)((float)x * (double)inv);
         light->SetDirection(&dir);
-        // Lit (+0xb4 bit 3) -> GameLight vt+8 (disable).
+        // An enabled light is disabled.
         if ((light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
             GameLightVirtualDisable(gLight);
         return;
@@ -282,13 +281,12 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
     rgba[2] = (unsigned char)blue;
     rgba[3] = 0xff;
     light->SetColorBytes(rgba);
-    // Not lit -> GameLight vt+4 (enable).
+    // A light not yet enabled is enabled.
     if ((light->GetFlags() & LIGHT_FLAG_ENABLED) == 0)
         light->Enable();
 }
 
-// FUN_00504e60's clouds-list insert (node FUN_0042a7e0, value FUN_005999b0): push_back
-// before the sentinel (+0xf8). No tests.
+// Load's clouds-list insert: push_back before the sentinel of m_Clouds. No tests.
 void CNebulaEffect::PushClouds(NebulaClouds* clouds)
 {
     NebulaCloudsListNode* const sentinel = this->m_Clouds.Sentinel;
@@ -302,7 +300,7 @@ void CNebulaEffect::PushClouds(NebulaClouds* clouds)
     ++this->m_Clouds.Count;
 }
 
-// FUN_00504e60's [Exterior] section.
+// Load's [Exterior] section.
 void CNebulaEffect::ParseExteriorSection(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -317,8 +315,8 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
         }
         else if (reader.IsValue("shape"))
         {
-            // At most eight shapes (+0x60[+0xa0]); a miss warns and stores null, the count
-            // goes up either way.
+            // At most eight shapes (m_ExteriorShapes); a miss warns and stores null, the
+            // count goes up either way.
             if (m_ExteriorShapeCount < 8)
             {
                 char const* const name = reader.GetValueString();
@@ -353,8 +351,8 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
         }
         else if (reader.IsValue("bit_radius_random_variation"))
         {
-            // Compared against double 0.9999 (0x005dafa8), clamped to float 0.9999f
-            // (0x005dafa4); a NaN passes both clamps.
+            // Compared against double 0.9999, clamped to float 0.9999f; a NaN passes both
+            // clamps.
             float v = reader.GetValueFloat(0);
             if ((double)v > 0.9999)
                 v = 0.9999f;
@@ -381,7 +379,7 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
     }
 }
 
-// FUN_00504e60's [Fog] section.
+// Load's [Fog] section.
 void CNebulaEffect::ParseFogSection(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -405,7 +403,7 @@ void CNebulaEffect::ParseFogSection(INIReader& reader)
     }
 }
 
-// FUN_00504e60's [BackgroundLightning] section.
+// Load's [BackgroundLightning] section.
 void CNebulaEffect::ParseBackgroundLightningSection(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -431,7 +429,7 @@ void CNebulaEffect::ParseBackgroundLightningSection(INIReader& reader)
     }
 }
 
-// FUN_00504e60's [DynamicLightning] section.
+// Load's [DynamicLightning] section.
 void CNebulaEffect::ParseDynamicLightningSection(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -449,7 +447,7 @@ void CNebulaEffect::ParseDynamicLightningSection(INIReader& reader)
     }
 }
 
-// FUN_00504e60's [NebulaLight] section.
+// Load's [NebulaLight] section.
 void CNebulaEffect::ParseNebulaLightSection(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -472,7 +470,7 @@ void CNebulaEffect::ParseNebulaLightSection(INIReader& reader)
     }
 }
 
-// FUN_00504e60's [Exclusion Zones] section. Two locals carry across the keys: the number of
+// Load's [Exclusion Zones] section. Two locals carry across the keys: the number of
 // zones this section added gates every key but "exclusion", and the current zone_shell
 // receives shell_scalar / max_alpha / exclusion_tint.
 void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned systemID)
@@ -533,7 +531,7 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
             newShell->ShellScalar = 1.0f;
             newShell->MaxAlpha = 1.0f;
 
-            // FUN_00420dd0; on failure there is no current shell.
+            // On a failed load there is no current shell.
             if (!newShell->Handle.Load(name, nullptr))
             {
                 delete newShell;
@@ -572,7 +570,7 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
         }
         else if (reader.IsValue("exclusion_tint"))
         {
-            // / 255 (DAT_005c7f68); each is kept only on an ordered "less" than 1.0,
+            // / 255; each is kept only on an ordered "less" than 1.0,
             // anything else is 1.0.
             if (zonesAdded == 0 || shell == nullptr)
                 continue;
@@ -589,7 +587,7 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
     }
 }
 
-// Vt+0x00. Caller: StarSysLoadINI's [Nebula] block. No test of `this` or of
+// Caller: StarSysLoadINI's [Nebula] block. No test of `this` or of
 // either string.
 // Retail: 0x00504e60
 void CNebulaEffect::Load(char const* filePath, char const* zoneName)
@@ -664,7 +662,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             }
             else if (reader.IsHeader("TexturePanels"))
             {
-                // FUN_00425b30 with no base directory.
+                // The shape files load with no base directory.
                 while (reader.ReadValue())
                 {
                     if (reader.IsValue("file"))
@@ -699,13 +697,13 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
 
     // Ambient GameLight.
     {
-        // Only a strictly positive period builds the light. There is no else: +0x270 keeps
-        // whatever it held (null from the ctor, or the pointer the last Shutdown released --
-        // retail never clears it there).
+        // Only a strictly positive period builds the light. There is no else: m_DynamicLight
+        // keeps whatever it held (null from the ctor, or the pointer the last Shutdown
+        // released -- Shutdown never clears it).
         float const period = m_DynLightningDuration;
         if (period > 0.0f)
         {
-            // FUN_00537a90(0x12c); the result is used with no null test.
+            // The result is used with no null test.
             void* mem = GameLightHeapAlloc(sizeof(CGameLight));
             CGameLight* light = nullptr;
             if (mem != nullptr)
@@ -718,12 +716,12 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             unsigned char white[3] = {0xff, 0xff, 0xff};
             light->SetColorBytesAlt(white);
             light->SetRangeRaw(500000.0f);
-            // Success turns it straight off again when its flag bit 3 is set (FUN_005097c0's
-            // flicker enables it).
+            // Success turns it straight off again when it is enabled (AmbientTick's flicker
+            // enables it).
             if (!light->Enable())
             {
                 light->Release();
-                // Retail passes the double 500000.0 to a "%d".
+                // The double 500000.0 goes to a "%d", as in the original.
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Could not create nebula light of range %d",
                       "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x32a, 500000.0);
@@ -739,7 +737,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
     m_FlagLoaded = 1;
 }
 
-// Screen fog fade overlay, then the lightning (+0x100). No test of `this` or
+// Screen fog fade overlay, then the lightning (m_Lightning). No test of `this` or
 // Camera.
 // Retail: 0x00508b00
 void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
@@ -754,10 +752,10 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
 
     float const* const fadePtr = &m_InsideFade;
     bool drawOverlay = true;
-    // Only an ordered "less" clears +0x2b8.
+    // Only an ordered "less" clears m_FullOverlayDrawn.
     if (*fadePtr < 1.0f)
         m_FullOverlayDrawn = 0;
-    // Otherwise a set +0x2b8 goes straight to the lightning.
+    // Otherwise a set m_FullOverlayDrawn goes straight to the lightning.
     if (!(*fadePtr < 1.0f) && m_FullOverlayDrawn != 0)
         drawOverlay = false;
     // <= 0 or unordered skips to the lightning.
@@ -800,7 +798,7 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         Win3DApplyCameraPerspective(cam);
     }
 
-    // +0x294 is re-read; only a value strictly above 0 draws the lightning.
+    // m_InsideFade is re-read; only a value strictly above 0 draws the lightning.
     if (*fadePtr > 0.0f)
         m_Lightning.Draw(camera);
 }
@@ -837,8 +835,8 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
 }
 
 // Fog render states + CNebulaEffect::DrawExteriorBits under the g_MaterialBatcher / depth gate.
-// No null tests on `this`, the Pipeline or the g_MaterialBatcher, and no guard on a zero +0x298
-// (retail divides straight through).
+// No null tests on `this`, the Pipeline or the g_MaterialBatcher, and no guard on a zero
+// m_FogDistance (it divides straight through).
 // Retail: 0x00508e00
 void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
 {
@@ -870,7 +868,7 @@ void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
 }
 
 // Exclusion-shell mesh draw, only while Update found a shell for the current
-// exclusion zone (+0x2c / +0x30).
+// exclusion zone (m_HasExclusionShell / m_ActiveExclusionShell).
 // Retail: 0x00508f20
 void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
 {
@@ -930,7 +928,7 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     Win3DSetDepthWrite(1);
 }
 
-// Exterior distance factor against the zone (+0x20, not the exclusion +0x24).
+// Exterior distance factor against m_Zone, not the active exclusion zone.
 // Retail: 0x00509340
 float CNebulaEffect::ZoneExteriorFactor(Vector const* camPos)
 {
@@ -950,7 +948,7 @@ float CNebulaEffect::ZoneExteriorFactor(Vector const* camPos)
     if (distSq > radius * radius)
         return 0.0f;
 
-    // double .rdata:005c7720; >= or unordered goes on.
+    // >= or unordered goes on.
     if (distSq < 0.1)
         return 1.0f;
 
@@ -973,8 +971,7 @@ float CNebulaEffect::ZoneExteriorFactor(Vector const* camPos)
     return edgeF / fogDist;
 }
 
-// LAB_00504bf0 / LAB_00504c00 / LAB_00509470 / LAB_00509660 / LAB_00509670: plain float
-// getters, no test of `this`.
+// Plain float getters, no test of `this`.
 float CNebulaEffect::GetInsideFade()
 {
     return m_InsideFade;
@@ -990,7 +987,7 @@ float CNebulaEffect::GetSunBurnthroughScaler()
     return m_SunBurnthroughScaler;
 }
 
-// Copy the fog RGB (+0x2a0); no tests. Returns Out, which the space scene's
+// Copy the fog RGB (m_FogColor); no tests. Returns outRGB3, which the space scene's
 // lighting pass uses.
 // Retail: 0x00509480
 float* CNebulaEffect::CopyFogRGB(float* outRGB3)
@@ -1002,8 +999,8 @@ float* CNebulaEffect::CopyFogRGB(float* outRGB3)
     return outRGB3;
 }
 
-// Fog RGB with the background-lightning flicker (or a plain copy of +0x2a0
-// when idle). No test of `this` or of the out pointer; every exit returns Out.
+// Fog RGB with the background-lightning flicker (or a plain copy of m_FogColor
+// when idle). No test of `this` or of the out pointer; every exit returns outRGB3.
 // Retail: 0x005094b0
 ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
 {
@@ -1057,7 +1054,7 @@ ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
     double const scale = (double)rand2 * m_BackLightningIntensity * u0 *
                          3.0517578125e-05f;
     // The green and blue products are stored as float before the base is added; the red
-    // product stays on the FPU. (Retail compares green's unrounded sum below, which clamps
+    // product stays on the FPU. (The original compares green's unrounded sum, which clamps
     // to the same value.)
     float const greenProduct = (float)(scale * m_BackLightningColor.g);
     float const blueProduct = (float)(scale * m_BackLightningColor.b);
@@ -1082,7 +1079,7 @@ float CNebulaEffect::GetFogStart()
     return m_FogStart;
 }
 
-// Fog factor; +0x24 is the active NebulaExclusionZone*.
+// Fog far distance, blended by the immersion while an exclusion zone is active.
 // Retail: 0x00509680
 float CNebulaEffect::FogFactor(Vector const* camPos)
 {
@@ -1090,13 +1087,13 @@ float CNebulaEffect::FogFactor(Vector const* camPos)
     Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
     if (excl != nullptr)
     {
-        // Blended between FarZ and m_FogNear + m_FogDistance by the immersion.
+        // Blended between farZ and m_FogNear + m_FogDistance by the immersion.
         double const inside = excl->ZonePtr->GetImmersion(*camPos);
         float const span = m_FogNear + m_FogDistance;
         return (float)((1.0f - inside) * span + inside * farZ);
     }
 
-    // FarZ when F >= 1 or unordered.
+    // farZ when f >= 1 or unordered.
     double f = ZoneExteriorFactor(camPos);
     if (!(f < 1.0f))
         return farZ;
@@ -1111,20 +1108,19 @@ float CNebulaEffect::GetFogEnd()
     return m_FogEnd;
 }
 
-// LAB_00509710. The one stack argument is never read; the draw pass pushes DAT_006164d4
-// there. No test of `this` in retail.
+// The argument is never read. No test of `this`.
+// Retail: 0x00509710
 float CNebulaEffect::FogFarClamp(float unused)
 {
     (void)unused;
-    // 500.0f is .rdata 0x005d9668. The compare below uses the unrounded sum.
+    // The compare below uses the unrounded sum.
     const double sum = (double)GetFogEnd() + 500.0f;
     float v = (float)sum;
     // An unordered sum is kept.
     const float floorValue = m_FogFarMin;
     if (sum < floorValue)
         v = floorValue;
-    // Only the exclusion pointer is tested; 500.0 is double .rdata 0x005db0c0. V <= R or
-    // unordered returns R.
+    // Only the exclusion pointer is tested. v <= r or unordered returns r.
     Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
     if (excl == nullptr)
         return v;
@@ -1136,7 +1132,7 @@ float CNebulaEffect::FogFarClamp(float unused)
     return v;
 }
 
-// The [NebulaLight] ambient bytes (+0x2cd..+0x2cf) when their flag +0x2cc is
+// The [NebulaLight] ambient bytes (m_Ambient) when m_HasAmbient is
 // set, else null; no test of `this`. Reader: the space scene's ambient lerp.
 // Retail: 0x00509770
 unsigned char const* CNebulaEffect::GetAmbientBytes()
@@ -1201,11 +1197,12 @@ NebulaCloudsListStorage::~NebulaCloudsListStorage()
     Count = 0;
 }
 
+// Retail: 0x00504970
 CNebulaEffect::CNebulaEffect()
     : m_ActiveExclusionZone(nullptr), m_ExclusionImmersion(0), m_HasExclusionShell(0),
       m_ActiveExclusionShell(nullptr)
 {
-    // FUN_00504970. Bytes not stored below are deliberately left untouched.
+    // Bytes not stored below are deliberately left untouched.
     m_Lightning.Active = 0;
 
     m_ExteriorShapeCount = 0;
@@ -1220,7 +1217,7 @@ CNebulaEffect::CNebulaEffect()
     m_FillShape = nullptr;
     m_ExclusionMgr = nullptr;
 
-    // Retail erases the (empty) zone_shell map here (FUN_00509d60).
+    // The (empty) zone_shell map is cleared here, as in the original.
     m_ZoneShells.clear();
 
     m_BackLightningFlash = 0;
@@ -1267,28 +1264,31 @@ CNebulaEffect* NebulaCreate()
     return nebula;
 }
 
+// Retail: 0x00509b70
 void NebulaDestroy(CNebulaEffect* nebula)
 {
-    // FUN_00509b70: a non-null nebula gets the deleting dtor (vt+0x58).
+    // A non-null nebula is deleted.
     if (nebula == nullptr)
         return;
     delete nebula;
 }
 
+// Retail: 0x00509ac0
 void CNebulaEffect::Detail(float detail)
 {
-    // LAB_00509ac0 -- vt+0x54. The global detail is not written here (the options callback
-    // FUN_00509b80 does that); no test of `this` or of a node.
+    // The global detail is not written here (the options callback NebulaApplyGlobalDetail
+    // does that); no test of `this` or of a node.
     NebulaCloudsListNode* const sentinel = m_Clouds.Sentinel;
     for (NebulaCloudsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
         n->Clouds->ApplyDetail(detail);
     Rebuild();
 }
 
+// Retail: 0x00509b80
 void NebulaApplyGlobalDetail(float detail)
 {
-    // FUN_00509b80 — PerfOptions Nebula callback.
-    CSpaceApp::RaiseActiveCameraCut(); // FUN_0054bd50, before the store
+    // PerfOptions Nebula callback.
+    CSpaceApp::RaiseActiveCameraCut(); // before the store
     g_NebulaDetail = detail;
     std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
     for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
@@ -1300,10 +1300,10 @@ void NebulaApplyGlobalDetail(float detail)
     TexturePanelsApplyDetailAll(detail);
 }
 
+// Retail: 0x00507340
 void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
 {
-    // FUN_00507340: re-aim each exterior bit's axis (+0x14..+0x1c) square to the direction from
-    // the bit to the target. No test of `this`, the zone or the buffer; no zero-length test.
+    // Re-aims each exterior bit's axis square to the direction from the bit to the target. No test of `this`, the zone or the buffer; no zero-length test.
     Vector const zonePos = m_Zone->GetPos();
     float const relX = tx - zonePos.x;
     float const relY = ty - zonePos.y;
@@ -1350,7 +1350,7 @@ void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
 // Helpers local to this file.
 namespace
 {
-    // FUN_00506600's projection step (rings and the two caps).
+    // Rebuild's projection step (rings and the two caps).
     void NebulaBitProject(Universe::IZone* zone, Vector const& point, Vector const& zonePos,
                           NebulaExteriorBit* bit)
     {
@@ -1362,7 +1362,7 @@ namespace
 
 } // namespace
 
-// FUN_00506600's pull-in step: the factor on the FPU, no zero test. Len is the caller's
+// Rebuild's pull-in step: the factor on the FPU, no zero test. len is the caller's
 // sqrt; the sites differ in their summation order.
 void CNebulaEffect::BitShrink(NebulaExteriorBit* bit, double len)
 {
@@ -1373,16 +1373,16 @@ void CNebulaEffect::BitShrink(NebulaExteriorBit* bit, double len)
     bit->Offset.z = (float)(shrink * bit->Offset.z);
 }
 
+// Retail: 0x00506600
 void CNebulaEffect::Rebuild()
 {
-    // FUN_00506600: the exterior bits (+0xe0, count +0xdc) rebuilt on the zone's surface. No
-    // test of `this`.
+    // The exterior bits (m_ExteriorBits, m_ExteriorBitCount) are rebuilt on the zone's
+    // surface. No test of `this`.
     operator delete(m_ExteriorBits);
     m_ExteriorBits = nullptr;
     m_ExteriorBitCount = 0;
 
-    // double 0.05 (0x005d5b58); only an ordered "less" returns. The zone is the one pointer
-    // tested.
+    // Only an ordered "less" than 0.05 returns. The zone is the one pointer tested.
     if ((double)g_NebulaDetail < 0.05 || m_Zone == nullptr)
         return;
 
@@ -1468,14 +1468,14 @@ void CNebulaEffect::Rebuild()
                  ((double)radiusHi - radiusLo) +
              radiusLo) *
             scale);
-        // 2pi is double 0x005c97f8.
+        // A random angle in [0, 2pi).
         int const rAngle = rand();
         double const angle =
             (double)rAngle * 3.0517578125e-05f * 6.2831854820251465;
         bit->Axis.x = (float)sin(angle);
         bit->Axis.y = (float)cos(angle);
         bit->Axis.z = 0.0f;
-        // The weights accumulate on the FPU. No match leaves +0x10 as it was.
+        // The weights accumulate on the FPU. No match leaves Shape as it was.
         int const rPick = rand();
         float const pick = (float)((double)rPick * 3.0517578125e-05f);
         int const weightCount = m_ExteriorShapeCount;
@@ -1504,7 +1504,7 @@ void CNebulaEffect::Rebuild()
         }
         else
         {
-            // Past the middle the phase becomes pi (0x005c8a5c) / SliceBits, no zero test.
+            // Past the middle the phase becomes pi / sliceBits, no zero test.
             float const t = (float)slice;
             double w;
             if (t > mid)
@@ -1580,8 +1580,8 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
 {
     m_FrameDelta = dt;
 
-    // After a (re)load (+0x4c), +0x2b4 = the largest clouds reach. Retail inlines
-    // NebulaExclusionZoneMgr::set_max_distance (Common .text:06242b70).
+    // After a (re)load (m_ReachPending), m_MaxCloudsReach = the largest clouds reach, handed
+    // to CNebulaExclusionZoneMgr::SetMaxDistance.
     if (m_ReachPending != 0)
     {
         m_MaxCloudsReach = 0.0f;
@@ -1603,12 +1603,12 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     const Vector* const camPosPtr = cam->GetPosition();
     Vector camPos;
     camPos = *camPosPtr;
-    // The camera's cut flag, byte +0xbc of the camera object (CSpaceCamera::Cut, raised by
-    // FUN_0054bd50 when the view jumps); retail reads it raw.
+    // The camera's cut flag (CSpaceCamera::Cut, raised by CSpaceApp::RaiseActiveCameraCut
+    // when the view jumps).
     unsigned char const cameraCut = camera->Cut;
 
-    // Not yet fully inside (>= and unordered skip): re-orient the exterior bits when the +0x58
-    // timer is above 1.0 or the camera cut, then restart that timer.
+    // Not yet fully inside (>= and unordered skip): re-orient the exterior bits when
+    // m_ExteriorOrientTimer is above 1.0 or the camera cut, then restart that timer.
     if (m_InsideFade < 1.0)
     {
         if (m_ExteriorOrientTimer > 1.0f || cameraCut != 0)
@@ -1619,7 +1619,8 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     }
 
     // Partly inside: the exclusion manager is sorted around the camera on a camera cut, or
-    // when +0x50 is above 0.25 and +0x58 is not zero (only an ordered equal skips).
+    // when m_ExclusionSortTimer is above 0.25 and m_ExteriorOrientTimer is not zero (only an
+    // ordered equal skips).
     if (m_InsideFade > 0.0)
     {
         bool sort = cameraCut != 0;
@@ -1665,8 +1666,8 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
         m_FogEnd = m_FogDistance + m_FogNear;
         m_FogStart = m_FogNear;
 
-        // The current exclusion zone (+0x24) is dropped when the camera's immersion falls below
-        // 1e-4 (>= and unordered keep it); +0x28 keeps that immersion.
+        // m_ActiveExclusionZone is dropped when the camera's immersion falls below 1e-4 (>= and
+        // unordered keep it); m_ExclusionImmersion keeps that immersion.
         Exclusion::NebulaExclusionZone** const exclSlot = &m_ActiveExclusionZone;
         if (*exclSlot != nullptr)
         {
@@ -1681,8 +1682,8 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
             }
         }
 
-        // With none, ask the manager straight into +0x24/+0x28 (its bool is ignored); a zone
-        // found there looks its shell up in the +0x38 map.
+        // With none, ask the manager straight into m_ActiveExclusionZone / m_ExclusionImmersion
+        // (its bool is ignored); a zone found there looks its shell up in m_ZoneShells.
         if (*exclSlot == nullptr && m_ExclusionMgr != nullptr)
         {
             m_ExclusionMgr->IsInExclusionZone(
@@ -1717,8 +1718,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     }
     else
     {
-        // Outside, the fog range follows the depth; an enabled ambient light is switched off
-        // (GameLight vt+0x08, FUN_005376f0).
+        // Outside, the fog range follows the depth; an enabled ambient light is switched off.
         double const nearValue = (double)depth + m_FogNear;
         m_FogStart = (float)nearValue;
         m_FogEnd = (float)(nearValue + m_FogDistance);
@@ -1751,8 +1751,8 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
 // Helpers local to this file.
 namespace
 {
-    // FUN_00507e70: fast inverse square root, one Newton step, returned on the FPU.
-    // FUN_005074e0 also inlines the same sequence twice.
+    // Fast inverse square root, one Newton step, returned on the FPU.
+    // Retail: 0x00507e70
     double NebulaInvSqrt(float x)
     {
         int xBits = BitCast<int>(x);
@@ -1761,7 +1761,8 @@ namespace
         return (1.5f - (double)y * y * x * 0.5f) * y;
     }
 
-    // FUN_00507ea0 (thiscall on the vector).
+    // Scales the vector in place.
+    // Retail: 0x00507ea0
     void NebulaScaleVec3(Vector* v, float s)
     {
         v->x = s * v->x;
@@ -1769,8 +1770,8 @@ namespace
         v->z = s * v->z;
     }
 
-    // The FUN_005074e0 fog-sheet edge: normalize, then scale to the zone's reach * 1.15f
-    // (Vec3Length is FUN_00410190); both factors on the FPU.
+    // The DrawFillSheets fog-sheet edge: normalize, then scale to the zone's reach * 1.15f;
+    // both factors on the FPU.
     void NebulaSheetEdge(Universe::IZone* zone, Vector* edge)
     {
         float const lenSq = (float)(
@@ -1790,10 +1791,11 @@ namespace
     }
 } // namespace
 
+// Retail: 0x005074e0
 void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
 {
-    // FUN_005074e0: two crossing fog sheets through the zone, textured with the fill shape
-    // (+0x5c). Only +0x5c is tested; the arguments are the camera position.
+    // Two crossing fog sheets through the zone, textured with the fill shape (m_FillShape).
+    // Only m_FillShape is tested; the arguments are the camera position.
 
     TexShape* const shape = m_FillShape;
     if (shape == nullptr)
@@ -1862,7 +1864,7 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
     axisA.y = (float)(axisA.y * axisScale);
     axisA.z = (float)(axisA.z * axisScale);
 
-    // FaceB from column 1, the same two clamps.
+    // faceB from column 1, the same two clamps.
     double const dotY = fabs(((double)col1.y * look.y +
                               (double)col1.x * look.x) +
                              (double)col1.z * look.z);
@@ -1964,10 +1966,11 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
     Win3DEnable(WIN3D_CULL_FACE);
 }
 
+// Retail: 0x00507ed0
 void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 {
-    // FUN_00507ed0 — the exterior bit billboards. Nothing once +0x294 is not below 1.0
-    // (unordered also exits).
+    // The exterior bit billboards. Nothing once m_InsideFade is not below 1.0 (unordered also
+    // exits).
     if (m_ExteriorBitCount <= 0)
         return;
     if (!(m_InsideFade < 1.0))
@@ -1990,11 +1993,12 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
             return;
     }
 
-    // Back-to-front bubble sort while +0x54 is above 1.15f, by squared distance to the camera.
-    // A pair swaps only when the later one is farther by more than 10. The previous distance
-    // is cached only right after a swap -- the swapped-down record keeps its value; a pair left
-    // alone inside the 10 band keeps the flag as it was (retail quirk, kept). +0x54 is zeroed
-    // after the sort, including when there is only one bit.
+    // Back-to-front bubble sort while m_ExteriorSortTimer is above 1.15f, by squared distance
+    // to the camera. A pair swaps only when the later one is farther by more than 10. The
+    // previous distance is cached only right after a swap -- the swapped-down record keeps its
+    // value; a pair left alone inside the 10 band keeps the flag as it was (kept as in the
+    // original). m_ExteriorSortTimer is zeroed after the sort, including when there is only
+    // one bit.
     if (m_ExteriorSortTimer > 1.15f)
     {
         int swapped = 0;
@@ -2047,11 +2051,11 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DEnable(WIN3D_BLEND);
     Win3DApplyCamera(cam);
-    // The first shape (+0x60) is bound for every bit.
+    // The first shape (m_ExteriorShapes[0]) is bound for every bit.
     TexShape* const boundShape = m_ExteriorShapes[0];
     Win3DBindTexture(boundShape->GetGPUHandle(0));
-    // The shape's alpha cache (+0x04) is probed while negative (FUN_00552420 inline): format
-    // ids 10..14 have alpha, any other id takes its descriptor's +0x48 byte.
+    // The shape's alpha cache is probed while negative: format ids 10..14 have alpha, any
+    // other id takes its descriptor's HasAlpha byte.
     if (boundShape->AlphaCache < 0)
     {
         int format = PixelFormatFromD3D(0);
@@ -2073,14 +2077,14 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedRs18);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, 4);
 
-    // Base alpha +0xb8, faded out over the second half of +0x294.
+    // Base alpha m_BitAlpha, faded out over the second half of m_InsideFade.
     float const fade = m_InsideFade;
     float baseAlpha = m_BitAlpha;
     if (fade > 0.5f)
         baseAlpha = (float)((1.0 - (((double)fade - 0.5) +
                                                ((double)fade - 0.5))) * baseAlpha);
 
-    // Edge fade: a +0x294 above zero (or unordered) gives 0; only a non-positive one gets the
+    // Edge fade: an m_InsideFade above zero (or unordered) gives 0; only a non-positive one gets the
     // span ramp (below 7000 -> 0, from 10000 up -> 1, linear in between).
     float edgeFade = 1.0f;
     if (!(fade <= 0.0f))
@@ -2199,7 +2203,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     Win3DDisable(WIN3D_BLEND);
     Win3DEnable(WIN3D_CULL_FACE);
 
-    // The effect at +0xec (the companion's, released by Shutdown).
+    // The companion's effect, released by Shutdown.
     CEffectBase* const effect = m_Companion.Effect;
     if (effect != nullptr)
     {
@@ -2221,7 +2225,7 @@ void CNebulaEffect::Shutdown()
     m_ExteriorBits = nullptr;
     m_ExteriorBitCount = 0;
 
-    // Every Clouds is destroyed, then the list is cleared (FUN_00535980).
+    // Every Clouds is destroyed, then the list is cleared.
     NebulaCloudsListNode* const sentinel = m_Clouds.Sentinel;
     NebulaCloudsListNode* n = sentinel->Next;
     while (n != sentinel)
@@ -2262,12 +2266,12 @@ void CNebulaEffect::Shutdown()
 
     m_Lightning.Disable();
 
-    // The effect / sound / light companion at +0xe4 is stopped (FUN_004fcef0 prelude inlined)
-    // and released (FUN_00502d90 inlined). Nothing in Nebula.cpp ever fills it.
+    // The effect / sound / light companion m_Companion is stopped and released. Nothing in
+    // this file ever fills it.
     CliEffectCompanionArmStop(&m_Companion);
     m_Companion.Clear();
 
-    // +0x270 is NOT cleared -- only a later Load with a positive period rewrites it.
+    // m_DynamicLight is NOT cleared -- only a later Load with a positive period rewrites it.
     CGameLight* const ambient = m_DynamicLight;
     if (ambient != nullptr)
     {
@@ -2286,7 +2290,7 @@ CNebulaEffect::~CNebulaEffect()
 {
     Shutdown();
 
-    // ~lightning (+0x100) is FUN_005526d0.
+    // The lightning is disabled again before the members unwind.
     m_Lightning.Disable();
 
     // Clouds, companion, zone-shell map and ShapeDB unwind in reverse member order.
@@ -2296,22 +2300,22 @@ CNebulaEffect::~CNebulaEffect()
 // Variables local to this file.
 namespace
 {
-    // DAT_00675004 -- write-only (zeroed by LAB_005091a0).
+    // Write-only (zeroed by DrawCloudsPanels).
     int g_NebulaCloudsPassWord = 0;
-    // DAT_0067500c -- read once, never written in retail, so the back-buffer lock below never
-    // runs; kept with its test as written.
+    // Read once and never written, so the back-buffer lock below never runs; kept with its
+    // test as written.
     int g_NebulaCloudsLockBackBuffer = 0;
 } // namespace
 
-// LAB_005091a0 (__thiscall, RET 4) -- CNebulaEffect slot 7: the clouds list (+0xf8) through
-// FUN_00551500. No null tests on `this`, the list, a node's clouds, the Pipeline or the
-// g_MaterialBatcher.
+// Draws the clouds list (m_Clouds) through NebulaClouds::DrawClouds. No null tests on
+// `this`, the list, a node's clouds, the Pipeline or the g_MaterialBatcher.
+// Retail: 0x005091a0
 void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
 {
     if (m_FlagLoaded == 0)
         return;
 
-    // FUN_004101e0 turns every registered light off; FUN_00422190(0).
+    // Every registered light is turned off and depth writes stop.
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 0);
     CEngineLight::ClearRegisteredList();
@@ -2328,7 +2332,7 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     for (NebulaCloudsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
         n->Clouds->DrawClouds(camera, m_ExclusionMgr);
 
-    // FUN_00422190(1); FUN_00421ed0(0xb60).
+    // Depth writes resume and fog is disabled.
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, 2);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 1);
@@ -2336,7 +2340,7 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     Win3DSetDepthWrite(1);
     Win3DDisable(0xb60);
 
-    // Dead in retail (see DAT_0067500c).
+    // Never runs (see g_NebulaCloudsLockBackBuffer).
     if (g_NebulaCloudsLockBackBuffer == 0)
         return;
 

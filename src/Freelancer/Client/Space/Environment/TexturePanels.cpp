@@ -5,28 +5,29 @@
 // The classes are described in TexturePanels.h. The cloud objects it links are declared in
 // Space/Environment/NebulaEffect.h and defined in NebulaClouds.cpp.
 //
-// Retail: freelancer.exe, Client\Space\PlanetRing.cpp (PlanetRing, 0050a040..0050bfa0).
+// Retail: freelancer.exe, Client\Space\PlanetRing.cpp (PlanetRing).
 
 #include "TexturePanels.h"
 #include "NebulaEffectInternal.h"
 #include "Port/BitCast.h"
 
 #include "DALib/DALib.h"
-#include "AsteroidBillboardBatch.h" // BillboardVertexCursor ({pointer, stride}, dtor FUN_00552b20)
+#include "AsteroidBillboardBatch.h"
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
-#include "Space/Effects/EffectVertexBatch.h" // EffectVertexBatch::Destroy (FUN_0046e9c0), the atexit LAB_0050a020
+// EffectVertexBatch::Destroy runs on the panel batch at exit.
+#include "Space/Effects/EffectVertexBatch.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/ClientMath.h"
-#include "Common/Graphics/PartCache.h"    // FvfTexcoordBlockBytes (FUN_004061a0)
+#include "Common/Graphics/PartCache.h"
 #include "Core/PerfOptions.h"
-#include "Render/PixelFormat.h"  // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
+#include "Render/PixelFormat.h"
 #include "Render/RenderPipeline.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
-#include "Space/Cameras/SpaceCamera.h"            // CSpaceCamera::Cut
+#include "Space/Cameras/SpaceCamera.h"
 #include "StarSys.h"
 #include "Common/Graphics/OpenGL.h"
 #include "X86Math/X86Math.h"
@@ -40,32 +41,30 @@
 // Types and helpers local to this file.
 namespace
 {
-    float const COLOR_SCALE = 1.0f / 255.0f; // DAT_005c7f68 = 0x3b808081
+    float const COLOR_SCALE = 1.0f / 255.0f;
     float const ZERO = 0.0f;
 
-    // DAT_00675060 / DAT_00675064 — global TexturePanels instance list (Create).
+    // Global TexturePanels instance list (TexturePanelsCreate).
     TexturePanelsGlobalNode g_PanelsListSentinel = {&g_PanelsListSentinel, &g_PanelsListSentinel,
                                                      nullptr};
     int g_PanelsListCount = 0;
 
-    // DAT_00613324 — the panels detail level FUN_00509f60 stores (.data initial 1.0f).
+    // The panels detail level TexturePanelsApplyDetailAll stores.
     float g_PanelsDetail = 1.0f;
 
-    // FUN_00554e90 — StarSys active-system id thunk (DAT_00679954).
+    // StarSys active-system id.
     unsigned QueryActiveSystemIDStarSys()
     {
         return StarSysGetActiveSystemID();
     }
 
-    // The {state, value} tables below are retail's .rdata, terminator included.
-    // DAT_005db0d8 -- RS: LIGHTING (0x89) 0, SPECULARENABLE (0x1d) 0, ALPHABLENDENABLE (0x1b) 1,
-    // SRCBLEND (0x13) SRCALPHA, DESTBLEND (0x14) INVSRCALPHA.
+    // The {state, value} tables below are the original's, terminator included.
+    // Render states of both texture paths.
     unsigned long const g_RsPanelBoth[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                           D3DRS_ALPHABLENDENABLE, 1,
                                           D3DRS_SRCBLEND, D3DBLEND_SRCALPHA,
                                           D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    // DAT_005db108 stage0 / DAT_005db140 stage1 / DAT_005db178 stage2 -- TSS COLOROP, COLORARG1,
-    // COLORARG2, ALPHAOP, ALPHAARG1, ALPHAARG2.
+    // Texture stages 0, 1 and 2: COLOROP, COLORARG1, COLORARG2, ALPHAOP, ALPHAARG1, ALPHAARG2.
     unsigned long const g_TssStage0[] = {D3DTSS_COLOROP, D3DTOP_MODULATE,
                                         D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                         D3DTSS_COLORARG2, D3DTA_DIFFUSE,
@@ -85,7 +84,7 @@ namespace
                                         D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                         D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    // DAT_00675018 — TexturePanels piece vertex batcher (embedded object, not a pointer).
+    // A vertex of the piece batcher: position, diffuse colour and two UV pairs.
     struct PanelVertex
     {
         float x, y, z;           // +0
@@ -95,16 +94,15 @@ namespace
     };
     static_assert(sizeof(PanelVertex) == 0x20, "panel batcher vert 0x20");
 
-    // FUN_00405840's object: a render-state saver built in place; the destructor FUN_00405840
-    // puts Old back.
+    // A render-state saver: the constructor reads the state, the destructor puts Old back.
     struct RenderStateRestorer
     {
         explicit RenderStateRestorer(int inState);
         ~RenderStateRestorer() noexcept(false);
 
-        IRenderPipeline* Pipeline; // +0
-        int State;                   // +4
-        int Old;                     // +8
+        IRenderPipeline* Pipeline;
+        int State;
+        int Old;
     };
 
     RenderStateRestorer::RenderStateRestorer(int inState)
@@ -128,7 +126,7 @@ namespace
         unsigned long Fvf;         // +0x0c  ctor 0x242 (XYZ|DIFFUSE|TEX2, 0x20-byte vertex)
         unsigned short* Indices;   // +0x10
         int IndexCount;            // +0x14
-        // +0x18 DAT_00675030: the pipeline the batch draws through, AddRef'd while held
+        // +0x18: the pipeline the batch draws through, AddRef'd while held
         // (DrawPiece swaps it in and releases it).
         IRenderPipeline* Pipeline;
         int VertGrow;              // +0x1c
@@ -157,27 +155,28 @@ namespace
         void GrowVerts();
     };
 
-    // Static initializer LAB_00509f90: FUN_00509fb0(this = DAT_00675018, 0, 0x80). Retail then
-    // registers LAB_0050a020 with atexit -- g_PanelBatcherAtExit below.
+    // The static initializer sets the batch up with a vertex growth of 0x80; the original then
+    // registers its exit cleanup with atexit (g_PanelBatcherAtExit below).
     PanelVertexBatcher g_PanelBatcher = {
         1u, nullptr, 0, 0x242u, nullptr, 0, nullptr, 0x80, 0u, 0u, 0, 0, 0,
         0xffu, 0xffu, 0xffu, 0xffu, 0.0f, 0.0f, 0.0f, 0.0f};
 
-    // The destructor retail runs on this batch is the effect batch's FUN_0046e9c0 (one body for
-    // both under /OPT:ICF): it touches only +0x04, +0x10 and +0x18, which sit at the same offsets
-    // in both port types.
+    // The destructor the original runs on this batch is the effect batch's
+    // EffectVertexBatch::Destroy (the linker folded both into one body): it touches only +0x04,
+    // +0x10 and +0x18, which sit at the same offsets in both types.
     // EffectVertexBatch::LayoutCheck asserts the same offsets on the effect batch.
     static_assert(offsetof(PanelVertexBatcher, Verts) == 0x04, "FUN_0046e9c0 frees +0x04");
     static_assert(offsetof(PanelVertexBatcher, Indices) == 0x10, "FUN_0046e9c0 frees +0x10");
     static_assert(offsetof(PanelVertexBatcher, Pipeline) == 0x18, "FUN_0046e9c0 releases +0x18");
 
-    // DAT_00675010 -- LAB_0050a020's once-flag.
+    // Once-flag of the batch's exit cleanup.
     unsigned char g_PanelBatcherDtorOnce = 0;
 
-    // LAB_0050a020 (the atexit entry), once-guarded by DAT_00675010. A file-scope object's
-    // destructor is the port's atexit registration, as for the effect batch.
+    // The exit cleanup, once-guarded by g_PanelBatcherDtorOnce. A file-scope object's destructor
+    // stands in for the original's atexit registration, as for the effect batch.
     struct PanelBatcherAtExit
     {
+        // Retail: 0x0050a020
         ~PanelBatcherAtExit()
         {
             if ((g_PanelBatcherDtorOnce & 1) != 0)
@@ -271,7 +270,8 @@ namespace
         GrowVerts();
     }
 
-    // FUN_0050bb20 (cdecl: pipeline, stage, table). Neither the pipeline nor the table is tested.
+    // Neither the pipeline nor the table is tested.
+    // Retail: 0x0050bb20
     void PipelineApplyTssPairTable(IRenderPipeline* pipe, unsigned long stage,
                                    unsigned long const* table)
     {
@@ -288,9 +288,8 @@ namespace
 
 } // namespace
 
-// The colour sum the original computes with Vector::operator+= (FUN_004d7270, thiscall,
-// RET 4) on a colour it holds as a Vector; the port holds it as float[3]. Retail's operand
-// order.
+// The colour sum the original computes with Vector::operator+= on a colour it holds as a
+// Vector; here the colour is a float[3]. The operand order is the original's.
 float* Vec3AddInPlace(float* color, float const* other)
 {
     color[0] = other[0] + color[0];
@@ -299,9 +298,10 @@ float* Vec3AddInPlace(float* color, float const* other)
     return color;
 }
 
-// FUN_0050b2d0 (__thiscall) -- bind the ring's textures and states. Only the two-texture
-// path runs VerifyState (result dropped). FUN_00425640 returns null for a reference that
-// holds no record, so the handles need no separate test.
+// Bind the ring's textures and states. Only the two-texture path runs VerifyState (result
+// dropped). GetGPUHandle returns null for a reference that holds no record, so the handles
+// need no separate test.
+// Retail: 0x0050b2d0
 int CTexturePanels::SetupPipeline()
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -360,8 +360,7 @@ void CTexturePanels::PushCloudsNode(NebulaClouds* clouds)
 namespace
 {
 
-    // Camera vt+0x0c -> world position. The slot is __stdcall with `this` on the stack, as in
-    // SpaceCamera.h.
+    // The camera's world position.
     void CameraReadPos(ICamera* camera, Vector* out3)
     {
         const Vector* const pos = camera->GetPosition();
@@ -370,16 +369,17 @@ namespace
 } // namespace
 
 
+// Retail: 0x0050a040
 CTexturePanels::CTexturePanels()
 {
-    // FUN_0050a040 (thiscall). No test of `this` (FUN_0050bfa0 constructs only a non-null
-    // block). The shape padding and the allocator byte are zeroed here where retail leaves them
-    // as they were (retail copies the allocator byte from an uninitialised stack byte); every
-    // other field is stored below as retail stores it. The padding after the allocator byte and
-    // after m_Loaded is left as operator new returns it, as in retail.
+    // No test of `this` (TexturePanelsCreate constructs only a non-null block). The shape
+    // padding and the allocator byte are zeroed here; the original leaves them as they were (it
+    // copies the allocator byte from an uninitialised stack byte). Every other field is stored
+    // below as the original stores it. The padding after the allocator byte and after m_Loaded
+    // is left as operator new returns it, as in the original.
     memset(m_ShapePadding, 0, sizeof(m_ShapePadding));
     m_TreeFlag = 0;
-    // List sentinel 0xc (Next/Prev self).
+    // List sentinel (Next/Prev self).
     TexturePanelsListNode* const sentinel =
         static_cast<TexturePanelsListNode*>(operator new(sizeof(TexturePanelsListNode)));
     sentinel->Next = sentinel;
@@ -420,8 +420,8 @@ void CTexturePanels::Clear()
     if (m_Loaded == 0)
         return;
 
-    // FUN_005501e0 per clouds object; the node keeps its (now dangling) pointer until the
-    // erase below.
+    // ReleaseBits and delete per clouds object; the node keeps its (now dangling) pointer until
+    // the erase below.
     TexturePanelsListNode* const sentinel = m_ListSentinel;
     for (TexturePanelsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
     {
@@ -433,7 +433,7 @@ void CTexturePanels::Clear()
     }
     UnlinkAndDeleteList(sentinel);
 
-    // Retail quirk: the ring mesh and the pieces are freed but neither pointer is cleared, and
+    // As in the original, the ring mesh and the pieces are freed but neither pointer is cleared, and
     // their counts keep their values. Clear runs from Load (which reassigns all four unless
     // the zone is missing) and from the destructor.
     operator delete(m_MeshBuffer);
@@ -446,9 +446,10 @@ void CTexturePanels::Clear()
 }
 
 
+// Retail: 0x0050a170
 CTexturePanels::~CTexturePanels()
 {
-    // FUN_0050a170 (thiscall): no test of `this` or of the sentinel.
+    // No test of `this` or of the sentinel.
     Clear();
     UnlinkAndDeleteList(m_ListSentinel);
     operator delete(m_ListSentinel);
@@ -457,9 +458,10 @@ CTexturePanels::~CTexturePanels()
 }
 
 
+// Retail: 0x0050bfa0
 CTexturePanels* TexturePanelsCreate()
 {
-    // FUN_0050bfa0: the node is appended even when new(0x78) failed.
+    // The node is appended even when the allocation failed.
     CTexturePanels* panels = new CTexturePanels;
 
     TexturePanelsGlobalNode* const node =
@@ -473,8 +475,8 @@ CTexturePanels* TexturePanelsCreate()
     return panels;
 }
 
-// The walk inlined in the StarSys tick FUN_00554eb0. Update forwards the dt as FUN_00550d40's
-// SECOND argument.
+// The walk inlined in the StarSys tick. Update forwards dt as the second argument of
+// NebulaClouds::Update.
 void TexturePanelsUpdateAll(ICamera* camera, float dt)
 {
     for (TexturePanelsGlobalNode* n = g_PanelsListSentinel.Next; n != &g_PanelsListSentinel;
@@ -482,8 +484,9 @@ void TexturePanelsUpdateAll(ICamera* camera, float dt)
         n->Panels->Update(camera, dt);
 }
 
-// FUN_00509f60 — store the panels detail (DAT_00613324) and hand it to slot 12 (+0x30) of
-// every live TexturePanels. Caller: the Nebula perf option FUN_00509b80.
+// Store the panels detail and hand it to ApplyDetail of every live TexturePanels. Caller: the
+// Nebula perf option.
+// Retail: 0x00509f60
 void TexturePanelsApplyDetailAll(float detail)
 {
     g_PanelsDetail = detail;
@@ -492,8 +495,9 @@ void TexturePanelsApplyDetailAll(float detail)
         n->Panels->ApplyDetail(g_PanelsDetail);
 }
 
-// FUN_00509f30 — slot 5 (+0x14, DrawPanels) with the camera on every live TexturePanels.
-// Caller: the space draw pass FUN_0051f950, between bucket 0 and FUN_00520170.
+// DrawPanels with the camera on every live TexturePanels. Caller: the space draw pass, after
+// bucket 0.
+// Retail: 0x00509f30
 void TexturePanelsDrawAll(CSpaceCamera* camera)
 {
     for (TexturePanelsGlobalNode* n = g_PanelsListSentinel.Next; n != &g_PanelsListSentinel;
@@ -501,7 +505,8 @@ void TexturePanelsDrawAll(CSpaceCamera* camera)
         n->Panels->DrawPanels(camera);
 }
 
-// FUN_00509f20 (&DAT_0067505c) followed by the callers' read of +4.
+// The original hands out the list root and its callers read the sentinel from it.
+// Retail: 0x00509f20
 TexturePanelsGlobalNode* TexturePanelsListSentinel()
 {
     return &g_PanelsListSentinel;
@@ -552,7 +557,7 @@ namespace
     char const g_PlanetRingCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\PlanetRing.cpp";
     char const g_PieceOutOfRange[] = "piece num specified in plantary ring is out of range";
     char const g_ShapeNotFoundForRings[] =
-        "%s(%d) : *** ERROR: shape \"%s\" not found for planet rings"; // 005db2a8
+        "%s(%d) : *** ERROR: shape \"%s\" not found for planet rings";
 } // namespace
 
 
@@ -576,9 +581,10 @@ float CTexturePanels::GetPieceFloat(int index)
 }
 
 
+// Retail: 0x0050bf40
 double CTexturePanels::GetZonePos(float* out3)
 {
-    // FUN_0050bf40 (thiscall, RET 4): the radius is left on the FPU. Nothing is tested.
+    // Returns the radius. Nothing is tested.
     Vector const& pos = m_Zone->GetPos();
     out3[0] = pos.x;
     out3[1] = pos.y;
@@ -587,9 +593,10 @@ double CTexturePanels::GetZonePos(float* out3)
 }
 
 
+// Retail: 0x0050bf70
 void CTexturePanels::ApplyDetail(float detail)
 {
-    // LAB_0050bf70 (thiscall, RET 4): FUN_005524a0 per clouds object. Nothing is tested.
+    // ApplyDetail per clouds object. Nothing is tested.
     TexturePanelsListNode* const sentinel = m_ListSentinel;
     for (TexturePanelsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
         n->Clouds->ApplyDetail(detail);
@@ -600,14 +607,14 @@ namespace
 {
     CI3DMathEngine* AcquirePanelsMath()
     {
-        // DAT_00675074 — same lazy 3DMathEngine as Nebula (FUN_005b73e0).
+        // The same lazy 3DMathEngine as the nebula's.
         static CI3DMathEngine* gPanelsMath = nullptr;
         if (gPanelsMath == nullptr)
             gPanelsMath = Acquire3DMathEngine();
         return gPanelsMath;
     }
 
-    // The zone's vt+0x0c transform (orientation, then position), as retail reads it.
+    // The zone's transform (orientation, then position), as the original reads it.
     void ZoneToTransform(Universe::IZone const& zone, Transform& out)
     {
         static_assert(sizeof(Transform) == sizeof(Transform), "Transform matches Transform");
@@ -616,10 +623,11 @@ namespace
 } // namespace
 
 
+// Retail: 0x0050bd70
 double CTexturePanels::GetImmersion(Vector const& point) const
 {
-    // LAB_0050bd70 (thiscall, RET 4: camera position). The result is left on the FPU. Nothing
-    // is tested. The zone's size is fetched three times, once per component.
+    // The point is the camera position. Nothing is tested. The zone's size is fetched three
+    // times, once per component.
     float const outerRadius = m_Zone->GetSize().x;
     float const innerRadius = m_Zone->GetSize().y;
     float const halfHeight = m_Zone->GetSize().z;
@@ -637,13 +645,13 @@ double CTexturePanels::GetImmersion(Vector const& point) const
     AcquirePanelsMath()->InverseTransform(local, zoneXf,
                                           point);
 
-    // The height factor (double 1.0 DAT_005c89b8); unordered compares take the ramp and the
+    // The height factor (against a double 1.0); unordered compares take the ramp and the
     // early 0.
     double const absY = std::fabs((double)local.y);
     float factor = 1.0f;
     if (!(absY < (double)halfHeight))
     {
-        // FST keeps the unrounded value on the FPU; FCOMP tests that one.
+        // The stored factor is rounded, but the unrounded x87 value is the one tested.
         double const factorExt =
             1.0 - (absY - halfHeight) / (double)m_TransitionDist;
         factor = (float)factorExt;
@@ -678,9 +686,9 @@ void CTexturePanels::Update(ICamera* camera, float dt)
     Vector camPos;
     CameraReadPos(camera, &camPos);
 
-    // Retail computes the zone-local camera position and, outside the zone, the surface point
-    // -- both into the same local, which nothing reads afterwards. Slot 0 below gets the
-    // camera's WORLD position.
+    // The original computes the zone-local camera position and, outside the zone, the surface
+    // point -- both into the same local, which nothing reads afterwards. GetImmersion below gets
+    // the camera's world position.
     {
         Vector camV;
         camV = camPos;
@@ -697,16 +705,16 @@ void CTexturePanels::Update(ICamera* camera, float dt)
 
     m_Visibility = (float)GetImmersion(camPos);
 
-    // FUN_00550d40 per clouds object.
+    // Update per clouds object.
     TexturePanelsListNode* const sentinel = m_ListSentinel;
     for (TexturePanelsListNode* n = sentinel->Next; n != sentinel; n = n->Next)
         n->Clouds->Update(camera, dt, m_Visibility, nullptr);
 }
 
 
+// Retail: 0x0050b510
 void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
 {
-    // LAB_0050b510 (__thiscall, RET 8).
     if (m_Loaded == 0)
         return;
     if (pieceIndex < 0)
@@ -714,7 +722,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     if (pieceIndex >= m_PieceCount)
         return;
 
-    // Three FUN_00405840 savers.
+    // Three render-state savers.
     RenderStateRestorer save16(0x16);
     save16.Pipeline->SetRenderState((D3DRENDERSTATETYPE)save16.State, 1);
     RenderStateRestorer save0e(0xe);
@@ -722,7 +730,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     RenderStateRestorer save17(0x17);
     save17.Pipeline->SetRenderState((D3DRENDERSTATETYPE)save17.State, 4);
 
-    // FUN_004223d0 (its argument is never read), then FUN_00422410.
+    // The linear filter call never reads its argument.
     Win3DSetTextureFilterLinear(nullptr);
     Win3DSetTextureFilterPoint();
 
@@ -734,7 +742,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     Vector scratch;
     AcquirePanelsMath()->InverseTransform(scratch, zoneXf, camPos);
 
-    // FUN_004215b0, then FUN_00422690(camera, &matrix).
+    // An identity world transform bound with the camera.
     Transform world;
     TransformSetIdentity(world);
     Win3DBindModelview(camera, &world);
@@ -764,14 +772,14 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     g_PanelBatcher.PrimitiveType = 5;
     g_PanelBatcher.CloseLoop = 0;
     g_PanelBatcher.StripMode = 0;
-    // Double 255.0 (.rdata 0x005c89c0), truncated, low byte kept. No clamp.
+    // Scaled by the double 255.0, truncated, low byte kept. No clamp.
     double const k255 = 255.0;
     g_PanelBatcher.ColorR = (unsigned char)(int)(m_ColorR * k255);
     g_PanelBatcher.ColorG = (unsigned char)(int)(m_ColorG * k255);
     g_PanelBatcher.ColorB = (unsigned char)(int)(m_ColorB * k255);
     g_PanelBatcher.ColorA = (unsigned char)(int)(m_Opacity * k255);
 
-    // 2*I indexes the ring mesh, wrapped by ONE subtraction each.
+    // 2*i indexes the ring mesh, wrapped by one subtraction each.
     int twice = first * 2;
     for (int i = first; i <= last; ++i)
     {
@@ -798,7 +806,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         int const detailUInt = ((i & 1) != 0) ? m_DetailTileV : 0;
         float const detailU = (float)detailUInt;
 
-        // Vertex a (FUN_0050bb60 inlined here).
+        // Vertex a (the original inlines PushVert here).
         g_PanelBatcher.StageV = shape->v0;
         g_PanelBatcher.StageU = u;
         g_PanelBatcher.StageV1 = 0.0f;
@@ -815,7 +823,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         twice += 2;
     }
 
-    // Flush. With bCloseLoop set vertex 0 is copied past the end (no grow). The held pipeline
+    // Flush. With CloseLoop set vertex 0 is copied past the end (no grow). The held pipeline
     // is released either way.
     int count = g_PanelBatcher.VertCount;
     if (count != 0)
@@ -840,7 +848,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         g_PanelBatcher.Pipeline = nullptr;
     }
 
-    // With a detail shape, stage 1 goes back to DAT_005db178.
+    // With a detail shape, stage 1 goes back to g_TssStage2.
     if (m_DetailShape != nullptr)
         PipelineApplyTssPairTable(DALib::g_Pipeline, 1, g_TssStage2);
 
@@ -848,7 +856,8 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
 }
 
 
-// LAB_0050bc90 (__thiscall, RET 4). No null tests on `this`, the list or a node's clouds.
+// No null tests on `this`, the list or a node's clouds.
+// Retail: 0x0050bc90
 void CTexturePanels::DrawPanels(CSpaceCamera* camera)
 {
     if (m_Loaded == 0)
@@ -896,7 +905,7 @@ void CTexturePanels::Load(char const* iniPath,
                 {
                     if (reader.IsValue("file"))
                     {
-                        // FUN_00425b30 with no base filesystem.
+                        // The full filename with no base filesystem.
                         char const* full = GetFullFilename(reader.GetValueString());
                         m_Shapes.Load(full, nullptr);
                     }
@@ -951,7 +960,7 @@ void CTexturePanels::Load(char const* iniPath,
             }
             else if (reader.IsHeader("Clouds"))
             {
-                // FUN_00550180 / FUN_00550240 against the ring's own ShapeDB; owner at +0xc4.
+                // Construct and ParseINI against the ring's own ShapeDB; the ring is the owner.
                 NebulaClouds* const clouds =
                     static_cast<NebulaClouds*>(operator new(sizeof(NebulaClouds)));
                 clouds->Construct();
@@ -979,7 +988,7 @@ void CTexturePanels::Load(char const* iniPath,
     float const sizeY = m_Zone->GetSize().y;
     m_Zone->GetSize();
 
-    // DAT_005c97f8 is the double of the float 2pi. Neither buffer is cleared.
+    // TWO_PI is the float 2pi widened to double. Neither buffer is cleared.
     double const TWO_PI = 6.2831854820251465;
     float const angleStep = (float)(TWO_PI / (double)m_NumSegments);
     m_MeshVertexCount = m_NumSegments * 2;
@@ -990,9 +999,9 @@ void CTexturePanels::Load(char const* iniPath,
     Transform zoneXf;
     ZoneToTransform(*m_Zone, zoneXf);
 
-    // Segment I puts the ring's two edges at mesh vertices 2I and 2I+1 (the wrap is never taken
-    // for I < m_NumSegments). The products are taken in extended precision off FSIN / FCOS and
-    // stored as floats; the angle accumulates in a float.
+    // Segment i puts the ring's two edges at mesh vertices 2i and 2i+1 (the wrap is never taken
+    // for i < m_NumSegments). The products are taken in extended precision off the x87 sine and
+    // cosine and stored as floats; the angle accumulates in a float.
     Vector* const mesh = m_MeshBuffer;
     float angle = 0.0f;
     int twice = 0;
@@ -1031,14 +1040,15 @@ void CTexturePanels::Load(char const* iniPath,
         twice += 2;
     }
 
-    // The pieces: the running end stays on the FPU. Each piece gets the bounding box of mesh
-    // vertices 2*First .. 2*Last+1.
+    // The pieces: the running end stays in double. Each piece gets the bounding box of mesh
+    // vertices 2*FirstSegment .. 2*LastSegment+1.
     float const span = (float)((double)m_NumSegments /
                                           (double)m_PieceCount);
-    float const LAST_BIAS = 9.99999975e-05f; // DAT_005db098 (float 1e-4)
+    float const LAST_BIAS = 9.99999975e-05f; // float 1e-4
     double end = 0.0;
     int prevLast = 0;
-    // The box lives across pieces: a piece with First > Last reuses the previous one.
+    // The box lives across pieces: a piece with FirstSegment > LastSegment reuses the previous
+    // one.
     float minX = 0.0f;
     float minY = 0.0f;
     float minZ = 0.0f;
@@ -1087,7 +1097,6 @@ void CTexturePanels::Load(char const* iniPath,
                 maxZ = z;
         }
 
-        // DAT_005c75e8 is the double 0.5.
         piece->Center.x = (float)(((double)maxX + minX) * 0.5);
         piece->Center.y = (float)(((double)maxY + minY) * 0.5);
         piece->Center.z = (float)(((double)maxZ + minZ) * 0.5);
@@ -1097,13 +1106,13 @@ void CTexturePanels::Load(char const* iniPath,
         piece->Radius = (float)sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    // The perf option with IDS 0x658 (high_detail_textures, FUN_005b3770) drops the detail
-    // shape when its applied value is below 0.4f (DAT_005d9638) or unordered.
+    // The perf option with IDS 0x658 (high_detail_textures) drops the detail shape when its
+    // applied value is below 0.4f or unordered.
     PerfOption const* const highDetail = FindPerfOptionByIDs(IDS_TEXTURE_DETAIL);
     if (highDetail != nullptr && !(highDetail->Applied >= 0.4f))
         m_DetailShape = nullptr;
 
-    // A shape whose frame-0 handle (FUN_00425640) the pipeline rejects is dropped.
+    // A shape whose frame-0 handle the pipeline rejects is dropped.
     if (m_Shape != nullptr &&
         DALib::g_Pipeline->IsTexture(m_Shape->GetGPUHandle(0)) != 0)
         m_Shape = nullptr;

@@ -1,17 +1,12 @@
-// The planetary ring (retail TexturePanels, IPlanetRing : Universe::IZoneImmersion, vtable
-// PTR_LAB_005db1b4, 14 slots): a ring of textured segments around a planet, loaded from a
-// system's [TexturePanels] section and drawn in pieces.
+// The planetary ring (TexturePanels, an IPlanetRing): a ring of textured segments around a
+// planet, loaded from a system's [TexturePanels] section and drawn in pieces.
 //
-// Load creates NebulaClouds objects and links them at +0x68; DrawPanels and the Nebula slot
-// both draw those clouds.
+// Load creates NebulaClouds objects and links them into the ring's clouds list; DrawPanels and
+// the nebula draw both draw those clouds.
 //
-// Retail: freelancer.exe, Client\Space\PlanetRing.cpp (PlanetaryRings::PlanetRing, sizeof 0x78).
+// Retail: freelancer.exe, Client\Space\PlanetRing.cpp (PlanetaryRings::PlanetRing).
 
 #pragma once
-
-// Not m_StarGlow (that is StarSphere, PTR_FUN_005db658). Load creates the NebulaClouds (0x12c)
-// with FUN_00550180 / FUN_00550240; DrawPanels and the Nebula slot at 005091a0 both call
-// FUN_00551500 on them.
 
 #include "NebulaEffect.h"
 #include "Common/Universe.h"
@@ -19,14 +14,14 @@
 
 #include <cstddef>
 
-// Piece record, stride 0x18, eight per ring, built by Load (LAB_0050a240):
-// a run of ring segments plus the bounding sphere of their vertices.
+// Piece record, eight per ring, built by Load: a run of ring segments plus the bounding sphere
+// of their vertices.
 struct TexturePanelPiece
 {
-    int FirstSegment; // +0x00  the previous piece's lastSegment (0 for piece 0)
-    int LastSegment;  // +0x04  ftol(1e-4f + (P + 1) * m_NumSegments / PieceCount)
-    Vector Center;  // +0x08  (bbox max + bbox min) * 0.5 -- slot 7 GetPiece
-    float Radius;     // +0x14  |bbox max - Center| -- slot 8 GetPieceFloat
+    int FirstSegment; // the previous piece's LastSegment (0 for piece 0)
+    int LastSegment;  // int(1e-4f + (p + 1) * m_NumSegments / m_PieceCount)
+    Vector Center;  // (bbox max + bbox min) * 0.5, returned by GetPiece
+    float Radius;     // |bbox max - Center|, returned by GetPieceFloat
 };
 
 struct TexturePanelsListNode
@@ -55,7 +50,7 @@ public:
     virtual ~IPlanetRing();
 };
 
-// PlanetaryRings::PlanetRing; retail sizeof 0x78.
+// The planetary ring (PlanetaryRings::PlanetRing in the original).
 struct CTexturePanels : IPlanetRing
 {
     CTexturePanels();
@@ -75,39 +70,39 @@ struct CTexturePanels : IPlanetRing
     ~CTexturePanels() override;
 
 private:
-    ShapeDB m_Shapes;                     // +0x04, destroyed automatically on constructor failure
+    ShapeDB m_Shapes;                     // destroyed automatically on constructor failure
     unsigned char m_ShapePadding[0x18 - sizeof(ShapeDB)];
-    Universe::IZone const* m_Zone;          // +0x1c  Load: Universe::get_zone(sysId, nickname)
-    int m_NumSegments;                      // +0x20  default 0x20
-    float m_ThicknessEdge;                  // +0x24  Exterior thickness_edge= (ctor 0.1)
+    Universe::IZone const* m_Zone;          // Load: Universe::GetZone(system id, nickname)
+    int m_NumSegments;                      // default 0x20
+    float m_ThicknessEdge;                  // Exterior thickness_edge= (ctor 0.1)
     float m_InnerEdge;
     float m_OuterEdge;
     float m_TransitionDist;
-    int m_MeshVertexCount;                          // +0x34  ring mesh vertex count, 2 * m_NumSegments (Load)
-    Vector* m_MeshBuffer;                   // +0x38  ring mesh, m_MeshVertexCount world-space points; freed on Clear
-    int m_PieceCount;                       // +0x3c  Load sets 8; GetPiece bounds
-    TexturePanelPiece* m_Pieces;           // +0x40  stride 0x18
+    int m_MeshVertexCount;                          // ring mesh vertex count, 2 * m_NumSegments (Load)
+    Vector* m_MeshBuffer;                   // ring mesh, m_MeshVertexCount world-space points; freed on Clear
+    int m_PieceCount;                       // Load sets 8; GetPiece bounds
+    TexturePanelPiece* m_Pieces;
     float m_ColorR;
     float m_ColorG;
     float m_ColorB;
     float m_Opacity;
-    TexShape const* m_Shape;               // +0x54  Exterior shape=
-    TexShape const* m_DetailShape;         // +0x58  detail_shape=
-    float m_DetailTileU;                    // +0x5c  detail_tile[0] (ctor default 10.0)
-    int m_DetailTileV;                      // +0x60  ftol(detail_tile[1]) (ctor default 2)
-    unsigned char m_TreeFlag;               // +0x64  allocator byte of the +0x68 list
+    TexShape const* m_Shape;               // Exterior shape=
+    TexShape const* m_DetailShape;         // detail_shape=
+    float m_DetailTileU;                    // detail_tile[0] (ctor default 10.0)
+    int m_DetailTileV;                      // int(detail_tile[1]) (ctor default 2)
+    unsigned char m_TreeFlag;               // allocator byte of the clouds list
     TexturePanelsListNode* m_ListSentinel;
     int m_ListCount;
-    float m_Visibility;                     // +0x70  written by Update via slot0
+    float m_Visibility;                     // written by Update from GetImmersion
     unsigned char m_Loaded;
 
 private:
-    // FUN_0050b2d0 -- bind the ring's textures and states; 0 without a shape.
+    // Bind the ring's textures and states; 0 without a shape.
     int SetupPipeline();
-    // A clouds node at the tail of the +0x68 list (inlined in Load, LAB_0050a240).
+    // A clouds node at the tail of the clouds list (inlined in Load).
     void PushCloudsNode(NebulaClouds* clouds);
-    // The list erase FUN_0050b170 and FUN_0050a170 (FUN_00516f70 per node) run: every node
-    // after Sentinel unlinked and freed, m_ListCount stepped down per node. No null test.
+    // The list erase Clear and the destructor run: every node after sentinel unlinked and
+    // freed, m_ListCount stepped down per node. No null test.
     void UnlinkAndDeleteList(TexturePanelsListNode* sentinel);
 };
 
@@ -118,8 +113,8 @@ CTexturePanels* TexturePanelsCreate();
 // Destroy all TexturePanels in the global Create list.
 void TexturePanelsDestroyAll();
 
-// Node of the global TexturePanels instance list DAT_0067505c (FUN_0050bfa0 links every new
-// instance at the tail).
+// Node of the global TexturePanels instance list (TexturePanelsCreate links every new instance
+// at the tail).
 struct TexturePanelsGlobalNode
 {
     TexturePanelsGlobalNode* Next;
@@ -127,17 +122,16 @@ struct TexturePanelsGlobalNode
     CTexturePanels* Panels;
 };
 
-// FUN_00509f20 hands out &DAT_0067505c; its callers read the root's +4, the sentinel node.
-// This returns that sentinel.
+// The original hands out the list root and its callers read the sentinel node from it. This
+// returns that sentinel.
 TexturePanelsGlobalNode* TexturePanelsListSentinel();
 
-// The StarSys tick's walk (FUN_00554eb0 via FUN_00509f20 = &DAT_0067505c): slot 3 update
-// (camera, dt) on every live TexturePanels.
+// The StarSys tick's walk: Update(camera, dt) on every live TexturePanels.
 void TexturePanelsUpdateAll(ICamera* camera, float dt);
 
-// FUN_00509f60 — DAT_00613324 = Detail, then slot 12 ApplyDetail on every live TexturePanels.
+// Store the panels detail, then ApplyDetail on every live TexturePanels.
 void TexturePanelsApplyDetailAll(float detail);
 
-// FUN_00509f30 — slot 5 DrawPanels(camera) on every live TexturePanels (space draw pass).
+// DrawPanels(camera) on every live TexturePanels (space draw pass).
 void TexturePanelsDrawAll(CSpaceCamera* camera);
 

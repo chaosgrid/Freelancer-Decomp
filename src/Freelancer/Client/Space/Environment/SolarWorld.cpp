@@ -2,8 +2,6 @@
 // setting.
 //
 // The declarations are in SolarWorld.h.
-//
-// Retail: freelancer.exe, the solar spawn FUN_00548a20.
 
 #include "SolarWorld.h"
 
@@ -30,9 +28,10 @@
 // The anim-name list CSolar::ReadObj fills ("anim" keys) is CSolar::CreateParms::ContinualAnims,
 // a std::list member: Parms' destructor frees it, as retail's inlined ~CreateParms does on both
 // exits.
+// Retail: 0x00548a20
 bool SpawnWorldSolarFromObjectSection(INIReader& reader)
 {
-    // FUN_00548a20. Vibe::Verify in ReadObj is seeded by
+    // Vibe::Verify in ReadObj is seeded by
     // SolarReps::LoadObjectVibesFromSystemINI during Universe::LoadSystemFile.
 
     // The reader's position at the section start, restored before the client half re-reads
@@ -40,8 +39,8 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     INIReader::State sectionStart;
     reader.GetState(sectionStart);
 
-    // The CSimple head holds its defaults; FUN_004cdc10 on the costume follows. Value-
-    // initialisation zeroes what retail leaves unwritten (+0x74..+0x90); ReadObj fills the rest.
+    // The CSimple head holds its defaults and the costume is reset next. Value-initialisation
+    // zeroes the fields the original leaves unwritten; ReadObj fills the rest.
     CSolar::CreateParms parms{};
     parms.DockingBaseID = 0;
     parms.VibeID = 0xffffffff;
@@ -53,11 +52,11 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     parms.VoiceID = 0;
     parms.NicknameSrc.Clear();
     parms.VisitValue = 0;
-    parms.ParentNicknameID = 0;                    // ID_String::clear
+    parms.ParentNicknameID = 0;                    // IDString::Clear
     parms.Destructible = 0;
     parms.Dynamic = 0;
     parms.DestSystem = 0;
-    parms.DestGateID = 0;                          // ID_String::clear
+    parms.DestGateID = 0;                          // IDString::Clear
     parms.PrevRing = 0;
     parms.NextRing = 0;
     parms.TradelaneSpaceNameID = 0;
@@ -79,10 +78,10 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     // Retail has no failure path after the allocation.
     CClientGameobj* const go = ClientGameobjCreateSolar();
 
-    // Slot 90 returns nothing; retail goes on without a check.
+    // Create returns nothing; the original goes on without a check.
     go->Create(outArch);
 
-    // Narrowed to a CSolar, then CSolar::init with no null test.
+    // Narrowed to a CSolar, then CSolar::Init with no null test.
     CObject* const obj = go->GetObject();
     CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
     solar->Init(parms);
@@ -93,21 +92,22 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     Archetype::LoadMountedEquipmentCompanions(&parms.Equipment, 1);
     Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
 
-    // The client half FUN_005485c0 (ring / burn_color / dock_script / voice / m_JumpEffect /
-    // star, then the nebula).
+    // The client half reads ring / burn_color / dock_script / voice / the jump effect / star,
+    // then the nebula.
     reader.SetState(sectionStart);
     static_cast<CClientSolarGameobj*>(go)->ReadINI(reader);
 
-    ClientObjDB_RegisterGameobj(go); // FUN_00540c30(Go, 0)
+    ClientObjDB_RegisterGameobj(go);
 
     outArch->Release();
     return true;
 }
 
+// Retail: 0x005488a0
 void SolarSpheresApplyDetail(float detail)
 {
-    // FUN_005488a0. The whole computation stays on the x87 stack (extended precision), so it
-    // is done in double here. An unordered T passes both clamps.
+    // The whole computation stays on the x87 stack (extended precision), so it is done in
+    // double here. An unordered t passes both clamps.
     double t = (double)detail + (double)detail - 1.0;
     if (t > 1.0)
         t = 1.0;
@@ -117,7 +117,7 @@ void SolarSpheresApplyDetail(float detail)
     int const tessellation = (int)(3.0 * t + 7.0);
     int const level = (int)(3.5 - (t + t));
 
-    // FUN_00540fc0 on bucket 2 (solars).
+    // Bucket 2 holds the solars.
     int const solarKind = 2;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
          go = go->GetListNext())
@@ -130,7 +130,7 @@ void SolarSpheresApplyDetail(float detail)
         if (((unsigned char)solar->GetType() & 7) == 0)
             continue;
 
-        // The engine instance queried for "1.11_ISphereMesh" through IEngine +0x78.
+        // The engine instance queried for its ISphereMesh.
         CObject* simple = nullptr;
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
             simple = obj;

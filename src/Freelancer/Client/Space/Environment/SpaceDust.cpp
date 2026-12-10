@@ -3,7 +3,7 @@
 //
 // The state is declared in SpaceDust.h.
 //
-// Retail: freelancer.exe, Client\Space\SpaceDust.cpp (0x0054bda0..0x0054c361).
+// Retail: freelancer.exe, Client\Space\SpaceDust.cpp.
 
 #include "SpaceDust.h"
 
@@ -36,8 +36,7 @@ namespace
     int const DEFAULT_ZONE_DUST_PARTICLES = 0x32;
     unsigned const PROP_DUST_ZONE_MASK = Universe::ZONE_PROP_SPACEDUST;
 
-    // DAT_00614084 (.data, read only by FUN_0054beb0): the dust frame sits this far along the
-    // camera's Z axis.
+    // The dust frame sits this far along the camera's Z axis.
     int const SPACE_DUST_OFFSET_Z = -60;
 
     CacheString MakeClearedCacheString()
@@ -47,23 +46,19 @@ namespace
         return result;
     }
 
-    // LAB_0054bda0 / LAB_0054bdb0 -- static init: CacheString::clear on each name.
-    CacheString g_SystemDust = MakeClearedCacheString(); // DAT_00679794
-    CacheString g_ZoneDust = MakeClearedCacheString();   // DAT_00679790
+    // Both names start cleared.
+    CacheString g_SystemDust = MakeClearedCacheString();
+    CacheString g_ZoneDust = MakeClearedCacheString();
 
-    CI3DMathEngine* g_SpaceDustMath = nullptr; // DAT_006797a4 -- FUN_0054c320's lazy engine
+    CI3DMathEngine* g_SpaceDustMath = nullptr; // ComposeDustXform's lazily acquired engine
 
-    int g_SystemDustAtFullDetail = 0;         // DAT_006797a8 (0x50 after [Dust])
-    int g_SystemDustAtZeroDetail = 0;         // DAT_006797ac (0x1e after [Dust])
+    int g_SystemDustAtFullDetail = 0;         // 0x50 after [Dust]
+    int g_SystemDustAtZeroDetail = 0;         // 0x1e after [Dust]
     int g_ZoneDustParticles = 0;
     int g_FadingDustParticles = 0;
     CParticleEffect* g_SystemDustEffect = nullptr;
     CParticleEffect* g_ZoneDustEffect = nullptr;
-    CParticleEffect* g_FadingDustEffect = nullptr; // DAT_006797c0 -- previous zone's, fading
-
-    // ParticleEffect vtable slots called here (PTR_FUN_005d9ad4): +0x00 Start, +0x04 the
-    // death arm (LAB_004f84d0), +0x0c SetIntensity (LAB_004f8c20). Retail calls them
-    // virtually; so does the port.
+    CParticleEffect* g_FadingDustEffect = nullptr; // the previous zone's, fading out
 
     // Retail: 0x0054bdc0
     void ReleaseDustEffect(CParticleEffect** slot)
@@ -76,8 +71,8 @@ namespace
         }
     }
 
-    // FUN_0054c320 (thiscall on the camera transform): Out = CamXform * Offset through the
-    // file's own lazily acquired 3DMathEngine.
+    // out = camXform * offset through the file's own lazily acquired 3DMathEngine.
+    // Retail: 0x0054c320
     void ComposeDustXform(Transform const* camXform, Transform* out, Transform const* offset)
     {
         if (g_SpaceDustMath == nullptr)
@@ -87,8 +82,8 @@ namespace
         *out = local;
     }
 
-    // Inlined twice in FUN_0054beb0: allocate, then start it on the archetype named Name, or
-    // FDUMP.
+    // Inlined twice in SpaceDustUpdate: allocate, then start it on the archetype named name,
+    // or log an error.
     void CreateDustEffect(CParticleEffect** slot, char const* name)
     {
         *slot = ParticleEffectCreate();
@@ -106,8 +101,8 @@ namespace
         }
     }
 
-    // Inlined three times in FUN_0054beb0: place the effect on the dust frame, set its
-    // intensity, mark it (+0x08 |= 1) and link it (FUN_004f7af0).
+    // Inlined three times in SpaceDustUpdate: place the effect on the dust frame, set its
+    // intensity, set bit 0 of its EffectFlags and link it into its type list.
     void PlaceDustEffect(CParticleEffect* effect, Transform const& dustXform, float intensity)
     {
         effect->LocalXform = dustXform;
@@ -128,9 +123,10 @@ void SpaceDustSetSystemDust(CacheString const* dust)
     g_FadingDustParticles = 0;
 }
 
+// Retail: 0x0054be20
 void SpaceDustShutdown()
 {
-    // FUN_0054be20 -- the same release sequence as FUN_0054bdc0, inlined.
+    // The same release sequence as ReleaseDustEffect, inlined.
     ReleaseDustEffect(&g_FadingDustEffect);
     ReleaseDustEffect(&g_ZoneDustEffect);
     g_ZoneDust.Clear();
@@ -215,7 +211,7 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
                 ((double)g_FadingDustParticles *
                  (double)DUST_INTENSITY_PER_PARTICLE) *
                 ((double)ONE_F - (double)blend);
-            // It stays when Fade > 1e-5 or unordered.
+            // It stays when fade > 1e-5 or unordered.
             if (!(fade <= FADE_CUTOFF))
             {
                 PlaceDustEffect(g_FadingDustEffect, dustXform, (float)fade);

@@ -1,13 +1,8 @@
 // CStarSphere, the SunEffect: the glow, corona, lens flare and spines of a star, drawn for a
-// star solar.
+// star solar. Distinct from TexturePanels and from the skybox "star_sphere" perf option.
 //
-// Layout from the FUN_00510d10 ctor and the LAB_00511020 Load stores. The child at +0x14 is
-// 0x30c (FUN_0050d300); the glow descriptors at +0x10 / +0x0c are 0x50 (star_glow /
-// star_center). Distinct from TexturePanels (PTR_LAB_005db1b4) and from the skybox "star_sphere"
-// perf option.
-//
-// Retail: freelancer.exe, SunEffect / StarSphere (PTR_FUN_005db658, 7 slots); source path
-// embedded: Client\space\StarSphere.h.
+// Retail: freelancer.exe, SunEffect / StarSphere; source path embedded:
+// Client\space\StarSphere.h.
 
 #pragma once
 
@@ -21,25 +16,25 @@ struct ICamera;
 struct TexShape;
 struct CStarSphere;
 
-// Star-glow CacheString-ish record (0x50). Shape name: length@+0, chars@+4 (0x20).
+// A [star_glow] record (star_glow and star_center): the shape name, scale, colours and alpha,
+// and the shape resolved from the name.
 struct StarGlowDesc
 {
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    unsigned ShapeLen;      // +0x00  FUN_00417c50 return length
+    unsigned ShapeLen;      // the bounded copy's returned length
     char ShapeName[0x20];
     float Scale;
     ColorRGB InnerColor;
     ColorRGB OuterColor;
     float Alpha;
-    // The original has a dword here (+0x44) that the constructor and the load's initialisation
-    // zero; nothing reads it.
-    TexShape const* Shape; // +0x48  resolved from ShapeName on first use (LAB_00511690)
-    unsigned char ShapeAlpha; // +0x4c the shape's texture has alpha
+    // The original has a dword here that the constructor and the load's initialisation zero;
+    // nothing reads it.
+    TexShape const* Shape; // resolved from ShapeName on first use (UpdateIntensity)
+    unsigned char ShapeAlpha; // the shape's texture has alpha
 
-    // Parse [star_glow] nickname into Desc from IniPath. Returns 0 on ok.
+    // Parse [star_glow] nickname into this record from iniPath. Returns 0 on ok.
     int LoadFromINI(char const* iniPath, char const* nickname);
 
-    // FUN_00420750. Defined in StarSphere.cpp.
+    // Defined in StarSphere.cpp.
     void InitDefaults(unsigned char ownerTag);
 
     // The camera-basis oriented glow triangle fan (world vertices).
@@ -47,9 +42,8 @@ struct StarGlowDesc
                        float alpha);
 };
 
-// One corona sample of the lens glow (0x18): a screen offset around the sun, its UV, and the
-// visibility alpha the occlusion pass (FUN_0050da20) approaches.
-// Retail size 0x18.
+// One corona sample of the lens glow: a screen offset around the sun, its UV, and the
+// visibility alpha the occlusion pass (UpdateOcclusion) approaches.
 struct SunCoronaSlot
 {
     float x;
@@ -57,37 +51,36 @@ struct SunCoronaSlot
     float u;
     float v;
     float Alpha;
-    unsigned char Touched;  // +0x14 set by the pass that updated Alpha this frame
+    unsigned char Touched;  // set by the pass that updated Alpha this frame
 
     // The alpha approaches (1 - param1) * param4, clamped to [0, 1].
     void ApproachAlpha(float param1, float stepUp, float stepDown, float param4);
-    // FUN_0050f230 -- one corona vertex at the slot's offset and UV.
+    // One corona vertex at the slot's offset and UV.
     void EmitVertex(float sx, float sy, float scale, ColorRGB const* rgb, float intensityMul) const;
 };
 
-// SunEffect body at StarSphere+0x14 (operator_new 0x30c, FUN_0050d300); the [lens_glow] keys
-// of FUN_0050d420.
+// The SunEffect body a CStarSphere owns: the corona samples and the [lens_glow] keys.
 struct SunEffectBody
 {
 private:
-    SunCoronaSlot m_Slots[13];          // +0x000 the centre (0) and the rim ring (1..12)
-    SunCoronaSlot m_InteriorSlots[12];  // +0x138 between the centre and the rim, interior_tween
-    int m_EdgeFlags[12];                 // +0x258 diagonal choice per interior quad (LOD >= 3)
-    ColorRGB m_InnerColor;               // +0x288 inner_color
-    ColorRGB m_InteriorColor;            // +0x294 inner / outer lerp by interior_tween
-    ColorRGB m_OuterColor;               // +0x2a0 outer_color
-    float m_RadiusScale;                 // +0x2ac radius_scale
-    int m_LOD;                           // +0x2b0 0..m_MaxLOD, from the pixel size
-    int m_MaxLOD;                        // +0x2b4 max_LOD
-    int m_LODReduction;                  // +0x2b8 from the SunEffect perf option (LAB_00510bf0)
+    SunCoronaSlot m_Slots[13];          // the centre (0) and the rim ring (1..12)
+    SunCoronaSlot m_InteriorSlots[12];  // between the centre and the rim, interior_tween
+    int m_EdgeFlags[12];                 // diagonal choice per interior quad (LOD >= 3)
+    ColorRGB m_InnerColor;               // inner_color
+    ColorRGB m_InteriorColor;            // inner / outer lerp by interior_tween
+    ColorRGB m_OuterColor;               // outer_color
+    float m_RadiusScale;                 // radius_scale
+    int m_LOD;                           // 0..m_MaxLOD, from the pixel size
+    int m_MaxLOD;                        // max_LOD
+    int m_LODReduction;                  // from the SunEffect perf option
     unsigned m_ShapeLen;
-    char m_ShapeName[0x20];              // +0x2c0 shape
-    TexShape const* m_Shape;            // +0x2e0 resolved on first draw
+    char m_ShapeName[0x20];              // shape
+    TexShape const* m_Shape;            // resolved on first draw
     unsigned char m_ShapeAlpha;
-    float m_GlowFadeIn;                  // +0x2e8 glow_fade_in_seconds
-    float m_GlowFadeOut;                 // +0x2ec glow_fade_out_seconds
-    float m_InteriorTween;               // +0x2f0 interior_tween
-    float m_InteriorRayTween;            // +0x2f4 interior_ray_tween
+    float m_GlowFadeIn;                  // glow_fade_in_seconds
+    float m_GlowFadeOut;                 // glow_fade_out_seconds
+    float m_InteriorTween;               // interior_tween
+    float m_InteriorRayTween;            // interior_ray_tween
     int m_LODPixelThresholds[5];
 
 public:
@@ -122,9 +115,9 @@ public:
     void DrawCorona(CStarSphere* sphere, float intensityMul);
 };
 
-// One element of the spines vector (stride 0x2c; FUN_005126f0 is its insert). FUN_0050fba0
+// One element of the spines vector (stride 0x2c; PushSpine appends it). SpinesLoadFromINI
 // reads the nine values of a "spine" line into +0x08..+0x28 and then sets the direction from
-// the element's index; the draw FUN_00510160 reads them in this order.
+// the element's index; SpinesDraw reads them in this order.
 struct StarSpine
 {
     float Cos;               // +0x00 direction, cos(index * 2pi / count)
@@ -141,40 +134,39 @@ static_assert(offsetof(StarSpine, OuterColor) == 0x1c, "spine outer colour +0x1c
 static_assert(offsetof(StarSpine, Alpha) == 0x28, "spine alpha +0x28");
 static_assert(sizeof(StarSpine) == 0x2c, "spine element 0x2c");
 
-// Lens-flare / spines child shell (0x40). Load parsers FUN_0050f3a0 / 0050fba0 fill
-// the element ranges; draw (FUN_0050f850 / 00510160) walks [Begin, End). The lens flare keeps
-// a vector of float[6] bead pointers {along, size, r, g, b, alpha}, the spines a vector of
-// StarSpine records.
+// Lens-flare / spines child. The load parsers fill the element ranges; the draws walk
+// [begin, end). The lens flare keeps a vector of float[6] bead pointers {along, size, r, g, b,
+// alpha}, the spines a vector of StarSpine records.
 struct StarFXChild40
 {
 private:
     unsigned char m_AllocatorByte;
-    union                        // +0x04 vector begin
+    union                        // vector begin
     {
         float** m_BeadBegin;       // lens flare: float[6] bead pointers
         StarSpine* m_SpineBegin;   // spines
     };
-    union                        // +0x08 vector end
+    union                        // vector end
     {
         float** m_BeadEnd;
         StarSpine* m_SpineEnd;
     };
-    union                        // +0x0c vector capacity end
+    union                        // vector capacity end
     {
         float** m_BeadCapacity;
         StarSpine* m_SpineCapacity;
     };
     unsigned m_ShapeLen;
-    char m_ShapeName[0x20];        // +0x14 shape
-    TexShape const* m_Shape;      // +0x34 resolved on first draw
-    float m_MinRadius;             // +0x38 min_radius (the pixel scale's floor)
-    float m_MaxRadius;             // +0x3c max_radius (its ceiling)
+    char m_ShapeName[0x20];        // shape
+    TexShape const* m_Shape;      // resolved on first draw
+    float m_MinRadius;             // min_radius (the pixel scale's floor)
+    float m_MaxRadius;             // max_radius (its ceiling)
 
 public:
-    // Parse [lens_flare] into child at StarSphere+0x18. Returns 0 on ok.
+    // Parse [lens_flare] into the lens-flare child. Returns 0 on ok.
     int LensFlareLoadFromINI(char const* iniPath, char const* nickname);
 
-    // Parse [spines] into child at StarSphere+0x1c. Returns 0 on ok.
+    // Parse [spines] into the spines child. Returns 0 on ok.
     int SpinesLoadFromINI(char const* iniPath, char const* nickname);
 
     // Defined in StarSphere.cpp.
@@ -192,13 +184,12 @@ public:
     StarSpine* GetSpineBegin() const { return m_SpineBegin; }
     StarSpine* GetSpineEnd() const { return m_SpineEnd; }
 
-    // The lens-flare / spines 0x40 shell, inlined twice in the StarSphere ctor. The allocator
-    // byte +0x00 is a stack byte in retail; +0x10 and the name byte +0x14 are written twice. The
-    // rest of the inline name (+0x15..+0x33) is not written.
+    // The lens-flare / spines child, inlined twice in the StarSphere ctor. The original takes
+    // the allocator byte from a stack byte; the inline name past its first byte is not written.
     static StarFXChild40* Create(float minRadius, float maxRadius);
 
 private:
-    // Push a float[6] bead into the [+4, +8) pointer vector.
+    // Push a float[6] bead into the bead pointer vector.
     void PushBead(float const values[6]);
     // Append one StarSpine record.
     void PushSpine(float const elem[11]);
@@ -209,11 +200,12 @@ struct IObjInspect;
 struct CSpaceCamera;
 struct CStarSphere;
 
-// StarEffects::Star — seven thiscall virtual methods.
+// The star a star solar carries (StarEffects::Star in the original): glow, corona, lens flare
+// and spines.
 struct CStarSphere
 {
-    explicit CStarSphere(IObjInspect* inOwner); // FUN_00510d10
-    virtual ~CStarSphere();                     // +0x00 FUN_00510ef0 / FUN_00510f10
+    explicit CStarSphere(IObjInspect* inOwner);
+    virtual ~CStarSphere();
     virtual int Load(char const* iniPath, char const* nickname);
     virtual void UpdateIntensity(float dt);
     virtual void DrawSimple(CSpaceCamera* camera);
@@ -222,31 +214,30 @@ struct CStarSphere
     virtual void DrawBillboard(CSpaceCamera* camera, float a, float b);
 
 private:
-    // Member offsets in the comments are the original's (size 0x8c); the port leaves out the unused members noted below.
-    IObjInspect* m_Owner;              // +0x04 borrowed solar IObjRW primary base
-    float m_Radius;                    // +0x08  default 1000
+    IObjInspect* m_Owner;              // borrowed solar IObjRW primary base
+    float m_Radius;                    // default 1000
     StarGlowDesc* m_StarCenter;
     StarGlowDesc* m_StarGlow;
-    SunEffectBody* m_SunBody;         // +0x14  lens_glow target
+    SunEffectBody* m_SunBody;         // lens_glow target
     StarFXChild40* m_LensFlare;
     StarFXChild40* m_Spines;
-    float m_IntensityFadeIn;           // +0x20  default 1
-    float m_IntensityFadeOut;          // +0x24  default 1
-    float m_ZoneOcclusionFadeIn;       // +0x28  default 2
-    float m_ZoneOcclusionFadeOut;      // +0x2c  default 2
-    // The original has a float here (+0x30) that the constructor sets to pi; nothing reads it.
-    float m_ZoneOcclusion;             // +0x34  approaches FUN_00511b90
-    float m_CoronaOcclusion;           // +0x38  1 − FUN_0050f2a0(m_SunBody), the hidden corona share
-    // The original has 0x24 bytes here (+0x3c..+0x5f) that nothing writes or reads.
-    float m_Dt;                       // +0x60  UpdateIntensity stores Dt
-    float m_Intensity;                 // +0x64  default 1
-    Vector m_WorldPos;               // +0x68 .. +0x70  owner position in VIEW space (Draw)
-    // The original has a dword here (+0x74) that nothing writes or reads.
-    float m_ScreenDepth;               // +0x78  Project OutZ
-    float m_ScreenX;                   // +0x7c  Project OutX
-    float m_ScreenY;                   // +0x80  Project OutY
-    float m_ScreenZFlat;               // +0x84  forced 0 for 2D corona
-    float m_PixelScale;                // +0x88  znear·xscale / depth
+    float m_IntensityFadeIn;           // default 1
+    float m_IntensityFadeOut;          // default 1
+    float m_ZoneOcclusionFadeIn;       // default 2
+    float m_ZoneOcclusionFadeOut;      // default 2
+    // The original has a float here that the constructor sets to pi; nothing reads it.
+    float m_ZoneOcclusion;             // approaches ZoneOcclusionFactor
+    float m_CoronaOcclusion;           // 1 - ComputeCoronaFactor, the hidden corona share
+    // The original has 0x24 bytes here that nothing writes or reads.
+    float m_Dt;                       // UpdateIntensity stores dt
+    float m_Intensity;                 // default 1
+    Vector m_WorldPos;               // owner position in view space (Draw)
+    // The original has a dword here that nothing writes or reads.
+    float m_ScreenDepth;               // Project outZ
+    float m_ScreenX;                   // Project outX
+    float m_ScreenY;                   // Project outY
+    float m_ScreenZFlat;               // forced 0 for 2D corona
+    float m_PixelScale;                // znear·xscale / depth
 
 public:
     IObjInspect* GetOwner() const { return m_Owner; }
@@ -258,31 +249,31 @@ public:
     float GetScreenZFlat() const { return m_ScreenZFlat; }
     float GetPixelScale() const { return m_PixelScale; }
 
+    // The owner's GetPosition copied into *out; returns out. No tests. Callers: the ship draw
+    // and the solar's radius query.
     Vector* GetOwnerPosition(Vector* out) const;
 
-    // FUN_00512620 -- max(glow scale, centre scale or 0) * Radius; the glow is read with no test.
-    // Caller: the Solar radius slot FUN_00548110.
+    // max(glow scale, centre scale or 0) * m_Radius; the glow is read with no test.
+    // Caller: the solar's radius query.
     float MaxGlowScale() const;
 
 private:
-    // FUN_00511b90 -- the zone occlusion factor Draw approaches, 0 or 1.
+    // The zone occlusion factor Draw approaches, 0 or 1.
     float ZoneOcclusionFactor(void* cam);
 };
 
-// DAT_0067509c — SunEffect perf quality (LAB_00510bf0). Draw/DrawFlare gate on > 0.
+// SunEffect perf quality. Draw/DrawFlare gate on > 0.
 extern float g_SunEffectQuality;
 
-// FUN_00510f90 — solar\\StarArch.ini path + Pipeline block + shapes load.
+// Load the shapes of solar\\StarArch.ini.
 void LoadSolarStarArchINI();
-// FUN_00511010 — clear the StarArch ShapeDB (DAT_006750a0); called by the space teardown
-// FUN_0054aec0 (SpaceApp::Destroy).
+// Clear the StarArch ShapeDB; called by the space teardown (SpaceApp::Destroy).
 void ClearSolarStarArchShapes();
 
 
-// The live star list, a std::list<CStarSphere*> at DAT_0067517c: allocator byte, head (the
-// sentinel, DAT_00675180), size (DAT_00675184). Its static initializer FUN_0050c580 allocates the
-// self-linked sentinel and registers LAB_0050c5c0, which frees every node and the sentinel.
-// Retail size 0xc.
+// The live star list, a std::list<CStarSphere*>: allocator byte, head (the sentinel), size. Its
+// static initializer allocates the self-linked sentinel and registers the exit cleanup, which
+// frees every node and the sentinel.
 struct StarSphereListNode
 {
     StarSphereListNode* Next;
@@ -296,15 +287,13 @@ struct StarSphereList
     int Count;
 };
 
-// FUN_0050c620 -- &DAT_0067517c. Walked by the cockpit env-fx passes (FUN_0051c970 / 0051c9e0)
-// and the field draw (SceneObjDraw.cpp), and by the SunEffect perf apply LAB_00510bf0.
+// The live star list. Walked by the cockpit env-fx passes and the field draw
+// (SceneObjDraw.cpp), and by the SunEffect perf apply.
 StarSphereList* GetStarSphereList();
-// FUN_0050c630 -- new CStarSphere (0x8c, FUN_00510d10 with Owner), appended to the list;
-// returns the list's last element. Caller: the solar ini reader FUN_005485c0 ("star").
+// A new CStarSphere for owner, appended to the list; returns the list's last element. Caller:
+// the solar ini reader ("star").
 CStarSphere* StarSphereCreateListed(IObjInspect* owner);
-// FUN_0050c6e0 -- slot 0 (deleting destructor, flag 1) on every non-null element, then every
-// node erased. Caller: StarSys leave FUN_00554ab0.
+// The deleting destructor on every non-null element, then every node erased. Caller:
+// StarSysLeave.
 void StarSphereDestroyAll();
-// FUN_005125f0 -- the owner's (+4) IObjInspect slot 0 get_position copied into *Out; returns
-// Out. No tests. Callers: the Ship draw LAB_00546050 and the Solar radius slot FUN_00548110.
 class Vector;
