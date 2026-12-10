@@ -140,6 +140,7 @@ unsigned CLoot::GetOwner() const
     return m_OwnerID;
 }
 
+// Retail: 0x0629d4a0
 unsigned CLoot::GetUnits() const
 {
     return m_Units;
@@ -152,11 +153,13 @@ float CLoot::GetVolume() const
     return (float)((double)m_Units * ContentsArch()->Volume);
 }
 
+// Retail: 0x0629d4c0
 float CLoot::GetContentsHitPts() const
 {
     return m_ContentsHitPts;
 }
 
+// Retail: 0x0629d4b0
 void CLoot::SetUnits(unsigned count)
 {
     m_Units = count;
@@ -167,6 +170,7 @@ void CLoot::SetContentsHitPts(float pts)
     m_ContentsHitPts = pts;
 }
 
+// Retail: 0x0629d520
 bool CLoot::IsLootTemporary() const
 {
     return m_Temporary;

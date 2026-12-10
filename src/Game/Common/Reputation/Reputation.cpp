@@ -207,6 +207,7 @@ void __cdecl Reputation::Save(ISave* writer)
     }
 }
 
+// Retail: 0x0631efe0
 void __cdecl Reputation::LoadFeelings(INIReader& reader)
 {
     while (reader.ReadHeader())
@@ -245,6 +246,7 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
     }
 }
 
+// Retail: 0x0631f160
 void __cdecl Reputation::FreeFeelings()
 {
     std::map<unsigned, Group>::iterator it = g_Groups.begin();
@@ -252,6 +254,7 @@ void __cdecl Reputation::FreeFeelings()
         it->second.Feelings.clear();
 }
 
+// Retail: 0x0631f3f0
 unsigned __cdecl Reputation::GetID(FixedString<16> const& name)
 {
     if (name.Length == 0)
@@ -262,6 +265,7 @@ unsigned __cdecl Reputation::GetID(FixedString<16> const& name)
     return id;
 }
 
+// Retail: 0x0631f460
 int __cdecl Reputation::GetNickname(FixedString<16>& out, unsigned const& groupID)
 {
     Group const* group = FindGroupConst(groupID);
@@ -286,6 +290,7 @@ unsigned __cdecl Reputation::GetName(unsigned groupID)
     return (unsigned)group->IDsName;
 }
 
+// Retail: 0x0631f550
 unsigned __cdecl Reputation::GetShortName(unsigned groupID)
 {
     Group const* group = FindGroupConst(groupID);
@@ -294,6 +299,7 @@ unsigned __cdecl Reputation::GetShortName(unsigned groupID)
     return (unsigned)group->IDsShortName;
 }
 
+// Retail: 0x0631f5a0
 unsigned __cdecl Reputation::GetInfoCard(unsigned groupID)
 {
     Group const* group = FindGroupConst(groupID);
@@ -302,6 +308,7 @@ unsigned __cdecl Reputation::GetInfoCard(unsigned groupID)
     return (unsigned)group->IDsInfo;
 }
 
+// Retail: 0x0631f5f0
 unsigned __cdecl Reputation::GroupCount()
 {
     return (unsigned)g_Groups.size();
@@ -320,6 +327,7 @@ void __cdecl Reputation::Enumerate(CRepGroupCB* callback)
     }
 }
 
+// Retail: 0x0631f670
 int __cdecl Reputation::GetFeelingsTowards(unsigned fromID, unsigned toID, float& out)
 {
     if (fromID == MISSING_GROUP || toID == MISSING_GROUP)
@@ -385,6 +393,7 @@ int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& t
     return 0;
 }
 
+// Retail: 0x0631f910
 bool __cdecl Reputation::IsStoryFaction(unsigned groupID)
 {
     EnsureStoryFactionIDs();

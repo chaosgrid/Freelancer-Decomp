@@ -267,6 +267,7 @@ CEquip* CShip::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype
     return CEqObj::AllocEquip(equipID, arch, missionFlag);
 }
 
+// Retail: 0x062b1760
 bool CShip::IsCruiseActive() const
 {
     CEquip* equip = const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
@@ -276,6 +277,7 @@ bool CShip::IsCruiseActive() const
     return engine->IsCruiseEngaged();
 }
 
+// Retail: 0x062b1790
 bool CShip::IsUsingTradelane() const
 {
     return m_UsingTradelane != 0;
@@ -1865,11 +1867,13 @@ void CShip::SetThrottle(float throttleValue)
     }
 }
 
+// Retail: 0x062b1730
 void CShip::SetNudgeVec(Vector const& nudgeValue)
 {
     m_NudgeEngine.SetNudgeVec(nudgeValue);
 }
 
+// Retail: 0x062b1750
 void CShip::SetStrafeDir(StrafeDir strafeDirValue)
 {
     m_StrafeEngine.SetStrafe((StrafeDir)strafeDirValue);
@@ -1947,6 +1951,7 @@ void CShip::RequestExitTradelane()
     }
 }
 
+// Retail: 0x062b17b0
 void CShip::SetTradelaneSpeed(float speed)
 {
     m_TradelaneSpeed = speed;

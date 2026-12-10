@@ -460,6 +460,7 @@ CTextPtrNode::CTextPtrNode(const wchar_t* text, int len) : CRDLNode()
     m_TextLen = len;
 }
 
+// Retail: 0x06329350
 void CTextPtrNode::SetText(const wchar_t* text, int len)
 {
     if (len < 0)
@@ -490,16 +491,19 @@ CRDLNode* CTextPtrNode::Clone() const
     return new (std::nothrow) CTextPtrNode(m_TextPtr, m_TextLen);
 }
 
+// Retail: 0x06329390
 void CTextPtrNode::Execute(CTextRenderContext& ctx, bool draw)
 {
     ctx.ExecuteText(m_TextPtr, draw, m_TextLen);
 }
 
+// Retail: 0x063293b0
 void CTextPtrNode::GetVisualSize(const CTextRenderContext& ctx, VisualSize& size) const
 {
     ctx.GetTextVisualSize(m_TextPtr, size, m_TextLen);
 }
 
+// Retail: 0x063293d0
 void CTextPtrNode::GetElementSize(int& outSize) const
 {
     outSize = m_TextLen;
@@ -589,11 +593,14 @@ void CAttribStackNode::Execute(CTextRenderContext& ctx, bool)
     }
 }
 
+// Retail: 0x06329af0
 void CAttribStackNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) const
 {
     size.Width = 0; size.Height = 0; size.Ascent = 0; size.Descent = 0;
 }
+// Retail: 0x06328620
 void CAttribStackNode::GetElementSize(int& outSize) const { outSize = 0; }
+// Retail: 0x063299b0
 void CAttribStackNode::GetElementPos(int, CTextRenderContext&, int& outPos) const { outPos = 0; }
 bool CAttribStackNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNode*& l, CRDLNode*& r) const
 {
@@ -657,6 +664,7 @@ void CImageNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) cons
     size.Height = scaledHeight;
 }
 
+// Retail: 0x063296a0
 void CImageNode::GetElementSize(int& outSize) const
 {
     outSize = (m_Img != nullptr) ? 1 : 0;
@@ -714,7 +722,9 @@ float CPositionNode::GetPosV() { return m_PosV; }
 void CPositionNode::SetPosH(float h) { m_PosH = h; }
 // Retail: 0x0631d940
 void CPositionNode::SetPosV(float v) { m_PosV = v; }
+// Retail: 0x06329760
 void CPositionNode::SetRelH(bool rel) { m_RelH = rel; }
+// Retail: 0x06329770
 void CPositionNode::SetRelV(bool rel) { m_RelV = rel; }
 
 // Retail: 0x06329830
@@ -947,11 +957,13 @@ CStyleNode& CStyleNode::operator=(const CStyleNode& other)
 // Non-const in the original.
 // Retail: 0x06329a30
 unsigned short CStyleNode::GetStyleID() { return m_StyleID; }
+// Retail: 0x06329a40
 void CStyleNode::SetStyleID(unsigned short id) { m_StyleID = id; }
 
 // Retail: 0x06329b10
 CRDLNode* CStyleNode::Clone() const { return new (std::nothrow) CStyleNode(*this); }
 
+// Retail: 0x06329a50
 void CStyleNode::Execute(CTextRenderContext& ctx, bool draw)
 {
     StyleCollection::GetStyle(m_StyleID).Execute(ctx, draw);

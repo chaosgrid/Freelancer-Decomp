@@ -425,6 +425,7 @@ void __cdecl Reputation::Vibe::FreeDynamic()
     g_DynamicVibeHit = g_DynamicVibes.end();
 }
 
+// Retail: 0x06321720
 int __cdecl Reputation::Vibe::GetAffiliation(int const& groupID, unsigned& out, bool excludeIfPlayerOwned)
 {
     out = 0xffffffff;
@@ -482,6 +483,7 @@ int __cdecl Reputation::Vibe::SetClientID(int groupID, unsigned clientID)
     return 0;
 }
 
+// Retail: 0x063212b0
 int __cdecl Reputation::Vibe::GetInfocard(int const& groupID, unsigned& out)
 {
     out = 0;
@@ -492,6 +494,7 @@ int __cdecl Reputation::Vibe::GetInfocard(int const& groupID, unsigned& out)
     return 0;
 }
 
+// Retail: 0x06321330
 int __cdecl Reputation::Vibe::SetInfocard(int const& groupID, unsigned infocard)
 {
     VibeValue* v = FindVibe(groupID);
@@ -501,6 +504,7 @@ int __cdecl Reputation::Vibe::SetInfocard(int const& groupID, unsigned infocard)
     return 0;
 }
 
+// Retail: 0x063216a0
 int __cdecl Reputation::Vibe::GetRank(int const& groupID, unsigned& out)
 {
     out = 0;
@@ -511,6 +515,7 @@ int __cdecl Reputation::Vibe::GetRank(int const& groupID, unsigned& out)
     return 0;
 }
 
+// Retail: 0x063210e0
 int __cdecl Reputation::Vibe::SetRank(int const& groupID, unsigned rank)
 {
     VibeValue* v = FindVibe(groupID);
@@ -520,6 +525,7 @@ int __cdecl Reputation::Vibe::SetRank(int const& groupID, unsigned rank)
     return 0;
 }
 
+// Retail: 0x06321160
 int __cdecl Reputation::Vibe::GetName(int const& groupID, FmtStr& name1Out, FmtStr& name2Out, wchar_t const*& displayNameOut)
 {
     VibeValue* v = FindVibe(groupID);
@@ -531,6 +537,7 @@ int __cdecl Reputation::Vibe::GetName(int const& groupID, FmtStr& name1Out, FmtS
     return 0;
 }
 
+// Retail: 0x063211f0
 int __cdecl Reputation::Vibe::SetName(int const& groupID, FmtStr const& name1, FmtStr const& name2, wchar_t const* displayName)
 {
     VibeValue* v = FindVibe(groupID);
@@ -649,6 +656,7 @@ int __cdecl Reputation::Vibe::SetGroupFeelingsTowards(int const& groupID, unsign
     return result;
 }
 
+// Retail: 0x06321a80
 int __cdecl Reputation::Vibe::SetAttitudeTowardsPlayer(int groupID, float attitude)
 {
     VibeValue* v = FindVibe(groupID);

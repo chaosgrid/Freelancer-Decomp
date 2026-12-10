@@ -161,6 +161,7 @@ double ArchGroup::GetRelativeHealth() const
     return (double)m_HitPts / m_Arch->HitPts;
 }
 
+// Retail: 0x062a02d0
 void ArchGroup::Kill(DamageEntry::SubObjFate fateValue)
 {
     m_State = STATE_KILLED;
@@ -663,6 +664,7 @@ ArchGroupManager& ArchGroupManager::operator=(ArchGroupManager const& other)
     return *this;
 }
 
+// Retail: 0x062a1440
 bool ArchGroupManager::Init(CEqObj* ownerObj)
 {
     if (m_Owner == nullptr)

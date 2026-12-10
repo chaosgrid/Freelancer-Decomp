@@ -204,6 +204,7 @@ void __cdecl Loadout::Free()
     g_Loadouts.clear();
 }
 
+// Retail: 0x06311580
 Loadout::Map const* __cdecl Loadout::Get(unsigned int id)
 {
     std::map<unsigned, Loadout::Map>::iterator found = g_Loadouts.find(id);
@@ -212,6 +213,7 @@ Loadout::Map const* __cdecl Loadout::Get(unsigned int id)
     return &found->second;
 }
 
+// Retail: 0x063115d0
 unsigned int __cdecl Loadout::GetID(char const* name)
 {
     return CreateID(name);

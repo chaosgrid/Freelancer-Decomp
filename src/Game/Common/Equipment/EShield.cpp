@@ -139,6 +139,7 @@ void CEShieldGenerator::LinkShield(CEShield* shield)
     shield->AddGen(this);
 }
 
+// Retail: 0x0629bc40
 bool CEShieldGenerator::IsLinked() const
 {
     return m_LinkedShield != nullptr;
@@ -567,16 +568,19 @@ CEShield const* __cdecl CEShield::Cast(CEquip const* equip)
     return Cast(const_cast<CEquip*>(equip));
 }
 
+// Retail: 0x0629ba20
 float CEShield::GetMaxHitPoints() const
 {
     return m_MaxHitPoints;
 }
 
+// Retail: 0x0629ba40
 float CEShield::GetOfflineThreshold() const
 {
     return m_OfflineThreshold;
 }
 
+// Retail: 0x0629ba50
 float CEShield::GetOfflineRebuildTime() const
 {
     return m_OfflineRebuildTime;

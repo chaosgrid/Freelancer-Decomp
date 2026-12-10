@@ -74,6 +74,7 @@ CPhysControllerEquip& CPhysControllerEquip::operator=(CPhysControllerEquip const
     return *this;
 }
 
+// Retail: 0x0629b090
 bool CPhysControllerEquip::ControlObject(CObject* object)
 {
     if (!m_ControllerEnabled)
@@ -85,6 +86,7 @@ bool CPhysControllerEquip::ControlObject(CObject* object)
     return m_ControllerEnabled;
 }
 
+// Retail: 0x0629b0c0
 bool CPhysControllerEquip::DisableController()
 {
     if (m_ControllerEnabled)
@@ -310,6 +312,7 @@ bool CNudgeEngine::IsActive() const
     return IsControllerEnabled() && m_Active;
 }
 
+// Retail: 0x062878d0
 Vector CNudgeEngine::GetNudgeVec() const
 {
     return m_CurrentNudge;
@@ -420,6 +423,7 @@ StrafeDir CStrafeEngine::GetStrafe() const
     return m_CurrentStrafe;
 }
 
+// Retail: 0x062bb940
 void CStrafeEngine::SetStrafe(StrafeDir dir)
 {
     if (dir == m_CurrentStrafe)

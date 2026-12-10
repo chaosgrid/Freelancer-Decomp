@@ -89,6 +89,7 @@ void CECargoPod::FillPod(CECargo* cargoObj)
     cargoObj->SetCargoPod(this);
 }
 
+// Retail: 0x06295990
 void CECargoPod::EmptyPod()
 {
     if (m_Cargo != nullptr)
@@ -98,6 +99,7 @@ void CECargoPod::EmptyPod()
     }
 }
 
+// Retail: 0x06295950
 bool CECargoPod::IsLootable() const
 {
     return m_Cargo != nullptr && m_Cargo->GetCount() != 0;
@@ -137,6 +139,7 @@ CERepairDroid::~CERepairDroid()
     CEquip::Destroy();
 }
 
+// Retail: 0x06294df0
 float CERepairDroid::GetHitPoints() const
 {
     return m_HitPts;
@@ -221,6 +224,7 @@ CEArmor const* __cdecl CEArmor::Cast(CEquip const* equip)
     return Cast((CEquip*)equip);
 }
 
+// Retail: 0x06295970
 void CECargoPod::Destroy()
 {
     CExternalEquip::Destroy();

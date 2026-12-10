@@ -112,6 +112,7 @@ void Rect::GetCenter(int* outX, int* outY) const
     }
 }
 
+// Retail: 0x0631e2e0
 bool Rect::PointIsInside(int x, int y) const
 {
     if (x >= Left && x < Left + RectWidth && y >= Top && y < Top + RectHeight)

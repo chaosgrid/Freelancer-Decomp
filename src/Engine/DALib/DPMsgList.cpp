@@ -87,6 +87,7 @@ CDPMessage* CDPMsgList::PeekNextMsg()
 }
 
 // Lock dest before this; extraction does not reset the source list event.
+// Retail: 0x065c4420
 void CDPMsgList::ExtractMsgs(unsigned long id, CDPMsgList& dest)
 {
     EnterCriticalSection(&dest.m_Cs);

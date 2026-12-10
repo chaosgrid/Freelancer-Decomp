@@ -174,6 +174,7 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
 // TradeResponseInfo -- a network message.
 // ---------------------------------------------------------------------------
 
+// Retail: 0x0627c2b0
 void TradeResponseInfo::Marshal(MarshalBuffer* buf) const
 {
     buf->PutInt(Field00);
@@ -183,6 +184,7 @@ void TradeResponseInfo::Marshal(MarshalBuffer* buf) const
     buf->PutGoodDescList(RequestedGoods);
 }
 
+// Retail: 0x0627c310
 void TradeResponseInfo::Unmarshal(MarshalBuffer* buf)
 {
     Field00 = buf->GetInt();
@@ -237,6 +239,7 @@ GoodInfoList::GoodInfoList()
 {
 }
 
+// Retail: 0x06270360
 GoodInfoList::~GoodInfoList()
 {
     Destroy();
@@ -256,6 +259,7 @@ void GoodInfoList::Destroy()
     m_ByArch.clear();
 }
 
+// Retail: 0x062711d0
 CGoodInfo const* GoodInfoList::FindByID(unsigned id) const
 {
     std::map<unsigned, CGoodInfo*>::const_iterator found = m_ByID.find(id);
@@ -270,6 +274,7 @@ CGoodInfo const* GoodInfoList::FindByName(char const* name) const
     return FindByID(CreateID(name));
 }
 
+// Retail: 0x06271230
 CGoodInfo const* GoodInfoList::FindByArchetype(unsigned archID) const
 {
     std::map<unsigned, CGoodInfo*>::const_iterator found = m_ByArch.find(archID);
@@ -598,16 +603,19 @@ GoodInfoList* __cdecl GoodListGet()
     return &g_GoodInfoList;
 }
 
+// Retail: 0x06271490
 CGoodInfo const* __cdecl GoodList::FindByID(unsigned id)
 {
     return g_GoodInfoList.FindByID(id);
 }
 
+// Retail: 0x062714f0
 CGoodInfo const* __cdecl GoodList::FindByNickname(char const* name)
 {
     return g_GoodInfoList.FindByName(name);
 }
 
+// Retail: 0x06271550
 CGoodInfo const* __cdecl GoodList::FindByArchetype(unsigned archID)
 {
     return g_GoodInfoList.FindByArchetype(archID);

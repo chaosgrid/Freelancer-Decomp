@@ -92,6 +92,7 @@ CECounterMeasureDropper::CECounterMeasureDropper(CECounterMeasureDropper const& 
 {
 }
 
+// Retail: 0x06296bb0
 CECounterMeasureDropper::~CECounterMeasureDropper()
 {
 }

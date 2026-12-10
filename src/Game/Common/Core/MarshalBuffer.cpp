@@ -19,6 +19,7 @@
 // MarshalBuffer
 // ===========================================================================
 
+// Retail: 0x063127d0
 MarshalBuffer::MarshalBuffer()
     : m_BufferBase(nullptr)
     , m_BufferSize(0)
@@ -42,6 +43,7 @@ MarshalBuffer& MarshalBuffer::operator=(const MarshalBuffer& other)
     return *this;
 }
 
+// Retail: 0x063127f0
 void MarshalBuffer::Clear()
 {
     m_BufferBase = nullptr;
@@ -52,6 +54,7 @@ void MarshalBuffer::Clear()
     m_ReadMode = 1;
 }
 
+// Retail: 0x06312810
 void MarshalBuffer::UseDefault()
 {
     // The shared static 0x4000-byte buffer.
@@ -64,6 +67,7 @@ void MarshalBuffer::UseDefault()
     m_ReadMode = 0;
 }
 
+// Retail: 0x06312840
 void MarshalBuffer::UseReadBuffer(const unsigned char* data, int size)
 {
     m_BufferBase = const_cast<unsigned char*>(data);
@@ -74,6 +78,7 @@ void MarshalBuffer::UseReadBuffer(const unsigned char* data, int size)
     m_ReadMode = 1;
 }
 
+// Retail: 0x06312870
 void MarshalBuffer::UseWriteBuffer(unsigned char* data, int size)
 {
     m_BufferBase = data;
@@ -86,6 +91,7 @@ void MarshalBuffer::UseWriteBuffer(unsigned char* data, int size)
 
 // --- Core PutVoid/GetVoid ---
 
+// Retail: 0x06312890
 void MarshalBuffer::PutVoid(const void* src, int count)
 {
     if (count == 0)
@@ -116,6 +122,7 @@ void MarshalBuffer::PutVoid(const void* src, int count)
     m_NumWritten += count;
 }
 
+// Retail: 0x063128e0
 void MarshalBuffer::GetVoid(void* dst, int count)
 {
     if (count <= 0 || count > m_Remaining)
@@ -144,6 +151,7 @@ void MarshalBuffer::GetVoid(void* dst, int count)
     m_Remaining -= count;
 }
 
+// Retail: 0x06312930
 void MarshalBuffer::SkipOver(int count)
 {
     m_Cursor += count;
@@ -152,6 +160,7 @@ void MarshalBuffer::SkipOver(int count)
 
 // --- Primitives ---
 
+// Retail: 0x06263a90
 void MarshalBuffer::PutU8(unsigned char value)
 {
     PutVoid(&value, 1);
@@ -168,6 +177,7 @@ unsigned char MarshalBuffer::GetU8()
     return v;
 }
 
+// Retail: 0x06263ac0
 void MarshalBuffer::PutU16(unsigned short value)
 {
     PutVoid(&value, 2);
@@ -181,6 +191,7 @@ unsigned short MarshalBuffer::GetU16()
     return v;
 }
 
+// Retail: 0x06263b10
 void MarshalBuffer::PutU32(unsigned long value)
 {
     PutVoid(&value, 4);
@@ -219,6 +230,7 @@ float MarshalBuffer::GetFloat()
     return BitCast<float>(bits);
 }
 
+// Retail: 0x06312940
 void MarshalBuffer::PutBool(bool value)
 {
     // As in the original, writes the byte directly rather than through PutVoid, with no bounds
@@ -244,6 +256,7 @@ bool MarshalBuffer::GetBool()
 
 // --- Strings ---
 
+// Retail: 0x06312ad0
 void MarshalBuffer::PutString(const char* str)
 {
     if (str == nullptr)
@@ -328,6 +341,7 @@ void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
     }
 }
 
+// Retail: 0x063129a0
 void MarshalBuffer::PutWstring(const wchar_t* str)
 {
     if (str == nullptr)
@@ -389,6 +403,7 @@ void MarshalBuffer::GetImage(float* v)                { GetVoid(v, 4); }
 
 // --- FL_ID ---
 
+// Retail: 0x06313540
 void MarshalBuffer::PutFLID(unsigned int id)
 {
     memcpy(m_Cursor, &id, 4);

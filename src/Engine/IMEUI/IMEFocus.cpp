@@ -272,6 +272,7 @@ IMEFocus::IMEFocus(const IMEFocus& other)
 
 }
 
+// Retail: 0x067111d0
 IMEFocus::~IMEFocus() noexcept(false)
 {
     IMEListConstructionGuard destructionGuard(this);
@@ -332,6 +333,7 @@ IMEFocus& IMEFocus::operator=(const IMEFocus& other)
     return *this;
 }
 
+// Retail: 0x06711650
 void IMEFocus::OnSize(HWND window, UINT message, LPARAM messageData)
 {
     (void)window;
@@ -339,18 +341,21 @@ void IMEFocus::OnSize(HWND window, UINT message, LPARAM messageData)
     IMEUI_SetScreenSize(LOWORD(messageData), HIWORD(messageData));
 }
 
+// Retail: 0x06711690
 void IMEFocus::OnSetFocus()
 {
     if (m_ActiveInputBox)
         m_ActiveInputBox->OnSetFocus();
 }
 
+// Retail: 0x067116a0
 void IMEFocus::OnKillFocus()
 {
     if (m_ActiveInputBox)
         m_ActiveInputBox->OnKillFocus();
 }
 
+// Retail: 0x067116b0
 bool IMEFocus::OnLButtonDown(HWND window, UINT message, LPARAM messageData)
 {
     (void)window;
@@ -375,6 +380,7 @@ bool IMEFocus::OnMouseMove(HWND window, UINT message, LPARAM messageData)
     return false;
 }
 
+// Retail: 0x067116c0
 bool IMEFocus::OnChar(UINT character)
 {
     if (m_ActiveInputBox)
@@ -382,6 +388,7 @@ bool IMEFocus::OnChar(UINT character)
     return false;
 }
 
+// Retail: 0x067116f0
 bool IMEFocus::OnKeyDown(UINT key)
 {
     if (m_ActiveInputBox)
@@ -389,6 +396,7 @@ bool IMEFocus::OnKeyDown(UINT key)
     return false;
 }
 
+// Retail: 0x067114f0
 void IMEFocus::SetFocus(IMEInputBox* inputBox, bool force)
 {
     if (!force && m_ActiveInputBox == inputBox)
@@ -401,6 +409,7 @@ void IMEFocus::SetFocus(IMEInputBox* inputBox, bool force)
         m_ActiveInputBox->OnSetFocus();
 }
 
+// Retail: 0x067113d0
 void IMEFocus::Draw(void* context)
 {
     if (m_RevertLevel3Drawing)
@@ -414,6 +423,7 @@ void IMEFocus::Draw(void* context)
     IMEUI_Render(!m_RevertLevel3Drawing, true);
 }
 
+// Retail: 0x067117d0
 const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance()
 {
     if (g_DefaultAppearanceReady)
@@ -444,11 +454,13 @@ const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance()
     return &g_DefaultAppearance;
 }
 
+// Retail: 0x067114e0
 IMEInputBox* IMEFocus::GetFocus() const
 {
     return m_ActiveInputBox;
 }
 
+// Retail: 0x06711540
 IMEInputBox* IMEFocus::GetInputBox(int index) const
 {
     if (index < 0)
@@ -463,26 +475,31 @@ IMEInputBox* IMEFocus::GetInputBox(int index) const
     return NULL;
 }
 
+// Retail: 0x06711430
 CImeUiFont_Base* IMEFocus::GetSymbolFont()
 {
     return &g_SymbolFont;
 }
 
+// Retail: 0x06711ee0
 bool IMEFocus::HasRevertedLevel3Drawing() const
 {
     return m_RevertLevel3Drawing;
 }
 
+// Retail: 0x06711460
 bool IMEFocus::IgnoreHotKey(const MSG* message) const
 {
     return m_NumBoxes != 0 && IMEUI_IgnoreHotKey(message);
 }
 
+// Retail: 0x06711ed0
 bool IMEFocus::IsIMEAvailable() const
 {
     return m_IMEAvailable;
 }
 
+// Retail: 0x06711530
 int IMEFocus::NumInputBoxes() const
 {
     return m_NumBoxes;
@@ -563,16 +580,19 @@ IMEInputBox* IMEFocus::RemoveInputBox(IMEInputBox* inputBox)
     return NULL;
 }
 
+// Retail: 0x06711450
 void IMEFocus::RevertLevel3Drawing(bool revert)
 {
     m_RevertLevel3Drawing = revert;
 }
 
+// Retail: 0x06711440
 void IMEFocus::SetSupportLevel(int level)
 {
     IMEUI_SetSupportLevel((DWORD)level);
 }
 
+// Retail: 0x06711710
 bool IMEFocus::WndProc(HWND window, UINT message, WPARAM messageParam, LPARAM messageData, int* handledResult)
 {
     BOOL handled = FALSE;
@@ -602,6 +622,7 @@ bool IMEFocus::WndProc(HWND window, UINT message, WPARAM messageParam, LPARAM me
     return handled != FALSE;
 }
 
+// Retail: 0x067111c0
 IMEFocus* IMEFocus::GetSingleton()
 {
     return g_IMEFocusSingleton;

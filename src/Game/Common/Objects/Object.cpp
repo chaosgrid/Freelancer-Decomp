@@ -721,12 +721,14 @@ Archetype::CRootArchetype* CObject::GetArchetype() const
     return Archetype;
 }
 
+// Retail: 0x062af600
 unsigned CObject::AddRef()
 {
     RefCount += 1;
     return RefCount;
 }
 
+// Retail: 0x062af640
 unsigned CObject::Release()
 {
     unsigned next = RefCount - 1;

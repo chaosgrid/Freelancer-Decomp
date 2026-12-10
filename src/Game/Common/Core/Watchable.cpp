@@ -139,6 +139,7 @@ BaseWatcher::BaseWatcher(CWatchable* const* src)
         SetPointer(v);
 }
 
+// Retail: 0x062881d0
 BaseWatcher::~BaseWatcher()
 {
     Set(nullptr);
@@ -154,6 +155,7 @@ BaseWatcher& BaseWatcher::operator=(BaseWatcher const& other)
     return *this;
 }
 
+// Retail: 0x06280b40
 void BaseWatcher::Set(CWatchable const* target)
 {
     if (target != m_Watched)

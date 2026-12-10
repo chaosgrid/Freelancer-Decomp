@@ -85,6 +85,7 @@ CDeadReckonedVector::CDeadReckonedVector()
     Reset();
 }
 
+// Retail: 0x06290a10
 CDeadReckonedVector::~CDeadReckonedVector()
 {
 }
@@ -380,6 +381,7 @@ Vector CDeadReckonedVector::ProjectVelocity(double dt)
                       (float)(pz + m_Velocity.z));
 }
 
+// Retail: 0x06291790
 void CDeadReckonedVector::SetMaxCorrectiveConvergeTime(double time)
 {
     m_MaxCorrectiveTime = time;

@@ -417,6 +417,7 @@ namespace Archetype
     {
     }
 
+    // Retail: 0x062f9a20
     CollisionGroup::~CollisionGroup()
     {
         // The three lists free themselves.

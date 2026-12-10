@@ -154,31 +154,37 @@ void CInputBox::RecalcCaretPos()
     }
 }
 
+// Retail: 0x06711ac0
 Caret* CInputBox::GetCaret()
 {
     return &m_Caret;
 }
 
+// Retail: 0x06711ab0
 const RECT* CInputBox::GetRect()
 {
     return &m_RcBounding;
 }
 
+// Retail: 0x06711ad0
 DWORD CInputBox::GetMarginX() const
 {
     return m_MarginX;
 }
 
+// Retail: 0x06711ae0
 DWORD CInputBox::GetMarginY() const
 {
     return m_MarginY;
 }
 
+// Retail: 0x06711a80
 unsigned short* CInputBox::GetTitle()
 {
     return m_Title;
 }
 
+// Retail: 0x06711a90
 void CInputBox::SetTitle(unsigned short* title)
 {
     // Passes 0x3f as the length although m_Title holds 32 characters, as in the original.
@@ -208,6 +214,7 @@ void CInputBox::SetInputBufferSize(DWORD size)
     m_BufferSize = size;
 }
 
+// Retail: 0x06711af0
 bool CInputBox::HandleWideChar(unsigned short character)
 {
     bool accepted = CharFilter(character);
@@ -278,26 +285,31 @@ void CInputBox::ResetCaret()
     RecalcCaretPos();
 }
 
+// Retail: 0x06711b40
 bool CInputBox::MoveCaretLeft(bool headTail)
 {
     return MoveCaret(false, headTail);
 }
 
+// Retail: 0x06711b30
 bool CInputBox::MoveCaretRight(bool headTail)
 {
     return MoveCaret(true, headTail);
 }
 
+// Retail: 0x06711b50
 bool CInputBox::MoveCaretHead()
 {
     return MoveCaret(false, true);
 }
 
+// Retail: 0x06711b60
 bool CInputBox::MoveCaretTail()
 {
     return MoveCaret(true, true);
 }
 
+// Retail: 0x06711b20
 int CInputBox::GetFreeInputBufferSize() const
 {
     return (int)(m_BufferSize - m_CaretPos);

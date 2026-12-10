@@ -113,6 +113,7 @@ void EquipDesc::MakeInternal()
     Hardpoint = CARGO_BAY_HP_NAME;
 }
 
+// Retail: 0x06309b60
 bool EquipDesc::IsInternal() const
 {
     return Hardpoint.Value == CARGO_BAY_HP_NAME.Value;

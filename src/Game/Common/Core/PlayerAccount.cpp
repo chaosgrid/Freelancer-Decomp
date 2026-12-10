@@ -127,6 +127,7 @@ CPlayerAccount::CPlayerAccount(const CPlayerAccount& other)
 {
 }
 
+// Retail: 0x06306280
 CPlayerAccount::~CPlayerAccount()
 {
     TossHashes();

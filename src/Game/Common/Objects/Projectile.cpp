@@ -56,6 +56,7 @@ void CProjectile::Init(CreateParms const& parms)
     m_OwnerSafeTime = proj->OwnerSafeTime;
 }
 
+// Retail: 0x062afb00
 int CProjectile::Update(float dt, unsigned flags)
 {
     CObject::Update(dt, flags);
@@ -78,11 +79,13 @@ Archetype::CProjectileArchetype const* CProjectile::Projarch() const
     return static_cast<Archetype::CProjectileArchetype const*>(GetArchetype());
 }
 
+// Retail: 0x06286090
 void CProjectile::SetDead()
 {
     m_Lifetime = -1.0f;
 }
 
+// Retail: 0x062860a0
 unsigned int const& CProjectile::GetOwner() const
 {
     return m_OwnerID;
@@ -158,6 +161,7 @@ void CGuided::Init(CreateParms const& parms)
         m_MotorArch = Archetype::GetMotor(mun->Motor.ID);
 }
 
+// Retail: 0x062acd40
 int CGuided::Update(float dt, unsigned flags)
 {
     m_SeekerElapsed += dt;
@@ -249,6 +253,7 @@ void CGuided::SetTarget(IObjRW* target)
     m_TargetWatch.Set(newTarget);
 }
 
+// Retail: 0x062868b0
 unsigned short CGuided::GetSubTarget() const
 {
     return m_SubTarget;
@@ -275,6 +280,7 @@ bool CGuided::MotorOn() const
     return true;
 }
 
+// Retail: 0x06286960
 Archetype::MotorData const* CGuided::GetMotorArch() const
 {
     return m_MotorArch;
@@ -300,16 +306,19 @@ void CBeam::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     this->m_Velocity = velocity;
 }
 
+// Retail: 0x062ad1e0
 void CBeam::ExpireSafeTime()
 {
     m_CollisionGroup[0] = '\0';
 }
 
+// Retail: 0x062ad150
 Vector CBeam::GetVelocity() const
 {
     return m_Velocity;
 }
 
+// Retail: 0x062ad180
 float CBeam::GetMass() const
 {
     return 0.0f;
@@ -335,11 +344,13 @@ void CBeam::Move(float dt)
     m_WorldPosition.z = stepZ + m_WorldPosition.z;
 }
 
+// Retail: 0x06286990
 void CBeam::SetVelocity(Vector const& vel)
 {
     m_Velocity = vel;
 }
 
+// Retail: 0x06286970
 Vector const& CBeam::GetLastPos() const
 {
     if (m_Moved != 0)
@@ -347,6 +358,7 @@ Vector const& CBeam::GetLastPos() const
     return m_WorldPosition;
 }
 
+// Retail: 0x062869b0
 char const* CBeam::GetCollisionGroup() const
 {
     return m_CollisionGroup;

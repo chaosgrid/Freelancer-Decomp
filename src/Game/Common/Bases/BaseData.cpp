@@ -37,6 +37,7 @@ namespace
 // Inlined into both callers (LoadMarketData, SetMarketGood). The 1.0f Price is the price
 // multiplier's default leaking into the field it feeds; not a plausible price, but what the
 // original stores.
+// Retail: 0x06264950
 MarketGoodInfo::MarketGoodInfo()
     : GoodID(0)
     , Price(1.0f)

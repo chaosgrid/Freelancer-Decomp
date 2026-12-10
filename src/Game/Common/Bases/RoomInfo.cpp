@@ -17,6 +17,7 @@
 // Room sub-structure implementations
 // ---------------------------------------------------------------------------
 
+// Retail: 0x06273230
 RoomCameraInfo::RoomCameraInfo()
     : Name(nullptr)
     , Fov(35.0f)
@@ -47,6 +48,7 @@ RoomCameraInfo& RoomCameraInfo::operator=(RoomCameraInfo const& other)
     return *this;
 }
 
+// Retail: 0x062732a0
 void RoomCameraInfo::Clear()
 {
     Name = nullptr;
@@ -310,11 +312,13 @@ SetpointInfo::SetpointInfo(SetpointInfo const& other)
 {
 }
 
+// Retail: 0x062736c0
 SetpointInfo::~SetpointInfo()
 {
     Destroy();
 }
 
+// Retail: 0x06273760
 void SetpointInfo::Clear()
 {
     Name = nullptr;
@@ -330,6 +334,7 @@ void SetpointInfo::Destroy()
     Clear();
 }
 
+// Retail: 0x06273830
 CharPlaceInfo::CharPlaceInfo()
     : Name(nullptr)
     , CharType(SETPOINT_CHAR_NONE)
@@ -345,6 +350,7 @@ CharPlaceInfo::~CharPlaceInfo()
     Destroy();
 }
 
+// Retail: 0x06273890
 void CharPlaceInfo::Clear()
 {
     Name = nullptr;
@@ -372,6 +378,7 @@ bool CharPlaceInfo::IsNamed(char const* testName) const
     return CallDacomStricmp(Name, testName) == 0;
 }
 
+// Retail: 0x06273990
 ShipPlaceInfo::ShipPlaceInfo()
     : Nickname(nullptr)
     , IsPlayerShip(false)
@@ -387,6 +394,7 @@ ShipPlaceInfo::~ShipPlaceInfo()
     Destroy();
 }
 
+// Retail: 0x062739f0
 void ShipPlaceInfo::Clear()
 {
     Nickname = nullptr;
@@ -407,6 +415,7 @@ void ShipPlaceInfo::Destroy()
     Clear();
 }
 
+// Retail: 0x06273ad0
 RoomButtonInfo::RoomButtonInfo()
     : Name(nullptr)
     , RoomSwitch(nullptr)
@@ -424,6 +433,7 @@ RoomButtonInfo::~RoomButtonInfo()
     Destroy();
 }
 
+// Retail: 0x06273b00
 void RoomButtonInfo::Clear()
 {
     Name = nullptr;

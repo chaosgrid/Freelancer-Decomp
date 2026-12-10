@@ -384,6 +384,7 @@ PlayerDB::~PlayerDB() {
     m_CharacterIDMap.clear();
 }
 
+// Retail: 0x06d50e40
 void PlayerDB::Free() {
     if (m_PlayerArray) {
         // delete[]: ~PlayerData from the last slot to the first, then the array is freed.
@@ -1245,6 +1246,7 @@ unsigned char PlayerDB::Login(const LoginInfo& info, unsigned int sessionID) {
     return LoadUserData(info, sessionID);
 }
 
+// Retail: 0x06d53360
 PlayerData* PlayerDB::TraverseActive(PlayerData* current) const {
     if (!m_PlayerArray) return nullptr;
     // Walks to m_PlayerArrayEnd, the end pointer Init stores, not to a bound
@@ -1524,6 +1526,7 @@ void PlayerDB::Cleanup(unsigned int sessionID) {
     }
 }
 
+// Retail: 0x06d543c0
 void PlayerDB::Logout(unsigned int sessionID) {
     if (sessionID == 0 || sessionID > m_MaxPlayers || !m_PlayerArray) return;
     PlayerData& slot = m_PlayerArray[sessionID - 1];
@@ -1587,6 +1590,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
     slot.Teardown();
 }
 
+// Retail: 0x06d54600
 void PlayerDB::LogoutAll() {
     if (!m_PlayerArray) return;
 
@@ -1615,6 +1619,7 @@ const wchar_t* PlayerDB::GetActiveCharacterName(unsigned int sessionID) const {
     return slot.GetCharacterName();
 }
 
+// Retail: 0x06d546b0
 unsigned int PlayerDB::CountPlayersInSystem(int systemID) {
     unsigned int count = 0;
     if (!m_PlayerArray) return 0;
@@ -1641,6 +1646,7 @@ void PlayerDB::SetMOTD(std::wstring& message) {
     }
 }
 
+// Retail: 0x06d54840
 unsigned int PlayerDB::GetGroupID(unsigned int playerID) {
     if (!IsValid(playerID)) return 0;
     CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].Group;

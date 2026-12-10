@@ -158,11 +158,13 @@ bool __cdecl RtcSlider::IsEnabled(unsigned long nameCRC)
     return SettingIsEnabled(*setting);
 }
 
+// Retail: 0x0627a720
 void __cdecl RtcSlider::SetSlider(float value)
 {
     g_RTCSliderValue = value;
 }
 
+// Retail: 0x0627a730
 float __cdecl RtcSlider::GetSlider()
 {
     return g_RTCSliderValue;
@@ -194,6 +196,7 @@ float __cdecl RtcSlider::GetFpsCap()
     return DEFAULT_FPS_HIGH;
 }
 
+// Retail: 0x0627a890
 float __cdecl RtcSlider::GetDefaultFpsCap()
 {
     return DEFAULT_FPS_HIGH;

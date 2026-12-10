@@ -60,6 +60,7 @@ CAccount::CAccount(const CAccount& other)
     , ClientID(other.ClientID) {
 }
 
+// Retail: 0x06d56860
 CAccount::~CAccount() {
 }
 

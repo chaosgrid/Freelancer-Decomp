@@ -451,6 +451,7 @@ void CAsteroidExclusionZoneMgr::SetMaxCliasteroidExclusionDistance(float dist)
     m_MaxCliDist = dist * dist;
 }
 
+// Retail: 0x062a2b80
 void CAsteroidExclusionZoneMgr::SetMaxDynamicasteroidExclusionDistance(float dist)
 {
     // Squared, as in SetMaxCliasteroidExclusionDistance.

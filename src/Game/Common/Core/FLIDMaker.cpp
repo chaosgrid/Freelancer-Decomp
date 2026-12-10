@@ -184,6 +184,7 @@ FLIDMaker::~FLIDMaker()
         ::operator delete(m_CRCState);
 }
 
+// Retail: 0x0630cff0
 FLIDMaker* __cdecl FLIDMaker::GetInstance()
 {
     // VC6 operator new returns null; nothrow here.
@@ -196,6 +197,7 @@ FLIDMaker* __cdecl FLIDMaker::GetInstance()
     return s_TheMaker;
 }
 
+// Retail: 0x0630d040
 void __cdecl FLIDMaker::Shutdown()
 {
     if (s_TheMaker != nullptr)
@@ -205,6 +207,7 @@ void __cdecl FLIDMaker::Shutdown()
     }
 }
 
+// Retail: 0x0630d070
 int FLIDMaker::Initialize()
 {
     if (m_CRCState != nullptr)
@@ -291,6 +294,7 @@ unsigned int FLIDMaker::CreateStaticID(char const* name)
     return FinalizeStaticID(m_CRCState);
 }
 
+// Retail: 0x062a3a70
 unsigned int FLIDMaker::AllocateObjectID()
 {
     unsigned int id = m_NextDynamicID;
@@ -345,6 +349,7 @@ CharacterID::CharacterID()
     memset(Buffer, 0, sizeof(Buffer));
 }
 
+// Retail: 0x06261040
 bool CharacterID::IsValid() const
 {
     return Buffer[0] != '\0';

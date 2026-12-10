@@ -119,12 +119,14 @@ void DACOM_API CEngineObject::SetCenteredRadius(long inst, float newRadius,
     m_RadiusCenter = center;
 }
 
+// Retail: 0x06309aa0
 void DACOM_API CEngineObject::SetInstanceFlags(long inst, unsigned long flags)
 {
     (void)inst;
     m_InstanceFlags = flags;
 }
 
+// Retail: 0x06309a90
 unsigned long DACOM_API CEngineObject::GetInstanceFlags(long inst) const
 {
     (void)inst;
@@ -210,6 +212,7 @@ long CEngineObject::GetIndex() const
     return m_EngineInstanceID;
 }
 
+// Retail: 0x0627cb70
 float const CEngineObject::GetRadius() const
 {
     return m_Radius;

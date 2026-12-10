@@ -370,6 +370,7 @@ FireResult CEGun::CanFire(Vector const& target) const
     return FIRE_OK;
 }
 
+// Retail: 0x06297850
 void CEGun::ConsumeFireResources()
 {
     CELauncher::ConsumeFireResources();
@@ -480,6 +481,7 @@ bool CEGun::SetTarget(CSimple* target, unsigned short subID)
     return true;
 }
 
+// Retail: 0x06298440
 void CEGun::GetTarget(CSimple*& outTarget, unsigned short& outSubID) const
 {
     outTarget = DecodeLockWatchable(m_LockWatcher.Target());
@@ -594,6 +596,7 @@ bool CEGun::Connect(char const* hpName)
     return true;
 }
 
+// Retail: 0x06297670
 void CEGun::Disconnect()
 {
     LoseJoints();
@@ -735,6 +738,7 @@ bool CEGun::IsJointInMotion() const
     return m_Yaw.IsSettled() && m_Pitch.IsSettled();
 }
 
+// Retail: 0x06297c50
 bool CEGun::IsMovable() const
 {
     return !(m_Yaw.GetEngineIndex() == INVALID_ENGINE_INSTANCE && m_Pitch.GetEngineIndex() == INVALID_ENGINE_INSTANCE);

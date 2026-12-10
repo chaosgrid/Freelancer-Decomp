@@ -235,6 +235,7 @@ void CDPClient::SetGUID(GUID& guid)
 }
 
 // Bare TCP/IP addresses use provider-default broadcast and retry timing.
+// Retail: 0x065c2870
 bool CDPClient::EnumerateHosts()
 {
     if (m_Client == nullptr)
@@ -285,6 +286,7 @@ bool CDPClient::EnumerateHosts()
 }
 
 // Failure after address creation retains the addresses; this API does not unwind them.
+// Retail: 0x065c29d0
 bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, unsigned long enumCount,
                                unsigned long retryInterval, unsigned long timeOut)
 {
@@ -547,6 +549,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
 }
 
 // codec lifetime is lazy and ends at process teardown.
+// Retail: 0x065c1d90
 void CDPClient::DispatchMsgs(unsigned long timeoutMs)
 {
     static DPNetCodec codec;

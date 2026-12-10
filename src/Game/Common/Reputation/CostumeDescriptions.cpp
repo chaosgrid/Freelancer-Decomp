@@ -363,6 +363,7 @@ void CostumeDescriptions::LoadBodypart(int typeID, int sex, DetailSwitchTable* d
     m_Bodyparts[typeID].insert(std::map<unsigned, Bodypart>::value_type(id, part));
 }
 
+// Retail: 0x062fff60
 void CostumeDescriptions::LoadAccessory(INIReader* reader)
 {
     std::string nickname;
@@ -401,6 +402,7 @@ void CostumeDescriptions::LoadAccessory(INIReader* reader)
     m_Accessories.insert(std::map<unsigned, Accessory>::value_type(id, acc));
 }
 
+// Retail: 0x06300570
 void CostumeDescriptions::LoadBodyparts(char const* path)
 {
     // No null test on path.
@@ -508,6 +510,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
     reader.Close();
 }
 
+// Retail: 0x06300bf0
 void CostumeDescriptions::LoadCostumes(char const* path)
 {
     // No null test on path.
@@ -658,6 +661,7 @@ CostumeEntry const* CostumeDescriptions::FindCostume(char const* name) const
     return FindCostume(NicknameToCreateID(name));
 }
 
+// Retail: 0x062b6c80
 unsigned long CostumeDescriptions::FindCostumeID(char const* name) const
 {
     CostumeEntry const* desc = FindCostume(name);
@@ -666,6 +670,7 @@ unsigned long CostumeDescriptions::FindCostumeID(char const* name) const
     return desc->ID;
 }
 
+// Retail: 0x062b6d20
 unsigned long CostumeDescriptions::FindPartID(int typeID, char const* name) const
 {
     Bodypart const* part = FindBodypart(typeID, name);
@@ -674,6 +679,7 @@ unsigned long CostumeDescriptions::FindPartID(int typeID, char const* name) cons
     return part->ID;
 }
 
+// Retail: 0x062b6cc0
 char const* CostumeDescriptions::GetPartName(int typeID, unsigned long nicknameID) const
 {
     Bodypart const* part = FindBodypart(typeID, nicknameID);
@@ -684,6 +690,7 @@ char const* CostumeDescriptions::GetPartName(int typeID, unsigned long nicknameI
     return part->GetName();
 }
 
+// Retail: 0x062b6cf0
 char const* CostumeDescriptions::GetPartMesh(int typeID, unsigned long nicknameID) const
 {
     Bodypart const* part = FindBodypart(typeID, nicknameID);
@@ -692,6 +699,7 @@ char const* CostumeDescriptions::GetPartMesh(int typeID, unsigned long nicknameI
     return part->GetMesh();
 }
 
+// Retail: 0x062b6d50
 unsigned long CostumeDescriptions::FindAccessoryID(char const* name) const
 {
     Accessory const* acc = FindAccessory(name);

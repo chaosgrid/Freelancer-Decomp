@@ -375,6 +375,7 @@ CPhysAttachment::CPhysAttachment(const CPhysAttachment& other)
     m_EquipObject = other.m_EquipObject;
 }
 
+// Retail: 0x06293d00
 CPhysAttachment::~CPhysAttachment()
 {
     if (m_EquipObject != nullptr)
@@ -384,6 +385,7 @@ CPhysAttachment::~CPhysAttachment()
     }
 }
 
+// Retail: 0x06293d50
 long CPhysAttachment::GetRootIndex() const
 {
     if (m_EquipObject == nullptr)

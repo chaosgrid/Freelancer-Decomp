@@ -152,6 +152,7 @@ namespace Archetype
         Reset();
     }
 
+    // Retail: 0x0630bb30
     void Explosion::Reset()
     {
         Radius = 0.0f;
@@ -171,6 +172,7 @@ namespace Archetype
         DebrisTypes.clear();
     }
 
+    // Retail: 0x0630b7c0
     bool Explosion::Read(INIReader& reader)
     {
         if (reader.IsValue("radius"))

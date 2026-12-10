@@ -69,6 +69,7 @@ CECargo::~CECargo()
     CEquip::Destroy();
 }
 
+// Retail: 0x062957e0
 bool CECargo::IsDestroyed() const
 {
     if (m_Count != 0)
@@ -149,6 +150,7 @@ void CECargo::AddToStack(unsigned amount, float healthFrac)
     SetHitPoints(GetMaxHitPoints() * healthFrac);
 }
 
+// Retail: 0x062956d0
 void CECargo::RemoveFromStack(unsigned amount)
 {
     if (m_Count < amount)
@@ -158,6 +160,7 @@ void CECargo::RemoveFromStack(unsigned amount)
     SetHitPoints(GetMaxHitPoints());
 }
 
+// Retail: 0x06295810
 float CECargo::GetHitPoints() const
 {
     return m_HitPts;

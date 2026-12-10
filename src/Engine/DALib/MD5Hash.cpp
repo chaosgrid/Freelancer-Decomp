@@ -81,6 +81,7 @@ void CMD5Hash::Decode(unsigned long* output, unsigned char* input, unsigned long
 }
 
 // Decode one 64-byte block, mix all MD5 rounds and accumulate the four state words.
+// Retail: 0x065c5da0
 void CMD5Hash::Transform(unsigned char* block)
 {
     unsigned long a = m_State[0];
@@ -208,6 +209,7 @@ namespace
 } // namespace
 
 // Append padding and the original 64-bit bit count.
+// Retail: 0x065c6930
 bool CMD5Hash::CalcValue()
 {
     unsigned char bits[8];

@@ -788,6 +788,7 @@ CBase::CBase(CBase const& other)
 {
 }
 
+// Retail: 0x062a82f0
 CBase::~CBase()
 {
 }

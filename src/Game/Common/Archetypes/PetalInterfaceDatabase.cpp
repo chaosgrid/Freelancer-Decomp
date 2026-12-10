@@ -64,11 +64,13 @@ PetalInterfaceDatabase::PetalInterfaceDatabase()
 {
 }
 
+// Retail: 0x0631c040
 PetalInterfaceDatabase::~PetalInterfaceDatabase()
 {
     Destroy();
 }
 
+// Retail: 0x0631c150
 void PetalInterfaceDatabase::Destroy()
 {
     unsigned category = 0;
@@ -76,6 +78,7 @@ void PetalInterfaceDatabase::Destroy()
         m_Categories[category].clear();
 }
 
+// Retail: 0x0631c750
 int __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
 {
     if (name == nullptr || name[0] == '\0')

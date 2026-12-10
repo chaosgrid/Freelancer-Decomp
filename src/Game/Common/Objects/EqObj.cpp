@@ -123,6 +123,7 @@ CEqObj::~CEqObj()
     m_ArchGroups.Clear();
 }
 
+// Retail: 0x062a9690
 void CEqObj::LoadEquipAndCargo(EquipDescVector const& items, bool clear)
 {
     if (clear)
@@ -134,11 +135,13 @@ void CEqObj::LoadEquipAndCargo(EquipDescVector const& items, bool clear)
         AddItem(*it);
 }
 
+// Retail: 0x062a96d0
 void CEqObj::ClearEquipAndCargo()
 {
     m_EquipManager.Clear();
 }
 
+// Retail: 0x062a96e0
 bool CEqObj::AddItem(EquipDesc const& desc)
 {
     if (desc.Equipped)
@@ -466,6 +469,7 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
     }
 }
 
+// Retail: 0x062a92e0
 void CEqObj::Init(CreateParms const& parms)
 {
     CSimple::Init(parms);
@@ -558,6 +562,7 @@ unsigned CEqObj::GetName() const
     return nameFmtA.GetMadLibID();
 }
 
+// Retail: 0x06287230
 float CEqObj::GetCloakPercentage() const
 {
     return m_CloakPercent;
@@ -1052,11 +1057,13 @@ void CEqObj::SetControlExclusion(unsigned int flags)
     m_ControlExclusion = flags;
 }
 
+// Retail: 0x062ac2f0
 bool CEqObj::IsControlExcluded(unsigned int flags) const
 {
     return (m_ControlExclusion & flags) != 0;
 }
 
+// Retail: 0x06287690
 unsigned CEqObj::GetBase() const
 {
     return m_DockingBaseID;
@@ -1068,6 +1075,7 @@ bool CEqObj::IsBase() const
     return m_DockingBaseID != 0;
 }
 
+// Retail: 0x062876a0
 unsigned int const& CEqObj::GetDockTarget() const
 {
     return m_DockingPointBaseID;
@@ -1079,6 +1087,7 @@ bool CEqObj::IsDock() const
     return m_DockingPointBaseID != 0;
 }
 
+// Retail: 0x062876b0
 float CEqObj::GetPower() const
 {
     return m_Power;
@@ -1090,6 +1099,7 @@ void CEqObj::SetPower(float newPower)
     m_Power = newPower;
 }
 
+// Retail: 0x062876d0
 float CEqObj::GetMaxPower() const
 {
     return m_MaxPower;
@@ -1103,6 +1113,7 @@ float CEqObj::GetPowerRatio() const
     return m_Power / m_MaxPower;
 }
 
+// Retail: 0x06287710
 int CEqObj::GetVibe() const
 {
     return m_VibeID;

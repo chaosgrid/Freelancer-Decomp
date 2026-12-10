@@ -253,6 +253,7 @@ CEScanner::CEScanner(CEScanner const& other)
     CachedTypeMask = other.CachedTypeMask;
 }
 
+// Retail: 0x0629f590
 CEScanner::~CEScanner()
 {
     CEquip::Destroy();

@@ -147,6 +147,7 @@ CELauncher const* __cdecl CELauncher::Cast(CEquip const* equip)
     return Cast(const_cast<CEquip*>(equip));
 }
 
+// Retail: 0x062993e0
 bool CELauncher::Update(float dt, unsigned flags)
 {
     if (m_RefireElapsed < 10000.0f)
@@ -209,6 +210,7 @@ bool CELauncher::Connect(char const* hpName)
     return true;
 }
 
+// Retail: 0x0629a1f0
 void CELauncher::Disconnect()
 {
     for (unsigned barrel = 0; barrel < 8; ++barrel)
@@ -216,6 +218,7 @@ void CELauncher::Disconnect()
     CAttachedEquip::Disconnect();
 }
 
+// Retail: 0x062995c0
 FireResult CELauncher::Fire(Vector const& target)
 {
     FireResult result = CanFire(target);
@@ -224,6 +227,7 @@ FireResult CELauncher::Fire(Vector const& target)
     return result;
 }
 
+// Retail: 0x062995f0
 void CELauncher::ConsumeFireResources()
 {
     int count = (int)(CountLauncherBarrels(*this));
@@ -275,6 +279,7 @@ int CELauncher::GetAmmoCount() const
     return 0;
 }
 
+// Retail: 0x0629a060
 bool CELauncher::AmmoNeedsMet() const
 {
     int ammo = GetAmmoCount();
@@ -424,6 +429,7 @@ void CELauncher::ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& v
     vel.z = (float)((double)(dz) * scale);
 }
 
+// Retail: 0x06299f60
 unsigned CELauncher::GetProjectilesPerFire() const
 {
     return CountLauncherBarrels(*this);

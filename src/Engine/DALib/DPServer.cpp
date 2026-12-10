@@ -232,6 +232,7 @@ void CDPServer::StopHosting()
 }
 
 // A failed port lookup still appends its seeded zero value.
+// Retail: 0x065c5150
 void CDPServer::GetPort(std::vector<unsigned long>& ports)
 {
     for (DWORD i = 0; i < m_NumHostAddresses; ++i)
@@ -282,6 +283,7 @@ bool CDPServer::GetConnectionStats(DPN_CONNECTION_INFO* info)
     return m_Server->GetConnectionInfo(m_OwnPlayerID, info, 0) == S_OK;
 }
 
+// Retail: 0x065c5480
 unsigned int CDPServer::GetSendQSize(CDPClientProxy* proxy)
 {
     if (m_Server == nullptr || proxy == nullptr)

@@ -223,6 +223,7 @@ namespace Timing
         m_Stopped = false;
     }
 
+    // Retail: 0x06308520
     void Delta::Init()
     {
         if (m_Started)
@@ -230,11 +231,13 @@ namespace Timing
         CaptureStart();
     }
 
+    // Retail: 0x06308620
     void Delta::Start()
     {
         CaptureStart();
     }
 
+    // Retail: 0x06308720
     void Delta::Stop()
     {
         if (!m_Started)
@@ -242,6 +245,7 @@ namespace Timing
         CaptureStop();
     }
 
+    // Retail: 0x06308900
     void Delta::swap()
     {
         if (!m_Stopped)
@@ -252,6 +256,7 @@ namespace Timing
         m_Stopped = false;
     }
 
+    // Retail: 0x06308930
     double Delta::CalcDt()
     {
         return CalculateDeltaSeconds();

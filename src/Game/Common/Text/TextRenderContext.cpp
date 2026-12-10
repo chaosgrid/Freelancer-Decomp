@@ -98,11 +98,13 @@ const TextRenderAttributes& CTextRenderContext::GetDefaultAttributes()
     return m_AttrStack.front();
 }
 
+// Retail: 0x063274a0
 void CTextRenderContext::SetCurrentAttributes(const TextRenderAttributes& attrs)
 {
     m_CurrentAttrs = attrs;
 }
 
+// Retail: 0x063274b0
 void CTextRenderContext::SetDefaultAttributes(const TextRenderAttributes& attrs)
 {
     m_DefaultAttrs = attrs;
@@ -133,12 +135,14 @@ void CTextRenderContext::ClearDefaultAttributes()
     m_AttrStack.clear();
 }
 
+// Retail: 0x06324e50
 void CTextRenderContext::SetPos(int h, int v)
 {
     m_PosH = h;
     m_PosV = v;
 }
 
+// Retail: 0x06324e70
 void CTextRenderContext::SetOrigin(int h, int v)
 {
     m_OriginH = h;
@@ -607,6 +611,7 @@ void __cdecl CDeviceTRC::SetImageRoot(const char* path)
     }
 }
 
+// Retail: 0x06327fb0
 void __cdecl CDeviceTRC::SetDropShadowOffset(int x, int y)
 {
     s_DropShadowX = x;

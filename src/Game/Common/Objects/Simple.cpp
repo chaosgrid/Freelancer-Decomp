@@ -41,6 +41,7 @@ CEquipmentObj::CEquipmentObj(CEquipmentObj const& other)
     // No fields of its own.
 }
 
+// Retail: 0x06292f30
 CEquipmentObj::~CEquipmentObj()
 {
 }
@@ -98,6 +99,7 @@ void CSimple::Connect(IObjDB* objDB)
     m_ObjectDB = objDB;
 }
 
+// Retail: 0x062b5f90
 void CSimple::Disconnect(IObjDB* objDB)
 {
     if (m_ObjectDB == objDB)
@@ -184,21 +186,25 @@ float CSimple::GetScannerInterference() const
     return result;
 }
 
+// Retail: 0x06281160
 unsigned int const& CSimple::GetID() const
 {
     return m_ID;
 }
 
+// Retail: 0x06281170
 unsigned int CSimple::GetType() const
 {
     return m_TypeBits;
 }
 
+// Retail: 0x062811a0
 IObjDB* CSimple::GetObjectDatabase() const
 {
     return m_ObjectDB;
 }
 
+// Retail: 0x06281180
 unsigned int CSimple::GetOwnerPlayer() const
 {
     return m_OwnerPlayer;

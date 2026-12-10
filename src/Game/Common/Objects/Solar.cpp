@@ -330,6 +330,7 @@ IDString const& CSolar::GetDestGate() const
     return m_DestGate;
 }
 
+// Retail: 0x062b8a50
 unsigned char CSolar::GetVisitValue() const
 {
     return m_VisitValue;

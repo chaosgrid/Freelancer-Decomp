@@ -189,6 +189,7 @@ CDirectiveEvadeOp::CDirectiveEvadeOp()
 
 CDirectiveEvadeOp::CDirectiveEvadeOp(CDirectiveEvadeOp const&) = default;
 
+// Retail: 0x062db1a0
 bool CDirectiveEvadeOp::Validate()
 {
     return ThreatID != 0;
@@ -283,6 +284,7 @@ CDirectiveDelayOp::CDirectiveDelayOp()
 
 CDirectiveDelayOp::CDirectiveDelayOp(CDirectiveDelayOp const&) = default;
 
+// Retail: 0x062db1d0
 bool CDirectiveDelayOp::Validate()
 {
     return DelaySeconds != 0.0f;
@@ -311,6 +313,7 @@ CDirectiveWaitForShip::CDirectiveWaitForShip()
 
 CDirectiveWaitForShip::CDirectiveWaitForShip(CDirectiveWaitForShip const&) = default;
 
+// Retail: 0x062db270
 bool CDirectiveWaitForShip::Validate()
 {
     return ShipID != 0;
@@ -406,6 +409,7 @@ CSetPersonalityParams::CSetPersonalityParams()
 // Retail: 0x062a8930
 CSetPersonalityParams::CSetPersonalityParams(CSetPersonalityParams const&) = default;
 
+// Retail: 0x062dad50
 bool CSetPersonalityParams::Validate()
 {
     return StateGraphID != -1;

@@ -111,11 +111,13 @@ bool CAttachedEquip::Update(float dt, unsigned flags)
     return CExternalEquip::Update(dt, flags);
 }
 
+// Retail: 0x06293240
 float CAttachedEquip::GetHitPoints() const
 {
     return m_HitPts;
 }
 
+// Retail: 0x06293250
 void CAttachedEquip::SetHitPoints(float hit)
 {
     m_HitPts = hit;
@@ -127,6 +129,7 @@ void CAttachedEquip::SetFate(DamageEntry::SubObjFate fateValue)
     m_Fate = (int)(fateValue);
 }
 
+// Retail: 0x06293270
 bool CAttachedEquip::IsConnected() const
 {
     if (!CExternalEquip::IsConnected() || m_Attachment == nullptr)
@@ -207,6 +210,7 @@ void CAttachedEquip::Disconnect()
     CExternalEquip::Disconnect();
 }
 
+// Retail: 0x062936f0
 long CAttachedEquip::GetRootIndex() const
 {
     if (!IsConnected())
@@ -276,6 +280,7 @@ bool CAttachedEquip::GetRadius(float& outRadius) const
     return true;
 }
 
+// Retail: 0x06293710
 CObject* CAttachedEquip::GetPhysicsOwner() const
 {
     if (!IsConnected())
@@ -294,6 +299,7 @@ bool CAttachedEquip::IsInstOnEquip(long instIndex) const
     return IsDescendant(GetRootIndex(), instIndex);
 }
 
+// Retail: 0x06293730
 CObject* CAttachedEquip::RetrieveDebrisObject()
 {
     CObject* out = m_Debris;

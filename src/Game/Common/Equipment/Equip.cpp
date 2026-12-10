@@ -148,6 +148,7 @@ CEquip::CEquip()
     m_ClientNotify = nullptr;
 }
 
+// Retail: 0x0629adb0
 CEquip::~CEquip()
 {
 }
@@ -187,6 +188,7 @@ void CEquip::NotifyDisconnecting(INotify* notifyParam)
     }
 }
 
+// Retail: 0x0629b010
 void CEquip::Notify(INotify::Event code, void* param)
 {
     if (m_ServerNotify != nullptr)
@@ -200,6 +202,7 @@ bool CEquip::IsActive() const
     return m_Active != 0;
 }
 
+// Retail: 0x06286d10
 bool CEquip::IsDestroyed() const
 {
     return m_Destroyed != 0;
@@ -236,6 +239,7 @@ bool CEquip::Activate(bool on)
     return IsActive();
 }
 
+// Retail: 0x0629af40
 void CEquip::Destroy()
 {
     m_Destroyed = 1;
@@ -275,6 +279,7 @@ bool CEquip::IsControllerEnabled() const
     return false;
 }
 
+// Retail: 0x0629ae00
 bool CEquip::Update(float dt, unsigned flags)
 {
     (void)dt;
@@ -299,6 +304,7 @@ double CEquip::GetRelativeHealth() const
     return (double)GetHitPoints() / (double)maxHit;
 }
 
+// Retail: 0x06286d50
 bool CEquip::IsTemporary() const
 {
     return m_Mission != 0;
@@ -376,6 +382,7 @@ unsigned CEquip::GetType() const
     return m_Type;
 }
 
+// Retail: 0x06286d00
 unsigned short CEquip::GetID() const
 {
     return m_ID;
@@ -417,10 +424,12 @@ CInternalEquip::CInternalEquip(CInternalEquip const& other)
 {
 }
 
+// Retail: 0x0629f2f0
 CInternalEquip::~CInternalEquip()
 {
 }
 
+// Retail: 0x0629f300
 bool CInternalEquip::GetEquipDesc(EquipDesc& desc) const
 {
     bool result = CEquip::GetEquipDesc(desc);
@@ -458,10 +467,12 @@ CExternalEquip::CExternalEquip(CExternalEquip const& other)
 {
 }
 
+// Retail: 0x0629ed10
 CExternalEquip::~CExternalEquip()
 {
 }
 
+// Retail: 0x0629ed30
 bool CExternalEquip::GetEquipDesc(EquipDesc& desc) const
 {
     bool result = CEquip::GetEquipDesc(desc);
@@ -478,6 +489,7 @@ bool CExternalEquip::IsDestroyed() const
     return m_Destroyed != 0;
 }
 
+// Retail: 0x0629ed80
 bool CExternalEquip::IsConnected() const
 {
     return GetParentConnector(false) != INVALID_ENGINE_INSTANCE;
@@ -582,6 +594,7 @@ bool CExternalEquip::GetCenterOfMass(Vector& out) const
     return false;
 }
 
+// Retail: 0x0629eda0
 bool CExternalEquip::Connect(char const* hpName)
 {
     m_HardpointName.Value = StringAlloc(hpName, false);
@@ -594,11 +607,13 @@ bool CExternalEquip::Connect(char const* hpName)
     return true;
 }
 
+// Retail: 0x0629ede0
 void CExternalEquip::Disconnect()
 {
     m_ConnectionIndex = (int)(INVALID_ENGINE_INSTANCE);
 }
 
+// Retail: 0x0629edf0
 void CExternalEquip::Destroy()
 {
     CEquip::Destroy();
@@ -611,6 +626,7 @@ CacheString CExternalEquip::GetParentHPName() const
     return m_HardpointName;
 }
 
+// Retail: 0x0629ed20
 bool CExternalEquip::Update(float dt, unsigned flags)
 {
     return CEquip::Update(dt, flags);
@@ -657,6 +673,7 @@ EquipTraverser::EquipTraverser(int typeMaskValue, bool includeDestroyedValue)
     Current = nullptr;
 }
 
+// Retail: 0x06287200
 void EquipTraverser::Restart()
 {
     State = STATE_START;
@@ -807,11 +824,13 @@ int EquipManager::CleanUp(std::list<CEquip*>& list)
     return removed;
 }
 
+// Retail: 0x06286f90
 int EquipManager::Size() const
 {
     return (int)(m_InternalCount + m_ExternalCount);
 }
 
+// Retail: 0x06286fa0
 bool EquipManager::HasDecayingCargo() const
 {
     return m_DecayingCargoCount > 0;
