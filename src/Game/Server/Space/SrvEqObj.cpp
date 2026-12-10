@@ -1,6 +1,6 @@
-// EqObj, the server wrapper for objects that carry equipment (ships and solars): firing, tractor
+// CSrvEqObj, the server wrapper for objects that carry equipment (ships and solars): firing, tractor
 // beams, equipment and shield use, the dock queue, fuses, and destruction with loot drops. The
-// damage slots are in SrvEqObjDamage.cpp.
+// damage functions are in SrvEqObjDamage.cpp.
 //
 // The class is declared in SrvGameObject.h.
 //
@@ -9,23 +9,23 @@
 #include "SrvGameObject.h"
 #include "Common/Hierarchy.h"
 #include "Server/GroupChat.h"
-#include "Common/Timing.h"  // Timing::read
-#include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Common/Timing.h"
+#include "Server/StarSystem.h"
 #include "Server/Controller.h"
 #include "Server/PlayerDB.h"
-#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
+#include "Common/CmnMisc.h"
 #include "Common/Equip.h"
 #include "Common/Loot.h"
 #include "Common/Solar.h"
 #include "Common/ELauncher.h"
 #include <cmath>
 #include <windows.h>
-#include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
-#include "Server/Pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
 #include "Server/PlayerData.h"
-#include "Server/IServerTypes.h"     // ServerStats (EqObj::destroy)
-#include "RPC/IClientArgs.h"        // ServerBurnFuseInfo (EqObj::LightFuse)
-#include <map>                                  // ServerFuseDB::Get (EqObj::LightFuse)
+#include "Server/IServerTypes.h"
+#include "RPC/IClientArgs.h"
+#include <map>
 #include <cstring>
 #include "Server/Pub.h"
 #include "Common/PhySys.h"
@@ -33,11 +33,11 @@
 #include "Server/PlayerData.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "X86Math/X86Math.h" // CI3DMathEngine
+#include "X86Math/X86Math.h"
 #include "Common/Universe.h"
 #include "Server/StarSystem.h"
-#include "SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "DALib/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
+#include "SrvGameObject.h"
+#include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
@@ -48,52 +48,48 @@
 #include <map>
 #include "../ServerInternal.h"
 
-// ---------------------------------------------------------------------------
-// EqObj -- .text:06ce6620
-// ---------------------------------------------------------------------------
-
-// .text:06ce6620. List heads +0x60 m_DockQueue, +0x70 ServerEquips, +0x7c Fuses
-// (node sizes 0x10 / 0xc / 0x44); +0x6c m_CargoDecayTimer, +0x88 m_DeathFuseLit.
-// Vtables .rdata:06d65244 / 06d651c4 / 06d651b8.
+// The dock queue, the server-equip list and the fuse list start empty; the cargo decay
+// timer and the death-fuse latch start at zero.
+// Retail: 0x06ce6620
 CSrvEqObj::CSrvEqObj()
     : m_CargoDecayTimer(0.0f)
     , m_DeathFuseLit(0)
 {
 }
 
-// .text:06ce6710 (behind the deleting dtor .text:06ce66e0). EqObj's vtables go
-// back in first, so ClearServerEquip is EqObj's own. Members (Fuses,
-// ServerEquips, m_DockQueue) are then destroyed in reverse declaration order.
+// Inside the destructor ClearServerEquip is CSrvEqObj's own. The members (m_Fuses,
+// m_ServerEquips, m_DockQueue) are then destroyed in reverse declaration order.
+// Retail: 0x06ce6710
 CSrvEqObj::~CSrvEqObj()
 {
     m_DockQueue.clear();
     ClearServerEquip();
 }
 
-// The (& 0x103) narrowing both cargo paths use.
+// The CObject::CLASS_EQ_OBJ narrowing both cargo paths use.
 // Retail: 0x06ce6870
 CEqObj* CSrvGameObject::Ceqobj() const
 {
     CObject* obj = Cobj();
     if (obj == nullptr)
         return nullptr;
-    // Retail's own narrowing test on this family is the ObjectClass mask, not
-    // RTTI: Ship::create checks (ObjectClass & 0x503) == 0x503, Loot::create
-    // (ObjectClass & 0x803) == 0x803. Everything CEqObj-derived carries 0x103.
+    // The narrowing tests the ObjectClass mask; everything CEqObj-derived carries
+    // CObject::CLASS_EQ_OBJ.
     if (!IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         return nullptr;
     return static_cast<CEqObj*>(obj);
 }
 
 // ---------------------------------------------------------------------------
-// EqObj helpers for the damage slots (SrvEqObjDamage.cpp) and the firing / tractor slots below.
+// CSrvEqObj helpers for the damage functions (SrvEqObjDamage.cpp) and the firing / tractor
+// functions below.
 // ---------------------------------------------------------------------------
 
-// The "is this object a connected player's CURRENT ship" test retail inlines at
-// every difficulty-scale site (DamageHull / _equip / _shield / _group /
-// _power): get_id() first, then CSimple+0xb4 through the (ObjectClass & 3) guard
-// (its null dereferenced, as in retail), PlayerDB::is_valid inlined, then
-// PlayerData+0x3e4 against the id. Null when any of them fails.
+// The "is this object a connected player's current ship" test of every
+// difficulty-scale site (DamageHull, DamageEquip, DamageShield, DamageGroup,
+// DamagePower): GetID() first, then the owner player through Csimple() (its null
+// dereferenced, as in the original), PlayerDB::IsValid, then the player's
+// ShipObjectID against the id. Null when any of them fails.
 PlayerData* CSrvEqObj::PlayerOfShip() const
 {
     unsigned int const id = GetID();
@@ -106,8 +102,7 @@ PlayerData* CSrvEqObj::PlayerOfShip() const
     return &data;
 }
 
-// Retail's inlined CSolar narrowing ((ObjectClass & 0x303) == 0x303) at the
-// loot-visit sites. Null for everything that is not a solar.
+// The CSolar narrowing (CObject::CLASS_SOLAR) at the loot-visit sites. Null for everything that is not a solar.
 CSolar* CSrvEqObj::AsSolar() const
 {
     CObject* const raw = Cobj();
@@ -121,9 +116,8 @@ CSolar* CSrvEqObj::AsSolar() const
 // Helpers local to this file.
 namespace
 {
-    // The ServerEquip listening to Equip (inlined walk of ServerEquips in retail).
-    // End of list -> nullptr and the "not found" flag; retail tells the two apart
-    // only by the jump taken.
+    // The CServerEquip listening to equip, found by a walk of serverEquips. End of
+    // list -> nullptr and the "not found" flag.
     bool EqObj_FindServerEquip(std::list<CServerEquip*>& serverEquips, CEquip const* equip,
                                CServerEquip*& out)
     {
@@ -140,10 +134,9 @@ namespace
     }
 } // namespace
 
-// IObjAffect slot 13 (+0x34) -- FUN_06ce68a0.
-// Every requested equip is looked up and handed to its ServerEquip, which retail
-// calls as a SrvLauncher through slots 3/4/5 whatever it really is. Unguided
-// guns that fired are collected and announced in one NotifyFireWeapon.
+// Every requested equip is looked up and its CServerEquip fires as a CSrvLauncher.
+// Unguided guns that fired are collected and announced in one NotifyFireWeapon.
+// Retail: 0x06ce68a0
 int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
                    int sourceClient)
 {
@@ -159,7 +152,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
 
     for (unsigned index = 0; index < count; ++index)
     {
-        // No null test on ceqobj().
+        // No null test on Ceqobj().
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(equipIDs[index]);
 
         CServerEquip* listener = nullptr;
@@ -172,9 +165,8 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
         CEquip* const equip = listener->GetEquip();
         if (equip == nullptr)
             continue;
-        // Retail (06ce6ad0) calls the listener's slot 5 as a SrvLauncher whatever it is; a
-        // tractor, thruster or repair droid has no such slot. The port answers a non-launcher
-        // like an id it does not find.
+        // The original fires any listener as a CSrvLauncher, which a tractor, thruster or
+        // repair droid is not. Here a non-launcher is answered like an id that is not found.
         if (CELauncher::Cast(equip) == nullptr)
         {
             result = -2;
@@ -190,8 +182,8 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
         }
         else
         {
-            // CELauncher::cast is not null-tested. With an aim point and a
-            // projectile without ForceGunOri (+0x79), fire at it.
+            // CELauncher::Cast is not null-tested. With an aim point and a
+            // projectile without ForceGunOri, fire at it.
             CELauncher* const cast = CELauncher::Cast(equip);
             if (targetPos != nullptr &&
                 !cast->ProjectileArch()->ForceGunOri)
@@ -247,8 +239,8 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
 // Helpers local to this file.
 namespace
 {
-    // IObjRW::cobject() under the (ObjectClass & 0x803) == 0x803 test -- the loot
-    // narrowing both tractor slots inline. Null when it is not loot.
+    // IObjRW::Cobject() narrowed to CLoot (CObject::CLASS_LOOT), as both tractor
+    // functions use it. Null when it is not loot.
     CLoot* EqObj_LootOf(IObjRW* obj)
     {
         CObject const* const raw = obj->Cobject();
@@ -260,7 +252,7 @@ namespace
     }
 } // namespace
 
-// IObjAffect slot 16 (+0x40) -- FUN_06ce6ba0.
+// Retail: 0x06ce6ba0
 int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
@@ -287,7 +279,8 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int 
         }
         else
         {
-            // Retail does not cast the equip to CETractor; any refusal is -5.
+            // As in the original, the equip is not checked to be a CETractor; any
+            // refusal is -5.
             if (static_cast<CETractor*>(found)->AddTarget(EqObj_LootOf(target)) != TRACTOR_OK)
                 result = -5;
         }
@@ -308,7 +301,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int 
     return result;
 }
 
-// IObjAffect slot 15 (+0x3c) -- FUN_06ce6d80.
+// Retail: 0x06ce6d80
 int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                    int sourceClient)
 {
@@ -360,7 +353,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
     return result;
 }
 
-// IObjAffect slot 17 (+0x44) -- LAB_06ce6f60.
+// Retail: 0x06ce6f60
 int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
                    int sourceClient)
 {
@@ -412,7 +405,7 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
     return result;
 }
 
-// IObjAffect slot 19 (+0x4c) -- LAB_06ce70b0.
+// Retail: 0x06ce70b0
 int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
@@ -435,7 +428,7 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
         else
         {
             bool refused = false;
-            // Switching an engine (type 0x20000) off is refused (-5) while the
+            // Switching an engine off is refused (-5) while the
             // ship strafes or has a thruster on; the CShip narrowing is used
             // without a null test.
             if (!activate && found->GetType() == EQUIP_TYPE_ENGINE)
@@ -465,7 +458,8 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
     return result;
 }
 
-// IObjAffect slot 22 (+0x58) -- LAB_06ce7210. SourceClient is not read.
+// sourceClient is not read.
+// Retail: 0x06ce7210
 int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
 {
     (void)sourceClient;
@@ -524,8 +518,8 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
 {
     (void)equipID;
 
-    // Retail builds a DamageList (cause 0x12) that nothing ever fills and only
-    // destroys on the way out.
+    // As in the original, a DamageList (DamageCause::REPAIR_KIT) that nothing ever
+    // fills and that is only destroyed on the way out.
     DamageList unused;
     unused.Count = 0;
     unused.Destroyed = false;
@@ -543,8 +537,8 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
     if (subID == SUBOBJ_ID_NONE)
         return taken;
 
-    // The list that is applied: cause 0x12, this object as inflictor, its
-    // OwnerPlayer (guarded CSimple, no null test) as the owner.
+    // The list that is applied: DamageCause::REPAIR_KIT, this object as inflictor,
+    // its owner player (through Csimple(), no null test) as the owner.
     DamageList damage;
     damage.Count = 0;
     damage.Destroyed = false;
@@ -553,7 +547,7 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
     damage.InflictorOwner = Csimple()->GetOwnerPlayer();
 
     // The hull's own points through CSimple, any other sub-object through
-    // CEqObj vt +0xe4 / +0xec.
+    // GetSubObjHitPts / GetSubObjMaxHitPts.
     float hitPts;
     float maxHitPts;
     if (subID == SUBOBJ_ID_ROOT)
@@ -567,8 +561,8 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
         Ceqobj()->GetSubObjMaxHitPts(subID, maxHitPts);
     }
 
-    // Kits needed = (max - hp) / Kit->HitPts on the x87 stack, truncated by
-    // _ftol, rounded up when the remainder is above 0.05f.
+    // Kits needed = (max - hp) / kit->HitPts in double on the x87 stack,
+    // truncated, rounded up when the remainder is above 0.05f.
     double const needed = ((double)maxHitPts - hitPts) / kit->HitPts;
     taken = (int)needed;
     if (needed - (double)taken > 0.05f)
@@ -600,7 +594,7 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
 {
     (void)equipID;
 
-    // Over the shields (type 0x100): the one with the lowest relative health
+    // Over the shields: the one with the lowest relative health
     // strictly below 1.0f whose max hit points are above 0.0f.
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
     float lowest = 1.0f;
@@ -610,7 +604,7 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
         CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
-        // Retail keeps a rounded copy but compares the unrounded ST0.
+        // A rounded copy is kept, but the comparison uses the unrounded value.
         double const relativeExact = equip->GetRelativeHealth();
         float const relative = (float)relativeExact;
         if (!(relativeExact < lowest))
@@ -624,8 +618,8 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
     if (weakest == nullptr)
         return 0;
 
-    // Cause 0x13, this object as inflictor, its OwnerPlayer (no null test) as
-    // the owner.
+    // DamageCause::SHIELD_BATTERY, this object as inflictor, its owner player (no
+    // null test) as the owner.
     DamageList damage;
     damage.Count = 0;
     damage.Destroyed = false;
@@ -661,8 +655,7 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
     return taken;
 }
 
-// A tail jump to CEqObj vt +0xb4 through the (& 0x103)
-// narrowing, no null test.
+// Forwards to CEqObj::Activate through Ceqobj(), no null test.
 // Retail: 0x06ce7850
 ObjActivateResult CSrvEqObj::Activate(bool on, unsigned int dockIndex)
 {
@@ -701,14 +694,14 @@ bool CSrvEqObj::DequeueDockRequest(int port, unsigned int shipID)
     return false;
 }
 
-// FUN_06ce7930 (Dt is not read). The dock-bay tick: every queued {port, ship}
-// whose ship has reached the bay's docking sphere is handed on to the system,
-// the rest wait.
+// The dock-bay tick (dt is not read): every queued {port, ship} whose ship has
+// reached the bay's docking sphere is handed on to the system, the rest wait.
+// Retail: 0x06ce7930
 void CSrvEqObj::ProcessDockQueue(float dt)
 {
     (void)dt;
 
-    // ceqobj() once, kept for the whole walk.
+    // Ceqobj() once, kept for the whole walk.
     CEqObj* const ce = Ceqobj();
 
     std::list<DockRequest>::iterator it = m_DockQueue.begin();
@@ -723,7 +716,6 @@ void CSrvEqObj::ProcessDockQueue(float dt)
             continue;
         }
 
-        // Archetype::EqObj +0x88 array, 0x10-byte entries: Radius +0, Type +0xc.
         int const port = it->Port;
         Archetype::CEqObjArchetype::DockingSphere const& sphere = ce->Eqobjarch()->DockingSpheres[port];
 
@@ -743,7 +735,7 @@ void CSrvEqObj::ProcessDockQueue(float dt)
 
         Transform mounted;
         Server_MathEngine()->MulTransform(mounted, *shipXform, hpXform);
-        // FUN_06ce7c30, a 12-dword copy.
+        // A plain copy of the transform.
         Transform const copy = mounted;
 
         // The mount point relative to the launch position.
@@ -773,8 +765,8 @@ void CSrvEqObj::ProcessDockQueue(float dt)
         }
         else
         {
-            // Mooring points 3/4/5 are not a landing (FUN_06d0d370). The CEqObj
-            // is re-narrowed from the raw Object here.
+            // Mooring points are not a landing. The CEqObj is re-narrowed from
+            // the raw object here.
             bool land = true;
             if (sphere.Type == TERM_MOOR_SMALL || sphere.Type == TERM_MOOR_MEDIUM || sphere.Type == TERM_MOOR_LARGE)
                 land = false;
@@ -801,7 +793,7 @@ bool CSrvEqObj::IsShipQueued(unsigned int shipID) const
 // Retail: 0x06ce7c80
 void CSrvEqObj::DestroyNotify()
 {
-    // StarSystem FUN_06d0c730(this), once per m_DockQueue entry.
+    // RemoveDockingSolar(this), once per m_DockQueue entry.
     for (std::list<DockRequest>::iterator it = m_DockQueue.begin(); it != m_DockQueue.end(); ++it)
         GetOwnerSystem()->RemoveDockingSolar(this);
 
@@ -817,7 +809,7 @@ void CSrvEqObj::CheckFuses()
 {
     RebuildServerEquip();
 
-    // The archetype's fuse list (Archetype::EqObj +0x74): hull hit points <=
+    // The archetype's fuse list: hull hit points <=
     // HitPointThreshold (unordered skips) lights the fuse at StartOffset.
     CEqObj* const ce = Ceqobj();
     std::vector<Archetype::GroupFuse> const& archFuses = *ce->Eqobjarch()->Fuses;
@@ -849,20 +841,20 @@ void CSrvEqObj::CheckFuses()
 // Retail: 0x06ce7e20
 bool CSrvEqObj::Update(float dt)
 {
-    // Direct call to GameObject's gate (FUN_06cee9e0).
+    // Direct call to CSrvGameObject's gate.
     if (!CSrvGameObject::Update(dt))
         return false;
 
-    // Weapons-offline repair pass, only while CEqObj+0x15c is set (ceqobj() is
-    // dereferenced without a null test).
+    // Weapons-offline repair pass, only while GetWeaponsOffline() is set
+    // (Ceqobj() is dereferenced without a null test).
     if (Ceqobj()->GetWeaponsOffline())
     {
         double const now = Timing::Read();
         DamageList repair;
         repair.Cause = DamageCause::WEAPON_RECOVERY;
 
-        // Relative health <= 0 (unordered skips) and more than 60 s
-        // (DAT_06d65530, double) since the last damage: root back to max.
+        // Relative health <= 0 (unordered skips) and more than 60 s (a double)
+        // since the last damage: root back to max.
         if (!(Ceqobj()->GetRelativeHealth() > 0.0) &&
             (now - m_LastDamageTime) > 60.0)
         {
@@ -896,11 +888,10 @@ bool CSrvEqObj::Update(float dt)
          it != m_ServerEquips.end(); ++it)
         (*it)->Update(dt);
 
-    // 1.0f is DAT_06d651a4.
     m_CargoDecayTimer = dt + m_CargoDecayTimer;
     if (m_CargoDecayTimer > 1.0f)
     {
-        DecayCargo(m_CargoDecayTimer);                     // vt +0x24c
+        DecayCargo(m_CargoDecayTimer);
         m_CargoDecayTimer = 0.0f;
     }
 
@@ -913,32 +904,32 @@ bool CSrvEqObj::Update(float dt)
 // Retail: 0x06ce8080
 bool CSrvEqObj::Destroy(int kind, unsigned int objID)
 {
-    // The first destroy only: latch +0x88.
+    // The first destroy only: latch m_DeathFuseLit.
     if (!m_DeathFuseLit)
     {
         m_DeathFuseLit = 1;
 
         if (Csimple()->GetOwnerPlayer() == 0)
         {
-            // An AI object killed outright (kind 1) first gets its death fuse,
-            // if the controller hands out a lifetime.
+            // An AI object killed outright (DESTROY_FUSE) first gets its death
+            // fuse, if the controller hands out a lifetime.
             if (kind == DESTROY_FUSE)
             {
-                // Controller event 0x38.
+                // The controller's DEATH_FUSE_LIT event.
                 DeathFuseLitMessage ev;
                 ev.SystemID = 0;
                 ev.ObjID = 0;
                 ev.ObjType = 0;
                 ev.Lifetime = 0.0f;
                 ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-                ev.ObjID = GetID();                                    // vt +0x20
-                GetType(ev.ObjType);                                   // vt +0x88
+                ev.ObjID = GetID();
+                GetType(ev.ObjType);
                 Server_ControllerDispatch(0, pub::Controller::Message::DEATH_FUSE_LIT, &ev);
 
                 if (ev.Lifetime > 0.0f && LightFuse(objID, g_DeathCommFuse, SUBOBJ_ID_NONE, 0.0f, ev.Lifetime))
                 {
-                    // Behavior manager event 7 with the own id (no null test
-                    // on ceqobj()).
+                    // Behavior event EVENT_OBJECT_DYING with the own id (no
+                    // null test on Ceqobj()).
                     IBehaviorManager* const behavior = Ceqobj()->GetBehaviorInterface();
                     if (behavior != nullptr)
                     {
@@ -962,9 +953,8 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
         }
         else if (!SinglePlayer() && kind == DESTROY_FUSE && IsPlayer())
         {
-            // A player's ship died in multiplayer: control message 0x14 with the
-            // player's id to every active player (FUN_06d19110), counted in
-            // ServerStats+0x10.
+            // A player's ship died in multiplayer: PLAYER_DIED with the player's
+            // id to every active player, counted in g_ServerStats.
             Server_BroadcastGroupControl(BaseGroupMessage::PLAYER_DIED, OwnerPlayer());
             ++g_ServerStats.PlayerDeathCount;
         }
@@ -972,32 +962,33 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
 
     Csimple()->SetHitPts(0.0f);
 
-    // Controller event 0x39.
+    // The controller's OBJECT_DESTROYED event.
     ObjectDestroyedMessage ev;
     ev.ObjID = GetID();
     ev.KillerID = objID;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     ev.OwnerPlayer = Csimple()->GetOwnerPlayer();
     ev.Kind = kind;
-    ev.Position = GetPosition();                                  // vt +0x00
+    ev.Position = GetPosition();
     if (kind == DESTROY_FUSE)
-        CollectDroppableEquip(ev.DroppedEquip);                  // vt +0x1f4
+        CollectDroppableEquip(ev.DroppedEquip);
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &ev);
 
     GetOwnerSystem()->OnObjectDestroyed(this, kind);
-    DestroyNotify();                                              // vt +0x15c
+    DestroyNotify();
 
     if (kind == DESTROY_FUSE)
     {
-        Explode();                                                 // vt +0x1f0
+        Explode();
         if (SinglePlayer() || Csimple()->GetOwnerPlayer() == 0)
-            DropLoot(ev.DroppedEquip);                            // vt +0x1f8
+            DropLoot(ev.DroppedEquip);
     }
     return true;
 }
 
-// FUN_06ce83c0 (only caller EqObj::destroy): CSimple+0xb4 through the
-// (ObjectClass & 3) guard; retail dereferences the null the guard produces.
+// Only Destroy calls it. The owner player through Csimple(); the null Csimple()
+// yields for a non-simple object is dereferenced, as in the original.
+// Retail: 0x06ce83c0
 unsigned int CSrvEqObj::OwnerPlayer() const
 {
     return Csimple()->GetOwnerPlayer();
@@ -1014,7 +1005,7 @@ void CSrvEqObj::Explode()
     if (blast == nullptr)
         return;
 
-    // Every test is against DOUBLE 0.0001 (DAT_06d65190): the radius must
+    // Every test is against the double 0.0001: the radius must
     // exceed it, and so must one of impulse / hull damage / energy damage.
     if (!((double)blast->Radius > 0.0001))
         return;
@@ -1047,7 +1038,7 @@ void CSrvEqObj::CollectDroppableEquip(std::vector<EquipDesc>& out)
     EquipTraverser walk;
     for (;;)
     {
-        // ceqobj() re-narrowed every iteration.
+        // Ceqobj() re-narrowed every iteration.
         CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
@@ -1070,7 +1061,7 @@ void CSrvEqObj::DropLoot(std::vector<EquipDesc> const& descs)
     if (!descs.empty())
         loot.reserve(descs.size());
 
-    // BuildLoot (vt +0x244) per desc while fewer than six records' worth were
+    // BuildLoot per desc while fewer than six records' worth were
     // produced.
     int total = 0;
     for (std::vector<EquipDesc>::const_iterator it = descs.begin(); it != descs.end(); ++it)
@@ -1080,7 +1071,7 @@ void CSrvEqObj::DropLoot(std::vector<EquipDesc> const& descs)
         total += BuildLoot(*it, loot);
     }
 
-    // StarSystem FUN_06d08a40, mode 2.
+    // Loot mode 2.
     if (!loot.empty())
         GetOwnerSystem()->CreateLoot(GetID(), 2, loot.data(), (int)loot.size());
 }
@@ -1092,7 +1083,7 @@ void CSrvEqObj::RebuildServerEquip()
     EquipTraverser walk;
     for (;;)
     {
-        // ceqobj() re-narrowed every iteration.
+        // Ceqobj() re-narrowed every iteration.
         CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
@@ -1118,26 +1109,25 @@ void CSrvEqObj::CreateServerEquip(unsigned short equipID)
     // No null test on the equip.
     CEquip* const equip = Ceqobj()->GetEquipManager().FindByID(equipID);
 
-    // One wrapper per type, pushed at the end of +0x70 (retail inlines the
-    // constructors here).
+    // One wrapper per type, pushed at the end of m_ServerEquips.
     switch (equip->GetType())
     {
-    case EQUIP_TYPE_GUN:       // new(0x18), vt .rdata:06d655ac
+    case EQUIP_TYPE_GUN:
         m_ServerEquips.push_back(new CSrvGun(equip, this));
         break;
-    case EQUIP_TYPE_CM_DROPPER:       // new(0x18), vt .rdata:06d65590
+    case EQUIP_TYPE_CM_DROPPER:
         m_ServerEquips.push_back(new CSrvCounterMeasureDropper(equip, this));
         break;
-    case EQUIP_TYPE_MINE_DROPPER:       // new(0x18), vt .rdata:06d65574
+    case EQUIP_TYPE_MINE_DROPPER:
         m_ServerEquips.push_back(new CSrvMineDropper(equip, this));
         break;
-    case EQUIP_TYPE_THRUSTER:      // new(0x0c), vt .rdata:06d65564
+    case EQUIP_TYPE_THRUSTER:
         m_ServerEquips.push_back(new CSrvThruster(equip, this));
         break;
-    case EQUIP_TYPE_REPAIR_DROID:   // new(0x14)
+    case EQUIP_TYPE_REPAIR_DROID:
         m_ServerEquips.push_back(new CSrvRepairDroid(equip, this));
         break;
-    case EQUIP_TYPE_TRACTOR:   // new(0x0c), vt .rdata:06d65544
+    case EQUIP_TYPE_TRACTOR:
         m_ServerEquips.push_back(new CSrvTractor(equip, this));
         break;
     default:         // no wrapper
@@ -1145,8 +1135,8 @@ void CSrvEqObj::CreateServerEquip(unsigned short equipID)
     }
 }
 
-// +0x244 -- .text:06cebe80. The loot records one EquipDesc becomes; returns
-// how many were appended.
+// The loot records one EquipDesc becomes; returns how many were appended.
+// Retail: 0x06cebe80
 int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
 {
     int built = 0;
@@ -1156,7 +1146,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
         return 0;
 
     // The contents are the equip itself at Health * its hit points; the loot
-    // object is get_loot_appearance (Equipment slot 7) at ITS hit points.
+    // object is GetLootAppearance() at its own hit points.
     FLootRecord record;
     record.ID = 0;
     record.Arch = nullptr;
@@ -1177,7 +1167,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
     record.Position = GetPosition();
 
     // Mounted equipment starts at its own centre: a cargo stack at its pod's
-    // (CECargo+0x20), anything external at its own. Otherwise (not found, or
+    // (GetContainer()), anything external at its own. Otherwise (not found, or
     // neither) the desc's hardpoint on this object.
     if (!desc.IsInternal())
     {
@@ -1200,7 +1190,6 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
             HardpointPosition(GetIndex(), desc.Hardpoint.Value, &record.Position, nullptr);
     }
 
-    // Equipment+0x64 units_per_container.
     FLIDMaker* const maker = FLIDMaker::GetInstance();
     int remaining = desc.Count;
     int const perContainer = arch->UnitsPerContainer;
@@ -1213,8 +1202,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
         if (!desc.Mission && built > 5)
             return built;
 
-        // AllocateObjectID is inlined in retail. min(remaining, per container)
-        // is compared UNSIGNED.
+        // min(remaining, per container) is compared unsigned.
         record.ID = maker->AllocateObjectID();
         record.Count = ((unsigned)remaining > (unsigned)perContainer)
                            ? perContainer
@@ -1222,9 +1210,9 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
 
         record.Velocity = GetVelocity();
 
-        // A random push: Scale = rand() / 32768 (DAT_06d656b8, kept as a
-        // double), a random unit vector times 2 * Scale (each component rounded
-        // to float), times 15 (DAT_06d651a8), added.
+        // A random push: Scale = rand() / 32768 (kept as a double), a random
+        // unit vector times 2 * Scale (each component rounded to float), times
+        // 15, added.
         double const scale = (double)rand() * 3.0517578125e-05;
         Vector const direction = RandomOnUnitSphere();
         Vector const push = { (float)((scale + scale) * direction.x),
@@ -1236,8 +1224,8 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
         record.Velocity.z = record.Velocity.z + kick.z;
 
         // A random spin about the orientation's first and third columns:
-        // A, B = rand() / 32768 * 0.8 - 0.4 (doubles DAT_06d656b0 / DAT_06d656a8,
-        // each rounded to float); AngularVelocity = col0 * A + col2 * B.
+        // A, B = rand() / 32768 * 0.8 - 0.4 (in double, each rounded to float);
+        // AngularVelocity = col0 * A + col2 * B.
         float const spinA = (float)((double)rand() * 3.0517578125e-05 *
                                                0.800000011920929 - 0.4000000059604645);
         float const col0X = record.Orientation.e[0][0] * spinA;
@@ -1263,7 +1251,8 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
     return built;
 }
 
-// +0x248 -- .text:06cec260. One attached equip -> one loot record.
+// One attached equip -> one loot record.
+// Retail: 0x06cec260
 bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
 {
     out.ID = FLIDMaker::GetInstance()->AllocateObjectID();
@@ -1286,10 +1275,11 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
         out.Count = 1;
     }
 
-    // Retail then overwrites this with the engine's instance position.
+    // As in the original, this is then overwritten with the engine's instance
+    // position.
     equip->GetCenterOfMass(out.Position);
 
-    // IEngine slots 36 (position) and 38 (orientation) on the root instance.
+    // The engine's position and orientation of the root instance.
     long const instance = equip->GetRootIndex();
     Vector const* const position = DALib::g_Engine->GetInstancePosition(instance);
     out.Position = *position;
@@ -1302,7 +1292,7 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     Vector unused2;
     ComputeExplosiveImpulses(instance, unused1, impulse, unused2);
 
-    // Scaled by child_impulse / mass (Attached +0x78 / Root +0x20).
+    // Scaled by ChildImpulse / Mass.
     Archetype::CAttachedEquipmentArchetype const* const arch = equip->AttachedEquipArch();
     // The quotient stays on the x87 stack; each component is rounded once.
     double const impulseScale = (double)arch->ChildImpulse / equip->AttachedEquipArch()->Mass;
@@ -1310,7 +1300,7 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     impulse.y = (float)(impulse.y * impulseScale);
     impulse.z = (float)(impulse.z * impulseScale);
 
-    // Doubles DAT_06d656d8 / DAT_06d656d0.
+    // A jitter factor in [0.75, 1.25), in double.
     double const jitter = (double)rand() * 3.0517578125e-05 * 0.5 + 0.75;
     impulse.x = (float)(jitter * impulse.x);
     impulse.y = (float)(jitter * impulse.y);
@@ -1327,8 +1317,8 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     float const spinZ = (float)rand() * 3.0517578125e-05f;
     out.AngularVelocity = {spinX, spinY, spinZ};
 
-    // Normalised and scaled to rand() / 32768 * 3 + 2 (doubles DAT_06d656c8 /
-    // DAT_06d656c0); one rounding of the factor.
+    // Normalised and scaled to rand() / 32768 * 3 + 2 (in double); one rounding
+    // of the factor.
     double const spin = (double)rand() * 3.0517578125e-05 * 3.0 + 2.0;
     double const length = sqrt((double)spinX * spinX +
                                (double)spinY * spinY +
@@ -1338,7 +1328,6 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     out.AngularVelocity.y = factor * out.AngularVelocity.y;
     out.AngularVelocity.z = factor * out.AngularVelocity.z;
 
-    // Record +0x69.
     out.Mission = equip->IsTemporary() ? 1 : 0;
     return true;
 }
@@ -1351,8 +1340,8 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
     bool ignited = false;
 
     // A copy of this fuse is already burning: re-ignite it. Lifetime is not
-    // applied here; retail only rewrites it to -1.0f (DAT_06d6572c), and that
-    // is what the broadcast below carries.
+    // applied here; it is only rewritten to -1.0f, and that is what the
+    // broadcast below carries.
     for (std::list<CServerFuse>::iterator it = m_Fuses.begin(); it != m_Fuses.end() && !foundFlag; ++it)
     {
         if (it->Name().ID != fuseID.ID)
@@ -1365,10 +1354,9 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
 
     if (!foundFlag)
     {
-        // The prototype from ServerFuseDB (FUN_06cfd390 / FUN_06d15d10).
-        // Deviation: retail reads the value slot of whatever node find()
-        // returns (the head on a miss) and tests it for null; the port reads it
-        // only for a real node.
+        // The prototype from ServerFuseDB. The original reads the value of
+        // whatever node find() returns (the head on a miss) and tests it for
+        // null; here it is read only for a real node.
         std::map<unsigned, CServerFuse*>& db = ServerFuseDB::Get();
         std::map<unsigned, CServerFuse*>::iterator found = db.find(fuseID.ID);
         CServerFuse* const proto = (found != db.end()) ? found->second : nullptr;
@@ -1382,7 +1370,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
             foundFlag = true;
             ignited = true;
 
-            // A stack copy is inserted at end() (FUN_06cecdf0) and destroyed.
+            // A local copy is appended and destroyed.
             {
                 CServerFuse copy(*proto);
                 m_Fuses.push_back(copy);
@@ -1394,7 +1382,8 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
 
             if (!m_DeathFuseLit && lit.HasDestroyRoot())
             {
-                // The first fuse that destroys the root: controller event 0x38.
+                // The first fuse that destroys the root: the controller's
+                // DEATH_FUSE_LIT event.
                 m_DeathFuseLit = 1;
                 DeathFuseLitMessage ev;
                 ev.SystemID = 0;
@@ -1424,7 +1413,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
         }
     }
 
-    // Tell the system (FUN_06d0e750).
+    // Tell the system.
     if (GetOwnerSystem() != nullptr && ignited)
     {
         ServerBurnFuseInfo info;
@@ -1447,7 +1436,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
 // Retail: 0x06cec7f0
 bool CSrvEqObj::UnlightFuse(IDString const& fuseID, unsigned short subObjID, float atT)
 {
-    // The first burning copy of FuseId only.
+    // The first burning copy of fuseID only.
     bool found = false;
     for (std::list<CServerFuse>::iterator it = m_Fuses.begin(); it != m_Fuses.end() && !found; ++it)
     {
@@ -1476,10 +1465,9 @@ bool CSrvEqObj::UnlightFuse(IDString const& fuseID, unsigned short subObjID, flo
     return found;
 }
 
-// +0x1ec -- .text:06cec8d0: a death fuse (Fuse+0x0c) that is not spent.
-// IObjInspect slot 14 (+0x38) -- .text:06ce6890, a tail jump through vt +0x1ec.
-// Retail's slot is not const-qualified; the const_cast only bridges the port's
-// const IObjInspect declaration.
+// Forwards to IsDeathFuseBurning, which is not const; the const_cast only bridges
+// the const IObjInspect declaration.
+// Retail: 0x06ce6890
 bool CSrvEqObj::IsDying() const
 {
     return const_cast<CSrvEqObj*>(this)->IsDeathFuseBurning();
@@ -1491,9 +1479,9 @@ void CSrvEqObj::DecayCargo(float elapsed)
     DamageList decay;
     decay.Cause = DamageCause::LOOT_DECAY;
 
-    // Not a solar (0x303), and the equipment manager has decaying cargo
-    // (CEquipManager+0x1c > 0, signed). The CEqObj null is dereferenced as in
-    // retail.
+    // Not a solar, and the equipment manager has decaying cargo
+    // (GetDecayingCargoCount() > 0, signed). The CEqObj null is dereferenced, as
+    // in the original.
     CEqObj* const ce = Ceqobj();
     bool decayFlag = true;
     if (ce != nullptr && IsObjectClass(ce, CObject::CLASS_SOLAR))
@@ -1501,8 +1489,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
     if (!(ce->GetEquipManager().GetDecayingCargoCount() > 0))
         decayFlag = false;
 
-    // A valid owning player with an open trade (PlayerData+0x3cc) freezes the
-    // decay.
+    // A valid owning player with an open trade (TradeOffer) freezes the decay.
     unsigned int const owner = Csimple()->GetOwnerPlayer();
     if (g_Players.IsValid(owner) && g_Players[owner].TradeOffer != nullptr)
         return;
