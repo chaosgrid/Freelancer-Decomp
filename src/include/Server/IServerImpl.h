@@ -2,18 +2,18 @@
 // `Server`.
 //
 // Retail exports the whole class and the object itself as the undecorated data export `Server`.
-// FLServer.exe calls the members directly with ECX = &Server (Startup, Shutdown, Update, ...) or
+// FLServer.exe calls the members directly on &Server (Startup, Shutdown, Update, ...) or on
 // &Server + 4, the IChatServer subobject (SubmitChat). rpclocal.dll exports a different struct of
 // the same name (IServerImpl.h); the two never meet in one translation unit.
 //
 // Retail: Server.dll, class IServerImpl.
 
-// Retail Server.dll exports the whole class (`??0IServerImpl@@`, `??4`, the two `??_7`
-// vftables, every IServer override, PushToServer, SubmitChat, the non-virtual GetServerStats)
-// and the object itself as the undecorated data export `Server`. FLServer.exe calls the
-// members directly through its import table with ECX = &Server (Startup / Shutdown / Update /
-// ElapseTime / GetServerStats / GetServerID / GetServerSig) or ECX = &Server + 4, the
-// IChatServer subobject (SubmitChat from the chat dialogs).
+// Server.dll exports the whole class (the constructors, operator=, both vtables, every
+// IServer override, PushToServer, SubmitChat, the non-virtual GetServerStats) and the object
+// itself as the undecorated data export `Server`. FLServer.exe calls the members directly
+// through its import table on &Server (Startup / Shutdown / Update / ElapseTime /
+// GetServerStats / GetServerID / GetServerSig) or on &Server + 4, the IChatServer subobject
+// (SubmitChat from the chat dialogs).
 //
 // rpclocal.dll exports a DIFFERENT struct of the same name and layout prefix
 // (src/include/RPC/IServerImpl.h). The two never meet in one translation unit: this header is for
@@ -44,11 +44,8 @@
 #pragma warning(disable : 4275)
 
 // ===========================================================================
-// IServerImpl -- retail .data:Server (06d8facc), TWELVE bytes: IServer vptr at +0x00
-// (??_7IServerImpl@@6BIServer@@@, .rdata:06d65bcc, 93 entries -- IServer's 92 plus
-// PushToServer), IChatServer vptr at +0x04 (??_7IServerImpl@@6BIChatServer@@@, one entry,
-// SubmitChat), one dword at +0x08. Bodies: src/Game/Server/IServerImpl.cpp, IServerS.cpp
-// and FLChatServer.cpp (SubmitChat).
+// IServerImpl -- the server's IServer and IChatServer implementation. Bodies:
+// src/Game/Server/IServerImpl.cpp, IServerS.cpp and FLChatServer.cpp (SubmitChat).
 // ===========================================================================
 struct SERVER_ISERVERIMPL_API IServerImpl : public IServer, public IChatServer {
 public:
@@ -147,19 +144,17 @@ public:
     void DumpPacketStats(const char* name) override;
     void Dock(const unsigned int& baseID, const unsigned int& sessionID) override;
 
-    // Slot 92 (+0x170, .rdata:06d65d3c): IServerImpl's OWN virtual, not an IServer override.
+    // IServerImpl's own virtual, not an IServer override.
     virtual void PushToServer(CDAPacket* packet);
 
-    // --- IChatServer --- ?SubmitChat@IServerImpl@@UAEXUCHAT_ID@@KPBX0H@Z (0x06d191b0, RET 0x14)
+    // --- IChatServer ---
     void SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID) override;
 
-    // ?GetServerStats@IServerImpl@@QAEXAAUServerStats@@@Z -- public NON-virtual
-    // (.text:06d45af0..06d45b36).
+    // Public and non-virtual.
     void GetServerStats(ServerStats& outStats);
 
-    // ??0IServerImpl@@QAE@XZ (0x06cef560), ??0IServerImpl@@QAE@ABU0@@Z (0x06cef580),
-    // ??4IServerImpl@@QAEAAU0@ABU0@@Z (0x06cef5b0). User-declared so the compiler does not
-    // also generate and export move members retail does not have.
+    // The copy members are user-declared so the compiler does not also generate and export
+    // move members the original does not have.
     IServerImpl() : Field_0x8(0) {}
     IServerImpl(const IServerImpl& other)
         : IServer(other), IChatServer(other), Field_0x8(other.Field_0x8) {}
@@ -178,5 +173,5 @@ private:
 
 #pragma warning(pop)
 
-// Server.dll's data export `Server` (undecorated, hence extern "C" and no G prefix).
+// Server.dll's data export, undecorated, hence extern "C".
 extern "C" SERVER_API IServerImpl g_Server;  // retail: Server

@@ -18,10 +18,10 @@
 #include "Common/Universe.h"
 #include "Common/Reputation.h"
 #include "Server/StarSystem.h"
-#include "Space/SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "DALib/DALib.h"          // DALib::g_DataFileSystem (SrvAsteroid's GetFileSysPath calls)
-#include "ReadFile/ReadFile.h"       // IFileSystem::GetFileSysPath (+0x84), create_restart_file
-#include "Server/CharacterSet.h" // CharacterSet (FUN_06d499c0)
+#include "Space/SrvGameObject.h"
+#include "DALib/DALib.h"
+#include "ReadFile/ReadFile.h"
+#include "Server/CharacterSet.h"
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "ServerInternal.h"
@@ -40,35 +40,36 @@
 #include <io.h>
 #include <direct.h>
 #include <wchar.h>
-#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "Server/IServerImpl.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/Controller.h"
 #include "Common/RenderDisplayList.h"
 #include <cstddef>
 
 // ===========================================================================
-// The account-path helpers the save-file writer uses: retail FUN_06d460f0 and FUN_06d46370.
-// The writer (FUN_06d46930, FUN_06d4ccd0) is in CharacterFile.cpp.
+// The account-path helpers the save-file writer uses: Server_GetAccountsRoot and
+// Server_AccountDirName. The writer is in CharacterFile.cpp.
 // ===========================================================================
 
 // Variables local to this file.
 namespace
 {
-    // Server_GetAccountsRoot -- retail FUN_06d460f0. Returns one static 0x104 buffer
-    // (DAT_06d90158), so a caller can pass the result as _makepath's `dir` and reuse its
-    // own locals. Declared in SaveGame.h (also used by CharacterFile.cpp).
+    // Server_GetAccountsRoot's result buffer: one static buffer, so a caller can pass the
+    // result as _makepath's `dir` and reuse its own locals.
     char g_AccountsRoot[260];
 
-    // g_CheatMessage / LoadCheatMessage -- retail .data:06d8d160 and FUN_06d46150, the last
-    // thing PlayerDB::init does. MP only: <exe dir>\CheatMessage.txt is read as raw UTF-16
-    // (at most 0x50 wchar) over the default L"Possible cheating detected: ". The consumer is
-    // PlayerData::ReportCheat below.
+    // g_CheatMessage / LoadCheatMessage -- the last thing PlayerDB::Init does. MP only:
+    // <exe dir>\CheatMessage.txt is read as raw UTF-16 (at most 0x50 wchar) over the default
+    // L"Possible cheating detected: ". The consumer is PlayerData::ReportCheat below.
     wchar_t g_CheatMessage[0x50] = L"Possible cheating detected: ";
 } // namespace
 
-// Retail DAT_06d902f8, see SaveGame.h.
+// See SaveGame.h.
 char g_ServerLastSavePath[0x104];
 
+// Returns the accounts root in g_AccountsRoot. Declared in SaveGame.h (also used by
+// CharacterFile.cpp).
+// Retail: 0x06d460f0
 char const* Server_GetAccountsRoot() {
     char userDataPath[260];
     GetUserDataPath(userDataPath);
@@ -77,16 +78,15 @@ char const* Server_GetAccountsRoot() {
     return g_AccountsRoot;
 }
 
-// Server_AccountDirName -- retail FUN_06d46370, the MP account-directory name
-// "%02x-%08x" (wcslen(name), crc).
+// Server_AccountDirName builds the MP account-directory name "%02x-%08x" (wcslen(name),
+// crc).
 //
 // The CRC is the Rocksoft-model engine Common.dll's CFLIDMaker uses, but a separate
-// instance in Server.dll configured by LAB_06d46250 (DAT_06d90138..DAT_06d9014d):
-// register width 32, crc width 31, poly 0x8005, XorIn = XorOut = 0, reflect-in and
-// table path both on. The finalize (.text:06d4645a) differs from CreateID and must not
-// be copied from it: no `>> (32 - width)` fold-back and no 0x80000000 top bit, so the
-// account hash is byteswap32(crc & 0x7fffffff). The input is the lowercased wide name,
-// 2 * wcslen bytes.
+// instance in Server.dll: register width 32, crc width 31, poly 0x8005,
+// XorIn = XorOut = 0, reflect-in and table path both on. The finalize differs from
+// CreateID and must not be copied from it: no `>> (32 - width)` fold-back and no
+// 0x80000000 top bit, so the account hash is byteswap32(crc & 0x7fffffff). The input is
+// the lowercased wide name, 2 * wcslen bytes.
 
 // Helpers local to this file.
 namespace {
@@ -140,10 +140,9 @@ namespace {
 
 } // namespace
 
-// Server_AccountCRC -- reset/update/finalize over the DAT_06d8fd38 engine: reset to
-// XorIn, FUN_06d46850 (block update; FUN_06d466f0 is the one-byte step), FUN_06d467b0
-// (finalize). Only the reflect-in + table branch is live in retail: the two flags are
-// written solely by the static initializer (both 1). Declared in SaveGame.h.
+// Server_AccountCRC -- reset to XorIn, the table-driven block update, then the finalize.
+// Only the reflect-in + table branch is live in the original: the two flags are written
+// solely by the static initializer (both 1). Declared in SaveGame.h.
 unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCount) {
     AccountCRCBuildTable();
 
@@ -166,10 +165,10 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
 // Declared in SaveGame.h.
 // Retail: 0x06d46370
 void Server_AccountDirName(char* out, wchar_t const* accountName) {
-    // No null check in retail.
+    // No null check, as in the original.
     unsigned int const length = (unsigned int)wcslen(accountName);
 
-    // Retail _wcsdup + _wcslwr; towlower on a local copy is the same transform.
+    // The original uses _wcsdup + _wcslwr; towlower on a local copy is the same transform.
     std::wstring lowered;
     lowered.reserve(length);
     for (unsigned int i = 0; i < length; ++i)
@@ -185,11 +184,12 @@ void Server_AccountDirName(char* out, wchar_t const* accountName) {
 // PlayerDB class implementation
 // ===========================================================================
 
-// The one PlayerDB, `?Players@@3VPlayerDB@@A` (ordinal 352, .data:06d90260, CRT initializer
-// 0x06d50b10), defined near the bottom of this file and declared in Pub.h.
+// The one PlayerDB, g_Players, is defined near the bottom of this file and declared in
+// Pub.h.
 
 // Helpers local to this file.
 namespace {
+    // Retail: 0x06d46150
     void LoadCheatMessage() {
         if (SinglePlayer()) {
             return;
@@ -224,7 +224,7 @@ namespace {
     }
 
 
-    // .data:06d8d430, five entries, indexed by CheatReason.
+    // Five entries, indexed by CheatReason.
     const char* const g_CheatReason[5] = {
         "None",
         "Ship Related",
@@ -233,13 +233,13 @@ namespace {
         "Ship capacity exceeded"
     };
 
-    // .data:06d8fb38, the 0x200-byte scratch the writer fills and SubmitChat sends.
+    // The 0x200-byte scratch the writer fills and SubmitChat sends.
     unsigned char g_CheatChatBuffer[0x200];
 
-    // .data:06d902c8, set once by FUN_06d46020.
+    // The chat target of the cheat message; the original sets it once at startup.
     const unsigned int CHEAT_CHAT_TARGET_ID = 0x00010000;
 
-    // Retail's narrow-copy loop: `append(1, (char)wideChar)` per character, no null test.
+    // The narrow-copy loop: `append(1, (char)wideChar)` per character, no null test.
     std::string NarrowCopy(const wchar_t* text) {
         std::string out;
         while (*text != L'\0') {
@@ -253,15 +253,16 @@ namespace {
 
 } // namespace
 
-// PlayerData::ReportCheat -- retail FUN_06d4f570; its only caller is the gate
-// PlayerData::CheckForCheats (FUN_06d4ccd0, latch +0x34C, gated on the current base).
+// PlayerData::ReportCheat -- its only caller is the gate PlayerData::CheckForCheats
+// (CheatReported latch, gated on the current base).
 //  (1) FDUMP "LOG: Possible cheating detected (%s) by %s (%s)!" with the reason, the
 //      character name (from the vibe, fallback L">>>BAD   NAME<<<", three spaces) and the
 //      slot's AccountName, both as NARROW copies built with a truncating (char) cast.
-//  (2) StyleNode(0xd681) + TextNode(g_CheatMessage) + TextNode(characterName).
-//  (3) On a successful encode, IServerImpl::SubmitChat(CHAT_ID(0), Size, buffer,
-//      DAT_06d902c8 = 0x00010000, -1); the `unsigned long` is the BYTE COUNT.
+//  (2) CStyleNode(0xd681) + CTextNode(g_CheatMessage) + CTextNode(characterName).
+//  (3) On a successful encode, IServerImpl::SubmitChat(ChatID(0), size, buffer,
+//      CHEAT_CHAT_TARGET_ID, -1); the `unsigned long` is the BYTE COUNT.
 //  (4) A line appended to <UserDataPath>\Accts[\MultiPlayer]\cheaters.log.
+// Retail: 0x06d4f570
 void PlayerData::ReportCheat(CheatReason reason) {
     // (1) resolve the character name off the reputation vibe.
     const wchar_t* characterNameWide = g_CheatBadName;
@@ -270,15 +271,15 @@ void PlayerData::ReportCheat(CheatReason reason) {
         FmtStr nameB;
         const wchar_t* resolved = g_CheatBadName;
         int result = ::Reputation::Vibe::GetName(RepVibe, nameA, nameB, resolved);
-        // Retail only re-forces the fallback on -2; any other failure code
-        // leaves whatever GetName wrote into the out-parameter in place.
+        // Only -2 re-forces the fallback; any other failure code leaves whatever GetName
+        // wrote into the out-parameter in place.
         characterNameWide = (result == -2) ? g_CheatBadName : resolved;
     }
 
     const std::string characterName = NarrowCopy(characterNameWide);
     const std::string accountName = NarrowCopy(this->AccountName);
 
-    // Retail indexes the reason table with no range clamp.
+    // The reason table is indexed with no range clamp, as in the original.
     const char* reasonText = g_CheatReason[reason];
 
     g_Fdump(FDUMP_ERROR, "LOG: Possible cheating detected (%s) by %s (%s)!",
@@ -297,7 +298,7 @@ void PlayerData::ReportCheat(CheatReason reason) {
         Server_RdlAppend(rdl, prefix);
     }
     {
-        // Retail does NOT reuse the name from (1): it calls GetName again.
+        // The name from (1) is NOT reused: GetName is called again, as in the original.
         wchar_t const* nodeName = g_CheatBadName;
         {
             FmtStr nameC;
@@ -316,7 +317,7 @@ void PlayerData::ReportCheat(CheatReason reason) {
         unsigned int size = 0;
         if (writer.WriteBuffer(rdl, reinterpret_cast<char*>(g_CheatChatBuffer),
                                 sizeof(g_CheatChatBuffer), size)) {
-            // Server + 4, a static object: no null test.
+            // g_Server's IChatServer subobject, a static object: no null test.
             IChatServer* chat = static_cast<IChatServer*>(GetChatServerInterface());
             chat->SubmitChat(ChatID(0), size, g_CheatChatBuffer,
                              ChatID(CHEAT_CHAT_TARGET_ID), -1);
@@ -358,7 +359,8 @@ namespace
     }
 } // namespace
 
-// PlayerDB::PlayerDB -- retail RVA 0x70B10, ordinal 15. ServerID starts at ZERO.
+// PlayerDB::PlayerDB -- m_ServerID starts at ZERO.
+// Retail: 0x06d50b10
 PlayerDB::PlayerDB() {
     m_PlayerArray = nullptr;
     m_MaxPlayers = 0;
@@ -367,7 +369,7 @@ PlayerDB::PlayerDB() {
     m_PlayerArrayEnd = nullptr;
 }
 
-// PlayerDB::~PlayerDB -- retail RVA 0x70C30, ordinal 21.
+// Retail: 0x06d50c30
 PlayerDB::~PlayerDB() {
     Free();
 
@@ -378,14 +380,13 @@ PlayerDB::~PlayerDB() {
         it->second = nullptr;
     }
     m_AccountNameMap.clear();
-    // The character-id map at this+0x30 only borrows the same pointers.
+    // The character-id map only borrows the same pointers.
     m_CharacterIDMap.clear();
 }
 
 void PlayerDB::Free() {
     if (m_PlayerArray) {
-        // Retail's vector destructor iterator (FUN_06d6001e with FUN_06d50e90), last slot to
-        // first, then operator delete on array-4: delete[].
+        // delete[]: ~PlayerData from the last slot to the first, then the array is freed.
         delete[] m_PlayerArray;
         m_PlayerArray = nullptr;
     }
@@ -393,10 +394,9 @@ void PlayerDB::Free() {
     m_MaxPlayers = 0;
 }
 
-// The three lookup helpers the rest of Server.dll calls. Retail has no equivalents -- its
-// call sites inline the `[.data:Players]` walk -- so they keep port-native names.
-// PlayerDB_GetPlayer is null for an out-of-range session AND for a slot that is not logged
-// in (PlayerDB::is_valid, 0x06ce1a00: ClientID != 0).
+// The lookup helpers the rest of Server.dll calls. PlayerDB_GetPlayer is null for an
+// out-of-range session AND for a slot that is not logged in (PlayerDB::IsValid:
+// ClientID != 0).
 PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) {
         return nullptr;
@@ -408,9 +408,10 @@ unsigned int __cdecl PlayerDB_GetMaxPlayers() {
     return g_Players.GetMaxPlayerCount();
 }
 
-// PlayerDB::PlayerDB(const PlayerDB&) -- retail RVA 0x1AE0, ordinal 14; exported but never
-// called inside Server.dll. A SHALLOW copy of the slot array; the CPlayerAccount's hash
-// pointers are shared (its own copy ctor does that); MOTD and both containers deep-copied.
+// PlayerDB::PlayerDB(const PlayerDB&) -- exported but never called inside Server.dll. A
+// SHALLOW copy of the slot array; the CPlayerAccount's hash pointers are shared (its own
+// copy ctor does that); MOTD and both containers deep-copied.
+// Retail: 0x06ce1ae0
 PlayerDB::PlayerDB(const PlayerDB& other)
     : m_ServerAccount(other.m_ServerAccount) {
     m_PlayerArray = other.m_PlayerArray;
@@ -423,9 +424,10 @@ PlayerDB::PlayerDB(const PlayerDB& other)
     m_AccountNameMap = other.m_AccountNameMap;
 }
 
-// PlayerDB::operator= -- retail RVA 0x1C50, ordinal 31; exported but never called
-// internally. Retail does NOT free the existing slot array; it overwrites the pointers,
-// then assigns the rest under a self-assignment check.
+// PlayerDB::operator= -- exported but never called internally. It does NOT free the
+// existing slot array; it overwrites the pointers, then assigns the rest under a
+// self-assignment check.
+// Retail: 0x06ce1c50
 PlayerDB& PlayerDB::operator=(const PlayerDB& other) {
     m_PlayerArray = other.m_PlayerArray;
     m_MaxPlayers = other.m_MaxPlayers;
@@ -433,7 +435,7 @@ PlayerDB& PlayerDB::operator=(const PlayerDB& other) {
     m_AllowNewPlayers = other.m_AllowNewPlayers;
     m_PlayerArrayEnd = other.m_PlayerArrayEnd;
     if (this != &other) {
-        // Copies the two hash pointers, never the vptr.
+        // Copies the two hash pointers, never the vtable pointer.
         m_ServerAccount = other.m_ServerAccount;
         m_Motd = other.m_Motd;
         m_CharacterIDMap = other.m_CharacterIDMap;
@@ -454,7 +456,7 @@ void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID) {
     }
     slot.CurrentBase = 0;
     slot.CurrentLocation = 0;
-    // Retail does NOT touch +0x3F4 (EnteredBaseID) here.
+    // EnteredBaseID is NOT touched here.
 }
 
 unsigned int PlayerDB::GetMaxPlayerCount() {
@@ -465,21 +467,22 @@ unsigned int PlayerDB::GetServerID() {
     return m_ServerID;
 }
 
-// PlayerDB::GetServerSig -- retail RVA 0x1AC0, ordinal 264: the signature-hash string of the
-// CPlayerAccount at this+0x10.
+// PlayerDB::GetServerSig -- the signature-hash string of m_ServerAccount.
+// Retail: 0x06ce1ac0
 const char* PlayerDB::GetServerSig() {
     return m_ServerAccount.GetAccountNameSigChar();
 }
 
+// Retail: 0x06ce1a00
 bool PlayerDB::IsValid(const unsigned int& id) {
-    // Retail (0x06ce1a00) has no test on the array pointer itself.
+    // No test on the array pointer itself, as in the original.
     if (id == 0 || id - 1 >= m_MaxPlayers) return false;
     // The client-id field doubles as the slot-occupied flag.
     return m_PlayerArray[id - 1].ClientID != 0;
 }
 
-// PlayerDB::is_valid_ship_owner -- retail RVA 0x1A40, ordinal 496: the FIRST argument is
-// the player id, the SECOND the ship flid.
+// PlayerDB::IsValidShipOwner -- the FIRST argument is the player id, the SECOND the ship
+// flid.
 // Retail: 0x06ce1a40
 bool PlayerDB::IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid) {
     if (!IsValid(playerID)) return false;
@@ -498,8 +501,8 @@ std::wstring& PlayerDB::GetMOTD() {
     return m_Motd;
 }
 
-// PlayerData::~PlayerData -- retail FUN_06d50e90: the slot teardown FUN_06d49230, then the
-// member destruction.
+// PlayerData::~PlayerData -- the slot teardown, then the member destruction.
+// Retail: 0x06d50e90
 PlayerData::~PlayerData() {
     Teardown();
 }
@@ -507,15 +510,15 @@ PlayerData::~PlayerData() {
 // Helpers local to this file.
 namespace
 {
-    // Retail keeps the accounts root in the global char buffer at DAT_06d90158.
+    // The accounts root, kept in a global char buffer.
     char g_AccountRootDir[260] = { 0 };
 
-    // Server-account bootstrap, part of retail PlayerDB::init (0x06d510c0). Builds
+    // Server-account bootstrap, part of PlayerDB::Init. Builds
     // <UserData>\Accts[\MultiPlayer], then for an MP server opens <root>\accounts.cfg,
     // creating it when missing: two random dwords, then the 0x24-byte account-name and
     // account-signature hashes of a fresh "SERVER" account. On read-back the server id is
-    // re-derived by sscanf("%x") from the *signature* string (retail discards the dword it
-    // wrote); a failing verify unlinks the file and retries.
+    // re-derived by sscanf("%x") from the *signature* string (the dword written is
+    // discarded); a failing verify unlinks the file and retries.
     void InitServerAccount(CPlayerAccount& serverAccount, unsigned int& outServerID) {
         char userDataPath[260];
         GetUserDataPath(userDataPath);
@@ -531,7 +534,7 @@ namespace
         char cfgPath[260];
         _makepath_s(cfgPath, sizeof(cfgPath), nullptr, g_AccountRootDir, "accounts", "cfg");
 
-        // Deviation: retail loops forever here; the port bounds the retry count.
+        // The original loops forever here; this code bounds the retry count.
         for (int attempt = 0; attempt < 4; ++attempt) {
             FILE* file = nullptr;
             if (fopen_s(&file, cfgPath, "rb") != 0 || file == nullptr) {
@@ -578,19 +581,18 @@ namespace
     }
 } // namespace
 
-// PlayerDB::init -- retail 0x06d510c0. The account/character directory scan is inline,
-// as in retail, MP only: every "<root>\*" subdirectory (not starting with '.') becomes a
-// CAccount (operator new(0x38), InitFromFolder) in the name map; every "<dir>\*.fl" save
-// is registered lower-cased in the character-id map and its character NAME pushed onto the
-// account's list. Map values are bare CAccount* (flags at CAccount+0x30..+0x32, see
-// Pub.h).
+// PlayerDB::Init -- the account/character directory scan is inline, as in the original,
+// MP only: every "<root>\*" subdirectory (not starting with '.') becomes a CAccount
+// (InitFromFolder) in the name map; every "<dir>\*.fl" save is registered lower-cased in
+// the character-id map and its character NAME pushed onto the account's list. Map values
+// are bare CAccount* (flags Locked, NotBanned and Admin, see PlayerDB.h).
+// Retail: 0x06d510c0
 void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
     Free();
     m_AllowNewPlayers = allowNewPlayers;
     m_MaxPlayers = maxPlayers;
     if (maxPlayers > 0) {
-        // Retail's count-prefixed operator new plus __vec_new (FUN_06d601a8) running
-        // PlayerData::PlayerData (FUN_06d494f0); no per-slot wipe follows.
+        // PlayerData::PlayerData runs over every slot; no per-slot wipe follows.
         m_PlayerArray = new PlayerData[maxPlayers];
     }
     m_PlayerArrayEnd = m_PlayerArray ? (m_PlayerArray + maxPlayers) : nullptr;
@@ -621,10 +623,10 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
             CAccount* account = new CAccount();
             account->InitFromFolder(accountDir);
 
-            // PlayerDB owns these CAccount objects. Retail uses operator[] without testing
-            // the insert, so a second directory with the same account name REPLACES the
-            // first entry (the first CAccount is orphaned) and its *.fl files are still
-            // registered below.
+            // PlayerDB owns these CAccount objects. operator[] is used without testing the
+            // insert, as in the original, so a second directory with the same account name
+            // REPLACES the first entry (the first CAccount is orphaned) and its *.fl files
+            // are still registered below.
             m_AccountNameMap[account->Name] = account;
 
             // Every "<dir>\*.fl" save file.
@@ -649,8 +651,8 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
                 CaseInsensitiveWString characterName;
                 ReadCharacterName(savePath, characterName);
                 if (!characterName.empty()) {
-                    // The NAME, not the file name (CAccount::DeleteCharacterFromID,
-                    // 0x06d56bd0, hashes each entry back into "<hash>.fl").
+                    // The NAME, not the file name (CAccount::DeleteCharacterFromID
+                    // hashes each entry back into "<hash>.fl").
                     account->Characters.push_back(characterName);
                 }
             } while (_findnext(fileHandle, &fileFind) == 0);
@@ -658,22 +660,22 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
         }
     }
 
-    // The last call in PlayerDB::init; outside the IsMPServer() gate because it does its
+    // The last call in PlayerDB::Init; outside the IsMPServer() gate because it does its
     // own SinglePlayer() check.
     LoadCheatMessage();
 }
 
-// PlayerDB::BuildLocalUserDir -- retail .text:06d518f0: single player builds nothing; the
-// accounts root (FUN_06d460f0 inlined, global DAT_06d90158) is built with
-// COMMON.DLL::BuildDirectory.
+// PlayerDB::BuildLocalUserDir -- single player builds nothing; the accounts root
+// (Server_GetAccountsRoot) is built with Common.dll's BuildDirectory.
+// Retail: 0x06d518f0
 void PlayerDB::BuildLocalUserDir() {
     if (!IsMPServer())
         return;
     BuildDirectory(Server_GetAccountsRoot());
 }
 
-// PlayerDB::MakeLocalUserPath -- retail .text:06d51960: "<accounts root>\<file>"; no null
-// tests, no failure path.
+// PlayerDB::MakeLocalUserPath -- "<accounts root>\<file>"; no null tests, no failure path.
+// Retail: 0x06d51960
 bool PlayerDB::MakeLocalUserPath(char* outPath, const char* fileName) {
     char const* const accountsRoot = Server_GetAccountsRoot();
     sprintf(outPath, "%s\\%s", accountsRoot, fileName);
@@ -688,7 +690,7 @@ bool PlayerDB::MakeLocalUserPath(char* outPath, const char* fileName) {
 namespace
 {
     // <UserData>\Accts[\MultiPlayer]\<DirName>: in MP the "%02x-%08x" account-CRC hash of the
-    // LOWER-CASED name (retail always runs _wcsdup + _wcslwr first), in SP wcstombs(name).
+    // LOWER-CASED name, in SP wcstombs(name).
     void BuildAccountDir(char* outPath, const wchar_t* accountName) {
         char baseDir[260];
         GetUserDataPath(baseDir);
@@ -724,8 +726,9 @@ namespace
     }
 } // namespace
 
-// PlayerDB::GetCharactersForAccount -- retail 0x719E0 (ordinal 171) returns true and reads
-// neither argument (ICF-folded with IServerImpl::SwapConnections).
+// PlayerDB::GetCharactersForAccount -- returns true and reads neither argument; the
+// original shares the body with IServerImpl::SwapConnections.
+// Retail: 0x06d519e0
 bool PlayerDB::GetCharactersForAccount(CaseInsensitiveWString& accountName,
                                        std::list<CaseInsensitiveWString>& outCharacters) {
     (void)accountName;
@@ -733,7 +736,7 @@ bool PlayerDB::GetCharactersForAccount(CaseInsensitiveWString& accountName,
     return true;
 }
 
-// PlayerDB::SetAccountPassword -- retail 0x719F0 (ordinal 407).
+// Retail: 0x06d519f0
 bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
                                   CaseInsensitiveWString& password) {
     const wchar_t* namePtr = accountName.c_str();
@@ -769,10 +772,11 @@ bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
 }
 
 // ===========================================================================
-// PlayerDB::BanAccount — retail 0x71D20 (ordinal 62)
+// PlayerDB::BanAccount
 // Looks up account in map; if found, creates or deletes "banned" marker file
 // and sets the account's banned flag.
 // ===========================================================================
+// Retail: 0x06d51d20
 bool PlayerDB::BanAccount(CaseInsensitiveWString& accountName, bool ban) {
     // Look up account in our map
     std::map<CaseInsensitiveWString, CAccount*>::iterator it = m_AccountNameMap.find(accountName);
@@ -798,12 +802,11 @@ bool PlayerDB::BanAccount(CaseInsensitiveWString& accountName, bool ban) {
         _unlink(bannedPath);
     }
 
-    // CAccount+0x31 is the "not banned" byte.
     account->NotBanned = !ban;
     return true;
 }
 
-// PlayerDB::GetAccountBanned -- retail 0x71FD0 (ordinal 145).
+// Retail: 0x06d51fd0
 bool PlayerDB::GetAccountBanned(CaseInsensitiveWString& accountName) {
     std::map<CaseInsensitiveWString, CAccount*>::iterator it = m_AccountNameMap.find(accountName);
     if (it == m_AccountNameMap.end() || it->second == nullptr) {
@@ -813,7 +816,7 @@ bool PlayerDB::GetAccountBanned(CaseInsensitiveWString& accountName) {
     return account->NotBanned == false;
 }
 
-// PlayerDB::DeleteAccount -- retail 0x72040 (ordinal 98).
+// Retail: 0x06d52040
 void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
     const wchar_t* namePtr = accountName.c_str();
 
@@ -823,7 +826,7 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
         account = it->second;
     }
 
-    // Retail drops the account's live client (IClient slot 17) before touching the disk.
+    // The account's live client is disconnected before the disk is touched.
     if (account != nullptr && account->ClientID != 0) {
         extern IClient* g_ClientInterface;
         g_ClientInterface->DisconnectClient(account->ClientID);
@@ -858,7 +861,7 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
         return;
     account->ForceLogout();
 
-    // Retail rebuilds each "<hash>.fl" key from the account's character list and
+    // The original rebuilds each "<hash>.fl" key from the account's character list and
     // erases it from the character-id map; erasing by stored pointer is equivalent.
     std::map<CaseInsensitiveString, CAccount*>::iterator charIt =
         m_CharacterIDMap.begin();
@@ -876,15 +879,15 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
 }
 
 // Account/character hashes use Server_AccountCRC (PlayerDB.cpp, SaveGame.h):
-// retail's CRC engine DAT_06d8fd38 -- width 31, poly 0x8005, reflected, XorIn/XorOut 0 --
-// NOT the standard CRC-32, formatted "%02x-%08x" (length, hash).
+// width 31, poly 0x8005, reflected, XorIn/XorOut 0 -- NOT the standard CRC-32, formatted
+// "%02x-%08x" (length, hash).
 
 // Constants local to this file.
 namespace
 {
     // The account "name" file is obfuscated with a CONSTANT key: the low 16 bits of the CRC of
-    // the wide marker at .rdata:06d6ae80 (PlayerDB::CreateAccount, load_user_data,
-    // CAccount::InitFromFolder). Unlike the password file, it is reversible.
+    // this wide marker (PlayerDB::CreateAccount, LoadUserData, CAccount::InitFromFolder).
+    // Unlike the password file, it is reversible.
     const wchar_t* const g_AccountNameFileKeySource = L"AKL!8167fGBA0712";
 } // namespace
 
@@ -894,8 +897,9 @@ unsigned short AccountNameFileXorKey() {
         (unsigned int)(wcslen(g_AccountNameFileKeySource) * sizeof(wchar_t)));
 }
 
-// PlayerDB::CreateAccount -- retail 0x723E0 (ordinal 89). False when the directory already
-// exists (read AND write access, tested before and after BuildDirectory).
+// PlayerDB::CreateAccount -- false when the directory already exists (read AND write
+// access, tested before and after BuildDirectory).
+// Retail: 0x06d523e0
 bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName) {
     const wchar_t* namePtr = accountName.c_str();
 
@@ -933,7 +937,7 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName) {
         g_Fdump(FDUMP_NOTICE, "LOG: Create account %S \"%s\"\n", namePtr, accountDir);
     }
 
-    // operator new(0x38); InitFromFolder fills the name from the "name" file just written.
+    // InitFromFolder fills the name from the "name" file just written.
     CAccount* newAccount = new CAccount();
     newAccount->InitFromFolder(accountDir);
 
@@ -943,7 +947,8 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName) {
     return true;
 }
 
-// GetAccountAdminRights -- RVA 0x72730, export 144: CAccount+0x32.
+// GetAccountAdminRights -- the account's Admin flag.
+// Retail: 0x06d52730
 bool PlayerDB::GetAccountAdminRights(CaseInsensitiveWString& name) {
     std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
@@ -989,8 +994,9 @@ namespace
     }
 } // namespace
 
-// SetAccountAdminRights -- RVA 0x72790, export 406: creates or unlinks the account's
-// "admin" marker file and sets CAccount+0x32.
+// SetAccountAdminRights -- creates or unlinks the account's "admin" marker file and sets
+// CAccount::Admin.
+// Retail: 0x06d52790
 bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin) {
     std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
@@ -1013,7 +1019,7 @@ bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin) {
         FILE* file = fopen(adminFilePath, "wb");
         if (file != nullptr) {
             fclose(file);
-            account->Admin = admin;                                     // account+0x32
+            account->Admin = admin;
             return true;
         }
     } else {
@@ -1023,8 +1029,9 @@ bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin) {
     return true;
 }
 
-// LockAccountAccess -- RVA 0x72A40, export 331: a logged-in account is kicked through
-// IClient slot 17 (no null test on the interface), then CAccount+0x30 is set.
+// LockAccountAccess -- a logged-in account is disconnected (no null test on the
+// interface), then CAccount::Locked is set.
+// Retail: 0x06d52a40
 void PlayerDB::LockAccountAccess(CaseInsensitiveWString& name) {
     std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
@@ -1042,7 +1049,8 @@ void PlayerDB::LockAccountAccess(CaseInsensitiveWString& name) {
     account->Locked = true;
 }
 
-// PlayerDB::UnlockAccountAccess -- retail RVA 0x72A80, ordinal 469: CAccount+0x30 = 0.
+// PlayerDB::UnlockAccountAccess -- clears CAccount::Locked.
+// Retail: 0x06d52a80
 void PlayerDB::UnlockAccountAccess(CaseInsensitiveWString& charName) {
     std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(charName);
@@ -1080,7 +1088,7 @@ namespace
     }
 } // namespace
 
-// FindAccountFromCharacterID -- RVA 0x72AE0, export 125.
+// Retail: 0x06d52ae0
 CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString& charID) {
     std::map<CaseInsensitiveString, CAccount*>::iterator it =
         m_CharacterIDMap.find(charID);
@@ -1090,16 +1098,18 @@ CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString& charID) {
     return nullptr;
 }
 
+// Retail: 0x06d52b40
 CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID) {
-    // Retail (0x06d52b40) returns slot[ClientId-1].Account with NO bounds check; the
-    // port's range test is an addition.
+    // The original returns slot[clientID-1].Account with NO bounds check; the range test
+    // here is an addition.
     if (clientID == 0) return nullptr;
     if (clientID > m_MaxPlayers || !m_PlayerArray) return nullptr;
     return m_PlayerArray[clientID - 1].Account;
 }
 
-// FindAccountFromCharacterName -- RVA 0x72B60, export 126: the hashed character id
-// "XX-XXXXXXXX.fl" looked up in the character-id map.
+// FindAccountFromCharacterName -- the hashed character id "XX-XXXXXXXX.fl" looked up in
+// the character-id map.
+// Retail: 0x06d52b60
 CAccount* PlayerDB::FindAccountFromCharacterName(CaseInsensitiveWString& charName) {
     std::string charID = ComputeHashedCharacterID(charName);
     char fileName[260];
@@ -1113,7 +1123,7 @@ CAccount* PlayerDB::FindAccountFromCharacterName(CaseInsensitiveWString& charNam
     return nullptr;
 }
 
-// FindAccountFromName -- RVA 0x72CD0, export 128.
+// Retail: 0x06d52cd0
 CAccount* PlayerDB::FindAccountFromName(CaseInsensitiveWString& name) {
     std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
@@ -1123,8 +1133,9 @@ CAccount* PlayerDB::FindAccountFromName(CaseInsensitiveWString& name) {
     return nullptr;
 }
 
-// PlayerDB::DeleteCharacterFromID -- retail RVA 0x72D30, ordinal 100: the account (when
-// non-null) deletes the .fl file and its list entry, then the map entry is erased.
+// PlayerDB::DeleteCharacterFromID -- the account (when non-null) deletes the .fl file and
+// its list entry, then the map entry is erased.
+// Retail: 0x06d52d30
 void PlayerDB::DeleteCharacterFromID(CaseInsensitiveString& charID) {
     std::map<CaseInsensitiveString, CAccount*>::iterator it =
         m_CharacterIDMap.find(charID);
@@ -1141,7 +1152,8 @@ void PlayerDB::DeleteCharacterFromID(CaseInsensitiveString& charID) {
     m_CharacterIDMap.erase(it);
 }
 
-// Retail RVA 0x72D90: the name hashed to its character id, then DeleteCharacterFromID.
+// The name hashed to its character id, then DeleteCharacterFromID.
+// Retail: 0x06d52d90
 bool PlayerDB::DeleteCharacterFromName(CaseInsensitiveWString& charName) {
     if (charName.empty()) return true;
 
@@ -1157,11 +1169,12 @@ bool PlayerDB::DeleteCharacterFromName(CaseInsensitiveWString& charName) {
     return true;
 }
 
-// PlayerDB::ReadCharacterName -- retail .text:06d52fe0 (thiscall). The save is read as FLS1
-// (decoded), plain, or rejected (FLSG). Only "Player" headers are walked; "/*" and "*/"
-// values nest a comment counter, and "name" counts only while it is <= 0; the value is
-// hex-decoded. The out-string is written only on the hit and the fail exits (L""); retail
-// never clears it on entry and has no null test on the path.
+// PlayerDB::ReadCharacterName -- the save is read as FLS1 (decoded), plain, or rejected
+// (FLSG). Only "Player" headers are walked; "/*" and "*/" values nest a comment counter,
+// and "name" counts only while it is <= 0; the value is hex-decoded. The out-string is
+// written only on the hit and the fail exits (L""); it is never cleared on entry and the
+// path has no null test.
+// Retail: 0x06d52fe0
 void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& outName) {
     CSaveFileBuffer buffer;
     INIReader reader;
@@ -1213,8 +1226,9 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
     outName.assign(L"", wcslen(L""));
 }
 
-// PlayerDB::login -- retail RVA 0x732F0, ordinal 501: 1 when the account is already logged
-// in (wcsicmp on AccountName at slot+0x00), else load_user_data.
+// PlayerDB::Login -- LOGIN_ALREADY_LOGGED_IN when the account is already logged in
+// (wcsicmp on the slots' AccountName), else LoadUserData.
+// Retail: 0x06d532f0
 unsigned char PlayerDB::Login(const LoginInfo& info, unsigned int sessionID) {
     const wchar_t* loginName = info.AccountName;
     if (!m_PlayerArray) return LOGIN_NO_ACCOUNT;
@@ -1227,14 +1241,14 @@ unsigned char PlayerDB::Login(const LoginInfo& info, unsigned int sessionID) {
         current = TraverseActive(current);
     }
 
-    // Not already logged in — proceed with load_user_data
+    // Not already logged in — proceed with LoadUserData
     return LoadUserData(info, sessionID);
 }
 
 PlayerData* PlayerDB::TraverseActive(PlayerData* current) const {
     if (!m_PlayerArray) return nullptr;
-    // Retail walks to [this+0x1c], the end pointer init stores, not to a bound
-    // recomputed from MaxPlayers.
+    // Walks to m_PlayerArrayEnd, the end pointer Init stores, not to a bound
+    // recomputed from m_MaxPlayers.
     PlayerData* start = (current == nullptr) ? m_PlayerArray : current + 1;
     for (PlayerData* slot = start; slot < m_PlayerArrayEnd; ++slot) {
         if (slot->ClientID != 0) return slot;
@@ -1242,11 +1256,11 @@ PlayerData* PlayerDB::TraverseActive(PlayerData* current) const {
     return nullptr;
 }
 
-// PlayerDB::load_user_data -- retail .text:06d533a0, ordinal 499. The account directory is
-// the hashed name in MP (FUN_06d46370 inlined, Server_AccountDirName), the plain name in
-// SP. A missing directory is created when the login asks for it. Outside single player the
-// "name" file is XOR-decoded with the constant key and must match the login name. The slot
-// is indexed raw.
+// PlayerDB::LoadUserData -- the account directory is the hashed name in MP
+// (Server_AccountDirName), the plain name in SP. A missing directory is created when the
+// login asks for it. Outside single player the "name" file is XOR-decoded with the constant
+// key and must match the login name. The slot is indexed raw.
+// Retail: 0x06d533a0
 unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID) {
     char dirName[260];
     char accountDir[260];
@@ -1259,7 +1273,7 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
     }
 
     if (_access(accountDir, 6) != 0) {
-        // Retail tests the low BYTE only.
+        // Only the low BYTE is tested, as in the original.
         if ((unsigned char)info.CreateFlag == 0)
             return LOGIN_NO_ACCOUNT;
         if (CreateAccount(info) != 0)
@@ -1289,12 +1303,11 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
                                                       sessionID);
 }
 
-// PlayerDB::create_restart_file -- retail .text:06d536d0, ordinal 479. Builds
-// <AccountDir>\Restart.fl through the ini writer (SaveGame_Writer) from <exe
-// dir>\NewPlayer.fl (FLS1-encoded or plain; FLSG fails) followed by the initial_world
-// file, copied in 0x200-byte blocks; then the FLS1 rewrite. The template text is passed
-// to fprintf AS THE FORMAT, as in retail. A missing world file still rewrites, then
-// removes Restart.fl and fails.
+// PlayerDB::CreateRestartFile builds <accountDir>\Restart.fl through the ini writer
+// (CSaveGameWriter) from <exe dir>\NewPlayer.fl (FLS1-encoded or plain; FLSG fails)
+// followed by the initial_world file, copied in 0x200-byte blocks; then the FLS1 rewrite.
+// The template text is passed to fprintf AS THE FORMAT, as in the original. A missing
+// world file still rewrites, then removes Restart.fl and fails.
 
 // Helpers local to this file.
 namespace
@@ -1308,6 +1321,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06d536d0
 bool PlayerDB::CreateRestartFile(const char* accountDir) {
     static char const* const sourceFile = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp";
     bool result = false;
@@ -1332,8 +1346,8 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
     CSaveFileBuffer templateObject;
     templateObject.File = fopen(templatePath, "rt");
     if (templateObject.File != nullptr) {
-        // Retail reads into an uninitialised dword; zero here only so that a file shorter
-        // than four bytes compares as neither magic.
+        // The original reads into an uninitialised dword; zero here only so that a file
+        // shorter than four bytes compares as neither magic.
         unsigned int magic = 0;
         fread(&magic, 1, 4, templateObject.File);
         if (magic == 0x31534c46) {                                         // "FLS1"
@@ -1359,11 +1373,12 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
             templateObject.File = nullptr;
         }
 
-        // Retail builds the world path in place; the data directory gets its own buffer
-        // here so the result does not depend on _makepath's handling of overlapping output.
+        // The original builds the world path in place; the data directory gets its own
+        // buffer here so the result does not depend on _makepath's handling of overlapping
+        // output.
         char dataPath[0x104];
         DALib::g_DataFileSystem->GetFileSysPath(dataPath, 0x104);
-        extern char g_InitialWorldPath[260];                                // .data:DAT_06d8f9c8
+        extern char g_InitialWorldPath[260];
         char worldPath[0x104];
         _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
 
@@ -1386,7 +1401,8 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
             return result;
         }
 
-        // This severity is a literal in retail; the other two use FUN_06d53b60.
+        // This severity is a literal in the original; the other two use
+        // PlayerDB_MakeDumpFlags.
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
               sourceFile, 0x155e, worldPath);
@@ -1408,8 +1424,9 @@ TemplateFailed:
     return result;
 }
 
-// PlayerDB::create_account -- retail .text:06d53d50, ordinal 477. SP: build the directory
-// and Restart.fl. MP: refused unless new players are allowed (+0x0c), else CreateAccount.
+// PlayerDB::CreateAccount(LoginInfo) -- SP: build the directory and Restart.fl. MP:
+// refused unless new players are allowed (m_AllowNewPlayers), else CreateAccount(name).
+// Retail: 0x06d53d50
 int PlayerDB::CreateAccount(const LoginInfo& info) {
     int result = -1;
     char dirName[260];
@@ -1430,7 +1447,7 @@ int PlayerDB::CreateAccount(const LoginInfo& info) {
         return 0;
     }
 
-    // FLServer's "Allow New Players" (+0x0c) gates account creation.
+    // FLServer's "Allow New Players" gates account creation.
     if (!m_AllowNewPlayers)
         return result;
     CaseInsensitiveWString name(info.AccountName, wcslen(info.AccountName));
@@ -1439,11 +1456,12 @@ int PlayerDB::CreateAccount(const LoginInfo& info) {
     return result;
 }
 
-// PlayerDB::create_new_character -- retail RVA 0x73FD0, ordinal 478. The character id is
-// the HASH of the lower-cased name plus ".fl", the spelling every lookup path expects. An
-// id already taken fails. A full account (5 characters) returns TRUE without creating
-// anything, as retail does. The save file is written FIRST (FUN_06d4b790); its result
-// gates the registration and is returned.
+// PlayerDB::CreateNewCharacter -- the character id is the HASH of the lower-cased name plus
+// ".fl", the spelling every lookup path expects. An id already taken fails. A full account
+// (5 characters) returns TRUE without creating anything, as in the original. The save file
+// is written FIRST (PlayerData::CreateNewCharacter); its result gates the registration and
+// is returned.
+// Retail: 0x06d53fd0
 bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID) {
     std::string hashedID = ComputeHashedCharacterID(std::wstring(info.Name));
     char fileName[260];
@@ -1481,10 +1499,10 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     return true;
 }
 
-// PlayerDB::cleanup -- retail RVA 0x74340, ordinal 473. Retail ignores `this` and indexes
-// the global `Players` (the same object). Leave the system, leave the base, event 0x3a,
-// cancel any trade with reason 4. Not a wrapper around logout(), which starts with the
-// same steps and then does much more.
+// PlayerDB::Cleanup -- leave the system, leave the base, SYSTEM_EXIT, cancel any trade with
+// reason 4. The original ignores `this` and indexes g_Players (the same object). Not a
+// wrapper around Logout(), which starts with the same steps and then does much more.
+// Retail: 0x06d54340
 void PlayerDB::Cleanup(unsigned int sessionID) {
     if (sessionID == 0 || sessionID > m_MaxPlayers || !m_PlayerArray) return;
 
@@ -1493,8 +1511,8 @@ void PlayerDB::Cleanup(unsigned int sessionID) {
     PlayerDB_LeaveSystem(slot, sessionID);
     PlayerDB_LeaveBase(slot, sessionID);
 
-    // Vestigial in retail: leaving the system has already zeroed system_id, so this guard
-    // cannot pass in a normal teardown. Kept for shape.
+    // Vestigial, as in the original: leaving the system has already zeroed SystemID, so
+    // this guard cannot pass in a normal teardown.
     unsigned int systemField = slot.SystemID;
     if ((systemField & 0x3fffffff) != 0) {
         pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
@@ -1510,18 +1528,18 @@ void PlayerDB::Logout(unsigned int sessionID) {
     if (sessionID == 0 || sessionID > m_MaxPlayers || !m_PlayerArray) return;
     PlayerData& slot = m_PlayerArray[sessionID - 1];
 
-    // (1) MP only: FUN_06d4c430, the save-game writer (PlayerData::AutoSave,
-    //     CharacterFile.cpp) -- flush this session's character to disk before tearing
-    //     the slot down. Its own gates decide whether anything is written.
+    // (1) MP only: the save-game writer (PlayerData::AutoSave, CharacterFile.cpp) --
+    //     flush this session's character to disk before tearing the slot down. Its own
+    //     gates decide whether anything is written.
     if (!SinglePlayer()) {
         slot.AutoSave();
     }
 
-    // (2) The same two teardown steps cleanup() runs, in the same order.
+    // (2) The same two teardown steps Cleanup() runs, in the same order.
     PlayerDB_LeaveSystem(slot, sessionID);
     PlayerDB_LeaveBase(slot, sessionID);
 
-    // (3) Event 0x3a, vestigial as in cleanup.
+    // (3) SYSTEM_EXIT, vestigial as in Cleanup.
     unsigned int systemField = slot.SystemID;
     if ((systemField & 0x3fffffff) != 0) {
         pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
@@ -1537,10 +1555,10 @@ void PlayerDB::Logout(unsigned int sessionID) {
     unsigned int logoutPayload = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &logoutPayload);
 
-    // (6) .data:DAT_06d8f9a0.
+    // (6)
     ++g_ServerStats.LogoutCount;
 
-    // (7) Tell the player's group, if any (+0x404).
+    // (7) Tell the player's group, if any.
     if (slot.Group != nullptr) {
         slot.Group->HandleClientLogout(sessionID);
     }
@@ -1557,7 +1575,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
     }
 
     // (9) On an MP server, log the logout. The second field is the account DIRECTORY PATH
-    //     (CAccount+0x14, filled at login by FUN_06d48e80).
+    //     (CAccount::DirectoryPath, filled at login by PlayerData::LoginAccount).
     CaseInsensitiveWString logoutName(slot.AccountName);
     CAccount* account = FindAccountFromName(logoutName);
     if (account != nullptr && !SinglePlayer()) {
@@ -1585,9 +1603,10 @@ void PlayerDB::LogoutAll() {
     }
 }
 
-// Retail 0x06d54640. On an MP server a session that has not selected a character has no
-// active name. The name is FUN_06d4eda0's: resolved through the reputation vibe, aliasing
+// On an MP server a session that has not selected a character has no active name. The
+// name is PlayerData::GetCharacterName's: resolved through the reputation vibe, aliasing
 // the vibe's own buffer (or the static fallback).
+// Retail: 0x06d54640
 const wchar_t* PlayerDB::GetActiveCharacterName(unsigned int sessionID) const {
     if (sessionID == 0 || sessionID > m_MaxPlayers || !m_PlayerArray) return nullptr;
     const PlayerData& slot = m_PlayerArray[sessionID - 1];
@@ -1608,8 +1627,8 @@ unsigned int PlayerDB::CountPlayersInSystem(int systemID) {
     return count;
 }
 
-// PlayerDB::SetMOTD -- retail RVA 0x746E0, ordinal 421: the MOTD at this+0x20, then
-// IClient slot 115 to every connected slot.
+// PlayerDB::SetMOTD -- stores the MOTD, then sends it to every connected slot.
+// Retail: 0x06d546e0
 void PlayerDB::SetMOTD(std::wstring& message) {
     m_Motd = message;
 
@@ -1632,8 +1651,9 @@ unsigned int PlayerDB::GetGroupID(unsigned int playerID) {
     return 0;
 }
 
+// Retail: 0x06d54890
 void PlayerDB::SendGroupID(unsigned int playerID, unsigned int groupID) {
-    // Retail RVA 0x74890: IClient slot 118 to every valid player.
+    // To every valid player.
     extern IClient* g_ClientInterface;
 
     unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
@@ -1645,8 +1665,9 @@ void PlayerDB::SendGroupID(unsigned int playerID, unsigned int groupID) {
     }
 }
 
+// Retail: 0x06d54900
 void PlayerDB::SendSystemID(unsigned int playerID, unsigned int systemID) {
-    // Retail RVA 0x74900: IClient slot 119 to every valid player.
+    // To every valid player.
     extern IClient* g_ClientInterface;
 
     unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
@@ -1658,7 +1679,7 @@ void PlayerDB::SendSystemID(unsigned int playerID, unsigned int systemID) {
     }
 }
 
-// Players -- `?Players@@3VPlayerDB@@A`, ordinal 352, .data:06d90260. The port's only player
-// table. The ctor only nulls pointers and default-constructs containers, and nothing
-// touches the table before IServerImpl::Startup calls Players.init().
+// g_Players -- the only player table. The ctor only nulls pointers and default-constructs
+// containers, and nothing touches the table before IServerImpl::Startup calls
+// g_Players.Init().
 SERVER_API PlayerDB g_Players;

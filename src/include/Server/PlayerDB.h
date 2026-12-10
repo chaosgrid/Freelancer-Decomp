@@ -1,5 +1,5 @@
-// Server.dll's account database: ci_char_traits and CaseInsensitiveString, CAccount, PlayerDB
-// and the `Players` singleton.
+// Server.dll's account database: CaseInsensitiveCharTraits and CaseInsensitiveString,
+// CAccount, PlayerDB and the g_Players singleton.
 //
 // Separate from Pub.h (which includes it) because FLServer.exe needs these types in MFC
 // translation units, where Freelancer's CObject collides with MFC's; this header's include closure
@@ -7,8 +7,9 @@
 //
 // Retail: Server.dll, classes CAccount and PlayerDB.
 
-// Server.dll's account database: ci_char_traits / ci_wchar_traits, CaseInsensitiveString /
-// CaseInsensitiveWString, CAccount, PlayerDB and the `Players` singleton. Separate from Pub.h
+// Server.dll's account database: CaseInsensitiveCharTraits / CaseInsensitiveWcharTraits,
+// CaseInsensitiveString / CaseInsensitiveWString, CAccount, PlayerDB and the g_Players
+// singleton. Separate from Pub.h
 // (which includes it) because FLServer.exe needs these types in MFC translation units, where
 // Freelancer's `class CObject` (Object.h) collides with MFC's CObject. This
 // header's include closure must stay free of Object.h.
@@ -16,8 +17,8 @@
 
 #include "Exports.h"
 #include "IServerTypes.h"
-#include "Common/PlayerAccount.h"             // CPlayerAccount (by value in PlayerDB at +0x10)
-#include "PlayerData.h" // PlayerData (PlayerDB's slot array)
+#include "Common/PlayerAccount.h"
+#include "PlayerData.h"
 #include <cstring>
 #include <cwchar>
 #include <list>
@@ -25,12 +26,11 @@
 #include <string>
 
 // ============================================================================
-// ci_char_traits / ci_wchar_traits -- retail's case-insensitive string traits
+// CaseInsensitiveCharTraits / CaseInsensitiveWcharTraits -- case-insensitive string traits
 // ============================================================================
 // Every PlayerDB/CAccount export that takes an account or character name uses one of
-// these (retail mangles `struct ci_wchar_traits` over VC6's `unsigned short` wchar_t, G).
-// No retail ABI: the port's are over the real wchar_t, so its decorated names carry _W where
-// retail's carry G. The only member retail's code shows is compare, inlined by
+// these. They are over the real wchar_t, so they do not match the original's ABI, which
+// used VC6's `unsigned short` wchar_t. The only member that matters is compare, used by
 // basic_string::compare for the two account maps (_wcsnicmp / _strnicmp over the shorter
 // length; equal -> shorter is less).
 struct CaseInsensitiveCharTraits : public std::char_traits<char>  // retail: ci_char_traits
@@ -49,18 +49,18 @@ struct CaseInsensitiveWcharTraits : public std::char_traits<wchar_t>  // retail:
     }
 };
 
-// basic_string<wchar_t, ci_wchar_traits>: account and character names.
+// Account and character names.
 typedef std::basic_string<wchar_t, CaseInsensitiveWcharTraits> CaseInsensitiveWString;
-// basic_string<char, ci_char_traits>: "<hash>.fl" character ids.
+// "<hash>.fl" character ids.
 typedef std::basic_string<char, CaseInsensitiveCharTraits> CaseInsensitiveString;
 
 // ============================================================================
 // CAccount
 // ============================================================================
-// Retail Server.dll exports exactly these CAccount members: the four special members,
-// the vftable, AppendCharacterNames, DeleteCharacterFromID, ForceLogout and
-// InitFromFolder. The data is public and PlayerDB.cpp reads it directly, as
-// retail's PlayerDB code does with raw offsets.
+// One account directory: its name, directory, character names and the locked, banned and
+// admin flags. Server.dll exports exactly these CAccount members: the four special
+// members, the vtable, AppendCharacterNames, DeleteCharacterFromID, ForceLogout and
+// InitFromFolder. The data is public and PlayerDB.cpp reads it directly.
 class SERVER_API CAccount {
 public:
     CAccount();
@@ -68,51 +68,37 @@ public:
     virtual ~CAccount();
     CAccount& operator=(const CAccount& other);
 
-    // Server .text:06ce1050: `RET 4` -- the body is empty (ICF-folded with the
-    // empty IServerImpl slots and ContentCallback::scan_state_change).
+    // The body is empty.
     void AppendCharacterNames(std::list<CaseInsensitiveWString>& names);
     void DeleteCharacterFromID(CaseInsensitiveString& charID);
-    // Server .text:06d56dd0, returns void.
+    // Returns void.
     void ForceLogout();
     void InitFromFolder(const char* folderPath);
 
     void SetDirectoryPath(char const* value) { DirectoryPath = value; }
 
-    // Member order is retail's 0x38-byte layout, from the default ctor (.text:06d567d0):
-    //   +0x00  vftable
-    //   +0x04  basic_string<G, ci_wchar_traits>  the account name (same type as the
-    //          +0x44 map key)
-    //   +0x14  narrow std::string           the account directory
-    //   +0x24  std::list<CaseInsensitiveWString>  character names
-    //   +0x30  bool  locked                 (ctor 0)
-    //   +0x31  bool  not banned             (ctor 1)
-    //   +0x32  bool  admin                  (ctor 0)
-    //   +0x34  unsigned int client id       (ctor 0)
-    // The containers are the modern std ones (no retail ABI). Retail has no password member.
+    // Member order follows the original. The constructor sets Locked and Admin to false,
+    // NotBanned to true and ClientID to 0. There is no password member.
+    // The account name, the same type as the m_AccountNameMap key.
     CaseInsensitiveWString Name;
-    // +0x14: the account's own directory on disk. Written by the internal-login helper
-    // FUN_06d48e80 and read back by PlayerDB::logout for its FDUMP line.
+    // The account's own directory on disk. Written by the internal-login helper
+    // PlayerData::LoginAccount and read back by PlayerDB::Logout for its FDUMP line.
     std::string DirectoryPath;
-    // The character list retail keeps at CAccount+0x24 (std::list, head at
-    // +0x28, size member at +0x2c). It holds the character NAMES, wide and
-    // case-insensitive, not the ".fl" file names -- the element type of
-    // AppendCharacterNames' list -- and CAccount::DeleteCharacterFromID
-    // (0x06d56bd0) hashes EVERY entry back into a "<hash>.fl" through
-    // FUN_06d46370 before comparing it with the id it was given.
+    // The character list. It holds the character NAMES, wide and case-insensitive, not
+    // the ".fl" file names -- the element type of AppendCharacterNames' list -- and
+    // CAccount::DeleteCharacterFromID hashes EVERY entry back into a "<hash>.fl" through
+    // Server_AccountDirName before comparing it with the id it was given.
     std::list<CaseInsensitiveWString> Characters;
-    // +0x30: set by PlayerDB::LockAccountAccess (.text:06d52a78), cleared by
-    // UnlockAccountAccess (.text:06d52ad1); FUN_06d48e80 refuses a login with 7
-    // while it is set (.text:06d48f4e).
+    // Set by PlayerDB::LockAccountAccess, cleared by UnlockAccountAccess;
+    // PlayerData::LoginAccount refuses a login with LOGIN_ACCOUNT_LOCKED while it is set.
     bool Locked;
-    // +0x31: 1 = the account may log in. InitFromFolder clears it when a
-    // "banned" file exists (.text:06d56b73); FUN_06d48e80 returns 0 when it is
-    // clear (.text:06d48f5c); GetAccountBanned returns its negation (SETZ at
-    // .text:06d52028).
+    // True = the account may log in. InitFromFolder clears it when a "banned" file exists;
+    // PlayerData::LoginAccount returns LOGIN_BANNED when it is clear; GetAccountBanned
+    // returns its negation.
     bool NotBanned;
-    // +0x32: InitFromFolder sets it for an "admin" file (.text:06d56bad);
-    // GetAccountAdminRights returns it (.text:06d52781).
+    // InitFromFolder sets it for an "admin" file; GetAccountAdminRights returns it.
     bool Admin;
-    // +0x34: the logged-in client, 0 when none (FUN_06d48e80 .text:06d48f7b).
+    // The logged-in client, 0 when none (set by PlayerData::LoginAccount).
     unsigned int ClientID;
 };
 
@@ -135,7 +121,7 @@ public:
     unsigned int GetServerID();
     const char* GetServerSig();
     bool IsValid(const unsigned int& id);  // retail: is_valid
-    // The first reference is the player id (range-checked against MaxPlayers
+    // The first reference is the player id (range-checked against m_MaxPlayers
     // and the slot's client id), the second the ship flid.
     // retail: is_valid_ship_owner
     bool IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid);
@@ -156,8 +142,8 @@ public:
     // retail: create_new_character
     bool CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID);
 
-    // Name/id parameters are non-const references, exactly as retail mangles
-    // them (AAV?$basic_string@GUci_wchar_traits@@...; G is VC6's wchar_t).
+    // Name/id parameters are non-const references, as in the original's exported
+    // signatures.
     void UnlockAccountAccess(CaseInsensitiveWString& charName);
     void ReadCharacterName(const char* filePath, CaseInsensitiveWString& outName);
     void SetMOTD(std::wstring& message);
@@ -183,45 +169,31 @@ public:
     std::map<CaseInsensitiveWString, CAccount*> const& GetAccountNameMap() const { return m_AccountNameMap; }
 
 private:
-    // Retail marks these three `private:` (?create_account@PlayerDB@@AAE...,
-    // ?load_user_data@PlayerDB@@AAE..., ?to_index@PlayerDB@@AAE...).
+    // The original marks these three `private:`.
     int CreateAccount(const LoginInfo& info);  // retail: create_account
     // retail: load_user_data
     unsigned char LoadUserData(const LoginInfo& info, unsigned int sessionID);
     unsigned int ToIndex(unsigned int sessionID);  // retail: to_index
 
-    // Member order follows retail's, from the ctor (0x06d50b10) and init (0x06d510c0):
-    //   +0x00  PlayerData*  slot array base
-    //   +0x04  unsigned int MaxPlayers
-    //   +0x08  unsigned int ServerID          (sscanf(sig, "%x"); IServerImpl::GetServerID
-    //                                          reads &Players + 0x8)
-    //   +0x0c  bool         bAllowNewPlayers  (SStartupInfo +0x211; gates account creation)
-    //   +0x10  CPlayerAccount (0x0C bytes)
-    //   +0x1c  PlayerData*  slot array end
-    //   +0x20  std::wstring MOTD (VC6 basic_string)
-    //   +0x30  character-id container (0x14 bytes)
-    //   +0x44  account-name container (0x14 bytes)
+    // Member order follows the original's. m_PlayerArray to m_PlayerArrayEnd is the slot
+    // array; m_ServerID is read by sscanf(sig, "%x") from the server account's signature;
+    // m_AllowNewPlayers (from the startup info) gates account creation.
     PlayerData* m_PlayerArray;
     unsigned int m_MaxPlayers;
     unsigned int m_ServerID;
     bool m_AllowNewPlayers;
-    // +0x10: what GetServerSig (0x06ce1ac0, ADD ECX,0x10) goes through.
+    // What GetServerSig goes through.
     CPlayerAccount m_ServerAccount;
     PlayerData* m_PlayerArrayEnd;
     std::wstring m_Motd;
-    // Account lookup maps (retail: char-ID map at this+0x30, name map at this+0x44),
-    // ordered by the ci traits' compare exactly like retail's std::less keys.
-    // Values are bare CAccount* as in retail (node+0x1c); the name map owns
-    // them (PlayerDB::~PlayerDB deletes through it).
+    // Account lookup maps, ordered by the case-insensitive traits' compare like the
+    // original's std::less keys. Values are bare CAccount* as in the original; the name map
+    // owns them (PlayerDB::~PlayerDB deletes through it).
     std::map<CaseInsensitiveString, CAccount*> m_CharacterIDMap;
-    // FLServer.exe walks this map inline (Players+0x48 head, node value CAccount*, accounts
-    // dialog .text:00412de6); PlayerDB exports no accessor for it.
+    // FLServer.exe's accounts dialog walks this map inline; PlayerDB exports no accessor
+    // for it.
     std::map<CaseInsensitiveWString, CAccount*> m_AccountNameMap;
 };
 
-// Retail's one and only PlayerDB: `?Players@@3VPlayerDB@@A`, Server.dll ordinal
-// 352, .data:06d90260. Its readers load it as `MOV EDX,[.data:Players]`
-// (the slot array base, first member) and its method calls as
-// `MOV ECX,.data:Players` (the object's address) -- for example 0x06ce904b/
-// 0x06ce9057, which is `Players.operator[](...)`.
+// The one and only PlayerDB, exported by Server.dll.
 extern SERVER_API PlayerDB g_Players;  // retail: Players
