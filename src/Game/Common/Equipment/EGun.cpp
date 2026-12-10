@@ -90,6 +90,7 @@ double CEGun::CJointChannel::AbsDelta() const
     return delta;
 }
 
+// Retail: 0x06297560
 bool CEGun::CJointChannel::IsWithin(float threshold) const
 {
     if (m_EngineIndex == INVALID_ENGINE_INSTANCE)

@@ -339,7 +339,6 @@ namespace
 } // namespace
 
 // m_RefCount starts at 0; the AddRef that follows makes it 1.
-// Retail: 0x06ac1ea3
 CServiceProvider::CServiceProvider()
 {
 	m_RefCount = 0;

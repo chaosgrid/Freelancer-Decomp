@@ -256,7 +256,7 @@ namespace Archetype
         }
     } // namespace
 
-    // Retail: 0x062f6550
+    // Retail: 0x062f63d0
     bool CGunArchetype::Read(INIReader& reader)
     {
         if (CLauncherArchetype::Read(reader))

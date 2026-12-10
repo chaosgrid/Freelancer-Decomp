@@ -141,6 +141,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     fclose(file);
 }
 
+// Retail: 0x062df580
 void __cdecl pub::StateGraph::RefreshStateGraph()
 {
     char path[0x104];

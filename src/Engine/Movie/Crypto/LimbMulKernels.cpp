@@ -88,7 +88,6 @@ void __stdcall MultiplyOneLimbPairs(unsigned int* left, unsigned int* right, uns
 namespace
 {
     // Both limbs are loaded before the first store.
-    // Retail: 0x06acd574
     void SquareTwoLimbs(unsigned int a0, unsigned int a1, unsigned int* product)
     {
         unsigned int lo00;
@@ -124,7 +123,6 @@ namespace
     }
 
     // b0*a0, b1*a0, b0*a1, b1*a1, folded into four limbs.
-    // Retail: 0x06acd5f8
     void MultiplyTwoLimbs(unsigned int a0, unsigned int a1, unsigned int b0, unsigned int b1, unsigned int* product)
     {
         unsigned int lo00;
@@ -193,7 +191,6 @@ void __stdcall MultiplyTwoLimbPairs(unsigned int* left, unsigned int* right, uns
 namespace
 {
     // Reads are repeated after stores so an overlapping product sees them.
-    // Retail: 0x06acd72c
     void SquareThreeLimbs(unsigned int* value, unsigned int* product)
     {
         unsigned int lo;
@@ -253,7 +250,6 @@ namespace
 
     // Diagonal products, then (ai-aj)*(bi-bj).
     // Two steps add and then subtract the same value; they cancel, so each is a carry of 0.
-    // Retail: 0x06acd7c8
     void MultiplyThreeLimbs(unsigned int* left, unsigned int* right, unsigned int* product)
     {
         unsigned int a0;
@@ -415,7 +411,6 @@ void __stdcall MultiplyThreeLimbPairs(unsigned int* left, unsigned int* right, u
 namespace
 {
     // Square four limbs into eight.
-    // Retail: 0x06acd9a9
     void SquareFourLimbs(unsigned int* value, unsigned int* product)
     {
         unsigned int lo;
@@ -703,7 +698,6 @@ namespace
     }
 
     // Low pair, high pair folded into it, then the half-difference product.
-    // Retail: 0x06acdbcf
     void MultiplyFourLimbs(unsigned int* left, unsigned int* right, unsigned int* product)
     {
         unsigned int a0;

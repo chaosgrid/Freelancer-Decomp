@@ -74,6 +74,7 @@ float EquipDesc::GetStatus() const
     return Health;
 }
 
+// Retail: 0x06309b20
 void EquipDesc::SetID(unsigned short newID)
 {
     ID = newID;
@@ -90,6 +91,7 @@ void EquipDesc::SetCount(int newCount)
     Count = newCount;
 }
 
+// Retail: 0x06309b40
 void EquipDesc::SetHardpoint(CacheString const& hp)
 {
     Hardpoint = hp;

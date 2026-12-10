@@ -235,6 +235,7 @@ namespace
                        0x112a);
     }
 
+    // Retail: 0x062fabb0
     void FreeSimpleRecord(Archetype::CRootArchetype* entry)
     {
         FreeRootRecord(entry,
@@ -766,6 +767,7 @@ void __cdecl Archetype::Free()
     g_DynamicAsteroidDB.Clear();
 }
 
+// Retail: 0x0630c080
 void __cdecl Archetype::FreeExplosions()
 {
     g_ExplosionDB.clear();

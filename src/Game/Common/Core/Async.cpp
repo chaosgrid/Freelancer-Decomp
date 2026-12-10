@@ -25,6 +25,7 @@ namespace Async
         ++g_AsyncRefcount;
     }
 
+    // Retail: 0x062fd5e0
     void __cdecl Shutdown()
     {
         --g_AsyncRefcount;

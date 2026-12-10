@@ -41,6 +41,7 @@ namespace
         {
         }
 
+        // Retail: 0x062d3410
         ~TimerTableKeepCacheScope()
         {
             Table->SetKeepCache(0);

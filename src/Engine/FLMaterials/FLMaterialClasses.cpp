@@ -551,7 +551,6 @@ namespace
 
     // The engine is read before the root lookup; a non-null context always calls
     // GetInstanceRelative, whose result is unused.
-    // Retail: 0x066f8c84
     float NomadFadeLookup(MaterialSubmitContext* context)
     {
         IEngine* engine = g_FlmEngineOuter;

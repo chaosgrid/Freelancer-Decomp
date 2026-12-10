@@ -265,7 +265,6 @@ void MovieOldSbhFree(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header)
 namespace
 {
     // User pointer from the class byte: (header + 8) << 4 - page * 15.
-    // Retail: 0x06ad51eb
     uint8_t* MovieOldSbhUser(uint8_t* page, uint8_t* header)
     {
         uintptr_t encoded = ((uintptr_t)(header + 8) << 4) - ((uintptr_t)page * 15);

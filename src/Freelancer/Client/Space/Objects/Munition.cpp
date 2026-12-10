@@ -928,6 +928,7 @@ namespace
 
     // The first node whose watched object equals obj. Comparing against obj itself is the same
     // test as the original's temporary watcher on obj for every node.
+    // Retail: 0x0045aa10
     std::list<BaseWatcher>::iterator FindWatchedGameobj(IObjRW const* obj)
     {
         std::list<BaseWatcher>::iterator it = g_GameobjWatchList.begin();

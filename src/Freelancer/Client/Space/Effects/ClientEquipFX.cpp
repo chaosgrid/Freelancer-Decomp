@@ -2905,7 +2905,7 @@ namespace
         m_CruiseTime = 0.0f;
     }
 
-    // Retail: 0x00516bc0
+    // Retail: 0x00516bb0
     CCliTradeLaneEquipFX::~CCliTradeLaneEquipFX()
     {
         // The release matching the constructor's CliTradeLaneAddEffectRef. No null tests, as

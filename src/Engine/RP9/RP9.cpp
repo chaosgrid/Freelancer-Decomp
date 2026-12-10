@@ -3076,7 +3076,7 @@ Genresult DACOM_API CDirectX9::GetModelview(Transform* out12)
     return GR_OK;
 }
 
-// Retail: 0x06d0c2a1
+// Retail: 0x06d0c29e
 Genresult DACOM_API CDirectX9::SetProjection(const float* m16)
 {
     // Transposed into the projection store, not committed.

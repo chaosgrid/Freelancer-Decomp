@@ -274,7 +274,6 @@ namespace
 
     // Kind 2/3 ending of Movie_AddFieldElements. The XOR runs even when the multiplies
     // returned 0, reading whatever the temporary buffers hold.
-    // Retail: 0x06ac7a3d
     long Movie_MixBinaryElements(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* fieldHolder, int* field, int count, unsigned int* tempA, unsigned int* tempB, unsigned int* tempC, int succeeded)
     {
         int keep = 0;
@@ -322,7 +321,6 @@ namespace
     }
 
     // Kind 1 ending of Movie_AddFieldElements, once the common product is in tempB.
-    // Retail: 0x06ac7d67
     long Movie_FinishKind1Add(unsigned int* left, unsigned int* right, unsigned int* dest, int* field, int count, unsigned int* tempA, unsigned int* tempB, unsigned int* tempC)
     {
         unsigned int* fieldWords = (unsigned int*)field;

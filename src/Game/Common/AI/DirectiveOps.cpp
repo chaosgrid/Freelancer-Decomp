@@ -376,17 +376,17 @@ bool CDirectiveGuideOp::Validate()
 // ============================================================================
 // The parameter records derive from CBaseOp too.
 
-// Retail: 0x062db3c0
+// Retail: 0x062dadf0
 CSetFlagParams::CSetFlagParams()
     : CBaseOp(OP_TYPE_SET_FLAG_PARAMS)
     , FlagID(2)
     , Enabled(0){
 }
 
-// Retail: 0x062a8da0
+// Retail: 0x062a89e0
 CSetFlagParams::CSetFlagParams(CSetFlagParams const&) = default;
 
-// Retail: 0x062db3f0
+// Retail: 0x062dae10
 bool CSetFlagParams::Validate()
 {
     return FlagID != 2;
@@ -425,7 +425,7 @@ CSetZoneBehaviorParams::CSetZoneBehaviorParams()
 {
 }
 
-// Retail: 0x062a8d10
+// Retail: 0x062a8980
 CSetZoneBehaviorParams::CSetZoneBehaviorParams(CSetZoneBehaviorParams const&) = default;
 
 // Retail: 0x062dad90

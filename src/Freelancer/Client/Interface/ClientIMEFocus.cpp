@@ -55,7 +55,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x0067a4a0
 IFont* ClientConfirmPlayerFont()
 {
     if (g_ConfirmPlayerFont == nullptr)

@@ -81,6 +81,7 @@ namespace
     // constructed in game, after that registration, and so destroyed before the teardown.
     std::list<CliAsteroid*> g_CliAsteroidFields;
 
+    // Retail: 0x005201d0
     std::list<CliAsteroid*>& Registry()
     {
         return g_CliAsteroidFields;

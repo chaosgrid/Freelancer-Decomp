@@ -232,7 +232,6 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
 // ---------------------------------------------------------------------------------------------
 // ChatTextInputDisplay
 
-// Retail: 0x0046be40
 CChatTextInputDisplay::CChatTextInputDisplay()
     // The original leaves m_Table, m_TableGeneration and the two flags unset (Create sets the
     // flags and, with a table, m_Table); here they start at zero (see Update).

@@ -740,7 +740,6 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    // Retail: 0x0621f2ce
     FXEffectNodeRec* CFXEffectObject::AttachAlchemyTree(const FXEffectCreateDesc* desc)
     {
         FXEffectNodeRec* const end = NodeRecordsEnd();

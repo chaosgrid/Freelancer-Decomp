@@ -152,7 +152,6 @@ namespace AlchemyImpl
     // The original calls through DACOM's FDUMP pointer with no null test; here it is
     // statically initialised to DefaultFdump (DACOM.cpp), so it is called unconditionally
     // too.
-    // Retail: 0x06201511
     void FdumpAlchemyError(int line, const char* message)
     {
         g_Fdump(FDUMP_ERROR, g_FdumpErrorFmt, g_AlchemyCppPath, line, message);

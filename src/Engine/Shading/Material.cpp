@@ -3477,7 +3477,7 @@ void* __thiscall CEcEtMaterial::GetParameterAddress(unsigned long index)
     }
 }
 
-// Retail: 0x06eb5dd0
+// Retail: 0x06eb60b0
 void* __thiscall CDcDtEtMaterial::GetParameterAddress(unsigned long index)
 {
     // Dc, then the diffuse and emissive texture blocks.
