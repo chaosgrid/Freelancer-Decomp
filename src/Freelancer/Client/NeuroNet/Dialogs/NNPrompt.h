@@ -79,7 +79,7 @@ public:
     void SetResult(PromptAnswer* value) { m_Result = value; }
 
     // PROMPT_MODE_TEXT_ENTRY. Raise (or reuse) the NN_Prompt, centre it, show ids in style
-    // 0x5c12, seed the edit with *text, point the dialog at *text and at a local result, capture
+    // TEXT_STYLE_PROMPT_ENTRY, seed the edit with *text, point the dialog at *text and at a local result, capture
     // the mouse, then pump frames until it is gone. False when the message pump sees WM_QUIT;
     // otherwise result == PROMPT_ANSWER_YES (OK or Enter). text is not null-tested.
     static bool RunTextEntry(unsigned ids, std::wstring* text, bool updateServer,

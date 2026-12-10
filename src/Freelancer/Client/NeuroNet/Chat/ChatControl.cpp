@@ -30,6 +30,20 @@ CWinfactory<CChatControl> g_ChatControlFactory("ChatControl");
 // Types and helpers local to this file.
 namespace
 {
+    // Tool tips (resources.dll).
+    constexpr unsigned IDS_TIP_PLAYER_DATA = 0x1b74;             // "Player data"
+    constexpr unsigned IDS_TIP_SYSTEM_CHAT_CHANNEL = 0x1b76;     // "System chat channel"
+    constexpr unsigned IDS_TIP_LOCAL_CHAT_CHANNEL = 0x1b77;      // "Local area chat channel"
+    constexpr unsigned IDS_TIP_GROUP_CHAT_CHANNEL = 0x1b78;      // "Group chat channel"
+    constexpr unsigned IDS_TIP_CHAT_LOG = 0x1b7c;                // "Log of chat messages"
+    constexpr unsigned IDS_TIP_CONSOLE_CHAT_CHANNEL = 0x1b8c;    // "Console chat channel"
+
+    // Text styles of the panel's titles and of the private list's header row. ChatRegisterTextStyles
+    // does not register them.
+    constexpr unsigned short TEXT_STYLE_CHAT_PANE_TITLE = 0xfaa9;
+    constexpr unsigned short TEXT_STYLE_CHAT_HEADER = 0x3df7;
+    constexpr unsigned short TEXT_STYLE_CHAT_HEADER_SORTED = 0xda80;
+
     // The panel layout values, in the original's initializer order. Create reads only the
     // history width and the Broadcast and Private list positions and widths; the
     // g_ChatUnused values feed only the initializers after them.
@@ -238,17 +252,17 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     SetMesh("Interface\\NeuroNet\\Chat\\CHAT_background.cmp", 0);
 
     {
-        CStyleNode style(0xfaa9);
+        CStyleNode style(TEXT_STYLE_CHAT_PANE_TITLE);
         RdlAppendClone(m_BroadcastTitleText, style);
     }
     LoadIDsTextIntoRdl(IDS_BROADCAST_CHANNELS, m_BroadcastTitleText, L"DEBUG - Broadcast Channels");
     {
-        CStyleNode style(0xfaa9);
+        CStyleNode style(TEXT_STYLE_CHAT_PANE_TITLE);
         RdlAppendClone(m_HistoryTitleText, style);
     }
     LoadIDsTextIntoRdl(IDS_CHAT_HISTORY, m_HistoryTitleText, L"DEBUG - Chat History");
     {
-        CStyleNode style(0xfaa9);
+        CStyleNode style(TEXT_STYLE_CHAT_PANE_TITLE);
         RdlAppendClone(m_PrivateTitleText, style);
     }
     LoadIDsTextIntoRdl(IDS_PRIVATE_CHANNELS, m_PrivateTitleText, L"DEBUG - Private Channels");
@@ -273,7 +287,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_HistoryDisplay->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
         m_HistoryDisplay->SetDrawFrame(false);
         m_HistoryDisplay->SetKeepScrolledToEnd(true);
-        m_HistoryDisplay->GetToolTipHoverInfo()->IDsAlt = 0x1b7c;
+        m_HistoryDisplay->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CHAT_LOG;
         m_HistoryDisplay->SetToolTipEnabled(true);
     }
 
@@ -331,7 +345,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_PrivateList->SetRowHighlights(false);
         m_PrivateList->SetCellMargins(2, 0);
         m_PrivateList->SetTipMode(TABLE_TIP_SINGLE);
-        m_PrivateList->GetToolTipHoverInfo()->IDsAlt = 0x1b74;
+        m_PrivateList->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_PLAYER_DATA;
         m_PrivateList->SetToolTipEnabled(true);
         m_PrivateList->SetScrollBarGap(m_PrivateList->GetScrollBarGap() * 4.0f);
         m_PrivateList->SetCallback(ChatControlPrivateCallback, this);
@@ -532,13 +546,13 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                 }
 
                 if (entry.Key == CHAT_ID_CHANNEL1.ID)
-                    tipIDs = 0x1b76;
+                    tipIDs = IDS_TIP_SYSTEM_CHAT_CHANNEL;
                 else if (entry.Key == CHAT_ID_CHANNEL2.ID)
-                    tipIDs = 0x1b77;
+                    tipIDs = IDS_TIP_LOCAL_CHAT_CHANNEL;
                 else if (entry.Key == CHAT_ID_CHANNEL3.ID)
-                    tipIDs = 0x1b78;
+                    tipIDs = IDS_TIP_GROUP_CHAT_CHANNEL;
                 else if (entry.Key == CHAT_ID_NONE.ID)
-                    tipIDs = 0x1b8c;
+                    tipIDs = IDS_TIP_CONSOLE_CHAT_CHANNEL;
                 ToolTipHoverInfo* const tip = m_BroadcastList->GetRowTip(row);
                 if (tip != nullptr)
                     tip->IDsAlt = (int)tipIDs;
@@ -810,7 +824,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         }
         bool const sorted = column == m_SortColumn;
         {
-            CStyleNode style((unsigned short)(sorted ? 0xda80 : 0x3df7));
+            CStyleNode style(sorted ? TEXT_STYLE_CHAT_HEADER_SORTED : TEXT_STYLE_CHAT_HEADER);
             RdlAppendClone(text, style);
         }
         {

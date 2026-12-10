@@ -8,11 +8,6 @@
 // Up to five rows of the base's mission offers (the LocationController's MissionVendorProperties
 // bucket, copied once by LoadOffers), a scroll bar, the selected offer's text, its icon and a
 // video window whose material "MV_vidmaterial" gets the offer's icon texture swapped in.
-//
-// Layout: the original's up to m_VideoMaterial, except that the std::string at +0x34c is the
-// current CRT's (the original's string is 0x10 bytes) and moves the members after it by
-// MISSION_VENDOR_STRING_DELTA bytes; the port also leaves out the unused members noted below. The
-// comments give retail offsets.
 
 #include "Interface/EventHandler.h"
 #include "Common/Graphics/SwappedMaterial.h"
@@ -21,7 +16,6 @@
 #include "Common/FmtStr.h"
 #include "Server/Pub.h"
 
-#include <stddef.h>
 #include <stdint.h>
 #include <string>
 
@@ -68,46 +62,44 @@ public:
     static void OnAcceptResult(MissionVendorAcceptanceInfo const& result);
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    Vector m_BasePosition;               // +0x330 {0, -0.1, -1.498}, set by Create
-    ResultCallback m_ResultCallback;      // +0x33c
-    void* m_ResultContext;                 // +0x340
-    unsigned char m_CloseRequested;       // +0x344 OnAcceptResult -> Update
-    // +0x348 MV_videoscreen.3db's material group; the ctor leaves it unwritten
+    Vector m_BasePosition;                  // {0, -0.1, -1.498}, set by Create
+    ResultCallback m_ResultCallback;
+    void* m_ResultContext;
+    unsigned char m_CloseRequested;         // OnAcceptResult -> Update
+    // MV_videoscreen.3db's material group; the ctor leaves it unwritten
     int m_MaterialGroup;
-    std::string m_VideoTexture;            // +0x34c the swapped-in texture name
-    SwappedMaterial m_VideoMaterial;      // +0x35c "MV_vidmaterial"
-    int m_ScrollOffset;                    // +0x370 first offer in row 0
-    // The original has an int here (+0x374) that the constructor and LoadOffers() zero; nothing
-    // reads it.
-    int m_Selected;                        // +0x378 offer index, -1 none
-    FmtStr m_StatusText;                   // +0x37c the full text without a selection
-    MissionVendorProperties* m_Offers;     // +0x394 new[] copy of the bucket
-    int m_OfferCount;                      // +0x398
-    char const** m_IconPaths;              // +0x39c 7 mesh paths (operator_new(0x1c))
-    unsigned m_IconPathCount;              // +0x3a0 7
-    CWinControl* m_AcceptButton;            // +0x3a4 "MissionVendorAcceptButton"
-    CWinControl* m_CloseButton;             // +0x3a8 "MissionVendorCloseButton"
-    CWinControl* m_Title;                   // +0x3ac "MissionVendorTitle"
-    CWinControl* m_SummaryIcons[5];         // +0x3b0 "MissionVendorSummaryIcon%d"
-    CWinControl* m_IconFrames[5];           // +0x3c4 "MissionVendorIconFrame%d"
-    CWinControl* m_SummaryBoxes[5];         // +0x3d8 "MissionVendorSummaryBox%d"
-    CWinControl* m_SummaryDests[5];         // +0x3ec "MissionVendorSummaryDest%d" (offer Title)
-    CWinControl* m_SummaryTitles[5];        // +0x400 "MissionVendorSummaryTitle%d" (offer Description)
-    CWinControl* m_SummaryRewards[5];       // +0x414 "MissionVendorSummaryReward%d"
-    CUIScroll* m_SummaryScroll;             // +0x428 "MissionVendorSummaryScroll"
-    CWinControl* m_MissionDest;             // +0x42c "MissionVendorMissionDest"
-    CWinControl* m_MissionTitle;            // +0x430 "MissionVendorMissionTitle"
-    CWinControl* m_MissionReward;           // +0x434 "MissionVendorMissionReward"
-    CRichTextWin* m_FullText;               // +0x438 "MissionVendorMissionFullText"
-    // The original has a dword here (+0x43c) that nothing writes or reads.
-    CWinControl* m_MissionReject;           // +0x440 "MissionVendorMissionReject"
-    // The original has a dword here (+0x444) that nothing writes or reads.
-    int m_Hovered;                         // +0x448 offer index under the mouse, -1 none
-    int m_Clicked;                         // +0x44c row last clicked, -1 none
-    CWinControl* m_MissionIcon;             // +0x450 "MissionVendorIcon"
-    CWinControl* m_Background;              // +0x454 "MissionVendorBackground"
-    unsigned char m_NoMissions;           // +0x458
+    std::string m_VideoTexture;             // the swapped-in texture name
+    SwappedMaterial m_VideoMaterial;        // "MV_vidmaterial"
+    int m_ScrollOffset;                     // first offer in row 0
+    // The original has an int here that the constructor and LoadOffers() zero; nothing reads it.
+    int m_Selected;                         // offer index, -1 none
+    FmtStr m_StatusText;                    // the full text without a selection
+    MissionVendorProperties* m_Offers;      // new[] copy of the bucket
+    int m_OfferCount;
+    char const** m_IconPaths;               // 7 mesh paths (operator_new(0x1c))
+    unsigned m_IconPathCount;               // 7
+    CWinControl* m_AcceptButton;            // "MissionVendorAcceptButton"
+    CWinControl* m_CloseButton;             // "MissionVendorCloseButton"
+    CWinControl* m_Title;                   // "MissionVendorTitle"
+    CWinControl* m_SummaryIcons[5];         // "MissionVendorSummaryIcon%d"
+    CWinControl* m_IconFrames[5];           // "MissionVendorIconFrame%d"
+    CWinControl* m_SummaryBoxes[5];         // "MissionVendorSummaryBox%d"
+    CWinControl* m_SummaryDests[5];         // "MissionVendorSummaryDest%d" (offer Title)
+    CWinControl* m_SummaryTitles[5];        // "MissionVendorSummaryTitle%d" (offer Description)
+    CWinControl* m_SummaryRewards[5];       // "MissionVendorSummaryReward%d"
+    CUIScroll* m_SummaryScroll;             // "MissionVendorSummaryScroll"
+    CWinControl* m_MissionDest;             // "MissionVendorMissionDest"
+    CWinControl* m_MissionTitle;            // "MissionVendorMissionTitle"
+    CWinControl* m_MissionReward;           // "MissionVendorMissionReward"
+    CRichTextWin* m_FullText;               // "MissionVendorMissionFullText"
+    // The original has a dword here that nothing writes or reads.
+    CWinControl* m_MissionReject;           // "MissionVendorMissionReject"
+    // The original has a dword here that nothing writes or reads.
+    int m_Hovered;                          // offer index under the mouse, -1 none
+    int m_Clicked;                          // row last clicked, -1 none
+    CWinControl* m_MissionIcon;             // "MissionVendorIcon"
+    CWinControl* m_Background;              // "MissionVendorBackground"
+    unsigned char m_NoMissions;
 
 private:
     // Copy the current base's offers, rows from the top, select offer 0.
@@ -126,19 +118,6 @@ private:
     // The control of a row in a column of row controls, null for a row outside 0..4.
     static CWinControl* RowControl(CWinControl* const (&column)[5], int row);
 
-    struct LayoutCheck;
-
     CNNMissionVendor(CNNMissionVendor const&) = delete;
     CNNMissionVendor& operator=(CNNMissionVendor const&) = delete;
-};
-
-// The original's std::string is 0x10 bytes; everything after +0x34c moves by the difference.
-constexpr size_t MISSION_VENDOR_STRING_DELTA = sizeof(std::string) - 0x10;
-
-struct CNNMissionVendor::LayoutCheck
-{
-    static_assert(offsetof(CNNMissionVendor, m_BasePosition) == 0x330, "NN_MissionVendor +0x330");
-    static_assert(offsetof(CNNMissionVendor, m_MaterialGroup) == 0x348, "NN_MissionVendor +0x348");
-    static_assert(offsetof(CNNMissionVendor, m_VideoTexture) == 0x34c, "NN_MissionVendor +0x34c");
-    static_assert(offsetof(CNNMissionVendor, m_VideoMaterial) == 0x35c + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x35c");
 };

@@ -36,6 +36,7 @@
 #include "Common/GoodList.h"
 #include "Common/INIReader.h"
 #include "Common/Reputation.h"
+#include "Common/RoomData.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/CmnMisc.h"
@@ -690,21 +691,21 @@ void CNNDealer::Update()
         if (partnerItem != nullptr)
             Quantity = partnerItem->Count;
         m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)Quantity, 0);
-        swprintf(m_ToolTipText, 0xff, L"%d", Quantity);
-        m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+        swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+        m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
     }
 
     int maxCount = 0;
     if (anySelection)
     {
         // The unit price, and a quantity of at least 1.
-        FormatGroupedNumber(m_ToolTipText, m_TransferItemUnitPrice, -1);
-        m_TransferPriceText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+        FormatGroupedNumber(m_TextScratch, m_TransferItemUnitPrice, -1);
+        m_TransferPriceText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         if (Quantity == 0)
         {
             Quantity = 1;
-            swprintf(m_ToolTipText, 0xff, L"%d", 1);
-            m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+            swprintf(m_TextScratch, 0xff, L"%d", 1);
+            m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         }
 
         if (m_SelectedIndex != -1)
@@ -836,8 +837,8 @@ void CNNDealer::Update()
                 {
                     Quantity = maxCount;
                     m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)maxCount, 0);
-                    swprintf(m_ToolTipText, 0xff, L"%d", Quantity);
-                    m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+                    swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+                    m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
                 }
             }
             else
@@ -862,8 +863,8 @@ void CNNDealer::Update()
 
             // The maximum, the edit box's limit, the prompt, and an engine
             // cannot be traded in at the ship dealer.
-            swprintf(m_ToolTipText, 0xff, L"%d", maxCount);
-            m_TransferItemQuantity->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+            swprintf(m_TextScratch, 0xff, L"%d", maxCount);
+            m_TransferItemQuantity->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
             if (maxCount > 1)
             {
                 m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
@@ -892,16 +893,16 @@ void CNNDealer::Update()
             Archetype::CEquipmentArchetype* const shown = Archetype::GetEquipment(m_TransferItemArchID);
             if (shown != nullptr && shown->GetClassType() == Archetype::A_CLASS_ENGINE)
                 ShowErrorText(TradeMode == TRADE_MODE_SHIP ? 0x52d : 0x52c, 0);
-            swprintf(m_ToolTipText, 0xff, L"%d", m_TransferItemMaxCount);
-            m_TransferItemQuantity->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+            swprintf(m_TextScratch, 0xff, L"%d", m_TransferItemMaxCount);
+            m_TransferItemQuantity->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
             if (m_TransferItemMaxCount > 1)
                 m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
             else
                 m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 0, 0);
         }
 
-        FormatGroupedNumber(m_ToolTipText, Quantity * m_TransferItemUnitPrice, -1);
-        m_QuantityTotalText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+        FormatGroupedNumber(m_TextScratch, Quantity * m_TransferItemUnitPrice, -1);
+        m_QuantityTotalText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
     }
 
     // The ship dealer's help, price and "not enough credits" line. The
@@ -921,17 +922,17 @@ void CNNDealer::Update()
         int shipPrice = m_ShipHullPrice - ownResale + partnerResale;
         if (shipPrice < 0)
             shipPrice = 0;
-        FormatGroupedNumber(m_ToolTipText, shipPrice, IDS_SHIP_PRICE);
-        m_ShipDealerShipPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+        FormatGroupedNumber(m_TextScratch, shipPrice, IDS_SHIP_PRICE);
+        m_ShipDealerShipPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
 
         int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
         if (m_ShipBuyProblem != nullptr && cost > (int)GetPlayerCredits())
         {
             m_ContinueButton->Hide();
             m_ContinueText->Hide();
-            FormatGroupedNumber(m_ToolTipText, cost - (int)GetPlayerCredits(), -1);
+            FormatGroupedNumber(m_TextScratch, cost - (int)GetPlayerCredits(), -1);
             GetIDsStringWWithRawFallback(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP, g_NNTextScratchA, g_NNTextScratchCapacity);
-            swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, m_ToolTipText);
+            swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, m_TextScratch);
             m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
         }
         else
@@ -1052,8 +1053,8 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
         Quantity = (int)b;
         if (Quantity < 0)
             Quantity = 0;
-        swprintf(m_ToolTipText, 0xff, L"%d", Quantity);
-        m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+        swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+        m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         return 0;
     }
 
@@ -1074,9 +1075,9 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
             Quantity = m_TransferItemMaxCount;
         else
             Quantity = value;
-        swprintf(m_ToolTipText, 0xff, L"%d", Quantity);
-        if (_wcsicmp(text, m_ToolTipText) != 0)
-            m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+        swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+        if (_wcsicmp(text, m_TextScratch) != 0)
+            m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
         m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)Quantity, 0);
         return 0;
     }
@@ -1094,7 +1095,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             NNMainButtonOnModalOpen();
             // The NavBar activates its ship dealer tab.
-            CNavBar::OpenButton(7);
+            CNavBar::OpenButton(HOTSPOT_START_SHIP_DEALER);
             return 1;
         }
         if (control == m_ContinueButton && Inventory != nullptr)
@@ -1150,8 +1151,8 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
             // The quantity goes back to 1.
             Quantity = 1;
             m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, 1, 0);
-            swprintf(m_ToolTipText, 0xff, L"%d", Quantity);
-            m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+            swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+            m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
             return 1;
         }
 
@@ -1240,13 +1241,13 @@ void CNNDealer::ShowErrorText(unsigned ids, int arg)
 void CNNDealer::SelectDealerRow(int row, int /*Unused*/)
 {
     // The second argument is never read.
-    SelectRow(row, 1);
+    SelectRow(row);
 
     // Quantity 1 on the slider and the edit box.
     Quantity = 1;
     m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, 1, 0);
-    swprintf(m_ToolTipText, 0xff, L"%d", Quantity);
-    m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
+    swprintf(m_TextScratch, 0xff, L"%d", Quantity);
+    m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
 
     // The row's item on the ship model.
     bool const flag = TradeMode == TRADE_MODE_SHIP || TradeMode == TRADE_MODE_EQUIPMENT;
@@ -1349,7 +1350,7 @@ void CNNDealer::RefreshMarketList()
     // never taken.
     unsigned category = 0;
     if (TradeMode == TRADE_MODE_COMMODITY)
-        m_Mode = 4;
+        m_Mode = NN_FILTER_COMMODITY;
     else if (TradeMode == TRADE_MODE_EQUIPMENT)
         category = 1;
 
@@ -1394,11 +1395,11 @@ void CNNDealer::RefreshMarketList()
         }
 
         // FillItemRow(&counter, arch, filter, stock, package price, 0, 0,
-        // 0, 0, the CanBuyGood byte, 0, 0, 0).
+        // 0, 0, the CanBuyGood byte, 0, 0).
         int const price = GetMarketPackagePrice(entry->Info.GoodID);
         unsigned char const canBuy = (unsigned char)(entry->CanBuyFlags & 0xff);
         bool const rowSelected =
-            FillItemRow(&counter, archID, filter, stock, price, 0, 0, 0, 0, canBuy, 0, 0, 0);
+            FillItemRow(&counter, archID, filter, stock, price, 0, 0, 0, 0, canBuy, 0, 0);
 
         // The first entry FillItemRow reports as the selected row.
         if (selected == nullptr && rowSelected)
@@ -1487,7 +1488,7 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
 
     // The ammo filter needs a launcher for it in the partner's loadout
     // (NNListHasLauncherFor); every other case -- true.
-    if (Inventory != nullptr && Inventory->GetMode() == 1)
+    if (Inventory != nullptr && Inventory->GetMode() == NN_FILTER_AMMO)
         return NNListHasLauncherFor(&Inventory->GetShip().Loadout, Good2Arch(goodID));
     return true;
 }
@@ -1840,7 +1841,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     // The partner's ammo filter, with no reason yet: capped by MAX_PLAYER_AMMO less the count
     // carried; none left -- BUY_REASON_AMMO_LIMIT, 0. A reason already set returns n as it
     // stands.
-    if (Inventory != nullptr && Inventory->GetMode() == 1)
+    if (Inventory != nullptr && Inventory->GetMode() == NN_FILTER_AMMO)
     {
         if (*outReason != BUY_REASON_NONE)
             return count;

@@ -526,7 +526,7 @@ void CNNShipTrader::RefreshRows()
         m_ShipMeshes[row]->SetProperty(WIN_PROP_MESH, PointerArg(m_RowMeshPaths[row]), 0);
         m_ShipNames[row]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)m_RowNameIDs[row], 0);
         m_RowClassTexts[row]->SetProperty(
-            0x1e, (uintptr_t)g_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
+            TEXT_PROP_SET_IDS, (uintptr_t)g_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
         FormatGroupedNumber(priceText, m_RowPrices[row], -1);
         m_ShipPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(priceText), 0);
 
@@ -846,16 +846,15 @@ void CNNShipTrader::SelectRow(int row)
     }
     else if (status == SHIP_ROW_REPUTATION_TOO_LOW)
     {
-        // Reputation (ids 0x61c).
-        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, 0x61c, 0);
+        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, IDS_ERR_REPUTATION_TOO_LOW_TO_BUY, 0);
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();
     }
     else if (m_RowPrices[m_Selected] > m_PlayerWorth)
     {
-        // Too expensive (ids 0x49a).
-        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, 0x49a, 0);
+        // Too expensive.
+        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, IDS_ERR_TRADE_IN_VALUE_TOO_LOW, 0);
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();

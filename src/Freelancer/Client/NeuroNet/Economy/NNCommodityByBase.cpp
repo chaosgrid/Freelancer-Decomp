@@ -247,7 +247,7 @@ void SortCommodityByBaseRows(int column)
                 if (_wcsicmp(nameA, nameB) > 0)
                     swap = true;
             }
-            else if (column == 1)
+            else if (column == COMMODITY_COLUMN_PRICE)
             {
                 if (a.Price > b.Price)
                 {

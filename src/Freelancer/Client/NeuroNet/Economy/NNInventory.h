@@ -119,8 +119,8 @@ public:
     EquipDesc* GetSelectedItem();
     // Select row row of the page (-1: rewind the list to its top and
     // select nothing), point the ship view at the row's item and reset the partner window's
-    // selection. The second argument is never read (every caller pushes 1).
-    void SelectRow(int row, int unused);
+    // selection. The original takes a second argument (always 1) and never reads it.
+    void SelectRow(int row);
     // Select the list row whose item sits on hardpoint name, switching
     // to the filter mode of that hardpoint's type first; the previous selection is restored
     // when no row matches.
@@ -152,10 +152,11 @@ public:
     // falls on the page, fill that row's name / quantity / price / mission / damage / toggle /
     // good-deal / view / mesh / colours (and the dealer's transfer panel for the selected
     // entry), then ++*counter and return whether the entry is the selected one. emptyIDs is the
-    // caption of an empty hardpoint row (archID 0); hpClass is never read.
+    // caption of an empty hardpoint row (archID 0). The original also takes the hardpoint's
+    // class and never reads it.
     bool FillItemRow(int* counter, unsigned archID, int filterMode, int count, int price,
                      int health, unsigned char showToggle, unsigned char equipped,
-                     unsigned char mission, unsigned char usable, int emptyIDs, int hpClass,
+                     unsigned char mission, unsigned char usable, int emptyIDs,
                      unsigned char alwaysShowCount);
 
     int GetMode() const { return m_Mode; }
@@ -259,8 +260,8 @@ protected:
     // it.
     // The original has a byte here that ResetFields() and the dealer's refreshes zero; nothing
     // reads it.
-    // Jettison is refused while set; cleared by ResetFields and Close, never set to 1.
-    unsigned char m_JettisonLocked;
+    // The original has a byte here that ResetFields() and Close() zero and nothing sets; the
+    // jettison paths refuse while it is set, which never happens.
     // The original has a byte here that ResetFields() zeroes and opening the window with a
     // dealer sets to 1; nothing reads it.
     // 1 on open (INV_PROP_OPEN), 0 after a buy or sale; the result callback's first argument.
@@ -274,8 +275,9 @@ protected:
     // The original has two ints here that nothing writes or reads.
     NNInventoryResultFn m_ResultFn;
     void* m_ResultArg;
-    wchar_t m_ToolTipText[0xff];        // swprintf target for the quantity texts
-    wchar_t m_ToolTipFormat[0xff];      // IDS 0x49b
+    // The text of the number, price and cargo-space controls, built here before it is passed on.
+    wchar_t m_TextScratch[0xff];
+    wchar_t m_ToolTipFormat[0xff];      // IDS_CARGO_SPACE_AVAILABLE_FORMAT
     // The original has an int here that ResetFields() zeroes; nothing reads it.
     int m_LastEquipRevision;
     int m_LastCollisionRevision;

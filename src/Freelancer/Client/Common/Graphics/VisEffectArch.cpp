@@ -161,9 +161,9 @@ namespace
                 current->Nickname = nick;
                 // Any other header leaves SegmentMode as it was.
                 if (reader->IsHeader("BeamSpear"))
-                    current->SegmentMode = 0;
+                    current->SegmentMode = BeamEffectArch::SEGMENT_SPEAR;
                 else if (reader->IsHeader("BeamBolt"))
-                    current->SegmentMode = 1;
+                    current->SegmentMode = BeamEffectArch::SEGMENT_BOLT;
             }
             else if (current != nullptr)
             {
@@ -655,7 +655,7 @@ VisEffectArch* FindVisEffectByNickname(char const* nickname)
 void BeamEffectArch::InitDefaults()
 {
     Nickname = nullptr;
-    SegmentMode = 0;
+    SegmentMode = SEGMENT_SPEAR;
     UVModeV = 0;
     UVModeU = 0;
     // Every float from ColorCoreR to the end (the original stores a 28th float, which the port
@@ -672,12 +672,12 @@ void BeamEffectArch::Clamp()
 {
     if (Radius0 < RadiusNear)
         Radius0 = RadiusNear;
-    if (SegmentMode == 0)
+    if (SegmentMode == SEGMENT_SPEAR)
     {
         if (Radius1 < RadiusNear)
             Radius1 = RadiusNear;
     }
-    else if (SegmentMode == 1)
+    else if (SegmentMode == SEGMENT_BOLT)
     {
         if (Radius1 < SecCoreWidth)
             Radius1 = SecCoreWidth;

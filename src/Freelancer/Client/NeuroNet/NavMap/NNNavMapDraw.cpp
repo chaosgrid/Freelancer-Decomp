@@ -755,9 +755,9 @@ void CNNNavMap::DrawRouteLines()
     {
         NavMapItem* from = nullptr;
         NavMapItem* to = nullptr;
-        if (index == -1 && m_WaypointItems[0] != nullptr)
+        if (index == -1)
         {
-            if (m_WaypointItems[0]->Shown == 0)
+            if (m_WaypointItems[0] == nullptr || m_WaypointItems[0]->Shown == 0)
                 continue;
             unsigned const systemID = m_CurrentSystem->GetID();
             if (GetPlayerStarSystemID() != systemID)
@@ -767,9 +767,7 @@ void CNNNavMap::DrawRouteLines()
         }
         else
         {
-            // For Index -1 (no first waypoint) the original reads the slot before
-            // m_WaypointItems[0], the player's marker, and its partner m_WaypointItems[0] is null.
-            from = (index == -1) ? m_PlayerItem : m_WaypointItems[index];
+            from = m_WaypointItems[index];
             if (from == nullptr)
                 continue;
             to = m_WaypointItems[index + 1];
@@ -794,18 +792,16 @@ void CNNNavMap::DrawRouteLines()
     {
         NavMapItem* from = nullptr;
         NavMapItem* to = nullptr;
-        if (index == -1 && m_BestPathItems[0] != nullptr)
+        if (index == -1)
         {
-            if (m_BestPathItems[0]->Shown == 0)
+            if (m_BestPathItems[0] == nullptr || m_BestPathItems[0]->Shown == 0)
                 continue;
             from = m_PlayerItem;
             to = m_BestPathItems[0];
         }
         else
         {
-            // For Index -1 the slot before m_BestPathItems[0] is m_WaypointItems[0x62],
-            // and the partner m_BestPathItems[0] is null.
-            from = (index == -1) ? m_WaypointItems[0x62] : m_BestPathItems[index];
+            from = m_BestPathItems[index];
             if (from == nullptr)
                 continue;
             to = m_BestPathItems[index + 1];

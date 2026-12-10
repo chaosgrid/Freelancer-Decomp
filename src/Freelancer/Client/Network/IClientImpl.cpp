@@ -38,29 +38,16 @@
 #include "Port/BitCast.h"
 
 #include <list>
-#include <map>
 #include <stdint.h>
 #include <string>
 #include <string.h>
-#include <utility>
 
-// Variables local to this file.
-namespace
-{
-    // Touched only by SendCommonPlayerTradeRequestTrade / SendCommonPlayerTradeStopTradeRequest:
-    // incremented per trade request announced, decremented per withdrawal, even when the ship is
-    // not found. Nothing reads it otherwise.
-    int g_PendingTradeRequestCount = 0;
-
-    // Player id -> name. Only SendServerPlayerListAdd / SendServerPlayerListRemove touch it;
-    // nothing reads it.
-    std::map<unsigned, std::wstring> g_PlayerListNames;
-} // namespace
+// The original also counts pending trade requests and keeps a player id -> name map of the
+// player list; nothing reads either.
 
 // Run by the static initializer of g_Client.
 // Retail: 0x005b0840
 IClientImpl::IClientImpl()
-    : Field_0x08(0)
 {
 }
 
@@ -620,7 +607,6 @@ void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*clientID*/, u
         ship->AddShipFlags(SHIP_FLAG_TRADE_REQUEST);
         ChatGroupTradeRequestReceived(shipID);
     }
-    ++g_PendingTradeRequestCount;
 }
 
 // The mirror of RequestTrade.
@@ -635,7 +621,6 @@ void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*clientID*
         ChatGroupTradeRequestRemoved(shipID);
     }
     g_TradeRequested = 0;
-    --g_PendingTradeRequestCount;
 }
 
 // FLPACKET_SERVER_PLAYERLIST (add): the name, the player id, a byte flag.
@@ -643,11 +628,6 @@ void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*clientID*
 void IClientImpl::SendServerPlayerListAdd(unsigned int /*clientID*/, const wchar_t* name, unsigned int playerID,
                                           bool alreadyPresent)
 {
-    std::wstring const nameCopy(name, wcslen(name));
-    // Map insert; an existing entry is kept.
-    std::map<unsigned, std::wstring>::iterator const it =
-        g_PlayerListNames.insert(std::make_pair((unsigned)playerID, std::wstring())).first;
-    it->second = nameCopy;
     ChatPlayerJoined(name, playerID, (unsigned char)alreadyPresent == 0);
 }
 
@@ -655,10 +635,6 @@ void IClientImpl::SendServerPlayerListAdd(unsigned int /*clientID*/, const wchar
 // Retail: 0x005a64f0
 void IClientImpl::SendServerPlayerListRemove(unsigned int /*clientID*/, unsigned int playerID)
 {
-    // The original inserts here too, so an unknown id gets an empty entry, and never erases from
-    // the map; it then copies the name into a local nothing reads. Nothing reads the map at all;
-    // here the departing player's entry is erased.
-    g_PlayerListNames.erase((unsigned)playerID);
     ChatPlayerLeft(playerID, true);
 }
 

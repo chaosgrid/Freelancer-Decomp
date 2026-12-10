@@ -439,6 +439,13 @@ namespace
     const float SOLAR_QUERY_RADIUS = 20000.0f;
     const float ZONE_QUERY_RADIUS = 7500.0f;
 
+    // The visit-byte bit of an object never to be marked visited (VisitFlag leaves it unnamed).
+    constexpr unsigned char VISIT_NEVER = 0x80;
+
+    // The control-exclusion bit of a cinematic (landing sets all bits): the letterbox is shown
+    // and the fire latch drops.
+    constexpr unsigned CONTROL_EXCLUSION_CINEMATIC = 4;
+
     // Once a second, marks nearby solars, zones and factions as visited.
     // Retail: 0x0051cc00
     void HUDCameraScanVisits()
@@ -485,8 +492,8 @@ namespace
                         solar = static_cast<CSolar const*>(obj);
                     const unsigned char visit = solar->GetVisitValue();
 
-                    // Already visited (bit 0) or never to be (bit 7).
-                    if ((visit & 0x81) != 0)
+                    // Already visited or never to be.
+                    if ((visit & (VISIT_SHOWN | VISIT_NEVER)) != 0)
                         continue;
 
                     // Each component rounded to float; |d| sums y*y + z*z first.
@@ -505,10 +512,11 @@ namespace
                     if ((visit & 0x10) != 0)
                         range = SOLAR_VISIT_FLAG10_RANGE;
 
-                    // Strictly inside: the object id marked with the visit byte | 1, server told.
+                    // Strictly inside: the object id marked with the visit byte | VISIT_SHOWN,
+                    // server told.
                     if (gap < range)
                         SetPlayerVisitFlags(solar->GetID(),
-                                                  (unsigned char)(visit | 0x01u), true);
+                                                  (unsigned char)(visit | VISIT_SHOWN), true);
                 }
             }
         }
@@ -531,12 +539,12 @@ namespace
                 {
                     for (unsigned index = 0; index < result.Count; ++index)
                     {
-                        // Unless bit 0 or 7 is set, a player inside the zone grown by 7500 marks
-                        // it with the byte | 0x29.
+                        // Unless VISIT_SHOWN or VISIT_NEVER is set, a player inside the zone grown
+                        // by 7500 marks it with the byte | 0x29.
                         Universe::IZone const* const zone =
                             static_cast<Universe::IZone const*>(result.Items[index]);
                         const unsigned char visit = zone->GetVisit();
-                        if ((visit & 0x81) != 0)
+                        if ((visit & (VISIT_SHOWN | VISIT_NEVER)) != 0)
                             continue;
                         if (!zone->InZone(playerPos, ZONE_QUERY_RADIUS))
                             continue;
@@ -589,11 +597,11 @@ namespace
             if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) != 0)
                 continue;
 
-            // The faction's visit byte (zero when absent); unless bit 0 is set, stored as
+            // The faction's visit byte (zero when absent); unless VISIT_SHOWN is set, stored as
             // byte | 0x41 and sent.
             unsigned char flags = 0;
             GetPlayerVisitFlags(affiliation, &flags, 0, 1);
-            if ((flags & 0x01) != 0)
+            if ((flags & VISIT_SHOWN) != 0)
                 continue;
             SetPlayerVisitFlags(affiliation, (unsigned char)(flags | 0x41u), true);
         }
@@ -605,12 +613,12 @@ void CHUDCamera::Update(float deltaSeconds)
 {
     CEqObj* const ship = GameCameraWatchedShip(this);
 
-    // With a ship, control exclusion 4 (cinematic) drives the cursor latch and the letterbox.
+    // With a ship, CONTROL_EXCLUSION_CINEMATIC drives the cursor latch and the letterbox.
     // Excluded: unless the local server tick is held, cursor off and bars in. Not excluded:
     // cursor on and bars out.
     if (ship != nullptr)
     {
-        if (ship->IsControlExcluded(4))
+        if (ship->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC))
         {
             if (!IsClientServerTickPaused())
             {
@@ -627,12 +635,13 @@ void CHUDCamera::Update(float deltaSeconds)
         }
     }
 
-    // The fire latch drops when USER_FIRE_WEAPONS is no longer held, the ship is excluded from
-    // control 4, or a NeuroNet window is up. As in the original, the exclusion is asked even
-    // with no ship.
+    // The fire latch drops when USER_FIRE_WEAPONS is no longer held, the ship is under
+    // CONTROL_EXCLUSION_CINEMATIC, or a NeuroNet window is up. As in the original, the exclusion
+    // is asked even with no ship.
     if (g_HUDFireHeld != 0)
     {
-        if (!KeyMapIsCommandHeld(USER_FIRE_WEAPONS) || ship->IsControlExcluded(4) || g_NNScreenUp)
+        if (!KeyMapIsCommandHeld(USER_FIRE_WEAPONS) || ship->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC) ||
+            g_NNScreenUp)
             g_HUDFireHeld = 0;
     }
 

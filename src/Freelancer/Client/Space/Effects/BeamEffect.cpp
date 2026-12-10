@@ -325,9 +325,9 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
         return 1;
     }
 
-    if (arch->SegmentMode == 0)
+    if (arch->SegmentMode == BeamEffectArch::SEGMENT_SPEAR)
         BuildSingleSegment(useXform, t, intensity);
-    else if (arch->SegmentMode == 1)
+    else if (arch->SegmentMode == BeamEffectArch::SEGMENT_BOLT)
         BuildMultiSegment(useXform, t, intensity);
     return 1;
 }
@@ -542,7 +542,7 @@ namespace
     }
 } // namespace
 
-// The SegmentMode 1 ("BeamBolt") builder; returns 1. A tip cross (tipR) fanned from the
+// The SEGMENT_BOLT ("BeamBolt") builder; returns 1. A tip cross (tipR) fanned from the
 // origin, then a tube: origin -> start behind it, the nearR ring around the origin, the ring
 // pushed forward to mid, and mid -> mid+end in front.
 // Retail: 0x004fb1e0

@@ -33,6 +33,9 @@ namespace
     char const g_PromptFrameMesh[] = "Interface\\NeuroNet\\errorexplanation.cmp";
     char const g_PromptExitMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";
     wchar_t const g_PromptEditSeed[] = L" ";
+
+    // The text style of the text-entry prompt's question.
+    constexpr unsigned short TEXT_STYLE_PROMPT_ENTRY = 0x5c12;
 } // namespace
 
 CNNPrompt::CNNPrompt()
@@ -121,7 +124,7 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     }
 
     // A non-zero YesToolTipIDs replaces the default OK / Yes tool tip.
-    int yesToolTip = (m_Mode == PROMPT_MODE_TEXT_ENTRY) ? 0xd48 : 0;
+    int yesToolTip = (m_Mode == PROMPT_MODE_TEXT_ENTRY) ? IDS_TIP_ACCEPT_PASSWORD : 0;
     if (payload->YesToolTipIDs != 0)
         yesToolTip = payload->YesToolTipIDs;
     int const noToolTip = payload->NoToolTipIDs;
@@ -138,13 +141,13 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     else if (m_Mode == PROMPT_MODE_YES_NO || m_Mode == PROMPT_MODE_CHOICE)
     {
         Vector yesPosition = {-0.07f, -0.065f, -1.0f};
-        unsigned const yesCaption = (m_Mode == PROMPT_MODE_YES_NO) ? 0x4dcu : 0u;
+        unsigned const yesCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_YES : 0u;
         m_PromptYes = CreateRichTextWireButtonControl(
             "PromptYes", "ui_select_item", &yesPosition, &buttonExtents, 0, 0, yesToolTip,
             yesCaption, 0, 0);
 
         Vector noPosition = {0.07f, -0.065f, -1.0f};
-        unsigned const noCaption = (m_Mode == PROMPT_MODE_YES_NO) ? 0x4ddu : 0u;
+        unsigned const noCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_NO : 0u;
         m_PromptNo = CreateRichTextWireButtonControl(
             "PromptNo", "ui_select_item", &noPosition, &buttonExtents, 0, 0, noToolTip, noCaption,
             0, 0);
@@ -391,7 +394,7 @@ bool CNNPrompt::RunTextEntry(unsigned ids, std::wstring* text, bool updateServer
     if (dialog != nullptr)
     {
         CentrePrompt(dialog);
-        dialog->SetPromptIDs(ids, 0x5c12);
+        dialog->SetPromptIDs(ids, TEXT_STYLE_PROMPT_ENTRY);
         // Text is not null-tested.
         wchar_t const* const seed = text->c_str();
         if (dialog->GetPromptEdit() != nullptr)

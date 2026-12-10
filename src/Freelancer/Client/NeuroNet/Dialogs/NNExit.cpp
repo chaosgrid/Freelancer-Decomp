@@ -18,6 +18,7 @@
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
+#include "Resources/StringIDs.h"
 
 #include <stdio.h>
 #include <windows.h>
@@ -29,6 +30,8 @@ namespace
 {
     char const g_ExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
     char const g_ExitTextFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
+
+    constexpr unsigned IDS_EXIT_GAME_QUESTION = 0x726;   // "EXIT GAME?" (resources.dll)
 } // namespace
 
 CNNExit::CNNExit()
@@ -100,9 +103,9 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     }
 
     // No null test on the three captions.
-    m_ExitText->SetProperty(TEXT_PROP_SET_IDS, 0x726, 0);
-    m_ButtonText[0]->SetProperty(TEXT_PROP_SET_IDS, 0x727, 0);
-    m_ButtonText[1]->SetProperty(TEXT_PROP_SET_IDS, 0x728, 0);
+    m_ExitText->SetProperty(TEXT_PROP_SET_IDS, IDS_EXIT_GAME_QUESTION, 0);
+    m_ButtonText[0]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_YES, 0);
+    m_ButtonText[1]->SetProperty(TEXT_PROP_SET_IDS, IDS_SERVER_SELECT_NO, 0);
 
     DrawLayer = 0x6e;
     DrawSubLayer = 6;

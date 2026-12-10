@@ -234,7 +234,8 @@ private:
     wchar_t* m_Text;
     unsigned m_Capacity;
     int m_MaxLines;                // sentinel 0x7fff
-    unsigned char m_ChildAlloc;   // the child vector's allocator byte (Construct: this >> 24)
+    // The original's child vector also holds an allocator byte that nothing reads; it is left
+    // out.
     FontStringChildSlot* m_ChildBegin;
     FontStringChildSlot* m_ChildEnd;
     FontStringChildSlot* m_ChildCap;

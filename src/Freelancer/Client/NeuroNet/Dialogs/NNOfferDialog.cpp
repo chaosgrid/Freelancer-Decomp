@@ -170,7 +170,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingl
                          NNOfferDialogCallback inCallback, void* inContext)
 {
     // Every offer type but OFFER_DIALOG_BRIBE marks the text's places known.
-    if (type != 1)
+    if (type != OFFER_DIALOG_BRIBE)
         KnowledgeMapRevealFmtStr(text);
     m_Context = inContext;
     m_Callback = inCallback;

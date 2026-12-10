@@ -733,8 +733,8 @@ extern unsigned char g_NavMapNoBestPath;    // 0 at start; the client's best-pat
 extern unsigned g_NavMapRequestedSystem;    // the system InitialShow opens
 extern Vector g_NavMapRequestedPos;         // NavMapRequestFocus's focus point
 extern unsigned char g_NavMapRequestedPosFlag; // set with it; Update consumes it
-// {0.005, 0.048, 0} from static init; Update's screen-rect corners start from [0] / [1]. Its
-// purpose is not known.
+// {0.005, 0.048, 0}: the shift of the map's viewport against the window. UpdateScreenRect adds
+// [0] / [1] to both map corners before it projects them; nothing writes it.
 extern float g_NavMapScreenRectOffset[3];
 extern unsigned char g_NavMapRouteChanged;  // BestPath.cpp sets it, RefreshObjectives clears it
 extern unsigned char g_NavMapShowLabels;    // 1 at start; m_LabelButton's toggle

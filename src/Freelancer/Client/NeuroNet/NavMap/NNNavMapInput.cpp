@@ -738,7 +738,8 @@ void CNNNavMap::ShowObjectTools()
         return;
 
     // The political and patrol modes -- none in the corner right of U 0.81 and below V -0.0133 (x87
-    // compares; unordered does not return).
+    // compares; unordered does not return). The original tests the same bounds, although
+    // CursorMapFraction gives V from 0 up inside the map.
     if ((g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL) && u > NAV_MAP_TOOLS_LEGEND_U &&
         v < NAV_MAP_TOOLS_LEGEND_V)
         return;

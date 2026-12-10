@@ -11,7 +11,6 @@
 #include "Common/EqObjArchetype.h"
 #include "MsgWin.h"
 #include "ChatTextInputDisplay.h"
-#include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "NeuroNet/NNGroupControl.h"

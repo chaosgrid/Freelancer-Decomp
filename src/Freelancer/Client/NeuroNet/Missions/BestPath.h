@@ -27,7 +27,8 @@ class Vector;
 // objective's state, the high bits are one-shot requests (below).
 enum ObjectiveState
 {
-    OBJECTIVE_STATE_NO_NUMBER = 9,  // listed without a stop number on the nav map
+    // Marked on the nav map without a stop number; left out of its objective list.
+    OBJECTIVE_STATE_NO_NUMBER = 9,
     OBJECTIVE_STATE_NUMBERED = 0xa // a numbered stop (ids 0x4df)
 };
 enum ObjectiveStateBits

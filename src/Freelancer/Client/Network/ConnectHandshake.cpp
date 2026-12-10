@@ -25,8 +25,7 @@
 // WaitForServerResponse.
 long g_ConnectResult = 0;
 
-// True while WaitForServerResponse runs. Nothing in freelancer.exe reads it.
-bool g_WaitingForServer = false;
+// The original also keeps a flag that is true while WaitForServerResponse runs; nothing reads it.
 
 // Retail: 0x005a8760
 extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
@@ -37,7 +36,6 @@ extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
 // Retail: 0x005a89b0
 ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout)
 {
-    g_WaitingForServer = true;
     ServerWaitResult result = SERVER_WAIT_ANSWERED;
     g_ConnectResult = 0;
     // Kept as a float, as in the original.
@@ -132,7 +130,6 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
         {
             result = (g_ConnectResult != DPNERR_SESSIONFULL) ? SERVER_WAIT_CONNECT_ERROR : SERVER_WAIT_SESSION_FULL;
         }
-        g_WaitingForServer = false;
         return result;
     }
 
@@ -148,6 +145,5 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
         }
     }
 
-    g_WaitingForServer = false;
     return result;
 }

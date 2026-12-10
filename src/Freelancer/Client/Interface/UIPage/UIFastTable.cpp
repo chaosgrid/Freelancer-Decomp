@@ -85,8 +85,6 @@ void FontString::CopyFrom(FontString const* other)
         m_Text[length] = L'\0';
     }
     m_MaxLines = other->m_MaxLines;
-    // The child vector's allocator byte.
-    m_ChildAlloc = other->m_ChildAlloc;
 
     // A zero count still allocates. Each slot copies the pointer and the kind byte and
     // AddRefs a set pointer.

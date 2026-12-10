@@ -20,6 +20,7 @@
 #include "Interface/ServerFilter.h"
 #include "Core/RegKeyStack.h"
 #include "Port/Vc6Sort.h"
+#include "GunDll/Protocol.h"
 
 #include <algorithm>
 #include <malloc.h>
@@ -47,6 +48,22 @@ unsigned char g_InternetServerList = 1;
 namespace
 {
     char const g_LoginMgrSource[] = "E:\\FL\\Scratch\\Source\\Client\\LoginMgr.cpp";
+
+    // m_LoginStatus until the server answers a login; no LoginStatus value of the server.
+    constexpr LoginStatus LOGIN_STATUS_UNANSWERED = (LoginStatus)5;
+
+    // The list server's port (28810) unless [ListServer] port sets another.
+    constexpr unsigned int DEFAULT_LIST_SERVER_PORT = 0x708a;
+
+    // The list server's view of Freelancer servers, asked for page by page.
+    constexpr unsigned long SERVER_LIST_VIEW_ID = 0x65;
+
+    // The fields of a list-server type code 0xSDKK (Protocol.h): D says request, response or
+    // event, S the service. The service test also covers the byte above S.
+    constexpr unsigned long GUN_TYPE_DIRECTION_MASK = 0xf00;
+    constexpr unsigned long GUN_TYPE_DIRECTION_RESPONSE = 0x200;
+    constexpr unsigned long GUN_TYPE_SERVICE_MASK = 0xff000;
+    constexpr unsigned long GUN_TYPE_SERVICE_HOST_BROWSE = 0x7000;
 
     // A REG_SZ value of the top key, decoded by HexToWide into out.
     // False when the value is missing, not REG_SZ, its size is -1, or the second read does
@@ -283,14 +300,14 @@ CLoginMgr::CLoginMgr()
     , m_CreateAccount(0)
     , m_LoginTimeout(50000.0f)
     , m_LoginResponse(0)
-    , m_LoginStatus(5)
+    , m_LoginStatus(LOGIN_STATUS_UNANSWERED)
     , SaveFailureCount(0)
     , m_CharacterInfoTimeout(3000.0f)
     , m_CharacterInfoArrived(0)
     , m_CharacterSelectTimeout(3000.0f)
     , m_CharacterSelectResponse(0)
     , m_ListServerHost("FLListServer2")
-    , m_ListServerPort(0x708a)
+    , m_ListServerPort(DEFAULT_LIST_SERVER_PORT)
     , m_Gun(nullptr)
     , m_ServerListChanged(0)
     , m_ServerListPage(0)
@@ -348,7 +365,7 @@ CLoginMgr::~CLoginMgr()
     m_CharacterSelectResponse = 0;
 }
 
-// The list server's server-list reply 0x7204. A non-empty page asks the browser for the next
+// The list server's server-list reply GUN_TYPE_PAGE_RES. A non-empty page asks the browser for the next
 // one; each entry is appended to m_Servers when no entry with the same ID and ServerSig is there
 // yet, and copied into m_PendingDirectServers when its ServerSig is non-empty and the matching
 // m_Servers entry has Lan clear. Every path returns 0.
@@ -357,7 +374,8 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
 {
     Gun2::GUNPageRes* body = static_cast<Gun2::GUNPageRes*>(message->Body);
     unsigned long const type = body->Type;
-    if ((type & 0xf00) != 0x200 || (type & 0xff000) != 0x7000 || type != 0x7204)
+    if ((type & GUN_TYPE_DIRECTION_MASK) != GUN_TYPE_DIRECTION_RESPONSE ||
+        (type & GUN_TYPE_SERVICE_MASK) != GUN_TYPE_SERVICE_HOST_BROWSE || type != GUN_TYPE_PAGE_RES)
     {
         return 0;
     }
@@ -373,7 +391,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
     {
         unsigned int const page = m_ServerListPage;
         m_ServerListPage = page + 1;
-        m_Gun->GetBrowser()->RequestPage(0x65, page, 0, 0, 0);
+        m_Gun->GetBrowser()->RequestPage(SERVER_LIST_VIEW_ID, page, 0, 0, 0);
     }
     else
     {
@@ -865,7 +883,7 @@ int CLoginMgr::Login()
 void CLoginMgr::OnLoginResponse(unsigned int unused, unsigned char const* status)
 {
     (void)unused;
-    m_LoginStatus = *status;
+    m_LoginStatus = (LoginStatus)*status;
     m_LoginResponse = 1;
 }
 
@@ -1072,7 +1090,7 @@ bool CLoginMgr::RequestServerList()
         m_ServerListRequestPending = 0;
         if (m_ServerListPage != 0)
             return false;
-        m_Gun->GetBrowser()->RequestPage(0x65, 0, 0, 0, 0);
+        m_Gun->GetBrowser()->RequestPage(SERVER_LIST_VIEW_ID, 0, 0, 0, 0);
         ++m_ServerListPage;
         return true;
     }

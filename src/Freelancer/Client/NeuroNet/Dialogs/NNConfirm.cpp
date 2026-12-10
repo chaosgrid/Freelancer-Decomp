@@ -162,8 +162,8 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (msg == WIN_MSG_ESCAPE)
     {
-        // OnEvent with USER_CANCEL -- "no".
-        OnEvent(0xf);
+        // Escape answers "no".
+        OnEvent(USER_CANCEL);
         return 0;
     }
     return 0;

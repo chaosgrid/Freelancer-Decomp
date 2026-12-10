@@ -179,8 +179,7 @@ public:
     // IChatClient (FLPACKET_COMMON_CHATMSG).
     void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) override;
 
-    // Zeroed by the constructor; nothing else reads or writes it.
-    unsigned int Field_0x08;
+    // The original has one more member here that the constructor zeroes; nothing reads it.
 };
 
 // Only the Client data object crosses this boundary; the class has no export attribute.

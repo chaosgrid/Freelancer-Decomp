@@ -115,7 +115,7 @@ void CNNScanner::Update()
     {
         EquipDesc const& desc = *it;
         bool const isSelected = FillItemRow(&counter, desc.ArchID, GetItemFilterMode(&desc),
-                                             desc.Count, 0, 0, 0, 0, 0, 1, 0, 0, 0);
+                                             desc.Count, 0, 0, 0, 0, 0, 1, 0, 0);
         if (selected == nullptr && isSelected)
             selected = &desc;
     }

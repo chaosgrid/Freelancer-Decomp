@@ -12,6 +12,7 @@
 #include "Common/NewCharDB.h"
 #include "DALib/Net.h"
 #include "Server/CharacterSet.h"
+#include "Server/IServerTypes.h"
 
 #include <map>
 #include <string>
@@ -114,7 +115,7 @@ public:
     CLoginMgr();
     virtual ~CLoginMgr();
 
-    // The list server's reply 0x7204 into m_Servers / m_PendingDirectServers, the next page
+    // The list server's reply GUN_TYPE_PAGE_RES into m_Servers / m_PendingDirectServers, the next page
     // requested through the browser. Reached through the CGunWrapper m_Gun (CreateGun).
     virtual long __stdcall Read(Gun2::GUNQueueMessage* message) override;
 
@@ -170,7 +171,7 @@ public:
     bool CreateGun();
     // Without a connected browser: m_ServerListRequestPending = 1 and false. With one:
     // m_ServerListRequestPending = 0 and, the first time only (m_ServerListPage == 0),
-    // RequestPage(0x65, 0, 0, 0, 0) and m_ServerListPage + 1 -> true.
+    // RequestPage(SERVER_LIST_VIEW_ID, 0, 0, 0, 0) and m_ServerListPage + 1 -> true.
     bool RequestServerList();
     // LAN enumeration, LAN entries aging out (ping SERVER_PING_NO_ANSWER after 5 s, dropped
     // after 30 s), then the direct-server queue m_PendingDirectServers / m_RetryDirectServers
@@ -233,7 +234,7 @@ public:
     void SetLoginPassword(wchar_t const* value) { m_LoginPassword = value; }
     void SetLoginPassword(std::wstring&& value) { m_LoginPassword = std::move(value); }
     void SetCreateAccount(unsigned char value) { m_CreateAccount = value; }
-    unsigned char GetLoginStatus() const { return m_LoginStatus; }
+    LoginStatus GetLoginStatus() const { return m_LoginStatus; }
     void SetCharacterInfoArrived(unsigned char value) { m_CharacterInfoArrived = value; }
     wchar_t const* GetSelectCharacterName() const { return m_SelectCharacterName; }
     unsigned int GetServerListPage() const { return m_ServerListPage; }
@@ -252,7 +253,7 @@ private:
     unsigned char m_CreateAccount;                   // LoginInfo::CreateFlag
     float m_LoginTimeout;
     unsigned char m_LoginResponse;                   // set by OnLoginResponse
-    unsigned char m_LoginStatus;                      // 5 at construction; LOGIN_ACCEPTED when accepted
+    LoginStatus m_LoginStatus;                        // LOGIN_STATUS_UNANSWERED at construction
 public:
     COwnerList<CharacterSet::CharacterInfo> Characters; // filled by CharacterSelectReceiveCharacterInfo
     // The original has a dword here that nothing writes or reads.
@@ -285,7 +286,6 @@ extern bool g_CommandLineG;         // "+G" on the command line (Main.cpp)
 extern IServer* g_Server;
 extern IChatServer* g_ChatServer;
 extern long g_ConnectResult;         // set by HandleConnectError
-extern bool g_WaitingForServer;
 extern char g_LocalServerDll[32];    // "Server.dll", or [Freelancer] local_server
 
 // The LAN / INTERNET pick of TypeSelect's multiplayer prompt: the first is set to 1, the second

@@ -19,8 +19,15 @@ class INIReader;
 // of the effect ini. Each member names its INI key.
 struct BeamEffectArch
 {
+    // The section a beam comes from, which picks its geometry builder.
+    enum SegmentModeType : int
+    {
+        SEGMENT_SPEAR = 0,     // [BeamSpear]: a single segment
+        SEGMENT_BOLT = 1,      // [BeamBolt]: several segments
+    };
+
     char* Nickname;            // StringAlloc'd (a CacheString in the original)
-    int SegmentMode;           // 0=BeamSpear → single, 1=BeamBolt → multi
+    SegmentModeType SegmentMode;
     int UVModeV;               // head_texture: star=1 → V∈{0,.5}, else {.5,1}
     int UVModeU;               // trail_texture: thin=1 → U∈{0,.45}, else {.55,1}
     float ColorCoreR;          // tip_color

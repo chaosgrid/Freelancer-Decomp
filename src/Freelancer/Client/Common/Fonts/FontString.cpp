@@ -645,7 +645,6 @@ void FontString::Construct()
     m_Text = nullptr;
     m_Capacity = 0;
     m_MaxLines = 0x7fff;
-    m_ChildAlloc = (unsigned char)(reinterpret_cast<uintptr_t>(this) >> 24);
     m_ChildBegin = nullptr;
     m_ChildEnd = nullptr;
     m_ChildCap = nullptr;
