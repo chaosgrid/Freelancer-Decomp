@@ -1,12 +1,12 @@
-// Gf::ObjectProp: a room prop. One engine instance loaded from a PetalDB archetype, optionally
+// CObjectProp: a room prop. One engine instance loaded from a PetalDB archetype, optionally
 // with the ship loadout's equipment attached and its lights blinking. Built by RoomControl per
-// room prop record and by the Thorn spawn per COMPOUND entity. sizeof 0x80.
+// room prop record and by the Thorn spawn per COMPOUND entity.
 //
 // Retail: freelancer.exe, Client\Gf\ObjectProp.cpp.
 
 #pragma once
 
-#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h"
 #include "AnimScriptSet.h"
 #include "Common/Csys.h"
 #include "Space/Effects/FlashLight.h"
@@ -15,63 +15,58 @@
 #include <list>
 #include <string>
 
-// Vtable 0x005cbc0c, operator new(0x80) in FUN_0044a030 and FUN_0044e430.
-
 class CHardpointSummary;
 
-// The prop description FUN_0044a030 / FUN_0044e430 fill on the stack and FUN_004464f0 reads
-// (sizeof 0x64; three VC6 strings at +0x00 / +0x10 / +0x54).
+// The prop description the room's prop loaders fill and CObjectProp::Load reads.
 struct PropData
 {
     // Empty strings, Type -1, Pos 0, Orient identity.
     PropData();
-    // FUN_00445ea0 -- the three strings, last to first.
 
-    std::string TemplateObject;   // +0x00 the archetype / PetalDB nickname (or a "$..." indirection)
-    std::string Name;       // +0x10 the entity name (FUN_0044a2f0 finds props by it)
-    int Type;               // +0x20 PetalCategory (Fuse.h): 0/5/6 PetalDB, 1..4 archetypes
+    std::string TemplateObject;   // the archetype / PetalDB nickname (or a "$..." indirection)
+    std::string Name;       // the entity name (the room finds props by it)
+    // PetalCategory (Fuse.h): PETAL_CATEGORY_ROOM, PETAL_CATEGORY_EQUIPMENT_CART and
+    // PETAL_CATEGORY_PROP from PetalDB, the others archetypes.
+    int Type;
     Vector Pos;
     Matrix Orient;
-    std::string Loadout;    // +0x54 only read for Type 1
+    std::string Loadout;    // only read for PETAL_CATEGORY_SPACESHIP
 };
 
 class CObjectProp : public CRoomObject
 {
 public:
-    // FUN_00445f40 (thiscall, RET 8).
     CObjectProp(CRoomRuntime* inOwner, PropData const& data);
-    // FUN_00446020 (FUN_00446000 is the scalar deleting destructor).
     ~CObjectProp() override;
 
-    void Update(double deltaSeconds) override;      // 5  FUN_00446a60
+    void Update(double deltaSeconds) override;
     InstanceIndex GetEngineInstance() override;
     void DrawOpaque(ICamera* camera) override;
-    void DrawTranslucent(ICamera* camera) override; // 8  FUN_00446b40
+    void DrawTranslucent(ICamera* camera) override;
 
-    // RoomControl's reads (FUN_0044a030 / FUN_0044e430 read +0x58, the script table's +0x0c;
-    // FUN_00449420 tests +0x49).
+    // Read by the room's prop loaders.
     unsigned long GetMainScript() const { return m_Scripts.Script; }
     char const* GetName() const { return m_Name.c_str(); }
     void SetDetached(unsigned char value) { m_Detached = value; }
 
 private:
-    InstanceIndex m_Instance;                        // +0x30 -1 until a mesh loaded
-    int m_Type;                                      // +0x34 PropData::Type
-    std::string m_Name;                              // +0x38 PropData::Name
-    unsigned char m_Detached;                       // +0x48 0; gates the draws and the release
+    InstanceIndex m_Instance;                        // -1 until a mesh loaded
+    int m_Type;                                      // PropData::Type
+    std::string m_Name;                              // PropData::Name
+    unsigned char m_Detached;                       // gates the draws and the release
 public:
-    unsigned char RoomMain;                       // +0x49 RoomPropInfo+0x3f (FUN_0044a030)
+    unsigned char RoomMain;                       // RoomPropInfo::RoomMain
 private:
     AnimScriptSet m_Scripts;
-    CHardpointSummary* m_Hardpoints;                  // +0x64 FUN_004467e0, when a loadout loaded
-    std::list<InstanceIndex> m_Attached;             // +0x68 loadout equipment instances
+    CHardpointSummary* m_Hardpoints;                  // LoadLoadout's, when a loadout loaded
+    std::list<InstanceIndex> m_Attached;             // loadout equipment instances
     FlashLightSet m_Flashlights;
 
     // Load the mesh the description names, place it.
     void Load(PropData const& data);
     // Load a PetalDB record's mesh with its extra materials.
     void LoadPetal(void const* record, char const* templateObject);
-    // The nickname id of Template; "$..." names one of the
+    // The nickname id of templateObject; "$..." names one of the
     // current base's ship / terrain nicknames.
     unsigned ResolveTemplate(char const* templateObject);
     // Attach a ship loadout's equipment.

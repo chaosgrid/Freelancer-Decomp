@@ -6,8 +6,8 @@
 
 #include "ObjectShip.h"
 
-#include "Core/Player.h" // GetPlayerEquipDescList (FUN_004c4060) & co.
-#include "Common/CliArch.h"          // CliObjMaterialPaths, CliEngine*, CliObjRecomputeLODPickExplicit
+#include "Core/Player.h"
+#include "Common/CliArch.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "Core/GameOptions.h"
 #include "GF.h"
@@ -40,15 +40,14 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_00668a9c -- the ObjectShip singleton. Written by RebuildModel, cleared by the destructor.
+    // The CObjectShip singleton. Written by RebuildModel, cleared by the destructor.
     CObjectShip* g_GFObjectShip = nullptr;
 
-    // DAT_00668a98 -- ObjectShip.cpp's 3DMathEngine, FUN_005b73e0 on first use.
+    // ObjectShip.cpp's 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_ObjectShipMath = nullptr;
-    // DAT_00668aac -- the second one, FUN_00448c40's.
+    // The second one, GFShipPlaceOnMount's.
     CI3DMathEngine* g_ObjectShipMountMath = nullptr;
 
-    // .rdata 0x005cbdbc.
     char const g_ObjectShipCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ObjectShip.cpp";
 
     CI3DMathEngine* ObjectShipMath()
@@ -65,8 +64,8 @@ namespace
         return g_ObjectShipMountMath;
     }
 
-    // The inverse frame the ObjectShip functions build inline: FUN_00447be0 (R^T P), FUN_00411350
-    // (negated), FUN_00447b60 with the nine elements pushed transposed, FUN_00447bb0.
+    // The inverse frame the ObjectShip functions build inline: R^T P negated as the
+    // translation, R transposed as the rotation.
     void ShipInverseFrame(Transform& out, Matrix const& r, Vector const& p)
     {
         Vector rotated;
@@ -85,8 +84,9 @@ namespace
         out.translation = negated;
     }
 
-    // FUN_00447ec0 (cdecl Out, Format, ...) -- vsprintf into a 0x100-byte local, then
-    // Out->Value = StringAlloc(Buffer, false). The previous value is not freed (retail).
+    // vsprintf into a 0x100-byte local, then out->Value = StringAlloc(buffer, false). The
+    // previous value is not freed, as in the original.
+    // Retail: 0x00447ec0
     void FormatHardpointName(CacheString* out, char const* format, ...)
     {
         char buffer[0x100];
@@ -97,7 +97,8 @@ namespace
         out->Value = StringAlloc(buffer, false);
     }
 
-    // FUN_005595a0 (cdecl) -- FUN_00406cd0(Handle, 0, 0) on the companion unless Handle is -1.
+    // CliObjRecomputeLODPickExplicit on the companion unless handle is -1.
+    // Retail: 0x005595a0
     void RecomputeShipCompanionLOD(Archetype::ICliObj* companion, long handle)
     {
         if (handle == -1)
@@ -133,13 +134,14 @@ ObjectShipDesc::~ObjectShipDesc()
 }
 
 // ---------------------------------------------------------------------------------------
-// Engine flame effects (+0xa0)
+// Engine flame effects
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x00446c60
 ObjectShipEngineFX::ObjectShipEngineFX()
     : Instance(ROOM_OBJECT_NO_INSTANCE), Stopping(0), Lifetime(0.0f)
 {
-    // LAB_00446c60. The frame (+0x0c..+0x3b) is not written.
+    // The frame (Pos, Orient) is not written.
     Particles.Clear();
 }
 
@@ -167,7 +169,7 @@ void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex 
     Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
     if (equip->GetClassType() == Archetype::A_CLASS_ENGINE)
     {
-        // The companion's +0x9c flame_effect.
+        // The companion's flame_effect.
         IDString const* const flame = Archetype::CliEngineFlameEffect(equip->Companion);
         if (!flame->IsEmpty())
         {
@@ -210,7 +212,7 @@ void ObjectShipEngineFX::Update(float delta)
     Transform xform = product;
 
     Particles.GetEffect()->SetTransform(0, &xform);
-    // IFxEffect slots 7 / 8 take the float Delta as a pointer-sized argument.
+    // ComposeTransforms and Update take the float delta as a pointer-sized argument.
     Particles.GetEffect()->ComposeTransforms(BitCast<void*>(delta));
     Particles.GetEffect()->Update(BitCast<void*>(delta));
 
@@ -238,7 +240,7 @@ void ObjectShipEngineFX::Update(float delta)
 }
 
 // ---------------------------------------------------------------------------------------
-// Engine sounds (+0xa4 / +0xa8)
+// Engine sounds
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00446eb0
@@ -299,7 +301,7 @@ CObjectShip::~CObjectShip()
     m_LoopSounds = nullptr;
     m_RumbleSounds = nullptr;
     m_Visuals.Clear();
-    // +0x70 keeps its value after the model is destroyed.
+    // m_Instance keeps its value after the model is destroyed.
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
         DALib::g_Engine->DestroyInstance(m_Instance);
     // Cleared whichever ship this is.
@@ -351,12 +353,12 @@ void CObjectShip::RebuildModel()
         m_Instance = ROOM_OBJECT_NO_INSTANCE;
     }
 
-    // Retail reads the ship archetype with no test (004472bf); without one (the player has no
-    // ship) the port leaves the model empty, as a failed instance load does.
+    // The original reads the ship archetype with no test; without one (the player has no ship)
+    // the model stays empty here, as after a failed instance load.
     if (m_Ship == nullptr)
         return;
 
-    // The material entries go into RoomObject +0x20.
+    // The material entries go into the room object's MaterialEntries.
     Archetype::ICliObj* const companion = m_Ship->Companion;
     long handle = -1;
     m_Instance = MiscUtilLoadEngineInstance(m_Ship->DAArchetype.Value, DALib::g_DataFileSystem, nullptr, nullptr,
@@ -369,7 +371,6 @@ void CObjectShip::RebuildModel()
         frame.Pos = m_Pos;
         frame.Orient = m_Orient;
         GFShipPlaceOnMount(m_Instance, &frame);
-        // +0x13.
         EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
         m_Visuals.Populate(m_Instance);
         if (RtcSlider::IsEnabled("ship_loadouts"))
@@ -390,7 +391,7 @@ void CObjectShip::BuildHardpointArrays()
     m_EngineFX = new ObjectShipEngineFX[hpCount];
     m_LoopSounds = new ObjectShipEngineSound[hpCount];
     m_RumbleSounds = new ObjectShipEngineSound[hpCount];
-    // get_instance is called once per array.
+    // GetInstance is called once per array.
     int index = 0;
     for (index = 0; index < hpCount; ++index)
     {
@@ -492,9 +493,10 @@ void CObjectShip::DrawEffects(ICamera* camera)
         m_EngineFX[index].Particles.Draw(camera);
 }
 
+// Retail: 0x00447d70
 void CObjectShip::StartEngineEffects()
 {
-    // FUN_00447d70. Only the first engine in the player's list is used.
+    // Only the first engine in the player's list is used.
     EquipDescList& list = GetPlayerEquipDescList();
     std::list<EquipDesc>::iterator it = list.begin();
     for (; it != list.end(); ++it)
@@ -507,7 +509,7 @@ void CObjectShip::StartEngineEffects()
         return;
 
     unsigned const archID = it->GetArchID();
-    int const nozzles = m_Ship->NumExhaustNozzles; // +0xfc
+    int const nozzles = m_Ship->NumExhaustNozzles;
     CacheString hpName;
     hpName.Clear();
     int number = 0;
@@ -538,10 +540,11 @@ void CObjectShip::StopEngineEffects()
     }
 }
 
+// Retail: 0x00447f90
 void CObjectShip::StartEngineSound()
 {
-    // FUN_00447f90. Unlike StartEngineEffects, every engine of the player's list is walked; a
-    // later engine overwrites the sources of an earlier one without releasing them (retail).
+    // Unlike StartEngineEffects, every engine of the player's list is walked; a later engine
+    // overwrites the sources of an earlier one without releasing them, as in the original.
     EquipDescList& list = GetPlayerEquipDescList();
     std::list<EquipDesc>::iterator it = list.begin();
     for (; it != list.end(); ++it)
@@ -564,8 +567,8 @@ void CObjectShip::StartEngineSound()
             if (index == -1)
                 continue;
 
-            // character_loop_sound (+0x78), the element's source as the handle. Retail keeps
-            // bits 3..7 of the flag byte from an unwritten stack slot; the port writes 0.
+            // character_loop_sound, the element's source as the handle. The original leaves
+            // bits 3..7 of the flag byte unset; here they start at zero.
             ObjectShipEngineSound& loop = m_LoopSounds[index];
             const Vector* const loopAt = DALib::g_Engine->GetInstancePosition(loop.Instance);
             SoundPlayKey loopKey;
@@ -576,7 +579,7 @@ void CObjectShip::StartEngineSound()
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineCharacterLoopSound(companion)),
                                 &loopKey, &loop.Source, 0);
 
-            // rumble_sound (+0x60), the same way.
+            // rumble_sound, the same way.
             ObjectShipEngineSound& rumble = m_RumbleSounds[index];
             const Vector* const rumbleAt = DALib::g_Engine->GetInstancePosition(rumble.Instance);
             SoundPlayKey rumbleKey;
@@ -631,10 +634,11 @@ void CObjectShip::SetShipArchetype(unsigned archID)
     m_Ship = Archetype::GetShip(archID);
 }
 
+// Retail: 0x004477d0
 void CObjectShip::MountEquipment(int combined, unsigned archID, unsigned short /*Id*/,
                                  CacheString const* hardpoint, int /*Count*/, float /*Health*/)
 {
-    // FUN_004477d0. The cargo bay is compared by pointer.
+    // The cargo bay is compared by pointer.
     if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
         return;
     int const index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
@@ -698,7 +702,7 @@ void CObjectShip::PlayLaunchScript()
 void CObjectShip::PlayLandingScript(char const* script)
 {
     SetFadeImmediate(1.0f);
-    // 1.0 / DAT_0061650c divided in double, then rounded to float.
+    // 1.0 / the fade duration divided in double, then rounded to float.
     SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, 0);
     Csys frame;
@@ -725,7 +729,7 @@ void __cdecl CObjectShip::OnScriptStopped(void* shipPtr, void* /*Unused*/, unsig
         return;
     if (ship->m_ScriptState == SHIP_SCRIPT_LAUNCHING)
     {
-        // +0xac is left at 1.
+        // m_ScriptState is left at SHIP_SCRIPT_LAUNCHING.
         RequestGameflowMissionBriefing();
         return;
     }
@@ -771,10 +775,9 @@ bool CDealerShipObject::IsVisible()
 void CDealerShipObject::Load(DealerShipDesc const& desc)
 {
     m_Shadow = desc.Shadow;
-    // 1.6f is the float DAT_005cb908.
     SetFloorHeight((float)((double)desc.Height - (double)1.6f));
 
-    // The material entries go into RoomObject +0x20.
+    // The material entries go into the room object's MaterialEntries.
     Archetype::ICliObj* const companion = desc.Ship->Companion;
     long handle = -1;
     m_Instance = MiscUtilLoadEngineInstance(desc.Ship->DAArchetype.Value, DALib::g_DataFileSystem, nullptr,
@@ -798,9 +801,10 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
     RecomputeShipCompanionLOD(companion, handle);
 }
 
+// Retail: 0x00443a10
 void CDealerShipObject::Update(double deltaSeconds)
 {
-    // LAB_00443a10. No option test.
+    // No option test.
     DALib::g_Engine->UpdateInstance(m_Instance, 0, AsOpaqueDword((float)deltaSeconds));
 }
 
@@ -810,9 +814,10 @@ InstanceIndex CDealerShipObject::GetEngineInstance()
     return m_Instance;
 }
 
+// Retail: 0x00443a30
 void CDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
 {
-    // FUN_00443a30. No option, model or camera test.
+    // No option, model or camera test.
     if (m_Shadow != 0)
     {
         float const height = GetFloorHeight();
@@ -825,9 +830,10 @@ void CDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
 // Free functions
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x004482b0
 void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
 {
-    // FUN_004482b0. Always the player's ship archetype and collision groups.
+    // Always the player's ship archetype and collision groups.
     long const instance = instancePtr;
     Archetype::CShipArchetype* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
     std::list<CollisionGroupDesc>& groups = GetPlayerCollisionGroupList();
@@ -864,14 +870,13 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
     CHardpointSummary summary;
     summary.AnalyzeInstance(instance);
     // Each destroyed group's dmg_obj meshes hang by "DpConnect" on the dmg_hp hardpoint; the
-    // parent instance is not checked (retail).
+    // parent instance is not checked, as in the original.
     for (it = groups.begin(); it != groups.end(); ++it)
     {
         if (!(it->Health == 0.0f))
             continue;
-        // Retail (00448423 `call [005c6220h]; mov eax,[eax+44h]`) reads the group's damage list
-        // through null when the ship archetype has no group with this id; the port skips the
-        // group, as the loop above does.
+        // The original reads the group's damage list through null when the ship archetype has
+        // no group with this id; here the group is skipped, as the loop above does.
         Archetype::CollisionGroup const* const group = ship->GetGroupByID(it->ID);
         if (group == nullptr)
             continue;
@@ -899,9 +904,10 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
     ::operator delete(parts);
 }
 
+// Retail: 0x00448c40
 void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
 {
-    // FUN_00448c40. Only the low byte of GetHardpoint's result is tested.
+    // Only the low byte of GetHardpoint's result is tested.
     const ArchetypeIndex archHandle = DALib::g_Engine->GetInstanceArchetype(instance);
     NameKey key;
     key.Name = "HpMount";
@@ -919,7 +925,7 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
     Transform inverse;
     ShipInverseFrame(inverse, mountRotation, mountPos);
 
-    // DAT_00668aac, this function's own math engine.
+    // This function's own math engine.
     Transform frameXform;
     frameXform.rotation = frame->Orient;
     frameXform.translation = frame->Pos;
@@ -943,7 +949,6 @@ Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, Ins
         return out;
     }
 
-    // The hardpoint record is 0x48 bytes.
     const InstanceIndex hpInstance =
         summary->GetInstance(index);
     HardpointInfo const info = summary->GetInfo(index);

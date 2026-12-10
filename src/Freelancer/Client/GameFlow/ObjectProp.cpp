@@ -31,19 +31,19 @@
 // Types and helpers local to this file.
 namespace
 {
-    // .rdata 0x005cbc74 -- the source path ObjectProp.cpp hands FDUMP.
+    // The source path ObjectProp.cpp hands FDUMP.
     char const g_ObjectPropCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ObjectProp.cpp";
 
-    // The HardpointSummary FUN_004467e0 allocates (operator new(0x20), then the Common
-    // constructor, then vptr 0x005cbd68). That vtable's only slot is FUN_004468d0, the scalar
-    // deleting destructor: ~HardpointSummary, then operator delete on flag bit 0.
+    // The CHardpointSummary LoadLoadout allocates: a subclass whose only addition is its own
+    // destructor.
     class CObjectPropHardpoints : public CHardpointSummary
     {
     public:
         ~CObjectPropHardpoints() override {}
     };
 
-    // FUN_005595a0 (cdecl) -- FUN_00406cd0(Handle, 0, 0) on the companion unless Handle is -1.
+    // CliObjRecomputeLODPickExplicit on the companion unless handle is -1.
+    // Retail: 0x005595a0
     void RecomputeCompanionLOD(Archetype::ICliObj* companion, long handle)
     {
         if (handle == -1)
@@ -51,9 +51,7 @@ namespace
         Archetype::CliObjRecomputeLODPickExplicit(companion, handle, nullptr, false);
     }
 
-    // The 0x30-byte frame FUN_004464f0 builds for Engine +0x9c: the 9-dword orientation first,
-    // then the position (+0x24..+0x2c).
-    // Inlined in FUN_00446ac0 / FUN_00446b40: which options show a prop of Type.
+    // Which options show a prop of type (inline in DrawOpaque and DrawTranslucent).
     bool IsPropTypeShown(int type)
     {
         if (type == PETAL_CATEGORY_ROOM)
@@ -72,6 +70,7 @@ PropData::PropData()
     MatrixSetIdentity(Orient);
 }
 
+// Retail: 0x00445f40
 CObjectProp::CObjectProp(CRoomRuntime* inOwner, PropData const& data)
     : CRoomObject(inOwner)
     , m_Instance(ROOM_OBJECT_NO_INSTANCE)
@@ -80,15 +79,16 @@ CObjectProp::CObjectProp(CRoomRuntime* inOwner, PropData const& data)
     , RoomMain(0)
     , m_Hardpoints(nullptr)
 {
-    // FUN_00445f40. Retail runs both FUN_00555a40 and FUN_00555a70 on +0x4c.
+    // Both Init and Reset run on the script table, as in the original.
     m_Scripts.Init();
     m_Scripts.Reset();
     Load(data);
 }
 
+// Retail: 0x00446020
 CObjectProp::~CObjectProp()
 {
-    // FUN_00446020. A detached prop leaves its instances alone.
+    // A detached prop leaves its instances alone.
     if (m_Detached == 0 && m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         std::list<InstanceIndex>::iterator it = m_Attached.begin();
@@ -102,13 +102,13 @@ CObjectProp::~CObjectProp()
         delete m_Hardpoints;
         m_Hardpoints = nullptr;
     }
-    // The member destructors follow (retail runs FUN_00555a90 a second time, on the already
-    // empty table), then ~CRoomObject (FUN_005594b0).
+    // The member destructors follow (the original destroys the script table a second time,
+    // already empty), then ~CRoomObject.
 }
 
+// Retail: 0x00446a60
 void CObjectProp::Update(double deltaSeconds)
 {
-    // FUN_00446a60. Flashlights.Update is FUN_00558470.
     float const delta = (float)deltaSeconds;
     if (RunningLights != 0)
         m_Flashlights.Update(m_Hardpoints, delta);
@@ -129,7 +129,7 @@ void CObjectProp::DrawOpaque(ICamera* /*Camera*/)
         return;
     if (m_Detached != 0)
         return;
-    // A type-5 prop first casts its shadow (FUN_0044b370).
+    // An equipment cart prop first casts its shadow.
     if (m_Type == PETAL_CATEGORY_EQUIPMENT_CART)
     {
         Owner->DrawShadow((unsigned long)GetEngineInstance(), 0.0f,
@@ -138,9 +138,9 @@ void CObjectProp::DrawOpaque(ICamera* /*Camera*/)
     Owner->DrawObject(this);
 }
 
+// Retail: 0x00446b40
 void CObjectProp::DrawTranslucent(ICamera* camera)
 {
-    // FUN_00446b40. Flashlights.Draw is FUN_00558580.
     if (!IsPropTypeShown(m_Type))
         return;
     if (m_Detached != 0)
@@ -191,7 +191,7 @@ void CObjectProp::Load(PropData const& data)
     {
         if (arch == nullptr)
         {
-            // The equipment case builds the severity with FUN_00411c50(0x10000, 1), the others
+            // The equipment case builds the severity with PackNibbleByte(0x10000, 1), the others
             // pass 0x100001 directly -- the same value.
             unsigned severity = 0x100001;
             if (data.Type == PETAL_CATEGORY_EQUIPMENT)
@@ -201,7 +201,7 @@ void CObjectProp::Load(PropData const& data)
         }
         else
         {
-            // +0x13 = the companion's envmap material is not empty; FUN_0041c540, FUN_005595a0.
+            // EnvMap = the companion's envmap material is not empty.
             Archetype::ICliObj* companion = arch->Companion;
             EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
             long handle = -1;
@@ -234,7 +234,7 @@ void CObjectProp::LoadPetal(void const* recordPtr, char const* templateObject)
         return;
     }
 
-    // The record's extra material names as {name, -1} pairs (FUN_0040d830).
+    // The record's extra material names as {name, -1} pairs.
     Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> extras;
     extras.Cookie = 0;
     extras.Begin = nullptr;
@@ -261,9 +261,7 @@ unsigned CObjectProp::ResolveTemplate(char const* templateObject)
     if (templateObject[0] != '$')
         return CreateID(templateObject);
 
-    // The current base's slot for the indirection. Retail reads each through IBase's vtable
-    // (+0x18 .. +0x50, getters of +0x30 .. +0x68); the port's Universe::IBase publishes the same
-    // fields directly.
+    // The current base's slot for the indirection.
     Universe::IBase* base = Universe::GetBase(Owner->GetBaseID());
     if (_stricmp(templateObject, "$ship_sml_01") == 0)
         return base->ShipSml[0];
@@ -352,7 +350,7 @@ void CObjectProp::AttachEquipment(void const* itemPtr, CHardpointSummary* summar
                                               nullptr, false);
     DALib::g_Engine->ReleaseHandle(archHandle);
 
-    // The item's HP_child goes to the loadout hardpoint (Hardpoint +0x18).
+    // The item's HP_child goes to the loadout hardpoint.
     char const* hpName = item->GetHardpoint().Value;
     char const* hpChild = static_cast<Archetype::CAttachedEquipmentArchetype*>(arch)->HPChild.Value;
     if (hpName == nullptr || hpChild == nullptr)

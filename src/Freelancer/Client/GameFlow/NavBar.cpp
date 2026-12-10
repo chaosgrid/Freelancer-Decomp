@@ -6,7 +6,7 @@
 
 #include "NavBar.h"
 
-#include "Core/Player.h" // GetPlayerShipArchetypeID (FUN_004c3e10), visit flags
+#include "Core/Player.h"
 #include "NeuroNet/Economy/BaseMarket.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "GF.h"
@@ -18,12 +18,12 @@
 #include "Space/HUD/HUD_Maneuvers.h"
 #include "Common/Hierarchy.h"
 #include "Space/HUD/HUDTarget.h"
-#include "Common/Mouse.h"          // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
+#include "Common/Mouse.h"
 #include "Interface/UISounds.h"
 #include "Interface/Controls/NNRolloverControl.h"
 #include "LocationController.h"
 #include "MirrorPropertyBucket.h"
-#include "Interface/Controls/NNButtonControl.h"      // CNNButtonControl (+0x330 bits)
+#include "Interface/Controls/NNButtonControl.h"
 #include "NeuroNet/Economy/NNInventory.h"
 #include "NeuroNet/NNMessaging.h"
 #include "NeuroNet/NNModal.h"
@@ -39,7 +39,7 @@
 #include "Common/Archetype.h"
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
-#include "Common/INIReader.h"             // INI_Reader
+#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
@@ -49,8 +49,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// WINFACTORY<NavBar> DAT_006687b4 (LAB_0043d6b0: FUN_004429a0(&DAT_006687b4, "NavBar"), atexit
-// LAB_0043d6d0 -> FUN_00579380).
 CWinfactory<CNavBar> g_NavBarFactory("NavBar");
 
 // Helpers local to this file.
@@ -58,52 +56,47 @@ namespace
 {
     char const g_NavBarCpp[] = "E:\\FL\\Scratch\\Source\\Client\\GF\\NavBar.cpp";
 
-    // DAT_00668828 -- FUN_00441ea0's lazily acquired 3DMathEngine (FUN_005b73e0).
+    // MakeScaledBackground's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_NavBarMath = nullptr;
 
-    // DAT_005cb4d0 (0x3e99999a) -- every slide and scale; DAT_005cb4d4 -- the layout delay.
+    // The duration of every slide and scale, and the layout delay.
     float const ANIM_SECONDS = 0.3f;
     float const LAYOUT_DELAY = 0.25f;
 
-    // LAB_0043d5a0 / LAB_0043d5b0 / LAB_0043d5c0 -- three float statics of this translation unit
-    // (DAT_00668824 = DAT_00668820 = [0x005cb4c4] -0.6, DAT_0066881c = [0x005cb4c8] 0.6). Each
-    // has one XREF, its initializer's write; nothing reads them (the same trio as NN_Repair's and
-    // NN_MissionVendor's).
+    // Three float statics of this translation unit that nothing reads (the same trio as in the
+    // repair and mission vendor windows).
     float g_NavBarStatic668824 = -0.6f;
     float g_NavBarStatic668820 = -0.6f;
     float g_NavBarStatic66881C = 0.6f;
 
-    // The launch checks' voice messages, CreateID'd at load (LAB_0043d5d0 / LAB_0043d5f0 /
-    // LAB_0043d610).
-    unsigned const NAV_BAR_VOICE_NO_ENGINE = CreateID("must_have_mounted_engine_to_launch"); // DAT_00668818
+    // The launch checks' voice messages, CreateID'd at load.
+    unsigned const NAV_BAR_VOICE_NO_ENGINE = CreateID("must_have_mounted_engine_to_launch");
     unsigned const NAV_BAR_VOICE_NO_POWER =
-        CreateID("must_have_mounted_power_plant_to_launch");                                // DAT_00668814
-    unsigned const NAV_BAR_VOICE_NO_SCANNER = CreateID("must_have_mounted_scanner_to_launch"); // DAT_00668810
+        CreateID("must_have_mounted_power_plant_to_launch");
+    unsigned const NAV_BAR_VOICE_NO_SCANNER = CreateID("must_have_mounted_scanner_to_launch");
 
-    // Where an opened service tab slides to (LAB_0043d630 / LAB_0043d650 / LAB_0043d670 /
-    // LAB_0043d690).
+    // Where an opened service tab slides to.
     Vector const NAV_BAR_REPAIR_TARGET = {0.0f, -0.35f, 0.0f};
     Vector const NAV_BAR_SHIP_TARGET = {0.0f, -0.35f, 0.0f};
     Vector const NAV_BAR_NEWS_TARGET = {0.0f, -0.4f, 0.0f};
     Vector const NAV_BAR_MISSION_TARGET = {0.0f, -0.4f, 0.0f};
 
-    // DAT_00610bf0 -- the maneuver tab mesh for 1..3 service tabs.
+    // The maneuver tab mesh for 1..3 service tabs.
     char const* const g_TabMeshes[3] = {"Interface\\Baseside\\CITY_maneuvertab1.cmp",
                                        "Interface\\Baseside\\CITY_maneuvertab2.cmp",
                                        "Interface\\Baseside\\CITY_maneuvertab3.cmp"};
 
-    // DAT_00610c10 -- the tabs' x offsets for 1..3 tabs: DAT_0066882c (.bss, never written),
-    // DAT_00610bfc, DAT_00610c04.
+    // The tabs' x offsets for 1..3 tabs; the single tab's offset is a zero nothing writes.
     float g_NavBarTabOffset1[1] = {0.0f};
     float const g_TabOffset2[2] = {-0.018f, 0.018f};
     float const g_TabOffset3[3] = {-0.037f, 0.0f, 0.037f};
     float const* const g_TabOffsets[3] = {g_NavBarTabOffset1, g_TabOffset2, g_TabOffset3};
 
-    // DAT_00610c1c -- the room buttons' x offsets for 2, 3, 4 and 5 buttons, one
-    // contiguous run as in retail (row 2 at [0], row 3 at [2], row 4 at [5], row 5 at [9]).
-    // FUN_0043e4c0 caps its count at 5 but walks every room button, so a sixth..ninth button
-    // reads on past row 5 into the pointer table DAT_00610c50 (+4..+0x10): those four dwords
-    // are kept here with retail's bits (a ninth button reads index 17, 0x00610c60).
+    // The room buttons' x offsets for 2, 3, 4 and 5 buttons, one contiguous run as in the
+    // original (row 2 at [0], row 3 at [2], row 4 at [5], row 5 at [9]). LayoutRoomButtons caps
+    // its count at 5 but walks every room button, so a sixth..ninth button reads on past row 5;
+    // in the original that is the row pointer table, whose four words are kept here as floats
+    // with the same bits (a ninth button reads index 17).
     float const g_RowOffsetData[18] = {
         0.0325f, -0.0325f,                          // 2
         0.065f, 0.0f, -0.065f,                    // 3
@@ -113,22 +106,22 @@ namespace
         -0.13f,                                                   // 5
         NNFloatBits(0x00668830), NNFloatBits(0x00610c1c), NNFloatBits(0x00610c24),
         NNFloatBits(0x00610c30)};                                                  // past row 5
-    // DAT_00668830 -- row 1 (.bss, never written).
+    // Row 1: a zero nothing writes.
     float g_NavBarRowOffset1[1] = {0.0f};
-    // DAT_00610c50 -- [count] for 1..5; [0] is the dword 0xbe051eb8 (row 5's last float, never
-    // dereferenced: a zero count walks no button).
+    // Indexed by the room button count 1..5; [0] is never read, since a zero count walks no
+    // button.
     float const* const g_RowOffsets[6] = {nullptr, g_NavBarRowOffset1, &g_RowOffsetData[0],
                                          &g_RowOffsetData[2], &g_RowOffsetData[5],
                                          &g_RowOffsetData[9]};
 
-    // DAT_00610c68 -- the maneuver frame mesh for 1..5 room buttons.
+    // The maneuver frame mesh for 1..5 room buttons.
     char const* const g_BoxMeshes[5] = {"Interface\\HUD\\HUD_maneuverbox2.cmp",
                                        "Interface\\HUD\\HUD_maneuverbox3.cmp",
                                        "Interface\\HUD\\HUD_maneuverbox4.cmp",
                                        "Interface\\HUD\\HUD_maneuverbox5.cmp",
                                        "Interface\\HUD\\HUD_maneuverbox6.cmp"};
 
-    // DAT_00610c80 -- 0x13 {IDS name, tooltip ids} pairs (FUN_004d9ca0 is a stricmp walk).
+    // 0x13 {IDS name, tooltip ids} pairs, looked up by case-insensitive name.
     HUDNamedValue const g_HotspotIDs[0x13] = {
         {"IDS_HOTSPOT_EXIT", 0x1965},
         {"IDS_HOTSPOT_BAR", 0x196a},
@@ -150,20 +143,20 @@ namespace
         {"IDS_HOTSPOT_EQUIPMENTDEALER_ROOM", 0x528},
         {"IDS_HOTSPOT_SHIPDEALER_ROOM", 0x529}};
 
-    // FUN_0043a460 / FUN_00438c00 (identical bodies) -- the current room's runtime.
+    // The current room's runtime.
     CRoomRuntime* CurrentRoomRuntime()
     {
         return GetClientCurrentLocationRuntime();
     }
 
-    // FUN_0043b630 then its first dword -- the id of the base the player is at.
+    // The id of the base the player is at.
     unsigned CurrentBaseID()
     {
         return GetClientCurrentLocationBaseData()->GetBaseID();
     }
 
-    // The inline FUN_0059da10(Name) -> slot 2 -> SetProperty(0x4e, 0, 0) of FUN_0043e600 and
-    // OnButtonClicked.
+    // Tells the named window it is closed from outside; NotifyServiceWindows and
+    // OnButtonClicked use it.
     void NotifyServiceWindow(char const* name)
     {
         CWin3D* const found = Win3DFindByName(name);
@@ -175,13 +168,13 @@ namespace
         control->SetProperty(WIN_PROP_CLOSE_FROM_OUTSIDE, 0, 0);
     }
 
-    // A Win3D shown and parented: [+0x6c] & 2 and [+0x04]. False for null.
+    // A CWin3D shown and parented. False for null.
     bool IsShownAndParented(CWin3D const* window)
     {
         return window != nullptr && window->HasFlag(WIN3D_VISIBLE) && window->GetParent() != nullptr;
     }
 
-    // FUN_0059da10("NavBar") -> slot 2 (the wrappers' shared head).
+    // The "NavBar" window as a CNavBar (the static wrappers' shared head).
     CNavBar* FindNavBar()
     {
         CWin3D* const found = Win3DFindByName("NavBar");
@@ -193,10 +186,10 @@ namespace
         return static_cast<CNavBar*>(control);
     }
 
-    // FUN_004422b0 (cdecl) -- the player's ship may launch: a copy of the equipment list
-    // (FUN_004c4060) walked for an equipped (+0x0c) engine (class 0xc), power plant (0xb) and
-    // scanner (0x14); the first one missing is voiced (FUN_00489e80) and its rollover shown
-    // for 8 seconds (FUN_004b62f0), false. Caller: the launch tab.
+    // The player's ship may launch: a copy of the equipment list walked for an equipped engine,
+    // power plant and scanner; the first one missing is voiced and its rollover shown for 8
+    // seconds, false. Caller: the launch tab.
+    // Retail: 0x004422b0
     bool CheckLaunchEquipment()
     {
         bool engine = false;
@@ -240,8 +233,7 @@ namespace
         return true;
     }
 
-    // The service types FUN_004424f0 / OnButtonClicked close (their jump tables send 2, 3, 7
-    // and 0xc to the close, everything else past it).
+    // The service types CloseBarService and OnButtonClicked close.
     bool IsServiceType(unsigned type)
     {
         return type == HOTSPOT_NEWS_VENDOR || type == HOTSPOT_MISSION_VENDOR ||
@@ -249,6 +241,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0043fd00
 NavBarButton::NavBarButton()
     : Disabled(0)
     , RoomSwitch(1)
@@ -259,9 +252,10 @@ NavBarButton::NavBarButton()
     , Open(0)
     , Type(0)
 {
-    // FUN_0043fd00: +0x24 Position is not written.
+    // Position is not written.
 }
 
+// Retail: 0x0043d6e0
 CNavBar::CNavBar()
     : CWinControl()
     , CButtonMover()
@@ -290,12 +284,13 @@ CNavBar::CNavBar()
     , m_QueuedClose(nullptr)
     , m_QueuedOpen(nullptr)
 {
-    // FUN_0043d6e0. +0x39c m_DefaultMesh is left unwritten (Create sets it).
+    // m_DefaultMesh is left unwritten (Create sets it).
 }
 
+// Retail: 0x0043da70
 CNavBar::~CNavBar()
 {
-    // FUN_0043da70. The background subtree first.
+    // The background subtree first.
     if (m_ScaledBackground != nullptr)
     {
         CWin3D::DeleteTree(m_ScaledBackground);
@@ -303,30 +298,31 @@ CNavBar::~CNavBar()
     }
     // Every m_INIValues buffer freed, then the map emptied. The lists,
     // the string and the mover / scaler vectors follow in reverse declaration order, then
-    // WinControl's dtor (FUN_0059fa50).
+    // CWinControl's dtor.
     std::map<std::string, char*>::iterator it;
     for (it = m_INIValues.begin(); it != m_INIValues.end(); ++it)
         delete[] it->second;
     m_INIValues.clear();
 }
 
+// Retail: 0x0043dc40
 bool CNavBar::Create(CWin3D* newParent, void* data)
 {
-    // LAB_0043dc40. "m_ManeuverFrame" at (0, 0.176, -0.5).
+    // "ManeuverFrame" at (0, 0.176, -0.5).
     Vector const halfExtents = {0.0f, 0.0f, 0.0f};
     Vector const zero338 = {0.0f, 0.0f, 0.0f};
     Vector const framePosition = {0.0f, 0.176f, -0.5f};
     m_ManeuverFrame = CreateStaticControl("ManeuverFrame", "Interface\\HUD\\HUD_maneuverbox6.cmp",
                                         &framePosition, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1,
                                         0, 0, 0, &zero338);
-    // "m_ManeuverTab" at (0, 0.283, -1.0), hidden (property 1).
+    // "ManeuverTab" at (0, 0.282, -1.0), hidden.
     Vector const tabPosition = {0.0f, 0.282f, -1.0f};
     m_ManeuverTab = CreateStaticControl("ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab3.cmp",
                                       &tabPosition, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0,
                                       0, 0, &zero338);
     m_ManeuverTab->Hide();
 
-    // Win3D::Create (FUN_004b5060); on failure both children deleted
+    // CWin3D::Create; on failure both children deleted
     // (their pointers are not cleared) and false.
     if (!CWin3D::Create(newParent, data))
     {
@@ -337,12 +333,12 @@ bool CNavBar::Create(CWin3D* newParent, void* data)
         return false;
     }
 
-    // The layout ini through slot 28.
+    // The layout ini through LoadINI.
     char path[0x100];
     GetFileSysPath(path, "interface\\baseside\\navbar.ini", nullptr);
     LoadINI(path);
 
-    // The same file's [NavBar] values into m_INIValues (FUN_0043f060).
+    // The same file's [NavBar] values into m_INIValues.
     INIReader ini;
     if (ini.Open(path, false) && ini.FindHeader("NavBar") && ini.ReadValue())
     {
@@ -367,7 +363,7 @@ void CNavBar::OnLocationEntered()
     if (GetClientCurrentLocationBaseData() == nullptr)
         return;
     Rebuild();
-    // FUN_0043a460 again, its result unused.
+    // CurrentRoomRuntime again, its result unused.
     CurrentRoomRuntime();
     // Current = the first button whose hotspot reads state 1.
     NavBarButton* found = nullptr;
@@ -384,9 +380,9 @@ void CNavBar::OnLocationEntered()
     Refresh();
 }
 
+// Retail: 0x0053e4a0
 void CNavBar::Slot46(unsigned /*A*/)
 {
-    // FUN_0053e4a0 (empty).
 }
 
 // Retail: 0x0043e050
@@ -395,8 +391,7 @@ void CNavBar::Refresh()
     std::list<NavBarButton>::iterator it;
     if (m_VirtualRoom.size() == 0)
     {
-        // A room button is highlighted (0xc) when it is the current
-        // location (DAT_00668740).
+        // A room button is lit when it is the current location.
         unsigned const location = GetClientLocationCurrentRoom();
         for (it = Buttons.begin(); it != Buttons.end(); ++it)
         {
@@ -456,10 +451,10 @@ void CNavBar::Refresh()
     LayoutTabs(true);
 }
 
+// Retail: 0x0043e210
 void CNavBar::LayoutTabs(bool animate)
 {
-    // FUN_0043e210. The selected room button (+0x330 bit
-    // 0x40). The first room button selected -> step -0.01 and stop; the selected one being the
+    // The selected room button (BUTTON_SELECTED). The first room button selected -> step -0.01 and stop; the selected one being the
     // last room button -> +0.01; otherwise 0 (reset at every room button). No selection ->
     // return.
     NavBarButton* selected = nullptr;
@@ -492,7 +487,7 @@ void CNavBar::LayoutTabs(bool animate)
     if (selected == nullptr)
         return;
 
-    // Its offset (property 7).
+    // Its offset.
     Vector base = {0.0f, 0.0f, 0.0f};
     selected->Control->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&base), 0);
 
@@ -519,8 +514,8 @@ void CNavBar::LayoutTabs(bool animate)
     m_LayoutDelay = LAYOUT_DELAY;
 
     // Every enabled tab laid out 0.065 below the selected button at
-    // its x offset (slid there when bAnimate, placed otherwise); the desk (type 6) and dealer
-    // (5 / 7 / 8) tabs remembered, enabled or not.
+    // its x offset (slid there when animate, placed otherwise); the desk and dealer tabs
+    // remembered, enabled or not.
     NavBarButton* deskTab = nullptr;
     NavBarButton* dealerTab = nullptr;
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
@@ -562,9 +557,10 @@ void CNavBar::LayoutTabs(bool animate)
         deskTab->Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&dealerTab->Position), 0);
 }
 
+// Retail: 0x0043e4c0
 void CNavBar::LayoutRoomButtons()
 {
-    // FUN_0043e4c0. The room buttons, counted up to 5.
+    // The room buttons, counted up to 5.
     int count = 0;
     std::list<NavBarButton>::iterator it;
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
@@ -586,18 +582,18 @@ void CNavBar::LayoutRoomButtons()
         ++offset;
     }
 
-    // The frame mesh DAT_00610c68[count - 1]. With no room button
-    // retail reads index -1, the dword 0x00610c40 -- row 5's offsets taken as a mesh name
-    // (a retail defect, reproduced).
+    // The frame mesh g_BoxMeshes[count - 1]. With no room button the original reads index -1,
+    // row 5's offsets taken as a mesh name; kept as in the original.
     char const* const mesh =
         count > 0 ? g_BoxMeshes[count - 1] : reinterpret_cast<char const*>(&g_RowOffsetData[9]);
     m_ManeuverFrame->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(mesh), 0);
 }
 
+// Retail: 0x0043e570
 void CNavBar::RefreshRepairTab(bool force)
 {
-    // FUN_0043e570: the first repair tab (type 0xc) disabled unless the ship is
-    // damaged and bForce is clear; a changed state re-lays the tabs without sliding.
+    // The first repair tab disabled unless the ship is damaged and force is clear; a changed
+    // state re-lays the tabs without sliding.
     std::list<NavBarButton>::iterator it;
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
     {
@@ -624,10 +620,11 @@ void CNavBar::NotifyServiceWindows()
     NotifyServiceWindow("NN_MissionVendor");
 }
 
+// Retail: 0x0043e6c0
 void CNavBar::Draw()
 {
-    // FUN_0043e6c0: WinControl::Draw (FUN_005a0760) only while the cursor shows, no fade runs
-    // and the HUD does not block picking.
+    // CWinControl::Draw only while the cursor shows, no fade runs and the HUD does not block
+    // picking.
     if (GetClientMouseCursorDrawFlag() == 0)
         return;
     if (m_FadingOut != 0 || m_FadingIn != 0)
@@ -637,9 +634,10 @@ void CNavBar::Draw()
     CWinControl::Draw();
 }
 
+// Retail: 0x0043e700
 void CNavBar::Update()
 {
-    // LAB_0043e700. The children first (FUN_005a17b0 inlined).
+    // The children first.
     CWin3D::Update();
 
     // Everything hidden unless the cursor shows, no fade runs and no
@@ -783,7 +781,7 @@ void CNavBar::Update()
     }
 
     // A clicked character's walk finished -- the slide completed and
-    // the character clicked (slot 12 with a zeroed point, FUN_00415850). Without a character
+    // the character clicked (OnHotspotClick with a zeroed point). Without a character
     // the pending flag stays set.
     if (m_CharacterPending != 0 && m_FadingOut == 0 && m_FadingIn == 0 &&
         GetClientMouseCursorDrawFlag() != 0 && m_FadingOut == 0 && m_FadingIn == 0 &&
@@ -799,7 +797,7 @@ void CNavBar::Update()
         }
     }
 
-    // A queued close runs once idle (FUN_00440260's body inlined:
+    // A queued close runs once idle (CloseService's body inlined:
     // the background at full size, shrunk to the type's scale); a close that finds the bar
     // animating again after the notify is dropped.
     if (!IsAnimating() && m_QueuedClose != nullptr)
@@ -828,10 +826,10 @@ void CNavBar::Update()
     }
 }
 
+// Retail: 0x0043ee80
 intptr_t CNavBar::SetProperty(int msg, uintptr_t a, uintptr_t /*B*/)
 {
-    // LAB_0043ee80. Retail answers every other Msg with 0 and does not forward to
-    // WinControl::SetProperty.
+    // Every other msg is answered with 0 and not forwarded to CWinControl::SetProperty.
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
     if (g_NNScreenUp)
@@ -902,10 +900,11 @@ void CNavBar::SaveINI(FILE* file)
     fprintf(file, "\n");
 }
 
+// Retail: 0x0043f060
 bool CNavBar::SetINIValue(char const* name, char const* value)
 {
-    // FUN_0043f060: a missing key gets a new 0x80-byte buffer (FUN_00442b10 insert),
-    // then the key is looked up again (FUN_00594de0) and Value copied in unbounded.
+    // A missing key gets a new 0x80-byte buffer, then the key is looked up again and value
+    // copied in unbounded.
     std::string const key(name);
     if (m_INIValues.find(key) == m_INIValues.end())
         m_INIValues.insert(std::map<std::string, char*>::value_type(key, new char[0x80]));
@@ -913,9 +912,10 @@ bool CNavBar::SetINIValue(char const* name, char const* value)
     return true;
 }
 
+// Retail: 0x0043f2e0
 void CNavBar::Rebuild()
 {
-    // FUN_0043f2e0. The list emptied and the nine RoomControl /
+    // The list emptied and the nine RoomControl /
     // ButtonControl child names queued.
     Buttons.clear();
     char controlName[0x100];
@@ -928,7 +928,7 @@ void CNavBar::Rebuild()
         m_ButtonControlNames.push_back(std::string(controlName));
     }
 
-    // One button per hotspot of the current room (runtime +0x40).
+    // One button per hotspot of the current room.
     RoomData* const data = CurrentRoomRuntime()->GetRoom();
     size_t hotspotIndex = 0;
     for (hotspotIndex = 0; hotspotIndex < data->Hotspots.size(); ++hotspotIndex)
@@ -946,7 +946,7 @@ void CNavBar::Rebuild()
                 continue;
         }
 
-        // A news hotspot (behaviour 2) only with news at this base.
+        // A news hotspot only with news at this base.
         if (hotspot->Behavior == HOTSPOT_NEWS_VENDOR)
         {
             MirrorPropertyBucket<NewsBroadcastProperties>* const news =
@@ -1027,17 +1027,19 @@ void CNavBar::Rebuild()
     m_RoomControlNames.clear();
 }
 
+// Retail: 0x0043f8e0
 NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char roomSwitch,
                                  char const* name, char const* idsName)
 {
-    // FUN_0043f8e0. These names are always room buttons.
+    // These names are always room buttons.
     if (strcmp(name, "Cityscape") == 0 || strcmp(name, "Deck") == 0 ||
         strcmp(name, "Planetscape") == 0 || strcmp(name, "IDS_HOTSPOT_DECK") == 0 ||
         strcmp(name, "IDS_HOTSPOT_PLANETSCAPE") == 0)
         roomSwitch = 1;
 
     // Room buttons take the next "ButtonControlN", tabs the next
-    // "RoomControlN" (the queue's front, popped). Retail assumes the queue is not empty.
+    // "RoomControlN" (the queue's front, popped). The queue is assumed not empty, as in the
+    // original.
     std::string controlName;
     if (roomSwitch != 0)
     {
@@ -1050,7 +1052,7 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
         m_RoomControlNames.pop_front();
     }
 
-    // A type of -1 becomes the location Name of this base.
+    // A type of -1 becomes the location name of this base.
     if (type == 0xffffffff)
         type = MakeLocationID(CurrentBaseID(), name);
 
@@ -1059,7 +1061,7 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
     if (control == nullptr)
         return nullptr;
 
-    // Pushed to the front (FUN_0043fd00, FUN_00442ab0 at begin()).
+    // Pushed to the front.
     Buttons.push_front(NavBarButton());
     NavBarButton* const button = &Buttons.front();
     button->IDsName = idsName;
@@ -1068,7 +1070,7 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
     button->Type = type;
     button->Control = control;
 
-    // Its tooltip ids (DAT_00610c80), FDUMP when unknown.
+    // Its tooltip ids from g_HotspotIDs, FDUMP when unknown.
     int ids = 0;
     if (!g_HotspotIDs->Lookup(button->IDsName, &ids, 0x13))
     {
@@ -1076,8 +1078,8 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
               0x530, button->IDsName);
     }
 
-    // Shown, the tooltip (a ship dealer's tab of type 8 says
-    // "equipment dealer"), the ids kept in +0x2ec, tabs flagged 0x36.
+    // Shown, the tooltip (a ship dealer hotspot on an equipment dealer tab says
+    // "equipment dealer"), the ids kept as the control's user data, tabs set spinning.
     button->Control->Show();
     button->Control->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
     if (ids == 0x196b && type == HOTSPOT_START_EQUIP_DEALER)
@@ -1087,7 +1089,7 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
         button->Control->SetProperty(BUTTON_PROP_SPIN, 1, 0);
 
     // Its mesh from m_INIValues; without an entry the default mesh, and
-    // the path the control reports (property 0xb) recorded under the hotspot name.
+    // the path the control reports recorded under the hotspot name.
     std::map<std::string, char*>::iterator found = m_INIValues.find(button->Name);
     if (found != m_INIValues.end())
     {
@@ -1103,17 +1105,17 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
     return button;
 }
 
+// Retail: 0x0043fd30
 void CNavBar::SelectRoomButton(NavBarButton* button)
 {
-    // FUN_0043fd30. The room already entered -> nothing (the
+    // The room already entered -> nothing (the
     // hotspot is not null-tested here).
     char const* const switchObject = button->Hotspot->RoomSwitch;
     if (switchObject != nullptr && strcmp(m_VirtualRoom.c_str(), switchObject) == 0)
         return;
 
-    // The first call latches bit 0x10000 of the control's +0x2ec and
-    // fades out (FUN_00412050(1.0, 1 / duration)); the room camera released, the cursor hidden
-    // and the service windows told.
+    // The first call latches bit 0x10000 of the control's user data and fades out; the room
+    // camera released, the cursor hidden and the service windows told.
     CWinControl* const control = button->Control;
     if ((control->GetUserData() & 0x10000) == 0)
     {
@@ -1141,9 +1143,10 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
     Refresh();
 }
 
+// Retail: 0x0043ffa0
 void CNavBar::CameraToDesk()
 {
-    // FUN_0043ffa0. Current is not null-tested.
+    // Current is not null-tested.
     NavBarButton* const button = Current;
     CRoomRuntime* const room = CurrentRoomRuntime();
     RoomButtonInfo const* const hotspot = button->Hotspot;
@@ -1184,9 +1187,10 @@ void CNavBar::CameraToDesk()
     m_FadeTimer = 0.0f;
 }
 
+// Retail: 0x004400d0
 void CNavBar::OpenService(NavBarButton* button)
 {
-    // FUN_004400d0. While animating it is queued.
+    // While animating it is queued.
     if (IsAnimating())
     {
         m_QueuedOpen = button;
@@ -1223,9 +1227,10 @@ void CNavBar::OpenService(NavBarButton* button)
     CButtonMover::AddButton(button->Control, &button->Position, target);
 }
 
+// Retail: 0x00440260
 void CNavBar::CloseService(NavBarButton* button)
 {
-    // FUN_00440260. While animating it is queued.
+    // While animating it is queued.
     if (IsAnimating())
     {
         m_QueuedClose = button;
@@ -1240,10 +1245,9 @@ void CNavBar::CloseService(NavBarButton* button)
     CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
 }
 
+// Retail: 0x00440410
 float CNavBar::ServiceScale(unsigned type)
 {
-    // FUN_00440410: 2 / 3 / 0xc -> 0.08 (DAT_005cb890), 7 -> 0.05 (DAT_005cb88c),
-    // anything else 1.0 (DAT_005c75dc).
     switch (type)
     {
     case HOTSPOT_NEWS_VENDOR:
@@ -1257,9 +1261,10 @@ float CNavBar::ServiceScale(unsigned type)
     }
 }
 
+// Retail: 0x00440460
 void CNavBar::MakeServiceBackground(unsigned type, float scale)
 {
-    // FUN_00440460: the type's background mesh and position; other types none.
+    // The type's background mesh and position; other types none.
     switch (type)
     {
     case HOTSPOT_REPAIR:
@@ -1289,9 +1294,9 @@ void CNavBar::MakeServiceBackground(unsigned type, float scale)
     }
 }
 
+// Retail: 0x00440560
 void CNavBar::OnScaleFinished()
 {
-    // LAB_00440560 (this = the +0x34c face).
     if (m_ClosingButton != nullptr)
     {
         // The shrunk background deleted.
@@ -1360,7 +1365,7 @@ void CNavBar::OnScaleFinished()
         }
         case HOTSPOT_REPAIR:
         {
-            // NN_Repair, placed (property 0x42) at (0, 0, -1.1).
+            // NN_Repair, placed at (0, 0, -1.1).
             CWin3D* const repair = WinFactoryCreate("NN_Repair", "NN_Repair", nullptr, nullptr);
             if (repair == nullptr)
                 return;
@@ -1391,9 +1396,10 @@ void CNavBar::OnScaleFinished()
     }
 }
 
+// Retail: 0x004408b0
 void CNavBar::OnMoveFinished()
 {
-    // LAB_004408b0 (this = the +0x32c face). A closed tab is home --
+    // A closed tab is home --
     // the dealer tab swapped back for the ship dealer, the repair tab refreshed.
     if (m_ClosingButton != nullptr)
     {
@@ -1435,7 +1441,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     CRoomRuntime* const room = CurrentRoomRuntime();
     RoomButtonInfo const* const hotspot = button->Hotspot;
 
-    // Behaviour 0xb hotspots switch rooms.
+    // HOTSPOT_VIRTUAL_ROOM hotspots switch rooms.
     if (hotspot != nullptr && hotspot->Behavior == HOTSPOT_VIRTUAL_ROOM)
     {
         SelectRoomButton(button);
@@ -1469,7 +1475,6 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
         return;
     }
 
-    // Outside 2..0xc retail takes the 0xb case.
     switch (type)
     {
     case HOTSPOT_NEWS_VENDOR:
@@ -1537,7 +1542,6 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
             flags |= type == HOTSPOT_START_DEALER ? 4 : 8;
             SetPlayerVisitFlags(solar, flags, true);
         }
-        // FUN_00477ab0(1 or 3, 0, 0, 0).
         NNInventoryOpenDealer(type == HOTSPOT_START_DEALER ? TRADE_MODE_COMMODITY : TRADE_MODE_EQUIPMENT,
                               nullptr, nullptr, 0);
         return;
@@ -1633,8 +1637,8 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     }
     default:
     {
-        // 0xb and every type outside 2..0xc: a shown NN_Inventory is
-        // closed (command 0x6b), then the room's controllers told.
+        // HOTSPOT_VIRTUAL_ROOM and every other type: a shown NN_Inventory is closed, then the
+        // room's controllers told.
         if (IsShownAndParented(Win3DFindByName("NN_Inventory")))
             HUDPostCommand(USER_INVENTORY_CLOSE, 0);
         room->NotifyControllers(-1, 3, (int)button->Type);
@@ -1654,7 +1658,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         return;
     }
 
-    // From's state_transition naming To's state ("%d,") runs the
+    // from's state_transition naming to's state ("%d,") runs the
     // script named after that prefix (the prefix is assumed to lead the entry).
     char stateKey[8];
     sprintf(stateKey, "%d,", (int)to->Hotspot->StateRead);
@@ -1669,8 +1673,8 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         }
     }
 
-    // Else To's behaviour moves the camera (jump table 0x00441a1c on
-    // behaviour - 5); a track that does not start falls back to the button's action.
+    // Else to's behaviour moves the camera; a track that does not start falls back to the
+    // button's action.
     CRoomRuntime* const room = CurrentRoomRuntime();
     int const behavior = to->Hotspot->Behavior;
     switch (behavior)
@@ -1696,7 +1700,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
     case HOTSPOT_START_DEALER:
     case HOTSPOT_START_SHIP_DEALER:
     {
-        // The wide camera (the trader's inside a virtual room, for behaviour 5).
+        // The wide camera (the trader's inside a virtual room, for HOTSPOT_START_DEALER).
         if (behavior != HOTSPOT_START_SHIP_DEALER)
             NNMainButtonOnModalOpen();
         char const* camera = "Camera_Wide";
@@ -1717,7 +1721,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
     case HOTSPOT_FRONT_DESK:
     {
         // The desk camera of the virtual room; a shown dealer with a shown
-        // inventory closes it (command 0x6b); NN_ShipTrader told; the room camera released.
+        // inventory closes it; NN_ShipTrader told; the room camera released.
         char const* camera = "Camera_0";
         if (m_VirtualRoom.size() != 0)
         {
@@ -1760,10 +1764,10 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
     }
 }
 
+// Retail: 0x00441a40
 void CNavBar::ToggleDealerTabs(bool showDesk)
 {
-    // FUN_00441a40. The last desk tab (type 6) and the last
-    // dealer tab (5 / 7 / 8); both needed.
+    // The last desk tab and the last dealer tab; both needed.
     NavBarButton* deskTab = nullptr;
     NavBarButton* dealerTab = nullptr;
     std::list<NavBarButton>::iterator it;
@@ -1807,9 +1811,10 @@ void CNavBar::ToggleDealerTabs(bool showDesk)
     deskTab->Control->Disable();
 }
 
+// Retail: 0x00441b90
 void CNavBar::StartScript(char const* name, unsigned char fade, unsigned char letterbox)
 {
-    // FUN_00441b90: one script at a time.
+    // One script at a time.
     if (m_ScriptRunning != 0)
         return;
     m_ScriptRunning = 1;
@@ -1830,9 +1835,10 @@ void CNavBar::StartScript(char const* name, unsigned char fade, unsigned char le
     SetClientMouseCursorDrawFlag(0);
 }
 
+// Retail: 0x00441c40
 void __cdecl CNavBar::ScriptDone(void* bar, void* /*Unused*/, unsigned char /*bArg*/)
 {
-    // FUN_00441c40 (cdecl; only the first argument is read).
+    // Only the first argument is read.
     CNavBar* const self = static_cast<CNavBar*>(bar);
     self->m_ScriptRunning = 0;
     SetClientMouseCursorDrawFlag(1);
@@ -1840,9 +1846,10 @@ void __cdecl CNavBar::ScriptDone(void* bar, void* /*Unused*/, unsigned char /*bA
         self->OnButtonClicked(self->Current);
 }
 
+// Retail: 0x00441c70
 bool CNavBar::CharacterClicked(CCharacterObject* character, int role)
 {
-    // FUN_00441c70. Not while a click is pending; a shown
+    // Not while a click is pending; a shown
     // NN_Dealer takes it.
     if (m_CharacterPending != 0)
         return false;
@@ -1891,23 +1898,23 @@ bool CNavBar::CharacterClicked(CCharacterObject* character, int role)
     return true;
 }
 
+// Retail: 0x00441ea0
 void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* position)
 {
-    // FUN_00441ea0. The old background deleted first.
+    // The old background deleted first.
     if (m_ScaledBackground != nullptr)
     {
         CWin3D::DeleteTree(m_ScaledBackground);
         m_ScaledBackground = nullptr;
     }
 
-    // "m_ScaledBackground" (arguments 0, {0,0,0}, 0,0,0,1,0,0,1,0,0,0,
-    // {0,0,0}).
+    // The "ScaledBackground" control.
     Vector const halfExtents = {0.0f, 0.0f, 0.0f};
     Vector const zero338 = {0.0f, 0.0f, 0.0f};
     m_ScaledBackground = CreateStaticControl("ScaledBackground", mesh, position, nullptr,
                                            &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero338);
 
-    // The instance's rotation reset to identity scaled by Scale (its
+    // The instance's rotation reset to identity scaled by scale (its
     // translation kept), SetInstanceMatrix, UpdateInstance. No null or -1 test.
     const InstanceIndex instance = m_ScaledBackground->GetMeshHolder().EngineInstance;
     Transform xform;
@@ -1921,10 +1928,9 @@ void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* 
     DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
 }
 
+// Retail: 0x00442060
 void CNavBar::Ensure()
 {
-    // FUN_00442060: found or created (FUN_0059db20("NavBar", "NavBar", 0, 0)), then slot 2 and
-    // slot 45 (+0xb4, tail jump).
     CWin3D* found = Win3DFindByName("NavBar");
     if (found == nullptr)
     {
@@ -1938,10 +1944,11 @@ void CNavBar::Ensure()
     static_cast<CNavBar*>(control)->OnLocationEntered();
 }
 
+// Retail: 0x004420a0
 void CNavBar::DeleteRoomControls()
 {
-    // FUN_004420a0: for 1..9 each "RoomControl%d", then "ButtonControl%d", window answering
-    // slot 2 goes through its scalar deleting dtor (no slot 10 Destroy).
+    // For 1..9 each "RoomControl%d", then "ButtonControl%d", window that is a CWinControl is
+    // deleted (no Destroy).
     char name[0x100];
     int index = 0;
     for (index = 1; index < 10; ++index)
@@ -1965,10 +1972,11 @@ void CNavBar::DeleteRoomControls()
     }
 }
 
+// Retail: 0x00442130
 void CNavBar::DestroyBar()
 {
-    // FUN_00442130: the "NavBar" window (no slot 2 test) -- its background subtree, the room
-    // controls (FUN_004420a0), slot 10 and the scalar deleting dtor.
+    // The "NavBar" window (no AsWinControl test) -- its background subtree, the room
+    // controls, Destroy and delete.
     CWin3D* const found = Win3DFindByName("NavBar");
     if (found == nullptr)
         return;
@@ -1989,7 +1997,7 @@ void CNavBar::OpenDealer(int index)
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)
         return;
-    // FUN_0059da10("NN_Dealer"), the result unused.
+    // The "NN_Dealer" lookup, its result unused.
     Win3DFindByName("NN_Dealer");
     bar->Finish();
     bar->ToggleDealerTabs(true);
@@ -1997,10 +2005,11 @@ void CNavBar::OpenDealer(int index)
     NNInventoryOpenShipDealer(index, nullptr, nullptr);
 }
 
+// Retail: 0x00442200
 void CNavBar::OpenButton(unsigned type)
 {
-    // FUN_00442200: not during a repair redirect; a running slide finished first; the first
-    // button (of either kind) of Type activated.
+    // Not during a repair redirect; a running slide finished first; the first button (of
+    // either kind) of type activated.
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)
         return;
@@ -2026,10 +2035,10 @@ void CNavBar::OpenButton(unsigned type)
     }
 }
 
+// Retail: 0x004424f0
 void CNavBar::CloseBarService(bool notify)
 {
-    // FUN_004424f0: the first open tab closed when it is a service (2 / 3 / 7 / 0xc; the
-    // FUN_00440260 body inlined).
+    // The first open tab closed when it is a service tab.
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)
         return;
@@ -2060,9 +2069,10 @@ bool CNavBar::HasServiceWindow()
     return Win3DFindByName("NN_MissionVendor") != nullptr;
 }
 
+// Retail: 0x00442790
 bool CNavBar::IsBarAnimating()
 {
-    // FUN_00442790: the "NavBar" window's +0x32c / +0x34c active flags, no slot 2 test.
+    // The "NavBar" window's mover and scaler active flags, no AsWinControl test.
     CWin3D* const found = Win3DFindByName("NavBar");
     if (found == nullptr)
         return false;

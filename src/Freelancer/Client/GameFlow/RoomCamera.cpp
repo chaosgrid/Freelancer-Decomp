@@ -1,7 +1,7 @@
 // The room camera: projection, viewport and frustum setup of the ICamera every RoomObject owns,
 // including the port's Hor+ widescreen adjustment. Declared in RoomCamera.h.
 //
-// Retail: freelancer.exe, the room camera class (FUN_00556280).
+// Retail: freelancer.exe, the room camera class.
 
 #include "RoomCamera.h"
 
@@ -16,7 +16,7 @@
 #include <stddef.h>
 #include <string.h>
 
-// Layout: every field sits where FUN_00556280 / FUN_005564b0 write it.
+// Layout: every field sits where the original writes it.
 struct CRoomCamera::LayoutCheck
 {
     static_assert(offsetof(CRoomCamera, m_Viewport) == 0x04, "room camera ViewRect +0x04");
@@ -35,17 +35,17 @@ static_assert(sizeof(CRoomCamera) == 0xbc, "room camera operator_new(0xbc)");
 // Helpers local to this file.
 namespace
 {
-    // .rdata 0x005c901c (0x3c0efa35) -- pi / 360, used on a DOUBLED half-angle.
+    // pi / 360, used on a doubled half-angle.
     const float PI_OVER360 = 0.008726646192371845f;
-    // .rdata 0x005c77f4 (0x3c8efa35) -- pi / 180.
+    // pi / 180.
     const float PI_OVER180 = 0.01745329238474369f;
-    // .rdata 0x005c8928 (double) -- 180 / pi.
+    // 180 / pi.
     const double RAD_TO_DEG = 57.29577791868205;
-    // .rdata 0x005e139c (0xbfaaaaab) -- -4/3, FUN_005564b0's provisional Y scale.
+    // -4/3, InitFromViewRect's provisional Y scale.
     const float MINUS_FOUR_THIRDS = -1.3333333730697632f;
-    // .rdata 0x005dbc98 (double) -- ClassifySphere's "centre on the eye plane" epsilon.
+    // ClassifySphere's "centre on the eye plane" epsilon.
     const double CLASSIFY_EPSILON = 0.0001;
-    // .rdata 0x005df814 (0xc0490fdb) -- -pi.
+    // -pi.
     const float MINUS_PI = -3.1415927410125732f;
 
 
@@ -63,7 +63,7 @@ namespace
         v[2] = (float)(inv * v[2]);
     }
 
-    // FUN_00556e00's second normalise loads the same three floats but sums
+    // SetZNearValue's second normalise loads the same three floats but sums
     // (y*y + z*z) + x*x.
     void NormalizeYzx(Vector* v)
     {
@@ -76,8 +76,8 @@ namespace
         v->z = (float)(inv * v->z);
     }
 
-    // Port-only Hor+ (Widescreen.h): +0x14 keeps the horizontal half-angle on a 4:3 surface,
-    // +0x24 / the X plane / m_XScale take its tangent times this factor.
+    // Port-only Hor+ (Widescreen.h): m_HalfFovXDeg keeps the horizontal half-angle on a 4:3
+    // surface, m_TanHalfFovX / the X plane / m_XScale take its tangent times this factor.
     double HorPlusScale(CRoomCamera const* camera)
     {
         return WidescreenHorPlusScale((long long)camera->GetViewportEdge(2) -
@@ -85,7 +85,6 @@ namespace
     }
 } // namespace
 
-// DAT_006799bc (RoomCamera.h).
 CI3DMathEngine* g_LightsCameraMath = nullptr;
 
 CI3DMathEngine* LightsCameraMath()
@@ -98,7 +97,6 @@ CI3DMathEngine* LightsCameraMath()
 CRoomCamera::CRoomCamera(ViewRect const& viewport)
     : m_RefCount(1)
 {
-    // FUN_00556280's head: FUN_004215b0 on +0x5c, FUN_004b5150 on +0x8c.
     MatrixSetIdentity(m_WorldXform.rotation);
     m_WorldXform.translation.x = 0.0f;
     m_WorldXform.translation.y = 0.0f;
@@ -108,9 +106,9 @@ CRoomCamera::CRoomCamera(ViewRect const& viewport)
     InitFromViewRect(&viewport.Left);
 }
 
+// Retail: 0x00556bd0
 CRoomCamera::~CRoomCamera()
 {
-    // FUN_00556bd0: restamps the abstract base vtable (.rdata 0x005e1354) and returns.
 }
 
 // Retail: 0x005564b0
@@ -162,8 +160,8 @@ void CRoomCamera::InitFromViewRect(int const* viewRect4)
 // Retail: 0x005566a0
 void CRoomCamera::RebuildPlaneX()
 {
-    // Port-only Hor+: +0x14 is the 4:3 angle the widened +0x24 came from (retail: the angle of
-    // +0x24 itself, atan2(m_TanHalfFovX, 1)).
+    // Port-only Hor+: m_HalfFovXDeg is the 4:3 angle the widened m_TanHalfFovX came from (the
+    // original stores the angle of m_TanHalfFovX itself, atan2(m_TanHalfFovX, 1)).
     m_HalfFovXDeg = (float)(
         atan2((double)m_TanHalfFovX / HorPlusScale(this), 1.0) * RAD_TO_DEG);
     m_PlaneX.x = 1.0f;
@@ -184,9 +182,10 @@ void CRoomCamera::RebuildPlaneY()
     m_YScale = -(m_HalfHeight / m_TanHalfFovY);
 }
 
+// Retail: 0x00558600
 Genresult DACOM_API CRoomCamera::QueryInterface(char const* iid, void** out)
 {
-    // LAB_00558600: one-entry table at .rdata 0x005e143c {"1.11_ICamera", offset 0}.
+    // ICamera is the only interface.
     if (strcmp(Iids::g_Camera, iid) == 0)
     {
         AddRef();
@@ -204,10 +203,10 @@ unsigned long DACOM_API CRoomCamera::AddRef()
     return m_RefCount;
 }
 
+// Retail: 0x005586c0
 unsigned long DACOM_API CRoomCamera::Release()
 {
-    // LAB_005586c0: the decrement stops at zero; at zero the count is set back to 1 and slot 17
-    // (the scalar deleting destructor FUN_005585e0) runs.
+    // The decrement stops at zero; at zero the count is set back to 1 and the camera deleted.
     if (m_RefCount > 0)
         m_RefCount -= 1;
     if (m_RefCount == 0)
@@ -219,16 +218,19 @@ unsigned long DACOM_API CRoomCamera::Release()
     return m_RefCount;
 }
 
+// Retail: 0x00556a80
 const Vector* DACOM_API CRoomCamera::GetPosition()
 {
     return &m_WorldXform.translation;
 }
 
+// Retail: 0x00556a90
 const Matrix* DACOM_API CRoomCamera::GetOrientation()
 {
     return &m_WorldXform.rotation;
 }
 
+// Retail: 0x0040f380
 int const* DACOM_API CRoomCamera::GetViewport()
 {
     return m_Viewport;
@@ -264,7 +266,8 @@ float DACOM_API CRoomCamera::GetAspect()
     return m_Aspect;
 }
 
-// LAB_00556680 / LAB_00556690: the quotient is returned unrounded on the x87 stack.
+// The quotient is returned unrounded on the x87 stack (GetYScaleOverNear likewise).
+// Retail: 0x00556680
 double DACOM_API CRoomCamera::GetXScaleOverNear()
 {
     return (double)m_XScale / m_ZNear;
@@ -276,9 +279,10 @@ double DACOM_API CRoomCamera::GetYScaleOverNear()
     return (double)m_YScale / m_ZNear;
 }
 
+// Retail: 0x005568b0
 int DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
-    // LAB_005568b0. The world point in camera space.
+    // The world point in camera space.
     CI3DMathEngine* math = LightsCameraMath();
     Vector local;
     math->InverseTransform(local, m_WorldXform, *world);
@@ -287,7 +291,6 @@ int DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const 
     if (!(-m_ZNear >= local.z))
         return 0;
 
-    // DAT_005c7500 = -1.0f.
     const double k = -1.0 / (double)local.z;
     *outX = (float)(((double)local.x * m_XScale * k + m_Viewport[0]) +
                                m_HalfWidth);
@@ -297,17 +300,18 @@ int DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const 
     return 1;
 }
 
+// Retail: 0x00556950
 void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float screenY)
 {
-    // LAB_00556950. Both screen offsets are rounded to float in their argument
-    // slots before the orientation is fetched through slot 4.
+    // Both screen offsets are rounded to float before the orientation is fetched through
+    // GetOrientation.
     const float a =
         (float)((screenX - ((double)m_Viewport[0] + m_HalfWidth)) / m_XScale);
     const float b =
         (float)((screenY - ((double)m_Viewport[1] + m_HalfHeight)) / m_YScale);
     const Matrix* m = GetOrientation();
 
-    // out = M * (A, B, -1), row by row, with retail's temporaries: M01*B, M00*A and M20*A are
+    // out = M * (A, B, -1), row by row, with the original's temporaries: M01*B, M00*A and M20*A are
     // rounded to floats; M11*B, M10*A and M21*B stay on the x87 stack.
     const float m1B = (float)((double)m->e[0][1] * (double)b);
     const double m4B = (double)m->e[1][1] * (double)b;
@@ -327,16 +331,17 @@ void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float sc
     outWorld3->z = m_ZNear * outWorld3->z;
 }
 
+// Retail: 0x00556780
 int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
 {
-    // LAB_00556780. Centre is already in camera space (-Z forward).
-    // 1 = outside, 2 = too small on screen, 3 = straddling a plane, 4 = inside. Every sum and
-    // product below stays on the x87 stack in retail (double here); only the -R temporary is
-    // stored as a float.
+    // Centre is already in camera space (-Z forward). SPHERE_TOO_SMALL means too small on
+    // screen, SPHERE_STRADDLING straddling a plane. Every sum and product below stays on the
+    // x87 stack (double here); only the -R temporary is stored as a float.
     const double z = center->z;
     const double r = radius;
 
-    // Each compare below keeps retail's polarity, so a NaN takes the same branch as on the x87.
+    // Each compare below keeps the original's polarity, so a NaN takes the same branch as on
+    // the x87.
     if (r - (double)m_ZNear < z)
         return SPHERE_OUTSIDE;
 
@@ -402,32 +407,31 @@ const Transform* DACOM_API CRoomCamera::GetViewTransform()
 
 int DACOM_API CRoomCamera::ProjectVec(Vector* /*Out3*/, const Vector* /*World*/)
 {
-    // This class's slot 17 is its scalar deleting destructor (FUN_005585e0), not a
-    // ProjectVec; see RoomCamera.h. Destruction goes through Release / RoomCameraDestroy.
-    // The int return only follows the shared header (space camera slot 17 returns Project's
-    // result); nothing in the port reaches this override.
+    // The original room camera has no ProjectVec; destruction goes through Release /
+    // RoomCameraDestroy. The int return only follows the shared header; nothing calls this
+    // override.
     return 0;
 }
 
 void CRoomCamera::GetVelocity(Vector* /*Out3*/)
 {
-    // This class's slot 18 is LAB_00556a90 (GetOrientation again); see RoomCamera.h.
+    // The original room camera has no GetVelocity; see RoomCamera.h.
 }
 
 int CRoomCamera::SetProperty(char const* /*Key*/, char const* /*Value*/)
 {
-    // This class's slot 19 is SetPosition (FUN_00556b70); see RoomCamera.h.
+    // The original room camera has no SetProperty; see RoomCamera.h.
     return 0;
 }
 
 void DACOM_API CRoomCamera::Slot20()
 {
-    // This class's slot 20 is SetOrientation (FUN_00556b90); see RoomCamera.h.
+    // A placeholder; see RoomCamera.h.
 }
 
 void DACOM_API CRoomCamera::Slot21()
 {
-    // This class's slot 21 is SetTransform (LAB_00556bb0); see RoomCamera.h.
+    // A placeholder; see RoomCamera.h.
 }
 
 // Retail: 0x00556b70
@@ -444,9 +448,9 @@ void CRoomCamera::SetOrientation(Matrix const* orient9)
     m_WorldXform.rotation = *orient9;
 }
 
+// Retail: 0x00556bb0
 void CRoomCamera::SetTransform(Transform const* transform)
 {
-    // LAB_00556bb0: 0xc dwords into +0x5c -- the orientation and then the position.
     m_WorldXform.rotation = transform->rotation;
     m_WorldXform.translation = transform->translation;
 }
@@ -461,11 +465,10 @@ CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
     // Tan of the doubled angle times pi/360, rounded to float in the argument slot.
     const float tanValue = (float)(
         tan(((double)halfFovXDeg + halfFovXDeg) * PI_OVER360));
-    // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 and the X plane the widened tangent
-    // (retail: +0x24 = Tan itself).
+    // Port-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX and the X plane the
+    // widened tangent (the original stores the tangent itself in m_TanHalfFovX).
     cam->m_TanHalfFovX = (float)((double)tanValue * HorPlusScale(cam));
     cam->m_HalfFovXDeg = (float)(atan2((double)tanValue, 1.0) * RAD_TO_DEG);
-    // FUN_00556480(+0x40, 1.0, 0, tan) then FUN_0041a390.
     cam->m_PlaneX.x = 1.0f;
     cam->m_PlaneX.y = 0.0f;
     cam->m_PlaneX.z = cam->m_TanHalfFovX;
@@ -483,15 +486,14 @@ CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
     cam->m_PlaneY.x = 0.0f;
     cam->m_PlaneY.z = cam->m_TanHalfFovY;
     cam->m_PlaneY.y = 1.0f;
-    // FUN_00410190 returns the length; the ctor divides and scales inline.
     NormalizeXyz(&cam->m_PlaneY.x);
     cam->m_ZNear = zNear;
     cam->m_YScale = -(cam->m_HalfHeight / cam->m_TanHalfFovY);
 
-    // (x + x) * 0.5 is stored back, then tan(x * pi/180) and FUN_005566a0.
+    // (x + x) * 0.5 is stored back, then tan(x * pi/180) and RebuildPlaneX.
     const double halfX = ((double)cam->m_HalfFovXDeg + cam->m_HalfFovXDeg) * 0.5;
     cam->m_HalfFovXDeg = (float)halfX;
-    // Port-only Hor+: retail stores tan(HalfX * pi/180) unscaled.
+    // Port-only Hor+: the original stores tan(halfX * pi/180) unscaled.
     cam->m_TanHalfFovX = (float)(tan(halfX * PI_OVER180) * HorPlusScale(cam));
     cam->RebuildPlaneX();
     cam->m_Aspect = cam->m_TanHalfFovX / cam->m_TanHalfFovY;
@@ -559,8 +561,8 @@ void CRoomCamera::SetHalfFovXValue(const float* halfFovXDeg)
 {
     int const* edges = GetViewport();
     const double tanValue = tan(((double)(*halfFovXDeg) + *halfFovXDeg) * PI_OVER360);
-    // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 and the X plane the widened tangent
-    // (retail: TanX = Tan).
+    // Port-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX and the X plane the
+    // widened tangent (the original uses the tangent itself).
     const double tanX = tanValue * HorPlusScale(this);
     m_TanHalfFovX = (float)tanX;
     m_HalfFovXDeg = (float)(atan2(tanValue, 1.0) * RAD_TO_DEG);
@@ -594,13 +596,12 @@ void RoomCameraSetZNear(CRoomCamera* camera, float zNear)
 // Retail: 0x00556e00
 void CRoomCamera::SetZNearValue(const float* zNear)
 {
-    // Retail consumes the raw argument with FLD/FSTP at this callee boundary.
     m_ZNear = *zNear;
 
     const double tanX =
         tan(((double)m_HalfFovXDeg + m_HalfFovXDeg) * PI_OVER360);
-    // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 (and the X plane built from it) widens
-    // (retail: +0x24 = TanX).
+    // Port-only Hor+: m_HalfFovXDeg keeps the 4:3 angle, m_TanHalfFovX (and the X plane built
+    // from it) widens (the original stores tanX itself in m_TanHalfFovX).
     m_TanHalfFovX = (float)(tanX * HorPlusScale(this));
     m_HalfFovXDeg = (float)(atan2(tanX, 1.0) * RAD_TO_DEG);
     m_PlaneX.x = 1.0f;
@@ -633,7 +634,6 @@ void RoomCameraSetZFar(CRoomCamera* camera, float zFar)
 
 void CRoomCamera::SetZFarValue(const float* zFar)
 {
-    // FUN_00556f10: ordinary floating assignment at the raw input boundary.
     m_ZFar = *zFar;
 }
 

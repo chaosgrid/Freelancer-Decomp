@@ -1,22 +1,12 @@
 // The room camera: the ICamera every RoomObject owns, and the one the Thorn camera pool pushes
 // the active script camera into.
 //
-// Retail: freelancer.exe, the room camera class (FUN_00556280).
+// Retail: freelancer.exe, the room camera class.
 
 #pragma once
 
-// The Thorn camera pool (ThornCamera.h) that pushes the active script camera in is DAT_00668b00.
-//
-// Retail class tree, three vtables stamped in turn by the ctor FUN_00556280:
-//   .rdata 0x005e1354  abstract base (FUN_005564a0 / dtor FUN_00556bd0): slots 0..4 and 16 are
-//                      _purecall (LAB_005b8064), slot 17 LAB_00556a60 its deleting dtor;
-//   .rdata 0x005e1304  intermediate class: QI/AddRef/Release filled in, slots 3/4 still pure,
-//                      slot 17 FUN_005585e0;
-//   .rdata 0x005e12a4  this class, 22 slots.
-// No retail ABI: the common ICamera prefix has 20 methods; retail's room camera tail differs after
-// slot 16 (17 deleting dtor, 18 GetOrientation again, 19..21 SetPosition / SetOrientation /
-// SetTransform). The port calls those through the non-virtual members below, and the appended
-// virtuals do not reproduce the retail tail indices.
+// The virtual functions after the common ICamera prefix do not follow the original's order;
+// SetPosition, SetOrientation and SetTransform are non-virtual here.
 
 #include "Common/CmnMisc.h"
 
@@ -26,28 +16,25 @@ struct ViewRect;
 class CRoomCamera : public ICamera
 {
 public:
-    // FUN_00556280 body after operator_new(0xbc): the three vtable stamps, RefCount = 1,
-    // FUN_004215b0 identity orientation, zero position, FUN_004b5150 identity view, then
-    // FUN_005564b0(&Viewport) -- the ViewRect the ctor built with Rect_to_ViewRect first.
+    // m_RefCount = 1, identity orientation, zero position, identity view, then
+    // InitFromViewRect on the ViewRect that Create built with RectToViewRect.
     explicit CRoomCamera(ViewRect const& viewport);
-    // FUN_00556bd0 -- only restamps the base vtable; no member teardown.
+    // No member teardown.
     virtual ~CRoomCamera();
 
-    // Slots 0..2 -- LAB_00558600 / LAB_005586b0 / LAB_005586c0.
     Genresult DACOM_API QueryInterface(char const* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    // Slots 3..16.
-    const Vector* DACOM_API GetPosition() override;          // LAB_00556a80  this + 0x80
-    const Matrix* DACOM_API GetOrientation() override;       // LAB_00556a90  this + 0x5c
-    int const* DACOM_API GetViewport() override;            // LAB_0040f380  this + 0x04
+    const Vector* DACOM_API GetPosition() override;
+    const Matrix* DACOM_API GetOrientation() override;
+    int const* DACOM_API GetViewport() override;
     float DACOM_API GetHalfFovXDeg() override;
     float DACOM_API GetFovYDeg() override;
     float DACOM_API GetZNear() override;
     float DACOM_API GetZFar() override;
     float DACOM_API GetAspect() override;
-    double DACOM_API GetXScaleOverNear() override;          // LAB_00556680  +0x38 / +0x1c
+    double DACOM_API GetXScaleOverNear() override;
     double DACOM_API GetYScaleOverNear() override;
     int DACOM_API Project(float* outX, float* outY, float* outZ,
                           const Vector* world) override;
@@ -64,11 +51,11 @@ public:
     virtual void DACOM_API Slot20();
     virtual void DACOM_API Slot21();
 
-    // Retail slot 19 (FUN_00556b70): copy three floats to +0x80.
+    // Copy three floats to +0x80.
     void SetPosition(Vector const* pos3);
-    // Retail slot 20 (FUN_00556b90): copy nine floats to +0x5c.
+    // Copy nine floats to +0x5c.
     void SetOrientation(Matrix const* orient9);
-    // Retail slot 21 (LAB_00556bb0): copy twelve floats -- orientation then position -- to +0x5c.
+    // Copy twelve floats -- orientation then position -- to +0x5c.
     void SetTransform(Transform const* transform);
 
     // Non-virtual init from a ViewRect (null selects 0,0,639,479).
@@ -81,22 +68,21 @@ public:
     // One edge of m_Viewport (GetViewport is the ICamera slot).
     int GetViewportEdge(int index) const { return m_Viewport[index]; }
 
-    // FUN_00556280 -- cdecl (Transform12, Rect by value, HalfFovX, ZNear, ZFar). Transform12 is
-    // position (3) then orientation (9), as FUN_00556be0 lays it out on its stack.
+    // posOrient12 is position (3) then orientation (9), as RoomCameraCreate lays it out.
     static CRoomCamera* Create(float const* posOrient12, Rect const& viewport,
                                float halfFovXDeg, float zNear, float zFar);
-    // Typed raw-word transport for Thorn control callbacks: FUN_00556ce0 (the horizontal
-    // half-angle; the aspect comes from the live viewport), FUN_00556e00 (ZNear, then both planes
-    // rebuilt from the stored half-angles), FUN_00556f10 (ZFar).
+    // Setters for the Thorn control callbacks: the horizontal half-angle (the aspect comes
+    // from the live viewport), zNear (then both planes rebuilt from the stored half-angles),
+    // zFar.
     void SetHalfFovXValue(const float* halfFovXDeg);
     void SetZNearValue(const float* zNear);
     void SetZFarValue(const float* zFar);
 
-    // FUN_0041a140. The room camera's twin of UpdateLetterbox: the same amount step and bar
+    // The room camera's twin of UpdateLetterbox: the same amount step and bar
     // geometry, but the room camera has no viewport setter, so its viewport, half extents,
-    // tangents, half-angles, aspect and side planes are rebuilt inline from its own slot-6
-    // half-angle. Callers: the Gameflow tick with the frame time, the Gameflow letterbox reset
-    // FUN_00558d60 with 0, and the menu's intro tick. A null camera advances the amount and
+    // tangents, half-angles, aspect and side planes are rebuilt inline from its own
+    // GetHalfFovXDeg half-angle. Callers: the Gameflow tick with the frame time, the Gameflow
+    // letterbox reset with 0, and the menu's intro tick. A null camera advances the amount and
     // nothing more. Defined in Letterbox.cpp.
     static void UpdateLetterbox(CRoomCamera* cam, float deltaSeconds);
 
@@ -122,14 +108,14 @@ private:
     struct LayoutCheck;
 };
 
-// FUN_00556be0 -- origin, identity, Rect {0, 0, DAT_00610850 (640), DAT_00610854 (480)},
+// Origin, identity, Rect {0, 0, render surface width, render surface height},
 // 35 / 0.25 / 1e6.
 CRoomCamera* RoomCameraCreate();
 
-// Slot 17 with 1 (delete) on a non-null camera, bypassing the ref count.
+// Deletes a non-null camera, bypassing the ref count.
 void RoomCameraDestroy(CRoomCamera* camera);
 
-// FUN_00556cb0 / 556cc0 / 556cd0 -- slots 19 / 20 / 21.
+// SetPosition / SetOrientation / SetTransform on the camera.
 void RoomCameraSetPosition(CRoomCamera* camera, Vector const* pos3);
 void RoomCameraSetOrientation(CRoomCamera* camera, Matrix const* orient9);
 void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform);
@@ -141,12 +127,11 @@ void RoomCameraSetZNear(CRoomCamera* camera, float zNear);
 // Store ZFar.
 void RoomCameraSetZFar(CRoomCamera* camera, float zFar);
 
-// FUN_0041a390 (thiscall on a float[3]) -- scale by 1 / |v|, no zero test.
+// Scale by 1 / |v|, no zero test.
 void RoomVec3Normalize(Vector* v);
 
-// DAT_006799bc -- the lazily acquired 3DMathEngine this retail TU shares: every use tests it and
-// fills it from FUN_005b73e0 when null -- CRoomCamera::Project, CRoomCamera::GetViewTransform and
-// the light factory FUN_00556fd0. Nothing releases it.
+// The lazily acquired 3DMathEngine that CRoomCamera::Project, CRoomCamera::GetViewTransform and
+// the light factory share. Nothing releases it.
 struct CI3DMathEngine;
 extern CI3DMathEngine* g_LightsCameraMath;
 CI3DMathEngine* LightsCameraMath();
