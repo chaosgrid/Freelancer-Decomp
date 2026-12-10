@@ -9,9 +9,10 @@
 
 EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_BUCKET_COUNT] = {};
 
+// Retail: 0x004fc920
 void EffectTypeBucket::PushFront(EffectTypeLink* node)
 {
-    // FUN_004fc920 (on the bucket): only the node is tested.
+    // Only the node is tested.
     if (node == nullptr)
         return;
 
@@ -29,9 +30,10 @@ void EffectTypeBucket::PushFront(EffectTypeLink* node)
     ++Count;
 }
 
+// Retail: 0x004f7af0
 void CEffectBase::LinkToTypeList()
 {
-    // FUN_004f7af0: no test of `this`, no range test on the type id.
+    // No test of `this`, no range test on the type id.
     if (TypeLink.Owner != nullptr)
         return;
     if ((EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
@@ -47,8 +49,8 @@ void CEffectBase::LinkToTypeList()
 
 void CEffectBase::UnlinkFromTypeListAndRelease()
 {
-    // Inlined in retail's bucket walk, FUN_004f7140 and FUN_004f73c0: only a linked effect is
-    // touched; the link's owner is cleared FIRST, the node is unlinked from its type's bucket,
+    // Written out in the original's bucket walk, EffectSystemShutdown and
+    // EffectTypeListKillAll: only a linked effect is touched; the link's owner is cleared FIRST, the node is unlinked from its type's bucket,
     // the bucket count drops, then the link's reference is released (signed; below 1 deletes).
     if (TypeLink.Owner == nullptr)
         return;
@@ -87,11 +89,12 @@ void CEffectBase::UnlinkFromTypeListAndRelease()
         delete this;
 }
 
+// Retail: 0x004f73c0
 void EffectTypeListKillAll()
 {
-    // FUN_004f73c0 (and the first half of FUN_004f7140): for every bucket, as long as it has a
-    // head, take the head's effect (the node's owner), run its slot +4 (kill -- which links it
-    // if needed), then unlink it and drop the link's reference. The head is re-read each time,
+    // Also the first half of EffectSystemShutdown: for every bucket, as long as it has a head,
+    // take the head's effect (the node's owner), run its Kill (which links it if needed), then
+    // unlink it and drop the link's reference. The head is re-read each time,
     // so the loop ends when the bucket is empty.
     for (int index = 0; index < EFFECT_TYPE_BUCKET_COUNT; ++index)
     {

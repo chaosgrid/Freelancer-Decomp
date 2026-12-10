@@ -11,9 +11,9 @@
 #include "EffectTypes.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Common/Graphics/ShapeDB.h"
-#include "Common/Graphics/OpenGL.h"   // Win3DDrawFuzzyLine (FUN_00423be0), state setters
+#include "Common/Graphics/OpenGL.h"
 
-#include "Common/Equip.h"     // CEquip::IsFunctioning
+#include "Common/Equip.h"
 #include "Common/Archetype.h"
 #include "Common/Object.h"
 #include "Common/Loot.h"
@@ -34,8 +34,8 @@ namespace
     // The tractor effect's type bucket, EFT_TRACTORBEAM.
     constexpr unsigned TRACTOR_BEAM_EFFECT_TYPE = EFT_TRACTORBEAM;
 
-    // LAB_00512da0's constants: DAT_005cf100 (0.2 as a double), DAT_005db708 (0.8 pi as a
-    // double), DAT_005d3e08 (0.3f); the rest are immediates.
+    // The beam draw's constants: LOOT_RADIUS_SCALE and SPARK_SPREAD_SCALE (0.8 pi) are
+    // doubles.
     constexpr float LINE_JITTER_SCALE = 0.2f;
     constexpr float BEAM_WIDTH = 5.0f;
     constexpr double LOOT_RADIUS_SCALE = 0.2;
@@ -44,43 +44,45 @@ namespace
     constexpr float SPARK_PULL_BACK = 0.3f;
     constexpr float TWO_PI = 6.2831855f;
 
-    // DAT_005da778: 1/32767 as a float.
+    // 1/32767 as a float.
     constexpr float RAND_UNIT = 1.0f / 32767.0f;
 
-    // DAT_006751b0 -- the beam draw's 3DMathEngine, acquired on first use.
+    // The beam draw's 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_TractorBeamMath = nullptr;
 
-    // FUN_0053ebe0: `rand() * Scale * DAT_005da778`, unrounded. Its only callers are in
-    // LAB_00512da0.
+    // `rand() * scale * RAND_UNIT`, unrounded. Its only callers are in the beam draw.
+    // Retail: 0x0053ebe0
     double RandomScaled(float scale)
     {
         return (double)rand() * scale * RAND_UNIT;
     }
 
-    // [[this+0x6c]+4]: the wrapper's equipment, used as the CETractor without a cast.
+    // The wrapper's equipment, used as the CETractor without a type test.
     CETractor* BeamTractor(CCliTractorBeam const* self)
     {
         return static_cast<CETractor*>(self->GetOwner()->GetEquip());
     }
 } // namespace
 
+// Retail: 0x005133b0
 float CCliTractorBeam::GetWorldPos(Vector* out)
 {
     CCliTractorBeam* const self = this;
-    // LAB_005133b0: the source position; the radius is the arch's max_length (+0x70).
+    // The source position; the radius is the arch's max_length.
     CETractor* const tractor = BeamTractor(self);
     Vector const source = tractor->GetSourcePos();
     *out = source;
     return tractor->TractorArch()->MaxLength;
 }
 
+// Retail: 0x005133f0
 unsigned char CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
     CCliTractorBeam* const self = this;
-    // LAB_005133f0: FUN_004f7b50 with the camera only.
     return self->InCameraView(cam);
 }
 
+// Retail: 0x00512da0
 unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
 {
     CCliTractorBeam* const self = this;
@@ -88,9 +90,9 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
     if (!tractor->IsFunctioning())
         return 0;
 
-    // The line record's fixed fields (the "line" texture without a null test). Retail leaves
-    // the rest of its stack record unwritten until each draw fills it; the port
-    // value-initialises it (no field is read before it is written).
+    // The line record's fixed fields (the "line" texture without a null test). The original
+    // leaves the rest of its record unwritten until each draw fills it; here it is
+    // value-initialised (no field is read before it is written).
     Vector const source = tractor->GetSourcePos();
     Win3DFuzzyLine line = {};
     line.Color.r = self->m_Color.r;
@@ -115,8 +117,8 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
             break;
         TractorArm const& arm = arms[armIndex];
 
-        // The watcher's Watchable and the CLoot 0x9c before it (GetTarget inlined); either null
-        // skips the arm without counting it.
+        // The watcher's target and the CLoot that holds it (GetTarget); either null skips the
+        // arm without counting it.
         if (arm.TargetWatch.Target() == nullptr)
             continue;
         CLoot* const loot = arm.GetTarget();
@@ -143,7 +145,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
                  (double)toLoot[2] * toLoot[2] +
                  (double)toLoot[0] * toLoot[0]));
 
-        // Reach = distance to the loot's shell (0.2 x its physical radius), Excess = how far the
+        // reach = distance to the loot's shell (0.2 x its physical radius), excess = how far the
         // tip is beyond it.
         Vector radiusCentre;
         float const radius =
@@ -152,7 +154,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         Vector endPoint = {tip.x, tip.y, tip.z};
         float const excess = tipDistance - reach;
 
-        // Strictly past the shell (not NaN) the end stops on it -- unscaled when |ToLoot|^2 is
+        // Strictly past the shell (not NaN) the end stops on it -- unscaled when |toLoot|^2 is
         // exactly 0. z keeps its product unrounded into the sum; x and y are rounded first.
         if (excess > 0.0f)
         {
@@ -187,10 +189,10 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         line.Width = BEAM_WIDTH;
         Win3DDrawFuzzyLine(&line);
 
-        // The same Excess test again for the sparks.
+        // The same excess test again for the sparks.
         if (excess > 0.0f)
         {
-            // The spread Excess / Radius * 0.8 pi.
+            // The spread excess / radius * 0.8 pi.
             float const spread = (float)((double)excess / radius *
                                                     SPARK_SPREAD_SCALE);
             Vector lookDir;
@@ -228,7 +230,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
                 Vector local;
                 g_TractorBeamMath->TransformMatrix(local, lookMatrix, coneDir);
 
-                // The arc from the beam end to Centre + Local, bent about Centre.
+                // The arc from the beam end to centre + local, bent about centre.
                 line.End.x = local.x + centre[0];
                 line.End.y = local.y + centre[1];
                 line.End.z = local.z + centre[2];
@@ -261,7 +263,6 @@ CCliTractorBeam::CCliTractorBeam() : CEffectBase(TRACTOR_BEAM_EFFECT_TYPE)
 
 CCliTractorBeam* CliTractorBeamCreate()
 {
-    // Inlined in the tractor's equip FX (0x0052fa2b).
     CCliTractorBeam* const beam = static_cast<CCliTractorBeam*>(EffectAlloc(sizeof(CCliTractorBeam)));
     if (beam == nullptr)
         return nullptr;
@@ -274,14 +275,14 @@ unsigned char CCliTractorBeam::Init(CClientEquip* owner)
 {
     this->m_Owner = owner;
 
-    // The CliEQTractor companion's colour bytes +0x54..+0x56 (no tests), scaled by 1/255.
+    // The tractor companion's colour bytes (no tests), scaled by 1/255.
     unsigned char const* const comp =
         reinterpret_cast<unsigned char const*>(owner->GetEquip()->EquipArch()->Companion);
     m_Color.r = (float)comp[0x54] * BYTE_TO_UNIT;
     m_Color.g = (float)comp[0x55] * BYTE_TO_UNIT;
     m_Color.b = (float)comp[0x56] * BYTE_TO_UNIT;
 
-    // The inlined ShapeDB find FDUMPs a miss (cmn\ShapeDB.h line 0xf2).
+    // The ShapeDB find FDUMPs a miss.
     m_LineShape = g_EffectShapeDB.Find("line");
     if (m_LineShape == nullptr)
         return 0;

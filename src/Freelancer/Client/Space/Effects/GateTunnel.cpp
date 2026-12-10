@@ -7,7 +7,7 @@
 #include "GateTunnel.h"
 
 #include "Space/Objects/ClientShipGameobj.h"
-#include "Common/Object.h"  // CObject::beam_object (vt+0x7c)
+#include "Common/Object.h"
 #include "Common/INIReader.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
@@ -20,7 +20,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
-#include "Shading/Shading.h" // ITextureLibrary2
+#include "Shading/Shading.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -31,52 +31,52 @@
 // Helpers local to this file.
 namespace
 {
-    // .rdata 0x005da560.
     char const* const g_GateTunnelCpp = "E:\\FL\\Scratch\\Source\\Client\\Space\\GateTunnel.cpp";
 
-    // DAT_005da778 -- 1/32767 as a float: rand() onto [0, 1].
+    // 1/32767 as a float: rand() onto [0, 1].
     float const RAND_UNIT = 1.0f / 32767.0f;
-    // DAT_005caeec -- 1/32768 as a float: the light jitter's rand() onto [0, 1).
+    // 1/32768 as a float: the light jitter's rand() onto [0, 1).
     float const RAND_HALF_UNIT = 1.0f / 32768.0f;
-    // DAT_005c7f68 -- 1/255 as a float, the loader's byte-to-colour scale.
+    // 1/255 as a float, the loader's byte-to-colour scale.
     float const INV255 = 1.0f / 255.0f;
-    // DAT_005da774 -- 2*pi as a float.
+    // 2*pi as a float.
     float const TWO_PI = 6.2831855f;
-    // DAT_005da738 -- the path step BuildFrame looks ahead by (a double).
+    // The path step BuildFrame looks ahead by (a double).
     double const FRAME_EPS = 5e-6;
 
-    // DAT_00613254 / DAT_00613258 / DAT_0061325c: .data dwords 3, 3, 1 with no writer in the
-    // exe. Update and RebuildColorOffsets add them (+1) into the scroll shift (8); Update
-    // subtracts the first and third (+1) from the control-point count for the scroll limit.
+    // Fixed values 3, 3, 1 in the original, never changed. Update and RebuildColorOffsets add
+    // them (+1) into the scroll shift (8); Update subtracts the first and third (+1) from the
+    // control-point count for the scroll limit.
     int const SCROLL_HEAD = 3;
     int const SCROLL_TAIL = 3;
     int const SCROLL_PAD = 1;
-    // DAT_00613260 -- the light direction's jitter weight (6.0).
+    // The light direction's jitter weight (6.0).
     float const LIGHT_DIR_WEIGHT = 6.0f;
-    // DAT_00613264 -- a .data byte 1 with no writer: whether Update moves the ship along the path.
+    // A fixed true in the original, never changed: whether Update moves the ship along the
+    // path.
     bool const MOVE_ALONG_PATH = true;
-    // DAT_00613268 -- how far ahead of the ship Update samples the path for its heading.
+    // How far ahead of the ship Update samples the path for its heading.
     float const SHIP_LOOK_AHEAD = 0.02f;
-    // DAT_0061326c -- EmitLayer's per-strip growth of the path step.
+    // EmitLayer's per-strip growth of the path step.
     float const STEP_GROWTH = 1.1f;
-    // DAT_00613270 -- EmitLayer's alpha ramp bias.
+    // EmitLayer's alpha ramp bias.
     float const ALPHA_BIAS = 0.05f;
 
-    // DAT_00674fbc -- Draw's call counter (written, never read).
+    // Draw's call counter (written, never read).
     unsigned g_GateTunnelDrawCount = 0;
-    // DAT_00674fb8 -- EmitLayer's ring-step counter (written, never read).
+    // EmitLayer's ring-step counter (written, never read).
     unsigned g_GateTunnelRingVertCount = 0;
-    // DAT_00674fb4 -- EmitLayer's 3DMathEngine, acquired on first use at both Rotate sites.
+    // EmitLayer's 3DMathEngine, acquired on first use at both Rotate sites.
     CI3DMathEngine* g_GateTunnelMath = nullptr;
 
-    // The draw-side face of the csys transform the tunnel keeps at +0x230 (same 0x30 layout).
+    // The draw-side view of the tunnel's m_Frame.
     static_assert(sizeof(Transform) == sizeof(Transform), "Transform and Transform share 0x30");
     Transform const* AsFTransform(Transform const* xform)
     {
         return xform;
     }
 
-    // The inlined draw `rand() * DAT_005da778 * (Maximum - Minimum) + Minimum`, rounded to float.
+    // The draw `rand() * RAND_UNIT * (maximum - minimum) + minimum`, rounded to float.
     float RandomInRange(float minimum, float maximum)
     {
         return (float)((double)rand() * RAND_UNIT *
@@ -84,7 +84,7 @@ namespace
                                   minimum);
     }
 
-    // The normalise the light code inlines twice.
+    // The normalise the light code does twice.
     void NormalizeInPlace(Vector* v, double lengthSq)
     {
         double const invLength = 1.0 / sqrt(lengthSq);
@@ -96,10 +96,11 @@ namespace
 
 GateTunnelList g_GateTunnels;
 
+// Retail: 0x004fe0f0
 GateTunnelList::~GateTunnelList()
 {
-    // FUN_004fe0f0 (atexit, via LAB_004fe0e0): each non-null element deleted, the end re-read
-    // after each; the base destructor then frees the storage.
+    // At exit: each non-null element deleted, the end re-read after each; the base destructor
+    // then frees the storage.
     for (size_t index = 0; index < size(); ++index)
     {
         CGateTunnel* const tunnel = (*this)[index];
@@ -111,18 +112,20 @@ GateTunnelList::~GateTunnelList()
 // ---------------------------------------------------------------------------------------------
 // The spline
 
+// Retail: 0x00501c40
 double GateTunnelCoeff::Eval(float t) const
 {
-    // FUN_00501c40: Horner form, unrounded.
+    // Horner form, unrounded.
     return (((double)t * c3 + c2) * t + c1) * t + c0;
 }
 
+// Retail: 0x005018a0
 void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* out)
 {
-    // FUN_005018a0: a natural cubic spline through Y[0..N].
+    // A natural cubic spline through y[0..n].
     out->clear();
 
-    // Three scratch vectors of N + 1 zeros: the eliminated diagonal, the right-hand side and
+    // Three scratch vectors of n + 1 zeros: the eliminated diagonal, the right-hand side and
     // the tangents.
     std::vector<float> gammaStore((size_t)(n + 1), 0.0f);
     std::vector<float> deltaStore((size_t)(n + 1), 0.0f);
@@ -151,7 +154,7 @@ void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* 
     for (int index = n - 1; index >= 0; --index)
         d[index] = (float)(delta[index] - (double)d[index + 1] * gamma[index]);
 
-    // N segments.
+    // n segments.
     out->resize((size_t)n);
     GateTunnelCoeff* const coeffs = out->data();
     for (int index = 0; index < n; ++index)
@@ -166,18 +169,20 @@ void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* 
     }
 }
 
+// Retail: 0x00501720
 GateTunnelCurve::GateTunnelCurve()
     : m_Minimum(0.0f)
     , m_Maximum(1.0f)
 {
-    // FUN_00501720 builds the two empty vectors; the tunnel constructor then stores
-    // [+0x20] = 0 and [+0x24] = 1.0 on each of the nine curves.
+    // The original builds the two empty vectors here; the tunnel constructor then sets the
+    // range [0, 1] on each of the nine curves.
 }
 
+// Retail: 0x00501810
 double GateTunnelCurve::Sample(float t) const
 {
-    // FUN_00501810. Exactly T == 1 returns the last control value; anything else, NaN
-    // included, evaluates segment int(Count * T) at the fraction.
+    // Exactly t == 1 returns the last control value; anything else, NaN included, evaluates
+    // segment int(count * t) at the fraction.
     int const count = (int)m_Coeffs.size();
     if (t == 1.0f)
         return m_Samples.data()[count];
@@ -187,11 +192,12 @@ double GateTunnelCurve::Sample(float t) const
     return ((frac * coeff->c3 + coeff->c2) * frac + coeff->c1) * frac + coeff->c0;
 }
 
+// Retail: 0x005012e0
 void GateTunnelCurve::Randomize(int count, float newMinimum, float newMaximum, int zeroHead,
                                  int zeroTail)
 {
-    // FUN_005012e0: a scratch vector of Count zeros, the range, the draws, the zeroed ends,
-    // then the control values resized to Count, copied, and splined.
+    // A scratch vector of count zeros, the range, the draws, the zeroed ends, then the control
+    // values resized to count, copied, and splined.
     std::vector<float> valueStore((size_t)count, 0.0f);
     float* const values = valueStore.data();
     m_Minimum = newMinimum;
@@ -240,8 +246,8 @@ void GateTunnelCurve::SetFromSamples(int count, float const* source, int stride)
 
 GateTunnelLayer::GateTunnelLayer()
 {
-    // LAB_004ff090 is TextureRef's constructor (record null, +4 = -1); the other fields are
-    // set only by the loader's [layer] section.
+    // TextureRef's constructor sets up the texture (record null, index -1); the other fields
+    // are set only by the loader's [layer] section.
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -277,15 +283,15 @@ CGateTunnel::CGateTunnel()
     m_LayerCount = 0;
     m_State = GATE_TUNNEL_STATE_IDLE;
 
-    // Slot 1, through the vtable just stored.
+    // The idle hook, through the virtual call.
     EnterIdleState();
     m_Light = nullptr;
 }
 
+// Retail: 0x004ff0d0
 CGateTunnel::~CGateTunnel()
 {
-    // FUN_004ff0d0: each loaded layer's texture record goes back to the library (vt+0x38)
-    // and is cleared.
+    // Each loaded layer's texture record goes back to the library and is cleared.
     for (int index = 0; index < m_LayerCount; ++index)
     {
         GateTunnelLayer* const layer = &m_Layers[index];
@@ -304,8 +310,8 @@ CGateTunnel::~CGateTunnel()
         GameLightVirtualDisable(m_Light);
     m_Light->Release();
     m_Light = nullptr;
-    // The nine curves and the two layers' TextureRef destructors (FUN_00426de0) follow as
-    // member destruction.
+    // The nine curves and the two layers' TextureRef destructors follow as member
+    // destruction.
 }
 
 // Retail: 0x00501080
@@ -318,9 +324,10 @@ void CGateTunnel::EnterIdleState()
     m_Ship = nullptr;
 }
 
+// Retail: 0x005010b0
 void CGateTunnel::EnterJumpOutState()
 {
-    // LAB_005010b0: every curve rebuilt from scratch.
+    // Every curve rebuilt from scratch.
     m_SpeedClock = 0.0f;
     RebuildPath(0);
     m_Radius.Randomize(m_NumSplineControlPoints, m_MinRadius, m_MaxRadius, 0, 0);
@@ -380,9 +387,10 @@ void CGateTunnel::EnterJumpInState()
     m_Light = nullptr;
 }
 
+// Retail: 0x004ff360
 void CGateTunnel::SetState(GateTunnelState newState)
 {
-    // FUN_004ff360: the state is stored first; 0..3 (unsigned) dispatch slot 1 + state.
+    // The state is stored first; 0..3 (unsigned) dispatch the matching state hook.
     m_State = newState;
     switch (newState)
     {
@@ -408,8 +416,8 @@ void CGateTunnel::RebuildPath(int shift)
 {
     if (shift > 0)
     {
-        // FUN_00501470's body inlined on X and Y (the return value is not computed); Z is not
-        // scrolled.
+        // GateTunnelCurve::Scroll on X and Y (the original writes it out and does not compute
+        // the return value); Z is not scrolled.
         m_PathX.Scroll(shift);
         m_PathY.Scroll(shift);
         return;
@@ -449,7 +457,7 @@ void CGateTunnel::RebuildColorOffsets(int shift)
 {
     if (shift > 0)
     {
-        // FUN_00501470's body inlined three times with the constant shift, not the argument.
+        // GateTunnelCurve::Scroll three times with the constant shift, not the argument.
         int const scrollShift = SCROLL_HEAD + SCROLL_PAD + SCROLL_TAIL + 1;
         m_ColorOffsetR.Scroll(scrollShift);
         m_ColorOffsetG.Scroll(scrollShift);
@@ -543,13 +551,14 @@ void CGateTunnel::Update(float dt)
             dir.y = (float)(dir.y * invDirLength);
             dir.z = (float)(dir.z * invDirLength);
 
-            // FUN_00411350: the back axis N = -Dir.
+            // The back axis n = -dir.
             Vector back;
             back.x = -dir.x;
             back.y = -dir.y;
             back.z = -dir.z;
 
-            // N x (0, 1, 0), negated -- the right axis (retail multiplies by the zeros).
+            // n x (0, 1, 0), negated -- the right axis (the zero products are kept, as in the
+            // original).
             Vector cross;
             cross.x = (float)((double)back.y * 0.0 - back.z);
             cross.y = (float)((double)back.z * 0.0 -
@@ -560,7 +569,7 @@ void CGateTunnel::Update(float dt)
             right.y = -cross.y;
             right.z = -cross.z;
 
-            // up = N x R.
+            // up = n x right.
             Vector up;
             up.x = (float)((double)right.z * back.y -
                                       (double)right.y * back.z);
@@ -569,7 +578,7 @@ void CGateTunnel::Update(float dt)
             up.z = (float)((double)right.y * back.x -
                                       (double)back.y * right.x);
 
-            // The columns of +0x280, each normalised.
+            // The columns of m_ShipOrientation, each normalised.
             double const invRight = 1.0 / LengthX87(right);
             m_ShipOrientation.e[0][0] = (float)(right.x * invRight);
             m_ShipOrientation.e[1][0] = (float)(right.y * invRight);
@@ -583,8 +592,8 @@ void CGateTunnel::Update(float dt)
             m_ShipOrientation.e[1][2] = (float)(back.y * invBack);
             m_ShipOrientation.e[2][2] = (float)(back.z * invBack);
 
-            // The ship's CObject narrowed by 0x503 (null otherwise, and then called anyway) is
-            // beamed there.
+            // The ship's CObject narrowed to CLASS_SHIP (null otherwise, and then called anyway)
+            // is beamed there.
             if (m_Ship != nullptr)
             {
                 CObject* obj = m_Ship->GetObject();
@@ -692,9 +701,10 @@ void CGateTunnel::Draw(CSpaceCamera* camera)
     Win3DDisable(WIN3D_BLEND);
 }
 
+// Retail: 0x004ffbb0
 void CGateTunnel::BuildFrame(Transform* out, float t) const
 {
-    // FUN_004ffbb0. The look-ahead parameter steps back when stepping forward passes 1 (tested
+    // The look-ahead parameter steps back when stepping forward passes 1 (tested
     // on the unrounded sum; NaN keeps it).
     double const aheadSum = (double)t + FRAME_EPS;
     float ahead = (float)aheadSum;
@@ -703,7 +713,7 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
 
     Transform const* const world = AsFTransform(&m_Frame);
 
-    // The point at T (sampled Z, Y, X), then at the look-ahead.
+    // The point at t (sampled Z, Y, X), then at the look-ahead.
     Vector local;
     local.z = (float)m_PathZ.Sample(t);
     local.y = (float)m_PathY.Sample(t);
@@ -717,7 +727,7 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
     Vector aheadPoint;
     HUDTransformPoint(world, &aheadPoint, &local);
 
-    // forward = -(Ahead - Point) / |Ahead - Point|.
+    // forward = -(aheadPoint - point) / |aheadPoint - point|.
     Vector delta;
     delta.x = aheadPoint.x - point.x;
     delta.y = aheadPoint.y - point.y;
@@ -728,7 +738,7 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
     forward.y = (float)(-(delta.y * invLength));
     forward.z = (float)(-(delta.z * invLength));
 
-    // F x (0, 1, 0), negated -- the left axis (not normalised).
+    // forward x (0, 1, 0), negated -- the left axis (not normalised).
     Vector cross;
     cross.x = (float)((double)forward.y * 0.0 - forward.z);
     cross.y = (float)((double)forward.z * 0.0 -
@@ -739,7 +749,7 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
     left.y = -cross.y;
     left.z = -cross.z;
 
-    // up = F x L.
+    // up = forward x left.
     Vector up;
     up.x = (float)((double)left.z * forward.y -
                               (double)left.y * forward.z);
@@ -782,7 +792,7 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
     unsigned long textureFrame[5];
     DALib::g_TextureLib->GetTextureFrame(layer->Texture.Texture, 0, textureFrame);
 
-    // The window [T0, T1] around the ship, clamped to [0, 1] (NaN
+    // The window [t0, t1] around the ship, clamped to [0, 1] (NaN
     // kept); the span is measured against the unrounded start.
     double startSum = (double)t0 + m_Phase;
     if (1.0 < startSum)
@@ -801,7 +811,7 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
     float t = start;
     for (;;)
     {
-        // Forward steps run while T < End, backward ones while T > End.
+        // Forward steps run while t < end, backward ones while t > end.
         if (step > 0.0f)
         {
             if (!(t < end))
@@ -810,8 +820,8 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         else if (!(t > end))
             break;
 
-        // The step grows by STEP_GROWTH; the next T is clamped to 0 below
-        // and to End in the step's direction.
+        // The step grows by STEP_GROWTH; the next t is clamped to 0 below
+        // and to end in the step's direction.
         double const grownStep = (double)STEP_GROWTH * step;
         step = (float)grownStep;
         float const unclamped = (float)((double)t + grownStep);
@@ -877,9 +887,9 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         float const alpha1 = (float)(alphaBase1 * alphaBase1 * alphaBase1);
 
 #if FL_FIX_GATE_TUNNEL_BLUE
-        // The colour offsets; the last sample stays unrounded. Retail samples the red curve
-        // (+0x1b8) for blue as well (0x00500515 / 0x005005a0) and never reads the blue curve
-        // (+0x208), so min_rgb / max_rgb blue had no effect; the port samples the blue curve.
+        // The colour offsets; the last sample stays unrounded. The original samples the red
+        // curve for blue as well and never reads the blue curve, so min_rgb / max_rgb blue
+        // have no effect there; here the blue curve is sampled.
         float const OffsetR0 = static_cast<float>(ColorOffsetR.Sample(T));
         float const OffsetR1 = static_cast<float>(ColorOffsetR.Sample(Next));
         float const OffsetG0 = static_cast<float>(ColorOffsetG.Sample(T));
@@ -887,8 +897,8 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         float const OffsetB0 = static_cast<float>(ColorOffsetB.Sample(T));
         double const OffsetB1 = ColorOffsetB.Sample(Next);
 #else
-        // The colour offsets. Retail quirk kept: blue reads the RED curve at +0x1b8 (the blue
-        // one at +0x208 is built but never sampled); the last sample stays unrounded.
+        // The colour offsets. As in the original, blue reads the red curve (the blue one is
+        // built but never sampled); the last sample stays unrounded.
         float const offsetR0 = (float)m_ColorOffsetR.Sample(t);
         float const offsetR1 = (float)m_ColorOffsetR.Sample(next);
         float const offsetG0 = (float)m_ColorOffsetG.Sample(t);
@@ -987,10 +997,10 @@ double GateTunnelCurve::SampleWithFloatFraction(float t) const
     return (m_Coeffs.data() + (int)intPart)->Eval(frac);
 }
 
+// Retail: 0x004fedd0
 CGateTunnel* GateTunnelFind(IDString const* id)
 {
-    // FUN_004fedd0 (list DAT_00674f9c..DAT_00674fa0). The id is read once. No test of Id or of an
-    // element.
+    // The id is read once. No test of id or of an element.
     unsigned const wanted = id->ID;
     for (size_t index = 0; index < g_GateTunnels.size(); ++index)
     {
@@ -1009,9 +1019,10 @@ void CGateTunnel::SetShip(CClientShipGameobj* ship)
     this->m_Ship = ship;
 }
 
+// Retail: 0x004fe180
 void GateTunnelsClear()
 {
-    // FUN_004fe180: every non-null entry deleted, the bounds re-read after each.
+    // Every non-null entry deleted, the bounds re-read after each.
     for (size_t index = 0; index < g_GateTunnels.size(); ++index)
     {
         CGateTunnel* const tunnel = g_GateTunnels[index];
@@ -1033,7 +1044,7 @@ void CGateTunnel::LoadINI(char const* path)
     {
         if (reader.IsHeader("gate_tunnel"))
         {
-            // operator new(0x2b8), null on failure; the keys below write through it unchecked.
+            // Null on failure; the keys below write through it unchecked.
             tunnel = new (std::nothrow) CGateTunnel();
             while (reader.ReadValue())
             {
@@ -1136,7 +1147,7 @@ void CGateTunnel::LoadINI(char const* path)
 
             while (reader.ReadValue())
             {
-                // "color" is its own test, not part of the else-if chain (retail).
+                // "color" is its own test, not part of the else-if chain, as in the original.
                 if (reader.IsValue("color"))
                 {
                     float const blue = (float)(

@@ -3,11 +3,11 @@
 // payload copy, the list destructors and erase, the list constructor and the stop helper.
 //
 // EffectCompanion is declared in EffectBase.h, the list in Objects/GameObj.h, the two Cli*
-// helpers in CliLauncher.h. The members are in retail address order.
+// helpers in CliLauncher.h.
 //
-// Retail: freelancer.exe, no single file (FUN_004fcea0..FUN_004fd480 follow Effect.cpp's
-// BeamEffect, FUN_005154a0 / FUN_00515640 lie in tradelane.cpp's range, FUN_005393e0..
-// FUN_0053aab0 in Gameobj.cpp's; FUN_00502d90's file is not known).
+// Retail: freelancer.exe, no single file (the list functions follow Effect.cpp's beam effect,
+// Init and StopAndClear lie among tradelane.cpp's functions, the list destructors and Erase
+// among Gameobj.cpp's; the file of EffectCompanion::Clear is not known).
 
 #include "EffectBase.h"
 #include "Space/Objects/GameObj.h"
@@ -19,10 +19,10 @@
 
 #include <new>
 
+// Retail: 0x004fcea0
 void GameobjEffectListStorage::Insert(void const* payload)
 {
-    // FUN_004fcea0, on the list base (+0 allocator byte, +4 head, +8 count). No null tests: the
-    // owner's constructor allocates the head (GameobjEffectListStorage).
+    // No null tests: the owner's constructor allocates the head (GameobjEffectListStorage).
     int& countRef = m_Count;
 
     EffectListNode* head = m_Head;
@@ -40,10 +40,10 @@ void GameobjEffectListStorage::Insert(void const* payload)
     countRef = countRef + 1;
 }
 
+// Retail: 0x004fcef0
 unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
 {
-    // FUN_004fcef0 (list base, companion). No test of the list, its head or the companion. The
-    // node is not unlinked.
+    // No test of the list, its head or the companion. The node is not unlinked.
     EffectListNode* const head = m_Head;
 
     for (EffectListNode* cursor = head->Next; cursor != head; cursor = cursor->Next)
@@ -79,12 +79,12 @@ unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
     return 0;
 }
 
-// FUN_004fd040 (thiscall on GameObject+0x28) -- walk from the sentinel's next until the
-// node is the sentinel again. A node whose particle is live (non-null, +8 bit 1 clear) is
-// kept. So is one whose sound's IsActive returns non-zero, and one whose light's anim keys
-// (+0xd4) are null. Every other node is unlinked (prev->Next = next, next->Prev = prev), its companion cleared (FUN_00502d90),
-// the node freed (FUN_005b7e1d), and the count (+8) decremented. A kept node with a particle
-// gets particle +8 |= 1 and FUN_004f7af0. No test of the list or the sentinel.
+// Walks from the sentinel's next until the node is the sentinel again. A node whose particle
+// is live (non-null, EFFECT_FLAG_DEACTIVATED clear) is kept. So is one whose sound's IsActive
+// returns non-zero, and one whose light's anim keys are null. Every other node is unlinked,
+// its companion cleared, the node freed and the count decremented. A kept node with a
+// particle gets EFFECT_FLAG_LIVE and LinkToTypeList. No test of the list or the sentinel.
+// Retail: 0x004fd040
 void GameobjEffectList::Sweep()
 {
     EffectListNode* node = m_Head->Next;
@@ -118,15 +118,15 @@ void GameobjEffectList::Sweep()
     }
 }
 
+// Retail: 0x004fd0d0
 void GameobjEffectListStorage::Clear(int effectType)
 {
-    // FUN_004fd0d0. No null tests: the owner's ctor allocates the head.
+    // No null tests: the owner's constructor allocates the head.
     EffectListNode* const head = m_Head;
     int& countRef = m_Count;
 
-    // Pass 1. With a filter (EffectType != 0), a node whose slot 0 is null or whose arch has
-    // another EffectType is skipped. Every other node is stopped and released (both sequences
-    // inlined in retail).
+    // Pass 1. With a filter (effectType != 0), a node whose EffectArchetype is null or whose
+    // arch has another EffectType is skipped. Every other node is stopped and released.
     for (EffectListNode* node = head->Next; node != head; node = node->Next)
     {
         if (effectType != 0)
@@ -153,11 +153,12 @@ void GameobjEffectListStorage::Clear(int effectType)
     }
 }
 
+// Retail: 0x004fd230
 void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwner)
 {
-    // FUN_004fd230 (on the list). Every effect node attached to PartIndex or
-    // one of its descendants leaves this list: with NewOwner, one that is still alive moves to
-    // the end of NewOwner's list; everything else is stopped and released.
+    // Every effect node attached to partIndex or one of its descendants leaves this list: with
+    // newOwner, one that is still alive moves to the end of newOwner's list; everything else
+    // is stopped and released.
     EffectListNode* const* const headSlot = &m_Head;
     int& countRef = m_Count;
 
@@ -170,10 +171,10 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
         CEffectBase* const particle = companion->Effect;
         ISoundSource* const sound = companion->Sound;
 
-        // The node's engine instance: the particle's (+0x40), else the sound's attach handle
-        // (slot 39). A node with neither, or with instance -1, stays. Retail (0x004fd27f) reads
-        // the particle's +0x40 through null for a node that holds only a light and faults; the
-        // port leaves such a node where it is, as one with nothing.
+        // The node's engine instance: the particle's EngineIndex, else the sound's attach
+        // handle. A node with neither, or with instance -1, stays. The original reads the
+        // particle's EngineIndex through null for a node that holds only a light and faults;
+        // here such a node stays where it is, as one with nothing.
         long instIndex = 0;
         if (particle != nullptr)
             instIndex = particle->EngineIndex;
@@ -190,8 +191,8 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
         bool moved = false;
         if (newOwner != nullptr)
         {
-            // Still alive: a particle without the dead bit (EffectFlags & 2), else an active sound,
-            // else a light with no animation keys (+0xd4).
+            // Still alive: a particle without EFFECT_FLAG_DEACTIVATED, else an active sound, else
+            // a light with no animation keys.
             bool alive = false;
             if (particle != nullptr && (particle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
                 alive = true;
@@ -203,7 +204,7 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
 
             if (alive)
             {
-                // At the end of NewOwner's list, then the particle's owner watcher.
+                // At the end of newOwner's list, then the particle's owner watcher.
                 newOwner->m_EffectList.InsertBefore(newOwner->m_EffectList.m_Head, companion);
                 if (particle != nullptr)
                     particle->SetOwner(newOwner);
@@ -226,7 +227,7 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
     }
 }
 
-// A new 0x18 node linked in before Where, the payload copied in with its
+// A new node linked in before where, the payload copied in with its
 // references taken, ++count. A node with a null Prev links to itself.
 // Retail: 0x004fd420
 EffectListNode* GameobjEffectListStorage::InsertBefore(EffectListNode* where,
@@ -247,9 +248,10 @@ EffectListNode* GameobjEffectListStorage::InsertBefore(EffectListNode* where,
     return node;
 }
 
+// Retail: 0x004fd480
 void CliEffectListCopyPayload(EffectCompanion* dstSlots, EffectCompanion const* srcSlots)
 {
-    // FUN_004fd480: the companion copy constructor run as a placement new. Only the destination
+    // The companion copy constructor run as a placement new. Only the destination
     // is tested (the placement-new null test); the source is read unconditionally.
     if (dstSlots == nullptr)
         return;
@@ -272,9 +274,10 @@ void CliEffectListCopyPayload(EffectCompanion* dstSlots, EffectCompanion const* 
         dstSlots->Light->AddRef();
 }
 
+// Retail: 0x00502d90
 void EffectCompanion::Clear()
 {
-    // FUN_00502d90. No test of the companion pointer; every caller passes an embedded member.
+    // No test of the companion pointer; every caller passes an embedded member.
     if (Effect != nullptr)
     {
         Effect->Release();
@@ -294,11 +297,11 @@ void EffectCompanion::Clear()
     EffectArchetype = nullptr;
 }
 
+// Retail: 0x005154a0
 void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound,
                            CGameLight* newLight)
 {
-    // FUN_005154a0: +0x00 = Arch, +0x04 = Sound (third argument), +0x08 = Particle (second),
-    // +0x0c = Light; then AddRef each non-null one.
+    // Sound from the third argument, Effect from the second; then AddRef each non-null one.
     Sound = newSound;
     EffectArchetype = arch;
     Effect = particle;
@@ -311,24 +314,24 @@ void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource
         newLight->AddRef();
 }
 
-// FUN_00515640 (on a companion) -- the stop sequence, then the release FUN_00502d90
-// inlined. Also inlined at five other sites.
+// The stop sequence, then Clear. The original also writes it out at five other sites.
+// Retail: 0x00515640
 void EffectCompanion::StopAndClear()
 {
     CliEffectCompanionArmStop(this);
     Clear();
 }
 
+// Retail: 0x005393e0
 GameobjEffectList::~GameobjEffectList()
 {
-    // FUN_005393e0: FUN_004fd0d0(0) under EH state 0 (its unwind action is FUN_0053aa40, the
-    // storage destructor), then the storage destructor (the base) on the normal path.
+    // Clear(0), then the storage destructor (the base), which also runs when Clear throws.
     Clear(0);
 }
 
+// Retail: 0x0053aa40
 GameobjEffectListStorage::~GameobjEffectListStorage()
 {
-    // FUN_0053aa40 (also inlined in FUN_005393e0 and FUN_005394b0).
     EffectListNode* const listHead = m_Head;
     EffectListNode* node = listHead->Next;
     while (node != listHead)
@@ -338,10 +341,10 @@ GameobjEffectListStorage::~GameobjEffectListStorage()
     m_Count = 0;
 }
 
+// Retail: 0x0053aab0
 EffectListNode* GameobjEffectListStorage::Erase(EffectListNode* where)
 {
-    // FUN_0053aab0. Next is read before the unlink; the companion teardown is FUN_00502d90's
-    // sequence inlined.
+    // Next is read before the unlink; the companion teardown is EffectCompanion::Clear.
     EffectListNode* const node = where;
     EffectListNode* const next = node->Next;
     node->Prev->Next = node->Next;
@@ -354,11 +357,11 @@ EffectListNode* GameobjEffectListStorage::Erase(EffectListNode* where)
 
 void CliEffectCompanionArmStop(EffectCompanion* companion)
 {
-    // Prelude shared by FUN_004fcef0 / FUN_005139d0 / FUN_005137c0 before clear; the
-    // JumpShipEffect dtor FUN_00503a80 inlines it three times. No copy tests the companion
+    // The prelude GameobjEffectListStorage::Remove and two other callers run before a clear;
+    // the jump-ship effect's destructor repeats it three times. No copy tests the companion
     // pointer itself.
-    // The effect's own slot 1 (dispatched): the slot holds a particle, a beam or a
-    // CliEquipLight, whose slot 1 is FUN_004f7bd0 (CEffectBase::Kill).
+    // The effect's own Kill (dispatched): the slot holds a particle, a beam or a
+    // CCliEquipLight.
     if (companion->Effect != nullptr)
     {
         companion->Effect->Kill();
@@ -371,8 +374,8 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
         sound->SetPose(-1, &ident);
         companion->Sound->Stop();
     }
-    // FUN_005379b0, then the light's own vtable slot 2 -- FUN_005376f0 on a GameLight and on the
-    // CliEquipLight table PTR_FUN_005da424 alike, but dispatched.
+    // AnimDetach, then the light's own disable, the same on a CGameLight and a CCliEquipLight
+    // but dispatched.
     if (companion->Light != nullptr)
     {
         CGameLight* const light = companion->Light;
@@ -383,7 +386,6 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
 
 GameobjEffectListStorage::GameobjEffectListStorage(unsigned char inAllocatorByte)
 {
-    // Inlined in FUN_005392d0.
     m_AllocatorByte = inAllocatorByte;
     EffectListNode* const newHead =
         static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));

@@ -1,44 +1,42 @@
-// The live per-type effect instance lists (DAT_00674ce0/ce4/ce8), walked by the effect draw
-// frame (SpaceEffectsDrawFrame, FUN_004f7810).
+// The live per-type effect instance lists, walked by the effect draw frame
+// (SpaceEffectsDrawFrame).
 //
-// Filled by FUN_004f7af0 / FUN_004fc920 when an effect instance activates, not by the
-// [EffectType] ini data (that is FUN_004fd5a0). A live Effect* is linked with
-// CEffectBase::LinkToTypeList so the bucket walk sees it: link fields at Effect+0x60 (prev), +0x64
-// (next), +0x68 (self when linked); the type id at +0x5C must be in [0, 0x2f).
+// Filled by CEffectBase::LinkToTypeList when an effect instance activates, not by the
+// [EffectType] ini data. A live effect is linked with CEffectBase::LinkToTypeList so the
+// bucket walk sees it, through its TypeLink; its EffectTypeID must be in
+// [0, EFFECT_TYPE_BUCKET_COUNT).
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp.
 
 #pragma once
 
-// 0x2f buckets: the static initializer LAB_004f6f60 zeroes exactly 0x2f {Count, Head, Tail}
-// triples from DAT_00674ce0, and the teardown walk FUN_004f7140 stops at 0x00674f18.
+// One bucket per effect type; the startup clear and the teardown walk cover exactly this
+// many.
 constexpr int EFFECT_TYPE_BUCKET_COUNT = 0x2f;
 
 struct CEffectBase;
 
-// A bucket node: an effect's TypeLink (CEffectBase +0x60..+0x68). The bucket's head and tail
-// and the node links point at this node, not at the effect.
+// A bucket node: an effect's TypeLink. The bucket's head and tail and the node links point at
+// this node, not at the effect.
 struct EffectTypeLink
 {
-    EffectTypeLink* Prev;  // +0x00 (Effect+0x60) the previous node, null at the head
-    EffectTypeLink* Next;  // +0x04 (Effect+0x64) the next node, null at the tail
-    CEffectBase* Owner;    // +0x08 (Effect+0x68) the effect itself while linked
+    EffectTypeLink* Prev;  // the previous node, null at the head
+    EffectTypeLink* Next;  // the next node, null at the tail
+    CEffectBase* Owner;    // the effect itself while linked
 };
 
-// One retail bucket: count / head / tail (stride 3 dwords from DAT_00674ce0).
+// One bucket: count, head and tail.
 struct EffectTypeBucket
 {
     int Count;
-    EffectTypeLink* Head;   // DAT_00674ce4[i] — an effect's TypeLink
+    EffectTypeLink* Head;   // an effect's TypeLink
     EffectTypeLink* Tail;
 
-    // Prepend Node (an effect's TypeLink) into Bucket.
+    // Prepend node (an effect's TypeLink) into the bucket.
     void PushFront(EffectTypeLink* node);
 };
 
 extern EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_BUCKET_COUNT];
 
-// FUN_004f7af0 is CEffectBase::LinkToTypeList (EffectBase.h).
-
-// FUN_004f73c0 — every live effect in every bucket: slot +4 (kill), then unlink-and-release.
+// Every live effect in every bucket: Kill, then unlink-and-release.
 void EffectTypeListKillAll();

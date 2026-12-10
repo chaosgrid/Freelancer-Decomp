@@ -19,9 +19,9 @@
 #include "Common/Graphics/ShapeDB.h"
 
 #include "DALib/DALib.h"
-#include "Common/IObjInspectImpl.h"          // IObjRW (the Watchable at +8)
-#include "Alchemy/Alchemy.h"               // IFxMeshFactory (Release)
-#include "Common/Object.h"        // CObject::get_velocity (vt+0x54)
+#include "Common/IObjInspectImpl.h"
+#include "Alchemy/Alchemy.h"
+#include "Common/Object.h"
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
 #include "EngBase/EngBase.h"
@@ -33,24 +33,23 @@
 // Variables local to this file.
 namespace
 {
-    // DAT_00674ccc — the Common.dll Heap pool for 0x84-byte effects, {m_ElementSize 0x84,
-    // FreeList 0, m_MaxFreeCount -1, m_CurrentFreeCount 0}, stored by the static initializer
-    // LAB_004f6fc0 (Heap ctor inlined there). FUN_004f79a0 / FUN_004f79c0 allocate and free
-    // through it, FUN_004f7140 / FUN_004f8030 shrink and free into it.
+    // The Common.dll Heap pool for 0x84-byte effects, without a free-count limit. EffectAlloc
+    // and EffectFree allocate and free through it, EffectSystemShutdown shrinks it.
     Heap g_EffectHeap(0x84, -1);
 
-    // DAT_00674cbc — a second {0x84, 0, -1, 0} Heap set up by the static initializer
-    // LAB_004f6ff0. Nothing in the exe allocates from it; kept because FUN_004f7140 shrinks it.
+    // A second Heap of the same kind. Nothing in the exe allocates from it; kept because
+    // EffectSystemShutdown shrinks it.
     Heap g_EffectHeapSecond(0x84, -1);
 } // namespace
 
+// Retail: 0x004f7140
 void EffectSystemShutdown()
 {
-    // FUN_004f7140 (called from the client teardown).
-    // Every effect in every bucket is killed and released (the FUN_004f73c0 loop).
+    // Called from the client teardown.
+    // Every effect in every bucket is killed and released.
     EffectTypeListKillAll();
 
-    // DAT_00674cdc, the FLFxMeshFactory FUN_004f70d0 creates.
+    // The FLFxMeshFactory.
     if (g_FLFXMeshFactory != nullptr)
     {
         g_FLFXMeshFactory->Release();
@@ -63,9 +62,10 @@ void EffectSystemShutdown()
     g_EffectHeapSecond.Shrink();
 }
 
+// Retail: 0x004f79a0
 void* EffectAlloc(unsigned size)
 {
-    // FUN_004f79a0: size 0x84 from the pool DAT_00674ccc, anything else malloc.
+    // Size 0x84 from the pool, anything else malloc.
     if (size != 0x84)
         return malloc(size);
     return g_EffectHeap.Malloc();
@@ -87,9 +87,10 @@ void CEffectBase::operator delete(void* memory, size_t size)
     EffectFree(memory, (unsigned)size);
 }
 
+// Retail: 0x004f79f0
 CEffectBase::CEffectBase(unsigned typeID)
 {
-    // FUN_004f79f0 — every dword through +0x68.
+    // Every field after the vtable pointer cleared.
     std::memset((unsigned char*)this + sizeof(void*), 0, sizeof(CEffectBase) - sizeof(void*));
     Priority = 1.0f;
     // Identity rotation.
@@ -110,9 +111,10 @@ void CEffectBase::AddRef()
     RefCount = RefCount + 1;
 }
 
+// Retail: 0x004f7a90
 int CEffectBase::Release()
 {
-    // FUN_004f7a90: a signed count below 1 runs the scalar deleting dtor (slot +0x20).
+    // A signed count below 1 runs the deleting destructor.
     int const next = (int)RefCount - 1;
     RefCount = (unsigned)next;
     if (next < 1)
@@ -131,7 +133,7 @@ unsigned char CEffectBase::Start(EffectArch* arch)
     // A signed test on the type id.
     if ((int)EffectTypeID <= 0)
         EffectTypeID = (unsigned)arch->EffectType;
-    // Retail's own null test.
+    // The original's own null test.
     EffectTypeInfo const* const info =
         EffectTypeInfoByIndex((int)EffectTypeID);
     if (info != nullptr)
@@ -139,21 +141,23 @@ unsigned char CEffectBase::Start(EffectArch* arch)
     return 1;
 }
 
+// Retail: 0x004f8dd0
 CEffectBase::~CEffectBase()
 {
-    // FUN_004f8dd0: only a non-empty watcher is reset.
+    // Only a non-empty watcher is reset.
     if (Watcher.Target() != nullptr)
         Watcher.Set(nullptr);
 }
 
 void CEffectBase::SetIntensity(float /*Intensity*/)
 {
-    // Slot +0x0c: empty.
+    // Empty.
 }
 
+// Retail: 0x004f7d20
 void CEffectBase::Attach(IObjRW* owner, int engineIndex, Transform const* localXform)
 {
-    // FUN_004f7d20. No null test on the transform. The owner's Watchable; null stays null.
+    // No null test on the transform. The owner's CWatchable; null stays null.
     CWatchable const* const watchablePtr = owner;
     if (watchablePtr != Watcher.Target())
         Watcher.Set(watchablePtr);
@@ -171,7 +175,6 @@ IObjRW* CEffectBase::WatchedObject() const
 namespace
 {
     // Lazily filled at every use site.
-    // Retail: 0x00674f50
     CI3DMathEngine* EffectMathEngine()
     {
         if (g_EffectMathEngine == nullptr)
@@ -180,8 +183,8 @@ namespace
     }
 } // namespace
 
-// The body FUN_004f7db0 runs once it knows the index is set and the watcher holds an
-// object; FUN_004f7bd0 and LAB_004f84d0 carry the same instructions inlined.
+// The body FreezeToWorld runs once it knows the index is set and the watcher holds an
+// object; CEffectBase::Kill and CParticleEffect::Kill run the same steps.
 void CEffectBase::BakeInstance()
 {
     const InstanceIndex instance = EngineIndex;
@@ -196,7 +199,7 @@ void CEffectBase::BakeInstance()
     }
     else
     {
-        velocity->z = 0.0f;   // retail's store order: z, y, x
+        velocity->z = 0.0f;   // the original's store order: z, y, x
         velocity->y = 0.0f;
         velocity->x = 0.0f;
     }
@@ -213,7 +216,7 @@ void CEffectBase::BakeInstance()
         source = &product;
     }
 
-    // Two 0xc-dword copies through a stack temporary: source -> temp -> +0x10.
+    // Two copies through a temporary: source -> temp -> LocalXform.
     Transform const temp = *source;
     LocalXform = temp;
     EngineIndex = -1;
@@ -247,8 +250,8 @@ void CEffectBase::FreezeToWorld()
     if (WatchedObject() == nullptr)
     {
         LinkToTypeList();
-        // Retail (0x004f7e17) calls itself here with the index still set and the watcher still
-        // empty, and recurses until the stack runs out. The port goes straight on to what
+        // The original calls itself here with the index still set and the watcher still empty,
+        // and recurses until the stack runs out. Here the code goes straight on to what
         // follows that call: the effect is marked dead.
         EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
         return;
@@ -260,14 +263,14 @@ void CEffectBase::FreezeToWorld()
 // Retail: 0x004f7bd0
 void CEffectBase::Kill()
 {
-    LinkToTypeList();      // inlined in retail
+    LinkToTypeList();
 
     if (EngineIndex != -1)
     {
         if (WatchedObject() == nullptr)
         {
-            // Retail (0x004f7c37) calls itself here with nothing changed and recurses until the
-            // stack runs out. The port goes straight on to what follows that call.
+            // The original calls itself here with nothing changed and recurses until the stack
+            // runs out. Here the code goes straight on to what follows that call.
             EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
             return;
         }
@@ -292,9 +295,10 @@ void CEffectBase::GetWorldTransform(Transform* out) const
     *out = LocalXform;
 }
 
+// Retail: 0x004f7b50
 unsigned char CEffectBase::InCameraView(CSpaceCamera* cam)
 {
-    // FUN_004f7b50. The effect's own slot +8 gives the world position and radius.
+    // The effect's own GetWorldPos gives the world position and radius.
     Vector worldPos;
     float const radius = GetWorldPos(&worldPos);
 
@@ -304,7 +308,7 @@ unsigned char CEffectBase::InCameraView(CSpaceCamera* cam)
     Vector viewPos;
     EffectMathEngine()->TransformXform(viewPos, *viewXform, worldPos);
 
-    // The camera's sphere classification (slot +0x3c); 3 and up is visible.
+    // The camera's sphere classification; SPHERE_STRADDLING and up is visible.
     Vector centre = viewPos;
     int const classValue = camIface->ClassifySphere(&centre, radius);
     return (unsigned char)(classValue >= SPHERE_STRADDLING ? 1 : 0);

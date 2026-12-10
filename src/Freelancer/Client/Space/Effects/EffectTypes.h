@@ -1,15 +1,15 @@
 // The effect type table (EffectType and the [EffectType] rows) and the effect LOD screen-size
 // table.
 //
-// The rows live in retail PTR_s_EFT_NONE_00612a68 (stride 0x28, FUN_004fd500/560/5a0); the LOD
-// table is DAT_00667d90 (FUN_0042dae0 / LAB_0042dac0).
+// The type rows are an initialised table that [EffectType] sections overlay; the LOD table
+// starts at -1 and [EffectLOD] sections fill it.
 //
 // Retail: freelancer.exe, Client\Space\EffectTypes.cpp.
 
 #pragma once
 
-// The [EffectType] rows, in the order of g_EffectTypeTable; the names are the retail strings
-// (PTR_s_EFT_NONE_00612a68 .. PTR_s_EFT_NUMTYPES_006131c0).
+// The [EffectType] rows, in the order of g_EffectTypeTable; the names are the original's
+// strings.
 enum EffectType
 {
     EFT_NONE = 0x0,
@@ -62,22 +62,22 @@ enum EffectType
     EFT_NUMTYPES = 0x2f,
 };
 
-constexpr int EFFECT_TYPE_COUNT = EFT_NUMTYPES; // 0..0x2e; 0x2f = unknown
-constexpr int EFFECT_LOD_TYPE_COUNT = 7; // 0=none .. 6=small_distant (names FUN_0042dae0 matches)
-// DAT_00667d90 holds 8 rows: the static initializer LAB_0042dac0 seeds 8 x (-1,-1,-1); only
-// rows 1..6 are ever filled by FUN_0042dae0.
+constexpr int EFFECT_TYPE_COUNT = EFT_NUMTYPES; // EFT_NONE..EFT_FLASHLIGHT; EFT_NUMTYPES = unknown
+constexpr int EFFECT_LOD_TYPE_COUNT = 7; // 0=none .. 6=small_distant (names LoadEffectLODSection matches)
+// The LOD table holds 8 rows, all starting at (-1, -1, -1); only rows 1..6 are ever filled by
+// LoadEffectLODSection.
 constexpr int EFFECT_LOD_TABLE_ROWS = 8;
 
 struct EffectTypeInfo
 {
-    char const* Nickname;     // +0x00  "EFT_*"
+    char const* Nickname;     // "EFT_*"
     float Priority;
     float GenericPriority;
-    int LODType;              // +0x0C  index into EFT_LOD_* / EffectLOD row
+    int LODType;              // index into EFT_LOD_* / EffectLOD row
     float Radius;
-    unsigned char VisibilityOffscreen; // +0x14  EXIST_OFFSCREEN
-    unsigned char UpdateOffscreen;     // +0x15  UPDATE_OFFSCREEN
-    float RunTime;            // +0x18  <0 → EffectArch flags bit0
+    unsigned char VisibilityOffscreen; // EXIST_OFFSCREEN
+    unsigned char UpdateOffscreen;     // UPDATE_OFFSCREEN
+    float RunTime;            // <0 → EffectArch flags bit0
     float Fps;
     float PbubbleNear;
     float PbubbleFar;
@@ -92,25 +92,24 @@ struct EffectLODSizes
     float MinLODScreenSize;
     float MinScreenSize;
 
-    // FUN_0042da00 (on the row) — screen size = Radius / Distance * ZNear *
-    // XScaleOverNear (camera slots +0x20 / +0x2c); at or below min_screen_size -> *Out = 0, false;
-    // else the blend (size - min_lod) / (max_lod - min_lod) clamped to [0, 1], true. A distance
-    // below 1e-5 (double DAT_005c75f0) gives 1.0 without asking the camera.
+    // Screen size = radius / distance * ZNear * XScaleOverNear; at or below min_screen_size
+    // -> *outBlend = 0, false; else the blend (size - min_lod) / (max_lod - min_lod) clamped to
+    // [0, 1], true. A distance below 1e-5 (a double) gives 1.0 without asking the camera.
     bool RowBlend(ICamera* cam, float distance, float radius, float* outBlend) const;
 };
 
 extern EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT];
 extern EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS];
 
-// Name → index; returns EFFECT_TYPE_COUNT (0x2f) if unknown.
+// Name → index; returns EFFECT_TYPE_COUNT if unknown.
 int EffectTypeIndexFromName(char const* nickname);
 
-// FUN_004fd560 — index → row (0x00612a68 + Index * 0x28), no range test. It never returns null;
-// the null tests at its call sites (0x0040e3b8, 0x004f81f3, 0x004f820b, 0x004f9629) are retail's.
+// Index → row, no range test. It never returns null; the null tests at its call sites are the
+// original's.
 EffectTypeInfo* EffectTypeInfoByIndex(int index);
 
-// FUN_004fd570 -- the perf level (DAT_006129c8) is at or below the type's Priority. No range
-// test on Index, as retail. Caller: the splash-hit one-shot FUN_0053a230 (0x0053a268).
+// The perf level is at or below the type's Priority. No range test on index, as in the
+// original. Caller: the splash-hit one-shot.
 bool EffectTypeWithinPerf(int index);
 
 // Parse one [EffectType] section into g_EffectTypeTable.
@@ -119,8 +118,8 @@ bool LoadEffectTypeSection(class INIReader* reader);
 // Parse one [EffectLOD] section into g_EffectLODTable.
 bool LoadEffectLODSection(class INIReader* reader);
 
-// FUN_0042dcd0 — the type's lod_type 1..6 selects the g_EffectLODTable row for
-// FUN_0042da00 with the type's radius; any other type (or no row) gives *Out = 1.0, true.
-// Caller: the particle visibility test FUN_004f86c0 (0x004f897f) under ALCHEMY_LOD.
+// The type's lod_type 1..6 selects the g_EffectLODTable row for RowBlend with the type's
+// radius; any other type (or no row) gives *outBlend = 1.0, true. Caller: the particle
+// visibility test under ALCHEMY_LOD.
 bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outBlend);
 

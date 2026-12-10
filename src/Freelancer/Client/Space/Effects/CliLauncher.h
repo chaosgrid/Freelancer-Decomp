@@ -2,7 +2,7 @@
 // countermeasure dropper) and of the effect companion list helpers.
 //
 // CCliLauncherFX derives from CClientEquip (ClientEquipFX.h); the three concrete wrappers
-// differ in their vtable and, for the gun, a turret-motion voice. Implemented in
+// differ in their Notify and, for the gun, a turret-motion voice. Implemented in
 // CliLauncher.cpp; the effect companion list helpers are in EffectCompanion.cpp.
 //
 // Retail: freelancer.exe, Client\Space\CliLauncher.cpp.
@@ -27,164 +27,145 @@
 class CClientGameobj;     // Objects/GameObj.h
 struct GameobjEffectListStorage; // Objects/GameObj.h
 struct IObjAffect; // IObjInspectImpl.h
-class CClientBeamGameobj; // Objects/Munition.h -- retail Beam (0xd4, FUN_0052dde0 alloc)
+class CClientBeamGameobj; // Objects/Munition.h
 struct CParticleEffect;   // ParticleEffect.h
 struct ISoundSource;      // SoundManager.h
 
-// CliLauncher fire host — retail CliLauncher.cpp (FUN_0052c830 / FUN_0052d880).
-// A ClientEquip (ClientEquipFX.h): Equip +0x04 is the CELauncher, Host +0x08 the ship's
-// gameobj, SeparationExplosion +0x0c. sizeof 0x40 for the launcher / mine / CM (operator
-// new(0x40); FUN_0052c830 zeroes through +0x3c) and 0x44 for the gun (its +0x40 lives in
-// CCliGunFX). Retail never builds a
-// plain launcher: FUN_0052c830's only callers are the mine / CM / gun constructors.
+// The fire host of the launcher family: a CClientEquip whose m_Equip is the CELauncher. The
+// original never builds a plain launcher; only the mine, countermeasure and gun factories do.
 //
-// Retail vtables (six slots each; slots 3..5 are the fire hooks TryFire / FireBarrelAim /
-// FireDirect):
-//   launcher PTR_LAB_005dd4bc {LAB_0052ccb0, FUN_0052ca80, FUN_0052cd40, FUN_0052d410,
-//                              FUN_0052d280, FUN_0052d510}
-//   mine     PTR_FUN_005dd564 {FUN_0052d5c0, FUN_0052d590, FUN_0052cd40, ...same 3..5}
-//   CM       PTR_FUN_005dd598 {FUN_0052d700, FUN_0052d590, FUN_0052cd40, ...same 3..5}
-//   gun      PTR_LAB_005dd5d8 {LAB_0052da00, FUN_0052d590, FUN_0052dbf0, FUN_0052dd00,
-//                              FUN_0052d280, FUN_0052dd40}
-// (FUN_0052d590 is the scalar deleting destructor over the same body FUN_0052caa0.)
-//
-// FUN_0052c830 / FUN_0052caa0's unwind maps (FuncInfo 005fa4dc / 005fa510) name two member
-// objects with destructors after the ClientEquip base (FUN_00531af0): the +0x10 use-animation
-// handle (FUN_0052ca50) and the +0x30 effect companion (FUN_00502d90). Constructed in that
-// order, destroyed in reverse after the class body.
+// The use-animation handle and the effect companion are member objects with destructors,
+// constructed in that order after the CClientEquip base and destroyed in reverse after the
+// class body.
 
-// The +0x10 use-animation playback handle, -1 for none.
+// The use-animation playback handle, -1 for none.
 struct FLauncherAnimHandle
 {
     int Value; // IAnimation PlayScript handle
-    // A handle other than -1 -> IAnimation vtable +0x38 (StopPlayback) and +0x28
-    // (DestroyScript) on it, then -1. No AnimDB::Rem (unlike the class body's release).
+    // A handle other than -1 is stopped (StopPlayback) and destroyed (DestroyScript), then set
+    // to -1. No AnimDB::Rem, unlike the class body's release.
     ~FLauncherAnimHandle();
 };
 
-// The +0x30 0x10-byte effect companion {arch, ISoundSource*, effect, CGameLight*}.
+// The launcher's effect companion {arch, sound source, effect, light}.
 struct FLauncherEffectCompanion : EffectCompanion
 {
-    // FUN_00502d90 (EffectCompanion::Clear).
+    // EffectCompanion::Clear.
     ~FLauncherEffectCompanion();
 };
 
 struct CCliLauncherFX : CClientEquip
 {
-    // The +0x04 equipment as the launcher it always is here (FUN_0052c830's argument).
+    // m_Equip as the launcher it always is here.
     CELauncher* LaunchEquip() const { return static_cast<CELauncher*>(m_Equip); }
 
 private:
-    // Fields as FUN_0052c830 fills them and FUN_0052caa0 releases them.
-    FLauncherAnimHandle m_AnimJointIndex;        // +0x10  use_animation PlayScript handle, -1 none
-    Archetype::ISound* m_DryFireSoundArch;       // +0x14  launcher companion +0x80, Acquired
-    Archetype::ISound* m_OneShotSoundArch;       // +0x18  munition companion +0x5c, Acquired
-    ISoundSource* m_FireVoice;                   // +0x1c  made on first shot by FUN_0052ced0
-    EffectArch* m_ConstEffectArch;              // +0x20  munition companion +0x58, AddRef'd
-    Archetype::Explosion* m_MunitionExplosion;   // +0x24  munition explosion_arch, AddRef'd
-    CParticleEffect* m_MuzzleEffect;             // +0x28  live particle (PlayMuzzleFX)
-    EffectArch* m_DefaultEffectArch;            // +0x2c  "multi_sparks02" (DAT_00675448)
-    // +0x30 the 0x10-byte effect companion {arch, ISoundSource*, effect, CGameLight*} the
-    // Update fills with "multi_sparks02" (FUN_00503070).
+    // Fields as Fill sets them and the destructor releases them.
+    FLauncherAnimHandle m_AnimJointIndex;        // use_animation PlayScript handle, -1 none
+    Archetype::ISound* m_DryFireSoundArch;       // launcher companion's dry-fire sound, acquired
+    Archetype::ISound* m_OneShotSoundArch;       // munition companion's one-shot sound, acquired
+    ISoundSource* m_FireVoice;                   // made on first shot by PlayFireSound
+    EffectArch* m_ConstEffectArch;              // munition companion's const effect, AddRef'd
+    Archetype::Explosion* m_MunitionExplosion;   // munition explosion_arch, AddRef'd
+    CParticleEffect* m_MuzzleEffect;             // live particle (PlayMuzzleFX)
+    EffectArch* m_DefaultEffectArch;            // "multi_sparks02"
+    // The effect companion {arch, sound source, effect, light} the Update fills with
+    // "multi_sparks02" (CliCreateEffectOneShot).
     FLauncherEffectCompanion m_Companion;
 
 public:
     CCliLauncherFX();
-    // FUN_0052caa0 (the body of the scalar deleting FUN_0052ca80 / FUN_0052d590).
     ~CCliLauncherFX() override;
 
-    // FUN_0052c830 after the allocation (the default constructor has zeroed +0x10..+0x3c and
-    // set +0x10 to -1): the ClientEquip fill, the use animation, the sounds, the effect and
-    // explosion archs. Called by the mine, CM and gun factories.
+    // The original constructor's work after the allocation (the default constructor has
+    // cleared the members and set the animation handle to -1): the CClientEquip fill, the use
+    // animation, the sounds, the effect and explosion archs. Called by the mine,
+    // countermeasure and gun factories.
     void Fill(CEquip* equip, CClientGameobj* host);
 
-    // LAB_0052ccb0: code 0xa -- the use-animation dropped, the companion out of the host's
-    // effect list, the muzzle effect killed and released -- then FUN_00531b20.
+    // EQUIP_DESTROYING: the use animation dropped, the companion out of the host's effect
+    // list, the muzzle effect killed and released; then CClientEquip::Notify.
     void Notify(Event code, void* param) override;
     bool Update(float dt) override;
 
-    // The three fire slots every launcher-family table adds after Update (see the tables
-    // above). Retail names are unknown; these names say what each does.
-    // Slot 3 -- FUN_0052d410: CELauncher::Fire at Target; FIRE_OK plays
-    // the muzzle, consumes, updates the player's ammo and battle music (true); the refusals
-    // play the dry-fire sound or notify the player's ship (false). Gun: FUN_0052dd00.
+    // The three fire hooks every launcher-family class adds after Update. The original names
+    // are not known; these names say what each does.
+    // CELauncher::Fire at target; FIRE_OK plays the muzzle, consumes, updates the player's
+    // ammo and battle music (true); the refusals play the dry-fire sound or notify the
+    // player's ship (false).
     virtual unsigned char TryFire(Vector const* target);
-    // Slot 4 -- FUN_0052d280 (no args): aim 1e10 along the averaged barrel direction, slot 3
-    // on it, and on success IServer::FireWeapon (DAT_0067ecd0 slot 0). Shared by every table.
+    // Aims 1e10 along the averaged barrel direction, calls TryFire on that point and on
+    // success sends IServer::FireWeapon. Shared by every class of the family.
     virtual unsigned char FireBarrelAim();
-    // Slot 5 -- FUN_0052d510 (Target unread): with an equipment, the muzzle, the
-    // multiplayer resource consumption and the battle-music note. Gun: FUN_0052dd40.
+    // target is not read: with an equipment, the muzzle, the multiplayer resource
+    // consumption and the battle-music note.
     virtual void FireDirect(Vector const* target);
 
-    // FUN_0052cf80 (returns through a hidden ID_String): the one-shot sound's linked
-    // archetype (slot 12) nickname id (+0x04), or a cleared id -- the key FUN_00534870 groups
-    // the launchers that fired together by.
+    // The one-shot sound's linked archetype nickname id, or a cleared id: the key by which
+    // CClientEquippedObj groups the launchers that fired together.
     IDString OneShotSoundID() const;
-    // With a one-shot sound (+0x18), the fire voice (+0x1c, made on first
-    // use) goes to Pos, attenuated by the archetype's attenuation times (ShotCount - 1),
-    // negated, pitched by its random pitch, and started (idle) or rewound (playing).
+    // With a one-shot sound, the fire voice (made on first use) goes to pos, attenuated by
+    // the archetype's attenuation times (shotCount - 1), negated, pitched by its random
+    // pitch, and started (idle) or rewound (playing).
     void PlayFireSound(Vector const* pos, int shotCount);
 
 protected:
-    // The code-0xa body LAB_0052ccb0 shares with the mine / CM / gun notifies (each inlines it
-    // after its own player voice line).
+    // The EQUIP_DESTROYING body CCliLauncherFX::Notify shares with the mine, countermeasure
+    // and gun notifies (each runs it after its own player voice line).
     void DropOnDestroying();
 
 public:
-    // CliLauncher fire → new Beam → create/init → activate → register.
+    // One projectile per barrel: a new CClientBeamGameobj is created, initialised,
+    // activated and registered.
     void FireProjectiles(Vector const* target);
 
-    // FUN_0052cfd0 — muzzle: AnimDB / player gamelit / ParticleEffect(004f8060+004f8160).
+    // The muzzle: the use animation, then a light from the player's cockpit or a particle
+    // effect at the barrel.
     void PlayMuzzleFX();
 };
 
-// FUN_0052d570: the mine dropper -- the launcher with vtable PTR_FUN_005dd564.
+// The mine dropper.
 struct CCliMineDropperFX : CCliLauncherFX
 {
     void Notify(Event code, void* param) override;
 };
 
-// FUN_0052d6e0: the countermeasure dropper -- vtable PTR_FUN_005dd598.
+// The countermeasure dropper.
 struct CCliCmDropperFX : CCliLauncherFX
 {
     void Notify(Event code, void* param) override;
 };
 
-// FUN_0052d880: the gun -- vtable PTR_LAB_005dd5d8, +0x40 its turret-motion voice.
-// Retail size 0x44.
+// The gun, with its turret-motion voice.
 struct CCliGunFX : CCliLauncherFX
 {
     void Notify(Event code, void* param) override;
     bool Update(float dt) override;
-    // Slot 3 -- FUN_0052dd00: FUN_0052d410 (non-virtual), then an unguided munition
-    // (Seeker +0x90 == 0) launches its projectiles (FUN_0052dde0).
+    // CCliLauncherFX::TryFire (non-virtual), then an unguided munition (Seeker == 0)
+    // launches its projectiles (FireProjectiles).
     unsigned char TryFire(Vector const* target) override;
-    // Slot 5 -- FUN_0052dd40: FUN_0052d510's body, then the target point for an owned
-    // host and the projectiles of an unguided munition.
+    // CCliLauncherFX::FireDirect's body, then the target point for an owned host and the
+    // projectiles of an unguided munition.
     void FireDirect(Vector const* target) override;
 
 
-    // +0x40 the looping turret-motion voice (FUN_0052d880). No destructor of the gun releases
-    // it: the gun's scalar deleting destructor FUN_0052d590 runs only FUN_0052caa0.
+    // The looping turret-motion voice. No destructor of the gun releases it: the gun's
+    // destructor runs only ~CCliLauncherFX.
     ISoundSource* TurretVoice;
 };
 
-// FUN_0052d570 — MineDropper (base + Mine vtable stamp).
+// Builds the mine dropper.
 CCliLauncherFX* CliMineEquipFXConstruct(CEquip* equip, CClientGameobj* host);
-// FUN_0052d6e0 — CmDropper.
+// Builds the countermeasure dropper.
 CCliLauncherFX* CliCmEquipFXConstruct(CEquip* equip, CClientGameobj* host);
-// FUN_0052d880 — Gun arm (TurretVoice Source3D via CreateClientSoundSource3D).
+// Builds the gun and its turret voice (a Source3D from CreateClientSoundSource3D).
 CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host);
 
 class CClientEquippedObj; // Objects/EquippedObj.h
 
-// The inline stop sequence that precedes a companion clear (FUN_004fcef0, FUN_005139d0,
-// FUN_005137c0, FUN_00503a80): particle ArmDeath, sound SetPose(-1, identity) and Stop, light
-// FUN_005379b0 then disable.
+// The stop sequence that precedes a companion clear: particle Kill, sound SetPose(-1,
+// identity) and Stop, light AnimDetach then disable.
 void CliEffectCompanionArmStop(EffectCompanion* companion);
 
-// Copy 4 pointers + AddRef particle(+8) / sound(+4) / light(+0xc).
+// Copies the four pointers and adds a reference to the effect, the sound and the light.
 void CliEffectListCopyPayload(EffectCompanion* dst, EffectCompanion const* src);
-
-// The fire hooks FUN_0052d410 / FUN_0052d280 / FUN_0052d510 / FUN_0052dd00 / FUN_0052dd40 are
-// the CCliLauncherFX / CCliGunFX virtuals TryFire / FireBarrelAim / FireDirect above.

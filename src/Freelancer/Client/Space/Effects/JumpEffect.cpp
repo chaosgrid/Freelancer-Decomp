@@ -9,20 +9,20 @@
 
 #include "CliLauncher.h"
 #include "Common/Solar.h"
-#include "Common/Graphics/GameLight.h" // CGameLight::AttachLocalXform (FUN_005377c0)
+#include "Common/Graphics/GameLight.h"
 #include "Space/Objects/ClientSolarGameobj.h"
 #include "Space/Objects/ClientShipGameobj.h"
 #include "Common/Object.h"
-#include "Common/INIReader.h"        // INI_Reader, StringAlloc
+#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "GateTunnel.h"
-#include "Core/Globals.h"           // g_Display (DAT_00679bc0), [Data] m_JumpEffect at +0x770
-#include "ParticleEffect.h"   // the effect factories, FUN_00503f40 / FUN_00503070 / FUN_004f7d20
+#include "Core/Globals.h"
+#include "ParticleEffect.h"
 #include "Space/PlayerBehavior.h"
 #include "Common/Graphics/VisEffectArch.h"
 
 #include "DACOM/DACOM.h"
-#include "SoundManager/SoundManager.h"      // ISoundSource::SetPose
+#include "SoundManager/SoundManager.h"
 
 #include <list>
 #include <new>
@@ -30,21 +30,20 @@
 // Helpers local to this file.
 namespace
 {
-    // .rdata 0x005da80c.
     char const* const g_JumpEffectCpp = "E:\\FL\\Scratch\\Source\\Client\\Space\\JumpEffect.cpp";
 
-    // DAT_00674fd0 -- the loaded (or lazily defaulted) JumpShipEffectDesc. Freed by
-    // FUN_00502aa0 (JumpEffectDescsClear) at space teardown.
+    // The loaded (or lazily defaulted) JumpShipEffectDesc. Freed by JumpEffectDescsClear at
+    // space teardown.
     JumpShipEffectDesc* g_JumpShipEffectDesc = nullptr;
 
-    // DAT_00674fd8 (sentinel) / DAT_00674fdc (count) -- the [JumpGateEffect] records, appended
-    // by JumpEffectINILoad (FUN_005020a0) and emptied by JumpEffectDescsClear (FUN_00502aa0).
+    // The [JumpGateEffect] records, appended by JumpEffectINILoad and emptied by
+    // JumpEffectDescsClear.
     std::list<JumpEffectDesc> g_JumpEffectDescs;
 
-    // DAT_005d1f04 -- the jump camera-shake amplitude.
+    // The jump camera-shake amplitude.
     constexpr float JUMP_SHAKE_AMPLITUDE = 0.015f;
 
-    // The inline CSolar fetch: the object when its class has all of 0x303, else null.
+    // The CSolar fetch: the object when it is of CLASS_SOLAR, else null.
     CSolar const* AsSolar(CObject const* obj)
     {
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SOLAR))
@@ -53,7 +52,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x00502d90
 JumpFXCompanion::~JumpFXCompanion()
 {
     Clear();
@@ -67,9 +65,10 @@ JumpGateRingFX::JumpGateRingFX()
     Position = {0.0f, 0.0f, 0.0f};
 }
 
+// Retail: 0x00502ba0
 JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
 {
-    // FUN_00502ba0. A null solar is reported but used.
+    // A null solar is reported but used.
     Solar = inSolar;
     if (inSolar == nullptr)
     {
@@ -77,7 +76,7 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
               "null solar passed to JumpGateEffect constructor");
     }
 
-    // The solar's +0x200 id, or "jump_effect_default" when it is empty.
+    // The solar's JumpEffectID, or "jump_effect_default" when it is empty.
     Desc = nullptr;
     IDString wanted = Solar->JumpEffectID;
     if (wanted.IsEmpty())
@@ -118,9 +117,10 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
     }
 }
 
+// Retail: 0x00502e40
 JumpGateEffect::~JumpGateEffect()
 {
-    // FUN_00502e40. The descriptor is used with no test; the rings and companions follow as
+    // The descriptor is used with no test; the rings and companions follow as
     // member destruction.
     if (Solar != nullptr)
     {
@@ -129,9 +129,10 @@ JumpGateEffect::~JumpGateEffect()
     }
 }
 
+// Retail: 0x00502f00
 void JumpGateEffect::Update(float dt)
 {
-    // FUN_00502f00. The clock stops once fired.
+    // The clock stops once fired.
     if (Firing == 0)
         Clock = Clock + dt;
 
@@ -176,10 +177,11 @@ void JumpGateEffect::Fire()
     Firing = 1;
 }
 
+// Retail: 0x00502b00
 JumpShipEffectDesc* JumpShipEffectDescGet()
 {
-    // FUN_00502b00: DAT_00674fd0 when set; otherwise a warning and a default (FUN_00503a50
-    // inlined); a failed new stores and returns null.
+    // The loaded descriptor when set; otherwise a warning and a default; a failed new stores
+    // and returns null.
     if (g_JumpShipEffectDesc == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_JumpEffectCpp, 0xd5,
@@ -189,9 +191,10 @@ JumpShipEffectDesc* JumpShipEffectDescGet()
     return g_JumpShipEffectDesc;
 }
 
+// Retail: 0x005020a0
 void JumpEffectINILoad()
 {
-    // FUN_005020a0. The [Data] m_JumpEffect path (DAT_0067a334).
+    // The [Data] m_JumpEffect path.
     INIReader reader;
     char path[MAX_PATH];
     GetFileSysPath(path, g_Display.JumpEffect.Text, nullptr);
@@ -204,8 +207,8 @@ void JumpEffectINILoad()
 
     // The three per-ring key counts are zeroed ONCE, and the record lives for the whole
     // function: a later [JumpGateEffect] section that omits a key inherits the previous
-    // section's value, as in retail. Only the ids are re-cleared per section. Retail leaves the
-    // first section's unset fields as stack garbage; the port starts them at zero.
+    // section's value, as in the original. Only the ids are re-cleared per section. The
+    // original leaves the first section's unset fields unset; here they start at zero.
     int effectCount = 0;
     int hpCount = 0;
     int timeCount = 0;
@@ -327,8 +330,7 @@ void JumpEffectINILoad()
                 count = effectCount;
             record.RingCount = count;
 
-            // A plain memberwise copy (FUN_005048a0): the CacheString pointers are shared, not
-            // duplicated.
+            // A plain memberwise copy: the CacheString pointers are shared, not duplicated.
             g_JumpEffectDescs.push_back(record);
         }
         else if (reader.IsHeader("JumpShipEffect"))
@@ -340,7 +342,7 @@ void JumpEffectINILoad()
             }
             g_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
 
-            // Each key stores with no test of the descriptor; the id at +0 is never written here.
+            // Each key stores with no test of the descriptor; IDs[0] is never written here.
             while (reader.ReadValue())
             {
                 if (reader.IsValue("jump_out_effect"))
@@ -369,9 +371,10 @@ void JumpEffectINILoad()
     }
 }
 
+// Retail: 0x00502aa0
 void JumpEffectDescsClear()
 {
-    // FUN_00502aa0. No record destructor runs: the glow_ring_hp strings are not freed.
+    // No record destructor runs: the glow_ring_hp strings are not freed.
     g_JumpEffectDescs.clear();
     if (g_JumpShipEffectDesc != nullptr)
     {
@@ -380,9 +383,10 @@ void JumpEffectDescsClear()
     }
 }
 
+// Retail: 0x005038c0
 JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip)
 {
-    // FUN_005038c0. The four companions are zeroed by their constructors.
+    // The four companions are zeroed by their constructors.
     TunnelEffect.Clear();
 
     TransformSetIdentity(GateHardpointFrame);
@@ -439,8 +443,8 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
     Ambient = nullptr;
     Color = nullptr;
 
-    // The solar's +0x204 GateEffect (FUN_00548890); without one a temporary is built, and a
-    // failed new skips to the hardpoint.
+    // The solar's GateEffect; without one a temporary is built, and a failed new skips to the
+    // hardpoint.
     JumpGateEffect* gate = gateSolar->GateEffect;
     JumpGateEffect* temp = nullptr;
     JumpEffectDesc* gateDesc = nullptr;
@@ -508,9 +512,9 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
             found = GateTunnelFind(&gateDesc->JumpTunnel);
             if (found == nullptr)
             {
-                // Retail (0050378b..00503791) pushes the id dword for this %s, so the formatter
-                // reads the hash as a pointer. Only the hash is kept; the port passes
-                // ID_String::get_string ("0x" + hex), as the sound archetype warnings do.
+                // The original passes the id's hash for this %s, so the formatter reads the hash
+                // as a pointer. Here IDString::GetString ("0x" + hex) is passed, as the sound
+                // archetype warnings do.
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: gate tunnel '%s' not found.",
                       g_JumpEffectCpp, 0x1a5, gateDesc->JumpTunnel.GetString());
             }
@@ -527,9 +531,10 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
     delete temp;
 }
 
+// Retail: 0x00503a80
 JumpShipEffect::~JumpShipEffect()
 {
-    // FUN_00503a80. The order is A, C, D, B; the ship pointer is used with no test.
+    // The order is A, C, D, B; the ship pointer is used with no test.
     CliEffectCompanionArmStop(&FXA);
     FXA.Clear();
     CliEffectCompanionArmStop(&FXC);
@@ -539,9 +544,10 @@ JumpShipEffect::~JumpShipEffect()
     FXB.Clear();
 }
 
+// Retail: 0x00503e20
 double JumpShipEffect::ShakeAmplitude() const
 {
-    // FUN_00503e20: on the ship's +0x158 jump state.
+    // On the ship's jump state.
     switch (Ship->GetJumpState())
     {
     case JUMP_STATE_JUMP_OUT:
@@ -591,16 +597,17 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00503ea0
 void JumpShipEffect::StartJumpOut()
 {
-    // FUN_00503ea0. Nothing without a tunnel.
+    // Nothing without a tunnel.
     if (Tunnel == nullptr)
         return;
 
     Tunnel->SetState(GATE_TUNNEL_STATE_JUMP_OUT);
 
     // The tunnel effect starts at the gate hardpoint through the jump-effect factory
-    // DAT_00674fcc. An empty name, or a start that fails, warns.
+    // CLI_EFFECT_FACTORY_JUMP. An empty name, or a start that fails, warns.
     Vector const velocity = {0.0f, 0.0f, 0.0f};
     bool started = false;
     if (!TunnelEffect.IsEmpty())
@@ -644,7 +651,7 @@ void JumpShipEffect::EnterTunnel()
         return;
     }
 
-    // Retail quirk kept: the warning names the TUNNEL effect, not the one that failed.
+    // As in the original, the warning names the tunnel effect, not the one that failed.
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
           g_JumpEffectCpp, 0x25e, TunnelEffect.GetString());
 }
@@ -692,7 +699,7 @@ void JumpShipEffect::FinishJump()
     if (doneEffect.IsEmpty())
         return;
 
-    // The name is tested a second time (retail); the ship is the list owner.
+    // The name is tested a second time, as in the original; the ship is the list owner.
     Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
     int const index = (int)Ship->GetIndex();
     if (!doneEffect.IsEmpty() &&
@@ -711,9 +718,10 @@ void JumpShipEffect::FinishJump()
     }
 }
 
+// Retail: 0x00503cd0
 void JumpShipEffect::Update(float dt)
 {
-    // FUN_00503cd0. The effect's clock (+0x70) is not advanced here.
+    // The effect's Clock is not advanced here.
     int const state = Ship->GetJumpState();
     if ((state == JUMP_STATE_JUMP_OUT_TUNNEL || state == JUMP_STATE_JUMP_IN_TUNNEL) && Tunnel != nullptr)
         Tunnel->Update(dt);
@@ -737,7 +745,7 @@ void JumpShipEffect::Update(float dt)
           (double)Clock))
         return;
 
-    // The tunnel effect companion is stopped and released (both inlined in retail).
+    // The tunnel effect companion is stopped and released.
     CliEffectCompanionArmStop(&FXB);
     FXB.Clear();
     TunnelEffectKilled = 1;

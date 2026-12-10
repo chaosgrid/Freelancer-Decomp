@@ -18,7 +18,7 @@
 #include "Common/CmnMisc.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
-#include "Shading/Shading.h" // ITextureLibrary2
+#include "Shading/Shading.h"
 
 #include <math.h>
 #include <stdarg.h>
@@ -28,9 +28,9 @@
 #include <windows.h>
 #include "Common/ColorRGB.h"
 
-// DAT_006799c0 / DAT_006799c4 -- the "bulb" and "shine" textures of fx\efx.txm, the
-// ITextureLibrary2 records slot 12 hands out. Written by FUN_00557550 / FUN_005575e0, read by
-// the flare passes of FUN_00558000.
+// The "bulb" and "shine" textures of fx\efx.txm, the ITextureLibrary2 records
+// FindTextureByCRC hands out. Written by LoadFlashlightTextures / ReleaseFlashlightTextures,
+// read by the flare passes of DrawFlashlightFlares.
 void* g_FlashlightBulbTexture = nullptr;
 void* g_FlashlightShineTexture = nullptr;
 
@@ -38,7 +38,7 @@ void* g_FlashlightShineTexture = nullptr;
 namespace
 {
 
-    // DAT_006799c8 -- set by FUN_00558580 when a set holds more than 0x20 lights.
+    // Set by FlashLightSet::Draw when a set holds more than 0x20 lights.
     bool g_FlashlightBatchOverflow = false;
 
     float const RAND_SCALE = 3.0517578125e-05f;
@@ -47,9 +47,9 @@ namespace
 
     char const* const g_LightsCameraCpp = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
 
-    // FUN_00557d00 -- normalise in place with the 0x5f3759df inverse square root and one Newton
-    // step (1.5f DAT_005ca220, 0.5f DAT_005c75e0); LenSq is rounded to float, the factor kept
-    // double.
+    // Normalise in place with the 0x5f3759df inverse square root and one Newton step; lenSq is
+    // rounded to float, the factor kept double.
+    // Retail: 0x00557d00
     void FlashLightNormalizeFast(Vector* v)
     {
         float const lenSq = (float)(
@@ -65,9 +65,9 @@ namespace
         v->z = (float)(scale * v->z);
     }
 
-    // The quad both flare passes emit (inlined identically in FUN_005579b0 and FUN_00557d70).
-    // Corners Center - R + U, Center + R + U, Center + R - U, Center - R - U at texture (0,0),
-    // (1,0), (1,1), (0,1), rounded as retail rounds them.
+    // The quad both flare passes emit (the original writes it out in both DrawShine and
+    // DrawBulb). Corners center - r + u, center + r + u, center + r - u, center - r - u at
+    // texture (0,0), (1,0), (1,1), (0,1), rounded as the original rounds them.
     void EmitFlareQuad(Vector const* center, Vector const* r, Vector const* u)
     {
         Win3DTexCoord2f(0.0f, 0.0f);
@@ -84,7 +84,7 @@ namespace
         corner.z = u->z + rightEdge.z;
         Win3DVertex3f(corner.x, corner.y, corner.z);
 
-        // Center + R is recomputed.
+        // center + r is recomputed.
         Win3DTexCoord2f(1.0f, 1.0f);
         rightEdge.x = center->x + r->x;
         rightEdge.y = center->y + r->y;
@@ -94,7 +94,7 @@ namespace
         corner.z = rightEdge.z - u->z;
         Win3DVertex3f(corner.x, corner.y, corner.z);
 
-        // Center - R - U: x and y keep Center - R unrounded, z rounds it to float first.
+        // center - r - u: x and y keep center - r unrounded, z rounds it to float first.
         Win3DTexCoord2f(0.0f, 1.0f);
         float const leftZ = center->z - r->z;
         corner.x = (float)(
@@ -141,8 +141,8 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
 
     m_Phase = (float)rand() * RAND_SCALE;
 
-    // +0x18 / +0x24 (m_BlendColor / m_GlowColor) are not written by the constructor; FUN_00557860
-    // sets both before anything reads them.
+    // m_BlendColor / m_GlowColor are not written by the constructor; Update sets both before
+    // anything reads them.
 }
 
 // Retail: 0x00557630
@@ -169,11 +169,11 @@ FlashLight::FlashLight(Vector const* inColor, Vector const* inMinColor, float pe
     // The quotient is kept unrounded for the lit fraction.
     double const inverse = 1.0 / (double)period;
     m_Rate = (float)inverse;
-    // Unordered takes BlinkDuration.
+    // Unordered takes blinkDuration.
     float const lit = period < blinkDuration ? period : blinkDuration;
     m_BlinkFraction = (float)(inverse * (double)lit);
 
-    // +0x18 / +0x24 (m_BlendColor / m_GlowColor) are not written, as in FUN_00557700.
+    // m_BlendColor / m_GlowColor are not written, as in the companion constructor.
 }
 
 // Retail: 0x00557810
@@ -215,9 +215,10 @@ void FlashLight::Update(float delta)
     m_BlendColor.z = (m_Color.z - m_MinColor.z) * level + m_MinColor.z;
 }
 
+// Retail: 0x005579b0
 void FlashLight::DrawShine(ICamera* camera)
 {
-    // FUN_005579b0. (Retail also copies the orientation to the stack and never reads it.)
+    // (The original also copies the orientation and never reads the copy.)
     Vector const center = {m_Pos.x, m_Pos.y, m_Pos.z};
 
     // Nothing for a black m_GlowColor (any NaN component draws).
@@ -266,9 +267,10 @@ void FlashLight::DrawShine(ICamera* camera)
     EmitFlareQuad(&center, &r, &u);
 }
 
+// Retail: 0x00557d70
 void FlashLight::DrawBulb(ICamera* camera)
 {
-    // FUN_00557d70. (Retail also copies the orientation to the stack and never reads it.)
+    // (The original also copies the orientation and never reads the copy.)
     Vector const center = {m_Pos.x, m_Pos.y, m_Pos.z};
 
     // Nothing for a black m_BlendColor.
@@ -349,7 +351,7 @@ void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
     {
         FlashLightEntry* entry = *it;
         Csys const world = DALibEngineGetCsys(hardpoints->GetInstance(entry->HardpointIndex));
-        // Retail reads get_info twice.
+        // GetInfo is read twice, as in the original.
         Csys local;
         local.Pos = hardpoints->GetInfo(entry->HardpointIndex).Position;
         local.Orient = hardpoints->GetInfo(entry->HardpointIndex).Orient;
@@ -360,9 +362,10 @@ void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
     }
 }
 
+// Retail: 0x00558580
 void FlashLightSet::Draw(ICamera* camera)
 {
-    // FUN_00558580: at most 0x20 lights on the stack; one more raises DAT_006799c8.
+    // At most 0x20 lights in a local array; one more raises g_FlashlightBatchOverflow.
     FlashLight* batch[0x20];
     int count = 0;
     std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
@@ -401,8 +404,8 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     Win3DSetDepthFunc(D3DCMP_LESSEQUAL);
     Win3DDisable(WIN3D_FOG);
 
-    // The "shine" frame is bound without testing the result. Deviation: retail's out buffer is
-    // uninitialised stack; the port zeroes it.
+    // The "shine" frame is bound without testing the result. The original leaves the out
+    // buffer unset; here it is zeroed.
     unsigned long shineFrame[5] = {0, 0, 0, 0, 0};
     DALib::g_TextureLib->GetTextureFrame(g_FlashlightShineTexture, 0, shineFrame);
     Win3DBindTexture(reinterpret_cast<void*>(shineFrame[0]));
@@ -428,14 +431,14 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
 }
 
+// Retail: 0x00557550
 void LoadFlashlightTextures()
 {
-    // FUN_00557550. The texture group is loaded, the two records taken by {name, CRC} through
-    // TextureLib slot 12 (+0x30), and the group released straight away with slot 7 (+0x1c).
+    // The texture group is loaded, the two records taken by {name, CRC} through
+    // FindTextureByCRC, and the group released straight away with GarbageCollect.
     int const group = MiscUtilLoadTextureLibrary("fx\\efx.txm");
 
     NameKey query;
-    // .rdata 0x005db6f8.
     query.Name = "bulb";
     query.CRC = DACOM_CRC::GetCRC32("bulb");
     DALib::g_TextureLib->FindTextureByCRC(&query, &g_FlashlightBulbTexture);
@@ -447,9 +450,10 @@ void LoadFlashlightTextures()
     DALib::g_TextureLib->GarbageCollect(group);
 }
 
+// Retail: 0x005575e0
 void ReleaseFlashlightTextures()
 {
-    // FUN_005575e0. TextureLib slot 14 (+0x38) on each record that is set, then clear it.
+    // ReleaseTextureRecord on each record that is set, then clear it.
     if (g_FlashlightBulbTexture != nullptr)
     {
         DALib::g_TextureLib->ReleaseTextureRecord(g_FlashlightBulbTexture);

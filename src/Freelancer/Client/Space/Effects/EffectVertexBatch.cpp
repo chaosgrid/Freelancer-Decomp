@@ -10,7 +10,7 @@
 #include "DALib/DALib.h"
 #include "BeamEffect.h"
 #include "Common/Csys.h"
-#include "Common/CmnMisc.h"   // ICamera (EffectVertexBatch::Flush, vt+0x40)
+#include "Common/CmnMisc.h"
 #include "Shading/Shading.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "X86Math/X86Math.h"
@@ -21,7 +21,7 @@
 
 EffectVertexBatch g_EffectVertexBatch = {};
 unsigned char g_EffectVertexBatchDtorOnce = 0;
-CI3DMathEngine* g_EffectMathEngine = nullptr; // DAT_00674f50 (Effect.cpp math cache)
+CI3DMathEngine* g_EffectMathEngine = nullptr;
 
 // Types and helpers local to this file.
 namespace
@@ -43,8 +43,7 @@ namespace
     constexpr unsigned EFFECT_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
     constexpr int DEFAULT_GROWTH = 0x80;
 
-    // DAT_005d9a04 — SetTextureStageState stage 0: (type,value) chain, type starts at 1.
-    // Walked as: value=[p+4], next_type=[p+8], p+=8 until next_type==0.
+    // SetTextureStageState stage 0: (type, value) pairs, ended by a 0 type.
     int const g_TssStage0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE,
         D3DTSS_COLORARG1, D3DTA_TEXTURE,
@@ -55,7 +54,7 @@ namespace
         0
     };
 
-    // DAT_005d9a3c — stage 1.
+    // Stage 1.
     int const g_TssStage1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE,
         D3DTSS_COLORARG1, D3DTA_TEXTURE,
@@ -66,14 +65,14 @@ namespace
         0
     };
 
-    // DAT_005d99dc — SetRenderState chain, state starts at 0x8d.
+    // SetRenderState (state, value) pairs, ended by a 0 state.
     int const g_RsSetup[] = {
         D3DRS_COLORVERTEX, 1,
         D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1,
         0
     };
 
-    // DAT_005d99f4 — restore.
+    // Restore.
     int const g_RsRestore[] = {
         D3DRS_COLORVERTEX, 0,
         0
@@ -129,13 +128,13 @@ namespace
     }
 
     // The shape's GPU texture handle for a frame, or 0 without a texture.
-    // Retail: 0x00425640
     void* ResolveBeamTextureHandle(void* shapeObj, int frame)
     {
         return (static_cast<TexShape const*>(shapeObj))->GetGPUHandle(frame);
     }
 } // namespace
 
+// Retail: 0x004f9360
 void EffectVertexBatch::StaticInit()
 {
     g_EffectVertexBatch.m_Vertices = nullptr;
@@ -159,6 +158,7 @@ void EffectVertexBatch::StaticInit()
     g_EffectVertexBatch.m_U = 0.0f;
 }
 
+// Retail: 0x004f93f0
 void EffectVertexBatch::StaticShutdown()
 {
     if ((g_EffectVertexBatchDtorOnce & 1) != 0)
@@ -183,9 +183,10 @@ void EffectVertexBatch::StaticShutdown()
     }
 }
 
+// Retail: 0x0046e9c0
 void EffectVertexBatch::Destroy()
 {
-    // FUN_0046e9c0. The buffers are freed without a null test.
+    // The buffers are freed without a null test.
     if (m_Pipeline != nullptr)
     {
         m_Pipeline->Release();
@@ -197,10 +198,11 @@ void EffectVertexBatch::Destroy()
     m_Indices = nullptr;
 }
 
+// Retail: 0x0046ecd0
 void EffectVertexBatch::GrowVertices()
 {
-    // FUN_0046ecd0: nothing while count < capacity (unsigned). Otherwise grow by +0x1c; a null
-    // from VC6's operator new leaves the batch untouched (std::nothrow here), and the old buffer
+    // Nothing while count < capacity (unsigned). Otherwise grow by m_Growth; a null
+    // from operator new (std::nothrow) leaves the batch untouched, and the old buffer
     // is freed even when null.
     if ((unsigned)m_VertCount < m_VertCapacity)
         return;
@@ -308,9 +310,10 @@ void EffectVertexBatch::PushQuad(unsigned short i0, unsigned short i1, unsigned 
     m_IndexCount = m_IndexCount + 1;
 }
 
+// Retail: 0x004fc950
 void EffectVertexBatch::SetColor(float r, float g, float b)
 {
-    // FUN_004fc950: each argument * 255.0 (double 0x005c89c0) truncated, the low byte stored.
+    // Each argument * 255.0 (a double) truncated, the low byte stored.
     m_ColorR = (unsigned char)(long)((double)r * 255.0);
     m_ColorG = (unsigned char)(long)((double)g * 255.0);
     m_ColorB = (unsigned char)(long)((double)b * 255.0);
@@ -345,8 +348,9 @@ void EffectVertexBatch::DrawPrimitive()
     }
 }
 
-// FUN_004f9de0. Its sole caller is the beam branch of FUN_004f7480. It works on the Effect.cpp
-// batch DAT_00674c7c directly; DALib::g_Pipeline is re-read for every call and never tested.
+// Its sole caller is the beam branch of the effect draw. It works on g_EffectVertexBatch
+// directly; DALib::g_Pipeline is re-read for every call and never tested.
+// Retail: 0x004f9de0
 void EffectVertexBatch::Flush(ICamera* cam)
 {
     EffectVertexBatch* const batch = &g_EffectVertexBatch;
@@ -356,7 +360,7 @@ void EffectVertexBatch::Flush(ICamera* cam)
     ApplyTssTable(DALib::g_Pipeline, 1, g_TssStage1);
     ApplyRsTable(DALib::g_Pipeline, g_RsSetup);
 
-    // The code_beam texture (DAT_00674f54), frame 0.
+    // The code_beam texture, frame 0.
     DALib::g_Pipeline->SetTextureStageTexture(0, ResolveBeamTextureHandle(g_BeamEffectTexture, 0));
 
     DALib::g_Pipeline->SetRenderState(D3DRS_CLIPPING, 1);  // CLIPPING
@@ -374,7 +378,7 @@ void EffectVertexBatch::Flush(ICamera* cam)
     IRenderPipeline* const modelviewPipe = DALib::g_Pipeline;
     modelviewPipe->SetModelview(cam->GetViewTransform());
 
-    // The batch's pipeline reference (DAT_00674c94) is replaced; retail's own null test on the
+    // The batch's pipeline reference is replaced; the original's own null test on the
     // smart-pointer assignment.
     if (batch->m_Pipeline != nullptr)
     {

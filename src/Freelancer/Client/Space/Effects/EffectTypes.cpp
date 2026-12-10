@@ -28,7 +28,7 @@ namespace
         "lod_type_small_distant",
     };
 
-    // Names matched by [EffectType] lod_type= (table at .data:006131e8).
+    // Names matched by [EffectType] lod_type=.
     char const* const g_EffectLODTypeNames[EFFECT_LOD_TYPE_COUNT] = {
         "EFT_LOD_NONE",
         "EFT_LOD_TRAIL",
@@ -41,9 +41,8 @@ namespace
 
 } // namespace
 
-// PTR_s_EFT_NONE_00612a68 .. PTR_s_EFT_NUMTYPES_006131c0: an initialised .data table (0x2f rows
-// of 0x28 bytes), no run-time seeding; [EffectType] sections overlay it in place. The rows are
-// the retail .data values.
+// An initialised table, no run-time seeding; [EffectType] sections overlay it in place. The
+// rows are the original's values.
 EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT] = {
         {"EFT_NONE", 0.f, 0.f, 0, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
         {"EFT_EXPLOSION_SMALL", 1.f, 0.5f, 3, 10.f, 0, 0, 15.f, 5.f, 100.f, 500.f},
@@ -94,15 +93,16 @@ EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT] = {
         {"EFT_FLASHLIGHT", 1.f, 1.f, 0, -1.f, 1, 0, -1.f, 5.f, 100.f, 500.f},
     };
 
-// DAT_00667d90, seeded to -1.0f by the static initializer LAB_0042dac0.
+// Every row starts at -1.0f.
 EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS] = {
     {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f},
     {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, -1.0f},
 };
 
+// Retail: 0x004fd500
 int EffectTypeIndexFromName(char const* nickname)
 {
-    // FUN_004fd500: 0x2f when nothing matched. No null test on either string.
+    // EFFECT_TYPE_COUNT when nothing matched. No null test on either string.
     int index = 0;
     for (index = 0; index < EFFECT_TYPE_COUNT; ++index)
     {
@@ -112,25 +112,28 @@ int EffectTypeIndexFromName(char const* nickname)
     return index;
 }
 
+// Retail: 0x004fd560
 EffectTypeInfo* EffectTypeInfoByIndex(int index)
 {
-    // FUN_004fd560: no range test.
+    // No range test.
     return &g_EffectTypeTable[index];
 }
 
+// Retail: 0x004fd570
 bool EffectTypeWithinPerf(int index)
 {
-    // FUN_004fd570: the row's Priority (no range test) against the perf level DAT_006129c8;
+    // The row's Priority (no range test) against the perf level;
     // true when perf is below or equal, never when unordered.
     float const perf = GetPerfGenericEffectPerf();
     float const priority = g_EffectTypeTable[index].Priority;
     return perf < priority || perf == priority;
 }
 
+// Retail: 0x004fd5a0
 bool LoadEffectTypeSection(INIReader* reader)
 {
-    // FUN_004fd5a0. An unknown nickname keeps the previous row instead of clearing it. No null
-    // test on Reader.
+    // An unknown nickname keeps the previous row instead of clearing it. No null test on
+    // reader.
     static char const* const SOURCE_FILE = "E:\\FL\\Scratch\\Source\\Client\\Space\\EffectTypes.cpp";
 
     EffectTypeInfo* current = nullptr;
@@ -160,7 +163,7 @@ bool LoadEffectTypeSection(INIReader* reader)
                 current->GenericPriority = reader->GetValueFloat(0);
             else if (reader->IsValue("lod_type"))
             {
-                // get_value_string() is re-read every pass.
+                // GetValueString() is re-read every pass.
                 int lod = 1;
                 for (lod = 1; lod < EFFECT_LOD_TYPE_COUNT; ++lod)
                 {
@@ -223,9 +226,10 @@ bool LoadEffectTypeSection(INIReader* reader)
     return current != nullptr;
 }
 
+// Retail: 0x0042dae0
 bool LoadEffectLODSection(INIReader* reader)
 {
-    // FUN_0042dae0. The table's -1.0 defaults are the static initializer's (see above).
+    // The table's -1.0 defaults are set at its definition (see above).
     bool haveValue = reader->ReadValue();
     if (!haveValue || !reader->IsValue("type"))
         return false;
@@ -262,16 +266,17 @@ bool LoadEffectLODSection(INIReader* reader)
     return true;
 }
 
+// Retail: 0x0042da00
 bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float* outBlend) const
 {
-    // FUN_0042da00. Only a distance strictly below the double 1e-5 gives 1.0 straight away.
+    // Only a distance strictly below the double 1e-5 gives 1.0 straight away.
     if ((double)distance < 1e-05)
     {
         *outBlend = 1.0f;
         return true;
     }
 
-    // Slot +0x2c first (rounded to float), then slot +0x20 times it; the rest unrounded.
+    // GetXScaleOverNear first (rounded to float), then GetZNear times it; the rest unrounded.
     float const xScale = (float)cam->GetXScaleOverNear();
     double const zNear = cam->GetZNear();
     double const screenSize =
@@ -298,9 +303,10 @@ bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float*
     return true;
 }
 
+// Retail: 0x0042dcd0
 bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outBlend)
 {
-    // FUN_0042dcd0. Retail's own null test; lod_type must be 1..6 (signed).
+    // The original's own null test; lod_type must be 1..6 (signed).
     EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
     if (info != nullptr && info->LODType > 0 && info->LODType < EFFECT_LOD_TYPE_COUNT)
         return g_EffectLODTable[info->LODType].RowBlend(cam, distance, info->Radius,

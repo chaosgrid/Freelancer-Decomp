@@ -3,7 +3,7 @@
 //
 // The class is declared in EquipVisualSet.h.
 //
-// Retail: freelancer.exe, 0x00457d60..0x004582c0 (class name unknown).
+// Retail: freelancer.exe (class name unknown).
 
 #include "EquipVisualSet.h"
 
@@ -19,17 +19,18 @@
 #include <stdint.h>
 #include <string.h>
 
+// Retail: 0x00457d60
 EquipVisualSet::EquipVisualSet()
     : m_Summary(nullptr), m_Count(0), m_Instances(nullptr), m_ArchIDs(nullptr)
 {
-    // FUN_00457d60: the vector (+0x10..+0x1c) and FUN_00558180 on +0x20 first, then the four
-    // head dwords -- the member order of the initializer list above is only notation.
+    // The original builds the vector and the flashlight set first, then the four head fields.
 }
 
+// Retail: 0x00457dc0
 EquipVisualSet::~EquipVisualSet()
 {
-    // FUN_00457dc0: FUN_00457e30, then FUN_005581b0 on +0x20 and operator delete on the vector
-    // buffer -- the member destructors in reverse declaration order.
+    // Clear, then the flashlight set's destructor and the vector buffer's release: the member
+    // destructors in reverse declaration order.
     Clear();
 }
 
@@ -78,10 +79,11 @@ long EquipVisualSet::GetInstance(int index) const
     return m_Instances[index];
 }
 
+// Retail: 0x00457f10
 void EquipVisualSet::Populate(long rootInstance)
 {
-    // FUN_00457f10. operator new(0x20); retail tests the allocation and stores 0 on failure,
-    // which the port's throwing new never returns.
+    // The original tests the allocation and stores null on failure, which the throwing new
+    // here never returns.
     m_Summary = new CHardpointSummary();
     m_Summary->AnalyzeInstance(rootInstance);
     m_Count = m_Summary->GetCount();
@@ -100,8 +102,8 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     if (m_Instances[hpIndex] != -1)
         return false;
 
-    // Retail reads the archetype with no test (00457ff9); the port mounts nothing for an
-    // archetype the client does not have, as for a good without a visual.
+    // The original reads the archetype with no test; here nothing is mounted for an archetype
+    // the client does not have, as for a good without a visual.
     if (equip == nullptr)
         return false;
 
@@ -123,7 +125,7 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     char const* const hpChild = good->HPChild.Value;
     if (hpChild != nullptr)
     {
-        // The attachment's HpChild hardpoint is connected to the ship's hardpoint.
+        // The attachment's HPChild hardpoint is connected to the ship's hardpoint.
         NameKey childKey;
         childKey.Name = hpChild;
         childKey.CRC = DACOM_CRC::GetCRC32(hpChild);
@@ -136,10 +138,10 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
         return true;
     }
 
-    // A fixed joint (type 0) at the hardpoint's position and orientation. The payload is
-    // retail's full joint block (EngBase FUN_0661ec90 copies all of it); retail writes only the
-    // type, the child position and the orientation. Deviation: the port zeroes the parent
-    // position and the tail, which retail leaves as stack garbage.
+    // A fixed joint (type 0) at the hardpoint's position and orientation. The payload is the
+    // engine's full joint block (EngBase copies all of it); the original writes only the type,
+    // the child position and the orientation and leaves the rest unset. Here the parent
+    // position and the tail are zeroed.
     EngineJointBlock joint;
     memset(&joint, 0, sizeof(joint));
     HardpointInfo const& posInfo = m_Summary->GetInfo(hpIndex);
@@ -163,9 +165,10 @@ void EquipVisualSet::Detach(int hpIndex)
     m_ArchIDs[hpIndex] = 0;
 }
 
+// Retail: 0x004581b0
 void EquipVisualSet::AttachAll(EquipDescList const* list)
 {
-    // FUN_004581b0: the list in its own order (node +0x08 is the EquipDesc).
+    // The list in its own order.
     for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
     {
         EquipDesc const& desc = *it;
@@ -191,9 +194,9 @@ void EquipVisualSet::AddFlashLights(EquipDescList const* list)
         int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
         if (hpIndex == -1)
             continue;
-        // Always-on lights only (class type 0x15).
-        // Retail reads the archetype with no test (00458276); the port skips one it does not
-        // have.
+        // Always-on lights only (A_CLASS_LIGHT).
+        // The original reads the archetype with no test; here one the client does not have is
+        // skipped.
         if (equip == nullptr)
             continue;
         Archetype::ICliObj* const companion = equip->Companion;

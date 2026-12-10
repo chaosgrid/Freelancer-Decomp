@@ -12,22 +12,21 @@ struct IFxEffect;
 
 struct FLightsCameraParticles
 {
-    // FUN_00557360 (thiscall, RET 4). Without DALib::g_Alchemy: false, nothing touched. Otherwise
-    // Vis is kept and AddRef'd (FUN_0042e080), an "FxNode" is created through DALib::g_Dacom
-    // (ComponentDesc size 8), DALib::g_FxEffectLibrary slot 6 builds the effect for Vis's effect_crc
-    // into Effect, and the node is attached under Alchemy's root (slots 25 / 20). Any failure
-    // FDUMPs "ParticleEffect could not create Alchemy effect" and drops Vis again. The node
-    // reference is released on both paths. True only on success.
+    // Without DALib::g_Alchemy: false, nothing touched. Otherwise inVis is kept and AddRef'd,
+    // an "FxNode" is created through DALib::g_Dacom, DALib::g_FxEffectLibrary's CreateEffect
+    // builds the effect for the arch's EffectCRC into m_Effect, and the node is attached under
+    // Alchemy's root node. Any failure FDUMPs "ParticleEffect could not create Alchemy effect"
+    // and drops the arch again. The node reference is released on both paths. True only on
+    // success.
     bool Create(VisEffectArch* inVis);
 
-    // FUN_005574a0 (thiscall). With an effect: its slot 13 with 7, Release, Effect = 0, and
-    // Vis released (FUN_0042e160) and cleared. Without one, nothing.
+    // With an effect: DestroyNodes(7), Release, m_Effect = null, and m_Vis released and
+    // cleared. Without one, nothing.
     void Destroy();
 
-    // FUN_005574d0 (thiscall, RET 4). With an effect and both the EFFECTS (0x25) and PARTICLES
-    // (0x26) game options on: the effect's slot 4 (0, &scratch), then slot 15 its bounding
-    // sphere; when that succeeds and the sphere is in Camera's view (FUN_0041c8d0), slot 9 draws
-    // it with Camera.
+    // With an effect and both the GAME_OPT_EFFECTS_GROUP and GAME_OPT_PARTICLES game options
+    // on: the effect's GetTransform, then its GetBoundingSphere; when that succeeds and the
+    // sphere is in camera's view (MiscUtilSphereInView), the effect draws with camera.
     void Draw(ICamera* camera);
 
     IFxEffect* GetEffect() const { return m_Effect; }

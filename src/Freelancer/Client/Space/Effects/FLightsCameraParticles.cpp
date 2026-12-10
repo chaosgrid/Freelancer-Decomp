@@ -69,7 +69,7 @@ bool FLightsCameraParticles::Create(VisEffectArch* inVis)
     return created;
 }
 
-// No null test of Vis.
+// No null test of m_Vis.
 // Retail: 0x005574a0
 void FLightsCameraParticles::Destroy()
 {
@@ -82,8 +82,7 @@ void FLightsCameraParticles::Destroy()
     m_Vis = nullptr;
 }
 
-// Retail keeps the transform pointer and the sphere in one stack block; the
-// transform pointer is not read.
+// The transform pointer GetTransform returns is not read.
 // Retail: 0x005574d0
 void FLightsCameraParticles::Draw(ICamera* camera)
 {
