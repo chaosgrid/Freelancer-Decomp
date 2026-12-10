@@ -1,4 +1,4 @@
-// Solar, the server wrapper for a solar object (a station, planet, gate or other fixed object):
+// CSrvSolar, the server wrapper for a solar object (a station, planet, gate or other fixed object):
 // creation, update, destruction and damage, and the choice of arrival location.
 //
 // The class is declared in SrvGameObject.h.
@@ -6,28 +6,28 @@
 // Retail: Server.dll, Server\Space\Solar.cpp, class Solar.
 
 #include "SrvGameObject.h"
-#include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Server/StarSystem.h"
 #include "Server/Controller.h"
 #include "Server/CreateInfo.h"
-#include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
+#include "X86Math/X86Math.h"
 #include <cmath>
 #include <windows.h>
-#include "RPC/IClient.h"   // IClient (Ship::RequestReturned / set_formation_*)
-#include "DALib/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create)
-#include "EngBase/EngBase.h"     // IEngine +0x6c
-#include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
-#include "Server/Pub.h"           // Server_BroadcastGroupControl (EqObj::destroy)
+#include "RPC/IClient.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
 #include "../ServerInternal.h"
 #include "Common/Solar.h"
 
 CSrvSolar::~CSrvSolar()
 {
-    // Solar's +0x15c entry is EqObj's DestroyNotify (.text:06ce7c80); ~EqObj
-    // (FUN_06ce6710) follows as the base destructor.
+    // CSrvSolar has no DestroyNotify of its own, so this is CSrvEqObj's;
+    // ~CSrvEqObj follows as the base destructor.
     DestroyNotify();
 }
 
-// AddRef on Obj untested.
+// AddRef on obj is not null-tested.
 // Retail: 0x06d02c20
 bool CSrvSolar::AttachExisting(CObject* obj)
 {
@@ -37,19 +37,15 @@ bool CSrvSolar::AttachExisting(CObject* obj)
     return m_Object != nullptr;
 }
 
-// ---------------------------------------------------------------------------
-// Solar -- create .text:06d02c50
-// ---------------------------------------------------------------------------
-
 CSrvSolar::CSrvSolar()
 {
 }
 
+// Retail: 0x06d02c50
 bool CSrvSolar::Create(Archetype::CRootArchetype* arch)
 {
-    // .text:06d02c50. Same steps as Ship::create (CreateOfClass) except that
-    // CObject::open runs BEFORE CBase::advise(true). No null checks, as in
-    // retail.
+    // Same steps as CSrvShip::Create (CreateOfClass) except that CObject::Open
+    // runs before Advise(true). No null checks, as in the original.
     m_Object = CObject::Alloc(CObject::CLASS_SOLAR);
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
@@ -58,18 +54,19 @@ bool CSrvSolar::Create(Archetype::CRootArchetype* arch)
     return m_Object != nullptr;
 }
 
+// Retail: 0x06d02cb0
 bool CSrvSolar::Find(unsigned int const& id)
 {
-    // .text:06d02cb0, the "return false" ICF body Loot/Bullet/Mine's find and
-    // MedAsteroid's create share: a Solar is never found by id. Single player
-    // wraps an existing CSolar through AttachExisting (FUN_06d02c20) instead.
-    // Ship's is the only EqObj-family find that calls CObject::Find.
+    // A CSrvSolar is never found by id. Single player wraps an existing CSolar
+    // through AttachExisting instead. CSrvShip's is the only CSrvEqObj-family
+    // Find that calls CObject::Find.
     (void)id;
     return false;
 }
 
-// +0x16c .text:06d02cc0. The EqObj body (FUN_06ce7e20) directly; the 0x303
-// narrowing is not null-tested and CObject::update's result is dropped.
+// CSrvEqObj's body directly; the Csolar() result is not null-tested and
+// CObject::Update's result is dropped.
+// Retail: 0x06d02cc0
 bool CSrvSolar::Update(float dt)
 {
     if (!CSrvEqObj::Update(dt))
@@ -78,8 +75,8 @@ bool CSrvSolar::Update(float dt)
     return true;
 }
 
-// +0x158 .text:06d02d10. The EqObj body (FUN_06ce8080) directly; on success the
-// owning system drops the solar (FUN_06d08940).
+// CSrvEqObj's body directly; on success the owning system drops the solar.
+// Retail: 0x06d02d10
 bool CSrvSolar::Destroy(int kind, unsigned int objID)
 {
     if (!CSrvEqObj::Destroy(kind, objID))
@@ -88,9 +85,9 @@ bool CSrvSolar::Destroy(int kind, unsigned int objID)
     return true;
 }
 
-// +0x17c .text:06d02d40. A solar that is not destructible (CSolar +0x1a8 clear,
-// read through the unguarded 0x303 narrowing) ignores a hit on its root;
-// everything else is EqObj's (FUN_06ce9250, a tail jump).
+// A solar that is not destructible (read through the unguarded Csolar())
+// ignores a hit on its root; everything else is CSrvEqObj's.
+// Retail: 0x06d02d40
 void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
     if (!Csolar()->IsDestructible() && hit.SubObjID == SUBOBJ_ID_ROOT)
@@ -98,12 +95,13 @@ void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     CSrvEqObj::DamageSubObj(hit, damage);
 }
 
-// +0x180 .text:06d02d90. A destructible solar, or a hit on a sub-object, takes
-// the EqObj body (FUN_06ce9350). A root hit on an indestructible solar only
-// reports: an ObjectDamagedMessage with no damage and full relative health (system
-// id read first) to controller event 0xd, the same nine dwords as a type-0
-// behavior event (through the unguarded 0x303 narrowing), then DamagePower with
-// the munition's energyDamage.
+// A destructible solar, or a hit on a sub-object, takes CSrvEqObj's body. A
+// root hit on an indestructible solar only reports: an ObjectDamagedMessage
+// with no damage and full relative health (system id read first) as
+// OBJECT_DAMAGED to the controller, the same values as an EVENT_DAMAGE_TAKEN
+// behavior event (through the unguarded Csolar()), then DamagePower with the
+// munition's EnergyDamage.
+// Retail: 0x06d02d90
 void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     if (Csolar()->IsDestructible())
@@ -128,7 +126,7 @@ void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     IBehaviorManager* const behavior = Csolar()->GetBehaviorInterface();
     if (behavior != nullptr)
     {
-        // The 0xd record reordered into BehaviorDamageEvent.
+        // The OBJECT_DAMAGED record reordered into a BehaviorDamageEvent.
         BehaviorDamageEvent payload;
         payload.SystemID = event.SystemID;
         payload.InflictorID = event.InflictorID;
@@ -148,9 +146,10 @@ void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     DamagePower(hit.Munition->EnergyDamage, damage);
 }
 
-// +0x1fc .text:06d02f20. A destructible solar (CSolar +0x1a8) takes EqObj's
-// hull pass (FUN_06ce9550). An indestructible one only reports the blast, as
-// MunitionHit does -- no damage at all; Blast is not read on that path.
+// A destructible solar takes CSrvEqObj's hull pass. An indestructible one only
+// reports the blast, as MunitionHit does -- no damage at all; blast is not read
+// on that path.
+// Retail: 0x06d02f20
 void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out)
 {
     if (Csolar()->IsDestructible())
@@ -187,13 +186,15 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     behavior->OnEvent(&damageEvent);
 }
 
-// +0x250 .text:06d03070. The type bits pick the branch:
-//   0x40 or 0x800 -- somewhere on a 500-unit ring 350 units behind the solar.
-//     The solar's transform is copied whole. 2pi is the double .rdata:06d66b80.
-//   0x400 -- in place, turned round: a half turn about the local Y axis with
-//     cos/sin(pi) on the x87 (pi double .rdata:06d67728), both rows from the
-//     old values.
+// The type bits pick the branch:
+//   OBJ_JUMP_GATE or OBJ_JUMP_HOLE -- somewhere on a 500-unit ring 350 units
+//     behind the solar. The solar's transform is copied whole. 2pi is the float
+//     value widened to double.
+//   OBJ_AIRLOCK_GATE -- in place, turned round: a half turn about the local Y
+//     axis with cos/sin(pi) on the x87 (pi is the float value widened to
+//     double), both rows from the old values.
 //   anything else -- FDUMP, {35000, 0, 35000} and identity.
+// Retail: 0x06d03070
 void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient)
 {
     (void)arriving;   // pushed by both callers, never read
