@@ -14,9 +14,9 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------
-// PetalInterfaceDatabase — DAT_06401768, 7 category maps stride 0x14.
+// PetalInterfaceDatabase: seven category maps of petal records.
 // ObjectTable value names (stricmp): room=0, cart=5, prop=6.
-// get_category names are case-sensitive: Room/Spaceship/Solar/Asteroid/
+// GetCategory names are case-sensitive: Room/Spaceship/Solar/Asteroid/
 // Equipment/Equipment Cart/Prop.
 // ---------------------------------------------------------------------------
 
@@ -38,10 +38,8 @@ public:
     PetalInterfaceDatabase();
     ~PetalInterfaceDatabase();
 
-    // Retail exports both (06272e00 copy ctor, 06272f90 operator=): each is the compiler's
-    // memberwise copy -- a 7-iteration loop (stride 0x14) of inlined std::map copy
-    // construction / assignment (clear, then tree copy FUN_06278290). Defaulted members do
-    // the same, petal_record::Mesh included (a std::string deep copy, as retail).
+    // Both exported, as in the original: memberwise copies of the seven maps, PetalRecord::Mesh
+    // included (a deep std::string copy).
     PetalInterfaceDatabase(PetalInterfaceDatabase const&) = default;
     PetalInterfaceDatabase& operator=(PetalInterfaceDatabase const&) = default;
 
@@ -49,18 +47,9 @@ public:
     void Destroy();  // retail: destroy
 
     static int __cdecl GetCategory(char const* name);  // retail: get_category
-    // ?find_record@PetalInterfaceDatabase@@QBEPBUpetal_record@1@HK@Z -- the record type
-    // is nested in the database, not a free struct.
-    //
-    // Retail layout, from the pair copy ctor FUN_0631d440 and find_record (map stride 0x14,
-    // key at node+0xc, value at node+0x10). The record is 0x24 bytes:
-    //   +0x00 unsigned NicknameId (the map key copied in)
-    //   +0x04 std::basic_string<char> Mesh
-    //   +0x14 std::vector<char*> Extras
-    // There is no separate Nickname string in retail: add_record only feeds the nickname to
-    // CreateID (0631c89b) and drops it. Mesh is the record's own std::string copy of the ini
-    // value (add_record 0631c8e1-0631c91d: basic_string assign of strlen bytes); readers take
-    // c_str() (freelancer.exe FUN_00446160 at 0x004461ed). Extras are StringAlloc(name, true).
+    // A petal record, nested in the database. NicknameID is the map key copied in; AddRecord
+    // only feeds the nickname to CreateID and drops the text. Mesh is the record's own copy
+    // of the ini value; readers take c_str(). Extras are StringAlloc(name, true).
     struct PetalRecord  // retail: petal_record
     {
         unsigned NicknameID;
@@ -72,8 +61,7 @@ public:
     PetalRecord const* FindRecord(int category, unsigned long nicknameID) const;
 
 private:
-    // ?add_record@PetalInterfaceDatabase@@AAEXHPBD0PAPADH@Z -- the fourth parameter is
-    // PAPAD (char **), not a pointer-to-const array.
+    // The fourth parameter is char**, not a pointer-to-const array, as in the original.
     // retail: add_record
     void AddRecord(int category, char const* nickname, char const* mesh, char** extraNames,
                     int extraCount);

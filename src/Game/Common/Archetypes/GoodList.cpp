@@ -1,8 +1,8 @@
-// The goods list: GoodDesc and GoodDescList, GoodInfo and GoodInfoList, and the Good2Arch /
+// The goods list: GoodDesc and CGoodDescList, CGoodInfo and GoodInfoList, and the Good2Arch /
 // Arch2Good lookups.
 //
 // Also the good-item helpers (add / remove / find), TradeResponseInfo, the GoodList_* entry
-// points, and the exported OwnerList<CargoDesc>, MetaList<GoodDesc> and OwnerList<GoodDesc>
+// points, and the exported COwnerList<CargoDesc>, CMetaList<GoodDesc> and COwnerList<GoodDesc>
 // instantiations. g_GoodInfoList is dynamically initialised: this file follows EquipDesc.cpp,
 // Constants.cpp and Loadout.cpp in static-initialisation order.
 //
@@ -33,23 +33,22 @@ namespace
 {
     const char g_GoodListSource[] = "E:\\FL\\Scratch\\Source\\Common\\GoodList.cpp";
 
-    // Set by read_Good_block when it stops at a nickname already in the list; read by load.
+    // Set by ReadGoodBlock when it stops at a nickname already in the list; read by Load.
     bool g_GoodBlockDuplicate = false;
 } // namespace
 
 // ---------------------------------------------------------------------------
-// GoodDesc / GoodDescList. GoodDescList is
-// OwnerList<GoodDesc> plus retail's own copy members; the list operations are
-// the MetaList<T> / OwnerList<T> templates (MetaList.h).
+// GoodDesc / CGoodDescList. CGoodDescList is COwnerList<GoodDesc> plus its own copy members;
+// the list operations are the CMetaList<T> / COwnerList<T> templates (MetaList.h).
 // ---------------------------------------------------------------------------
 
-// ??2GoodDesc (0x9d560): JMP msvcrt!malloc.
+// Retail: 0x062fd560
 void* GoodDesc::operator new(size_t size)
 {
     return malloc(size);
 }
 
-// ??3GoodDesc (0x9d570): JMP msvcrt!free.
+// Retail: 0x062fd570
 void GoodDesc::operator delete(void* ptr)
 {
     free(ptr);
@@ -61,8 +60,8 @@ CGoodDescList::CGoodDescList()
 {
 }
 
-// OwnerList<GoodDesc>() (m_UseHeap = 0), then m_UseHeap taken from
-// Other, then operator='s append loop inlined.
+// COwnerList<GoodDesc>() (m_UseHeap = 0), then m_UseHeap taken from other, then operator='s
+// append loop.
 // Retail: 0x0630e350
 CGoodDescList::CGoodDescList(CGoodDescList const& other)
     : COwnerList<GoodDesc>()
@@ -71,7 +70,7 @@ CGoodDescList::CGoodDescList(CGoodDescList const& other)
     *this = other;
 }
 
-// Walks Other forward and appends a default-constructed GoodDesc
+// Walks other forward and appends a default-constructed GoodDesc
 // overwritten with each source element. This list is not cleared first, there is
 // no self-assignment check, and m_UseHeap is left alone.
 // Retail: 0x0630e450
@@ -87,9 +86,9 @@ CGoodDescList const& CGoodDescList::operator=(CGoodDescList const& other)
     return *this;
 }
 
-// 0xaa9d0. The walk keeps the LAST element whose GoodId matches; with bCombinable it is
-// combined into and 1 returned, otherwise a new GoodDesc is appended and 0 returned. No null
-// check on List.
+// The walk keeps the last element whose GoodID matches; with combinable it is combined into and
+// 1 returned, otherwise a new GoodDesc is appended and 0 returned. No null check of list.
+// Retail: 0x0630a9d0
 COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float field0C,
                                      bool combinable, CGoodDescList* list)
 {
@@ -116,9 +115,10 @@ COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, 
     return 0;
 }
 
-// 0xaaab0. The walk keeps the LAST node whose GoodId matches; none -> -1. Count -1 zeroes the
+// The walk keeps the last node whose GoodID matches; none -> -1. A count of -1 zeroes the
 // element. A non-zero result returns 1; at zero the element and its node are removed and 0
-// returned. No null check on List.
+// returned. No null check of list.
+// Retail: 0x0630aab0
 COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescList* list)
 {
     GoodDesc* found = nullptr;
@@ -149,8 +149,8 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
     return 0;
 }
 
-// 0xaa990. Returns the LAST node/GoodDesc with a matching GoodId, not the first. No null check
-// on List.
+// Returns the last node / GoodDesc with a matching GoodID. No null check of list.
+// Retail: 0x0630a990
 COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int goodID,
                                             MetaNode<GoodDesc>** outNode)
 {
@@ -192,7 +192,7 @@ void TradeResponseInfo::Unmarshal(MarshalBuffer* buf)
     RequestedGoods = buf->GetGoodDescList();
 }
 // ---------------------------------------------------------------------------
-// GoodInfo / GoodList
+// CGoodInfo / GoodList
 // ---------------------------------------------------------------------------
 
 // Variables local to this file.
@@ -220,7 +220,7 @@ CGoodInfo::CGoodInfo()
     , FreeAmmoArchID(0)
     , FreeAmmoCount(0)
 {
-    // +0x74..+0x84 get the string pool's shared empty string, not a literal.
+    // The five strings get the string pool's shared empty string, not a literal.
     ShopArchetype.Clear();
     ItemIcon.Clear();
     MaterialLibrary.Clear();
@@ -232,6 +232,7 @@ CGoodInfo::~CGoodInfo()
 {
 }
 
+// Retail: 0x06270250
 GoodInfoList::GoodInfoList()
 {
 }
@@ -277,10 +278,11 @@ CGoodInfo const* GoodInfoList::FindByArchetype(unsigned archID) const
     return found->second;
 }
 
+// Retail: 0x06271300
 CGoodInfo const* GoodInfoList::FindByShipArch(unsigned archID) const
 {
-    // 0x06271300: the first match in insertion order. Retail dereferences each entry without a
-    // null test.
+    // The first match in insertion order. Each entry is dereferenced without a null test, as in
+    // the original.
     std::list<CGoodInfo*>::const_iterator it = m_Goods.begin();
     for (; it != m_Goods.end(); ++it)
     {
@@ -290,18 +292,18 @@ CGoodInfo const* GoodInfoList::FindByShipArch(unsigned archID) const
     return nullptr;
 }
 
+// Retail: 0x06261260
 std::list<CGoodInfo*> const* GoodInfoList::GetList() const
 {
     return &m_Goods;
 }
 
-// 0x06270620 ?read_Good_block@GoodInfoList@@AAEXPAVINI_Reader@@PAUGoodInfo@@@Z. Offsets in the
-// comments are GoodInfo's retail ones (+0x48 nickname id ... +0xbc free ammo count).
+// Retail: 0x06270620
 void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 {
     g_GoodBlockDuplicate = false;
 
-    // 063ea6c0: {name, category} x4, walked with DACOM stricmp; a null name is skipped.
+    // {name, category} pairs, walked with DACOM stricmp; a null name is skipped.
     struct CategoryName
     {
         char const* Name;
@@ -337,20 +339,20 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("free_ammo"))
         {
-            info->FreeAmmoArchID = CreateID(reader->GetValueString(0)); // +0xb8
-            info->FreeAmmoCount = reader->GetValueInt(1);               // +0xbc
+            info->FreeAmmoArchID = CreateID(reader->GetValueString(0));
+            info->FreeAmmoCount = reader->GetValueInt(1);
         }
         else if (reader->IsValue("ids_name") || reader->IsValue("name"))
         {
-            info->IDsName = reader->GetValueInt(0); // +0x88
+            info->IDsName = reader->GetValueInt(0);
         }
         else if (reader->IsValue("ids_info") || reader->IsValue("info_desc"))
         {
-            info->IDsInfo = reader->GetValueInt(0); // +0x8c
+            info->IDsInfo = reader->GetValueInt(0);
         }
         else if (reader->IsValue("category"))
         {
-            // No match: an error and +0x4c keeps its value.
+            // No match: an error, and Category keeps its value.
             char const* const text = reader->GetValueString();
             bool found = false;
             unsigned index = 0;
@@ -372,7 +374,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("ship"))
         {
-            info->ShipArchID = CreateID(reader->GetValueString()); // +0x54
+            info->ShipArchID = CreateID(reader->GetValueString());
         }
         else if (reader->IsValue("price"))
         {
@@ -415,34 +417,34 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("shop_archetype"))
         {
-            info->ShopArchetype.Value = StringAlloc(reader->GetValueString(), true); // +0x74
+            info->ShopArchetype.Value = StringAlloc(reader->GetValueString(), true);
         }
         else if (reader->IsValue("material_library"))
         {
-            info->MaterialLibrary.Value = StringAlloc(reader->GetValueString(), true); // +0x7c
+            info->MaterialLibrary.Value = StringAlloc(reader->GetValueString(), true);
         }
         else if (reader->IsValue("item_icon"))
         {
-            info->ItemIcon.Value = StringAlloc(reader->GetValueString(), true); // +0x78
+            info->ItemIcon.Value = StringAlloc(reader->GetValueString(), true);
         }
         else if (reader->IsValue("HP_child"))
         {
-            info->HPChild.Value = StringAlloc(reader->GetValueString(), false); // +0x80
+            info->HPChild.Value = StringAlloc(reader->GetValueString(), false);
         }
         else if (reader->IsValue("attachment_archetype"))
         {
-            info->AttachmentArchetype.Value = StringAlloc(reader->GetValueString(), true); // +0x84
+            info->AttachmentArchetype.Value = StringAlloc(reader->GetValueString(), true);
         }
         else if (reader->IsValue("hull"))
         {
-            // The lookup goes to the global good list's id map (DAT_063fbb80), not this one, and
-            // a miss dereferences null -- retail's crash, kept.
+            // The lookup goes to the global good list's id map, not this one, and a miss
+            // dereferences null, as in the original.
             unsigned const hullID = CreateID(reader->GetValueString());
             std::map<unsigned, CGoodInfo*>::const_iterator found = g_GoodInfoList.m_ByID.find(hullID);
             CGoodInfo* hull = nullptr;
             if (found != g_GoodInfoList.m_ByID.end())
                 hull = found->second;
-            info->HullGoodID = hull->ID; // +0x90
+            info->HullGoodID = hull->ID;
         }
         else if (reader->IsValue("addon"))
         {
@@ -471,8 +473,8 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
                 }
             }
 
-            // A default EquipDesc is appended to the chosen list (+0xa0 mid, +0xac high,
-            // +0x94 otherwise) and then filled in place.
+            // A default EquipDesc is appended to the chosen list (AddonMid for "mid", AddonHigh
+            // for "high", AddonLow otherwise) and then filled in place.
             std::vector<EquipDesc>* target = &info->AddonLow;
             if (CallDacomStricmp(slot, "mid") == 0)
                 target = &info->AddonMid;
@@ -491,7 +493,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("combinable"))
         {
-            info->Combinable = reader->GetValueBool(0); // +0x70
+            info->Combinable = reader->GetValueBool(0);
         }
         else
         {
@@ -501,7 +503,8 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
     }
 
     // Commodity and Equipment goods take their arch from "equipment" and inherit ids and, for
-    // attached equipment, the visual strings from the archetype. GetEquipment's result is used with no null test, as in retail.
+    // attached equipment, the visual strings from the archetype. GetEquipment's result is used
+    // with no null test, as in the original.
     if (info->Category == GOOD_CATEGORY_COMMODITY || info->Category == GOOD_CATEGORY_EQUIPMENT)
     {
         info->ArchID = equipmentArch;
@@ -548,10 +551,10 @@ void GoodInfoList::Load(char const* relPath)
         {
             CGoodInfo* info = new CGoodInfo();
             ReadGoodBlock(&reader, info);
-            // Retail (06270e50) pushes and keys the record also when read_Good_block stopped at a
-            // duplicate nickname, so a good with Id 0 (blank unless keys preceded the nickname
-            // line) lands in the list and in m_ByID[0] / m_ByArch[0]. The port drops it; the first
-            // good with that nickname is kept as before.
+            // The original also pushes and keys the record when ReadGoodBlock stopped at a
+            // duplicate nickname, so a good with ID 0 (blank unless keys preceded the nickname
+            // line) lands in the list and in m_ByID[0] / m_ByArch[0]. Here it is dropped; the
+            // first good with that nickname stays.
             if (g_GoodBlockDuplicate)
             {
                 delete info;
@@ -635,20 +638,15 @@ bool __cdecl ArchIsCombinable(unsigned int archID)
 }
 
 // ===========================================================================
-// OwnerList<pub::SpaceObj::CargoDesc> -- template defined in src/include/
-// Pub.h. This explicit instantiation definition makes Common.dll emit
-// and export the six members retail's Common.dll exports: ??0 (ord 4,
-// .text:062ed4d0), copy ??0 (ord 3, .text:062ed4f0), ??1 (ord 495, .text:062eed20),
-// ??4 (ord 697, .text:062ed500, ICF-shared with OwnerList<GoodDesc>::operator= and
-// others), ??_7 (ord 962, .rdata:063a0880) and free (ord 2562, .text:062eecb0).
-// Server.dll and freelancer.exe carry the same instantiation.
+// COwnerList<pub::SpaceObj::CargoDesc> -- template defined in src/include/Pub.h. This explicit
+// instantiation makes Common.dll emit and export the members the original Common.dll exports:
+// the two constructors, the destructor, operator=, the vtable and Free. Server.dll and
+// freelancer.exe carry the same instantiation.
 // ===========================================================================
-// Member-level export (Pub.h): ??_7 is the one retail export this cannot emit.
+// Member-level export (Pub.h): the vtable is the one export of the original this cannot emit.
 OWNERLIST_CARGODESC_EXPORTS
 
-// MetaList<GoodDesc> and OwnerList<GoodDesc>: Common.dll exports every member of both
-// (MetaList .text:0627bde0 ??_F, 0627c5c0-0627ca17, getters 062a66a0 / 062d1ad0,
-// operator= 062ed730; OwnerList 0627be00, 0627be20, 0627be50, 062ed500, 0627ca20).
+// CMetaList<GoodDesc> and COwnerList<GoodDesc>: Common.dll exports every member of both.
 // The importing declarations are in GoodList.h.
 template class COMMON_API CMetaList<GoodDesc>;
 template class COMMON_API COwnerList<GoodDesc>;

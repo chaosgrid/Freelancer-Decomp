@@ -31,13 +31,14 @@ namespace
         return CreateID(text);
     }
 
-    // EquipDescVector::add_equipment_item (0630a0b0) over the vector Loadout::Map keeps where
-    // retail has an EquipDescVector. With bCombinable: find an element with the same arch,
-    // mission byte, owner and hardpoint (DACOM stricmp); retail (0630a109..0630a122) restarts
-    // the scan at Begin when mission byte, owner or hardpoint differ, so it finds the same
-    // element again and never ends; the port moves on to the next element with the same arch
-    // and appends when none matches all fields. On a full match the health-aware merge
-    // (EquipDesc::AddToStack) and 1 returned. Otherwise the item is appended and 0 returned.
+    // EquipDescVector::AddEquipmentItem over the vector Loadout::Map keeps where the original
+    // has an EquipDescVector. With combinable: find an element with the same arch, mission
+    // byte, owner and hardpoint (DACOM stricmp). The original restarts the scan at the start
+    // when mission byte, owner or hardpoint differ, so it finds the same element again and
+    // never ends; here the scan moves on to the next element with the same arch and appends
+    // when none matches all fields. On a full match the health-aware merge
+    // (EquipDesc::AddToStack) runs and 1 is returned. Otherwise the item is appended and 0
+    // returned.
     int AddEquipmentItem(std::vector<EquipDesc>& items, EquipDesc const& desc, bool combinable)
     {
         if (combinable)
@@ -63,7 +64,7 @@ namespace
 // Variables local to this file.
 namespace
 {
-    // DAT_063fd2a8: the loadout table, each Loadout::Map held by value.
+    // The loadout table, each Loadout::Map held by value.
     std::map<unsigned, Loadout::Map> g_Loadouts;
 } // namespace
 
@@ -92,8 +93,9 @@ bool __cdecl Loadout::ReadEquipLine(INIReader& reader, EquipDesc& desc)
     return true;
 }
 
-// 06311c30. Not equipped; value 1 the count; value 2 the hardpoint -- except that a value 2
-// whose atof is not 0.0 (.rdata:0639c430) ends the line there, before health and mission.
+// Not equipped; value 1 the count; value 2 the hardpoint -- except that a value 2 whose atof
+// is not 0.0 ends the line there, before health and mission.
+// Retail: 0x06311c30
 bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
 {
     desc.SetEquipped(false);
@@ -124,12 +126,12 @@ bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
     return true;
 }
 
-// 063115e0 ?Load@Loadout@@YAHPBD_N@Z. The path is opened as given (no GetFileSysPath); the
-// bool argument is never read. Returns the growth of the loadout map. A second "nickname" in
-// a block is ignored; an existing entry has its items erased and its id maker reset. "equip"
-// and "cargo" use the current loadout without a null test (before any nickname that is a null
-// dereference, as in retail). "archetype" is tested and ignored. The reader is not closed
-// explicitly.
+// The path is opened as given (no GetFileSysPath); the bool argument is never read. Returns
+// the growth of the loadout map. A second "nickname" in a block is ignored; an existing entry
+// has its items erased and its id maker reset. "equip" and "cargo" use the current loadout
+// without a null test (before any nickname that is a null dereference, as in the original).
+// "archetype" is tested and ignored. The reader is not closed explicitly.
+// Retail: 0x063115e0
 int __cdecl Loadout::Load(char const* path, bool reload)
 {
     (void)reload;
@@ -195,7 +197,8 @@ int __cdecl Loadout::Load(char const* path, bool reload)
     return (int)(g_Loadouts.size() - saved);
 }
 
-// .text:06311ab0 (FUN_06311a90 destroys each Map in place).
+// Destroys every Map in place.
+// Retail: 0x06311ab0
 void __cdecl Loadout::Free()
 {
     g_Loadouts.clear();

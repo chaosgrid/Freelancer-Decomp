@@ -8,7 +8,7 @@
 
 #include "Common/Object.h"
 #include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"  // TERMINAL_TYPE (the docking_sphere type table)
+#include "Common/IObjInspectImpl.h"  // TerminalType (the docking_sphere type table)
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhyArch.h"
@@ -31,8 +31,8 @@ namespace Archetype
     // Types and helpers local to this file.
     namespace
     {
-        // PTR_s_berth_063eca00, the 8-entry table EqObj::read's "docking_sphere" case consults.
-        // A miss yields type 0 (EqObj::read masks the value with FUN_062fbb90's result).
+        // The 8-entry table the "docking_sphere" key of CEqObjArchetype::Read consults. A miss
+        // yields type 0.
         struct DockTypeEntry
         {
             char const* Text;
@@ -56,9 +56,10 @@ namespace Archetype
             return TABLE;
         }
 
-        // FUN_062fbb90 (thiscall on the table, RET 0xc: Name, &Out, Count): a null entry name is
-        // skipped, otherwise DACOM.DLL stricmp(Name, entry) == 0 stores the value and returns
-        // true; no match -> false with Out untouched. No guard on Name or Out.
+        // A null entry name is skipped; otherwise the first entry that matches name (DACOM.DLL
+        // stricmp) stores its value and returns true. No match returns false with outValue
+        // untouched. No guard on name or outValue.
+        // Retail: 0x062fbb90
         bool TryLookupDockType(char const* name, unsigned* outValue)
         {
             unsigned count = 0;
@@ -86,7 +87,7 @@ namespace Archetype
             unsigned Type;
         };
 
-        // PTR_DAT_063ec968, 19 entries.
+        // The 19 collision group "type" names.
         const NamedType g_CollisionGroupTypes[] = {
             {"Fin", CollisionGroup::GROUP_TYPE_FIN},
             {"Top_Fin", CollisionGroup::GROUP_TYPE_TOP_FIN},
@@ -109,7 +110,7 @@ namespace Archetype
             {"Starboard_Arm", CollisionGroup::GROUP_TYPE_STARBOARD_ARM}
         };
 
-        // PTR_s_scanner_063ec8f8, 14 entries. Values are EquipType bits.
+        // The 14 "linked_equip" names. Values are EquipType bits.
         const NamedType g_LinkedEquipTypes[] = {
             {"scanner", EQUIP_TYPE_SCANNER},
             {"engine", EQUIP_TYPE_ENGINE},
@@ -127,7 +128,7 @@ namespace Archetype
             {"armor", EQUIP_TYPE_ARMOR}
         };
 
-        // FUN_062f9b10's two table walks ("type", "linked_equip"), DACOM stricmp.
+        // The two table walks of ReadCollisionGroup ("type", "linked_equip"), DACOM stricmp.
         unsigned LookupNamedType(char const* name, NamedType const* table, unsigned count,
                                  unsigned defaultValue)
         {
@@ -140,8 +141,8 @@ namespace Archetype
             return defaultValue;
         }
 
-        // The per-entry test of DamageObjInfoList::IsValid and of FUN_062f9b10's two post-loop
-        // walks: an empty hardpoint string (no null test) or zero low 30 id bits.
+        // The per-entry test of DamageObjInfoList::IsValid and of ReadCollisionGroup's two
+        // post-loop walks: an empty hardpoint string (no null test) or zero low 30 id bits.
         bool DamageObjUnmatched(DamageObjInfo const& info)
         {
             if (info.Hardpoint.Value[0] == '\0')
@@ -151,7 +152,7 @@ namespace Archetype
             return false;
         }
 
-        // FUN_062f9700's two shapes: a last entry with an empty hardpoint (*_hp) or an empty id
+        // The two shapes of ReadDamagePair: a last entry with an empty hardpoint (*_hp) or an empty id
         // (*_obj) is filled in, otherwise a new entry is appended. Retail reads the value after
         // the test; the order does not matter.
         void FillOrPushHP(std::vector<DamageObjInfo>& list, char const* hp)
@@ -180,9 +181,8 @@ namespace Archetype
             list.push_back(info);
         }
 
-        // FUN_062f9700 (cdecl: reader, dmg list, group-dmg list). Every value is the whole
-        // value string. The retail list keeps its own size at +0x08; the port mirrors it in
-        // Count.
+        // Every value is the whole value string. Each list's Count mirrors its size.
+        // Retail: 0x062f9700
         bool ReadDamagePair(INIReader& reader, CollisionGroup* group)
         {
             if (reader.IsValue("dmg_hp"))
@@ -227,20 +227,23 @@ namespace Archetype
         }
     } // namespace
 
-    // Retail 0xf8a0. Hardpoint.clear() stores the StringCache pool's shared empty string.
+    // Hardpoint.Clear() stores the StringCache pool's shared empty string.
+    // Retail: 0x0626f8a0
     DamageObjInfo::DamageObjInfo()
     {
         Hardpoint.Clear();
         Arch.Clear();
     }
 
-    // Retail 0x20ee0 (the same bytes also serve operator=).
+    // The original shares this body with operator=.
+    // Retail: 0x06280ee0
     DamageObjInfo::DamageObjInfo(DamageObjInfo const& other)
         : Hardpoint(other.Hardpoint)
         , Arch(other.Arch)
     {
     }
 
+    // Retail: 0x0626c6c0
     ShieldLink::ShieldLink()
     {
         ShieldArch.Clear();
@@ -248,37 +251,42 @@ namespace Archetype
         Hardpoint.Clear();
     }
 
-    // The four comparisons (retail 0xf840 / 0xf820 / 0xf860 / 0xf880) look at Arch.Id only,
-    // unsigned; Hardpoint is not considered.
+    // The four comparisons look at Arch.ID only, unsigned; Hardpoint is not considered.
+    // Retail: 0x0626f840
     bool DamageObjInfo::operator<(DamageObjInfo const& other) const
     {
         return Arch.ID < other.Arch.ID;
     }
 
+    // Retail: 0x0626f820
     bool DamageObjInfo::operator==(DamageObjInfo const& other) const
     {
         return Arch.ID == other.Arch.ID;
     }
 
+    // Retail: 0x0626f860
     bool DamageObjInfo::operator!=(DamageObjInfo const& other) const
     {
         return Arch.ID != other.Arch.ID;
     }
 
+    // Retail: 0x0626f880
     bool DamageObjInfo::operator>(DamageObjInfo const& other) const
     {
         return other.Arch.ID < Arch.ID;
     }
 
-    // Retail 0xf8f0. Retail's std::list (head at +0x04, size at +0x08) is a vector here; the
-    // allocator byte is an uninitialised stack byte in retail.
+    // The original's std::list is a vector here; the original leaves the allocator byte
+    // uninitialised.
+    // Retail: 0x0626f8f0
     DamageObjInfoList::DamageObjInfoList()
         : Items(new std::vector<DamageObjInfo>())
         , Count(0)
     {
     }
 
-    // Retail 0xf920 (the same bytes as list<CollisionGroupDesc>'s copy ctor).
+    // The original shares this body with the copy constructor of std::list<CollisionGroupDesc>.
+    // Retail: 0x0626f920
     DamageObjInfoList::DamageObjInfoList(DamageObjInfoList const& other)
         : Items(new std::vector<DamageObjInfo>(*other.Items))
         , Count((unsigned)other.Items->size())
@@ -286,6 +294,7 @@ namespace Archetype
         Allocator = other.Allocator;
     }
 
+    // Retail: 0x062a68e0
     DamageObjInfoList::~DamageObjInfoList()
     {
         delete Items;
@@ -293,8 +302,9 @@ namespace Archetype
         Count = 0;
     }
 
-    // Retail 0xf9b0; returns at once on self-assignment. The vector assignment gives the same
-    // element-wise result as retail's node overwrite / erase / append.
+    // Returns at once on self-assignment. The vector assignment gives the same element-wise
+    // result as the original's node overwrite / erase / append.
+    // Retail: 0x0626f9b0
     DamageObjInfoList& DamageObjInfoList::operator=(DamageObjInfoList const& other)
     {
         if (this != &other)
@@ -305,8 +315,9 @@ namespace Archetype
         return *this;
     }
 
-    // Retail 0xf8c0: every entry needs a non-empty hardpoint and a nonzero low-30-bit id; an
-    // empty list is valid.
+    // Every entry needs a non-empty hardpoint and a nonzero low-30-bit id; an empty list is
+    // valid.
+    // Retail: 0x0626f8c0
     bool DamageObjInfoList::IsValid()
     {
         for (DamageObjInfo const& info : *Items)
@@ -349,6 +360,7 @@ namespace Archetype
         return *this;
     }
 
+    // Retail: 0x062f9930
     CollisionGroup::CollisionGroup()
         : Next(nullptr)
         , ID(0)
@@ -368,15 +380,16 @@ namespace Archetype
         , LinkedEquipType(0)
         , LinkedEquipHealth(0.0f)
     {
-        // objName (+0x08) gets the StringCache pool's shared empty string, not a literal.
+        // ObjName gets the StringCache pool's shared empty string, not a literal.
         ID = SUBOBJ_ID_NONE;
         ObjName.Clear();
         SeparationExplosion.Clear();
         DebrisType.Clear();
     }
 
+    // Retail: 0x0626fa70
     CollisionGroup::CollisionGroup(CollisionGroup const& other)
-        // Retail 0xfa70. Retail's three std::list members are vectors here; same contents.
+        // The original's three std::list members are vectors here; same contents.
         : Next(other.Next)
         , ID(other.ID)
         , ObjName(other.ObjName)
@@ -406,14 +419,15 @@ namespace Archetype
 
     CollisionGroup::~CollisionGroup()
     {
-        // The three lists free themselves (DamageObjInfoList::~ 0x468e0 for the first two).
+        // The three lists free themselves.
     }
 
+    // Retail: 0x0626fbc0
     CollisionGroup& CollisionGroup::operator=(CollisionGroup const& other)
     {
-        // Retail 0xfbc0. Retail reuses the list nodes in place; the vector assignment gives the
-        // same contents. Retail also copies the intrusive Next pointer (reproduced; no call site
-        // is known). No top-level self test; each list has its own.
+        // The original reuses the list nodes in place; the vector assignment gives the same
+        // contents. The intrusive Next pointer is copied too, as in the original. No top-level
+        // self test; each list has its own.
         Next = other.Next;
         ID = other.ID;
         ObjName = other.ObjName;
@@ -440,9 +454,10 @@ namespace Archetype
         return *this;
     }
 
-    // FUN_062f9b10, cdecl(reader, owner, id). Both callers (LoadShips, LoadSolar) pass a
-    // non-null owner. "obj", "type", "separation_explosion" and "debris_type" read the whole
-    // value string; "fuse" and "linked_equip" the indexed one.
+    // Both callers (LoadShips, LoadSolar) pass a non-null owner. "obj", "type",
+    // "separation_explosion" and "debris_type" read the whole value string; "fuse" and
+    // "linked_equip" the indexed one.
+    // Retail: 0x062f9b10
     void ReadCollisionGroup(INIReader& reader, CEqObjArchetype* owner, unsigned short groupID)
     {
         CollisionGroup* group = new CollisionGroup();
@@ -564,9 +579,10 @@ namespace Archetype
         Fuses = new std::vector<GroupFuse>();
     }
 
-    // Retail 0x91460: Root(0), empty sub-objects, then EqObj::operator= inline. Deviation:
-    // retail never writes nomad (+0x80) and dockingCamera (+0x81), so they keep whatever the
-    // allocation held; the port gives them the default ctor's values (false / true).
+    // CRootArchetype(nullptr), empty sub-objects, then operator=. The original never writes
+    // Nomad and DockingCamera, so they keep whatever the allocation held; here they get the
+    // default constructor's values (false / true).
+    // Retail: 0x062f1460
     CEqObjArchetype::CEqObjArchetype(CEqObjArchetype const& other)
         : CRootArchetype(nullptr)
         , CollisionGroups(nullptr)
@@ -594,12 +610,11 @@ namespace Archetype
         Fuses = nullptr;
     }
 
-    // Backs Ship/Solar "inherit=" (LoadShips 0x062f2d43 / LoadSolar 0x062f383d). Root part,
-    // the docking-sphere vector (retail inlines vector::operator=), and a fresh copy of the
-    // CollisionGroup chain (operator new(0x6c) + copy ctor per node). Like retail, an existing
-    // destination chain is not freed first (both callers assign into a fresh EqObj).
-    // shieldIDNext, shieldLinks, Fuses, nomad and dockingCamera are not copied by retail
-    // either. Returns EqObj const&, matching retail's mangled return type.
+    // Backs the ship and solar "inherit=" key (LoadShips / LoadSolar). Copies the
+    // CRootArchetype part, the docking spheres and a fresh copy of the CollisionGroup chain. As
+    // in the original, an existing destination chain is not freed first (both callers assign
+    // into a fresh CEqObjArchetype), and ShieldIDNext, ShieldLinks, Fuses, Nomad and
+    // DockingCamera are not copied. Returns CEqObjArchetype const&, as the original does.
     CEqObjArchetype const& CEqObjArchetype::operator=(CEqObjArchetype const& other)
     {
         CRootArchetype::operator=(other);
@@ -622,7 +637,7 @@ namespace Archetype
         return *this;
     }
 
-    // A tail jump to Root::redefine.
+    // Only CRootArchetype::Redefine.
     // Retail: 0x062f1c60
     void CEqObjArchetype::Redefine(CRootArchetype const& other)
     {
@@ -642,8 +657,7 @@ namespace Archetype
 
         if (reader.IsValue("docking_sphere"))
         {
-            // Lookup FUN_062fbb90, push helper FUN_062fc710. The hardpoint name is lower-cased
-            // in place.
+            // The hardpoint name is lower-cased in place.
             DockingSphere sphere;
 
             char const* typeName = reader.GetValueString(0);
@@ -665,7 +679,7 @@ namespace Archetype
 
         if (reader.IsValue("fuse"))
         {
-            // Parsed as ReadCollisionGroup's "fuse" case; stored in the Fuses vector (+0x74).
+            // Parsed as ReadCollisionGroup's "fuse" case; stored in the Fuses vector.
             GroupFuse fuse;
             fuse.Fuse.ID = CreateID(reader.GetValueString(0));
             fuse.StartOffset = reader.GetValueFloat(1);
@@ -706,6 +720,7 @@ namespace Archetype
         return false;
     }
 
+    // Retail: 0x063624b0
     AClassType CEqObjArchetype::GetClassType() const
     {
         return A_CLASS_EQ_OBJ;
@@ -747,9 +762,9 @@ namespace Archetype
         return cursor != nullptr;
     }
 
-    // Common.dll.c 0x91f00. See header comment: archetype-level list, every group
-    // reported at full (1.0f) health since the archetype carries no per-instance damage.
-    // Retail: 0x06291f00
+    // Archetype-level list: every group is reported at full (1.0f) health, since the
+    // archetype carries no per-instance damage.
+    // Retail: 0x062f1f00
     bool CEqObjArchetype::GetUndamagedCollisionGroupList(std::list<CollisionGroupDesc>& outDescs) const
     {
         outDescs.clear();
@@ -764,9 +779,10 @@ namespace Archetype
         return true;
     }
 
+    // Retail: 0x0626c950
     bool CEqObjArchetype::DockTerminalValid(int index) const
     {
-        // Retail 0xc950: Index != -1, a non-null end, and Index below the element count.
+        // index != -1, a non-null end, and index below the element count.
         if (index == -1 || DockingSpheres.empty())
             return false;
         return (size_t)index < DockingSpheres.size();
@@ -783,14 +799,16 @@ namespace Archetype
         Loadout.Clear();
     }
 
+    // Retail: 0x0626d230
     CSolarArchetype::~CSolarArchetype()
     {
-        // Retail 0626d230 is `JMP EqObj::~EqObj`: Solar's own members are all scalars.
+        // Only the base destructor runs: the solar's own members need no cleanup.
     }
 
+    // Retail: 0x062f3470
     bool CSolarArchetype::Read(INIReader& reader)
     {
-        // FUN_062f3470. No "inherit" case: LoadSolar handles that key before calling read(). The
+        // No "inherit" case: LoadSolar handles that key before calling Read(). The
         // three string keys read the whole value string, not the indexed one.
         if (CEqObjArchetype::Read(reader))
             return true;
@@ -842,12 +860,13 @@ namespace Archetype
             Toughness = donor->Toughness;
     }
 
+    // Retail: 0x062d1740
     AClassType CSolarArchetype::GetClassType() const
     {
         return A_CLASS_SOLAR;
     }
 
-    // .rdata:063a08ac (exported ?MAX_EXHAUST_NOZZLES@Ship@Archetype@@2HB): int 9.
+    // An exported class constant in the original.
     int const CShipArchetype::MAX_EXHAUST_NOZZLES = 9;
 
     CShipArchetype::CShipArchetype(ICliObj* inCompanion)
@@ -870,7 +889,7 @@ namespace Archetype
         , StrafeForce(0.0f)
         , StrafePowerUsage(0.0f)
         , MaxBankAngle(0.0f)
-        , LegalHps()                        // retail zeroes the vector header at +0x130
+        , LegalHps()
         , NanobotLimit(-1)
         , ShieldBatteryLimit(-1)
     {
@@ -881,19 +900,18 @@ namespace Archetype
         HPTractorSource.Value = StringAlloc("HpHeadlight", false);
     }
 
+    // Retail: 0x0626d000
     CShipArchetype::~CShipArchetype()
     {
-        // Retail 0xd000: +0x130 is a vector of 0x14-byte elements each owning an inner
-        // vector<CacheString>; ~vector frees the same buffers. The pool strings are not freed
-        // by retail either. Retail's apparent `MetaList<>::operator=(element+4, elem)` call over
-        // each inner range sits where VC6 inlines vector<CacheString>::_Destroy and has no
-        // observable effect (inferred from the shape, not read byte by byte).
+        // Each LegalHps entry owns an inner vector<CacheString>; clearing the vector frees the
+        // same buffers as the original. The pool strings are not freed, as in the original.
         LegalHps.clear();
     }
 
+    // Retail: 0x062f21b0
     bool CShipArchetype::Read(INIReader& reader)
     {
-        // FUN_062f21b0. No "inherit" case: LoadShips handles that key before calling read(). The
+        // No "inherit" case: LoadShips handles that key before calling Read(). The
         // four CacheString keys read the whole value string; hp_type uses the indexed one.
         if (CEqObjArchetype::Read(reader))
             return true;
@@ -1012,8 +1030,8 @@ namespace Archetype
 
         if (reader.IsValue("max_bank_angle"))
         {
-            // The value stays unrounded; clamped to 180.0f (DAT_063a15b4, unordered kept), times
-            // DAT_0639d210, rounded once to float.
+            // The value stays in double: clamped to 180 degrees (a NaN passes unclamped), times
+            // the float degree-to-radian factor, rounded to float once.
             double degrees = reader.ValueNum(0);
             if (degrees > 180.0)
                 degrees = 180.0;
@@ -1021,7 +1039,7 @@ namespace Archetype
             return true;
         }
 
-        // A virtual call on the CommReferrable subobject (+0x94).
+        // A virtual call on the CCommReferrable base.
         if (ReadCommINIData(reader))
             return true;
 
@@ -1062,9 +1080,10 @@ namespace Archetype
         return nullptr;
     }
 
-    // Common.dll.c 0x927f0. Only copies hpBaySurface/hpBayExternal/hpTractorSource and the
-    // physics scalars (hold_size .. max_bank_angle); bayDoorAnim/idsInfo1-3/ShipClass/
-    // numExhaustNozzles/strafePowerUsage are NOT touched by retail's redefine either.
+    // Copies only HPBaySurface, HPBayExternal, HPTractorSource and the physics scalars
+    // (HoldSize .. MaxBankAngle); BayDoorAnim, IDsInfo1-3, ShipClass, NumExhaustNozzles and
+    // StrafePowerUsage stay as they are, as in the original.
+    // Retail: 0x062f27f0
     void CShipArchetype::Redefine(CRootArchetype const& other)
     {
         CRootArchetype::Redefine(other);
@@ -1101,6 +1120,7 @@ namespace Archetype
             MaxBankAngle = donor->MaxBankAngle;
     }
 
+    // Retail: 0x0626c9a0
     AClassType CShipArchetype::GetClassType() const
     {
         return A_CLASS_SHIP;

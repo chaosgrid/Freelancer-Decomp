@@ -27,9 +27,8 @@ namespace Loadout
 
         unsigned NicknameID;
         std::vector<EquipDesc> Items;
-        // +0x14: Loadout::Load constructs it with
-        // EquipIdMaker() (.text:063116dc), resets it (06311785) and draws every item's id
-        // from CreateEquipID (063117d9 / 0631185a).
+        // Loadout::Load constructs it, resets it when a loadout is read again and draws every
+        // item's id from CreateEquipID.
         SubObjectID::EquipIDMaker IDMaker;
     };
 

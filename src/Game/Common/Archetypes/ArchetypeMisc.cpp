@@ -8,7 +8,7 @@
 #include "Common/Explosion.h"
 #include "ArchetypeInternal.h"
 
-#include "Common/Object.h" // CollisionGroupDesc (get_undamaged_collision_group_list)
+#include "Common/Object.h"
 #include "Common/Fuse.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -42,7 +42,7 @@ namespace Archetype
 
     bool CAsteroidArchetype::Read(INIReader& reader)
     {
-        // No "inherit" case: LoadAsteroids (062fa2c0) handles that key before calling read().
+        // No "inherit" case: LoadAsteroids handles that key before calling Read().
         if (CRootArchetype::Read(reader))
             return true;
 
@@ -67,6 +67,7 @@ namespace Archetype
         return false;
     }
 
+    // Retail: 0x0626fd90
     AClassType CAsteroidArchetype::GetClassType() const
     {
         return A_CLASS_ASTEROID;
@@ -84,6 +85,7 @@ namespace Archetype
         return CRootArchetype::Read(reader) != false;
     }
 
+    // Retail: 0x0626fe80
     AClassType CDynamicAsteroidArchetype::GetClassType() const
     {
         return A_CLASS_DYNAMIC_ASTEROID;
@@ -98,10 +100,11 @@ namespace Archetype
         Nickname.Clear();
     }
 
+    // Retail: 0x062f7ba0
     void MotorData::Redefine(MotorData const& other)
     {
-        // FUN_062f7ba0 (vtable 063a1ecc slot 1). Unequal or
-        // unordered copies; the nickname is not touched.
+        // Copies each value that differs (a NaN counts as different); the nickname is not
+        // touched.
         if (other.Accel != Accel)
             Accel = other.Accel;
         if (other.Lifetime != Lifetime)
@@ -110,9 +113,10 @@ namespace Archetype
             Delay = other.Delay;
     }
 
+    // Retail: 0x062f7b00
     bool MotorData::Read(INIReader& reader)
     {
-        // FUN_062f7b00. "nickname" uses the no-argument get_value_string (the whole value).
+        // "nickname" uses the no-argument GetValueString (the whole value).
         if (reader.IsValue("nickname"))
         {
             Nickname.ID = CreateID(reader.GetValueString());
@@ -140,7 +144,7 @@ namespace Archetype
         return false;
     }
 
-    // The field values are exactly reset()'s.
+    // The field values are exactly Reset()'s.
     // Retail: 0x0630b730
     Explosion::Explosion(IDString const& inNickname)
         : Nickname(inNickname)
@@ -211,7 +215,7 @@ namespace Archetype
         }
         if (reader.IsValue("process"))
         {
-            // Table 063ed218 via DACOM.DLL stricmp; no match leaves the value.
+            // Names matched with DACOM.DLL stricmp; no match leaves the value.
             char const* text = reader.GetValueString();
             if (CallDacomStricmp(text, "none") == 0)
                 Process = PROCESS_NONE;
@@ -233,7 +237,7 @@ namespace Archetype
         }
         if (reader.IsValue("num_child_pieces"))
         {
-            // ftol on the unrounded value.
+            // The unrounded value, truncated.
             NumChildPieces = (int)reader.ValueNum(0);
             return true;
         }

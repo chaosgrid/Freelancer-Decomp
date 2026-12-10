@@ -1,18 +1,14 @@
-// Declarations of the fuse database of Common.dll: Fuse, FuseAction and FuseDB, and the umbrella
-// over PetalInterfaceDatabase.h and WeaponModDB.h.
+// Declarations of the fuse database of Common.dll: CFuse, CFuseAction and FuseDB, and the
+// umbrella over PetalInterfaceDatabase.h and WeaponModDB.h.
 //
-// Linked into freelancer.exe; not MSVCP60 STL. Server.dll keeps its own subclasses of the Fuse and
-// FuseAction bases (ServerFuse.h). See docs/re/common.md (Fuse, Petal, WeaponMod).
+// Linked into freelancer.exe; not MSVCP60 STL. Server.dll keeps its own subclasses of the CFuse
+// and CFuseAction bases (ServerFuse.h). See docs/re/common.md (Fuse, Petal, WeaponMod).
 //
 // Retail: Common.dll.
 
 #pragma once
 
 #include "Exports.h"
-
-// Common.dll FuseDB + PetalDB + WeaponModDB.
-// Linked into freelancer.exe. Not a Common.dll project. Not MSVCP60 STL.
-// See docs/re/common.md (Fuse, Petal, WeaponMod).
 
 #include "FLIDMaker.h"
 #include "FixedString.h"
@@ -27,9 +23,8 @@
 // exports the modern MSVC instantiation instead: the definition is in Fuse.cpp; other modules
 // import it through this declaration. It must precede the first use that would implicitly
 // instantiate the class, which is why it sits right after
-// the includes. Retail's user is FuseAction::m_TriggeredSubObjs (sub-object ids, copied by
-// FuseAction's copy ctor 0x5d460 and operator= 0x5d4e0), so the element stays unsigned
-// short: it is not a VC6 wide string.
+// the includes. Its user is CFuseAction::m_TriggeredSubObjs (sub-object ids), so the element
+// stays unsigned short: it is not a VC6 wide string.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::vector<unsigned short>;
 #endif
@@ -37,46 +32,33 @@ extern template class COMMON_API std::vector<unsigned short>;
 class INIReader;
 
 // ---------------------------------------------------------------------------
-// FuseAction / Fuse / FuseDB -- retail Common.dll .text:062bd020-062bef64.
+// CFuseAction / CFuse / FuseDB.
 //
-// Common.dll owns only the shared base classes and the list of fuse INI paths. Retail never
-// parses a fuse file here: FuseDB::AddFuseINIFile (.text:062be260) just remembers the path,
-// and each consumer module builds its own fuse database from FuseDB::m_FuseINIFiles with its
-// own FuseAction subclasses -- freelancer.exe FUN_0052a7a0 (ClientFuse / StartEffectAction /
-// StartExplosionAction / ...), Server.dll FUN_06cfd4b0. Those subclasses read their INI
-// sections through the protected helpers Fuse::ReadFuseValues and
-// FuseAction::ReadFuseActionValue, and clone themselves through the pure virtual at
-// FuseAction vftable slot 1, which copies the shared fields with CopyArchProperties.
+// Common.dll owns only the shared base classes and the list of fuse INI paths. No fuse file is
+// parsed here: FuseDB::AddFuseINIFile just remembers the path, and each consumer module
+// (freelancer.exe, Server.dll) builds its own fuse database from FuseDB::s_FuseINIFiles with its
+// own CFuseAction subclasses. Those subclasses read their INI sections through the protected
+// helpers CFuse::ReadFuseValues and CFuseAction::ReadFuseActionValue, and clone themselves
+// through CFuseAction::Clone, which copies the shared fields with CopyArchProperties.
 //
-// Layout (retail offsets; the port uses modern std containers, see "No retail ABI"):
-//   FuseAction (sizeof 0x24): +0x00 vptr, +0x04 float AtT, +0x08 float m_AtTEnd (-1 = not a
-//     range), +0x0c int RefCount, +0x10 bool m_Triggered, +0x14 std::vector<unsigned short>
-//     m_TriggeredSubObjs.
-//   Fuse (sizeof 0x34): +0x00 vptr, +0x04 ID_String Nickname, +0x08 float Lifetime,
-//     +0x0c bool m_DeathFuse, +0x10 std::multimap<float, FuseAction*> Actions (keyed by the
-//     action's trigger time; _Multi byte = 1 at 062bd064), +0x24 bool m_NeedsRandomize,
-//     +0x28 std::list<FuseBurn> Burns (node value 0x14 bytes, MOVSD count 5 at 062bde0b).
+// CFuseAction::m_AtTEnd is -1 when the trigger time is not a range; CFuse::m_Actions is keyed
+// by each action's trigger time.
 // ---------------------------------------------------------------------------
 
-// One live ignition of a Fuse: the std::list value at Fuse+0x28 (node+0x08 .. node+0x1c).
-// Written by Fuse::IgniteAt (.text:062bdd90): {SourceId, SubObjId, AtT, AtT, AtT}. Burn
-// widens the [Lower, Upper] window by Dt/Lifetime each tick (Lower clamped at 0, Upper at 1).
+// One live ignition of a CFuse (an element of m_Burns). CFuse::IgniteAt writes {sourceID,
+// subObjID, atT, atT, atT}; Burn widens the [Lower, Upper] window by dt / lifetime each tick
+// (Lower clamped at 0, Upper at 1).
 struct FuseBurn
 {
-    unsigned SourceID;       // +0x00 (node+0x08)
-    unsigned short SubObjID; // +0x04 (node+0x0c)
-    float IgniteT;           // +0x08 (node+0x10) -- the AtT the burn was lit at
-    float Lower;             // +0x0c (node+0x14)
-    float Upper;             // +0x10 (node+0x18)
+    unsigned SourceID;
+    unsigned short SubObjID;
+    float IgniteT;           // the trigger time the burn was lit at
+    float Lower;
+    float Upper;
 };
 
-// ??_7FuseAction@@6B@ (.rdata:0639ef0c), 12 slots:
-//   0 scalar deleting dtor (062bd690)   6 IsTriggered() const (06286e60, ICF)
-//   1 pure (_purecall)                  7 Trigger(unsigned, unsigned short)
-//   2 pure (_purecall)                  8 UnTrigger(unsigned short)
-//   3 Load                              9 ShouldRandomize() const
-//   4 UnLoad                           10 Randomize()
-//   5 IsTriggered(unsigned short) const 11 CopyArchProperties(FuseAction const&)
+// Base of the fuse actions: a trigger time (or a random range for it), a load reference count
+// and the sub-objects it has been triggered for.
 class COMMON_API CFuseAction  // retail: FuseAction
 {
 public:
@@ -86,23 +68,20 @@ public:
 
     CFuseAction& operator=(CFuseAction const& other);
 
-    // Slot 1 (+0x04): pure. Called with no arguments by the Fuse copy constructor
-    // (.text:062bda55 CALL [EAX+0x4]) and its result stored as the clone's action pointer; every
-    // freelancer.exe override (FUN_0052a0f0 / 0052a1b0 / 0052a280 / 0052a360 / 0052a430) is
-    // `new <same class>` + slot-12 copy of *this. Retail name unknown.
+    // Called by the CFuse copy constructor; the result becomes the clone's action. Every
+    // freelancer.exe override is `new <same class>` plus CopyArchProperties from *this. The name
+    // is the port's.
     virtual CFuseAction* Clone() const = 0;
-    // Slot 2 (+0x08): pure. Called by freelancer.exe FUN_00529e10 (.text:0052a071 CALL
-    // [EDX+0x8], one INI_Reader& argument, bool result) right after the action object is
-    // created for its section header; every override loops read_value and calls
-    // ReadFuseActionValue first. Retail name unknown.
+    // Called by the freelancer.exe fuse loader right after the action object is created for its
+    // section header; every override loops ReadValue and calls ReadFuseActionValue first. The
+    // name is the port's.
     virtual bool Read(INIReader& reader) = 0;
 
     virtual int Load();
     virtual int UnLoad();
 
     // MSVC lays overloaded virtuals out in reverse declaration order: declaring the no-argument
-    // overload first puts IsTriggered(unsigned short) in slot 5 and IsTriggered() in slot 6, as
-    // in ??_7FuseAction@@6B@.
+    // overload first keeps the original's order of the two overloads.
     virtual bool IsTriggered() const;
     virtual bool IsTriggered(unsigned short subObjID) const;
     virtual void Trigger(unsigned sourceID, unsigned short subObjID);
@@ -124,13 +103,12 @@ protected:
     std::vector<unsigned short> m_TriggeredSubObjs;
 };
 
-// ??_7Fuse@@6B@ (.rdata:0639ef00): scalar deleting dtor, FreeActions.
+// A fuse: nickname, lifetime, the timed actions and the live burns.
 class COMMON_API CFuse  // retail: Fuse
 {
 public:
-    // Retail has no separate default ctor: ??_FFuse@@QAEXXZ (.text:062bd280) is the default
-    // constructor closure, which calls this ctor with ID_String{CreateID("")} (.rdata:063997b0
-    // is an empty string) and 0xbf800000 = -1.0f.
+    // The original has no separate default constructor: its default constructor closure calls
+    // this one with IDString{CreateID("")} and -1.0f.
     CFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = -1.0f);
     CFuse(CFuse const& other);
     virtual ~CFuse();
@@ -153,10 +131,10 @@ public:
     bool IsSpent() const;
     bool IsSpentAt(float t) const;
 
-    // Inline getters retail exports from ICF-shared one-instruction bodies.
+    // Inline getters the original exports.
     bool IsDeathFuse() const { return m_DeathFuse; }
     float Lifetime() const { return m_LifetimeSec; }
-    // ?ActionCount@Fuse@@QBEHXZ .text:0629d880 `MOV EAX,[ECX+0x20]` (the action tree's size).
+    // The size of the action map.
     int ActionCount() const { return (int)m_Actions.size(); }
     IDString const& Name() const { return m_Nickname; }
 
@@ -171,12 +149,9 @@ protected:
     std::list<FuseBurn> m_Burns;
 };
 
-// Retail FuseDB is a class, not a namespace: ?AddFuseINIFile@FuseDB@@SAXPBD@Z and
-// ?Shutdown@FuseDB@@SAXXZ are public static members, ??4FuseDB@@QAEAAV0@ABV0@@Z is its
-// (implicit) copy assignment, and the INI path list is a protected static data member,
-// ?m_FuseINIFiles@FuseDB@@1V?$list@U?$TString@$0BAE@@@...@std@@A (.data:063fc4c4). Consumer
-// modules read the list from a class derived from FuseDB (freelancer.exe FUN_0052a7a0 walks it
-// directly).
+// The list of fuse INI paths. A class in the original, with public static members, an implicit
+// copy assignment and the path list as a protected static member; consumer modules read the list
+// from a class derived from FuseDB.
 class COMMON_API FuseDB
 {
 public:

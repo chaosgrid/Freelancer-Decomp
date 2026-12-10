@@ -1,8 +1,8 @@
-// The archetype database of Common.dll: ArchDB and the Archetype::Root family (ships, equipment,
+// The archetype database of Common.dll: ArchDB and the CRootArchetype family (ships, equipment,
 // solars, asteroids, ...) that the ini files under DATA are loaded into.
 //
-// Root's constructor is at 0x8fff0, its vftable at 063a11f0. Linked into freelancer.exe; the port
-// does not expose MSVCP60 strings through it. See docs/re/common_archetype.md.
+// Linked into freelancer.exe; no MSVCP60 strings are exposed through it. See
+// docs/re/common_archetype.md.
 //
 // Retail: Common.dll, Common\Archetype.cpp.
 
@@ -10,18 +10,13 @@
 
 #include "Exports.h"
 
-// Common.dll ArchDB + Archetype::Root / EqObj.
-// ArchDB: FUN_062fbeb0 insert, FUN_06301640 find. Root: ctor 0x8fff0, vftable 063a11f0.
-// Linked into freelancer.exe. Do not expose MSVCP60 strings.
-// See docs/re/common_archetype.md.
-
 #include "FLIDMaker.h"
 #include "PhyArch.h"
 
 #include <cstddef>
 
-// ?create_instance@Root@Archetype@@QBEJPAUIEngineInstance@@@Z. Defined in Object.h;
-// declared here so archetypes do not have to include the object layer.
+// Taken by CRootArchetype::CreateInstance. Defined in Object.h; declared here so archetypes do
+// not have to include the object layer.
 struct IEngineInstance;
 #include <list>
 #include <map>
@@ -30,9 +25,9 @@ struct IEngineInstance;
 
 struct IFileSystem;
 
-// Defined here rather than in Object.h so that PlayerData (PlayerData.h,
-// +0x26c) can hold a std::list<CollisionGroupDesc> without the object layer.
-// sizeof 8; GetCollisionGroupDesc writes ushort id + float health.
+// Defined here rather than in Object.h so that PlayerData (PlayerData.h) can hold a
+// std::list<CollisionGroupDesc> without the object layer. GetCollisionGroupDesc writes the id
+// and the health.
 struct COMMON_API CollisionGroupDesc
 {
     // User-declared so that no implicit move members are generated and exported:
@@ -43,9 +38,7 @@ struct COMMON_API CollisionGroupDesc
     unsigned short Pad02;
     float Health;                 // +0x04 relative
 
-    // The operators compare by id only. Retail: FUN_0626c550 / FUN_0626c570 / FUN_0626c590 /
-    // FUN_0626c5b0 (<, >, ==, !=); operator= is ICF-folded with option_spec::operator=
-    // (FUN_06280ee0, an 8-byte copy).
+    // The operators compare by id only.
     bool operator<(CollisionGroupDesc const& other) const { return ID < other.ID; }
     bool operator>(CollisionGroupDesc const& other) const { return other.ID < ID; }
     bool operator==(CollisionGroupDesc const& other) const { return ID == other.ID; }
@@ -118,11 +111,10 @@ extern template class COMMON_API std::list<CollisionGroupDesc>;
 
 class INIReader;
 
-// 4-byte holder of a StringAlloc'd (StringCache-interned) string. Not MSVCP60 std::string.
-// Retail exports only clear() (no class-level export: no operator=). clear (06333e30) stores
-// the StringCache pool's shared empty string (DAT_0640a810) -- the pointer StringAlloc(null/"")
-// also returns -- so it is defined next to the pool in StringCache.cpp.
-// Retail size 0x4.
+// Holder of a StringAlloc'd (StringCache-interned) string. The original exports only Clear() (no
+// class-level export, so no operator=). Clear() stores the StringCache pool's shared empty
+// string -- the pointer StringAlloc(null or "") also returns -- so it is defined next to the
+// pool in StringCache.cpp.
 struct CacheString
 {
     char const* Value;
@@ -130,15 +122,15 @@ struct CacheString
     COMMON_API void Clear();  // retail: clear
 };
 
-// Retail's global enum HpAttachmentType
-// (?get_hp_type_by_index@Gun@Archetype@@QBE?AW4HpAttachmentType@@H@Z). Values 4..0x42 come
-// from the ship loader's hp_type table (.text:062f2549): 63 {char const* Name; Value} pairs
-// at .data:063eca40 ("hp_gun"/4, "hp_shield_generator"/5, ...).
-// 0..3 appear in no table entry -- they are the hard-coded returns of the get_hp_type()
-// overrides, and their names say only which override returns them: Equipment's base and the
-// out-of-range arm of every get_hp_type_by_index 0, Commodity 1, the internally mounted
-// family (Power, Engine, Armor, Scanner, Tractor, RepairDroid, RepairKit, ShieldBattery) 2,
-// Munition / Mine 3.
+// A global enum in the original. HP_TYPE_GUN .. HP_TYPE_FREIGHTER_SHIELD_SPECIAL10 come from the
+// hp_type name table (63 name/value pairs: "hp_gun" / HP_TYPE_GUN, "hp_shield_generator" /
+// HP_TYPE_SHIELD_GENERATOR, ...).
+// The first four appear in no table entry: they are the fixed returns of the GetHPType()
+// overrides, and their names say only which override returns them: HP_TYPE_NONE from
+// CEquipmentArchetype's base and the out-of-range arm of every GetHPTypeByIndex,
+// HP_TYPE_COMMODITY from CCommodityArchetype, HP_TYPE_INTERNAL from the internally mounted
+// family (power, engine, armor, scanner, tractor, repair droid, repair kit, shield battery),
+// HP_TYPE_MUNITION from CMunitionArchetype / CMineArchetype.
 enum HPAttachmentType  // retail: HpAttachmentType
 {
     HP_TYPE_NONE = 0x00,
@@ -251,15 +243,15 @@ namespace Archetype
     struct MotorData;
     struct Explosion;
 
-    // Root vtable slot 4. Values from leaf get_class_type thunks (Common.dll.c).
+    // The class type each archetype's GetClassType() answers.
     enum AClassType
     {
         A_CLASS_ROOT = 0,
         A_CLASS_EQ_OBJ = 1,
-        A_CLASS_SOLAR = 2,             // Archetype::Solar::get_class_type (Common.dll.c 0x71740, "return 2")
-        A_CLASS_SHIP = 3,              // Archetype::Ship::get_class_type (Common.dll.c 0xc9a0, "return 3")
-        A_CLASS_ASTEROID = 4,          // Archetype::Asteroid::get_class_type (Common.dll.c 0xfd90, "return 4")
-        A_CLASS_DYNAMIC_ASTEROID = 5,   // Archetype::DynamicAsteroid::get_class_type (Common.dll.c 0xfe80, "return 5")
+        A_CLASS_SOLAR = 2,
+        A_CLASS_SHIP = 3,
+        A_CLASS_ASTEROID = 4,
+        A_CLASS_DYNAMIC_ASTEROID = 5,
         A_CLASS_EQUIPMENT = 6,
         A_CLASS_ATTACHED_EQUIPMENT = 7,
         A_CLASS_LOOT_CRATE = 8,
@@ -291,69 +283,65 @@ namespace Archetype
         A_CLASS_ARMOR = 0x22
     };
 
-    // Callback for Enum* functions. Return true to continue enumeration.
-    // ?EnumShips@Archetype@@YAXPAUArchEnumerator@1@@Z -- retail passes a callback object
-    // whose slot 0 (thiscall, record argument) is called per record (062f3329). The slot name
-    // is not in the binary; Enumerate is the port's.
+    // Callback for the Enum* functions: Enumerate() is called once per record; return true to
+    // continue. The method name is the port's.
     struct CArchEnumeratorArchetype  // retail: ArchEnumerator
     {
         virtual bool Enumerate(CRootArchetype* record) = 0;
     };
 
-    // ICliObj -- client archetype companion (Root+0x04). Retail Client\cmn\CliArch.cpp.
-    // Vtable PTR_FUN_005c7734: 14 slots. Names are the port's (no PE strings).
+    // The client archetype companion a CRootArchetype holds (Companion), implemented in
+    // freelancer.exe (Client\cmn\CliArch.cpp in the original). The method names are the port's.
     // See docs/re/freelancer_cliobj.md.
     struct ICliObj
     {
-        virtual void AddRef() = 0;                          // 0 +0x00  FUN_00406b50
-        virtual void Release() = 0;                         // 1 +0x04  FUN_00406b60
+        virtual void AddRef() = 0;
+        virtual void Release() = 0;
         virtual bool Read(INIReader* reader) = 0;
         virtual void ReadLODSection(INIReader* reader) = 0;
         virtual void Redefine(ICliObj* donor) = 0;
         virtual void Bind(CRootArchetype* record) = 0;
-        virtual void FreeResources() = 0;                   // 6 +0x18  thunk → Slot11
+        virtual void FreeResources() = 0;
         virtual void Inherit(ICliObj* donor) = 0;
-        virtual unsigned long Load(int loadMode) = 0;       // 8 +0x20  LAB_00407380
+        virtual unsigned long Load(int loadMode) = 0;
         virtual ~ICliObj() {}
-        virtual void RealizeMaterials() = 0;                          // 10 +0x28 FUN_00407320
-        virtual void ReleaseResources() = 0;                          // 11 +0x2C FUN_00406d20
-        virtual void LoadHitEffects(unsigned arg) = 0;              // 12 +0x30 FUN_004074f0
-        virtual void ReleaseHitEffects() = 0;                          // 13 +0x34 LAB_00407530
+        virtual void RealizeMaterials() = 0;
+        virtual void ReleaseResources() = 0;
+        virtual void LoadHitEffects(unsigned arg) = 0;
+        virtual void ReleaseHitEffects() = 0;
     };
 
-    // Slot 2 on Root is redefine; these offsets are the *companion* vtable (Load*/Root).
+    // Calls into a CRootArchetype's companion; a null companion is skipped.
     void CliObjFreeResources(ICliObj* companion);
     void CliObjInherit(ICliObj* companion, ICliObj* donor);
     unsigned long CliObjLoad(ICliObj* companion, int loadMode);
 
-    // sizeof 0x5C. Phy map at +0x48 is VC6 std::map — opaque, not constructed.
+    // The common part of every archetype record: INI read, copy, mesh and surface load and
+    // release, and the client companion.
     struct COMMON_API CRootArchetype  // retail: Root
     {
     public:
         explicit CRootArchetype(ICliObj* companion = nullptr);
         virtual ~CRootArchetype();
 
-        // 0x062901f0 (??0Root@Archetype@@QAE@ABU01@@Z). User-declared in
-        // retail: clears the three string members, builds an empty surfaces map, stamps the
-        // vptr and then runs operator=. The leaf copy constructors (Armor 0xdcd0, Equipment
-        // 0xd2c0, ...) are the compiler-generated memberwise ones that call it.
+        // User-declared in the original: clears the three string members, builds an empty
+        // surfaces map and then runs operator=. The leaf copy constructors are the
+        // compiler-generated memberwise ones that call it.
         CRootArchetype(CRootArchetype const& other);
 
-        // ??4Root@Archetype@@QAEABU01@ABU01@@Z. Reached from LoadShips/LoadSolar's "inherit="
-        // donor copy via EqObj::operator= (19 callers). Returns Root const&, as retail's
-        // mangled name does.
+        // Reached from the "inherit=" donor copy of LoadShips / LoadSolar through
+        // CEqObjArchetype::operator=. Returns CRootArchetype const&, as the original does.
         CRootArchetype const& operator=(CRootArchetype const& other);
 
-        // Slot 1. INI_Reader API is the ported text/BINI reader (INIReader.h).
+        // Reads one key of the current section; true when the key was taken.
         virtual bool Read(INIReader& reader);  // retail: read
 
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
 
-        // Slot 3. Mesh via Archetype::Load(daArchetype) → EngineIndex, then PhyArch::LoadSurfaces
-        // unless ext is .sph. Increments loadCount (retail +0x3C).
+        // Loads the mesh through LoadMesh(DAArchetype) into EngineIndex, then
+        // PhyArch::LoadSurfaces unless the extension is .sph. Increments LoadCount.
         virtual bool Load();  // retail: load
 
-        // Slot 4. Map name: get_class_type.
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
         bool IsLoaded() const;  // retail: is_loaded
@@ -364,71 +352,67 @@ namespace Archetype
         int Release();
         int GetRef() const;
         PhyArch::Part const* GetPhyPart(unsigned partID) const;  // retail: get_phy_part
-        // Listing 0x905d0. IEngine+0x5C(EngineIndex, IEngineInstance*).
-        // Pass EngineObject* (stdcall IEngineInstance); nullptr = CNonPhys owned identity.
-        // Mesh not loaded → FDUMP, -1.
+        // Creates an engine instance of the mesh. Pass an EngineObject* as engineInstance;
+        // nullptr gives the instance its own identity (CNonPhys). Mesh not loaded: error
+        // dump, -1.
         long CreateInstance(IEngineInstance* engineInstance) const;  // retail: create_instance
 
         ICliObj* Companion;
         IDString Nickname;
         CacheString DAArchetype;
-        unsigned ObjectType;                // +0x10  OBJECT_TYPE bits
+        unsigned ObjectType;                // OBJECT_TYPE bits
         int IDsName;
         int IDsInfo;
-        float HitPts;                       // +0x1C  default 100
-        float Mass;                         // +0x20  default 1
+        float HitPts;                       // default 100
+        float Mass;                         // default 1
         IDString ExplosionArch;
-        float ExplosionResistance;          // +0x28  default 1
+        float ExplosionResistance;          // default 1
         float RotationInertiaX;
         float RotationInertiaY;
         float RotationInertiaZ;
         bool HasRotationInertia;
         bool PhantomPhysics;
-        int LoadCount;                      // +0x3C  AddRef/Release *and* load attempts
-        long EngineIndex;                   // +0x40  -1 = not loaded
+        int LoadCount;                      // AddRef/Release and load attempts
+        long EngineIndex;                   // -1 = not loaded
         int AnimIndex;
-        // +0x48: the surfaces map PhyArch::LoadSurfaces fills (retail's export takes it as
-        // std::map<unsigned int, PhyArch::Part>&). A modern std::map is smaller than retail's
-        // 0x14-byte span here, so the pad keeps every derived archetype's offsets unchanged.
+        // The surfaces map PhyArch::LoadSurfaces fills. A modern std::map is smaller than the
+        // original's, so the pad keeps the original size and every derived archetype's layout.
         std::map<unsigned int, PhyArch::Part> PhyParts;
         unsigned char PhyPartsPad[0x14 - sizeof(std::map<unsigned int, PhyArch::Part>)];
 
     protected:
-        // Retail 0x90be0: distinct from load() -- returns false if not yet loaded (does NOT
-        // call Load()/the engine mesh loader itself), otherwise (re)loads the .sur surfaces
-        // map, skipped for a .sph mesh path.
+        // Returns false when the mesh is not loaded (it does not load it); otherwise (re)loads
+        // the .sur surfaces map, skipped for a .sph mesh path.
         bool InitPhysicalRepresentation();  // retail: init_physical_representation
 
         virtual void FreeResources();  // retail: free_resources
-        // Retail 0x90c90: walks/frees the +0x48 surfaces map directly (does not touch
-        // EngineIndex/AnimIndex/Companion like free_resources() does).
+        // Frees the surfaces map only; EngineIndex, AnimIndex and Companion stay (unlike
+        // FreeResources()).
         void FreePhysicalRepresentation();  // retail: free_physical_representation
     };
 
-    // Archetype::ShieldLink. Listing shield_link element stride 0x1c: ID + EquipId + CacheString +
-    // VC6 vector<CacheString>. Port nested generatorHps is MSVC vector (not 0x10 allocator+3ptr).
-    // Heap vector* at EqObj+0x68. Retail exports the default ctor (0xc6c0), and the memberwise
-    // copy ctor (0xc700), dtor (0xc930) and operator= (0xc780) -- the latter three stay implicit.
+    // One "shield_link" entry of an eq-obj archetype: the shield archetype, its equip id, the
+    // hardpoint and the generator hardpoints. The original exports the default constructor and
+    // the memberwise copy constructor, destructor and operator=; the latter three stay implicit.
     struct COMMON_API ShieldLink
     {
-        // 0xc6c0: ShieldArch.clear(), EquipId = SUBOBJ_ID_NONE, Hardpoint.clear(), empty vector.
+        // ShieldArch and Hardpoint cleared, EquipID = SUBOBJ_ID_NONE, empty vector.
         ShieldLink();
         ShieldLink& operator=(ShieldLink const&) = default;
 
-        IDString ShieldArch;                 // value 0 CreateID
-        unsigned short EquipID;               // ShieldIdMaker CreateShieldID
+        IDString ShieldArch;                 // value 0
+        unsigned short EquipID;               // numbered from CEqObjArchetype::ShieldIDNext
         CacheString Hardpoint;                 // value 1 -- CEShield::Connect
         std::vector<CacheString> GeneratorHps; // values 2+ generator hardpoints
     };
 
-    // Archetype::DamageObjInfo -- CollisionGroup dmg_hp/dmg_obj pair. Listing VC6 list node +8
-    // CacheString / +0xc ID.
+    // One dmg_hp / dmg_obj pair of a CollisionGroup.
     struct COMMON_API DamageObjInfo
     {
-        // 0xf8a0: Hardpoint (CacheString) clear, then Arch.clear().
+        // Clears Hardpoint, then Arch.
         DamageObjInfo();
-        // 0x20ee0 (ICF-shared with operator=): copies both dwords. User-provided because retail
-        // exports it, and an implicit trivial copy ctor would not be exported.
+        // Copies both members. User-provided because the original exports it, and an implicit
+        // trivial copy constructor would not be exported.
         DamageObjInfo(DamageObjInfo const& other);
         DamageObjInfo& operator=(DamageObjInfo const&) = default;
 
@@ -442,9 +426,9 @@ namespace Archetype
         bool operator>(DamageObjInfo const& other) const;
     };
 
-    // fuse element = CreateID + two floats. Shared shape for both CollisionGroup's own fuse
-    // list (CollisionGroup::Fuses, ReadCollisionGroup) and EqObj's separate +0x74 fuse list
-    // (EqObj::Fuses, EqObj::read's "fuse" case); retail parses "fuse" identically in both.
+    // One "fuse" entry: the fuse id and two floats. Shared by CollisionGroup::Fuses
+    // (ReadCollisionGroup) and the separate CEqObjArchetype::Fuses list (CEqObjArchetype::Read);
+    // both parse "fuse" the same way.
     struct GroupFuse
     {
         IDString Fuse;
@@ -452,44 +436,36 @@ namespace Archetype
         float HitPointThreshold; // hit points at or below which the fuse is lit (second number)
     };
 
-    // Archetype::DamageObjInfoList -- retail's list of DamageObjInfo (a class, per the mangling:
-    // ABVDamageObjInfoList@Archetype@@). Three dwords like a VC6 std::list {allocator byte, head
-    // node*, size}; the port keeps a heap vector* where the head node pointer sits. CollisionGroup
-    // holds two of them (+0x40 / +0x4c), which CArchGroup::ParentDamageObjs / GroupDamageObjs
-    // hand out.
-    // Retail's special members are the std::list ones ICF-folded with list<CollisionGroupDesc>:
-    // ctor 0xf8f0, copy ctor 0xf920, operator= 0xf9b0, dtor 0x468e0.
-    // Retail size 0xc.
+    // The list of DamageObjInfo entries (a class in the original). Shaped like the original's
+    // std::list (allocator byte, head, size), with a heap vector where the head sits.
+    // CollisionGroup holds two of them, which ArchGroup::ParentDamageObjs / GroupDamageObjs hand
+    // out.
     class COMMON_API DamageObjInfoList
     {
     public:
-        // 0xf8f0: allocator byte, fresh empty head node at +0x04, size 0.
+        // An empty list, size 0.
         DamageObjInfoList();
-        // 0xf920: fresh head, then one node appended per element of Other, size counted up.
+        // Copies every element of other; Count is the number copied.
         DamageObjInfoList(DamageObjInfoList const& other);
-        // 0x468e0: frees every node and the head, zeroes head and size.
+        // Frees the elements; Items and Count become null and 0.
         ~DamageObjInfoList();
-        // 0xf9b0: self-assignment is a no-op; otherwise the existing nodes are overwritten in
-        // order, surplus nodes erased, missing ones appended -- i.e. element-wise assignment.
+        // Self-assignment is a no-op; otherwise element-wise assignment.
         DamageObjInfoList& operator=(DamageObjInfoList const& other);
 
-        // 0xf8c0 (?IsValid@DamageObjInfoList@Archetype@@QAE_NXZ, non-const). True iff every
-        // node's Hardpoint string is non-empty and its Arch id's low 30 bits are nonzero
-        // (true for an empty list).
+        // Non-const, as in the original. True iff every entry's Hardpoint string is non-empty
+        // and its Arch id's low 30 bits are nonzero (true for an empty list).
         bool IsValid();
 
-        unsigned char Allocator;             // +0x00  VC6 list allocator byte (only copied by the port)
-        std::vector<DamageObjInfo>* Items;   // +0x04  retail head node*
+        unsigned char Allocator;             // the original's list allocator byte; only copied
+        std::vector<DamageObjInfo>* Items;   // where the original keeps its head node
         unsigned Count;
     };
 
-    // Archetype::FuseIgnitionList -- same embedded-list pattern as DamageObjInfoList, but over
-    // GroupFuse: CollisionGroup::Fuses at +0x58 (CArchGroup::FuseIgnitions).
-    // A class in retail: ?FuseIgnitions@CArchGroup@@QBEABVFuseIgnitionList@Archetype@@XZ.
-    // Retail exports no special members for it; CollisionGroup's own (0x62f9950 ctor, 0xfa70
-    // copy ctor, 0xfbc0 operator=) build, copy and assign the list inline exactly as
-    // DamageObjInfoList's do, so the port gives it the same four members.
-    // Retail size 0xc.
+    // The same list shape as DamageObjInfoList, over GroupFuse: CollisionGroup::Fuses
+    // (ArchGroup::FuseIgnitions). A class in the original, which exports no special members for
+    // it; CollisionGroup's own constructor, copy constructor and operator= build, copy and
+    // assign the list inline exactly as DamageObjInfoList's do, so it gets the same four members
+    // here.
     class FuseIgnitionList
     {
     public:
@@ -498,13 +474,13 @@ namespace Archetype
         ~FuseIgnitionList();
         FuseIgnitionList& operator=(FuseIgnitionList const& other);
 
-        unsigned char Allocator;           // +0x00  VC6 list allocator byte (only copied by the port)
-        std::vector<GroupFuse>* Items;    // +0x04  retail head node*
+        unsigned char Allocator;           // the original's list allocator byte; only copied
+        std::vector<GroupFuse>* Items;    // where the original keeps its head node
         unsigned Count;
     };
 
-    // sizeof 0x6c. operator_new(0x6c) FUN_062f9b10. Next* at +0. The three VC6 lists at
-    // +0x40/+0x4c/+0x58 are the list classes above (a heap vector* in each head-node slot).
+    // One [CollisionGroup] section of a ship or solar, chained through Next. The three lists at
+    // +0x40 / +0x4c / +0x58 are the list classes above.
     struct COMMON_API CollisionGroup
     {
         CollisionGroup();
@@ -513,12 +489,12 @@ namespace Archetype
         CollisionGroup& operator=(CollisionGroup const& other);
 
         CollisionGroup* Next;                         // +0x00
-        unsigned short ID;                            // +0x04 CollGroupIdMaker
-        // +0x06, +0x17 and +0x25..+0x27 are alignment padding: no retail ctor, copy or
-        // operator= (062f9930 / 0626fa70 / 0626fbc0) writes them and nothing reads them.
+        unsigned short ID;                            // +0x04 CollGroupIDMaker
+        // +0x06, +0x17 and +0x25..+0x27 are alignment padding: the original's constructor,
+        // copy constructor and operator= do not write them and nothing reads them.
         CacheString ObjName;                          // +0x08 obj
-        // The "type" values the loader maps from the names of PTR_DAT_063ec968 (named as that
-        // table's strings; the default 1 has no name there).
+        // The "type" values ReadCollisionGroup maps from its name table (named as that table's
+        // strings; the default 1 has no name there).
         enum GroupType : unsigned
         {
             GROUP_TYPE_NONE = 0,   // no group: a damage event that is not for a collision group
@@ -575,7 +551,8 @@ namespace Archetype
     static_assert(offsetof(CollisionGroup, Fuses) == 0x58, "CollisionGroup+0x58 fuse list");
     static_assert(offsetof(CollisionGroup, LinkedEquipType) == 0x64, "CollisionGroup+0x64 linked_equip");
 
-    // Appends to EqObj+0x5C. LoadShips/LoadSolar [CollisionGroup] only.
+    // Reads one [CollisionGroup] section and appends it to owner's CollisionGroups chain.
+    // LoadShips / LoadSolar only.
     void ReadCollisionGroup(INIReader& reader, CEqObjArchetype* owner, unsigned short groupID);
 
 }
@@ -583,9 +560,8 @@ namespace Archetype
 namespace Archetype
 {
 
-    // DAT_063fcafc vector + DAT_063fcb0c map. Listing 0x994e0 / 0x99530.
-    // ?LargeIDToSmallID@Archetype@@YAGI@Z
-    // ?SmallIDToLargeID@Archetype@@YAIG@Z
+    // The small-id registry the ArchDB inserts fill: small ids count from 1 in insert order;
+    // 0 is no id.
     COMMON_API unsigned short __cdecl LargeIDToSmallID(unsigned largeID);
     COMMON_API unsigned __cdecl SmallIDToLargeID(unsigned short smallID);
 
@@ -593,20 +569,10 @@ namespace Archetype
     // (?DecodeType@@YAIPBD@Z) -- declared after this namespace, at the end of this header.
 
     // ------------------------------------------------------------------------
-    // No retail ABI: 0x062fabb0-0x062fd410 is the raw VC6 std::_Tree internals of the per-kind
-    // maps (0x44-byte nodes: Left/Parent/Right +0/+4/+8, Value +0xc, Color/IsNil +0x40/+0x41):
-    // _Tree_nod ctor/dtor FUN_062fb070/FUN_062fb0e0, Nth-element walk FUN_062fb890,
-    // lower_bound FUN_062fbad0, subtree copy FUN_062fcf30, red-black insert FUN_062fd060,
-    // value destroy FUN_062fd3e0. ArchDB replaces all of it with a std::map; FUN_062fb890 is
-    // ArchDB::KeyAt.
-    //
-    // The per-map teardown (062fabb0 / 062facf0 / 062fae00 and the inline walks in
-    // 062fa980) -- release loop, "%s has %d dangling references" FDUMP, scalar deleting
-    // dtor -- lives in Archetype::Free's per-record callbacks (ArchetypeLoader.cpp);
-    // ArchDB::Clear only empties the map.
-    //
-    // FUN_062fb1e0 / FUN_062fb260 (0x14-byte-element array copy / dtor) are likewise replaced
-    // by Loadout::Map's std::vector<EquipDesc> (Loadout.h).
+    // ArchDB stands for the original's per-kind map internals, which are not exported.
+    // The per-map teardown (release loop, "%s has %d dangling references" dump, delete) lives
+    // in Archetype::Free's per-record callbacks (ArchetypeLoader.cpp); ArchDB::Clear only
+    // empties the map.
     // ------------------------------------------------------------------------
 
     // ArchDB's out-of-line pieces (Archetype.cpp): the three dumps and the small-id
@@ -616,16 +582,15 @@ namespace Archetype
     void ArchDBDumpMiss(IDString const& name);           // line 0x49
     void RegisterLargeID(unsigned largeID);
 
-    // One typed map per record kind. Retail keeps separate std::map instances (DAT_063fca84 …
-    // DAT_063fcaf8), each holding pointers of a single archetype class, so the value type is
-    // the record class itself.
+    // One typed map per record kind. The original keeps a separate std::map per kind, each
+    // holding pointers of a single archetype class, so the value type is the record class
+    // itself.
     template <typename T>
     class ArchDB
     {
     public:
-        // m_IndexIDs: every insert that registers small ids into DAT_063fcafc / DAT_063fcb0c --
-        // FUN_062fbeb0 (Ship, Solar, Asteroid, DynamicAsteroid), FUN_062fbbe0 (Equipment), the
-        // inline Simple (FUN_062f0dc0) and Motor (LoadEquipment 062f7da2) inserts.
+        // indexIDsIn: whether inserts register small ids (LargeIDToSmallID). The ship, solar,
+        // asteroid, dynamic asteroid, equipment, simple and motor maps all do.
         explicit ArchDB(bool indexIDsIn)
             : m_IndexIDs(indexIDsIn)
         {
@@ -634,10 +599,9 @@ namespace Archetype
         ArchDB(ArchDB const&) = delete;
         ArchDB& operator=(ArchDB const&) = delete;
 
-        // FUN_062fbeb0 / FUN_062fbbe0 (thiscall, RET 0xC: Record, &Nickname, KindName,
-        // 062fbbe0..062fbcbe). Nickname.Id == 0 -> FDUMP(FDUMP_ERROR, "... Loaded '%s' has no
-        // nickname ...", line 0x84, KindName), false. Otherwise map insert (FUN_063222f0); only
-        // a new key registers its small id (when m_IndexIDs) and returns true; a duplicate
+        // A zero nickname id dumps "Loaded '%s' has no nickname" with kindName and returns
+        // false. Otherwise the record is inserted; only a new key registers its small id (when
+        // m_IndexIDs) and returns true; a duplicate
         // returns false without any dump -- the duplicate handling (warning, redefine, delete)
         // belongs to each loader. Does not take ownership.
         bool Insert(T* record, IDString const& nickname, char const* kindName)
@@ -655,7 +619,7 @@ namespace Archetype
             return true;
         }
 
-        // Silent map::find (FUN_06301640). Miss → nullptr, no FDUMP.
+        // Silent lookup: a miss returns nullptr without a dump.
         T* Find(unsigned nicknameID) const
         {
             typename std::map<unsigned, T*>::const_iterator found = m_Records.find(nicknameID);
@@ -665,7 +629,7 @@ namespace Archetype
         }
         T* Find(char const* nickname) const { return Find(CreateID(nickname)); }
 
-        // ArchDB::Get — FDUMP ERROR on miss (lines 0x3c / 0x49), then nullptr.
+        // A miss dumps an error, then returns nullptr.
         T* Get(unsigned nicknameID) const
         {
             T* record = Find(nicknameID);
@@ -686,8 +650,8 @@ namespace Archetype
 
         unsigned Size() const { return (unsigned)m_Records.size(); }
 
-        // 0 when Index >= size; otherwise the key of the
-        // Index-th node in key order (0 if the head is reached). Archetype::GetId uses it.
+        // 0 when index >= size; otherwise the key of the index-th record in key order.
+        // Archetype::GetID uses it.
         unsigned KeyAt(unsigned index) const
         {
             if (index >= Size())
@@ -703,7 +667,7 @@ namespace Archetype
             return 0;
         }
 
-        // Walks values. Does not Clear. Fn may delete the record; do not Insert/erase during visit.
+        // Walks values. Does not Clear. fn may delete the record; do not Insert/erase during visit.
         void ForEach(void (*fn)(T* record)) const
         {
             if (fn == nullptr)
@@ -713,9 +677,9 @@ namespace Archetype
                 fn(it->second);
         }
 
-        // The Enum* walk (EnumShips 062f3310 and its five siblings): in key order from begin(),
-        // Enumerator slot 0 on each record, stop at the first false. No null check on
-        // Enumerator -- retail dereferences it as soon as the map is non-empty.
+        // The Enum* walk: in key order, enumerator->Enumerate on each record, stopping at the
+        // first false. No null check of enumerator, as in the original: it is dereferenced as
+        // soon as the map is non-empty.
         void Enumerate(CArchEnumeratorArchetype* enumerator) const
         {
             typename std::map<unsigned, T*>::const_iterator it = m_Records.begin();
@@ -741,8 +705,8 @@ namespace Archetype
 
     // Empties every typed map. Does not delete records.
     void ClearAllArchDBs();
-    // Retail DAT_063fcf3c: a map that holds each Explosion by value (node value at +0x10,
-    // GetExplosion 0630bd10 returns &node->value). Not an ArchDB: LoadExplosion inserts
+    // Holds each Explosion by value; GetExplosion returns the address of the held value. Not an
+    // ArchDB: LoadExplosion inserts
     // without the nickname / duplicate dumps, and FreeExplosions only clears it.
     extern std::map<unsigned, Explosion> g_ExplosionDB;
 
@@ -774,14 +738,14 @@ namespace Archetype
     COMMON_API unsigned __cdecl GetID(AClassType classType, unsigned index);  // retail: GetId
     COMMON_API unsigned __cdecl GetIDCount(AClassType classType);  // retail: GetIdCount
 
-    // Max hit points for an archetype by large ID. Retail (0x99570) checks only
-    // Ship, then Solar, then Equipment (in that order) via ArchDB::Get (FDUMP on
-    // miss), truncates the found Root::HitPts float to int (ftol), and defaults
-    // to 1 if all three lookups miss or find a null record.
+    // Max hit points for an archetype by large ID. Checks only the ship, solar and equipment
+    // maps, in that order, through ArchDB::Get (error dump on a miss), truncates the found
+    // HitPts to int, and answers 1 if all three lookups miss.
     COMMON_API int __cdecl GetArchMaxHitPts(unsigned largeID);
 
-    // Mesh bind — Common.dll listing 0x8fd80 (IFileSystem*) / 0x8fe40 (path).
-    // CRC hit → IEngine+0x44; miss → open FS + IEngine+0x30. PhyArch surfaces not here.
+    // Mesh bind: an engine archetype already known under the path's CRC is reused; otherwise
+    // the file system is opened and a new engine archetype created. PhyArch surfaces are not
+    // loaded here.
     // retail: Load
     COMMON_API bool __cdecl LoadMesh(char const* path, long* engineIndex, int* animIndex);
     // retail: Load
@@ -802,14 +766,14 @@ namespace Archetype
     COMMON_API void __cdecl FreeExplosions();
 }
 
-// ?DecodeType@@YAIPBD@Z (ordinal 1348, global scope). Maps an
-// OBJECT_TYPE name (e.g. "FIGHTER", "ASTEROID") to its bitmask via a fixed 29-entry name table
-// -- not a CreateID/CRC hash. Unknown name: FDUMP warning, 0.
+// A global export in the original. Maps an OBJECT_TYPE name (e.g. "FIGHTER", "ASTEROID") to its
+// bitmask through a fixed 29-entry name table, not a CreateID hash. Unknown name: warning dump,
+// 0.
 COMMON_API unsigned __cdecl DecodeType(char const* name);
 
-// The OBJECT_TYPE bits DecodeType returns, named as in its table (PTR_DAT_063ec810,
-// Archetype::GObjectTypes; "NONE" is 0). Archetype::Root::objectType holds them, CSimple::m_TypeBits
-// (+0xe0) copies it, and pub::SpaceObj::GetType / pub::GetType / IObjInspect::get_type answer it.
+// The OBJECT_TYPE bits DecodeType returns, named as in its table (Archetype::g_ObjectTypes;
+// "NONE" is 0). CRootArchetype::ObjectType holds them, CSimple::m_TypeBits copies it, and
+// pub::SpaceObj::GetType, pub::GetType and the IObjInspect type query answer it.
 enum ObjectType : unsigned int
 {
     OBJ_NONE = 0x0,
@@ -839,11 +803,11 @@ enum ObjectType : unsigned int
     OBJ_GUIDED = 0x1000000,
     OBJ_BULLET = 0x2000000,
     OBJ_MINE = 0x4000000,
-    OBJ_COUNTERMEASURE = 0x8000000,   // CounterMeasure::GetTypeBits (.text:06ce61f0)
+    OBJ_COUNTERMEASURE = 0x8000000,
     OBJ_LOOT = 0x10000000,
     OBJ_ASTEROID = 0x20000000,
-    OBJ_DYNAMIC_ASTEROID = 0x40000000,  // Archetype::DynamicAsteroid::objectType
-    OBJ_DEBRIS = 0x80000000,            // FClientDebrisGameobj::get_type
+    OBJ_DYNAMIC_ASTEROID = 0x40000000,  // CDynamicAsteroidArchetype::ObjectType
+    OBJ_DEBRIS = 0x80000000,            // the type of CClientDebrisGameobj
     // The seven ship types, FIGHTER .. MINING.
     OBJ_SHIP_MASK = 0x7f0000,
     // Every type below FIGHTER (MOON .. MISSION_SATELLITE) except WAYPOINT.
@@ -854,7 +818,7 @@ struct IEngine;
 
 namespace Archetype
 {
-    // listing 0x91250. All six share one body: return Name.Id (ID_String is a uint).
+    // All six share one body in the original: they return name.ID.
     COMMON_API unsigned __cdecl GetAsteroidID(IDString const& name);
     COMMON_API unsigned __cdecl GetDynamicAsteroidID(IDString const& name);
     COMMON_API unsigned __cdecl GetEquipmentID(IDString const& name);

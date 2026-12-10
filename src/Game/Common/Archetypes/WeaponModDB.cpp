@@ -33,10 +33,11 @@ namespace
     std::map<unsigned, WeaponType> g_WeaponTypes;
 } // namespace
 
-// FUN_06341790 (called from DataConfig::startup with the resolved path). The path is opened as
-// given. Each [weaponType] starts with no current type;
-// "nickname" inserts {id, empty map} (an existing entry is kept) and makes it current;
-// "shield_mod" with a current type inserts CreateID(value 0) -> value 1 (first one stays).
+// Called from DataConfig's startup with the resolved path. The path is opened as given. Each
+// [WeaponType] starts with no current type; "nickname" inserts {id, empty map} (an existing
+// entry is kept) and makes it current; "shield_mod" with a current type inserts
+// CreateID(value 0) -> value 1 (first one stays).
+// Retail: 0x06341790
 void __cdecl WeaponModDBLoad(char const* path)
 {
     INIReader reader;
@@ -82,11 +83,13 @@ void __cdecl WeaponModDBLoad(char const* path)
     }
 }
 
+// Retail: 0x06341bb0
 void __cdecl WeaponModDBDestroy()
 {
     g_WeaponTypes.clear();
 }
 
+// Retail: 0x06341c70
 float __cdecl WeaponModDBGetShieldMod(unsigned weaponTypeID, unsigned shieldTypeID)
 {
     std::map<unsigned, WeaponType>::const_iterator weaponIt = g_WeaponTypes.find(weaponTypeID);

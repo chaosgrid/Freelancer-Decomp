@@ -10,7 +10,7 @@
 
 #include "Common/Archetype.h"
 #include "Common/EquipmentArchetype.h"
-#include "Common/INIReader.h"     // INI_Reader
+#include "Common/INIReader.h"
 #include "DALib/DALib.h"          // DALib.h must come first, it declares the distinct IEngine2 before EngBase.h is seen
 #include "EngBase/EngBase.h"
 #include "DACOM/CallDacomStricmp.h"
@@ -19,7 +19,7 @@ namespace Archetype
 {
     namespace CmnArchetype
     {
-        // The 8-byte {const char*, CRC32} record IEngine takes at slots 11/12/17.
+        // The {name, CRC32} record IEngine's archetype lookups take.
         typedef NameKey EngineArchetypeName;
 
         // Retail __FILE__ of Archetype.cpp, the first argument of every FDUMP here.
@@ -28,21 +28,21 @@ namespace Archetype
         // GetEquipmentByName(CreateID(Name)).
         CEquipmentArchetype* LookupLootAppearance(char const* name);
 
-        // DACOM stricmp walk over the 63-entry hp-type table at .data:063eca40; first match
-        // stores its value and returns true, a miss returns false with OutValue untouched.
+        // DACOM stricmp walk over the 63-entry hp-type table; the first match stores its value
+        // and returns true, a miss returns false with outValue untouched.
         bool TryLookupHPType(char const* name, unsigned* outValue);
 
-        // "loot_appearance" key: Out = LookupLootAppearance(value), true; any other key false.
+        // "loot_appearance" key: out = LookupLootAppearance(value), true; any other key false.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);
 
-        // The VC6 vector<unsigned> copy constructor / operator= of the ShieldGenerator (+0xa8)
-        // and Gun (+0xbc) hp-type arrays, kept as malloc'd {Begin, End, Cap} blocks.
+        // The vector<unsigned> copy constructor / operator= of the CShieldGeneratorArchetype
+        // and CGunArchetype hp-type arrays, kept as malloc'd {begin, end, cap} blocks.
         void CopyConstructHPTypes(unsigned*& begin, unsigned*& end, unsigned*& cap,
                                   unsigned const* srcBegin, unsigned const* srcEnd);
         void AssignHPTypes(unsigned*& begin, unsigned*& end, unsigned*& cap,
                            unsigned const* srcBegin, unsigned const* srcEnd);
 
-        // ICliObj slot 0 / slot 1 on a companion; null skips.
+        // ICliObj AddRef / Release on a companion; null skips.
         void CliObjAddRef(ICliObj* companion);
         void CliObjRelease(ICliObj* companion);
     }

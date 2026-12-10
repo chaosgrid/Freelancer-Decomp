@@ -31,15 +31,14 @@ namespace
 
     const unsigned PETAL_NAME_CHARS = 0x400;
     const int MAX_PETAL_EXTRAS = 0x10;
-    // load_from_ini's GetFileSysPath destination is 0x400 bytes (the frame slot size), not
-    // MAX_PATH.
+    // LoadFromINI's GetFileSysPath destination is 0x400 bytes, not MAX_PATH.
     const unsigned PETAL_PATH_CHARS = 0x400;
 
     PetalInterfaceDatabase g_PetalDB;
 
-    // Deviation: load_from_ini's value copies are unbounded inline strcpy loops into 0x400-byte
-    // heap buffers in retail; the port keeps the copy inside the buffer. The source is never
-    // null: get_value_string(int) returns "" for a missing parameter.
+    // The original copies LoadFromINI's values with unbounded strcpy loops into 0x400-byte
+    // heap buffers; here the copy stays inside the buffer. The source is never null:
+    // GetValueString(int) returns "" for a missing parameter.
     void CopyZ(char* dest, unsigned destChars, char const* src)
     {
         unsigned index = 0;
@@ -132,10 +131,11 @@ PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
     return &it->second;
 }
 
+// Retail: 0x0631c210
 void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
 {
-    // FUN_0631c210. Retail heap-allocates the 18 scratch buffers with operator new(0x400); the
-    // port keeps the same sizes on the stack.
+    // The original heap-allocates the 18 scratch buffers at 0x400 bytes each; here they sit on
+    // the stack with the same sizes.
     char fullPath[PETAL_PATH_CHARS];
     GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
 
@@ -179,8 +179,8 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
             CopyZ(nicknameBuf, PETAL_NAME_CHARS, reader.GetValueString(0));
             CopyZ(meshBuf, PETAL_NAME_CHARS, reader.GetValueString(1));
 
-            // Deviation: retail has no upper bound on the extras even though only 16 buffers
-            // exist (more than 16 writes through garbage pointers); the port stops at 16.
+            // The original has no upper bound on the extras even though only 16 buffers exist
+            // (more than 16 write through garbage pointers); here the loop stops at 16.
             int extraCount = 0;
             unsigned paramIndex = 2;
             while (!reader.IsValueEmpty(paramIndex) && extraCount < MAX_PETAL_EXTRAS)
@@ -192,13 +192,14 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
             }
 
             // An unrecognised value name still parses its strings, it just never reaches
-            // add_record.
+            // AddRecord.
             if (category != -1)
                 AddRecord(category, nicknameBuf, meshBuf, extraPtrs, extraCount);
         } while (reader.ReadValue());
     }
 
-    // Retail closes the reader explicitly here; the failed-open path does not.
+    // The reader is closed explicitly here, as in the original; the failed-open path does not
+    // close it.
     reader.Close();
 }
 

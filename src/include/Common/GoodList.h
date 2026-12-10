@@ -1,4 +1,4 @@
-// GoodDesc and GoodDescList, the good-item helpers, TradeResponseInfo, GoodInfo and
+// GoodDesc and CGoodDescList, the good-item helpers, TradeResponseInfo, CGoodInfo and
 // GoodInfoList, the GoodList_* entry points and the Good2Arch / Arch2Good lookups.
 //
 // Implemented in Archetypes/GoodList.cpp. See docs/re/common.md (goods).
@@ -9,7 +9,7 @@
 
 #include "Exports.h"
 #include "Archetype.h"
-#include "MetaList.h" // MetaList<T>, OwnerList<T> (GoodDescList)
+#include "MetaList.h"
 #include "Watchable.h"
 #include "MarshalBuffer.h"
 #include "EquipDesc.h"
@@ -22,21 +22,17 @@ class INIReader;
 struct CGoodDescList;
 
 // ---------------------------------------------------------------------------
-// GoodDesc / GoodDescList — retail Common.dll GOODS batch (trade negotiation
-// item records; consumed by TradeResponseInfo below and MarshalBuffer).
+// GoodDesc / CGoodDescList: trade negotiation item records, consumed by TradeResponseInfo below
+// and MarshalBuffer.
 //
-// GoodDesc is a flat 0x10-byte record (ctor 0x1bdc0, ??0GoodDesc@@QAE@XZ):
-// defaults {0, -1, 1.0f, 1.0f}. Field semantics recovered from add_good_item
-// (Common.dll 0xaa9d0): GoodId is the match key when combining two entries,
-// Count accumulates on combine. Price/Field0C are never observed set
-// independently of each other in any traced caller; named conservatively.
+// GoodDesc defaults to {0, -1, 1.0f, 1.0f}. GoodID is the match key when AddGoodItem combines
+// two entries, and Count accumulates on combine. Price and Field0C are never seen set
+// independently of each other in any caller; named conservatively.
 //
-// Retail's type hierarchy: MetaList<GoodDesc> (non-owning) <- OwnerList<GoodDesc>
-// (frees each Data, .text:0627ca20) <- GoodDescList (no members of its own). All
-// three are the templates in MetaList.h; Common.dll exports the GoodDesc
-// instantiations of MetaList and OwnerList.
+// The type hierarchy: CMetaList<GoodDesc> (non-owning) <- COwnerList<GoodDesc> (frees each
+// Data) <- CGoodDescList (no members of its own). All three are the templates in MetaList.h;
+// Common.dll exports the GoodDesc instantiations of CMetaList and COwnerList.
 // ---------------------------------------------------------------------------
-// Retail size 0x10.
 struct COMMON_API GoodDesc
 {
     // User-declared so that no implicit move members are generated and exported:
@@ -45,18 +41,17 @@ struct COMMON_API GoodDesc
 
     GoodDesc() : GoodID(0), Count(-1), Price(1.0f), Field0C(1.0f) {}
 
-    // ??2/??3GoodDesc: class-scope allocation, a bare jump to msvcrt malloc/free
-    // (listing 0x9d560 / 0x9d570, ICF-shared with CEquip's).
+    // Class-scope allocation through malloc / free.
     static void* operator new(size_t size);
     static void operator delete(void* ptr);
 
-    unsigned GoodID;   // +0x00  default 0; match key for add_good_item's combine check
-    int Count;         // +0x04  default -1; accumulated by add_good_item when combining
-    float Price;       // +0x08  default 1.0
-    float Field0C;     // +0x0C default 1.0; add_good_item stores it, put_GoodDescList marshals it; nothing reads it
+    unsigned GoodID;   // default 0; match key for AddGoodItem's combine check
+    int Count;         // default -1; accumulated by AddGoodItem when combining
+    float Price;       // default 1.0
+    float Field0C;     // default 1.0; AddGoodItem stores it, PutGoodDescList marshals it; nothing reads it
 };
 
-// OwnerList<GoodDesc>::free releases each element through ??3GoodDesc (.text:0627be93).
+// COwnerList<GoodDesc>::Free releases each element through GoodDesc's operator delete.
 template <>
 inline void OwnerListDeleteData<GoodDesc>(GoodDesc* data)
 {
@@ -72,66 +67,57 @@ extern template class COMMON_API COwnerList<GoodDesc>;
 
 struct COMMON_API CGoodDescList : public COwnerList<GoodDesc>  // retail: GoodDescList
 {
-    // .text:0627be30: OwnerList<GoodDesc>() inlined, then the GoodDescList vptr.
+    // Only the COwnerList<GoodDesc> base is constructed.
     CGoodDescList();
 
-    // .text:0630e350: m_UseHeap copied from Other, then a copy of every GoodDesc of
-    // Other appended.
+    // m_UseHeap copied from other, then a copy of every GoodDesc of other appended.
     CGoodDescList(CGoodDescList const& other);
 
-    // .text:0630e450: appends a copy of every GoodDesc of Other WITHOUT clearing this
-    // list first, and returns a const reference.
+    // Appends a copy of every GoodDesc of other without clearing this list first, and returns
+    // a const reference.
     CGoodDescList const& operator=(CGoodDescList const& other);
 };
 
-// 0xaa9d0. Adds a GoodDesc{GoodId, Count, Price, Field0C} to List, merging into an
-// existing entry with the same GoodId (accumulating Count) when bCombinable is set
-// and a match exists. Returns 1 on merge, 0 on a fresh append.
+// Adds a GoodDesc{goodID, count, price, field0C} to list, merging into an existing entry with
+// the same GoodID (accumulating Count) when combinable is set and a match exists. Returns 1 on
+// merge, 0 on a fresh append.
 // retail: add_good_item
 COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float field0C,
                                      bool combinable, CGoodDescList* list);
-// 0xaaab0. Finds the entry with GoodId in List and subtracts Count from it (Count
-// of -1 zeroes it outright); once its count reaches zero the entry is unlinked and
-// freed. Returns -1 if not found, 1 if the entry survives with a reduced count, 0
+// Finds the entry with goodID in list and subtracts count from it (a count of -1 zeroes it
+// outright); once its count reaches zero the entry is unlinked and freed. Returns -1 if not found, 1 if the entry survives with a reduced count, 0
 // if it was removed.
 // retail: remove_good_item
 COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescList* list);
 
-// 0xaa990. Finds the entry with GoodId in List. Retail keeps overwriting its result on
-// every match while walking the whole list rather than stopping at the first hit, so
-// this returns the LAST matching node/GoodDesc, not the first. Optionally reports the
-// owning node via OutNode (left untouched if List has no match and OutNode is null;
-// set to nullptr on no match otherwise). Does not null-check List, matching retail.
+// Finds the entry with goodID in list. The whole list is walked and every match overwrites the
+// result, so this returns the last matching node / GoodDesc, as in the original. Optionally
+// reports the owning node through outNode (nullptr on no match). Does not null-check list, as
+// in the original.
 // retail: find_good_item
 COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int goodID,
                                             MetaNode<GoodDesc>** outNode);
 
 // ---------------------------------------------------------------------------
-// TradeResponseInfo — retail Common.dll GOODS batch network message
-// (~0x0627bf70..0x0627c400). IServerImpl::TradeResponse (0x062c5840) unmarshals a
-// wire buffer into one: the two sides of a trade (goods offered / requested).
+// TradeResponseInfo: a network message. IServerImpl::TradeResponse unmarshals a wire buffer
+// into one: the two sides of a trade (goods offered / requested).
 //
-// Field00/Field04/bFlag08 are marshaled (put_void x2, put_bool); the default ctor
-// leaves Field04 uninitialized (retail quirk kept). Server.dll's IServerImpl::TradeResponse
-// (.text:06d45840) copies all three unread into controller message 0x3f; no reader of them
-// is identified.
+// Field00, Field04 and Flag08 are marshaled; the default constructor leaves Field04
+// uninitialized, as in the original. Server.dll's IServerImpl::TradeResponse copies all three
+// unread into controller message 0x3f; no reader of them is known.
 // ---------------------------------------------------------------------------
-// Retail size 0x34.
 class COMMON_API TradeResponseInfo
 {
 public:
-    // Field00 and bFlag08 zeroed, Field04 not written, both lists
-    // default-constructed.
+    // Field00 and Flag08 zeroed, Field04 not written, both lists default-constructed.
     TradeResponseInfo() : Field00(0), Flag08(false) {}
-    // .text:0627bf70: memberwise -- the three scalars, then GoodDescList's copy
-    // constructor for each list.
+    // Memberwise: the three scalars, then CGoodDescList's copy constructor for each list.
     TradeResponseInfo(TradeResponseInfo const& other) = default;
-    // destroy() inlined, then the two GoodDescList destructors.
+    // Destroy(), then the two CGoodDescList destructors.
     ~TradeResponseInfo() { Destroy(); }
 
-    // .text:0627c4c0: destroy() inlined, the three scalars copied, then
-    // GoodDescList::operator= (which appends) for each list. No self-assignment
-    // check.
+    // Destroy(), the three scalars copied, then CGoodDescList::operator= (which appends) for
+    // each list. No self-assignment check.
     TradeResponseInfo& operator=(TradeResponseInfo const& other)
     {
         Destroy();
@@ -143,16 +129,15 @@ public:
         return *this;
     }
 
-    // retail's clear() is surprisingly shallow: it only resets
-    // Field00/bFlag08 and does NOT touch the goods lists or Field04.
+    // Shallow, as in the original: it only resets Field00 and Flag08 and leaves the goods lists
+    // and Field04 alone.
     void Clear()  // retail: clear
     {
         Field00 = 0;
         Flag08 = false;
     }
 
-    // OwnerList<GoodDesc>::free() on both lists (inlined), then
-    // clear() (Field00 = 0, bFlag08 = 0). Field04 is left alone.
+    // COwnerList<GoodDesc>::Free() on both lists, then Clear(). Field04 is left alone.
     void Destroy()  // retail: destroy
     {
         OfferedGoods.Free();
@@ -163,17 +148,16 @@ public:
     void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
 
-    int Field00;                   // +0x00 default 0; marshaled and forwarded (Server TradeResponse 06d45840, message
-                                    // 0x3f), never read
-    int Field04;                    // +0x04 not set by the ctor; marshaled and forwarded with message 0x3f, never read
-    bool Flag08;                   // +0x08  default false
+    // Field00 and Field04 are marshaled and forwarded with message 0x3f, never read.
+    int Field00;                   // default 0
+    int Field04;                    // not set by the constructor
+    bool Flag08;                   // default false
     CGoodDescList OfferedGoods;
     CGoodDescList RequestedGoods;
 };
 
 // ---------------------------------------------------------------------------
-// GoodInfo — retail operator_new(0xC0). Port is not layout-compatible (no VC6
-// list<> of addons). Lookups key on Id / ArchId only.
+// CGoodInfo: one [Good] section of the goods file. Lookups key on ID / ArchID only.
 // ---------------------------------------------------------------------------
 enum GoodCategory
 {
@@ -184,16 +168,15 @@ enum GoodCategory
     GOOD_CATEGORY_UNKNOWN = 0xFFFFFFFF,
 };
 
-// Retail GoodInfo derives from CommReferrable at +0x00: the ctor (.text:0626ff6e/0627001c) stores
-// CommReferrable's then GoodInfo's vptr, ??_7GoodInfo@@6B@ (.rdata:063993f8) is CommReferrable's
-// three slots unchanged, read_Good_block's last fallback is its slot 2 (.text:06270d5f), and
-// Server.dll pub::TranslateGoodToMsgIdPrefix calls slot 1 on the GoodInfo* (.text:06d5e068).
+// Derives from CCommReferrable, as in the original, without overriding it: ReadGoodBlock's last
+// fallback is its ReadCommINIData, and Server.dll's pub::TranslateGoodToMsgIDPrefix uses its
+// CCommReferrable interface.
 struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
 {
     CGoodInfo();
     ~CGoodInfo();
 
-    // True when attachmentArchetype (+0x84) is a non-empty string.
+    // True when AttachmentArchetype is a non-empty string.
     // retail: has_visual_attachment
     bool HasVisualAttachment() const { return AttachmentArchetype.Value[0] != '\0'; }
 
@@ -208,8 +191,7 @@ struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
     float BadSellPrice;
     int JumpDist;                   // default 50
     bool Combinable;
-    // +0x74..+0x84: CacheStrings (the ctor CacheString::clear's each, 0626ff79-0626ffa2;
-    // read_Good_block StringAlloc's into them).
+    // The constructor clears each; ReadGoodBlock StringAllocs into them.
     CacheString ShopArchetype;
     CacheString ItemIcon;
     CacheString MaterialLibrary;
@@ -218,8 +200,8 @@ struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
     int IDsName;
     int IDsInfo;
     unsigned HullGoodID;
-    // Retail +0x94 / +0xa0 / +0xac: three std::list<EquipDesc> filled by "addon" (no slot or
-    // anything else / "mid" / "high"). Kept as vectors; only the order of the elements matters.
+    // Filled by "addon" (no slot or anything else / "mid" / "high"). Lists in the original;
+    // vectors here, as only the order of the elements matters.
     std::vector<EquipDesc> AddonLow;
     std::vector<EquipDesc> AddonMid;
     std::vector<EquipDesc> AddonHigh;
@@ -227,19 +209,16 @@ struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
     int FreeAmmoCount;
 };
 
-// Retail layout (ctor 0x06270250, destroy 0x062704a0, find_by_* 0x062711d0..0x06271300):
-// +0x00 std::list<GoodInfo*> (insertion order; get_list returns `this`), +0x0c
-// std::map<unsigned, GoodInfo*> keyed by GoodInfo::Id, +0x20 the same keyed by ArchId.
+// The goods in insertion order, with one map keyed by CGoodInfo::ID and one keyed by ArchID.
 class COMMON_API GoodInfoList
 {
 public:
     GoodInfoList();
     ~GoodInfoList();
 
-    // 0x062645e0 / 0x06264730: retail's compiler-generated memberwise copies -- the
-    // std::list<GoodInfo*> is copied node by node (the pointers, not the GoodInfos) and
-    // both maps are copied as trees. Shallow, exactly like retail: the copy shares the
-    // GoodInfo objects with the original.
+    // Memberwise copies, as in the original: the list is copied node by node (the pointers,
+    // not the CGoodInfo objects) and both maps are copied. Shallow: the copy shares the
+    // CGoodInfo objects with its source.
     GoodInfoList(GoodInfoList const& other) = default;
     GoodInfoList& operator=(GoodInfoList const& other) = default;
 
@@ -247,14 +226,12 @@ public:
     void Destroy();  // retail: destroy
 
     CGoodInfo const* FindByID(unsigned id) const;  // retail: find_by_id
-    // 0x06271290 ?find_by_name@GoodInfoList@@QBEPBUGoodInfo@@PBD@Z: CreateID(Name), then
-    // the m_ByID lookup of find_by_id.
+    // CreateID(name), then the m_ByID lookup of FindByID.
     CGoodInfo const* FindByName(char const* name) const;  // retail: find_by_name
     CGoodInfo const* FindByArchetype(unsigned archID) const;  // retail: find_by_archetype
     CGoodInfo const* FindByShipArch(unsigned archID) const;  // retail: find_by_ship_arch
 
-    // 0x06261260 ?get_list@GoodInfoList@@QBEPBV?$list@PAUGoodInfo@@...@std@@XZ:
-    // `MOV EAX,ECX ; RET` -- the list sits at offset 0.
+    // The goods in insertion order.
     std::list<CGoodInfo*> const* GetList() const;  // retail: get_list
 
 private:

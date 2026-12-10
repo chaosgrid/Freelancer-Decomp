@@ -1,8 +1,8 @@
-// NewChar::Database: the new-character data (factions, packages, pilots and extras) read from the
-// new-character INI.
+// NewChar::CDatabase: the new-character data (factions, packages, pilots and extras) read from
+// the new-character INI.
 //
 // Load parses the sections inline (faction nickname, rep group, bases, packages, pilots, costume
-// parts) and hands each record to the database's insert slots; Shutdown frees them. The class is
+// parts) and hands each record to the database's inserts; Shutdown frees them. The class is
 // declared in NewCharDB.h.
 //
 // Retail: Common.dll, Common\NewCharDB.cpp.
@@ -28,20 +28,22 @@ namespace
 
 NewChar::IDatabase* NewChar::g_TheDB = &g_NewCharDatabase;
 
+// Retail: 0x06313890
 NewChar::CDatabase::CDatabase()
 {
 }
 
+// Retail: 0x06313c80
 NewChar::CDatabase::~CDatabase()
 {
     Shutdown();
 }
 
+// Retail: 0x063149d0
 bool NewChar::CDatabase::Load(char const* path)
 {
-    // Retail LAB_063149d0 (slot 14). Every section is parsed inline into a stack record that is
-    // handed to its insert slot through the vtable (slots 6 / 7 / 8, and slot 9 for each
-    // faction base); the insert results are not read.
+    // Every section is parsed inline into a stack record that is handed to its insert through
+    // the interface (InsertExtra also for each faction base); the insert results are not read.
     INIReader reader;
     if (!reader.Open(path, false))
     {
@@ -50,9 +52,9 @@ bool NewChar::CDatabase::Load(char const* path)
         return false;
     }
 
-    // Retail quirk kept: the [Package] record's StridName / stridDesc / Money stack slots are
-    // never initialised, so a [Package] missing those keys keeps the previous [Package]'s
-    // values. Deviation: the first one starts from 0 instead of stack garbage.
+    // As in the original, StridName / StridDesc / Money are not reset between [Package]
+    // sections, so a [Package] missing those keys keeps the previous [Package]'s values. The
+    // first one starts from 0; the original leaves it uninitialised.
     int packageStridName = 0;
     int packageStridDesc = 0;
     int packageMoney = 0;
@@ -75,9 +77,9 @@ bool NewChar::CDatabase::Load(char const* path)
                 }
                 else if (reader.IsValue("base"))
                 {
-                    // A {CreateID(base), base} record through slot 9; Server.dll's FUN_06d4b790
-                    // finds it by the base id the client sends and writes its string as
-                    // %%Home_Base%%.
+                    // A {CreateID(base), base} record through InsertExtra; Server.dll's
+                    // CreateNewCharacter handler finds it by the base id the client sends and
+                    // writes its string as %%Home_Base%%.
                     NewCharExtra extra;
                     extra.ID = CreateID(reader.GetValueString());
                     extra.Value.assign(reader.GetValueString());
@@ -110,7 +112,7 @@ bool NewChar::CDatabase::Load(char const* path)
                 }
                 else if (reader.IsValue("strid_name"))
                 {
-                    // ftol of the float value.
+                    // The float value truncated.
                     package.StridName = (int)reader.GetValueFloat(0);
                 }
                 else if (reader.IsValue("strid_desc"))
@@ -194,25 +196,25 @@ bool NewChar::CDatabase::Load(char const* path)
     return true;
 }
 
+// Retail: 0x0629ba10
 bool NewChar::CDatabase::Slot15(void* arg)
 {
-    // Retail slot 15 (+0x3c), ICF-folded onto 0x0629ba10: always false, argument ignored. The
-    // slot's meaning is unknown (the symbol on that address, CEShield::GetEquipDesc, belongs
-    // to an unrelated class).
-    // TODO: identify slot 15 from a caller outside Common.dll.
+    // Always false, the argument ignored. The function's meaning is not known.
     (void)arg;
     return false;
 }
 
+// Retail: 0x06313fd0
 void NewChar::CDatabase::Shutdown()
 {
-    // Retail LAB_06313fd0, in this order (+0x04, +0x18, +0x2c, +0x40).
+    // Factions, packages, pilots, then extras.
     m_Factions.clear();
     m_Packages.clear();
     m_Pilots.clear();
     m_Extras.clear();
 }
 
+// Retail: 0x06313eb0
 NewCharPilot const* NewChar::CDatabase::FindPilot(unsigned nicknameID) const
 {
     std::map<unsigned, NewCharPilot>::const_iterator it = m_Pilots.find(nicknameID);
@@ -221,6 +223,7 @@ NewCharPilot const* NewChar::CDatabase::FindPilot(unsigned nicknameID) const
     return &it->second;
 }
 
+// Retail: 0x06313e60
 NewCharPackage const* NewChar::CDatabase::FindPackage(unsigned nicknameID) const
 {
     std::map<unsigned, NewCharPackage>::const_iterator it = m_Packages.find(nicknameID);
@@ -229,6 +232,7 @@ NewCharPackage const* NewChar::CDatabase::FindPackage(unsigned nicknameID) const
     return &it->second;
 }
 
+// Retail: 0x06313e10
 NewCharFaction const* NewChar::CDatabase::FindFaction(unsigned nicknameID) const
 {
     std::map<unsigned, NewCharFaction>::const_iterator it = m_Factions.find(nicknameID);
@@ -237,10 +241,10 @@ NewCharFaction const* NewChar::CDatabase::FindFaction(unsigned nicknameID) const
     return &it->second;
 }
 
+// Retail: 0x06313f50
 bool NewChar::CDatabase::ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*), void* context) const
 {
-    // Retail LAB_06313f50 (slot 4): in-order walk of the Factions tree (+0x04), ascending key
-    // order as retail's RB-tree walk. No null test on Callback, as in retail.
+    // In ascending key order. No null test of callback, as in the original.
     for (std::map<unsigned, NewCharFaction>::const_iterator it = m_Factions.begin(); it != m_Factions.end(); ++it)
     {
         if (!callback(it->first, &it->second, context))
@@ -267,9 +271,10 @@ bool NewChar::CDatabase::RemoveFaction(unsigned nicknameID)
     return m_Factions.erase(nicknameID) != 0;
 }
 
+// Retail: 0x063146c0
 bool NewChar::CDatabase::InsertExtra(NewCharExtra const& extra)
 {
-    // LAB_063146c0 (slot 9): false when the key exists, else the node is made (FUN_06316330).
+    // False when the key exists.
     if (m_Extras.find(extra.ID) != m_Extras.end())
         return false;
     NewCharExtra& record = m_Extras[extra.ID];
@@ -278,27 +283,30 @@ bool NewChar::CDatabase::InsertExtra(NewCharExtra const& extra)
     return true;
 }
 
+// Retail: 0x06314100
 bool NewChar::CDatabase::InsertFaction(NewCharFaction const& faction)
 {
-    // LAB_06314100 (slot 6): false when the key exists.
+    // False when the key exists.
     if (m_Factions.find(faction.NicknameID) != m_Factions.end())
         return false;
     m_Factions[faction.NicknameID] = faction;
     return true;
 }
 
+// Retail: 0x06314280
 bool NewChar::CDatabase::InsertPackage(NewCharPackage const& package)
 {
-    // LAB_06314280 (slot 7): false when the key exists, else FUN_06315f90 makes the node.
+    // False when the key exists.
     if (m_Packages.find(package.NicknameID) != m_Packages.end())
         return false;
     m_Packages[package.NicknameID] = package;
     return true;
 }
 
+// Retail: 0x063144c0
 bool NewChar::CDatabase::InsertPilot(NewCharPilot const& pilot)
 {
-    // LAB_063144c0 (slot 8): false when the key exists, else FUN_06316110 makes the node.
+    // False when the key exists.
     if (m_Pilots.find(pilot.NicknameID) != m_Pilots.end())
         return false;
     m_Pilots[pilot.NicknameID] = pilot;
