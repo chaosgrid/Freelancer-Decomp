@@ -1,20 +1,20 @@
 // Csys, a coordinate frame (position plus orientation), and the matrix helpers around it: look,
 // Euler and rotation matrix builders, column accessors and frame interpolation.
 //
-// Also the bridges to the engine, DALib_Engine_get_csys and set_csys, and Acquire3DMathEngine.
-// The classes are declared in Csys.h.
+// Also the bridges to the engine, DALibEngineGetCsys and DALibEngineSetCsys, and
+// Acquire3DMathEngine. The classes are declared in Csys.h.
 //
 // Retail: Common.dll, class Csys.
 
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
 
-#include "DALib/DALib.h"   // DALib::g_Engine, for DALib_Engine_get_csys
+#include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
-#include "DACOM/DACOM.h"   // DACOM_Acquire, ComponentDesc
-#include "Math/X87Trig.h" // retail's inline FSIN / FCOS (EulerMatrix, RotateMatrix)
+#include "DACOM/DACOM.h"
+#include "Math/X87Trig.h"
 
-#include <cmath>     // fabs(float) (CsysError)
+#include <cmath>
 #include <math.h>
 #include <stdlib.h>  // abs(int) -- retail truncates the dot product through it
 
@@ -94,10 +94,10 @@ void Csys::SetTransform(Transform const& xform)
     CopyMatrix(Orient, xform.rotation);
 }
 
-// The Csys transforms go through the 3DMathEngine (retail's TU cache DAT_063fceb8, lazily
-// filled by FUN_06391cf0 = Acquire3DMathEngine); its return codes are ignored, as in retail.
+// The Csys transforms go through the 3DMathEngine (Acquire3DMathEngine); its return codes are
+// ignored, as in retail.
 
-// TransformMatrix (slot +0x2c), then + Pos.
+// TransformMatrix, then + Pos.
 // Retail: 0x06307490
 Vector Csys::TransFromFrame(Vector const& local) const
 {
@@ -110,7 +110,7 @@ Vector Csys::TransFromFrame(Vector const& local) const
     return out;
 }
 
-// MulMatrix (slot +0x20).
+// MulMatrix.
 // Retail: 0x06307500
 Matrix Csys::TransFromFrame(Matrix const& local) const
 {
@@ -129,7 +129,7 @@ Csys Csys::TransFromFrame(Csys const& local) const
     return out;
 }
 
-// World - Pos, then TransposeTransform (slot +0x38).
+// world - Pos, then TransposeTransform.
 // Retail: 0x06307610
 Vector Csys::TransToFrame(Vector const& world) const
 {
@@ -142,7 +142,7 @@ Vector Csys::TransToFrame(Vector const& world) const
     return out;
 }
 
-// Transpose Orient, then MulMatrix (slot +0x20).
+// Transpose Orient, then MulMatrix.
 // Retail: 0x06307680
 Matrix Csys::TransToFrame(Matrix const& world) const
 {
@@ -191,7 +191,7 @@ Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient)
     return out;
 }
 
-// trans_from_frame(Csys) with Left as `this`.
+// TransFromFrame(Csys) with left as `this`.
 // Retail: 0x06307a80
 Csys __cdecl operator*(Csys const& left, Csys const& right)
 {
@@ -201,8 +201,8 @@ Csys __cdecl operator*(Csys const& left, Csys const& right)
 // x87 stack values are double here, stored floats are float.
 // - Degenerate look (1, 0, 0) unless the length is strictly greater than 1e-4 (unordered takes
 //   the degenerate arm).
-// - Side = (0, 1) only when |LookX| and |LookY| are both strictly below 1e-4; otherwise
-//   (-LookX, LookY), NaN included.
+// - side = (0, 1) only when |lookX| and |lookY| are both strictly below 1e-4; otherwise
+//   (-lookX, lookY), NaN included.
 // - The *0.0 terms are real multiplies (they carry NaN / infinity), and the normalisation has
 //   no length guard.
 // Retail: 0x063038b0
@@ -267,9 +267,10 @@ Matrix __cdecl LookMatrix(Vector const& direction)
     return out;
 }
 
+// Retail: 0x06303a60
 Matrix __cdecl LookMatrixYup(Vector const& direction)
 {
-    // FUN_06303a60. x87 stack values are double here, stored floats are float.
+    // x87 stack values are double here, stored floats are float.
     Matrix out;
 
     // Note the test is on the squared length, unlike LookMatrix. Degenerate look (0, 0, -1)
@@ -295,8 +296,8 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
         lookZ = -1.0f;
     }
 
-    // Ref = (0, 0, 1) only when |LookX| and |LookZ| are both strictly below 1e-4; otherwise
-    // (-LookX, 0, LookZ), NaN included.
+    // ref = (0, 0, 1) only when |lookX| and |lookZ| are both strictly below 1e-4; otherwise
+    // (-lookX, 0, lookZ), NaN included.
     const double lx = lookX;
     const double ly = lookY;
     const double lz = lookZ;
@@ -313,14 +314,14 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
         refZ = 1.0;
     }
 
-    // X and Z are the cross product of (RefX, 0, RefZ) with Look; the middle one is
-    // RefZ*LookZ - RefX*LookX (still perpendicular to Look). The *0.0f terms are real
+    // X and Z are the cross product of (refX, 0, refZ) with look; the middle one is
+    // refZ*lookZ - refX*lookX (still perpendicular to look). The *0.0f terms are real
     // multiplies (they carry NaN / infinity).
     const double upX = (float)(refX * ly - lz * 0.0f);
     const double upY = (float)(refZ * lz - refX * lx);
     const double upZ = (float)(lx * 0.0f - ly * refZ);
 
-    // No length guard. UpX and UpY scaled stay on the stack; UpZ is stored.
+    // No length guard. upX and upY scaled stay unrounded; upZ is stored.
     const float upInv = (float)(1.0f / sqrt((upZ * upZ + upY * upY) + upX * upX));
     const double upXn = upX * upInv;
     const double upYn = upY * upInv;
@@ -339,12 +340,12 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
     return out;
 }
 
+// Retail: 0x06304230
 Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
 {
-    // FUN_06304230. The angles are stored as floats (degrees * DAT_0639d210); FSIN / FCOS
-    // results stay on the x87 stack (cos(yaw) is spilled as a double). Only SinR*CosP and
-    // CosR*CosP are rounded to float; each element is one double expression rounded at its
-    // store.
+    // The angles are stored as floats (degrees * DEG_TO_RAD); the x87 sin / cos results stay
+    // unrounded (cos(yaw) is spilled as a double). Only sinR*cosP and cosR*cosP are rounded to
+    // float; each element is one double expression rounded at its store.
     static const float DEG_TO_RAD = 0.017453292f;
 
     const float pitch = anglesDegrees.x * DEG_TO_RAD;
@@ -375,15 +376,16 @@ Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
     return out;
 }
 
+// Retail: 0x06303fe0
 Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
 {
-    // FUN_06303fe0. Starting from identity, the axes are folded in Y, X, Z, each by a MulMatrix
-    // (engine slot +0x20) with the engine's return code ignored. An axis whose |angle| is not
-    // strictly greater than 0.01 degrees (unordered included) is skipped.
-    // Y (FUN_063041b0) and Z (FUN_063041f0) take cos/sin of the float-rounded angle. X is
-    // inlined: FCOS uses the unrounded x*k still on the stack, FSIN the float-rounded copy.
+    // Starting from identity, the axes are folded in Y, X, Z, each by a MulMatrix with the
+    // engine's return code ignored. An axis whose |angle| is not strictly greater than 0.01
+    // degrees (unordered included) is skipped.
+    // Y and Z take cos/sin of the float-rounded angle. X is inlined in the original: cos uses
+    // the unrounded x*k, sin the float-rounded copy.
     static const float DEG_TO_RAD = 0.017453292f;
-    static const double ANGLE_EPSILON = 0.01;      // .rdata:0639e6b0, compared against fabs()
+    static const double ANGLE_EPSILON = 0.01;      // compared against fabs()
 
     Matrix accum;
     MatrixSetIdentity(accum);
@@ -432,10 +434,11 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
     return accum;
 }
 
+// Retail: 0x06303c10
 Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
 {
-    // FUN_06303c10: aim the transform at Target. Column 2 becomes the normalised vector from
-    // Target back to the transform's position, and the other two columns are rebuilt around it.
+    // Aim the transform at target. Column 2 becomes the normalised vector from
+    // target back to the transform's position, and the other two columns are rebuilt around it.
     Matrix base = xform.rotation;
 
     Vector delta;
@@ -457,11 +460,10 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
     dir.y = (float)(dy * invLen);
     dir.z = (float)(invLen * dz);
 
-    // How parallel column 1 already is to Dir. Retail truncates the dot product to an integer
-    // (_ftol) and takes the integer abs before the 0.98 compare (06303cf9..06303d16: ftol,
-    // integer abs, FILD, FCOMP double 0.98), so only |dot| >= 1 picks column 0. The port
-    // matches this on purpose; GetDirectionMatrix has no direct caller in freelancer.exe,
-    // only the IAT slot 005c65a0.
+    // How parallel column 1 already is to dir. Retail truncates the dot product to an integer
+    // and takes the integer abs before the 0.98 compare, so only |dot| >= 1 picks column 0.
+    // The port matches this on purpose; GetDirectionMatrix has no direct caller in
+    // freelancer.exe.
     const double dot = ((double)base.e[1][1] * dir.y + (double)base.e[2][1] * dir.z) +
                        (double)base.e[0][1] * dir.x;
     const int truncated = abs((int)(long long)dot);
@@ -476,14 +478,14 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
         ref.y = base.e[1][1];
         ref.z = base.e[2][1];
 
-        // Ortho = Ref - Dir * Along, one float product each.
+        // ortho = ref - dir * along, one float product each.
         const float along = (float)(((double)ref.z * dir.z + (double)ref.y * dir.y) + (double)ref.x * dir.x);
         Vector ortho;
         ortho.x = ref.x - along * dir.x;
         ortho.y = ref.y - along * dir.y;
         ortho.z = ref.z - along * dir.z;
 
-        // The reciprocal stays on the stack.
+        // The reciprocal stays unrounded.
         const double ox = ortho.x;
         const double oy = ortho.y;
         const double oz = ortho.z;
@@ -492,7 +494,7 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
         col1.y = (float)(oy * inv);
         col1.z = (float)(oz * inv);
 
-        // Col0 = Col1 x Dir.
+        // col0 = col1 x dir.
         col0.z = (float)((double)col1.x * dir.y - (double)col1.y * dir.x);
         col0.y = (float)((double)col1.z * dir.x - (double)col1.x * dir.z);
         col0.x = (float)((double)col1.y * dir.z - (double)col1.z * dir.y);
@@ -519,13 +521,13 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
         col0.y = (float)(oy * inv);
         col0.z = (float)(oz * inv);
 
-        // Dir x Col0, the opposite order from the other arm, so the basis stays right-handed.
+        // dir x col0, the opposite order from the other arm, so the basis stays right-handed.
         col1.x = (float)((double)col0.z * dir.y - (double)col0.y * dir.z);
         col1.y = (float)((double)col0.x * dir.z - (double)col0.z * dir.x);
         col1.z = (float)((double)col0.y * dir.x - (double)col0.x * dir.y);
     }
 
-    // FUN_06275ee0 writes its three arguments as columns.
+    // The three vectors are written as columns.
     Matrix out;
     out.e[0][0] = col0.x; out.e[1][0] = col0.y; out.e[2][0] = col0.z;
     out.e[0][1] = col1.x; out.e[1][1] = col1.y; out.e[2][1] = col1.z;
@@ -533,10 +535,11 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
     return out;
 }
 
+// Retail: 0x062d3af0
 Vector __cdecl MatrixColumn2(Matrix const& m)
 {
-    // FUN_062d3af0 (thiscall in retail). Raw column 2, no sign flip -- unlike the inlined
-    // "Forward = -E[*][2]" call sites elsewhere.
+    // Raw column 2, no sign flip -- unlike the inlined "Forward = -E[*][2]" call sites
+    // elsewhere.
     Vector out;
     out.x = m.e[0][2];
     out.y = m.e[1][2];
@@ -544,9 +547,10 @@ Vector __cdecl MatrixColumn2(Matrix const& m)
     return out;
 }
 
+// Retail: 0x062e0480
 Vector __cdecl MatrixColumn0(Matrix const& m)
 {
-    // FUN_062e0480 (thiscall in retail). Raw column 0, no sign flip.
+    // Raw column 0, no sign flip.
     Vector out;
     out.x = m.e[0][0];
     out.y = m.e[1][0];
@@ -554,9 +558,10 @@ Vector __cdecl MatrixColumn0(Matrix const& m)
     return out;
 }
 
+// Retail: 0x062e04a0
 Vector __cdecl MatrixColumn1(Matrix const& m)
 {
-    // FUN_062e04a0 (thiscall in retail). Raw column 1, no sign flip.
+    // Raw column 1, no sign flip.
     Vector out;
     out.x = m.e[0][1];
     out.y = m.e[1][1];
@@ -564,18 +569,19 @@ Vector __cdecl MatrixColumn1(Matrix const& m)
     return out;
 }
 
+// Retail: 0x062e3710
 void __cdecl MatrixSetColumn2(Matrix& m, Vector const& src)
 {
-    // FUN_062e3710, the setter mirror of MatrixColumn2.
+    // The setter mirror of MatrixColumn2.
     m.e[0][2] = src.x;
     m.e[1][2] = src.y;
     m.e[2][2] = src.z;
 }
 
+// Retail: 0x06307900
 Csys __cdecl DALibEngineGetCsys(long handle)
 {
-    // FUN_06307900: GetInstanceTransform (engine slot +0xa0) repacked as a Csys. Nothing is
-    // tested.
+    // GetInstanceTransform repacked as a Csys. Nothing is tested.
     Transform const* const xform =
         DALib::g_Engine->GetInstanceTransform(handle);
 
@@ -586,7 +592,7 @@ Csys __cdecl DALibEngineGetCsys(long handle)
 }
 
 
-// The largest |A - B| over the position and the nine matrix elements. A NaN
+// The largest |a - b| over the position and the nine matrix elements. A NaN
 // difference is never taken.
 // Retail: 0x06307cc0
 float __cdecl CsysError(Csys const& a, Csys const& b)
@@ -613,9 +619,10 @@ float __cdecl CsysError(Csys const& a, Csys const& b)
     return error;
 }
 
-// FUN_06307b40 (ordinal 1332). x87: dx, dy, dy*T and dz*T stay on the stack; dz and dx*T are
-// spilled as floats. Orientation: MatrixToQuaternion of B then A, QuatSlerp, a temporary copy,
-// QuaternionToMatrix; return codes are ignored.
+// x87: dx, dy, dy*t and dz*t stay unrounded; dz and dx*t are rounded to float. Orientation:
+// MatrixToQuaternion of b then a, QuatSlerp, a temporary copy, QuaternionToMatrix; return
+// codes are ignored.
+// Retail: 0x06307b40
 Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
 {
     double const dx = (double)(b.Pos.x) - (double)(a.Pos.x);
@@ -641,8 +648,7 @@ Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
     return result;
 }
 
-// The Csys as a Transform, to SetInstanceMatrix (engine slot +0x9c). The engine
-// is not tested.
+// The Csys as a Transform, to SetInstanceMatrix. The engine is not tested.
 // Retail: 0x06307960
 void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys)
 {
@@ -650,7 +656,7 @@ void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys)
     DALib::g_Engine->SetInstanceMatrix(handle, &xform);
 }
 
-// DEVIATION: retail's body does not cache; it acquires and calls CreateInstance
+// The original's body does not cache; it acquires and calls CreateInstance
 // every time, and the caching lives in about 25 per-translation-unit statics at the call
 // sites. The port's call sites do not cache, so the cache is collapsed into this one static.
 // Retail may hold up to 25 references to the engine, the port holds one; no call site ever

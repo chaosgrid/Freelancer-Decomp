@@ -9,9 +9,6 @@
 
 #include "Exports.h"
 
-// Common.dll PhySys. Listing RVAs from the Common.dll export table.
-// Retail physics is IVP (Innovative Physics). See docs/re/common_physys.md.
-
 #include "INIReader.h"
 #include "Csys.h"
 
@@ -28,10 +25,9 @@ namespace PhyArch
     struct Part;
 }
 
-// The two IVP SDK types PhySys's collision filter is spelled in terms of. The SDK is not part
-// of the port and neither type is ever dereferenced here; they exist so that
-// ?m_pCollisionFilter@PhySys@@3P6A?AW4IVP_BOOL@@PAVIVP_Real_Object@@0@ZA mangles the way retail
-// does. IVP_BOOL is IVP's own boolean enum, IVP_Real_Object its rigid body.
+// The two IVP SDK types the collision filter is spelled in. Neither is dereferenced here; they
+// give g_CollisionFilter the original's exported type. IVP_BOOL is IVP's own boolean enum,
+// IVP_Real_Object its rigid body.
 enum IVP_BOOL
 {
     IVP_FALSE = 0,
@@ -40,37 +36,29 @@ enum IVP_BOOL
 
 class IVP_Real_Object;
 
-// PhySys::Controller is an IVP_Controller_Independent in retail, so three more SDK spellings
-// leak into its mangled names:
-//   ?core_is_going_to_be_deleted_event@Controller@PhySys@@MAEXPAVIVP_Core@@@Z
-//   ?get_controller_priority@Controller@PhySys@@MAE?AW4IVP_CONTROLLER_PRIORITY@@XZ
-//   ?get_associated_controlled_cores@Controller@PhySys@@MAEPAV?$IVP_U_Vector@VIVP_Core@@@@XZ
-// All three are declared, none defined -- the ABI only needs the names.
+// CController is an IVP controller, so more SDK types appear in its signatures. Only the names
+// are needed here.
 class IVP_Core;
 template <class T> class IVP_U_Vector;
 
-// One more IVP class that a retail export of PhySys spells at global scope:
-//   ?GetCurrentTime@PhySys@@YA?AVIVP_Time@@I@Z                     (defined in ivp_core.h)
-// Only the name is needed here.
+// IVP's time stamp, which GetCurrentTime returns (defined in ivp_core.h).
 class IVP_Time;
 // The event every controller's do_simulation_controller receives; defined in
 // ivp_controller.h (only the name is needed here).
 class IVP_Event_Sim;
 
-// Retail's golem force controller, CObject+0x60. RTTI-confirmed global-scope class name (see
-// the FLControllerGolem block in namespace PhySys below for the COL trail). Defined in
-// FLControllerGolem.cpp.
+// The golem force controller held in CObject::GolemController. It lives at global scope, as in
+// the original. Defined in FLControllerGolem.cpp.
 class CFLControllerGolem;
 
-// IVP_Controller -- PhySys::Controller's base (retail CHD: PhySys::Controller,
-// IVP_Controller_Dependent, IVP_Controller) -- and the IVP_CONTROLLER_PRIORITY enum its
-// slot 5 returns (0x5dc, 06285c80).
+// IVP_Controller_Dependent, CController's base, and the IVP_CONTROLLER_PRIORITY enum that
+// get_controller_priority returns.
 #include "IVP/ivp_controller.h"
 #include "Math/Math3D.h"
 
 namespace PhySys
 {
-    // ---- Constants (defined in Constants.cpp ReadConstants) ----
+    // ---- Constants (read by ReadConstants in Constants.cpp) ----
     // retail: PHYSICAL_SIM_RATE
     COMMON_API extern float g_PhysicalSimRate;
     // retail: MAX_SPAWNED_MINDIST_COUNT
@@ -138,17 +126,13 @@ namespace PhySys
     // retail: BULLET_LENGTH_FUDGE
     COMMON_API extern float g_BulletLengthFudge;
 
-    // Global collision filter function pointer (0x19C0C0).
-    // ?m_pCollisionFilter@PhySys@@3P6A?AW4IVP_BOOL@@PAVIVP_Real_Object@@0@ZA. The IVP SDK is
-    // not part of the port, so the two types are declared but never defined -- enough for the
-    // pointer to have retail's exact type, which is all the ABI needs.
+    // The global collision filter function pointer, with the original's exported type.
     typedef IVP_BOOL(__cdecl* CollisionFilterFn)(IVP_Real_Object* a, IVP_Real_Object* b);
     COMMON_API extern CollisionFilterFn g_CollisionFilter;  // retail: m_pCollisionFilter
 
-    // CObject+0x74 and CreateParms+0x18 values; retail calls the field "anim_technique"
-    // ("PhySys::GetRadiusR(): Unknown anim_technique!", "Unknown anim_technique in
-    // PhySys::_BeamR_Children()"). Golem: the part is driven by an FLControllerGolem; merged:
-    // the part's body is merged into its root's core (FUN_06343700).
+    // How a child part follows its root, kept per CObject and in CreateParms::Type; retail:
+    // anim_technique. Golem: the part is driven by a CFLControllerGolem; merged: the part's
+    // body is merged into its root's core.
     enum AnimTechnique
     {
         ANIM_TECHNIQUE_NONE = 0,
@@ -157,141 +141,91 @@ namespace PhySys
     };
 
     // ---- CreateParms ----
-    // CShip::init_physics stack -> BuildIVP_Real. 13 dwords (copy loop at 0x06288970).
-    // Retail size 0x34.
-    // A default-constructed record holds the values every builder starts from: mass 1, the
-    // INI default dampings, system 0, merged child parts, movable, collisions on, empty name,
-    // no inertia. The dampings are read from the globals at construction.
+    // The parameters for building a physics body (BuildIVPReal, BuildIVPSphere,
+    // ReMakePhysicalR). A default-constructed record holds the values every builder starts
+    // from: mass 1, the INI default dampings, system 0, merged child parts, movable, collisions
+    // on, empty name, no inertia. The dampings are read from the globals at construction.
     struct CreateParms
     {
-        float Mass = 1.0f;           // +0x00  arch Root+0x20
-        float LinearDamping = g_DefaultLinearDamping;     // +0x04  DEFAULT_LINEAR_DAMPING
+        float Mass = 1.0f;
+        float LinearDamping = g_DefaultLinearDamping;
         Vector AngularDamping = g_DefaultAngularDamping;
-        // +0x14: the star-system id. BuildIVP_Sphere and ReMakePhysicalR copy it straight onto
-        // CObject+0x50 (.text:06289471 / 0628a681, `MOV EDX,[EBP+0x14]` then `MOV [EDI+0x50],EDX`
-        // right after the BodyPtr store at +0x54), and CObject+0x50 is then handed to
-        // PhySys::GetCurrentTime(unsigned) at .text:0627e261 as the key into the systems map
-        // DAT_063fc098 -- the same unsigned key PhySys::Startup(unsigned) and
-        // Update(unsigned,float) take.
+        // The star-system id. BuildIVPSphere and ReMakePhysicalR copy it onto
+        // CObject::PhysicsSystemID, the key into the systems map that GetCurrentTime, Startup
+        // and Update take.
         unsigned SystemID = 0;
 
-        int Type = ANIM_TECHNIQUE_MERGED; // +0x18  AnimTechnique for the child parts
+        int Type = ANIM_TECHNIQUE_MERGED; // AnimTechnique for the child parts
 
         unsigned char PhysicalUnmoveable = 0;
-        unsigned char EnableCollisions = 1; // +0x1d  BuildIVP_Real reads this
-        char Name[8] = {};           // +0x1e  itoa(object id)
-        unsigned char HasInertia = 0; // +0x26  Root+0x38
-        Vector Inertia{0.0f, 0.0f, 0.0f}; // +0x28  Root+0x2c..+0x34
+        unsigned char EnableCollisions = 1; // BuildIVPReal reads this
+        char Name[8] = {};           // the object id as decimal text
+        unsigned char HasInertia = 0;
+        Vector Inertia{0.0f, 0.0f, 0.0f};
     };
 
     // ---- DetachParms ----
-    // Detach (.text:06284910) passes Parms through unchanged to FUN_062847e0 (0x0628496b).
-    // 0x2c bytes. Both retail builders fill the same fields:
-    //   Common FUN_06284690 (.text:06284732..06284784, the per-child default parms) and
-    //   freelancer.exe FUN_00536c20 (.text:00536d93..00536dfd, the explosion's piece detach):
-    //   +0x00 DEFAULT_LINEAR_DAMPING; +0x04 DEFAULT_ANGULAR_DAMPING; +0x10 byte 0; +0x18 1.0f
-    //   (the exe then overwrites it with radius * 200); +0x1c byte 0; +0x20 Vector 0.
-    // The consumer FUN_062847e0 reads them back: the byte at +0x10 is a NUL-terminated name
-    // (a non-zero first byte -> FUN_06348720(&Parms+0x10), 0x0628481f..06284832, the same
-    // helper CreatePhantom calls on PhantomParms+0x06); +0x18 (06284837); the +0x1c flag
-    // gating +0x20..+0x28 (0628483e..06284846); +0x00..+0x0c (06284882..062848a8). The same
-    // tail as CreateParms (+0x1e name, +0x26 flag, +0x28 Vector), so the names follow it.
-    // A default-constructed record holds these builder values (dampings read from the globals
-    // at construction, empty name, mass 1, no inertia).
+    // The parameters for Detach, which hands them unchanged to the body builder; the name, mass
+    // and inertia fields work as in CreateParms. Both callers in the original fill the same
+    // values: the default dampings, an empty name, mass 1 (the explosion's piece detach then
+    // sets radius * 200) and no inertia. A default-constructed record holds these values
+    // (dampings read from the globals at construction).
     struct DetachParms
     {
         float LinearDamping = g_DefaultLinearDamping;
         Vector AngularDamping = g_DefaultAngularDamping;
-        char Name[8] = {};           // +0x10  NUL-terminated
+        char Name[8] = {};           // NUL-terminated
         float Mass = 1.0f;
         unsigned char HasInertia = 0;
         Vector Inertia{0.0f, 0.0f, 0.0f};
     };
 
     // ---- CObjectCB ----
-    // The phantom intruder callback that PhantomParms+0x40 carries. RTTI ".?AUCObjectCB@PhySys@@"
-    // (Common .data:063eb71c, Server .data:06d8878c): a base class of Server's
-    // SrvAsteroid::MedMine (its COL .rdata:06d6cf3c puts the sub-object at +0x60) and of
-    // Common's CEShieldGenerator (.rdata:063a7d74) and SphereIntruderChecker (base-class
-    // descriptor .rdata:063aa90c in its array 063aa93c).
-    // CreatePhantom stores the pointer at phantom+0x10 (Common .text:0628b19b), and Common's
-    // phantom listener (vtable .rdata:0639c30c) is its only caller:
-    //   .text:0628aa70  CB = [this+0x10]; obj = [arg2+0xa4] (IVP_Real_Object client_data,
-    //                   the CObject); both non-null -> CALL [CB vtable + 0x00](obj), RET 8
-    //   .text:0628aa90  the same shape -> CALL [CB vtable + 0x04](obj)
-    //   .text:0628aab0  [this+0x10] = 0 (the phantom is going away; CB is not called)
-    // MedMine's bodies (.text:06d04fb0 counts a ship in, .text:06d05070 counts it out) say
-    // what the two slots mean. The vtable has exactly these two entries (.rdata:06d67a54 /
-    // .rdata:06d67a58, then the next table's COL) -- no destructor.
-    // The names come from Common's exports: SphereIntruderChecker derives only from CObjectCB
-    // and its vftable (.rdata:063a4964) has exactly two slots, `?added@SphereIntruderChecker@@MAE
-    // XPAUCObject@@@Z` (06332420) and `?deleted@...` (062ed730) -- protected virtual overrides of
-    // these two, so the base slots carry the same names.
+    // The phantom intruder callback that PhantomParms carries. CreatePhantom stores it with the
+    // phantom; the phantom's listener calls Added when an intruder's CObject enters the phantom
+    // and Deleted when it leaves, and drops the callback without a call when the phantom goes
+    // away. Implemented by Server's CSrvMedMine and by CEShieldGenerator and
+    // CSphereIntruderChecker. It has no virtual destructor, as in the original.
     struct CObjectCB
     {
-        virtual void Added(CObject* obj) = 0;     // +0x00  an intruder entered the phantom (RET 4)
-        virtual void Deleted(CObject* obj) = 0;   // +0x04  an intruder left it (RET 4)
+        virtual void Added(CObject* obj) = 0;     // an intruder entered the phantom
+        virtual void Deleted(CObject* obj) = 0;   // an intruder left it
     };
 
     // ---- PhantomParms ----
-    // CreatePhantom @ 0x2aac0 / 0x2b0a0 / 0x2b200 all take PhantomParms const&.
-    //
-    // 0x44 bytes; +0x04 is two bytes. Both stack builders fill every field:
-    //   Server FUN_06d04d60 (.text:06d04d6a .. 06d04de9) and Common FUN_0629cb70
-    //   (.text:0629cbb3 .. 0629cc5f): +0x00 system id; +0x04/+0x05 bytes; +0x06 a
-    //   NUL-terminated name (Common strcpy's PhySys::GetCollisionGroup into it at
-    //   .text:0629cc2f, Server stores only its first byte = 0); +0x10 Vector; +0x1c a Matrix
-    //   (both builders store the identity: 1.0f at +0x1c/+0x2c/+0x3c); +0x40 a listener
-    //   pointer (Server: the MedMine's own listener sub-object at +0x60).
-    // The consumer, CreatePhantom(Parms, float) (Common .text:0628b0a0), reads +0x00 (the
-    // system map key, 0628b0f0), MOVZX +0x04 (0628b0e2), +0x06 (FUN_06348720, 0628b0dd),
-    // MOVZX +0x05 (0628b174), +0x10 / +0x1c (FUN_0628c860, 0628b163) and +0x40 (0628b191,
-    // stored at phantom+0x10 when non-null).
+    // The parameters of the three CreatePhantom overloads. Both builders in the original fill
+    // every field, with the identity as Orientation.
     struct PhantomParms
     {
         unsigned SystemID;
-        unsigned char PhysicalUnmoveable; // +0x04  -> the body template's FlagsHi, as CreateParms+0x1c
+        // Goes to the body template's flags, as CreateParms::PhysicalUnmoveable does.
+        unsigned char PhysicalUnmoveable;
 
-        unsigned char ResolveCompoundMindists; // +0x05 phantom client_data: 1 = a recursive (compound) mindist is
-                                                // resolved to its ledge pair, not tracked
-        char Name[10];              // +0x06 .. +0x0f  collision-group name
+        // The phantom's client data: 1 = a recursive (compound) mindist is resolved to its
+        // ledge pair and not tracked.
+        unsigned char ResolveCompoundMindists;
+        char Name[10];              // collision-group name
         Vector Position;
         Matrix Orientation;
-        CObjectCB* Listener;        // +0x40  phantom enter/leave listener (see CObjectCB above)
+        CObjectCB* Listener;        // phantom enter/leave listener (see CObjectCB above)
     };
 
     // ---- RayHit ----
     // FindRayCollisions / FindRayIntersect output.
-    // Retail size 0x20.
     struct RayHit
     {
         CObject* Object;
         Vector Point;
         Vector Normal;
-        // +0x1c: a part id, not a distance. FUN_0628d1a0 stores the IVP hit's +0x14 object's
-        // +4 dword here, or 0 when that pointer is null (.text:0628d3da..0628d3e8); the exe's
-        // camera ray pick FUN_0051ddd0 matches it against the CObject PartMap's partID words
-        // (0x0051de62..0x0051de67 is_shield_part, 0x0051def4..0x0051defa part_to_inst).
+        // The id of the hit part, or 0 when the hit has none. The exe's camera ray pick matches
+        // it against the part ids in the CObject's PartMap.
         unsigned PartID;
     };
 
     // ---- CollisionEvent ----
-    // GetCollisions output range [Begin, End) -- the std::vector at world+0x20
-    // (map node +0x30/+0x34, .text:06289a59 / 06289a62).
-    //
-    // 0x34 bytes, not 0x28. The world copy constructor sizes that vector with the
-    // /0x34 idiom and `IMUL EAX,EAX,0x34` (.text:0628ec3f .. 0628ec58), its insert
-    // is FUN_0628fa40 (same idiom, .text:0628fa55 ..), and Server.dll's consumer
-    // steps by `ADD EAX,0x34` (.text:06ce3552). The producer at .text:0628c42b ..
-    // 0628c547 builds the element from an IVP collision record R:
-    //   +0x00 / +0x04  the two CObjects (core +0xa4 of R+0x30 / R+0x34)
-    //   +0x08 / +0x0c  their part ids (hash lookups of R+0x38 / R+0x3c)
-    //   +0x10          R+0x20 .. R+0x28
-    //   +0x1c          R+0x00 .. R+0x08
-    //   +0x28          R+0x10 .. R+0x18
-    // Server.dll reads +0x10 as the shared contact point and negates +0x1c and
-    // +0x28 for side B (.text:06ce3616 .. 06ce367b); their physical meaning is
-    // not derived, hence the offset names.
+    // One collision of a system's last step; GetCollisions returns the system's events as the
+    // range [begin, end). Server reads Point as the shared contact point and negates
+    // SurfaceNormal and RelativeVelocity for side B.
     struct CollisionEvent
     {
         CObject* ObjectA;
@@ -299,60 +233,33 @@ namespace PhySys
         unsigned PartIDA;
         unsigned PartIDB;
         Vector Point;
-        // +0x1c: the IVP collision situation's surf_normal (GenerateCollisions) or the beam
-        // contact's world normal (0628c410).
+        // The IVP collision situation's surf_normal (GenerateCollisions) or the beam contact's
+        // world normal.
         Vector SurfaceNormal;
-        // +0x28: the situation's relative speed, or beam velocity minus surface speed.
+        // The situation's relative speed, or beam velocity minus surface speed.
         Vector RelativeVelocity;
     };
 
     // ---- IVP_Time ----
-    // There is no PhySys::IVP_Time. Retail's export ?GetCurrentTime@PhySys@@YA?AVIVP_Time@@I@Z
-    // returns the GLOBAL class IVP_Time, IVP's split-precision stamp {float time_base; float
-    // time_offset;} (src/ThirdParty/IVP/ivp_physics/ivp_core.h, forward-declared above). The float-pair
-    // layout is proven by FLControllerGolem's integrator (.text:06343170-06343185: FLD
-    // [env+0xf8]; FSUB [this+0x64]; FADD [env+0xfc]; FSUB [this+0x68]) and by the golem storing
-    // the pair at +0x64. GetCurrentTime itself (.text:06289aa7-06289ac4) copies the two dwords.
-    // The port used to keep a private copy of the struct in this namespace; that duplicate
-    // declaration is gone, and callers include ivp_core.h for the complete type.
+    // GetCurrentTime returns the global class IVP_Time, IVP's split-precision time stamp
+    // (src/ThirdParty/IVP/ivp_physics/ivp_core.h); callers include ivp_core.h for the
+    // complete type.
 
-    // ---- Controller (MI base for CShip @ +0x1a4) ----
-    // ctor 0x25b50, dtor 0x25b90. Vtable at .rdata 0x13B60C.
-    // Retail's vftable has 7 slots, not 3+dtor -- confirmed via RTTI class hierarchy
-    // (COL 0639b608 -> CHD 063a681c -> base array 063a680c): PhySys::Controller
-    // derives from IVP_Controller_Dependent, which derives from IVP_Controller (the
-    // third-party Ipion physics SDK base, declared in ivp_controller.h).
-    // The 3 extra vtable slots between
-    // core_is_going_to_be_deleted_event and get_controller_priority are IVP_Controller's:
-    // slot 1 (LAB_0627cd20, `FLD 1.0; RET`) and slot 3 (a `RET 0x8` no-op) are its
-    // un-overridden defaults, and slot 4 (.rdata:0639b61c, _purecall) is
-    // do_simulation_controller, declared below as pure because every concrete controller
-    // overrides it (CShip, CEEngine, CEThruster, CSteering, CNudgeEngine, CStrafeEngine,
-    // CJumpInAction, CLaunchAction, LaneAction).
-    //
-    // Slot order comes from IVP_Controller (ivp_controller.h); Server.dll's Mine /
-    // Guided tables (.rdata:06d6622c / 06d66700) match .rdata:0639b60c:
-    //   +0x00 core_is_going_to_be_deleted_event  this class (06285c30)
-    //   +0x04 get_minimum_simulation_frequency    IVP_Controller's default (0627cd20, 1.0f)
-    //   +0x08 get_associated_controlled_cores     this class (0632e7a0 / ICF)
-    //   +0x0c reset_time                          IVP_Controller's default (`RET 0x8`)
-    //   +0x10 do_simulation_controller            pure (_purecall)
-    //   +0x14 get_controller_priority             this class (06285c80)
-    //   +0x18 destructor                          this class (0627cd50)
-    // Direct base IVP_Controller_Dependent, as retail's CHD 063a681c lists it (Controller,
-    // IVP_Controller_Dependent, IVP_Controller; the same three BCDs are in Server.dll's Mine
-    // BCA 06d6c6b8 and Guided BCA 06d6c808). It adds no slot and no field.
-    // C4275: IVP_Controller_Dependent is not exported; retail Common.dll exports no IVP_*
-    // symbol either, only PhySys::Controller's own members.
+    // ---- Controller ----
+    // The base of the game's IVP force controllers (CShip, CEEngine, CEThruster, CSteering,
+    // CNudgeEngine, CStrafeEngine, CJumpInAction, CLaunchAction, LaneAction). Its direct base
+    // is IVP_Controller_Dependent, as in the original, which adds no virtual function and no
+    // field. get_minimum_simulation_frequency and reset_time keep IVP_Controller's defaults.
+    // C4275: IVP_Controller_Dependent is not exported; Common.dll exports no IVP symbol either,
+    // only CController's own members.
 #pragma warning(push)
 #pragma warning(disable : 4275)
-    // Retail size 0x10 (port 0xc).
     struct COMMON_API CController : public IVP_Controller_Dependent  // retail: Controller
     {
     public:
         CController();
         CController(CController const& other);
-        // +0x18 -- overrides IVP_Controller's virtual destructor (its last slot).
+        // Overrides IVP_Controller's virtual destructor.
         virtual ~CController();
 
         CController& operator=(CController const& other);
@@ -364,35 +271,24 @@ namespace PhySys
         void Rotate(Vector const& torque, float dt);  // retail: rotate
 
     protected:
-        // All four are protected in retail (M = protected virtual, I = protected non-virtual).
-        // get_associated_controlled_cores is COMDAT-folded with a pile of other one-line
-        // accessors at 0632e7a0 whose whole body is LEA EAX,[this+4] -- it hands back the
-        // IVP_U_Vector that the three fields below ARE: memsize, n_elems, elems, which is
-        // exactly IVP_U_Vector's own layout (ivp_u_vector.h: memsize@+0, n_elems@+2,
-        // elems@+4).
-        // Declared in RETAIL SLOT ORDER (see the table above); all are IVP_Controller
-        // overrides, so the declaration order here no longer decides the slots -- it only
-        // mirrors them.
+        // All four are protected, as in the original. get_associated_controlled_cores hands
+        // IVP the m_Cores vector.
         void core_is_going_to_be_deleted_event(IVP_Core* core) override;
         IVP_U_Vector<IVP_Core>* get_associated_controlled_cores() override;
-        // IVP_Controller slot 4 (.rdata:0639b61c): _purecall in this class's own table, so
-        // PhySys::Controller is abstract in retail and exports no body for it. Every
-        // concrete controller overrides it (the six exported overrides are protected, CShip's
-        // private). Retail's dispatcher is the per-PSI loop FUN_063496a0
-        // (.text:063498fa-0634990d, ivp_simulation_unit.cpp).
+        // Pure, as in the original, so CController is abstract; every concrete controller
+        // overrides it. IVP's simulation unit calls it once per PSI.
         void do_simulation_controller(IVP_Event_Sim* eventSim,
                                       IVP_U_Vector<IVP_Core>* coreList) override = 0;
         IVP_CONTROLLER_PRIORITY get_controller_priority() override;
         void Wakeup();  // retail: wakeup
 
     private:
-        // +0x04: the controlled cores (memsize +0x04, n_elems +0x06, elems +0x08), the vector
-        // get_associated_controlled_cores hands to IVP. Register adds the object's core
-        // (.text:06285cb0, grown through FUN_063441a0); the destructor, UnRegister and
+        // The controlled cores, the vector get_associated_controlled_cores hands to IVP.
+        // Register adds the object's core; the destructor, UnRegister and
         // core_is_going_to_be_deleted_event detach the controller and empty it.
         IVP_U_Vector<IVP_Core> m_Cores;
-        // Retail has a dword at +0x0c that only the copy constructor and operator= copy; nothing
-        // else writes or reads it, and the port leaves it out. Clear() still compares elems with
+        // The original has a dword here that only the copy constructor and operator= copy;
+        // nothing else writes or reads it, and the port leaves it out. Clear() still compares elems with
         // the address just past the vector (IVP's inline-buffer test), which elems never holds
         // here.
     };
@@ -403,7 +299,7 @@ namespace PhySys
     COMMON_API void __cdecl Shutdown(unsigned systemID);
 
     // ---- Update ----
-    // 0x299c0: world lookup, FUN_0628ca80(Dt) = IVP environment simulate step.
+    // Looks up the system's world and runs one IVP environment simulation step of dt.
     COMMON_API void __cdecl Update(unsigned systemID, float dt);
 
     // ---- Build hulls ----
@@ -412,49 +308,34 @@ namespace PhySys
     // retail: BuildIVP_Sphere
     COMMON_API void __cdecl BuildIVPSphere(CObject* object, float radius, CreateParms const& parms);
 
-    // ---- FLControllerGolem (CObject+0x60) ----
-    // Retail class name is RTTI-confirmed, not a guess: the leaf vftable installed at
-    // .text:06288fae is .rdata:0639c1c8, its Complete Object Locator sits at [0639c1c8-4] =
-    // 0639c1c4 -> 063a70e0, whose +0xC type-descriptor pointer (.rdata:063a70ec) is
-    // .data:063eb0f8 = ".?AVFLControllerGolem@@".
-    //
-    // The class is a genuine IVP_Controller: its constructor registers itself into the body's
-    // core via IVP_Core::register_controller (FUN_06349020 -> FUN_06349180) and its destructor
-    // detaches via FUN_06349030 -> FUN_06349110. It therefore derives from IVP_Controller, and
-    // its full definition lives in FLControllerGolem.cpp rather than here. Its two target
-    // setters, set_target_position (FUN_06343580, RET 0xc) and set_target_quaternion
-    // (FUN_06343670, RET 0x10), are members of the base IVP_Controller_Golem (ivp_controller.h);
-    // AnimDB::Update calls them on the controller directly. None of the functions below is a
-    // retail export (all are FUN_ addresses), so none is COMMON_API. (The class itself is
-    // declared at global scope above -- ".?AVFLControllerGolem@@" has no namespace qualifier,
-    // so it is NOT PhySys::FLControllerGolem.)
+    // ---- Golem controller (CObject::GolemController) ----
+    // CFLControllerGolem is an IVP controller: its constructor registers it with the body's
+    // core and its destructor detaches it. Its full definition is in FLControllerGolem.cpp. Its
+    // two target setters, set_target_position and set_target_quaternion, are members of the base
+    // IVP_Controller_Golem (ivp_controller.h); AnimDB::Update calls them on the controller
+    // directly. None of the functions below is exported, so none is COMMON_API.
 
-    // FUN_06343cc0 (.text:06343cc0-06343f63, __cdecl, 191 instructions). "Beam this body onto an absolute world pose by re-seating its
-    // fixed offset inside its own IVP_Core" -- see the definition in FLControllerGolem.cpp for the
-    // full instruction-level derivation.
+    // Beams a body onto an absolute world pose by re-seating its fixed offset inside its own
+    // IVP_Core; see the definition in FLControllerGolem.cpp.
     //
-    // Retail's argument list is (ReferenceBody, Body, Quat, Position, Unused). The fifth
-    // argument is pushed by BOTH of the DLL's two call sites (.text:0627e1ec inside
-    // AnimDB::Update's TransformState==2 arm, and .text:06343926 inside FUN_06343700) and read
-    // by NOTHING in the body -- the callee's frame only ever touches [ESP+param_1..param_4] --
-    // so it is dropped here rather than carried as a dead parameter.
+    // The original takes a fifth argument that both callers push and the body never reads; it
+    // is dropped here.
     //
-    // ReferenceBodyOrNull is retail's param_1, an IVP_Real_Object* whose cached narrow-phase
-    // world transform pre-multiplies the requested pose. It is the literal constant 0 at both
-    // call sites (verified instruction-by-instruction, not inferred) -- see the definition.
+    // referenceBodyOrNull is an IVP_Real_Object whose cached narrow-phase world transform
+    // pre-multiplies the requested pose. Both callers pass null.
     //
-    // WorldQuat is an IVP_U_Quat, IVP's (X,Y,Z,W) order, same convention as
+    // worldQuat is an IVP_U_Quat in IVP's (x, y, z, w) order, the same convention as
     // IVP_Controller_Golem::set_target_quaternion.
-    // Retail always returns 1 and neither call site inspects the result.
+    // Always returns 1, as in the original; neither caller inspects the result.
     bool __cdecl BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull,
                                      IVP_Real_Object* body,
                                      IVP_U_Quat const* worldQuat,
                                      Vector const& worldPosition);
 
-    // FUN_06288e60 (.text:06288e60-062890cd, __cdecl). The per-child-part physics finalize:
-    // switches on CreateParms::Type (+0x18), builds and primes the golem for mode 1, and for
-    // mode 2 welds the child body into its root's core. See its definition in
-    // FLControllerGolem.cpp for what is and is not ported.
+    // The per-child-part physics finalize: switches on CreateParms::Type, builds and primes the
+    // golem for ANIM_TECHNIQUE_GOLEM, and for ANIM_TECHNIQUE_MERGED welds the child body into
+    // its root's core. See its definition in FLControllerGolem.cpp for what is and is not
+    // ported.
     void __cdecl AttachGolemController(CObject* object, CreateParms const& parms);
 
     // ---- Attach / Detach ----
@@ -553,12 +434,12 @@ namespace Collision
     COMMON_API float __cdecl CalcCollisionDamage(float speed, float mass, float otherMass);
 }
 
-// ---- Instance detach helpers (retail FUN_0628a410 / FUN_0628a050, not exported) ----
-// Both unlink InstanceId's joint from its parent instance. When the instance is its owning
+// ---- Instance detach helpers (not exported) ----
+// Both unlink instanceID's joint from its parent instance. When the instance is its owning
 // CObject's own root: DetachInstanceInPlace releases that object, DetachInstance makes it a free
 // physics body (PhySys::Detach) and returns it. Otherwise the instance is a sub-part of the owner:
 // DetachInstanceInPlace erases the PartMap entries below it and destroys the instance,
-// DetachInstance splits it off into a new object (FUN_0628a0c0, PhySys_SplitInstance).
+// DetachInstance splits it off into a new object (PhySys_SplitInstance).
 // Bodies: src/Game/Common/Physics/PhySysBuild.cpp (end of file).
 void __cdecl DetachInstanceInPlace(long instanceID);
 CObject* __cdecl DetachInstance(long instanceID, PhySys::DetachParms const& parms);

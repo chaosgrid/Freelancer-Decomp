@@ -2,7 +2,7 @@
 // [CollisionConsts] damage entries, GetImpactDamageFromType and the two CalcCollisionDamage
 // compute damage from them. Declared in Common/PhySys.h.
 //
-// Retail: Common.dll (06302940..06302cb0).
+// Retail: Common.dll.
 
 #include "PhySysInternal.h"
 #include "Common/Constants.h"
@@ -10,9 +10,9 @@
 // Variables local to this file.
 namespace
 {
-    // DAT_063fcc58, a std::map<unsigned, float> (not multi): DecodeType(name) -> damage.
+    // A std::map<unsigned, float> (not multi): DecodeType(name) -> damage.
     std::map<unsigned, float> g_CollisionDamage;
-    // DAT_063ed178; written only by Collision::Load.
+    // Written only by Collision::Load.
     float g_CollisionMaxImpactSpeed = 250.0f;
 } // namespace
 
@@ -28,7 +28,7 @@ bool __cdecl Collision::Load(INIReader& reader)
     {
         if (reader.IsValue("damage"))
         {
-            // The amount is read before the TypeId test.
+            // The amount is read before the typeID test.
             unsigned typeID = DecodeType(reader.GetValueString(0));
             float amount = reader.GetValueFloat(1);
             if (typeID != 0)
@@ -63,10 +63,10 @@ float __cdecl Collision::GetImpactDamageFromType(unsigned typeID)
     return 0.0f;
 }
 
-// Type damage * (|RelVel| / max_impact_speed) * |Normal . unit(RelVel)|. No
+// Type damage * (|relVel| / max_impact_speed) * |normal . unit(relVel)|. No
 // retail binary calls it; the third argument is the velocity (its length is the one divided by
-// max_impact_speed). x87: the length stays unrounded; AbsDot and Ratio are stored as floats.
-// Returns 0 for a zero or NaN RelVel length.
+// max_impact_speed). x87: the length stays unrounded; absDot and ratio are stored as floats.
+// Returns 0 for a zero or NaN relVel length.
 // Retail: 0x06302ba0
 float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& normal,
                                               Vector const& relVel)
@@ -96,9 +96,9 @@ float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& norm
     return (float)(damage * ((double)(ratio) * (double)(absDot)));
 }
 
-// COLLISION_DAMAGE_FACTOR * Speed, scaled by OtherMass / Mass only when
-// Mass > OtherMass (NaN takes 1.0). Every retail caller passes the relative speed and two
-// get_mass results. x87: Scaled stays unrounded.
+// g_CollisionDamageFactor * speed, scaled by otherMass / mass only when
+// mass > otherMass (NaN takes 1.0). Every retail caller passes the relative speed and two
+// GetMass results. x87: scaled stays unrounded.
 // Retail: 0x06302cb0
 float __cdecl Collision::CalcCollisionDamage(float speed, float mass, float otherMass)
 {

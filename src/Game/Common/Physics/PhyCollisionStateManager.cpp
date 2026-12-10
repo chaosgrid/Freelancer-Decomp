@@ -1,8 +1,8 @@
-// PhySys::PhyCollisionStateManager: tracks one object's collision state, which other objects
+// PhySys::CPhyCollisionStateManager: tracks one object's collision state, which other objects
 // are intruding on it, and turns collisions on or off to match.
 //
 // It listens to the object's phantom and to the Ipion mindist enter and leave events. The class
-// is declared in PhySys.h.
+// is declared in PhyCollisionStateManager.h.
 //
 // Retail: Common.dll, Common\PhyCollisionStateManager.cpp.
 
@@ -19,17 +19,17 @@ namespace
 } // namespace
 
 // ============================================================================
-// PhySys::PhyCollisionStateManager
+// PhySys::CPhyCollisionStateManager
 // ============================================================================
 
+// Retail: 0x062814b0
 PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
     : m_OwnerObject(object)
     , m_IntruderCount(0)
     , m_IntruderTime(0.0f)
     , m_CollisionType(0)
 {
-    // FUN_062814b0. The archetype is read through an
-    // ICF-folded getter (CAsteroid::asteroidarch); Object is not tested.
+    // object is not tested.
     Archetype::CRootArchetype const* const arch = object->GetArchetype();
     if (arch != nullptr)
         m_CollisionType = (unsigned char)arch->PhantomPhysics;
@@ -45,9 +45,10 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CPhyCollisionStateM
 {
 }
 
+// Retail: 0x062814f0
 PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
 {
-    // FUN_062814f0. The owner is not tested. A body with a phantom controller has this manager
+    // The owner is not tested. A body with a phantom controller has this manager
     // removed from the phantom's listeners.
     IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
@@ -58,8 +59,8 @@ PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
     phantom->remove_listener_phantom(this);
 }
 
-// FUN_06280ad0 (ICF-shared with CPhysControllerEquip::operator=): no self test, padding not
-// copied.
+// No self test, padding not copied.
+// Retail: 0x06280ad0
 PhySys::CPhyCollisionStateManager& PhySys::CPhyCollisionStateManager::operator=(
     CPhyCollisionStateManager const& other)
 {
@@ -140,18 +141,20 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
     m_IntruderTime = 0.0f;
 }
 
+// Retail: 0x06281630
 bool PhySys::CPhyCollisionStateManager::GetDesiredCollisionState() const
 {
-    // FUN_06281630. The owner is not tested.
+    // The owner is not tested.
     IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return false;
     return (body->flags & 0x300) == 0x100;
 }
 
+// Retail: 0x06281650
 bool PhySys::CPhyCollisionStateManager::GetActualCollisionState() const
 {
-    // FUN_06281650: enabled and without a phantom controller.
+    // Enabled and without a phantom controller.
     IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return false;
@@ -184,21 +187,21 @@ void PhySys::CPhyCollisionStateManager::Update(float dt)
 // Helpers local to this file.
 namespace
 {
-    // IVP_Mindist_Base slot 1, get_objects, as every callback below starts.
+    // IVP_Mindist_Base::get_objects, as every callback below starts.
     void PhySys_GetMindistObjects(IVP_Mindist_Base* mindistBase, IVP_Real_Object* outPair[2])
     {
         mindistBase->get_objects(outPair);
     }
 
-    // The shared selection: the pair member that is not the owner -- Pair[1] when
-    // Pair[0]->client_data (+0xa4) is the owner, else Pair[0].
+    // The shared selection: the pair member that is not the owner -- pair[1] when
+    // pair[0]->client_data is the owner, else pair[0].
     IVP_Real_Object* PhySys_SelectOther(IVP_Real_Object* const pair[2], CObject const* owner)
     {
         return (owner == pair[0]->client_data) ? pair[1] : pair[0];
     }
 
     // The intruder filter both volume callbacks inline: an object without a client is
-    // ignored; when the owner's body location byte (+0x78) is 9, an intruder whose own
+    // ignored; when the owner's body location byte (the low byte of flags) is 9, an intruder whose own
     // (signed) location byte is 0x10 or 9 is ignored as well.
     bool PhySys_CountsAsIntruder(CObject const* owner, IVP_Real_Object const* other)
     {
@@ -237,9 +240,10 @@ void PhySys::CPhyCollisionStateManager::mindist_left_volume(IVP_Controller_Phant
               "Negative intruder count!");
 }
 
+// Retail: 0x062ed730
 void PhySys::CPhyCollisionStateManager::phantom_is_going_to_be_deleted_event(IVP_Controller_Phantom* phantomCtrl)
 {
-    // Empty; ICF-folded with CostumeDescriptions::warn (FUN_062ed730).
+    // Empty.
     (void)phantomCtrl;
 }
 
@@ -251,9 +255,10 @@ IVP_Real_Object* PhySys::CPhyCollisionStateManager::GetOtherObject(IVP_Mindist_B
     return PhySys_SelectOther(pair, m_OwnerObject);
 }
 
+// Retail: 0x06281970
 CObject* PhySys::CPhyCollisionStateManager::MindistToCobject(IVP_Mindist_Base* mindistBase)
 {
-    // FUN_06281970: the non-owner member's client.
+    // The non-owner member's client.
     IVP_Real_Object* pair[2];
     PhySys_GetMindistObjects(mindistBase, pair);
     return static_cast<CObject*>(PhySys_SelectOther(pair, m_OwnerObject)->client_data);

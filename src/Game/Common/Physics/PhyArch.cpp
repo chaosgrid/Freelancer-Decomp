@@ -1,7 +1,7 @@
 // PhyArch::LoadSurfaces: loads the collision surfaces of an archetype from its .sur file into
 // the map of PhyArch::Part records, one per part.
 //
-// Called from Archetype::Root::load after the mesh is bound. The Part type and GetDefaultPart
+// Called from Archetype::Root::Load after the mesh is bound. The Part type and GetDefaultPart
 // are declared in PhyArch.h.
 //
 // Retail: Common.dll, Common\PhyArch.cpp.
@@ -21,34 +21,34 @@
 #include <utility>
 #include <vector>
 
-// IVP's 16-byte aligned block allocator (FUN_06343fc0(size, align)) and its release
-// (FUN_06343ff0): ivp_malloc_aligned / ivp_free_aligned.
+// IVP's 16-byte aligned block allocator and its release: ivp_malloc_aligned /
+// ivp_free_aligned.
 #include "ivp_utility/ivp_malloc.h"
-#include "ivp_collision/ivp_compact_surface.h" // max_deviation_and_size (+0x1c)
+#include "ivp_collision/ivp_compact_surface.h"
 
 // Types and helpers local to this file.
 namespace
 {
     const char g_PhyArchSource[] = "E:\\FL\\Scratch\\Source\\Common\\PhyArch.cpp";
-    // .rdata:0639b6f4: the only .sur version LoadSurfaces accepts.
+    // The only .sur version LoadSurfaces accepts.
     const float SUR_VERSION = 2.0f;
 
     typedef std::map<unsigned, PhyArch::Part> PartMap;
 
-    // A compact surface's byte size: the dword at +0x1c, arithmetic shift right by 8.
+    // A compact surface's byte size: max_deviation_and_size, arithmetic shift right by 8.
     unsigned PhyArch_SurfaceByteSize(IVP_Compact_Surface const* surface)
     {
-        int const sizeAndFlags = (int)surface->max_deviation_and_size;   // +0x1c
+        int const sizeAndFlags = (int)surface->max_deviation_and_size;
         return (unsigned)(sizeAndFlags >> 8);
     }
 
-    // IFileSystem slot +0x14 with handle 0 and no position: Read(0, Buffer, Size, &Got, 0).
+    // IFileSystem::Read with handle 0 and no position.
     int PhyArch_Read(IFileSystem* filesys, void* buffer, unsigned long size, unsigned long* got)
     {
         return filesys->Read(0, buffer, size, got, 0);
     }
 
-    // The inline release every LoadSurfaces exit performs: `if (fs) fs->vtbl[2]()`.
+    // The inline release every LoadSurfaces exit performs.
     void PhyArch_Release(IFileSystem* filesys)
     {
         if (filesys != nullptr)
@@ -106,7 +106,7 @@ PhyArch::Part& PhyArch::Part::operator=(Part const& other)
         Surface = copy;
     }
     // Retail quirk kept: without a source surface, Surface keeps the pointer just freed, so a
-    // later destructor or clear() frees it again.
+    // later destructor or Clear() frees it again.
     return *this;
 }
 
@@ -131,7 +131,7 @@ void PhyArch::Part::Clear()
 // Retail: 0x0627fc80
 bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts)
 {
-    // A "DOS" FileSystem over SurPath through DALib::g_DataFileSystem's CreateInstance.
+    // A "DOS" FileSystem over surPath through DALib::g_DataFileSystem's CreateInstance.
     FileSystemDesc desc;
     desc.Init(surPath, "FileSystem");
     desc.Implementation = "DOS";

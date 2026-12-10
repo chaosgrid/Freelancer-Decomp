@@ -12,17 +12,16 @@
 // ============================================================================
 // CDeadReckonedVector implementation
 //
-// Q(t) = m_BasePosition + Velocity*t + 0.5*Acceleration*t^2 is fitted through the
+// Q(t) = m_BasePosition + m_Velocity*t + 0.5*m_Acceleration*t^2 is fitted through the
 // three newest samples (t=0 at the newest), and a corrective quadratic
 // Q2(tau) = m_BlendBasePosition + m_BlendVelocity*tau + 0.5*m_BlendAcceleration*tau^2 through
-// Samples[1] at tau=-T, the previously rendered position at tau=0 and the
+// m_Samples[1] at tau=-T, the previously rendered position at tau=0 and the
 // primary quadratic's value at tau=m_ConvergeWindow. Doit() renders Q2 until
-// ElapsedTime reaches m_ConvergeWindow and Q from then on.
+// m_ElapsedTime reaches m_ConvergeWindow and Q from then on.
 //
-// x87: retail works on the stack at 53-bit precision. Every Vector component is
-// rounded to float (each Vector goes through FUN_0628b030 or the operator
-// helpers FUN_06288800 / FUN_062887d0 / FUN_06288830); coefficients, lengths,
-// dots and times stay double. A float temporary below means retail stored one.
+// x87: retail works at 53-bit precision. Every Vector component is rounded to float (each
+// Vector goes through MakeVector or the operator helpers); coefficients, lengths, dots and
+// times stay double. A float temporary below means retail stored one.
 //
 // The copy constructor, operator=, CalcError, GetSample and the two Normalize
 // members are inline in Common/DeadReckonedVector.h, as retail compiled them.
@@ -49,12 +48,14 @@ namespace
                           (float)(v.z * s));
     }
 
-    // FUN_06288800 / FUN_062887d0: float operands, one rounding per component.
+    // Float operands, one rounding per component.
+    // Retail: 0x06288800
     inline Vector VecSub(Vector const& a, Vector const& b)
     {
         return MakeVector(a.x - b.x, a.y - b.y, a.z - b.z);
     }
 
+    // Retail: 0x062887d0
     inline Vector VecAdd(Vector const& a, Vector const& b)
     {
         return MakeVector(a.x + b.x, a.y + b.y, a.z + b.z);
@@ -70,8 +71,8 @@ namespace
     }
 } // namespace
 
-// Reset's stores, inlined. Deviation: retail never writes Samples or
-// Timestamps here, so they start indeterminate; the port zeroes them, since GetSample or a
+// Reset's stores, inlined. The original never writes m_Samples or m_Timestamps here, so they
+// start indeterminate; the port zeroes them, since GetSample or a
 // m_SampleCount==0 Doit could read them before the first sample.
 // Retail: 0x06290930
 CDeadReckonedVector::CDeadReckonedVector()
@@ -88,10 +89,11 @@ CDeadReckonedVector::~CDeadReckonedVector()
 {
 }
 
+// Retail: 0x06290a20
 void CDeadReckonedVector::Reset()
 {
-    // FUN_06290a20. Samples and Timestamps are not touched: a m_SampleCount==0
-    // Doit after Reset still projects from the old Samples[0].
+    // m_Samples and m_Timestamps are not touched: a m_SampleCount==0
+    // Doit after Reset still projects from the old m_Samples[0].
     m_BasePosition = MakeVector(0.0f, 0.0f, 0.0f);
     m_BlendBasePosition = MakeVector(0.0f, 0.0f, 0.0f);
     m_ProjectedPosition = MakeVector(0.0f, 0.0f, 0.0f);
@@ -111,7 +113,7 @@ void CDeadReckonedVector::Reset()
 void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
 {
     // History shift. With no samples yet all three slots take the new one;
-    // with one, only the two newest shift and Timestamps[2] is left alone;
+    // with one, only the two newest shift and m_Timestamps[2] is left alone;
     // otherwise all three shift.
     if (m_SampleCount == 0)
     {
@@ -186,7 +188,7 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
         double const dot = ((double)d2.x * d1.x + (double)d2.z * d1.z) +
                            (double)d2.y * d1.y;
 
-        // The fit runs unless Dot > 0 (NaN fits).
+        // The fit runs unless dot > 0 (NaN fits).
         if (!(dot > 0.0))
         {
             if (dot < -0.996194)
@@ -239,8 +241,8 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
         m_BlendBasePosition = m_ProjectedPosition;
         double const window = m_ConvergeWindow;
 
-        // The primary quadratic at tau = Window: ((0.5*A)*W)*W, each product
-        // rounded, then + (W*V + Base).
+        // The primary quadratic at tau = window: ((0.5*A)*window)*window, each product
+        // rounded, then + (window*V + Base).
         Vector const halfAcc = MakeVector(m_Acceleration.x * 0.5f, m_Acceleration.y * 0.5f,
                                           m_Acceleration.z * 0.5f);
         Vector const halfAccW = ScaleByDouble(halfAcc, window);
@@ -258,7 +260,7 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
         }
         else
         {
-            // Q2(Window) == Target and Q2(-SpanT) == Samples[1] with these signs.
+            // Q2(window) == target and Q2(-spanT) == m_Samples[1] with these signs.
             double const k1 = 1.0 / spanT - 1.0 / window;
             double const spanWindow = spanT + window;
             double const k2 = spanT / (spanWindow * window);
@@ -269,7 +271,7 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
             Vector const mixed = VecSub(oldK1, p1K3);
             m_BlendVelocity = VecAdd(targetK2, mixed);
 
-            // x87: three intermediates stay unrounded (Old.x*L1, P1.z*L3 and the
+            // x87: three intermediates stay unrounded (oldProjected.x*l1, p1.z*l3 and the
             // z difference); everything else is stored as a float first.
             double const l3 = 2.0 / (spanT * (spanT + window));
             float const p1XL3 = (float)(p1.x * l3);
@@ -319,7 +321,7 @@ void CDeadReckonedVector::Doit(double dt)
 
     double const elapsed2 = elapsed * elapsed;
     bool const blending = elapsed < m_ConvergeWindow;
-    // x87: Elapsed2 is then stored as a float into the same slot; only
+    // x87: elapsed2 is then stored as a float into the same slot; only
     // m_TrackedPosition uses the double.
     float const elapsed2f = (float)(elapsed2);
 
@@ -359,11 +361,12 @@ Vector const& CDeadReckonedVector::GetProjectedPosition()
     return m_ProjectedPosition;
 }
 
+// Retail: 0x062916e0
 Vector CDeadReckonedVector::ProjectVelocity(double dt)
 {
-    // FUN_062916e0. Retail quirk: (0.5*Acceleration)*Dt*Dt + Velocity, not the
-    // derivative A*Dt + V. x87: Dt stays double; x and y round after each
-    // multiply, z stays on the stack until the final add.
+    // Retail quirk: (0.5*m_Acceleration)*dt*dt + m_Velocity, not the
+    // derivative A*dt + V. x87: dt stays double; x and y round after each
+    // multiply, z stays unrounded until the final add.
     float const hx = m_Acceleration.x * 0.5f;
     float const hy = m_Acceleration.y * 0.5f;
     float const hz = m_Acceleration.z * 0.5f;

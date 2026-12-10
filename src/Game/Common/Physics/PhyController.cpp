@@ -1,4 +1,4 @@
-// PhySys::Controller, the base class of the game's physics controllers: construction, copying
+// PhySys::CController, the base class of the game's physics controllers: construction, copying
 // and the list of cores it controls.
 //
 // The class is declared in PhySys.h.
@@ -10,7 +10,7 @@
 using namespace CmnPhySys;
 
 // ============================================================================
-// PhySys::Controller
+// PhySys::CController
 // ============================================================================
 
 // Retail: 0x06285b50
@@ -56,7 +56,7 @@ void PhySys::CController::core_is_going_to_be_deleted_event(IVP_Core* core)
     (void)core;
     if (m_Cores.n_elems != 0)
     {
-        IVP_Controller_Detach_From_All_Cores(this, 1);   // FUN_06348f60(this, 1)
+        IVP_Controller_Detach_From_All_Cores(this, 1);
         m_Cores.Clear();
     }
 }
@@ -87,20 +87,20 @@ void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
     IVP_Core* const core = object->BodyPtr->core;
     ctrl->m_Cores.Add(core);
 
-    // FUN_06349040 on the controller manager's environment box.
+    // Reconciled through the controller manager's environment box.
     IVP_Environment* const* const holder = &core->Environment->controller_manager->environment;
     IVP_Controller_Reconcile_Associated_Cores(holder, ctrl);
 
     IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(ctrl);
 }
 
-// core_is_going_to_be_deleted_event's body on Ctrl. No null test.
+// core_is_going_to_be_deleted_event's body on ctrl. No null test.
 // Retail: 0x06285d10
 void __cdecl PhySys::CController::UnRegister(CController* ctrl)
 {
     if (ctrl->m_Cores.n_elems != 0)
     {
-        IVP_Controller_Detach_From_All_Cores(ctrl, 1);   // FUN_06348f60(Ctrl, 1)
+        IVP_Controller_Detach_From_All_Cores(ctrl, 1);
         ctrl->m_Cores.Clear();
     }
 }

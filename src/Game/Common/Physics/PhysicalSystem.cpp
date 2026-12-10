@@ -1,8 +1,8 @@
-// PhysicalSystem, the game's wrapper for one Ipion physics environment (one star system):
+// CPhysicalSystem, the game's wrapper for one Ipion physics environment (one star system):
 // creating bodies, stepping the simulation, collision events and ray and sphere queries.
 //
-// PhySys::Startup, Shutdown and Update drive it. Also the PhyPerfCounter that every
-// PhysicalSystem hands to its environment, which does nothing. The class is declared in
+// PhySys::Startup, Shutdown and Update drive it. Also the CPhyPerfCounter that every
+// CPhysicalSystem hands to its environment, which does nothing. The class is declared in
 // PhySysInternal.h.
 //
 // Retail: Common.dll, class PhysicalSystem.
@@ -13,10 +13,9 @@
 using namespace CmnPhySys;
 
 // ============================================================================
-// PhySys::PhyPerfCounter -- the IVP performance counter every PhysicalSystem hands to its
-// environment. RTTI: .?AVPhyPerfCounter@PhySys@@ : IVP_PerformanceCounter, vtable
-// .rdata:0639baac, 0xc bytes. Every slot is a no-op (ICF-shared RETs), the deleting call or
-// the destructor.
+// PhySys::CPhyPerfCounter -- the IVP performance counter every CPhysicalSystem hands to its
+// environment. Every function is a no-op except the self-delete when the environment goes away
+// and the destructor.
 // ============================================================================
 namespace PhySys
 {
@@ -56,7 +55,7 @@ namespace PhySys
 // Helpers local to this file.
 namespace
 {
-    // DAT_063fc0c8: the multiplayer time accumulator Update keeps (one double for all
+    // The multiplayer time accumulator Update keeps (one double for all
     // systems).
     double g_PhySysSimAccumulator = 0.0;
 
@@ -229,7 +228,7 @@ void CPhysicalSystem::AddRef()
         return;
 
     IVP_Environment_Create_Parms parms;
-    parms.CollisionFilter = this;                              // implicit upcast: this + 0x0c
+    parms.CollisionFilter = this;                              // implicit upcast to the filter base
     parms.PerformanceCounter = new PhySys::CPhyPerfCounter();
 
     Environment = IVP_Environment_Manager::get_environment_manager()->create_environment(
@@ -242,24 +241,23 @@ void CPhysicalSystem::AddRef()
     Environment->set_delta_PSI_time(psiTime);
 
     IVP_Range_Manager* const rangeManager = Environment->range_manager;
-    rangeManager->look_ahead_time_world = PhySys::g_RmgrLookAheadTimeWorld;                 // +0x20
-    rangeManager->look_ahead_max_radius_world = PhySys::g_RmgrLookAheadMaxRadiusWorld;     // +0x24
-    rangeManager->look_ahead_min_distance_world = PhySys::g_RmgrLookAheadMinDistanceWorld; // +0x28
-    rangeManager->look_ahead_max_distance_world = PhySys::g_RmgrLookAheadMaxDistanceWorld; // +0x2c
-    rangeManager->look_ahead_min_seconds_world = PhySys::g_RmgrLookAheadMinSecondsWorld;   // +0x30
-    rangeManager->look_ahead_time_intra = PhySys::g_RmgrLookAheadTimeIntra;                 // +0x0c
-    rangeManager->look_ahead_max_radius_intra = PhySys::g_RmgrLookAheadMaxRadiusIntra;     // +0x10
-    rangeManager->look_ahead_min_distance_intra = PhySys::g_RmgrLookAheadMinDistanceIntra; // +0x14
-    rangeManager->look_ahead_max_distance_intra = PhySys::g_RmgrLookAheadMaxDistanceIntra; // +0x18
-    rangeManager->look_ahead_min_seconds_intra = PhySys::g_RmgrLookAheadMinSecondsIntra;   // +0x1c
+    rangeManager->look_ahead_time_world = PhySys::g_RmgrLookAheadTimeWorld;
+    rangeManager->look_ahead_max_radius_world = PhySys::g_RmgrLookAheadMaxRadiusWorld;
+    rangeManager->look_ahead_min_distance_world = PhySys::g_RmgrLookAheadMinDistanceWorld;
+    rangeManager->look_ahead_max_distance_world = PhySys::g_RmgrLookAheadMaxDistanceWorld;
+    rangeManager->look_ahead_min_seconds_world = PhySys::g_RmgrLookAheadMinSecondsWorld;
+    rangeManager->look_ahead_time_intra = PhySys::g_RmgrLookAheadTimeIntra;
+    rangeManager->look_ahead_max_radius_intra = PhySys::g_RmgrLookAheadMaxRadiusIntra;
+    rangeManager->look_ahead_min_distance_intra = PhySys::g_RmgrLookAheadMinDistanceIntra;
+    rangeManager->look_ahead_max_distance_intra = PhySys::g_RmgrLookAheadMaxDistanceIntra;
+    rangeManager->look_ahead_min_seconds_intra = PhySys::g_RmgrLookAheadMinSecondsIntra;
 
     // Zero gravity (the fourth float is not written).
     IVP_U_Point gravity;
     gravity.set(0.0f, 0.0f, 0.0f);
     Environment->set_gravity(&gravity);
 
-    // The IVP helpers take void*, so the base sub-objects are formed first (implicit upcasts:
-    // IVP_Listener_Object at +0x00, IVP_Listener_Collision at +0x04).
+    // The IVP helpers take void*, so the base sub-objects are formed first (implicit upcasts).
     IVP_Listener_Object* const objectListener = this;
     IVP_Listener_Collision* const collisionListener = this;
     Environment->add_listener_object(objectListener);
@@ -312,7 +310,7 @@ void CPhysicalSystem::Update(float dt)
                 for (std::set<CObject*>::iterator it = MovingObjects.begin(); it != MovingObjects.end(); ++it)
                     PhySys_SyncObjectFromBody(*it);
             }
-            // The remainder, when above 1e-5f (DAT_0639c3f0).
+            // The remainder, when above 1e-5f.
             if (g_PhySysSimAccumulator > (double)(1.0e-5f))
             {
                 Environment->simulate_dtime((float)(g_PhySysSimAccumulator));
@@ -331,12 +329,12 @@ void CPhysicalSystem::Update(float dt)
 // Retail: 0x0628ccf0
 void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, float length)
 {
-    // The start is m_LastPos when the beam moved, else its m_WorldPosition.
+    // The start is the stored last position when the beam moved, else its position.
     Vector const& source = (beam->GetMoved() != 0) ? beam->GetStoredLastPos() : beam->GetPosition();
     Vector start = source;
 
-    // When BULLET_LENGTH_FUDGE * 0.5f < Length (NaN skips): Length += fudge, and the start is
-    // pulled back by (Direction * fudge) * 0.5f.
+    // When g_BulletLengthFudge * 0.5f < length (NaN skips): length += fudge, and the start is
+    // pulled back by (direction * fudge) * 0.5f.
     const float fudge = PhySys::g_BulletLengthFudge;
     if ((double)(fudge) * 0.5f < length)
     {
@@ -402,7 +400,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
                                                             : 0;
         event.PartIDB = 0;
 
-        // The hit point Start + Direction * Distance becomes the beam's m_WorldPosition.
+        // The hit point start + direction * distance becomes the beam's position.
         Vector step;
         step.x = (float)((double)(distance) * vpRaySolverTemplate.ray_normized_direction.x);
         step.y = (float)((double)(distance) * vpRaySolverTemplate.ray_normized_direction.y);
@@ -492,7 +490,7 @@ IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& 
     if (vpRealObjectConstructionTemplate->Material == nullptr)
         vpRealObjectConstructionTemplate->Material = g_PhySysMaterial;
 
-    // The radius is passed by address (FUN_0634cdf0).
+    // The radius is passed by address.
     float ballRadius = radius;
     return Environment->create_ball(&ballRadius, vpRealObjectConstructionTemplate, &rotation, &ballPosition);
 }
@@ -501,9 +499,10 @@ IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& 
 // PhySys::Startup / Shutdown
 // ============================================================================
 
+// Retail: 0x06289510
 void __cdecl PhySys::Startup(unsigned systemID)
 {
-    // FUN_06289510: the material singleton once (both constants doubles rounded to float),
+    // The material singleton once (both constants doubles rounded to float),
     // then the system by id, created on a miss, and its reference count bumped.
     if (g_PhySysMaterial == nullptr)
     {
@@ -535,8 +534,8 @@ void __cdecl PhySys::Shutdown(unsigned systemID)
             g_PhysicalSystems.erase(it);
     }
 
-    // The material goes when the map is empty, whether or not SystemId was found; then IVP's
-    // cached point-soup surface is freed (FUN_0636c7e0).
+    // The material goes when the map is empty, whether or not systemID was found; then IVP's
+    // cached point-soup surface is freed.
     if (!g_PhysicalSystems.empty())
         return;
 
@@ -550,10 +549,11 @@ void __cdecl PhySys::Shutdown(unsigned systemID)
 // PhySys::Update
 // ============================================================================
 
+// Retail: 0x062899c0
 void __cdecl PhySys::Update(unsigned systemID, float dt)
 {
-    // FUN_062899c0. A missing SystemId updates the map head node's unconstructed storage
-    // (retail quirk, see PhySys_FindSystem).
+    // A missing systemID updates the map head node's unconstructed storage, as in the original
+    // (see PhySys_FindSystem).
     PhySys_FindSystem(systemID).Update(dt);
 }
 
@@ -561,8 +561,8 @@ void __cdecl PhySys::Update(unsigned systemID, float dt)
 // Queries: ray / sphere queries against the system's IVP environment
 // ============================================================================
 
-// The ray From -> To against every object of this system's environment, nearest
-// hit first, at most MaxHits; hits without a client object are skipped. Returns the number
+// The ray from -> to against every object of this system's environment, nearest
+// hit first, at most maxHits; hits without a client object are skipped. Returns the number
 // written.
 // Retail: 0x0628d1a0
 int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, PhySys::RayHit* hits, int maxHits)
@@ -637,8 +637,8 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
     return count;
 }
 
-// Every object whose client is non-null goes to OutObjects, at most MaxObjects.
-// Returns Count. Nothing else is tested.
+// Every object whose client is non-null goes to outObjects, at most maxObjects.
+// Returns the count. Nothing else is tested.
 // Retail: 0x0628d450
 int CPhysicalSystem::FindSphereCollisions(Vector const& center, float radius, CObject** outObjects, int maxObjects)
 {

@@ -1,7 +1,7 @@
 // FLControllerGolem, the force controller that pulls a physics body toward a target pose, and
 // the defaults of its FLControllerGolemParms tuning struct.
 //
-// The controller sits at CObject+0x60 and integrates forces and torques each simulation step
+// The controller is held in CObject::GolemController and integrates forces and torques each simulation step
 // (do_simulation_controller), or teleports the body when it is too far off (beam_to_target).
 // CRemotePhysicsController (RemotePhysics.cpp) is its other subclass.
 //
@@ -13,33 +13,22 @@
 using namespace CmnPhySys;
 
 // ============================================================================
-// FLControllerGolem -- the force controller at CObject+0x60
+// CFLControllerGolem -- the golem force controller
 // ============================================================================
 //
-// The class name is from RTTI: vftable .rdata:0639c1c8, COL 063a70e0, type descriptor
-// .data:063eb0f8 ".?AVFLControllerGolem@@".
-//
-// VTABLE (8 slots, .rdata:0639c1c8). The indices follow PhySys::Controller's vftable
-// (.rdata:0639b60c), whose exported get_controller_priority sits at +0x14, slot 5:
-//   [0] +0x00  core_is_going_to_be_deleted_event -- LAB_06342fc0, delete-self through slot 6.
-//   [1] +0x04  LAB_0627cd20, inherited from PhySys::Controller (loads a fixed .rdata float).
-//              Not overridden, not ported.
-//   [2] +0x08  get_associated_controlled_cores -- LAB_06285a60, the global vector DAT_0658a9e8
-//              (IVP_Controller_Independent's).
-//   [3] +0x0c  LAB_063435f0, IVP_Controller_Golem::reset_time (rebases +0x64/+0x68).
-//   [4] +0x10  do_simulation_controller -- LAB_06343150, the per-tick force/torque integrator.
-//   [5] +0x14  get_controller_priority -- LAB_06285a70, 500 (IVP_Controller_Motion's).
-//   [6] +0x18  scalar deleting destructor -- FUN_062890d0.
-//   [7] +0x1c  beam_to_target -- LAB_06288950; _purecall in the abstract base (063a53dc). The
-//              integrator's teleport fallback (see beam_to_target).
+// core_is_going_to_be_deleted_event deletes the controller. get_associated_controlled_cores
+// is IVP_Controller_Independent's, get_controller_priority IVP_Controller_Motion's (500).
+// reset_time and do_simulation_controller come from IVP_Controller_Golem; the leaf adds
+// beam_to_target, the integrator's teleport fallback, which is pure in the base.
 
 // FLControllerGolemParms is declared in PhySysInternal.h (PhySys::RCBegin builds one
 // too).
 
-// FUN_06342c40 + FUN_06343020: the two-stage default constructor of the tuning struct.
+// The two-stage default constructor of the tuning struct.
+// Retail: 0x06343020
 FLControllerGolemParms::FLControllerGolemParms()
 {
-    // FUN_06342c40 zeroes nine dwords first, then sets the non-zero defaults.
+    // The first stage zeroes nine dwords, then sets the non-zero defaults.
     ForceFactor = 0.8f;
     DampFactor = 1.0f;
     TorqueFactor = 0.8f;
@@ -57,41 +46,34 @@ FLControllerGolemParms::FLControllerGolemParms()
     Field_0x34 = 5.0f;
 }
 
-// IVP_Event_Sim, the context every controller's slot 4 receives (built by FUN_063499c0,
-// dispatched by FUN_063496a0), is declared in ivp_controller.h.
+// IVP_Event_Sim, the context every controller's do_simulation_controller receives, is declared
+// in ivp_controller.h.
 
-// IVP_Controller_Golem is declared in ivp_controller.h. Retail has the abstract
-// IVP_Controller_Golem (vftable 063a53dc) with two leaves, FLControllerGolem (0639c1c8) and
-// CRemotePhysicsController (0639ba38, Common/RemotePhysics.h), over
-// IVP_Controller_Motion : IVP_Controller_Independent : IVP_Controller (CHDs 063a70d0 /
-// 063a6af8). Motion owns +0x04..+0x5c (ctor/dtor FUN_06342c80 / FUN_06342fd0), the golem layer
-// +0x60..+0xcc. The base classes have no data members, so the retail offsets hold in the port.
+// IVP_Controller_Golem is declared in ivp_controller.h. It is abstract and has two leaves,
+// CFLControllerGolem and CRemotePhysicsController (Common/RemotePhysics.h), over
+// IVP_Controller_Motion : IVP_Controller_Independent : IVP_Controller.
 //
 // Field notes:
-// - CurrentTargetPosition (+0x04) / CurrentTargetQuat (+0x14), Motion's: zero vector and
-//   identity quaternion from FUN_06342c80. The golem's slot 4 recomputes them every tick as the
-//   target pose extrapolated to now (TargetPosition + dt*TargetSpeed; TargetQuat or the slerp
-//   toward TargetRotQuat) and reads them back for the errors. Deviation: retail never
-//   initialises the +0x10 pad; zeroed here.
-// - Motion +0x24..+0x5c come from the parms (MaxTranslationForce +0x10..+0x18, MaxTorque +0x20
-//   broadcast, the four factors +0x00..+0x0c) and the body (Environment = IVP_Object+0x18,
-//   Core = IVP_Real_Object+0x98). The +0x30 / +0x40 pads are unwritten.
-// - SmoothedPositionErrorSq (+0x60): an exponentially decaying (0.9f, DAT_063a53fc) sum of the
-//   squared position error, written by slot 4. Nothing in the golem cluster reads it back; its
-//   consumer, if any, was not found.
-// - TargetPositionTime / TargetQuatTime (+0x64 / +0x6c): an IVP_Time copied as two raw dwords.
-//   Slot 4 subtracts them as two separate floats ((lo - +0x64) + (hi - +0x68)), which is what
-//   settles IVP_Time as a float pair. Kept as float[2] so the offsets stay retail's;
+// - CurrentTargetPosition / CurrentTargetQuat, Motion's: zero vector and identity quaternion
+//   from the Motion constructor. The golem's do_simulation_controller recomputes them every
+//   tick as the target pose extrapolated to now (TargetPosition + dt*TargetSpeed; TargetQuat
+//   or the slerp toward TargetRotQuat) and reads them back for the errors. The original never
+//   initialises the padding float of CurrentTargetPosition; it is zeroed here.
+// - Motion's limits and factors come from the parms (MaxTranslationForce, MaxTorque broadcast
+//   to all three axes, the four factors) and the body (Environment, Core). Its padding floats
+//   are unwritten.
+// - SmoothedPositionErrorSq: an exponentially decaying (0.9f) sum of the squared position
+//   error, written by do_simulation_controller. Nothing in the golem code reads it back.
+// - TargetPositionTime / TargetQuatTime: an IVP_Time copied as two raw dwords.
+//   do_simulation_controller subtracts the halves as two separate floats. Kept as float[2]:
 //   [0] time_base, [1] time_offset.
-// - InvRotDeltaTime +0x74 (1.0f default), bHasTargetRotQuat +0x78, TargetQuat +0x7c and
-//   TargetRotQuat +0x8c (identity), TargetPosition +0x9c and TargetSpeed +0xac (zeroed, pads
-//   unwritten), MaxDeltaPosition +0xbc, DeltaOrientation +0xc0, Field_0xc4/c8/cc from parms
-//   +0x2c/+0x30/+0x34 (10.0f / 1e20f / 5.0f in practice).
+// - InvRotDeltaTime (1.0f default), bHasTargetRotQuat, TargetQuat and TargetRotQuat
+//   (identity), TargetPosition and TargetSpeed (zeroed, padding unwritten), MaxDeltaPosition,
+//   DeltaOrientation, and Field_0xc4/c8/cc from the parms' Field_0x2c/0x30/0x34
+//   (10.0f / 1e20f / 5.0f in practice).
 
-// The leaf. Its constructor is inlined into FUN_06288e60 (vftable stamped right after
-// FUN_06343050 returns); the scalar deleting destructor FUN_062890d0 jumps into FUN_06343120,
-// so the leaf destructor adds nothing.
-// Retail size 0xd0 (operator new at 06288f67).
+// The leaf. Its constructor is inlined into AttachGolemController, and its destructor adds
+// nothing to the base's.
 class CFLControllerGolem : public IVP_Controller_Golem  // retail: FLControllerGolem
 {
 public:
@@ -102,22 +84,23 @@ public:
 
     virtual ~CFLControllerGolem() {}
 
-    // Vftable slot 7.
+    // The teleport fallback of do_simulation_controller.
     virtual int beam_to_target(IVP_Event_Sim const* eventSim, int reason) override;
 };
 
-// Slot 2 (LAB_06285a60) is IVP_Controller_Independent's; the golem does not declare it.
+// get_associated_controlled_cores is IVP_Controller_Independent's; the golem does not declare
+// it.
 
-// FUN_06348f50 (IVP_Controller_Manager::ensure_core_to_be_in_simulation) and FUN_0634bb90
-// (IVP_Environment::add_revive_core) are IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation
-// / IVP_Environment::add_revive_core in src/ThirdParty/IVP/ivp_physics/ivp_environment.cpp.
+// IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation and IVP_Environment::add_revive_core
+// are in src/ThirdParty/IVP/ivp_physics/ivp_environment.cpp.
 
-// FUN_06343050. Both arguments go unchanged to the IVP_Controller_Motion constructor
-// FUN_06342c80; this level then fills +0x60..+0xcc.
+// Both arguments go unchanged to the IVP_Controller_Motion constructor; this level then fills
+// its own fields.
+// Retail: 0x06343050
 IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* inBody, FLControllerGolemParms const& parms)
     : IVP_Controller_Motion(inBody, parms)
 {
-    // FUN_06343050's own share.
+    // This level's own fields.
     SmoothedPositionErrorSq = 0.0f;
     InvRotDeltaTime = 1.0f;
     bHasTargetRotQuat = 0;
@@ -131,7 +114,7 @@ IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* inBody, FLController
     TargetRotQuat.z = 0.0f;
     TargetRotQuat.w = 1.0f;
 
-    // Retail leaves the fourth floats (+0xa8, +0xb8) unwritten; so does the port.
+    // The fourth floats of TargetPosition and TargetSpeed stay unwritten, as in the original.
     TargetPosition.set(0.0f, 0.0f, 0.0f);
     TargetSpeed.set(0.0f, 0.0f, 0.0f);
 
@@ -141,19 +124,17 @@ IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* inBody, FLController
     Field_0xc8 = parms.Field_0x30;
     Field_0xcc = parms.Field_0x34;
 
-    // The two IVP_Time stamps (+0x64..+0x70) are not written here either; every creator
+    // The two IVP_Time stamps are not written here either; every creator
     // primes them at once with set_target_position / set_target_quaternion.
 }
 
-// FUN_06343120, a tail jump to the IVP_Controller_Motion destructor FUN_06342fd0 (which
-// detaches the controller). Scalar deleting wrapper FUN_06343100; the leaves use FUN_062890d0
-// (FLControllerGolem) and FUN_06285a80 (CRemotePhysicsController).
+// Adds nothing to the IVP_Controller_Motion destructor, which detaches the controller.
+// Retail: 0x06343120
 IVP_Controller_Golem::~IVP_Controller_Golem()
 {
 }
 
-// Vftable slot 3, shared by both leaves. Moves set_target_position's stamp
-// (+0x64/+0x68) back by Delta and renormalises the fractional half into [0, 1]; TargetQuatTime
+// Shared by both leaves. Moves set_target_position's stamp back by delta and renormalises the fractional half into [0, 1]; TargetQuatTime
 // is not touched. The carry loop runs on strictly greater, the borrow loop on !(x >= 0)
 // (unordered enters it). x87: the loop tests use the unrounded difference, except the borrow
 // entry test, which reloads the stored float.
@@ -183,8 +164,9 @@ void IVP_Controller_Golem::reset_time(IVP_Time delta)
     } while (!(offset >= 0.0));
 }
 
-// FUN_06343580 (__thiscall). Argument order from the call sites (FUN_06288e60 at 0628909c,
-// AnimDB::Update at 0627e2c3).
+// Stores the target position and speed with their time stamp and wakes the core. Callers are
+// AttachGolemController and AnimDB::Update.
+// Retail: 0x06343580
 void IVP_Controller_Golem::set_target_position(Vector const& inTargetPosition,
                                                Vector const& inTargetSpeed,
                                                IVP_Time const& time)
@@ -196,24 +178,24 @@ void IVP_Controller_Golem::set_target_position(Vector const& inTargetPosition,
     TargetPosition.set(inTargetPosition.x, inTargetPosition.y, inTargetPosition.z);
     TargetSpeed.set(inTargetSpeed.x, inTargetSpeed.y, inTargetSpeed.z);
 
-    // FUN_06348f50: enqueue the core for wakeup. No test on Core.
+    // Enqueue the core for wakeup. No test on Core.
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 }
 
-// FUN_06343670 (__thiscall). The call sites pass the IVP-ordered quaternion, the same IVP_Time
-// as the position call, and 0, 0.
+// The callers pass the IVP-ordered quaternion, the same IVP_Time as the position call, and
+// null, 0.
+// Retail: 0x06343670
 void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* inTargetQuat,
                                                  IVP_Time const& time,
                                                  IVP_U_Quat const* inTargetRotQuatOrNull,
                                                  float deltaTime)
 {
-    // (X,Y,Z,W) order, straight onto IVP_U_Quat's x/y/z/w (+0x7c).
+    // (X,Y,Z,W) order, straight onto IVP_U_Quat's x/y/z/w.
     TargetQuat.x = inTargetQuat->x;
     TargetQuat.y = inTargetQuat->y;
     TargetQuat.z = inTargetQuat->z;
     TargetQuat.w = inTargetQuat->w;
 
-    // The 1.0f numerator is DAT_063a53d0.
     if (inTargetRotQuatOrNull != nullptr)
     {
         TargetRotQuat.x = inTargetRotQuatOrNull->x;
@@ -226,21 +208,21 @@ void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* inTargetQuat,
     else
     {
         bHasTargetRotQuat = 0;
-        // InvRotDeltaTime (+0x74) is left as it was, as in retail.
+        // InvRotDeltaTime is left as it was, as in retail.
     }
 
     // A separate stamp from set_target_position's, copied after the branch.
     TargetQuatTime[0] = time.time_base;
     TargetQuatTime[1] = time.time_offset;
 
-    // FUN_06348f50, no test on Core.
+    // Enqueue the core for wakeup, no test on Core.
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 }
 
 // ============================================================================
-// LAB_06343150 -- vftable slot 4, do_simulation_controller.
+// do_simulation_controller
 // ============================================================================
-// Dispatched by the per-PSI controller loop FUN_063496a0 (ivp_simulation_unit.cpp).
+// Called by IVP's per-PSI controller loop (ivp_simulation_unit.cpp).
 //
 // A critically damped PD servo that drags the body onto the extrapolated target pose by direct
 // edits of Core->Speed and Core->RotSpeed (never SpeedChange/RotSpeedChange). Per axis:
@@ -253,26 +235,25 @@ void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* inTargetQuat,
 // x87 gates (all reproduced, NaN included):
 // - Position teleport on |posErr|^2 strictly greater than MaxDeltaPosition^2; NaN keeps going.
 // - Force and torque clamps run on >= the bound; the sign is restored by a copysign against
-//   0.0f (DAT_063a53d4), not a compare with the bound.
+//   0.0f, not a compare with the bound.
 // - Orientation teleport: the operands are reversed from the position gate
 //   (DeltaOrientation^2 < |rotErr|^2 teleports).
-// - The torque scale is negated when the quaternion dot product is >= 0 (C0 clear at
-//   06343471): the error is current relative to target, so the correction opposes it, and the
-//   dot flips the sign for the other double-cover representation (NaN keeps it positive).
-// - The error accumulator decays by 0.9f (DAT_063a53fc).
+// - The torque scale is negated when the quaternion dot product is >= 0: the error is current
+//   relative to target, so the correction opposes it, and the dot flips the sign for the other
+//   double-cover representation (NaN keeps it positive).
+// - The error accumulator decays by 0.9f.
 //
-// FPU-stack ordering that matters: the extrapolation keeps two live copies of the elapsed time
-// so x multiplies the original dt; position stores come out x, y with z moved as an integer;
-// both clamp loops walk z to x. Retail reaches Core's per-axis inertia (Core+0x14) through
-// biased addressing (EBP = Core - this), which is why MaxTorque (this+0x34) and RotInertia walk
-// in lockstep 0x20 apart.
+// x87 ordering that matters: the extrapolation keeps two live copies of the elapsed time so x
+// multiplies the original dt; position stores come out x, y with z moved as an integer; both
+// clamp loops walk z to x.
+// Retail: 0x06343150
 void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
                                                     IVP_U_Vector<IVP_Core>* affectedCores)
 {
     // The affected-core list is never read.
     (void)affectedCores;
 
-    // Retail tests none of EventSim / environment / Body / Core.
+    // None of eventSim, the environment, Body or Core is tested, as in the original.
 
     float const dt = eventSim->delta_time;
     float const iDt = eventSim->i_delta_time;
@@ -305,19 +286,19 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     }
 
     // ---- 2. Position error, and the teleport escape hatch ----
-    // Core+0x124..+0x12c is MWorldFCore.vv, the matrix's translation row.
+    // MWorldFCore.vv is the matrix's translation row.
     IVP_U_Point delta;
     delta.k[0] = CurrentTargetPosition.k[0] - Core->MWorldFCore.vv.k[0];
     delta.k[1] = CurrentTargetPosition.k[1] - Core->MWorldFCore.vv.k[1];
     delta.k[2] = CurrentTargetPosition.k[2] - Core->MWorldFCore.vv.k[2];
 
-    // Flag bits 0x0C00 at Body+0x78 clear: the body is offset from its core's origin, so the
+    // Flag bits 0x0C00 of Body->flags clear: the body is offset from its core's origin, so the
     // core-to-object shift is rotated into world space and taken out of the error.
     if ((Body->flags & 0x0C00) == 0)
     {
         IVP_U_Point shiftWorld;
         Core->MWorldFCore.vmult(&Body->shift_core_f_object, &shiftWorld);
-        delta.subtract(&delta, &shiftWorld);  // FUN_0628bea0, this = v1 - v2
+        delta.subtract(&delta, &shiftWorld);  // this = v1 - v2
     }
 
     // Written out because retail sums (y^2 + z^2) + x^2, not quad_length()'s order. x87: never
@@ -340,7 +321,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     delta.k[1] *= ForceFactor;
     delta.k[2] *= ForceFactor;
 
-    // Two add_multiple calls (FUN_0628be60, this = v1 + v2*f), the second negated: the velocity
+    // Two add_multiple calls (this = v1 + v2*f), the second negated: the velocity
     // error, target minus actual. Each scale is rounded to a float argument.
     float const dampDt = DampFactor * dt;
     delta.k[0] = (float)((double)(dampDt) * TargetSpeed.k[0] + delta.k[0]);
@@ -377,8 +358,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     Core->Speed.y = (float)((double)(delta.k[1]) * iDt + Core->Speed.y);
 
     // ---- 4. Orientation error, and its own teleport escape hatch ----
-    // conj(target) * current, then 2*asin of each xyz component as the rotation vector
-    // (FUN_063510c0 / FUN_063510f0 / FUN_06350a60).
+    // conj(target) * current, then 2*asin of each xyz component as the rotation vector.
     IVP_U_Quat invTargetQuat;
     invTargetQuat.set_invert_unit(&CurrentTargetQuat);
 
@@ -420,9 +400,8 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     rotError.k[0] = (float)(rotScale * rotError.k[0]);
     rotError.k[1] = (float)(rotError.k[1] * rotScale);
 
-    // Retail: rotation is damped with DampFactor (+0x48, fld [esi+48h] at 063434C3), the
-    // linear factor; the golem never reads AngularDampFactor (+0x50), which only the
-    // IVP_Controller_Motion servo uses.
+    // As in the original, rotation is damped with DampFactor, the linear factor; the golem
+    // never reads AngularDampFactor, which only the IVP_Controller_Motion servo uses.
     double const negDamp = -(double)(DampFactor);
     float rotDelta[3];
     rotDelta[0] = (float)(negDamp * Core->RotSpeed.x + rotError.k[0]);
@@ -454,10 +433,10 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     Core->RotSpeed.z = rotDelta[2] + Core->RotSpeed.z;
 }
 
-// FUN_06343130: a hard teleport of the body onto the extrapolated target pose
-// (IVP_Real_Object::beam_object_to_new_position, FUN_06345f90, with
-// optimize_for_repeated_calls = 1). CRemotePhysicsController calls it too. The event argument
-// is never read.
+// A hard teleport of the body onto the extrapolated target pose
+// (IVP_Real_Object::beam_object_to_new_position with optimize_for_repeated_calls = 1).
+// CRemotePhysicsController calls it too. The event argument is never read.
+// Retail: 0x06343130
 void IVP_Controller_Golem::beam_to_current_target(IVP_Event_Sim const* eventSim)
 {
     (void)eventSim;
@@ -477,7 +456,7 @@ int CFLControllerGolem::beam_to_target(IVP_Event_Sim const* eventSim, int reason
 }
 
 // ============================================================================
-// PhySys::BeamBodyToWorldPose -- FUN_06343cc0
+// PhySys::BeamBodyToWorldPose
 //
 // Seats the body at an absolute world pose without moving its core: it recomputes the body's
 // offset within the core (q_core_f_object / shift_core_f_object, via ApplyLocalCsys), which is
@@ -485,18 +464,18 @@ int CFLControllerGolem::beam_to_target(IVP_Event_Sim const* eventSim, int reason
 // manager's outer margin, frees the narrow-phase cache slot, recalculates mindists and drains
 // any hull-pool listeners the bump invalidated.
 //
-// __cdecl. Both call sites (AnimDB::Update and FUN_06343700) pass 0 as the first argument and
-// a fifth argument the body never reads. Constants: DAT_063a53d4 0.0f, DAT_063a5400 10.0f,
-// DAT_063a5404 0.01f. ApplyLocalCsys is vtable slot 2, which neither leaf (IVP_Polygon,
-// IVP_Ball) overrides.
+// Both callers (AnimDB::Update and IVP_Merge_Object_Into_Core) pass null as the first
+// argument; the original also takes a fifth argument the body never reads. ApplyLocalCsys is a
+// virtual that neither leaf (IVP_Polygon, IVP_Ball) overrides.
 // ============================================================================
+// Retail: 0x06343cc0
 bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, IVP_Real_Object* object,
                                          IVP_U_Quat const* worldQuat, Vector const& worldPosition)
 {
 
     // ---- The reference/base transform ----
-    // Retail's FUN_06273bc0 placement-construct calls run Csys::Csys, which writes nothing;
-    // not reproduced.
+    // The original constructs the matrices through Csys::Csys, which writes nothing; not
+    // reproduced.
     IVP_U_Matrix localBase;
     if (referenceBodyOrNull != nullptr)
     {
@@ -542,7 +521,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     PhySys_Vec3AddMul((Vector&)coreWorld.vv, core->PosWorldFCore, core->DeltaWorldFCore, dTime);
 
     // ---- Re-seat the body inside its core ----
-    // inverse(Combined) * CoreWorld: the core's frame in the object's frame, which
+    // inverse(combined) * coreWorld: the core's frame in the object's frame, which
     // ApplyLocalCsys inverts back into shift_core_f_object / q_core_f_object.
     IVP_U_Matrix objectFromCore;
     combined.mimult4(&coreWorld, &objectFromCore);
@@ -571,7 +550,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     float excess = (float)excessExact;
     while (!(excessExact >= 0.0))
     {
-        // The live entry's IVP_Listener_Hull gets hull_limit_exceeded_event (slot 1).
+        // The live entry's IVP_Listener_Hull gets hull_limit_exceeded_event.
         IVP_Hull_Manager::Entry& e = hull.Pool.PoolEntries[hull.Pool.PoolLiveIndex];
         static_cast<IVP_Listener_Hull*>(e.Payload)->hull_limit_exceeded_event(&hull, excess);
 
@@ -596,12 +575,13 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     return true;  // constant, never inspected
 }
 
-// FUN_06288e60 (__cdecl). The per-child-part physics finalize; its only caller is FUN_06288b30,
-// the loop that spawns a child CObject per Archetype::Root::get_phy_part entry. Mode 1 attaches
-// a golem; mode 2 welds the body into GetRoot(Object)'s body.
+// The per-child-part physics finalize; its only caller is the loop that spawns a child CObject
+// per Archetype::Root::GetPhyPart entry. ANIM_TECHNIQUE_GOLEM attaches a golem;
+// ANIM_TECHNIQUE_MERGED welds the body into GetRoot(object)'s body.
+// Retail: 0x06288e60
 void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& parms)
 {
-    // CreateParms+0x18: 1 golem, 2 weld, anything else returns.
+    // CreateParms::Type: golem, weld, anything else returns.
     if (parms.Type == PhySys::ANIM_TECHNIQUE_GOLEM)
     {
         // The mode is set before the controller exists.
@@ -621,10 +601,10 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         golemParms.MaxDeltaPosition = PhySys::g_GolemMaxDeltaPosition;
         golemParms.DeltaOrientation = PhySys::g_GolemDeltaOrientation;
 
-        // Deviation: retail copies an uninitialised stack local into parms+0x1c. Nothing reads
-        // that field, so the port keeps the 0.0f default.
+        // The original copies an uninitialised stack local into Field_0x1c. Nothing reads that
+        // field, so the port keeps the 0.0f default.
 
-        // operator_new(0xd0). Retail stores a null result and then calls set_target_position
+        // The original stores a null result and then calls set_target_position
         // on it, a crash reproduced with nothrow.
         CFLControllerGolem* const golem = new (std::nothrow) CFLControllerGolem(object->BodyPtr, golemParms);
         object->GolemController = golem;
@@ -652,7 +632,6 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
 
     object->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_MERGED;
 
-    // FUN_06343700(Root body, Object body, -1.0f).
     CObject* const root = GetRoot(object);
     IVP_Merge_Object_Into_Core(root->BodyPtr, object->BodyPtr, -1.0f);
 }

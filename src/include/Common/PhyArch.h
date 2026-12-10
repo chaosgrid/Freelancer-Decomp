@@ -1,16 +1,13 @@
 // PhyArch: the physics archetype data of Common.dll, the physical parts of an archetype and the
 // loader of the .sur collision surfaces (PhyArch::LoadSurfaces).
 //
-// LoadSurfaces is called from Archetype::Root::load after the mesh is bound, and skips .sph files.
+// LoadSurfaces is called from Archetype::Root::Load after the mesh is bound, and skips .sph files.
 //
 // Retail: Common.dll, namespace PhyArch.
 
 #pragma once
 
 #include "Exports.h"
-
-// Common.dll PhyArch::LoadSurfaces — listing RVA 0x1fc80 (map 0001:0001EC80).
-// Called from Root::load after mesh bind, skip .sph.
 
 #include "INIReader.h"
 
@@ -23,41 +20,38 @@ class IVP_Compact_Surface;
 
 namespace PhyArch
 {
-    // Retail Part (0x30 bytes): the mapped value of Archetype::Root::phyParts (+0x48); retail
-    // get_phy_part returns map node+0x10. Every special member below is a retail export.
+    // One physical part of an archetype: the mapped value of Archetype::Root::PhyParts, which
+    // GetPhyPart returns. Every special member below is exported, as in the original.
     struct COMMON_API Part
     {
-        // .text:0627f9b0 (??0Part@PhyArch@@QAE@XZ): byte +0x00 = 1, +0x04 = 0, empty hardpoint
-        // vector. The extents are not written (in retail nor in the port).
+        // NotFixed = 1, no surface, empty hardpoint vector. The extents are not written, as in
+        // the original.
         Part();
-        // .text:0626c600 (??0Part@PhyArch@@QAE@ABU01@@Z): member copy -- the surface POINTER is
-        // copied, not the surface (retail only copy-constructs from parts without one).
+        // Member copy -- the surface POINTER is copied, not the surface (retail only
+        // copy-constructs from parts without one).
         Part(Part const& other);
-        // .text:0627f9d0 (??1Part@PhyArch@@QAE@XZ): frees the surface (FUN_06343ff0) and the
-        // hardpoint vector.
+        // Frees the surface and the hardpoint vector.
         ~Part();
-        // .text:0627fa90 (??4Part@PhyArch@@QAEAAU01@ABU01@@Z): frees the own surface, copies the
-        // byte / extents / hardpoints and deep-copies the source surface.
+        // Frees the own surface, copies NotFixed / extents / hardpoints and deep-copies the
+        // source surface.
         Part& operator=(Part const& other);
-        // .text:0627fa30 (?clear@Part@PhyArch@@QAEXXZ). Inlined by LoadSurfaces for a duplicate
-        // part id (.text:0627ff6c-0627ff9b).
+        // Inlined by LoadSurfaces for a duplicate part id.
         void Clear();  // retail: clear
 
-        // +0x00: 1 from the ctor and clear(), 0 from a '!fxd' chunk (.text:06280095).
+        // 1 from the ctor and Clear(), 0 from a '!fxd' chunk.
         unsigned char NotFixed;
-        // +0x04: the 'surf' chunk -- an IVP compact surface read into a 16-byte aligned block
-        // (FUN_06343fc0(size, 0x10)); its byte size is the dword at +0x1c shifted right by 8.
+        // The 'surf' chunk -- an IVP compact surface read into a 16-byte aligned block; its byte
+        // size is max_deviation_and_size shifted right by 8.
         IVP_Compact_Surface* Surface;
-        Vector ExtentsMin;                  // +0x08 'exts'
-        Vector ExtentsMax;                  // +0x14 'exts'
-        std::vector<unsigned> HardpointIDs; // +0x20 'hpid' (retail: allocator byte, vector at +0x24)
+        Vector ExtentsMin;                  // 'exts'
+        Vector ExtentsMax;                  // 'exts'
+        std::vector<unsigned> HardpointIDs; // 'hpid'
     };
 
-    // Retail ?LoadSurfaces@PhyArch@@YA_NPBDAAV?$map@IUPart@PhyArch@@...@std@@@Z: fills the
-    // caller's map, which is Archetype::Root::phyParts (+0x48). Modern std::map, same shape.
+    // Fills the caller's map, which is Archetype::Root::PhyParts. Modern std::map, same shape.
     COMMON_API bool __cdecl LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts);
 
-    // 0x202d0: lazy-initialized default Part with unit box extents (-0.5..+0.5).
+    // Lazily initialized default Part with unit box extents (-0.5..+0.5).
     COMMON_API Part const* __cdecl GetDefaultPart();
 
 }

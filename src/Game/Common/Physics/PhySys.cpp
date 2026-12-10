@@ -3,7 +3,7 @@
 //
 // The collision damage table and its functions are in Collision.cpp. Building bodies is in
 // PhySysBuild.cpp, the object queries and impulses are in PhySysQuery.cpp and
-// PhysicalSystem is in PhysicalSystem.cpp.
+// CPhysicalSystem is in PhysicalSystem.cpp.
 //
 // Retail: Common.dll, Common\physys.cpp.
 
@@ -14,7 +14,7 @@ using namespace CmnPhySys;
 
 namespace CmnPhySys
 {
-    // DAT_063fc0bc: the game's single IVP material. PhySys::Startup creates it once; Shutdown
+    // The game's single IVP material. PhySys::Startup creates it once; Shutdown
     // deletes it when the world map is empty. The construction templates' default material.
     IVP_Material* g_PhySysMaterial = nullptr;
 }
@@ -22,7 +22,7 @@ namespace CmnPhySys
 // Variables local to this file.
 namespace
 {
-    // ---- Default Part: DAT_063fc02c, see GetDefaultPart ----
+    // ---- Default part, see GetDefaultPart ----
     PhyArch::Part g_DefaultPartStorage;
 } // namespace
 
@@ -34,8 +34,7 @@ namespace PhySys
     float g_BulletLengthFudge = 0.0f;
     CollisionFilterFn g_CollisionFilter = nullptr;
 
-    // Retail defaults: the scalars from .data (063eb360..063eb38c); the vectors are seeded by
-    // the static initializers LAB_062908d0 / LAB_062908f0 / LAB_06290910.
+    // The original's defaults, kept until ReadConstants reads the INI values.
     float g_DefaultLinearDamping = 1.0f;
     Vector g_DefaultAngularDamping = {2.0f, 2.0f, 2.0f};
     float g_GolemChildMass = 100000.0f;
@@ -55,7 +54,7 @@ namespace PhySys
 
 namespace CmnPhySys
 {
-    // DAT_063fc098: the world map (PhySys::AnyActive tests its size).
+    // The world map (PhySys::AnyActive tests its size).
     std::map<unsigned, CPhysicalSystem> g_PhysicalSystems;
 }
 
@@ -64,7 +63,8 @@ namespace
 {
     static_assert(sizeof(Transform) == 0x30, "the engine instance transform is 12 floats");
 
-    // FUN_06288860 (thiscall on M): M = M * B through the math engine.
+    // M = M * B through the math engine.
+    // Retail: 0x06288860
     void PhySys_MatrixMulInPlace(Matrix& m, Matrix const& b)
     {
         Matrix product;
@@ -72,7 +72,7 @@ namespace
         m = product;
     }
 
-    // Out = A * B (+0x20).
+    // Out = A * B.
     // Retail: 0x06288900
     Matrix PhySys_MatrixMul(Matrix const& a, Matrix const& b)
     {
@@ -81,7 +81,7 @@ namespace
         return product;
     }
 
-    // Out = M * V (TransformMatrix, +0x2c).
+    // Out = M * V (TransformMatrix).
     // Retail: 0x062888b0
     Vector PhySys_MatrixTransform(Matrix const& m, Vector const& v)
     {
@@ -93,7 +93,7 @@ namespace
 
 namespace CmnPhySys
 {
-    // Re-pose every child instance of Instance whose user data is Object
+    // Re-pose every child instance of instance whose user data is object
     // from the child's joint block and joint parameter, then recurse into it. The vector
     // helpers are plain float arithmetic (one rounding per component).
     // Retail: 0x062883c0
@@ -117,8 +117,8 @@ namespace CmnPhySys
             // Called once with the result unused, as in retail.
             engine->GetInstanceRelative(child);
 
-            // GetInstanceRelative hands back the child's joint block; FUN_062883c0 acts on
-            // Type 0, 1 or 2 (anything else: the pose is left as the parent's).
+            // GetInstanceRelative hands back the child's joint block; only the fix, prismatic
+            // and revolute types change the pose (anything else: it is left as the parent's).
             Transform local = *parentTransform;
             EngineJointBlock const* const joint = engine->GetInstanceRelative(child);
             Matrix const parentRotation = local.rotation;

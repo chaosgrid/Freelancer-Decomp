@@ -8,11 +8,8 @@
 
 #include "Exports.h"
 
-#include "Common/PhySys.h" // PhySys::CObjectCB (CSphereIntruderChecker's base)
-// IVP_Listener_Phantom -- PhyCollisionStateManager's base (RTTI COL 063a6948:
-// PhyCollisionStateManager, IVP_Listener_Phantom at 0).
+#include "Common/PhySys.h"
 #include "IVP/ivp_phantom.h"
-// CheapSet<CObject*> -- PhyCollisionStateManager::get_intruding_cobjs' out set.
 #include "Common/CheapSet.h"
 #include "Math/Math3D.h"
 
@@ -20,20 +17,17 @@
 
 struct CObject;
 
-// IVP classes that retail's exported PhyCollisionStateManager names spell at global scope:
-//   ?mindist_entered_volume@PhyCollisionStateManager@PhySys@@UAEXPAVIVP_Controller_Phantom@@PAVIVP_Mindist_Base@@@Z
-//   ?get_other_object@PhyCollisionStateManager@PhySys@@IAEPAVIVP_Real_Object@@PAVIVP_Mindist_Base@@@Z
+// IVP classes that the exported CPhyCollisionStateManager functions spell at global scope.
 // IVP_Controller_Phantom comes from IVP/ivp_phantom.h and IVP_Real_Object from PhySys.h; only the
 // name of IVP_Mindist_Base is needed here (src/ThirdParty/IVP/ivp_collision/ivp_mindist.h defines it).
 class IVP_Mindist_Base;
 
 namespace PhySys
 {
-    // ---- PhyCollisionStateManager ----
-    // Manages per-object collision enable/disable via IVP mindist callbacks.
-    // sizeof 0x14 from operator_new(0x14) in BuildIVP_Sphere @ 0x29370.
-    // vtable .rdata:0639b864 (COL 063a6948), the three IVP_Listener_Phantom slots
-    // 062816e0 / 06281740 / 062ed730 and no destructor slot.
+    // ---- CPhyCollisionStateManager ----
+    // Manages per-object collision enable/disable via IVP mindist callbacks. BuildIVPSphere
+    // creates it. Only the three IVP_Listener_Phantom functions are virtual; the destructor is
+    // not.
 #pragma warning(push)
 #pragma warning(disable : 4275)
     // retail: PhyCollisionStateManager
@@ -50,12 +44,12 @@ namespace PhySys
         bool GetDesiredCollisionState() const;  // retail: get_desired_collision_state
         bool GetActualCollisionState() const;  // retail: get_actual_collision_state
         void Update(float dt);  // retail: update
-        // The CObjects (or, with bRoot, their roots) behind
-        // every mindist inside this object's phantom, added to Out; returns Out's count.
+        // The CObjects (or, with root, their roots) behind
+        // every mindist inside this object's phantom, added to out; returns out's count.
         // retail: get_intruding_cobjs
         int GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out);
 
-        // IVP_Listener_Phantom slots 0 / 1 / 2.
+        // The IVP_Listener_Phantom overrides.
         void mindist_entered_volume(IVP_Controller_Phantom* phantomCtrl, IVP_Mindist_Base* mindistBase) override;
         void mindist_left_volume(IVP_Controller_Phantom* phantomCtrl, IVP_Mindist_Base* mindistBase) override;
         void phantom_is_going_to_be_deleted_event(IVP_Controller_Phantom* phantomCtrl) override;
@@ -66,44 +60,39 @@ namespace PhySys
 
     private:
         CObject* m_OwnerObject;
-        unsigned m_IntruderCount;       // +0x08  phantom intruders inside
-        // +0x0c: a float, not a count -- update() (.text:062816c3..062816ca) adds Dt to it
-        // while m_IntruderCount != 0 and stores dword 0 when the phantom is torn down.
+        unsigned m_IntruderCount;       // phantom intruders inside
+        // A time, not a count: Update() adds dt to it while m_IntruderCount != 0, and it is set
+        // to 0 when the phantom is torn down.
         float m_IntruderTime;
-        unsigned char m_CollisionType;  // +0x10  from Archetype::Root+0x39
+        unsigned char m_CollisionType;  // the archetype's PhantomPhysics
     };
 #pragma warning(pop)
 }
 
-// ---- SphereIntruderChecker ----
-// A phantom listener that collects the CObjects a probe sphere touches. RTTI
-// ".?AVSphereIntruderChecker@@" (.data:063eda28): class hierarchy 063aa948 has two bases --
-// itself and PhySys::CObjectCB at offset 0 (base-class array 063aa93c). Retail layout: +0x00
-// the vftable .rdata:063a4964 (added / deleted), +0x04 a VC6 std::list<CObject*> (allocator
-// byte +0x04, head +0x08, size +0x0c), sizeof 0x10. The port holds a current std::list (No
-// retail ABI); no other module allocates the class.
+// ---- CSphereIntruderChecker ----
+// A phantom listener that collects the CObjects a probe sphere touches. Its only base is
+// PhySys::CObjectCB. The port holds a current std::list; no other module allocates the class.
 class COMMON_API CSphereIntruderChecker : public PhySys::CObjectCB  // retail: SphereIntruderChecker
 {
 public:
-    // 06332470: the list's default constructor, then the vftable.
+    // The list's default constructor.
     CSphereIntruderChecker();
-    // 063324a0: the list's copy constructor (a fresh head, every element appended in order).
+    // The list's copy constructor (a fresh head, every element appended in order).
     CSphereIntruderChecker(CSphereIntruderChecker const& other);
-    // The list's destructor (no vftable store; CObjectCB has no destructor).
+    // The list's destructor (CObjectCB has no destructor).
     ~CSphereIntruderChecker();
 
-    // 06332530: `if (&Intruders != &Other.Intruders) Intruders = Other.Intruders` (VC6
-    // list::operator=: overwrite in place, erase the excess, append the rest).
+    // `if (&m_Intruders != &other.m_Intruders) m_Intruders = other.m_Intruders` (the list
+    // assignment: overwrite in place, erase the excess, append the rest).
     CSphereIntruderChecker& operator=(CSphereIntruderChecker const& other);
 
-    // Clear the list, probe a sphere phantom of Radius at Center in system
-    // SystemId with this as its listener, drop adjacent duplicates, copy the result into Out.
+    // Clear the list, probe a sphere phantom of radius at center in system
+    // systemID with this as its listener, drop adjacent duplicates, copy the result into out.
     // retail: check_sphere
     void CheckSphere(unsigned systemID, Vector const& center, float radius, std::list<CObject*>& out);
 
 protected:
-    // Retail: ?added@SphereIntruderChecker@@MAEXPAUCObject@@@Z / ?deleted@... (M = protected
-    // virtual), CObjectCB's two slots.
+    // CObjectCB's two callbacks, protected as in the original.
     virtual void Added(CObject* object) override;  // retail: added
     virtual void Deleted(CObject* object) override;  // retail: deleted
 

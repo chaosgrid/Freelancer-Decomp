@@ -16,36 +16,21 @@
 
 // CDeadReckonedVector: network dead reckoning for position interpolation.
 //
-// Retail (Common.dll) fits a quadratic P(t) = Base + Velocity*t + 0.5*Accel*t^2
-// through its last 3 position samples (unevenly spaced in time), then, so a
-// freshly-arrived sample doesn't make the visual position pop, blends from the
-// previously-rendered position/velocity into that new quadratic over a short
-// "converge" window via a second quadratic (m_BlendVelocity/m_BlendAcceleration) anchored
-// at m_BlendBasePosition. AddSample 0x06290af0, ProjectVelocity 0x062916e0,
-// GetProjectedPosition 0x062917b0, Doit 0x062917c0.
+// It fits a quadratic P(t) = Base + Velocity*t + 0.5*Accel*t^2 through its last 3 position
+// samples (unevenly spaced in time), then, so a freshly-arrived sample doesn't make the visual
+// position pop, blends from the previously-rendered position/velocity into that new quadratic
+// over a short "converge" window via a second quadratic (m_BlendVelocity/m_BlendAcceleration)
+// anchored at m_BlendBasePosition.
 //
-// Exports: retail made this class dllexport in every module that compiled it, so its
-// inline members are emitted into and exported from each module at its own address:
+// Exports: the original makes this class dllexport in every module that compiles it, so its
+// inline members (CalcError, GetSample, the two Normalize members, the copy constructor,
+// operator= and the vtable) are emitted into and exported from Common.dll and Server.dll
+// alike. The copy constructor and operator= are the compiler's memberwise ones, left
+// implicit. Every other member has its only body in Common.dll; Server.dll imports the
+// destructor. SHARED_INLINE_API reproduces this: dllexport in Common.dll and Server.dll,
+// dllimport elsewhere; Server.dll has its own local deleting destructor.
 //
-//   member                        Common.dll            Server.dll
-//   CalcError                     .text:062830c0 ord 1252  .text:06ce1f40 ord 69
-//   GetSample                     .text:062830f0 ord 1650  .text:06ce1f70 ord 257
-//   NormalizeProjectedPosition    .text:06283100 ord 1859  .text:06ce1f80 ord 347
-//   NormalizeTrackedPosition      .text:06283150 ord 1860  .text:06ce1fd0 ord 348
-//   copy ctor (implicit)          .text:062831a0 ord 93    .text:06ce2020 ord 5
-//   operator= (implicit)          .text:06283300 ord 731   .text:06ce2180 ord 25
-//   ??_7 (1 slot, deleting dtor)  .rdata:0639b98c ord 981  .rdata:06d64f10 ord 36
-//
-// The copy constructor and operator= are the compiler's memberwise ones, left implicit.
-// Every other member has its only body in Common.dll; Server.dll imports the destructor
-// (??1CDeadReckonedVector@@UAE@XZ, ordinal 0x211). SHARED_INLINE_API reproduces this:
-// dllexport in Common.dll and Server.dll, dllimport elsewhere; Server.dll's own ??_7 slot 0
-// is a local deleting destructor (retail .text:06ce2320).
-//
-// Retail mangles every accessor QAE (non-const): ?CalcError@...@@QAENABVVector@@@Z,
-// ?GetSample@...@@QAEABVVector@@H@Z, ?ConvergeTime@...@@QAENXZ,
-// ?GetProjectedPosition@...@@QAEABVVector@@XZ, ?ProjectVelocity@...@@QAE?AVVector@@N@Z.
-// Retail size 0xd0.
+// Every accessor is non-const in the original's exports, so they stay non-const here.
 class SHARED_INLINE_API CDeadReckonedVector
 {
 public:
@@ -54,9 +39,8 @@ public:
 
     void AddSample(Vector const& pos, double timestamp);
 
-    // .text:062830c0 (Common) / .text:06ce1f40 (Server). Everything stays on the x87 stack:
-    // the differences are unrounded, summed as (Dx^2 + Dz^2) + Dy^2, and the FSQRT result is
-    // returned in ST0.
+    // Nothing is rounded: the differences are summed as (dx^2 + dz^2) + dy^2, and the root is
+    // returned as a double.
     double CalcError(Vector const& pos)
     {
         double const dx = (double)pos.x - m_TrackedPosition.x;
@@ -69,17 +53,16 @@ public:
     void Doit(double dt);
     Vector const& GetProjectedPosition();
 
-    // .text:062830f0 / .text:06ce1f70: LEA EAX,[this + Index*0xc + 0x8] -- no
-    // bounds check.
+    // No bounds check.
     Vector const& GetSample(int index)
     {
         return m_Samples[index];
     }
 
-    // .text:06283100 / 06ce1f80 and .text:06283150 / 06ce1fd0: the same body on different
-    // fields. Len = sqrt((x*x + y*y) + z*z) stays on the x87 stack; the divide runs only when
-    // Len is strictly greater than 1e-5f (not on unordered), and the reciprocal stays
-    // unrounded until each component's FSTP.
+    // NormalizeProjectedPosition and NormalizeTrackedPosition: the same body on different
+    // fields. len = sqrt((x*x + y*y) + z*z) stays unrounded; the divide runs only when len is
+    // strictly greater than 1e-5f (not on unordered), and the reciprocal stays unrounded until
+    // each component's store.
     void NormalizeProjectedPosition()
     {
         double const x = m_ProjectedPosition.x;
@@ -120,20 +103,28 @@ public:
     const Vector& GetAcceleration() const { return m_Acceleration; }
 
 private:
-    // Offsets are past the vptr the virtual destructor introduces.
-    Vector m_Samples[3];            // +0x08 raw samples: [0]=newest, [1]=middle, [2]=oldest
-    double m_Timestamps[3];         // +0x30 (compiler-padded to 8-byte align) timestamps, same order
-    Vector m_BasePosition;          // +0x48 Samples[0] as of the last AddSample; target quadratic's t=0 anchor
-    Vector m_BlendBasePosition;     // +0x54 m_ProjectedPosition as of the last AddSample; corrective quadratic's t=0 anchor
-    Vector m_ProjectedPosition;     // +0x60 rendered/output position (what GetProjectedPosition returns)
-    Vector m_TrackedPosition;       // +0x6c raw target-quadratic position, kept current every Doit
-    Vector m_Velocity;              // +0x78 target quadratic's linear coefficient (evaluated at m_BasePosition)
-    Vector m_BlendVelocity;             // +0x84 corrective quadratic's linear coefficient (evaluated at m_BlendBasePosition)
-    Vector m_ConvergedVelocity;     // +0x90 last "0.5*Accel*t^2 + Velocity" reading; feeds the m_SampleCount==0 fallback
-    Vector m_Acceleration;          // +0x9c target quadratic's quadratic coefficient
-    Vector m_BlendAcceleration;         // +0xa8 corrective quadratic's quadratic coefficient
-    int m_SampleCount;              // +0xb4 total samples ever added (unbounded; gates AddSample's 0/1/2+ cases)
-    double m_ConvergeWindow;        // +0xb8 current blend duration (ConvergeTime() getter); dt between the 2 newest samples, sometimes capped by m_MaxCorrectiveTime
-    double m_ElapsedTime;           // +0xc0 time accumulated via Doit since the last AddSample
-    double m_MaxCorrectiveTime;     // +0xc8 cap on m_ConvergeWindow in the degenerate/reversal fallback path; default 0.25
+    Vector m_Samples[3];            // raw samples: [0]=newest, [1]=middle, [2]=oldest
+    double m_Timestamps[3];         // timestamps, same order
+    // m_Samples[0] as of the last AddSample; the target quadratic's t=0 anchor.
+    Vector m_BasePosition;
+    // m_ProjectedPosition as of the last AddSample; the corrective quadratic's t=0 anchor.
+    Vector m_BlendBasePosition;
+    Vector m_ProjectedPosition;     // rendered/output position (what GetProjectedPosition returns)
+    Vector m_TrackedPosition;       // raw target-quadratic position, kept current every Doit
+    // The target quadratic's linear coefficient (evaluated at m_BasePosition).
+    Vector m_Velocity;
+    // The corrective quadratic's linear coefficient (evaluated at m_BlendBasePosition).
+    Vector m_BlendVelocity;
+    // The last "0.5*Accel*t^2 + Velocity" reading; feeds the m_SampleCount==0 fallback.
+    Vector m_ConvergedVelocity;
+    Vector m_Acceleration;          // target quadratic's quadratic coefficient
+    Vector m_BlendAcceleration;         // corrective quadratic's quadratic coefficient
+    // Total samples ever added (unbounded; gates AddSample's 0/1/2+ cases).
+    int m_SampleCount;
+    // The current blend duration (ConvergeTime() getter); dt between the 2 newest samples,
+    // sometimes capped by m_MaxCorrectiveTime.
+    double m_ConvergeWindow;
+    double m_ElapsedTime;           // time accumulated via Doit since the last AddSample
+    // The cap on m_ConvergeWindow in the degenerate/reversal fallback path; default 0.25.
+    double m_MaxCorrectiveTime;
 };
