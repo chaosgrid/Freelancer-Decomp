@@ -17,7 +17,7 @@ using CmnCobject::CopyMatrix9;
 // Helpers local to this file.
 namespace
 {
-    // IEngine +0x6c, as update_tree calls it: no test on DALib::g_Engine.
+    // As UpdateTree calls it: no test on DALib::g_Engine.
     void UpdateEngineInstance(long instance)
     {
         DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
@@ -52,9 +52,9 @@ void DACOM_API CEngineObject::InitializeInstance(long inst)
     m_EngineInstanceID = (int)inst;
 }
 
+// Retail: 0x0628f050
 void DACOM_API CEngineObject::CreateInstance(long inst)
 {
-    // FUN_0628f050, an empty body (EngBase slot 1).
     (void)inst;
 }
 
@@ -101,10 +101,11 @@ Transform const& DACOM_API CEngineObject::GetTransform(long inst) const
     return GetTransform();
 }
 
+// Retail: 0x06309a30
 void DACOM_API CEngineObject::GetCenteredRadius(long inst, float* outRadius,
                                                  Vector* outCenter) const
 {
-    // FUN_06309a30 (+0x38, +0x3c). No null tests on the outputs.
+    // No null tests on the outputs.
     (void)inst;
     *outRadius = m_Radius;
     *outCenter = m_RadiusCenter;
@@ -144,9 +145,9 @@ Vector const& DACOM_API CEngineObject::GetVelocity(long inst) const
     return zero;
 }
 
+// Retail: 0x062a8910
 void DACOM_API CEngineObject::SetVelocity(long inst, Vector const& vel)
 {
-    // FUN_062a8910, an empty body.
     (void)inst;
     (void)vel;
 }
@@ -159,9 +160,9 @@ Vector const& DACOM_API CEngineObject::GetAngularVelocity(long inst) const
     return zero;
 }
 
+// Retail: 0x062a8910
 void DACOM_API CEngineObject::SetAngularVelocity(long inst, Vector const& angVel)
 {
-    // FUN_062a8910 (shared with set_velocity)
     (void)inst;
     (void)angVel;
 }
@@ -220,8 +221,9 @@ void CEngineObject::UpdateTree() const
     UpdateEngineInstance(m_EngineInstanceID);
 }
 
+// Retail: 0x0627cb80
 void CEngineObject::SetCenteredRadius(float newRadius, Vector const& center)
 {
-    // FUN_0627cb80. A virtual call (vtable +0x28) to the IEngineInstance overload.
+    // A virtual call to the IEngineInstance overload.
     SetCenteredRadius(m_EngineInstanceID, newRadius, center);
 }

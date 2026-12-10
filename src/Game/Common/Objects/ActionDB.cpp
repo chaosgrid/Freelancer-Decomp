@@ -34,28 +34,29 @@ IAction::~IAction()
 {
 }
 
+// Retail: 0x06287760
 IAction& IAction::operator=(IAction const& other)
 {
-    // FUN_06287760. No self test.
+    // No self test.
     Next = other.Next;
     return *this;
 }
 
+// Retail: 0x062fd560
 void* IAction::operator new(size_t size)
 {
-    // FUN_062fd560, ICF-folded with FmtStr::Val::operator new
     return malloc(size);
 }
 
+// Retail: 0x062fd570
 void IAction::operator delete(void* ptr)
 {
-    // FUN_062fd570, ICF-folded with FmtStr::Val::operator delete
     free(ptr);
 }
 
+// Retail: 0x0629ff10
 char const* IAction::GetID() const
 {
-    // FUN_0629ff10. Returns .rdata:063997b0 "".
     return "";
 }
 
@@ -76,19 +77,20 @@ ActionDB::~ActionDB()
     Free();
 }
 
+// Retail: 0x06280ee0
 ActionDB& ActionDB::operator=(ActionDB const& other)
 {
-    // FUN_06280ee0, ICF-folded with the other 2-dword struct assignments (DamageObjInfo,
-    // BaseWatcher, CFLIDMaker, ...). Retail quirk kept: a shallow copy that aliases both
-    // ActionDBs onto one list, with no free() of the old actions (double-free hazard).
+    // As in the original: a shallow copy that aliases both ActionDBs onto one list, without
+    // freeing the old actions (double-free hazard).
     m_Head = other.m_Head;
     m_Tail = other.m_Tail;
     return *this;
 }
 
+// Retail: 0x0629ff30
 void ActionDB::Add(IAction* action)
 {
-    // FUN_0629ff30. No null test; Action->Next (+4) is left as is (the ctor and remove() zero it).
+    // No null test; action->Next is left as is (the constructor and Remove() zero it).
     if (m_Tail != nullptr)
     {
         m_Tail->Next = action;
@@ -101,10 +103,10 @@ void ActionDB::Add(IAction* action)
     }
 }
 
+// Retail: 0x0629ff50
 void ActionDB::Update(float dt)
 {
-    // FUN_0629ff50. update() is vtable slot 1. Retail inlines remove()'s body when it returns
-    // false. Next is read before update(Dt).
+    // Next is read before Update(dt).
     IAction* current = m_Head;
     while (current != nullptr)
     {
@@ -118,10 +120,11 @@ void ActionDB::Update(float dt)
     }
 }
 
+// Retail: 0x0629ffd0
 bool ActionDB::Remove(IAction* action)
 {
-    // FUN_0629ffd0. Retail deletes a non-null Action whether or not it was in the list.
-    // remove(nullptr) scans to the end and returns true without deleting anything.
+    // As in the original, a non-null action is deleted whether or not it was in the list.
+    // Remove(nullptr) scans to the end and returns true without deleting anything.
     IAction* prev = nullptr;
     IAction* curr = m_Head;
     while (curr != nullptr)
@@ -155,9 +158,10 @@ bool ActionDB::Remove(IAction* action)
     return result;
 }
 
+// Retail: 0x062a0030
 IAction* ActionDB::Find(char const* name) const
 {
-    // FUN_062a0030. No null test on either string.
+    // No null test on either string.
     for (IAction* curr = m_Head; curr != nullptr; curr = curr->Next)
     {
         char const* actionID = curr->GetID();

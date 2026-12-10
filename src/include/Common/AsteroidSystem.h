@@ -1,11 +1,11 @@
 // CmnAsteroid: the asteroid field simulation of Common.dll, the grid of cubes that spawns and
 // culls asteroids.
 //
-// Distinct from the CAsteroid / CDynamicAsteroid object classes in Asteroid.h. Retail's VC6
-// std::list / std::map node layouts are replaced by real std::map / std::list containers with the
-// same observable behavior.
+// Distinct from the CAsteroid / CDynamicAsteroid object classes in Asteroid.h. The original's
+// hand-built list and map nodes are std::list and std::map here, with the same observable
+// behaviour.
 //
-// Retail: Common.dll, Common\CAsteroidSystem.cpp (062a2ff0..062a6190).
+// Retail: Common.dll, Common\CAsteroidSystem.cpp.
 
 #pragma once
 
@@ -18,23 +18,16 @@
 #include <map>
 #include <vector>
 
-// CmnAsteroid: the asteroid FIELD simulation (0x062a2ff0-0x062a6190). Distinct from the
-// CAsteroid / CDynamicAsteroid *object* classes in Asteroid.h -- this namespace owns
-// the grid of cubes that spawn and cull them.
-//
-// No retail ABI: retail's VC6 std::list / std::map node layouts are replaced by real std::map /
-// std::list containers with the same observable behavior (as for CArchGrpTraverser).
 class INIReader;
 struct IObjDB;
 struct IObjRW;
 
 namespace CmnAsteroid
 {
-    // One per cube (CAsteroidField::update, 0x062a52a0).
-    // CUBE_STATE_ACTIVE (1): populate_asteroids_internal stamps it on a freshly inserted cube
-    // before CAsteroidCube::init() populates it; its existing-cube path treats 1 like 2
-    // (Near) and leaves the cube alone. update() only transitions cubes out of
-    // CUBE_STATE_UNKNOWN.
+    // The state of one cube. PopulateAsteroidsInternal stamps CUBE_STATE_ACTIVE on a freshly
+    // inserted cube before AsteroidCube::Init() populates it; its existing-cube path treats
+    // CUBE_STATE_ACTIVE like CUBE_STATE_NEAR and leaves the cube alone. AsteroidField::Update
+    // only moves cubes out of CUBE_STATE_UNKNOWN.
     enum CubeState
     {
         CUBE_STATE_UNKNOWN = 0,
@@ -43,78 +36,65 @@ namespace CmnAsteroid
         CUBE_STATE_FAR = 3,
     };
 
-    // CmnAsteroid::compute_cube_orientation (0x062a4010) indexes each axis with
-    // a 0..3 random value into a 4-entry preset list; CAsteroidField's ctor (0x062a4660)
-    // initializes the default list for all 3 axes to exactly {0, PI/2, PI, 3*PI/2}
-    // (0x50-0x5c / 0x60-0x6c / 0x70-0x7c), i.e. axis-aligned "snap" rotations.
-    // Retail size 0x30.
+    // ComputeCubeOrientation indexes each axis with a 0..3 random value into a 4-entry preset
+    // list; AsteroidField's constructor sets the default list for all 3 axes to
+    // {0, PI/2, PI, 3*PI/2}, i.e. axis-aligned "snap" rotations.
     struct AxisRotations
     {
         float Angles[3][4];
     };
 
-    // CmnAsteroid::closest_cube_coord (0x062a2ff0). Snaps Coord to the nearest
-    // multiple of CubeSize plus/minus HalfSize depending on sign.
+    // Snaps coord to the nearest multiple of cubeSize plus/minus halfSize depending on sign.
     // retail: closest_cube_coord
     COMMON_API int __cdecl ClosestCubeCoord(int coord, int cubeSize, int halfSize);
 
-    // CmnAsteroid::compute_cube_id (0x062a6010). Packs a position's 128-unit
-    // grid coordinate into a single id: bit 0x15+ = X (11 bits + sign), bits 10-0x14 = Z
-    // (10 bits + sign folded into bit 10), bits 0-9 = Y (9 bits + sign folded into bit
-    // 0x200). Returns 0 if any axis falls outside the packable range.
+    // Packs a position's 128-unit grid coordinate into a single id: bits 21 and up = X
+    // (10 bits and a sign bit), bits 10-20 = Z (10 bits and a sign bit), bits 0-9 = Y (9 bits
+    // and a sign bit). Returns 0 if any axis falls outside the packable range.
     COMMON_API unsigned long __cdecl ComputeCubeID(Vector const& pos);  // retail: compute_cube_id
 
-    // CmnAsteroid::compute_cube_orientation (0x062a4010; the ftol() calls take their
-    // arguments on the FPU stack). Reseeds a CRT-rand-style
-    // LCG directly from Seed (bypassing the process-wide rand() stream), burns 0-3 extra
-    // steps, then (unless Freq < 0) rolls one probability draw against Freq and bails
-    // returning false on failure. On success draws one axis-preset index per axis from
-    // Rot and composes three row-mixing rotations (rows 1&2, then 0&2, then 0&1) directly
-    // into *InOutOrient -- so the caller must pre-initialize *InOutOrient (retail always
-    // passes an identity matrix here; composing 90-degree-multiple presets onto identity
-    // is what gives CAsteroidField its axis-aligned cube "snap" rotations).
+    // Reseeds a CRT-rand-style LCG directly from seed (bypassing the process-wide rand()
+    // stream), burns 0-3 extra steps, then (unless freq < 0) rolls one probability draw
+    // against freq and returns false when the cube is empty. Otherwise draws one axis-preset
+    // index per axis from rot and composes three row-mixing rotations (rows 1&2, then 0&2,
+    // then 0&1) directly into *inOutOrient, so the caller must pre-initialize *inOutOrient
+    // (every caller passes an identity matrix; composing 90-degree-multiple presets onto
+    // identity is what gives AsteroidField its axis-aligned cube "snap" rotations).
     // retail: compute_cube_orientation
     COMMON_API bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* inOutOrient, AxisRotations const& rot, float freq);
 
-    // CAsteroidField::load's "[LootableZone]" record: operator_new(0x28) per block, four
-    // ID_String::clear() at +0x00..+0x0c, then dwords 1/1/1/1/100/1 at +0x10..+0x24.
-    // The dynamic_loot_* keys fill +0x04/+0x0c/+0x18/+0x1c/+0x24. Retail quirk: the
-    // asteroid_loot_* keys are matched by bare is_value() calls with no store, so
-    // +0x00/+0x08/+0x10/+0x14/+0x20 keep their defaults; they still reach the target zone's
-    // IZone slot +0x8c with the rest of the record.
+    // AsteroidField::Load's "[LootableZone]" record, one per block: the four ids cleared, the
+    // counts and difficulties defaulting to 1/1/1/1/100/1. The dynamic_loot_* keys fill the
+    // Dynamic fields. As in the original, the asteroid_loot_* keys are recognised but stored
+    // nowhere, so the Asteroid fields keep their defaults; they still reach the target zone's
+    // SetLootableInfo with the rest of the record.
     struct LootableZoneEntry
     {
-        IDString AsteroidLootContainerID;  // +0x00, default-cleared; "asteroid_loot_container" recognized-but-dead (see above)
-        IDString DynamicLootContainerID;   // +0x04, "dynamic_loot_container"
-        IDString AsteroidLootCommodityID;  // +0x08, default-cleared; "asteroid_loot_commodity" recognized-but-dead (see above)
-        IDString DynamicLootCommodityID;   // +0x0c, "dynamic_loot_commodity"
-        int AsteroidLootCountMin;           // +0x10, default 1; "asteroid_loot_count" recognized-but-dead (see above)
-        int AsteroidLootCountMax;           // +0x14, default 1; ditto
-        int DynamicLootCountMin;            // +0x18, "dynamic_loot_count" value 0, clamped >=1 then min(Min,Max)
-        int DynamicLootCountMax;            // +0x1c, "dynamic_loot_count" value 1, clamped >=1
-        int AsteroidLootDifficulty;         // +0x20, default 100; "asteroid_loot_difficulty" recognized-but-dead (see above)
-        int DynamicLootDifficulty;          // +0x24, "dynamic_loot_difficulty", clamped [1,100]
+        IDString AsteroidLootContainerID;  // default-cleared; "asteroid_loot_container" recognized-but-dead (see above)
+        IDString DynamicLootContainerID;   // "dynamic_loot_container"
+        IDString AsteroidLootCommodityID;  // default-cleared; "asteroid_loot_commodity" recognized-but-dead (see above)
+        IDString DynamicLootCommodityID;   // "dynamic_loot_commodity"
+        int AsteroidLootCountMin;           // default 1; "asteroid_loot_count" recognized-but-dead (see above)
+        int AsteroidLootCountMax;           // default 1; ditto
+        int DynamicLootCountMin;            // "dynamic_loot_count" value 0, clamped >=1 then min(Min,Max)
+        int DynamicLootCountMax;            // "dynamic_loot_count" value 1, clamped >=1
+        int AsteroidLootDifficulty;         // default 100; "asteroid_loot_difficulty" recognized-but-dead (see above)
+        int DynamicLootDifficulty;          // "dynamic_loot_difficulty", clamped [1,100]
     };
 
     class AsteroidField;
 
-    // One node of CAsteroidField's spawn list (retail field+4 Head / +8 Count, a VC6
-    // circular list with a 0x40-byte sentinel from the ctor). load()'s "asteroid" key builds
-    // one 0x40-byte node per rock and appends it via FUN_062a6930; CAsteroidCube::init walks
-    // the list to spawn one CAsteroid per node. Ported as std::list<AsteroidCubeArchEntry>
-    // (entries never move, which matters because each one releases its archetype).
+    // One entry of AsteroidField's spawn list: Load's "asteroid" key appends one per rock and
+    // AsteroidCube::Init walks the list to spawn one CAsteroid per entry. A std::list, so
+    // entries never move, which matters because each one releases its archetype.
     //
-    // Lifetime (retail): load() builds a temporary entry {Arch 0, Extent 0, Orient identity
-    // (FUN_062748a0), flags 0}, appends a plain copy (FUN_062a6930, no AddRef), destroys the
-    // temporary (its Arch is 0, so nothing happens -- .text:062a4b05..062a4b18), then stores
-    // the archetype into the new node with a raw MOV. Destroying a node releases its archetype
-    // (FUN_062a69f0 .text:062a6a15..062a6a1c: Arch != 0 -> Archetype::Root::Release), which
-    // balances the Root::load() that load() performed. Copies (the field copy ctor,
-    // FUN_062a6980) are plain as well, so a copied list releases the same archetypes again,
-    // as in retail.
+    // Lifetime: Load appends a default entry, then stores the archetype into it without an
+    // AddRef. Destroying an entry releases its archetype, which balances the archetype's
+    // Load() in AsteroidField::Load. Copies are plain as well, so a copied list releases the
+    // same archetypes again, as in the original.
     struct AsteroidCubeArchEntry
     {
-        // .text:062a4ab0..062a4add: the temporary's initial state.
+        // No archetype, zero extent, identity orientation, no flags.
         AsteroidCubeArchEntry()
             : Arch(nullptr)
             , Extent{0.0f, 0.0f, 0.0f}
@@ -126,7 +106,7 @@ namespace CmnAsteroid
                     Orient.e[row][col] = (row == col) ? 1.0f : 0.0f;
         }
 
-        // FUN_062a69f0's per-node step: release the archetype when one is set.
+        // Releases the archetype when one is set.
         ~AsteroidCubeArchEntry()
         {
             if (Arch != nullptr)
@@ -136,51 +116,40 @@ namespace CmnAsteroid
         AsteroidCubeArchEntry(AsteroidCubeArchEntry const&) = default;
         AsteroidCubeArchEntry& operator=(AsteroidCubeArchEntry const&) = default;
 
-        Archetype::CAsteroidArchetype* Arch;   // node+0x08
+        Archetype::CAsteroidArchetype* Arch;
         // Per-axis placement offset of this rock within the cube: INI values 1/2/3, clamped
-        // to [-1,1], then pre-scaled by half the field's cube size at load() time (see the
-        // "asteroid" key's handling in CAsteroidField::load, AsteroidField.cpp). Combined
-        // with the cube's own Orient via CAsteroidCube::init's TransformMatrix-equivalent call
+        // to [-1,1], then pre-scaled by half the field's cube size at Load() time (see the
+        // "asteroid" key's handling in AsteroidField::Load, AsteroidField.cpp). Combined
+        // with the cube's own Orient via AsteroidCube::Init's TransformMatrix call
         // to get the rock's final world-space offset from the cube center.
-        Vector Extent;                // node+0x0c..0x14
+        Vector Extent;
         // Per-rock orientation offset, composed from INI values 4/5/6 (Euler angles in
-        // degrees) via the exact same row-mixing math as compute_cube_orientation (see
-        // CAsteroidField::load). Combined with the cube's own Orient via CAsteroidCube::init's
-        // MulMatrix-equivalent call to get the rock's final world orientation.
-        Matrix Orient;                 // node+0x18..0x3c
-        bool Mine;                    // node+0x3c
-        bool InstantKill;             // node+0x3d
+        // degrees) via the same row-mixing math as ComputeCubeOrientation (see
+        // AsteroidField::Load). Combined with the cube's own Orient via AsteroidCube::Init's
+        // MulMatrix call to get the rock's final world orientation.
+        Matrix Orient;
+        bool Mine;
+        bool InstantKill;
     };
 
-    // Retail's CAsteroidCube::init takes `struct CmnAsteroid::AsteroidCubeArch *`
-    // (?init@CAsteroidCube@CmnAsteroid@@QAEXABVVector@@KPAUAsteroidCubeArch@2@ABUAxisRotations@2@M@Z)
-    // and its only caller passes the CAsteroidField pointer itself (.text:062a5d44 PUSH ESI,
-    // ESI = the field), while init reads the entry list's head at param+4 (.text:062a62eb).
-    // CAsteroidField has no vftable, so the AsteroidCubeArch object sits at the field's
-    // offset 0 and holds the entry list. A base class and a first member are
-    // indistinguishable in the listing; the port uses a base so the field converts to it
-    // implicitly, as the retail call does.
+    // The part of a field that AsteroidCube::Init reads: the spawn list and the cube size its
+    // extents are scaled by. AsteroidField derives from it, so the field converts to it
+    // implicitly; Init's only caller passes the field itself, as in the original.
     struct AsteroidCubeArch
     {
         std::list<AsteroidCubeArchEntry> ArchList;
-        // Retail +0x0c: the cube size the entries' extents are scaled by. CAsteroidField::load
-        // and set_cube_size store the field's cube size here as well as in CubeSize (MOV
-        // [ESI+0x44],EAX / MOV [ESI+0xc],EAX), load's "asteroid" key reads it back (FILD
-        // [this+0x0c] * 0.5) and the copy ctor copies it (.text:062a3443); the default ctor
-        // leaves it unwritten.
+        // The cube size the entries' extents are scaled by. AsteroidField::Load and
+        // SetCubeSize store the field's cube size here as well as in m_CubeSize, and Load's
+        // "asteroid" key reads it back. The default constructor leaves it unset.
         int ArchCubeSize;
     };
 
-    // CmnAsteroid::asteroid_marker (struct, mangled Uasteroid_marker@CmnAsteroid@@): one
-    // node of the singly linked "changes" list CAsteroidCube::get_changes builds per live
-    // asteroid and CAsteroidField::get_changes concatenates over every cube. 0x14 bytes
-    // (operator_new(0x14), .text:062a6601). Server.dll (.text:06d044a3) and freelancer.exe
-    // (.text:0052215d) read the list; Common frees it in CAsteroidField::flush_changes.
-    // Field names are this port's; the offsets and sources are the stores at
-    // .text:062a6627-062a6665.
+    // One node of the singly linked "changes" list that AsteroidCube::GetChanges builds per
+    // live asteroid and AsteroidField::GetChanges concatenates over every cube. Server.dll and
+    // freelancer.exe read the list; Common frees it in AsteroidField::FlushChanges.
     struct AsteroidMarker  // retail: asteroid_marker
     {
-        // Inlined at .text:062a660f-062a6620: every field zeroed.
+        // Every field zeroed.
         AsteroidMarker()
             : CubeID(0)
             , AsteroidID(0)
@@ -191,42 +160,35 @@ namespace CmnAsteroid
             , Next(nullptr)
         {
         }
-        // FUN_062a56e0 (scalar deleting dtor, recursive): deletes the rest of the chain.
+        // Deletes the rest of the chain.
         ~AsteroidMarker()
         {
             if (Next != nullptr)
                 delete Next;
         }
 
-        unsigned long CubeID;       // +0x00  owning cube's id (cube+0x08)
-        unsigned long AsteroidID;   // +0x04  CAsteroid::AsteroidId (+0xe8)
-        unsigned ObjID;             // +0x08  CSimple::Id (+0xb0)
-        bool CubeActive;           // +0x0c  cube State == CUBE_STATE_ACTIVE
-        bool Mine;                 // +0x0d  CAsteroid::bMine (+0xf0)
-        bool InstantKill;          // +0x0e  CAsteroid::bInstantKill (+0xf1)
+        unsigned long CubeID;       // owning cube's id
+        unsigned long AsteroidID;   // CAsteroid::GetAsteroidID()
+        unsigned ObjID;             // the asteroid's object id
+        bool CubeActive;           // cube State == CUBE_STATE_ACTIVE
+        bool Mine;                 // CAsteroid::IsMine()
+        bool InstantKill;          // CAsteroid::IsInstantKill()
         AsteroidMarker* Next;
     };
 
-    // CmnAsteroid::CAsteroidCube: one grid cell of a CAsteroidField (the map node holds it
-    // at node+0x10). Retail layout: stateTimer +0x00, Owner +0x04, CubeId +0x08, Orient +0x0c,
-    // Pos +0x30, Size +0x3c, State +0x40 (a full dword), Asteroids list head +0x48 / count
-    // +0x4c, SystemId +0x50 (also the SystemId of every CAsteroid spawned here),
-    // empty +0x54. The byte at +0x44 is written with stale register data by the
-    // CAsteroidField*-taking ctor and never read; not modeled. ~CAsteroidCube (0x062a6190)
-    // releases each asteroid then clears the list. The port's member order is not retail's.
+    // One grid cell of an AsteroidField: its position, snap orientation and state, and the
+    // asteroids it spawned, which the destructor releases. The original also has a byte that
+    // the constructor writes with a stale value; nothing reads it.
     class COMMON_API AsteroidCube  // retail: CAsteroidCube
     {
     public:
-        // 0x062a6150 (??0CAsteroidCube@CmnAsteroid@@QAE@PAVCAsteroidField@1@@Z).
-        // The "shell" ctor populate_asteroids_internal uses when it inserts a brand new
-        // cube into the field's map: stamps the owning field, zeroes State/count, and
-        // leaves CubeId/Orient/Pos/SystemId to be filled in by the following init() call.
+        // The "shell" constructor PopulateAsteroidsInternal uses when it inserts a new cube
+        // into the field's map: stamps the owning field and zeroes the rest; the caller and
+        // the following Init() call fill in the cube's data.
         explicit AsteroidCube(AsteroidField* ownerField);
         ~AsteroidCube();
 
-        // Retail accessors are all non-const (QAE): get_pos .text:062a3020, get_orient
-        // .text:062a3040, get_id .text:062a66a0 (MOV EAX,[this+8]), get_state .text:062a6690
-        // (MOV EAX,[this+0x40]), set_size .text:062a66b0 (MOV [this+0x3c],arg).
+        // The accessors are non-const, as in the original.
         Vector GetPos();  // retail: get_pos
         Matrix GetOrient();  // retail: get_orient
         unsigned long GetID();  // retail: get_id
@@ -235,144 +197,126 @@ namespace CmnAsteroid
         void SetSystem(unsigned systemID);  // retail: set_system
         void SetState(CubeState state);  // retail: set_state
 
-        // .text:062a6260. Stamps CubeId/Pos/stateTimer and rolls this cube's snap-rotation
-        // via compute_cube_orientation; on success, walks archList and spawns one CAsteroid
-        // per entry. The rock's offset is CI3DMathEngine +0x2c TransformMatrix (Orient times
-        // the entry's Extent), fed to compute_asteroid_id and then added to Pos; its
-        // orientation is +0x20 MulMatrix (Orient times the entry's Orient). Both go through
-        // Acquire3DMathEngine() (retail DAT_063fc2b4 / FUN_06391cf0).
+        // Stamps CubeID/Pos/StateTimer and rolls this cube's snap rotation via
+        // ComputeCubeOrientation; on success, walks the spawn list and spawns one CAsteroid
+        // per entry. The rock's offset is CI3DMathEngine::TransformMatrix (Orient times the
+        // entry's Extent), fed to ComputeAsteroidID and then added to Pos; its orientation is
+        // MulMatrix (Orient times the entry's Orient). Both go through Acquire3DMathEngine().
         // retail: init
         void Init(Vector const& pos, unsigned long cubeIDValue, AsteroidCubeArch* cubeArch, AxisRotations const& rot, float freq);
 
-        // .text:062a65c0 (ordinal 2665). Null for an empty cube (empty, +0x54) and for any
-        // State other than CUBE_STATE_ACTIVE/CUBE_STATE_FAR; otherwise one freshly allocated
-        // asteroid_marker per live asteroid, linked in list order, head returned.
+        // Null for an Empty cube and for any State other than CUBE_STATE_ACTIVE/
+        // CUBE_STATE_FAR; otherwise one freshly allocated AsteroidMarker per live asteroid,
+        // linked in list order, head returned.
         AsteroidMarker* GetChanges();  // retail: get_changes
 
         unsigned long CubeID;
-        // Owning field's back-pointer (retail +0x04); stamped by both the
-        // CAsteroidField*-taking ctor and init(), read back by init()'s spawn loop when
-        // building each new asteroid's CreateParms::OwnerField.
+        // Owning field's back-pointer, set by the constructor; Init()'s spawn loop reads it
+        // for each new asteroid's CreateParms::OwnerField.
         AsteroidField* Owner;
         Matrix Orient;
         Vector Pos;
-        // Retail cube+0x3c: the cube's edge size. Named by its exported setter set_size
-        // (.text:062a66b0: MOV [this+0x3c],arg). CAsteroidField::populate_asteroids_internal
-        // stores the field's CubeSize (field+0x44) here right after the map insert
-        // (.text:062a5d2b-062a5d2e, set_size inlined). No reader found in Common.dll.
+        // The cube's edge size. AsteroidField::PopulateAsteroidsInternal stores the field's
+        // cube size here right after the map insert. Nothing in Common.dll reads it.
         int Size;
         CubeState State;
-        // Elapsed-time accumulator backing CAsteroidField::update's CUBE_STATE_UNKNOWN ->
-        // CUBE_STATE_NEAR/Far transition. Retail offset +0x00.
+        // Elapsed-time accumulator backing AsteroidField::Update's CUBE_STATE_UNKNOWN ->
+        // CUBE_STATE_NEAR/CUBE_STATE_FAR transition.
         float StateTimer;
         unsigned SystemID;
         std::list<CObject*> Asteroids;
-        // Retail cube+0x54: init() stores !compute_cube_orientation(...) here
-        // (.text:062a62cc-062a62d2, NEG/SBB/INC) and skips the spawn loop when it is set;
-        // get_changes returns null for such a cube (.text:062a65c8).
+        // Init() stores !ComputeCubeOrientation(...) here and skips the spawn loop when it is
+        // set; GetChanges returns null for such a cube.
         bool Empty;
 
     private:
-        // Packs Pos into a 20-bit local asteroid id (10 bits per
+        // Packs pos into a 30-bit local asteroid id (10 bits per
         // axis: abs(round(coord)) >> 1, sign folded into bit 9) via the same
-        // truncate-with-epsilon convention as CAsteroidField::create_cube_id/
-        // closest_cube_pos. Pure function of Pos -- does not read/write any CAsteroidCube
-        // state despite being a member. Returns false (leaving OutId untouched) if any
+        // truncate-with-epsilon convention as AsteroidField::CreateCubeID/
+        // ClosestCubePos. Pure function of pos: does not read or write any AsteroidCube
+        // state despite being a member. Returns false (leaving outID untouched) if any
         // axis doesn't fit in 10 bits.
         // retail: compute_asteroid_id
         bool ComputeAsteroidID(Vector const& pos, unsigned long& outID);
     };
 
-    // CmnAsteroid::CAsteroidField (0x062a4660 ctor .. 0x062a5e50 Release). Owns a
-    // grid of CAsteroidCube (retail: RB-tree keyed by CmnAsteroid::compute_cube_id,
-    // ported as std::map), plus field-wide spawn parameters and an optional exclusion
-    // zone.
+    // One asteroid field: a grid of AsteroidCube keyed by ComputeCubeID, plus field-wide spawn
+    // parameters and an optional exclusion zone manager.
     class COMMON_API AsteroidField : public AsteroidCubeArch  // retail: CAsteroidField
     {
     public:
         AsteroidField();
         ~AsteroidField();
 
-        // Stores the cube size (+0x44 and +0x0c), then parses [Cube]
-        // (x/y/zaxis_rotation, asteroid -> archList), [Exclusion Zones] (m_ExclusionMgr) and
-        // [LootableZone] (a heap LootableZoneEntry handed to the zone's slot +0x8c, the zone
-        // appended to m_LootZones).
+        // Stores the cube size (m_CubeSize and ArchCubeSize), then parses [Cube]
+        // (x/y/zaxis_rotation, asteroid -> ArchList), [Exclusion Zones] (m_ExclusionMgr) and
+        // [LootableZone] (a heap LootableZoneEntry handed to the zone's SetLootableInfo, the
+        // zone appended to m_LootZones).
         void Load(INIReader& reader, int cubeSize);  // retail: load
 
     private:
-        // Private in retail (?update@CAsteroidField@CmnAsteroid@@AAEXM@Z); its one caller is
-        // CAsteroidSystem::update (CALL at .text:062a45e4), a friend.
+        // Private; its one caller is AsteroidSystem::Update, a friend.
         friend class AsteroidSystem;
-        // .text:062a52a0: every CUBE_STATE_UNKNOWN cube accumulates Dt into stateTimer and turns
-        // Far above 3.0f, Near otherwise.
+        // Every CUBE_STATE_UNKNOWN cube accumulates dt into StateTimer and turns
+        // CUBE_STATE_FAR above 3.0f, CUBE_STATE_NEAR otherwise.
         void Update(float dt);  // retail: update
 
     public:
 
-        // The field's zone (+0x28, set by set_zone from the exe's CliAsteroid load) answers
-        // these through Universe::IZone slots +0x00 (immersion), +0x10 (position), +0x30
-        // (radius) and +0x40 (extent along a direction). With no zone: 1.0f / true / 1.0f.
-        // The zone's immersion at Pos.
+        // The field's zone (set by SetZone from the exe's CliAsteroid load) answers these
+        // through Universe::IZone's immersion, position, radius and extent along a direction.
+        // With no zone: 1.0f / true / 1.0f.
+        // The zone's immersion at pos.
         float GetImmersion(Vector const& pos);  // retail: get_immersion
-        // Pos lies within (CubeSize + m_FillDist) * 1.74 of the zone surface.
+        // pos lies within (m_CubeSize + m_FillDist) * 1.74 of the zone surface.
         bool NearField(Vector const& pos);  // retail: near_field
-        // 1 - (distance outside the surface) / Dist, 0 when farther than Dist;
-        // Dist <= 0 defaults to (m_FillDist + CubeSize) * 1.2.
+        // 1 - (distance outside the surface) / dist, 0 when farther than dist;
+        // dist <= 0 defaults to (m_FillDist + m_CubeSize) * 1.2.
         float NearFieldFraction(Vector const& pos, float dist);  // retail: near_field_fraction
 
-        // CmnAsteroid::CAsteroidField::create_cube_id (0x062a3270). Snaps Pos to
-        // this field's cube grid (via closest_cube_coord using CubeSize/HalfSize) and
-        // returns the packed id for that cube via compute_cube_id.
+        // Snaps pos to this field's cube grid (via ClosestCubeCoord) and returns the packed
+        // id for that cube via ComputeCubeID.
         unsigned long CreateCubeID(Vector const& pos);  // retail: create_cube_id
 
-        // CmnAsteroid::CAsteroidField::closest_cube_pos (0x062a5ee0). Same
-        // per-axis snap as create_cube_id (closest_cube_coord + the same
+        // Same per-axis snap as CreateCubeID (ClosestCubeCoord and the same
         // truncate-with-epsilon convention), but returns the snapped Vector directly
         // instead of hashing it into a cube id.
         Vector ClosestCubePos(Vector const& pos);  // retail: closest_cube_pos
 
-        // CmnAsteroid::CAsteroidField::find_cube (0x062a6100). Map lookup by CubeId: the cube
-        // if present, nullptr otherwise.
+        // Map lookup by cube id: the cube if present, nullptr otherwise.
         AsteroidCube* FindCube(unsigned long cubeID);  // retail: find_cube
 
-        // CmnAsteroid::CAsteroidField::populate_asteroids. Called
-        // from CAsteroidSystem::update with Pos = the tracked observer's (e.g. player's)
-        // current position and Dir = its negated forward direction. Snaps Pos onto this field's cube grid
-        // (closest_cube_pos) and, gated by two always-true-by-default bool cvars
-        // (DAT_063eb7fc/DAT_063eb7fd, no write site found for either), calls
-        // populate_asteroids_internal for up to 8 grid-neighbor candidates around the
-        // snapped position (a 2x2x2 offset lattice covering the grid-cell ambiguity at Pos,
-        // threshold (CubeSize*0.99)^2) plus, separately, one more candidate computed ahead
-        // of Pos along Dir (Pos + CubeSize*1.25*Dir, threshold a fixed 1000000.0f).
+        // Called from AsteroidSystem::Update with pos = an observer's current position and
+        // dir = its negated forward direction. Snaps pos onto this field's cube grid
+        // (ClosestCubePos) and, gated by two flags that are always true
+        // (g_AsteroidGridSearch / g_AsteroidAheadSearch), calls PopulateAsteroidsInternal for
+        // the 8 grid-neighbour candidates around the snapped position (a 2x2x2 offset lattice
+        // covering the grid-cell ambiguity at pos, threshold (m_CubeSize*0.99)^2) plus one
+        // more candidate ahead of pos along dir (pos + m_CubeSize*1.25*dir, threshold a fixed
+        // 1000000.0f).
         void PopulateAsteroids(Vector const& pos, Vector const& dir);  // retail: populate_asteroids
 
-        // .text:062a5600 (ordinal 2559): every CUBE_STATE_FAR cube is erased, every other
-        // cube is reset to CUBE_STATE_UNKNOWN; then the cached asteroid_marker list (+0x2c) is
-        // deleted and the cache cleared.
+        // Every CUBE_STATE_FAR cube is erased, every other cube is reset to
+        // CUBE_STATE_UNKNOWN; then the cached AsteroidMarker list is deleted and the cache
+        // cleared.
         void FlushChanges();  // retail: flush_changes
-        // .text:062a5300 (ordinal 2666): the cached list (+0x2c) if one exists; otherwise
-        // the concatenation of every cube's CAsteroidCube::get_changes in map order, cached.
+        // The cached list if one exists; otherwise the concatenation of every cube's
+        // AsteroidCube::GetChanges in map order, cached.
         AsteroidMarker* GetChanges();  // retail: get_changes
 
         int GetCubeSize();  // retail: get_cube_size
         void SetCubeSize(int size);  // retail: set_cube_size
-        // .text:062a33e0 (ICF fold with CAsteroidCube::set_state): MOV [this+0x40],arg.
         void SetSystem(unsigned systemIDValue);  // retail: set_system
-        // LEA EAX,[this+0x50].
         AxisRotations& GetAxisRotations();  // retail: get_axis_rotations
-        // MOV EAX,[this+0x30].
         Exclusion::CAsteroidExclusionZoneMgr* GetExclusionMgr();  // retail: get_exclusion_mgr
-        // .text:062a5e80: the first zone in the [LootableZone] list (+0x38) whose
-        // containment (IZone slot 0x00) at Pos is non-zero; otherwise this field's own Zone
-        // (+0x28) if it owns a loot entry (slot 0x7c, .text:06262dd0 MOV EAX,[this+0x84]);
-        // otherwise null.
+        // The first zone in m_LootZones whose immersion at pos is non-zero; otherwise this
+        // field's own zone if it holds a loot entry; otherwise null.
         // retail: get_lootable_zone
         Universe::IZone const* GetLootableZone(Vector const& pos) const;
         void SetFillDist(int dist);  // retail: set_fill_dist
         void SetEmptyFreq(float freq);  // retail: set_empty_freq
 
-        // 0x0633bae0 (ICF with CECargo::SetCount): `*(this+0x28) = param`. Called only from
-        // freelancer.exe FUN_0051ff50 (CliAsteroid load), not from Common.dll.
+        // Called only from freelancer.exe (the CliAsteroid load), not from Common.dll.
         void SetZone(Universe::IZone const* inZone);  // retail: set_zone
 
         int AddRef();
@@ -381,63 +325,55 @@ namespace CmnAsteroid
     private:
         int m_RefCount;
         std::map<unsigned long, AsteroidCube> m_Cubes;
-        // Retail field+0x28: IZone pointer, assigned by set_zone (exe CliAsteroid path);
-        // Common.dll only reads it. Typed as the port's plain Universe::IZone.
+        // Assigned by SetZone (the exe's CliAsteroid path); Common.dll only reads it.
         Universe::IZone* m_Zone;
-        // Retail field+0x2c: the cached asteroid_marker list built by get_changes and freed by
-        // flush_changes; zeroed by the ctor (.text:062a475c).
+        // The cached AsteroidMarker list built by GetChanges and freed by FlushChanges.
         AsteroidMarker* m_Changes;
-        // Retail field+0x30: owned, destroyed by ~CAsteroidField (0x062a47a0).
+        // Owned; the destructor deletes it.
         Exclusion::CAsteroidExclusionZoneMgr* m_ExclusionMgr;
-        // Retail field+0x40: populate_asteroids_internal stamps it onto each new cube's
-        // SystemId (every spawned CAsteroid's SystemId).
+        // PopulateAsteroidsInternal stamps it onto each new cube's SystemID (and so onto every
+        // spawned CAsteroid).
         unsigned m_SystemID;
-        // Retail field+0x50: passed as init()'s Rot argument.
+        // Passed as AsteroidCube::Init()'s rot argument.
         AxisRotations m_Rotations;
-        // Retail field+0x44 (set_cube_size, 0x062a33b0; default 250). near_field and
-        // near_field_fraction add m_FillDist to it for their margin.
+        // Default 250. NearField and NearFieldFraction add m_FillDist to it for their margin.
         int m_CubeSize;
-        // Retail field+0x48 (set_fill_dist, 0x062a33c0; default 1000).
+        // Default 1000.
         int m_FillDist;
-        // Retail field+0x4c (set_empty_freq, 0x062a33d0; default 0.0f).
+        // Default 0.0f.
         float m_EmptyFreq;
-        // Retail field+4 (Head) / +8 (Count), the per-field "AsteroidCubeArch" spawn list, is
-        // AsteroidCubeArch::archList (the base above), populated by load()'s "asteroid" key and
-        // consumed by CAsteroidCube::init's spawn loop.
-        // Retail +0x34 (allocator) / +0x38 (head) / +0x3c (count): a VC6 std::list of zone
-        // pointers (0xc-byte nodes, the zone at node+8), appended by load()'s [LootableZone]
-        // section when a "zone" key resolved a zone (.text:062a5205..062a5235) and walked by
-        // get_lootable_zone (.text:062a5e80).
+        // The spawn list is AsteroidCubeArch::ArchList (the base above), filled by Load's
+        // "asteroid" key and walked by AsteroidCube::Init's spawn loop.
+        // The zones that took a [LootableZone] block through a "zone" key; walked by
+        // GetLootableZone.
         std::list<Universe::IZone*> m_LootZones;
 
     public:
         const AxisRotations& GetRotations() const { return m_Rotations; }
 
     private:
-        // CmnAsteroid::CAsteroidField::populate_asteroids_internal (private per retail's
-        // mangled name). Pos = the fixed reference position populate_asteroids was called with; Candidate
-        // = one grid-snapped cube-center position to evaluate; DistSqThreshold = the
-        // caller-supplied squared-distance gate (populate_asteroids passes a different
-        // fixed value per call site -- see its own comment).
+        // pos = the reference position PopulateAsteroids was called with; candidate = one
+        // grid-snapped cube-centre position to evaluate; distSqThreshold = the squared-distance
+        // gate (PopulateAsteroids passes a different value per call site; see its comment).
         // retail: populate_asteroids_internal
         void PopulateAsteroidsInternal(Vector const& pos, Vector const& candidate, float distSqThreshold);
     };
 
-    // CmnAsteroid::CAsteroidSystem (.text:062a4250 ctor .. 062a4640 FindNext). One per
-    // loaded universe system, held by value in the registry map; owns the CAsteroidField
-    // instances created for it (one reference each, released by the destructor).
+    // One per loaded universe system, held by value in the registry map; owns the
+    // AsteroidField instances created for it (one reference each, released by the
+    // destructor).
     class COMMON_API AsteroidSystem  // retail: CAsteroidSystem
     {
     public:
         AsteroidSystem();
         ~AsteroidSystem();
 
-        // Creates a field with RefCount 1, links it into Fields,
-        // and stamps it with this system's SystemId.
+        // Creates a field with a reference count of 1, links it into Fields, and stamps it
+        // with this system's SystemID.
         AsteroidField* CreateField();  // retail: create_field
-        // flush_changes on every field; for every IObjDB candidate (mask
-        // 0x7f0000) not on a trade lane, near_field / populate_asteroids(Pos, -forward) on at
-        // most two fields; then update(Dt) on every field.
+        // FlushChanges on every field; for every ship in objDB not on a trade lane,
+        // NearField / PopulateAsteroids(pos, -forward) on at most two fields; then Update(dt)
+        // on every field.
         void Update(IObjDB* objDB, float dt);  // retail: update
 
         int AddRef();
@@ -446,20 +382,17 @@ namespace CmnAsteroid
         AsteroidField* FindFirst();
         AsteroidField* FindNext();
 
-        // .text:062d1ad0 (ordinal 3021, ICF-folded `MOV EAX,[this+4]; RET`).
         unsigned GetSysID() { return SystemID; }  // retail: get_sys_id
-        // .text:06309b30 (ordinal 3673, ICF-folded `MOV [this+4],arg; RET 4`).
         void SetSysID(unsigned sysID) { SystemID = sysID; }  // retail: set_sys_id
 
         int RefCount;
         unsigned SystemID;
-        std::list<AsteroidField*> Fields;              // +0x08 (allocator, head, size)
-        std::list<AsteroidField*>::iterator FindIter;  // +0x14 FindFirst / FindNext cursor
+        std::list<AsteroidField*> Fields;
+        std::list<AsteroidField*>::iterator FindIter;  // FindFirst / FindNext cursor
     };
 
-    // Global registry (CmnAsteroid::Load/Unload/Find/Update/CreateAsteroidField), keyed
-    // by universe SystemId: the file-scope std::map at DAT_063fc294 (AsteroidSystem.cpp,
-    // GAsteroidSystems).
+    // Global registry, keyed by universe system id: the file-scope g_AsteroidSystems map in
+    // AsteroidSystem.cpp.
     COMMON_API int __cdecl Load(unsigned systemID);
     COMMON_API int __cdecl Unload(unsigned systemID);
     COMMON_API void __cdecl Update(IObjDB* objDB, float dt);

@@ -1,19 +1,19 @@
-// CAsteroidField: one asteroid field, read from its INI section and updated each frame.
+// AsteroidField: one asteroid field, read from its INI section and updated each frame.
 //
-// load parses the field and update creates and frees its cubes around the observers. Declared in
-// AsteroidSystem.h (namespace CmnAsteroid).
+// Load parses the field; PopulateAsteroids creates its cubes around the observers and
+// FlushChanges frees the far ones. Declared in AsteroidSystem.h (namespace CmnAsteroid).
 //
-// Retail: Common.dll, Common\CAsteroidSystem.cpp (062a3270..062a6100).
+// Retail: Common.dll, Common\CAsteroidSystem.cpp.
 
 #include "Common/AsteroidSystem.h"
 #include "Common/INIReader.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Archetype.h"
 #include "DACOM/DACOM.h"
-#include "Common/IObjInspectImpl.h" // IObjInspect
+#include "Common/IObjInspectImpl.h"
 #include "Common/IObjDB.h"
-#include "Common/Universe.h" // Universe::get_zone / get_non_const_zone
-#include "Math/X87Trig.h"        // retail's inline FSIN / FCOS (CAsteroidField::load)
+#include "Common/Universe.h"
+#include "Math/X87Trig.h"        // x87 sine and cosine for Load
 
 #include <cmath>
 #include <cstdlib>
@@ -28,17 +28,17 @@ namespace CmnAsteroid
 // Variables local to this file.
 namespace
 {
-    // .data 063eb7fc / 063eb7fd: byte flags initialised to 1 and never written in the module;
-    // they gate populate_asteroids' grid and look-ahead candidates. 063eb7f0
-    // (g_AsteroidObserverScan) is in AsteroidSystem.cpp.
+    // Flags that start true and are never written; they gate PopulateAsteroids' grid and
+    // look-ahead candidates. g_AsteroidObserverScan is in AsteroidSystem.cpp.
     bool g_AsteroidGridSearch = true;
     bool g_AsteroidAheadSearch = true;
 } // namespace
 
 // ============================================================================
-// CAsteroidField implementation
+// AsteroidField implementation
 // ============================================================================
 
+// Retail: 0x062a4660
 AsteroidField::AsteroidField()
     : m_RefCount(0)
     , m_Zone(nullptr)
@@ -49,9 +49,7 @@ AsteroidField::AsteroidField()
     , m_FillDist(1000)
     , m_EmptyFreq(0.0f)
 {
-    // FUN_062a4660. archList +0x00, RefCount +0x10, cube map +0x14, Zone / Changes /
-    // m_ExclusionMgr +0x28 / +0x2c / +0x30, m_LootZones +0x34. Deviation: retail leaves SystemId
-    // (+0x40) uninitialised (create_field sets it).
+    // The original leaves m_SystemID unset (CreateField sets it); here it starts at zero.
     for (int axis = 0; axis < 3; ++axis)
     {
         m_Rotations.Angles[axis][0] = 0.0f;
@@ -61,9 +59,10 @@ AsteroidField::AsteroidField()
     }
 }
 
+// Retail: 0x062a47a0
 AsteroidField::~AsteroidField()
 {
-    // FUN_062a47a0, in retail order; then the member destructors.
+    // In the original's order; then the member destructors.
     m_Cubes.clear();
     m_LootZones.clear();
     FlushChanges();
@@ -71,9 +70,10 @@ AsteroidField::~AsteroidField()
         delete m_ExclusionMgr;
 }
 
+// Retail: 0x062a4940
 void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
 {
-    // FUN_062a4940. The second parameter is the cube size (same stores as set_cube_size).
+    // The second parameter is the cube size (same stores as SetCubeSize).
     m_CubeSize = cubeSizeParm;
     ArchCubeSize = cubeSizeParm;
 
@@ -90,7 +90,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
             {
                 do
                 {
-                    // The unrounded value times DAT_0639d210, one rounding to float.
+                    // The unrounded value times DEG_TO_RAD, one rounding to float.
                     if (reader.IsValue("xaxis_rotation"))
                     {
                         for (unsigned index = 0; index < 4; ++index)
@@ -118,14 +118,14 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             Archetype::CliObjLoad(arch->Companion, 0);
 
                         // See the entry's comment in AsteroidSystem.h for the release that
-                        // balances Root::load.
+                        // balances arch->Load().
                         ArchList.push_back(AsteroidCubeArchEntry());
                         AsteroidCubeArchEntry& entry = ArchList.back();
                         entry.Arch = arch;
 
                         // Values 1 and 2 are rounded to float, value 3 stays unrounded until
                         // after its clamp to [-1, 1] (unordered keeps the value). Times
-                        // m_CubeSize * 0.5 (double DAT_0639df88), one rounding.
+                        // ArchCubeSize * 0.5 in double, one rounding.
                         float extentX = reader.GetValueFloat(1);
                         float extentY = reader.GetValueFloat(2);
                         double extentZ = reader.ValueNum(3);
@@ -146,7 +146,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         entry.Extent.y = (float)(halfCube * extentY);
                         entry.Extent.z = (float)(halfCube * (float)extentZ);
 
-                        // Retail reads them in the order 5, 4, 6.
+                        // They are read in the order 5, 4, 6, as in the original.
                         float angleX = 0.0f;
                         float angleY = 0.0f;
                         float angleZ = 0.0f;
@@ -165,13 +165,13 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         }
 
                         // Identity, then three row rotations. cos is rounded to float, sin
-                        // and R stay unrounded.
+                        // and r stay unrounded.
                         Matrix& entryOrient = entry.Orient;
                         for (int row = 0; row < 3; ++row)
                             for (int col = 0; col < 3; ++col)
                                 entryOrient.e[row][col] = (row == col) ? 1.0f : 0.0f;
                         {
-                            // Rows 1 and 2 by AngleX.
+                            // Rows 1 and 2 by angleX.
                             double const r = (double)angleX * DEG_TO_RAD;
                             double const c = X87CosF(r);
                             double const s = X87Sin(r);
@@ -184,7 +184,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             }
                         }
                         {
-                            // Rows 0 and 2 by AngleY.
+                            // Rows 0 and 2 by angleY.
                             double const r = (double)angleY * DEG_TO_RAD;
                             double const c = X87CosF(r);
                             double const s = X87Sin(r);
@@ -197,7 +197,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             }
                         }
                         {
-                            // Rows 0 and 1 by AngleZ.
+                            // Rows 0 and 1 by angleZ.
                             double const r = (double)angleZ * DEG_TO_RAD;
                             double const c = X87CosF(r);
                             double const s = X87Sin(r);
@@ -235,8 +235,8 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                 {
                     if (reader.IsValue("exclusion"))
                     {
-                        // Retail calls the const get_zone overload here (get_non_const_zone is
-                        // used for the LootableZone "zone" key below).
+                        // The const GetZone is used here (GetNonConstZone serves the
+                        // LootableZone "zone" key below).
                         char const* name = reader.GetValueString(0);
                         Universe::IZone const* found = Universe::GetZone(m_SystemID, name);
                         if (found == nullptr)
@@ -253,21 +253,20 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                     }
                     else if (reader.IsValue("exclude_billboards"))
                     {
-                        // ftol of the unrounded value; back()+0x08.
+                        // Truncation of the unrounded value.
                         int const count = (int)reader.ValueNum(0);
                         if (count > 0)
                             m_ExclusionMgr->back()->ExcludeBillboards = 1;
                     }
                     else if (reader.IsValue("billboard_count"))
                     {
-                        // back()+0x10
                         int const count = (int)reader.ValueNum(0);
                         if (count > 0)
                             m_ExclusionMgr->back()->BillboardCount = (float)count;
                     }
                     else if (reader.IsValue("exclude_dynamic_asteroids"))
                     {
-                        // back()+0x09, only for sphere or ellipsoid zones. No null tests.
+                        // Only for sphere or ellipsoid zones. No null tests.
                         int const count = (int)reader.ValueNum(0);
                         if (count > 0)
                         {
@@ -280,7 +279,6 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                     else if (reader.IsValue("empty_cube_frequency"))
                     {
                         // The unrounded value is tested; below 0 or unordered is skipped.
-                        // back()+0x0c.
                         double const freq = reader.ValueNum(0);
                         if (freq >= 0.0)
                             m_ExclusionMgr->back()->EmptyCubeFrequency = (float)freq;
@@ -290,10 +288,10 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
         }
         else if (reader.IsHeader("LootableZone"))
         {
-            // The entry (operator new(0x28)) is allocated before the value loop and handed to
-            // the zone below, whose SetLootableInfo frees the previous one with free(), hence
-            // malloc. Retail quirks kept: an entry no zone takes leaks, and a failed allocation
-            // crashes on the later stores.
+            // The entry is allocated before the value loop and handed to the zone below, whose
+            // SetLootableInfo frees the previous one with free(), hence malloc. As in the
+            // original, an entry no zone takes leaks, and a failed allocation crashes on the
+            // later stores.
             LootableZoneEntry* const entry = static_cast<LootableZoneEntry*>(std::malloc(sizeof(LootableZoneEntry)));
             if (entry != nullptr)
             {
@@ -333,7 +331,6 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                     }
                     else if (reader.IsValue("dynamic_loot_count"))
                     {
-                        // +0x18 / +0x1c
                         int minimum = (int)reader.ValueNum(0);
                         int maximum = (int)reader.ValueNum(1);
                         if (minimum < 1)
@@ -347,7 +344,6 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                     }
                     else if (reader.IsValue("dynamic_loot_difficulty"))
                     {
-                        // +0x24
                         int difficulty = (int)reader.ValueNum(0);
                         if (difficulty < 1)
                             difficulty = 1;
@@ -355,7 +351,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                             difficulty = 100;
                         entry->DynamicLootDifficulty = difficulty;
                     }
-                    // Retail also tests "asteroid_loot_container" / "_commodity" / "_count" /
+                    // The original also tests "asteroid_loot_container" / "_commodity" / "_count" /
                     // "_difficulty" but stores nothing for them (see LootableZoneEntry).
                 } while (reader.ReadValue());
 
@@ -364,12 +360,12 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
 
                 if (namedZone != nullptr)
                 {
-                    namedZone->SetLootableInfo(entry);   // slot +0x8c
+                    namedZone->SetLootableInfo(entry);
                     m_LootZones.push_back(namedZone);
                 }
                 else if (m_Zone != nullptr)
                 {
-                    // The field's own zone (+0x28) takes it; not added to m_LootZones.
+                    // The field's own zone takes it; not added to m_LootZones.
                     m_Zone->SetLootableInfo(entry);
                 }
                 else
@@ -387,8 +383,8 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
 // Helpers local to this file.
 namespace
 {
-    // The nudge-then-ftol idiom (see NudgeTruncate in AsteroidSystem.cpp). Takes double
-    // because populate_asteroids nudges one coordinate that is still unrounded on the x87 stack.
+    // The nudge-then-truncate step (see NudgeTruncate in AsteroidSystem.cpp). Takes double
+    // because PopulateAsteroids nudges one coordinate that is still unrounded on the x87 stack.
     inline int TruncWithEpsilon(double v)
     {
         double const nudged = (v > 0.0) ? v + (double)0.1f : v - (double)0.1f;
@@ -396,9 +392,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x062a3270
 unsigned long AsteroidField::CreateCubeID(Vector const& pos)
 {
-    // FUN_062a3270. The +/-0.1 nudge guards exact grid boundaries; it is not a round-to-nearest.
+    // The +/-0.1 nudge guards exact grid boundaries; it is not a round-to-nearest.
     int const halfSize = (int)(long long)(((double)m_CubeSize + 1.0) * 0.5);
 
     Vector snapped;
@@ -408,9 +405,10 @@ unsigned long AsteroidField::CreateCubeID(Vector const& pos)
     return ComputeCubeID(snapped);
 }
 
+// Retail: 0x062a5ee0
 Vector AsteroidField::ClosestCubePos(Vector const& pos)
 {
-    // FUN_062a5ee0. create_cube_id's snap without the hash.
+    // CreateCubeID's snap without the hash.
     int const halfSize = (int)(long long)(((double)m_CubeSize + 1.0) * 0.5);
 
     Vector snapped;
@@ -420,10 +418,11 @@ Vector AsteroidField::ClosestCubePos(Vector const& pos)
     return snapped;
 }
 
+// Retail: 0x062a52a0
 void AsteroidField::Update(float dt)
 {
-    // FUN_062a52a0. Far only when stateTimer is strictly above 3.0f (DAT_0639dfd4); unordered
-    // is Near.
+    // CUBE_STATE_FAR only when StateTimer is strictly above 3.0f; unordered is
+    // CUBE_STATE_NEAR.
     for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end(); ++it)
     {
         AsteroidCube& cube = it->second;
@@ -435,9 +434,9 @@ void AsteroidField::Update(float dt)
     }
 }
 
+// Retail: 0x062a53a0
 float AsteroidField::GetImmersion(Vector const& pos)
 {
-    // FUN_062a53a0. Tail jump into IZoneImmersion::GetImmersion (slot 0).
     if (m_Zone == nullptr)
         return 1.0f;
     return m_Zone->GetImmersion(pos);
@@ -457,7 +456,7 @@ bool AsteroidField::NearField(Vector const& pos)
     delta.y = pos.y - center.y;
     delta.z = pos.z - center.z;
 
-    // DistSq (sum order x, z, y) is stored to a float but compared unrounded.
+    // distSq (sum order x, z, y) is stored to a float but compared unrounded.
     double const reach = (double)m_Zone->GetRadius() + (double)margin;
     double const distSqWide = (double)delta.x * delta.x + (double)delta.z * delta.z +
                               (double)delta.y * delta.y;
@@ -465,8 +464,8 @@ bool AsteroidField::NearField(Vector const& pos)
     if (distSqWide > reach * reach)
         return false;
 
-    // The root is compared unrounded with 1e-4f (DAT_0639dfd8; unordered gives 0 excess), but
-    // Dir uses the float Dist. GetRadiusAlong is slot +0x40.
+    // The root is compared unrounded with 1e-4f (unordered gives 0 excess), but dir uses the
+    // float dist.
     double const distWide = std::sqrt((double)distSq);
     float const dist = (float)distWide;
     double excess;
@@ -494,7 +493,7 @@ float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
     if (m_Zone == nullptr)
         return 1.0f;
 
-    // Non-positive or unordered Dist takes the default (DAT_0639dfe0 = 1.2f).
+    // Non-positive or unordered dist takes the default.
     if (!(dist > 0.0f))
         dist = (float)((double)(m_FillDist + m_CubeSize) * (double)1.2f);
 
@@ -511,7 +510,7 @@ float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
     if (distSqWide > reach * reach)
         return 0.0f;
 
-    // Unlike near_field: no small-length test, and the reciprocal is of the unrounded root.
+    // Unlike NearField: no small-length test, and the reciprocal is of the unrounded root.
     double const lenWide = std::sqrt((double)distSq);
     float const len = (float)lenWide;
     double const invLen = 1.0 / lenWide;
@@ -521,17 +520,18 @@ float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
     dir.z = (float)(delta.z * invLen);
     double const excess = (double)len - (double)m_Zone->GetRadiusAlong(dir);
 
-    // Unordered gives 0. Retail leaves the result unrounded in ST0; its only consumer
-    // (freelancer.exe 0052241f) stores it as a float at once.
+    // Unordered gives 0. The original returns the result unrounded; its only caller stores it
+    // as a float at once.
     if (!(excess <= (double)dist))
         return 0.0f;
     return (float)(1.0 - excess / (double)dist);
 }
 
+// Retail: 0x062a5600
 void AsteroidField::FlushChanges()
 {
-    // FUN_062a5600. Far cubes are erased (FUN_062a6c60), the others reset to Unknown; then the
-    // cached marker chain (+0x2c) is freed (recursive dtor FUN_062a56e0).
+    // CUBE_STATE_FAR cubes are erased, the others reset to CUBE_STATE_UNKNOWN; then the cached
+    // marker chain is freed (each marker deletes the rest of the chain).
     for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end();)
     {
         if (it->second.State == CUBE_STATE_FAR)
@@ -549,10 +549,10 @@ void AsteroidField::FlushChanges()
     m_Changes = nullptr;
 }
 
+// Retail: 0x062a5300
 AsteroidMarker* AsteroidField::GetChanges()
 {
-    // FUN_062a5300. Builds and caches (+0x2c) the concatenation of every cube's markers in tree
-    // order.
+    // Builds and caches the concatenation of every cube's markers in map order.
     if (m_Changes != nullptr)
         return m_Changes;
 
@@ -586,12 +586,14 @@ AsteroidCube* AsteroidField::FindCube(unsigned long cubeIDValue)
     return &it->second;
 }
 
+// Retail: 0x062a5ab0
 void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& candidate, float distSqThreshold)
 {
-    // FUN_062a5ab0. An exclusion zone's "empty_cube_frequency" (returned through
-    // is_excluded's out value) overrides m_EmptyFreq when it is >= 0 (NaN does not). An existing
-    // cube that is not Active/Near is marked Near when within the threshold; a new cube is
-    // created when within the threshold and the zone immersion is nonzero.
+    // An exclusion zone's "empty_cube_frequency" (returned through IsExcluded's out value)
+    // overrides m_EmptyFreq when it is >= 0 (NaN does not). An existing cube that is neither
+    // CUBE_STATE_ACTIVE nor CUBE_STATE_NEAR is marked CUBE_STATE_NEAR when within the
+    // threshold; a new cube is created when within the threshold and the zone immersion is
+    // nonzero.
     float freqOverride = m_EmptyFreq;
     bool notExcluded = true;
     if (m_ExclusionMgr != nullptr)
@@ -615,7 +617,7 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
         if (existing->State == CUBE_STATE_ACTIVE || existing->State == CUBE_STATE_NEAR)
             return;
 
-        // FUN_06288800 rounds each component to float; the sum (z, y, x order) is not rounded.
+        // Each component is rounded to float; the sum (z, y, x order) is not rounded.
         Vector delta;
         delta.x = pos.x - candidate.x;
         delta.y = pos.y - candidate.y;
@@ -640,12 +642,12 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
     if (!(distSq < (double)distSqThreshold))
         return;
 
-    // No null test on Zone. Only an exact 0.0f bails; NaN builds the cube.
+    // No null test on m_Zone. Only an exact 0.0f bails; NaN builds the cube.
     if (m_Zone->GetImmersion(candidate) == 0.0f)
         return;
 
-    // Retail builds a temporary cube, copies it into a (CubeId, cube) pair (copy ctor
-    // FUN_062a3070) and inserts that (FUN_062a6a50); building in place gives the same node.
+    // The original builds a temporary cube, copies it into a (cube id, cube) pair and inserts
+    // that; building in place gives the same node.
     AsteroidCube& newCube = m_Cubes.emplace(std::piecewise_construct,
         std::forward_as_tuple(cubeIDValue), std::forward_as_tuple(this)).first->second;
     newCube.State = CUBE_STATE_ACTIVE;
@@ -654,11 +656,12 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
     newCube.Init(candidate, cubeIDValue, this, m_Rotations, freqOverride);
 }
 
+// Retail: 0x062a5710
 void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
 {
-    // FUN_062a5710. Pos and Dir are an observer's position and negated forward axis. Populates
-    // the 2x2x2 grid cubes around Pos, then one cube ahead along Dir. The grid threshold uses
-    // 0.99 (double DAT_0639dfe8).
+    // pos and dir are an observer's position and negated forward axis. Populates the 2x2x2
+    // grid cubes around pos, then one cube ahead along dir. The grid threshold uses 0.99 as a
+    // double.
     Vector const grid = ClosestCubePos(pos);
     double const scaledSize = (double)m_CubeSize * 0.99;
     float const distSqThresholdGrid = (float)(scaledSize * scaledSize);
@@ -670,7 +673,7 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
         int const offsetY = (pos.y > grid.y) ? m_CubeSize : -m_CubeSize;
         int const offsetZ = (pos.z > grid.z) ? m_CubeSize : -m_CubeSize;
 
-        // z outer, y middle, x inner (retail order).
+        // z outer, y middle, x inner, as in the original.
         for (int cz = 0; cz < 2; ++cz)
         {
             for (int cy = 0; cy < 2; ++cy)
@@ -689,8 +692,8 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
 
     if (g_AsteroidAheadSearch)
     {
-        // x87 rounding differs per axis, as in retail: x rounds once, y keeps the final sum
-        // unrounded, z rounds every step. 1.25f is DAT_0639dfe4.
+        // x87 rounding differs per axis, as in the original: x rounds once, y keeps the final
+        // sum unrounded, z rounds every step.
         double const c = (double)m_CubeSize;
         float const aheadX = (float)(c * dir.x * 1.25 + pos.x);
         float const scaledY = (float)(c * dir.y);
@@ -736,9 +739,10 @@ Exclusion::CAsteroidExclusionZoneMgr* AsteroidField::GetExclusionMgr()
     return m_ExclusionMgr;
 }
 
+// Retail: 0x062a5e80
 Universe::IZone const* AsteroidField::GetLootableZone(Vector const& pos) const
 {
-    // FUN_062a5e80. The first m_LootZones entry (+0x38) with nonzero immersion at Pos.
+    // The first m_LootZones entry with nonzero immersion at pos.
     for (std::list<Universe::IZone*>::const_iterator it = m_LootZones.begin();
          it != m_LootZones.end(); ++it)
     {
@@ -746,16 +750,16 @@ Universe::IZone const* AsteroidField::GetLootableZone(Vector const& pos) const
             return *it;
     }
 
-    // Zone slot 0x7c (FUN_06262dd0, +0x84) is the loot entry installed by slot 0x8c. Retail
-    // dereferences Zone unconditionally.
+    // GetLootableInfo returns the entry SetLootableInfo installed. As in the original, m_Zone
+    // is dereferenced without a null test.
     if (m_Zone->GetLootableInfo() != nullptr)
         return m_Zone;
     return nullptr;
 }
 
+// Retail: 0x062a33a0
 void AsteroidField::SetCubeSize(int size)
 {
-    // FUN_062a33a0 (+0x44 and +0x0c)
     m_CubeSize = size;
     ArchCubeSize = size;
 }
@@ -772,9 +776,9 @@ void AsteroidField::SetEmptyFreq(float freq)
     m_EmptyFreq = freq;
 }
 
+// Retail: 0x0633bae0
 void AsteroidField::SetZone(Universe::IZone const* inZone)
 {
-    // FUN_0633bae0 (ICF-folded with CECargo::SetCount), +0x28
     m_Zone = const_cast<Universe::IZone*>(inZone);
 }
 

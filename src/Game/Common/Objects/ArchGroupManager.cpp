@@ -1,6 +1,6 @@
-// CArchGroup, CArchGroupManager and CArchGrpTraverser: the collision groups of an object.
+// ArchGroup, ArchGroupManager and ArchGrpTraverser: the collision groups of an object.
 //
-// A CArchGroup is one destructible collision group of a CEqObj: its relative health, its fate
+// An ArchGroup is one destructible collision group of a CEqObj: its relative health, its fate
 // (alive, destroyed, ...), the damage objects attached to it and its removal on destruction. The
 // manager owns the groups of an object and the traverser walks them.
 //
@@ -40,7 +40,6 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     m_State = STATE_ALIVE;
     m_Fate = 0;
     m_DestroyedObj = nullptr;
-    // +0x20..+0x30; the padding +0x21..+0x23 is left alone.
     m_BoundsValid = false;
     m_BoundRadius = 0.0f;
     m_BoundCenter.x = 0.0f;
@@ -53,18 +52,19 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     LoadDamageObjs();
 }
 
+// Retail: 0x062a01e0
 ArchGroup::~ArchGroup()
 {
-    // FUN_062a01e0. m_DestroyedObj is +0x1c.
     if (m_DestroyedObj != nullptr)
         m_DestroyedObj->Release();
     FreeDamageObjs();
 }
 
+// Retail: 0x062a0e00
 void ArchGroup::LoadDamageObjs()
 {
-    // FUN_062a0e00. Parent list (Arch+0x40), then group list (Arch+0x4c). The list heads are
-    // not tested (the CollisionGroup ctor always allocates them).
+    // The parent list, then the group list. The list heads are not tested (the CollisionGroup
+    // constructor always allocates them).
     std::vector<Archetype::DamageObjInfo>::const_iterator it = m_Arch->DmgObjs.Items->begin();
     for (; it != m_Arch->DmgObjs.Items->end(); ++it)
     {
@@ -98,9 +98,10 @@ void ArchGroup::FreeDamageObjs()
     }
 }
 
+// Retail: 0x062a0c10
 void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList const& list) const
 {
-    // FUN_062a0c10. Retail tests neither the list head nor GetSimpleByName's result.
+    // As in the original, neither the list head nor GetSimpleByName's result is tested.
     std::vector<Archetype::DamageObjInfo>::const_iterator it = list.Items->begin();
     for (; it != list.Items->end(); ++it)
     {
@@ -146,15 +147,17 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
     }
 }
 
+// Retail: 0x062a0270
 void ArchGroup::SetRelativeHealth(float frac)
 {
-    // FUN_062a0270. The int max is exact on the x87; one rounding to float.
+    // The int max is exact on the x87; one rounding to float.
     m_HitPts = (float)((double)m_Arch->HitPts * frac);
 }
 
+// Retail: 0x062a0260
 double ArchGroup::GetRelativeHealth() const
 {
-    // FUN_062a0260. No zero test (a zero max gives inf or NaN); returned unrounded in ST0.
+    // No zero test (a zero max gives inf or NaN); returned unrounded as double.
     return (double)m_HitPts / m_Arch->HitPts;
 }
 
@@ -164,26 +167,27 @@ void ArchGroup::Kill(DamageEntry::SubObjFate fateValue)
     m_Fate = (int)fateValue;
 }
 
+// Retail: 0x062a0160
 DamageEntry::SubObjFate ArchGroup::GetFate() const
 {
-    // FUN_062a0160. Fate is an int because Destroy also tests 4 and 5, which SubObjFate does
-    // not name.
+    // m_Fate is an int because Destroy also tests 4 and 5, which SubObjFate does not name.
     return (DamageEntry::SubObjFate)m_Fate;
 }
 
+// Retail: 0x062a0450
 void ArchGroup::Destroy()
 {
-    // FUN_062a0450. Only a separable group (Arch+0x14) still on a live root instance does
-    // anything beyond State = STATE_DESTROYED.
+    // Only a separable group still on a live root instance does anything beyond
+    // m_State = STATE_DESTROYED.
     if (m_Arch->Separable && m_RootIndex != -1)
     {
-        AttachDamageObjs(m_Owner, ParentDamageObjs());                      // Arch+0x40
-        // IEngine +0xd4; the result is not used.
+        AttachDamageObjs(m_Owner, ParentDamageObjs());
+        // The result is not used.
         (void)DALib::g_Engine->GetInstanceParent(m_RootIndex);
 
         if (m_Fate == 2)
         {
-            // Impulses scaled by Arch+0x18 / Arch+0x1c (float products).
+            // Impulses scaled by ParentImpulse / ChildImpulse (float products).
             Vector parentPush;
             Vector childPush;
             Vector point;
@@ -195,7 +199,8 @@ void ArchGroup::Destroy()
             childPush.y = childPush.y * m_Arch->ChildImpulse;
             childPush.z = childPush.z * m_Arch->ChildImpulse;
 
-            // The defaults with zero dampings. Name is itoa(Owner->Id) in radix 0x18 (sic).
+            // The defaults with zero dampings. Name is itoa(m_Owner->GetID()) in radix 24
+            // (sic), as in the original.
             PhySys::DetachParms parms;
             parms.LinearDamping = 0.0f;
             parms.AngularDamping.x = 0.0f;
@@ -211,11 +216,11 @@ void ArchGroup::Destroy()
             }
             _itoa((int)m_Owner->GetID(), parms.Name, 0x18);
 
-            // FUN_0628a050 splits the group's instance off into a debris object.
+            // DetachInstance splits the group's instance off into a debris object.
             m_DestroyedObj = DetachInstance(m_RootIndex, parms);
             if (m_DestroyedObj != nullptr)
             {
-                AttachDamageObjs(m_DestroyedObj, GroupDamageObjs());         // Arch+0x4c
+                AttachDamageObjs(m_DestroyedObj, GroupDamageObjs());
                 if (m_DestroyedObj->BodyPtr != nullptr)
                     PhySys::AddImpulseAtPoint(m_DestroyedObj, childPush, point);
                 if (m_Owner->BodyPtr != nullptr)
@@ -233,9 +238,9 @@ void ArchGroup::Destroy()
     m_State = STATE_DESTROYED;
 }
 
+// Retail: 0x062a0130
 bool ArchGroup::IsDead() const
 {
-    // FUN_062a0130. Killed (2) or destroyed (3).
     return m_State == STATE_KILLED || m_State == STATE_DESTROYED;
 }
 
@@ -245,16 +250,18 @@ bool ArchGroup::IsDestroyed() const
     return m_State == STATE_DESTROYED;
 }
 
+// Retail: 0x062a0280
 void ArchGroup::GetCollisionGroupDesc(CollisionGroupDesc& out) const
 {
-    // FUN_062a0280. Extended-precision divide, one rounding. No null test.
+    // Extended-precision divide, one rounding. No null test.
     out.ID = m_Arch->ID;
     out.Health = (float)((double)m_HitPts / m_Arch->HitPts);
 }
 
+// Retail: 0x062a06b0
 CacheString const& ArchGroup::Name() const
 {
-    // FUN_062a06b0. CollisionGroup's "obj". No null check on Arch.
+    // CollisionGroup's "obj". No null check on m_Arch.
     return m_Arch->ObjName;
 }
 
@@ -280,9 +287,10 @@ bool ArchGroup::IsInstInGroup(long instIndex) const
     return IsDescendant(m_RootIndex, instIndex);
 }
 
+// Retail: 0x062a0300
 bool ArchGroup::GetVelocity(Vector& out) const
 {
-    // FUN_062a0300. The velocity of the CObject riding on the root instance; no null test of
+    // The velocity of the CObject riding on the root instance; no null test of
     // the user data.
     out.x = 0.0f;
     out.y = 0.0f;
@@ -293,18 +301,19 @@ bool ArchGroup::GetVelocity(Vector& out) const
     return true;
 }
 
+// Retail: 0x062a07a0
 void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 {
-    // FUN_062a07a0. An AABB in the root's
+    // An AABB in the root's
     // parent frame over the root's and every group descendant's extent sphere; its midpoint is
     // the centre, half its widest span the first radius, which then grows to cover the root
     // sphere and every child sphere. The centre is returned in the root's local frame. Terms
-    // retail keeps on the FPU stack are double; each float store is a rounding.
+    // the original keeps on the x87 stack are double; each float store is a rounding.
 
     // A destroyed group enumerates from the invalid handle.
     long const rootInst = (m_State == STATE_DESTROYED) ? -1 : m_RootIndex;
 
-    // Retail does not pre-set the outputs; every GetExtra path writes both.
+    // The original leaves the outputs unset; every GetInstanceExtent path writes both.
     float rootExtent = 0.0f;
     Vector rootLocal = { 0.0f, 0.0f, 0.0f };
     DALib::g_Engine->GetInstanceExtent(rootInst, 1, &rootExtent, &rootLocal);
@@ -315,7 +324,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     CI3DMathEngine* const math = Acquire3DMathEngine();
 
     Vector rootCenter;
-    math->TransformXform(rootCenter, rootXform, rootLocal);   // slot +0x28
+    math->TransformXform(rootCenter, rootXform, rootLocal);
 
     float minX = (float)((double)rootCenter.x - rootExtent);
     float maxX = (float)((double)rootCenter.x + rootExtent);
@@ -324,7 +333,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     float minZ = (float)((double)rootCenter.z - rootExtent);
     float maxZ = (float)((double)rootCenter.z + rootExtent);
 
-    // The child spheres, 16-byte elements (vector insert FUN_062a0ee0).
+    // The child spheres.
     std::vector<Geometry::Sphere> childSpheres;
 
     for (long child = DALib::g_Engine->GetRelatedInstance(rootInst, 0,
@@ -372,14 +381,14 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
             maxZ = (float)candMaxZ;
     }
 
-    // 0.5f is DAT_0639c13c. Retail keeps the X/Y sums unrounded but rounds the Z sum to float
-    // before halving it.
+    // The X and Y sums stay unrounded, but the Z sum is rounded to float before halving, as
+    // in the original.
     outCenter.x = (float)(((double)maxX + minX) * 0.5);
     outCenter.y = (float)(((double)maxY + minY) * 0.5);
     float const sumZ = (float)((double)maxZ + minZ);
     outCenter.z = (float)((double)sumZ * 0.5);
 
-    // SpanX stays unrounded, SpanY and SpanZ are rounded; NaN takes the later span. The
+    // spanX stays unrounded, spanY and spanZ are rounded; NaN takes the later span. The
     // unrounded half is kept for the next compare.
     double const spanX = (double)maxX - minX;
     float const spanY = (float)((double)maxY - minY);
@@ -412,7 +421,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
             outRadius = (float)reach;
     }
 
-    // InverseTransform (slot +0x3c) into the root's local frame; the radius is not transformed.
+    // InverseTransform into the root's local frame; the radius is not transformed.
     Vector const parentCenter = { outCenter.x, outCenter.y, outCenter.z };
     Vector localCenter;
     math->InverseTransform(localCenter, rootXform, parentCenter);
@@ -438,7 +447,7 @@ bool ArchGroup::GetCenterOfMass(Vector& out) const
     }
 
     // m_BoundCenter is cached in the root's local frame, so it goes back out through the root
-    // transform (IEngine +0xa0, math singleton DAT_063fc26c slot +0x28). No null tests.
+    // transform. No null tests.
     Transform const* const xform =
         DALib::g_Engine->GetInstanceTransform(m_RootIndex);
     CI3DMathEngine* const math = Acquire3DMathEngine();
@@ -476,9 +485,10 @@ int ArchGroup::InstDepthInGroup(long instIndex) const
     return Hierarchy::GetDepth(m_RootIndex, instIndex);
 }
 
+// Retail: 0x062a0200
 double ArchGroup::GetMaxHitPoints() const
 {
-    // FUN_062a0200. The int is returned exactly in ST0.
+    // The int is returned exactly as double.
     return m_Arch->HitPts;
 }
 
@@ -487,10 +497,11 @@ float ArchGroup::GetHitPoints() const
     return m_HitPts;
 }
 
+// Retail: 0x062a0210
 void ArchGroup::SetHitPoints(float newHitPts)
 {
-    // FUN_062a0210. Notifies (CEqObj vtable +0xc8) only on a strict decrease to a positive
-    // value; unordered does not notify.
+    // Notifies the owner only on a strict decrease to a positive value; unordered does not
+    // notify.
     float const oldHitPts = m_HitPts;
     m_HitPts = newHitPts;
     if (newHitPts > 0.0f && newHitPts < oldHitPts)
@@ -511,97 +522,87 @@ CObject* ArchGroup::RetreiveDestroyedObj()
     return obj;
 }
 
-// The CArchGroup accessors .text:062a06d0..062a0796 are all `MOV EAX,[this+4]` (Arch) and one
-// load or LEA off it, without a null test.
+// The accessors below each read one field of m_Arch, without a null test.
 
-// Byte [Arch+0x14].
 // Retail: 0x062a06d0
 bool ArchGroup::Separable() const
 {
     return m_Arch->Separable;
 }
 
-// Byte [Arch+0x15].
 // Retail: 0x062a06e0
 bool ArchGroup::DestroysParent() const
 {
     return m_Arch->DestroyParent;
 }
 
-// Byte [Arch+0x16].
 // Retail: 0x062a06f0
 bool ArchGroup::IsRootHealthProxy() const
 {
     return m_Arch->RootHealthProxy;
 }
 
-// LEA [Arch+0x38].
 // Retail: 0x062a0710
 IDString const& ArchGroup::DebrisTypeName() const
 {
     return m_Arch->DebrisType;
 }
 
-// FLD [Arch+0x18].
 // Retail: 0x062a0720
 float ArchGroup::ExplosionParentImpulse() const
 {
     return m_Arch->ParentImpulse;
 }
 
-// FLD [Arch+0x1c].
 // Retail: 0x062a0730
 float ArchGroup::ExplosionGroupImpulse() const
 {
     return m_Arch->ChildImpulse;
 }
 
-// [Arch+0x64].
 // Retail: 0x062a0770
 unsigned ArchGroup::LinkedEquipmentType() const
 {
     return m_Arch->LinkedEquipType;
 }
 
-// FLD [Arch+0x68].
 // Retail: 0x062a0780
 float ArchGroup::LinkedEquipmentDamage() const
 {
     return m_Arch->LinkedEquipHealth;
 }
 
-// FLD [Arch+0x3c].
 // Retail: 0x062a0790
 float ArchGroup::ExplosionResistance() const
 {
     return m_Arch->ExplosionResistance;
 }
 
+// Retail: 0x062a0740
 Archetype::DamageObjInfoList const& ArchGroup::ParentDamageObjs() const
 {
-    // .text:062a0740: LEA [Arch+0x40].
     return m_Arch->DmgObjs;
 }
 
+// Retail: 0x062a0750
 Archetype::DamageObjInfoList const& ArchGroup::GroupDamageObjs() const
 {
-    // .text:062a0750: LEA [Arch+0x4c].
     return m_Arch->GroupDmgObjs;
 }
 
+// Retail: 0x062a0760
 Archetype::FuseIgnitionList const& ArchGroup::FuseIgnitions() const
 {
-    // .text:062a0760: LEA [Arch+0x58].
     return m_Arch->Fuses;
 }
 
-// LEA [Arch+0x34].
 // Retail: 0x062a0700
 IDString const& ArchGroup::ExplosionTypeName() const
 {
     return m_Arch->SeparationExplosion;
 }
 
+// Retail: 0x06280b60
 ArchGroupManager::ArchGroupManager()
     : m_Owner(nullptr)
     , m_TreeAllocator(0)
@@ -611,14 +612,16 @@ ArchGroupManager::ArchGroupManager()
     , m_TreeMulti(false)
     , m_Count(0)
 {
-    // FUN_06280b60. Deviation: retail stores uninitialised stack bytes into +0x04/+0x05.
+    // The original stores uninitialised stack bytes into m_TreeAllocator and m_TreeCompare;
+    // here they start at zero.
     m_Groups = new std::map<unsigned short, ArchGroup*>();
 }
 
+// Retail: 0x062a1230
 ArchGroupManager::~ArchGroupManager()
 {
-    // FUN_062a1230. Clear()'s steps, a warning when the saved Count (+0x14) was nonzero, then
-    // the map's own destructor (`delete Groups` here).
+    // Clear()'s steps, a warning when the saved m_Count was nonzero, then the map's own
+    // destructor (`delete m_Groups` here).
     unsigned oldCount = m_Count;
     Clear();
     if (oldCount != 0)
@@ -631,7 +634,7 @@ ArchGroupManager::~ArchGroupManager()
     m_Count = 0;
 }
 
-// The CArchGroup* values are copied shallowly.
+// The ArchGroup* values are copied shallowly.
 // Retail: 0x06280bd0
 ArchGroupManager::ArchGroupManager(ArchGroupManager const& other)
     : m_Owner(other.m_Owner)
@@ -644,9 +647,8 @@ ArchGroupManager::ArchGroupManager(ArchGroupManager const& other)
 {
 }
 
-// Owner is copied even on self-assignment. The old nodes are freed without
-// deleting their CArchGroup values; only the key_compare byte is copied (not the allocator
-// byte or _Multi).
+// m_Owner is copied even on self-assignment. The old nodes are freed without deleting their
+// ArchGroup values; only m_TreeCompare is copied (not m_TreeAllocator or m_TreeMulti).
 // Retail: 0x06280d30
 ArchGroupManager& ArchGroupManager::operator=(ArchGroupManager const& other)
 {
@@ -668,10 +670,10 @@ bool ArchGroupManager::Init(CEqObj* ownerObj)
     return m_Owner != nullptr;
 }
 
+// Retail: 0x062a17f0
 bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
 {
-    // FUN_062a17f0. No null test on Group. A rejected group is not freed (it leaks, as in
-    // retail).
+    // No null test on group. A rejected group is not freed (it leaks, as in the original).
     unsigned short const groupID = group->GetID();
     if (m_Groups->find(groupID) != m_Groups->end())
     {
@@ -680,15 +682,16 @@ bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
               g_CArchGroupSource, 0xce, (unsigned)groupID);
         return false;
     }
-    // Retail's Count (+0x14) is the map's own size; the port keeps it in step.
+    // m_Count is the map's size, kept in step.
     (*m_Groups)[groupID] = group;
     m_Count = (unsigned)m_Groups->size();
     return true;
 }
 
+// Retail: 0x062a1680
 int ArchGroupManager::Clear()
 {
-    // FUN_062a1680. Returns the old Count.
+    // Returns the old m_Count.
     int const oldCount = (int)m_Count;
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
     {
@@ -701,9 +704,10 @@ int ArchGroupManager::Clear()
     return oldCount;
 }
 
+// Retail: 0x062a17a0
 int ArchGroupManager::NumLiving() const
 {
-    // FUN_062a17a0. Groups not Killed (2) or Destroyed (3).
+    // Counts the groups that are neither STATE_KILLED nor STATE_DESTROYED.
     int livingCount = 0;
     ArchGrpTraverser traverser;
     for (ArchGroup const* group = Traverse(traverser); group != nullptr; group = Traverse(traverser))
@@ -714,9 +718,10 @@ int ArchGroupManager::NumLiving() const
     return livingCount;
 }
 
+// Retail: 0x062a18b0
 bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
 {
-    // FUN_062a18b0. Unlike DestroyDeadGroups, this deletes the group and erases its entry.
+    // Unlike DestroyDeadGroups, this deletes the group and erases its entry.
     std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->find(groupID);
     if (it == m_Groups->end())
     {
@@ -734,10 +739,11 @@ bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
     return true;
 }
 
+// Retail: 0x062a1a50
 bool ArchGroupManager::DestroyDeadGroups()
 {
-    // FUN_062a1a50. Values are dereferenced without a null test; retail's two state tests
-    // reduce to State == STATE_KILLED. flush_animations is CEqObj vtable +0xcc.
+    // Values are dereferenced without a null test; the original's two state tests reduce to
+    // m_State == STATE_KILLED.
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
     {
         if (it->second->m_State != ArchGroup::STATE_KILLED)
@@ -750,9 +756,10 @@ bool ArchGroupManager::DestroyDeadGroups()
     return true;
 }
 
+// Retail: 0x062a1960
 bool ArchGroupManager::DestroyGroups(DamageList const& list, bool allowSeparation)
 {
-    // FUN_062a1960. Param2 selects between two pushes of the same value, so it has no effect.
+    // allowSeparation has no effect: in the original both of its branches pass the same value.
     (void)allowSeparation;
 
     for (std::list<DamageEntry>::const_iterator entryIt = list.Entries.begin(); entryIt != list.Entries.end(); ++entryIt)
@@ -770,7 +777,7 @@ bool ArchGroupManager::DestroyGroups(DamageList const& list, bool allowSeparatio
         group->Kill(entryIt->Fate);
     }
 
-    // DestroyDeadGroups, inlined.
+    // The same sweep as DestroyDeadGroups.
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
     {
         if (it->second->m_State != ArchGroup::STATE_KILLED)
@@ -790,11 +797,12 @@ void ArchGroupManager::DestroyDeadGroup(ArchGroup& group)
     group.Destroy();
 }
 
+// Retail: 0x062a1ac0
 void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
 {
-    // FUN_062a1ac0. Every other group under DeadGroup's instance is either dead (recurse, then
-    // Destroy()) or still alive, an "UnDead lower group" that retail logs and deletes. Values
-    // are dereferenced without a null test.
+    // Every other group under deadGroup's instance is either dead (recurse, then Destroy()) or
+    // still alive, an "UnDead lower group" that is logged and deleted. Values are
+    // dereferenced without a null test.
     std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin();
     while (it != m_Groups->end())
     {
@@ -818,14 +826,14 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Dead DUMP: Inst:%d\t ID:%d",
                       g_CArchGroupSource, 0x148, entryRoot, entryID);
 
-                // Retail decrements the iterator (_Dec), deletes and erases, then the loop's
-                // _Inc resumes after the erased node. Retail quirk kept: when the erased node
-                // was the first one, _Dec yields the head and _Inc from it lands in the
-                // rightmost node's subtree, skipping everything in between. The port resumes
-                // at the rightmost node; retail resumes at its left child when it has one
-                // (not visible through std::map). If the erased first node is the root, retail
-                // reads the freed node (UB) and reaches the rightmost node too. DeadGroup's
-                // own node keeps the map non-empty.
+                // The iterator steps back, the entry is deleted and erased, and the loop's
+                // increment resumes after the erased node. As in the original, erasing the
+                // first node skips everything up to the rightmost node: there the step back
+                // yields the tree head, and the increment from it lands in the rightmost
+                // node's subtree. Here the walk resumes at the rightmost node; the original
+                // resumes at its left child when it has one, and when the erased first node
+                // is the root it reads the freed node and reaches the rightmost node too.
+                // deadGroup's own node keeps the map non-empty.
                 bool const wasFirst = (it == m_Groups->begin());
                 std::map<unsigned short, ArchGroup*>::iterator const erased = it;
                 if (!wasFirst)
@@ -846,9 +854,9 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
     }
 }
 
+// Retail: 0x062a1540
 ArchGroup* ArchGroupManager::FindByID(unsigned short groupID)
 {
-    // FUN_062a1540 (serves both overloads)
     std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->find(groupID);
     if (it == m_Groups->end())
         return nullptr;
@@ -860,15 +868,16 @@ ArchGroup const* ArchGroupManager::FindByID(unsigned short groupID) const
     return const_cast<ArchGroupManager*>(this)->FindByID(groupID);
 }
 
+// Retail: 0x06263bb0
 int ArchGroupManager::Size() const
 {
-    // FUN_06263bb0 (ICF fold)
     return (int)m_Count;
 }
 
+// Retail: 0x062a1460
 bool ArchGroupManager::IsOnMap(unsigned short groupID, bool checkDestroyed) const
 {
-    // FUN_062a1460. With CheckDestroyed, whether the group is Destroyed (no null test).
+    // With checkDestroyed, whether the group is destroyed (no null test).
     std::map<unsigned short, ArchGroup*>::const_iterator it = m_Groups->find(groupID);
     if (it == m_Groups->end())
         return false;
@@ -877,9 +886,10 @@ bool ArchGroupManager::IsOnMap(unsigned short groupID, bool checkDestroyed) cons
     return true;
 }
 
+// Retail: 0x062a14e0
 ArchGroup* ArchGroupManager::FindByName(CacheString const& name)
 {
-    // FUN_062a14e0. First living group whose interned name pointer matches. No null test on the
+    // First living group whose interned name pointer matches. No null test on the
     // value.
     ArchGroup* result = nullptr;
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin();
@@ -909,11 +919,12 @@ void ArchGrpTraverser::Restart()
     m_AtStart = true;
 }
 
+// Retail: 0x062a15a0
 ArchGroup* ArchGroupManager::Traverse(ArchGrpTraverser& traverser)
 {
-    // FUN_062a15a0. Deviation: the port keeps the current key and steps with upper_bound;
-    // retail keeps the node and increments it, which differs only if that node was erased
-    // between calls (retail then increments a freed node).
+    // The traverser keeps the current key and steps with upper_bound; the original keeps the
+    // node and increments it, which differs only when that node is erased between calls (the
+    // original then increments a freed node).
     if (!traverser.m_AtStart)
     {
         std::map<unsigned short, ArchGroup*>::iterator next = m_Groups->upper_bound(traverser.m_CurrentKey);
@@ -934,16 +945,17 @@ ArchGroup* ArchGroupManager::Traverse(ArchGrpTraverser& traverser)
     return nullptr;
 }
 
-// A JMP thunk to the non-const overload.
+// Forwards to the non-const overload.
 // Retail: 0x062a15f0
 ArchGroup const* ArchGroupManager::Traverse(ArchGrpTraverser& traverser) const
 {
     return const_cast<ArchGroupManager*>(this)->Traverse(traverser);
 }
 
+// Retail: 0x062a1600
 unsigned short ArchGroupManager::InstToSubObjID(long instIndex) const
 {
-    // FUN_062a1600. The group holding InstIndex at the smallest depth; the walk stops at depth 0.
+    // The group holding instIndex at the smallest depth; the walk stops at depth 0.
     // No null test on the value.
     unsigned short result = SUBOBJ_ID_NONE;
     if (instIndex == -1)
@@ -964,5 +976,5 @@ unsigned short ArchGroupManager::InstToSubObjID(long instIndex) const
     return result;
 }
 
-// Export ordinal 1835, .rdata 0x0639d9dc. Never read in Common.dll; exported for symbol parity.
+// Nothing in Common.dll reads it; it is exported because the original exports it.
 int const ArchGroupManager::MAX_GROUP_DEPTH = 0x7FFF;

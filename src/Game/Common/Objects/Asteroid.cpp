@@ -16,11 +16,12 @@
 // CAsteroid implementation
 // ============================================================================
 
+// Retail: 0x062a2840
 CAsteroid::CAsteroid()
     : CSimple(CLASS_ASTEROID)
 {
-    // FUN_062a2840. Deviation: retail leaves bMine/bInstantKill for init(), which always
-    // follows; the port zero-initialises them.
+    // The original leaves m_Mine and m_InstantKill for Init(), which always follows; here
+    // they start at zero.
     m_AsteroidID = 0;
     m_CubeID = 0;
     m_Mine = false;
@@ -41,15 +42,16 @@ CAsteroid::CAsteroid(CAsteroid const& other)
     m_OwnerField = other.m_OwnerField;
 }
 
+// Retail: 0x062a2880
 CAsteroid::~CAsteroid()
 {
-    // FUN_062a2880. ~CSimple makes the same call again.
+    // ~CSimple makes the same call again.
     PhySys::SetCollisionState(this, false);
 }
 
+// Retail: 0x062a28f0
 void CAsteroid::Init(CreateParms const& parms)
 {
-    // FUN_062a28f0. Parms +0x5c/+0x60/+0x64/+0x65/+0x68 into +0xe8/+0xec/+0xf0/+0xf1/+0xf8.
     CSimple::Init(parms);
     m_AsteroidID = parms.AsteroidID;
     m_CubeID = parms.CubeID;
@@ -58,9 +60,10 @@ void CAsteroid::Init(CreateParms const& parms)
     m_OwnerField = parms.OwnerField;
 }
 
+// Retail: 0x062a2930
 void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // FUN_062a2930. Velocity and AngularVelocity are never applied, as in retail.
+    // velocity and angularVelocity are never applied, as in the original.
     PhySys::CreateParms phy;
     phy.Mass = 1000.0f;
     phy.LinearDamping = 1000000.0f;
@@ -75,15 +78,15 @@ void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocit
     PhySys::BuildIVPReal(this, phy);
 }
 
+// Retail: 0x062a28e0
 int CAsteroid::Update(float dt, unsigned flags)
 {
-    // FUN_062a28e0, ICF-folded with CDynamicAsteroid::update.
     return CObject::Update(dt, flags);
 }
 
+// Retail: 0x063623d0
 Vector CAsteroid::GetVelocity() const
 {
-    // FUN_063623d0, ICF-folded with CSolar::get_velocity.
     Vector zero;
     zero.x = 0.0f;
     zero.y = 0.0f;
@@ -91,9 +94,9 @@ Vector CAsteroid::GetVelocity() const
     return zero;
 }
 
+// Retail: 0x06262d50
 Archetype::CAsteroidArchetype const* CAsteroid::Asteroidarch() const
 {
-    // FUN_06262d50 (ICF-folded with the other per-class arch accessors), +0x88.
     return static_cast<Archetype::CAsteroidArchetype const*>(GetArchetype());
 }
 
@@ -144,22 +147,24 @@ CDynamicAsteroid::CDynamicAsteroid(CDynamicAsteroid const& other)
 {
 }
 
+// Retail: 0x062a2a10
 CDynamicAsteroid::~CDynamicAsteroid()
 {
-    // FUN_062a2a10. CObject::~CObject does not call SetCollisionState (unlike ~CSimple).
+    // CObject::~CObject does not call SetCollisionState (unlike ~CSimple).
     PhySys::SetCollisionState(this, false);
 }
 
+// Retail: 0x062a2a70
 void CDynamicAsteroid::Init(CreateParms const& parms)
 {
-    // FUN_062a2a70. Forwards straight to the virtual init_physics (vtable +0x80, the last
-    // slot); CDynamicAsteroid is not a CSimple.
+    // Forwards straight to the virtual InitPhysics; CDynamicAsteroid is not a CSimple.
     InitPhysics(parms.Velocity, parms.AngularVelocity, parms.SystemID);
 }
 
+// Retail: 0x062a2a90
 void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity, unsigned systemID)
 {
-    // FUN_062a2a90. As CAsteroid::init_physics: velocities never applied.
+    // As in CAsteroid::InitPhysics, the velocities are never applied.
     PhySys::CreateParms phy;
     phy.LinearDamping = 0.00001f;
     phy.AngularDamping.x = 0.0f;
@@ -170,14 +175,14 @@ void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angular
     PhySys::BuildIVPReal(this, phy);
 }
 
+// Retail: 0x062a28e0
 int CDynamicAsteroid::Update(float dt, unsigned flags)
 {
-    // vtable slot at 0639dc8c, ICF-folded with CAsteroid::update.
     return CObject::Update(dt, flags);
 }
 
+// Retail: 0x06262d50
 Archetype::CDynamicAsteroidArchetype const* CDynamicAsteroid::DynamicAsteroidArch() const
 {
-    // FUN_06262d50 (ICF fold)
     return static_cast<Archetype::CDynamicAsteroidArchetype const*>(GetArchetype());
 }

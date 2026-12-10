@@ -1,7 +1,7 @@
-// The asteroid system: CAsteroidSystem and CAsteroidCube, plus the cube and asteroid id helpers.
+// The asteroid system: AsteroidSystem and AsteroidCube, plus the cube and asteroid id helpers.
 //
-// CAsteroidSystem keeps the asteroid fields of the universe and updates them around the
-// observers each frame; a CAsteroidCube is one cell of a field that creates its asteroids
+// AsteroidSystem keeps the asteroid fields of the universe and updates them around the
+// observers each frame; an AsteroidCube is one cell of a field that creates its asteroids
 // (ids, positions, orientations) when an observer comes close. Fields are in
 // AsteroidField.cpp, the asteroid objects in Asteroid.cpp.
 //
@@ -13,12 +13,12 @@
 #include "Common/FLIDMaker.h"
 #include "Common/Archetype.h"
 #include "DACOM/DACOM.h"
-#include "Common/IObjInspectImpl.h" // IObjInspect
+#include "Common/IObjInspectImpl.h"
 #include "Common/IObjDB.h"
 #include "Common/Universe.h"
 #include "Common/Csys.h"
-#include "X86Math/X86Math.h"         // CI3DMathEngine::TransformMatrix / MulMatrix
-#include "Math/X87Trig.h"        // retail's inline FSIN / FCOS (compute_cube_orientation)
+#include "X86Math/X86Math.h"
+#include "Math/X87Trig.h"        // x87 sine and cosine for ComputeCubeOrientation
 
 #include <cmath>
 #include <cstdlib>
@@ -45,10 +45,10 @@ int __cdecl ClosestCubeCoord(int coord, int cubeSize, int halfSize)
 // Helpers local to this file.
 namespace
 {
-    // The per-axis "nudge then ftol" idiom of compute_cube_id, compute_asteroid_id and
-    // CAsteroidField::create_cube_id / closest_cube_pos: +0.1f (DAT_0639d20c) when greater
-    // than zero, -0.1f for less, equal and unordered. The sum stays on the x87 stack; ftol
-    // truncates to 64 bits and keeps the low 32.
+    // The per-axis "nudge then truncate" step of ComputeCubeID, ComputeAsteroidID and
+    // AsteroidField::CreateCubeID / ClosestCubePos: +0.1f when greater than zero, -0.1f for
+    // less, equal and unordered. The sum stays on the x87 stack; the conversion truncates to
+    // 64 bits and keeps the low 32.
     inline int NudgeTruncate(float v)
     {
         double const nudged = (v > 0.0f) ? (double)v + (double)0.1f : (double)v - (double)0.1f;
@@ -83,8 +83,8 @@ unsigned long __cdecl ComputeCubeID(Vector const& pos)
 // Helpers local to this file.
 namespace
 {
-    // Inlined CRT-rand()-style LCG. Retail reseeds its own holdrand (DAT_063fc290) from Seed on
-    // every compute_cube_orientation call, so a local seed reproduces it without touching the
+    // CRT-rand()-style LCG. The original reseeds its own state from the seed on every
+    // ComputeCubeOrientation call, so a local seed reproduces it without touching the
     // process-wide rand() stream.
     inline unsigned NextLcgRaw(unsigned& seed)
     {
@@ -92,19 +92,19 @@ namespace
         return (seed >> 16) & 0x7fff;
     }
 
-    // .data 063eb7f0: byte flag initialised to 1 and never written in the module; gates
-    // CAsteroidSystem::update's observer scan (re-read per candidate). Its siblings 063eb7fc /
-    // 063eb7fd (g_AsteroidGridSearch / g_AsteroidAheadSearch) are in AsteroidField.cpp.
+    // Flag that starts true and is never written; gates AsteroidSystem::Update's observer scan
+    // (re-read per candidate). Its siblings g_AsteroidGridSearch / g_AsteroidAheadSearch are in
+    // AsteroidField.cpp.
     bool g_AsteroidObserverScan = true;
 
-    // DAT_063fc294 (header node DAT_063fc298): the system registry, built by the dynamic
-    // initialiser LAB_062a3a90 (map ctor FUN_06311d40, atexit dtor LAB_062a3ac0).
+    // The system registry, keyed by system id.
     std::map<unsigned, AsteroidSystem> g_AsteroidSystems;
 } // namespace
 
+// Retail: 0x062a4010
 bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* inOutOrient, AxisRotations const& rot, float freq)
 {
-    // FUN_062a4010. Freq is the probability of an empty cube.
+    // freq is the probability of an empty cube.
     unsigned randState = seed;
     unsigned warmCount = (NextLcgRaw(randState) >> 13) & 3;
     for (; warmCount != 0; --warmCount)
@@ -132,8 +132,8 @@ bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* inOutOrient, Axi
     float const angle2 = rot.Angles[2][axisIndices[2]];
 
     // Row-mixing rotations applied in place (the caller passes identity); the second axis uses
-    // the opposite sign order, as in retail. FCOS is rounded to float; FSIN stays on the x87
-    // stack until the row loop ends.
+    // the opposite sign order, as in the original. The cosine is rounded to float; the sine
+    // stays on the x87 stack until the row loop ends.
     double c = X87CosF((double)angle0);
     double s = X87Sin((double)angle0);
     for (int col = 0; col < 3; ++col)
@@ -168,9 +168,10 @@ bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* inOutOrient, Axi
 }
 
 // ============================================================================
-// CAsteroidCube implementation
+// AsteroidCube implementation
 // ============================================================================
 
+// Retail: 0x062a6150
 AsteroidCube::AsteroidCube(AsteroidField* ownerField)
     : CubeID(0)
     , Owner(ownerField)
@@ -180,8 +181,8 @@ AsteroidCube::AsteroidCube(AsteroidField* ownerField)
     , SystemID(0)
     , Empty(false)
 {
-    // FUN_062a6150. Deviation: retail leaves CubeId/Orient/Pos/SystemId for init() and writes a
-    // leftover register into the never-read +0x44 byte; the port zero-initialises.
+    // The original leaves CubeID, Orient, Pos and SystemID for Init() and writes a stale value
+    // into a byte nothing reads; here they start at zero, Orient at identity.
     Pos.x = 0.0f;
     Pos.y = 0.0f;
     Pos.z = 0.0f;
@@ -190,9 +191,10 @@ AsteroidCube::AsteroidCube(AsteroidField* ownerField)
             Orient.e[row][col] = (row == col) ? 1.0f : 0.0f;
 }
 
+// Retail: 0x062a6190
 AsteroidCube::~AsteroidCube()
 {
-    // FUN_062a6190. No null test on the asteroids.
+    // No null test on the asteroids.
     for (std::list<CObject*>::iterator it = Asteroids.begin(); it != Asteroids.end(); ++it)
         (*it)->Release();
     Asteroids.clear();
@@ -252,7 +254,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         for (int col = 0; col < 3; ++col)
             Orient.e[row][col] = (row == col) ? 1.0f : 0.0f;
 
-    // empty (+0x54): no spawn.
+    // An empty cube spawns nothing.
     Empty = !ComputeCubeOrientation(CubeID, &Orient, rot, freq);
     if (Empty)
         return;
@@ -265,15 +267,15 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
     {
         AsteroidCubeArchEntry const& entry = *it;
 
-        // Retail resets the record every iteration (FUN_062a6560), matching CreateParms'
-        // default member initialisers; the CAsteroid-specific fields are set below.
+        // The record is reset every iteration through CreateParms' default member
+        // initialisers; the CAsteroid-specific fields are set below.
         CAsteroid::CreateParms parms;
         parms.MarkedByPlayerID = 0;
-        // +0x60 CubeId is copied by CAsteroid::init to CAsteroid+0xec.
+        // CAsteroid::Init copies CubeID to m_CubeID.
         parms.AsteroidID = 0;
         parms.CubeID = CubeID;
 
-        // CI3DMathEngine +0x2c: the rock's offset from the cube centre.
+        // The rock's offset from the cube centre.
         Vector localOffset;
         Acquire3DMathEngine()->TransformMatrix(localOffset, Orient, entry.Extent);
 
@@ -285,14 +287,13 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         // The rock's FLID nickname.
         char nameBuf[64];
         std::sprintf(nameBuf, "%i%i", (int)CubeID, (int)asteroidLocalID);
-        parms.ID = maker->CreateStaticID(nameBuf); // no null test on Maker
+        parms.ID = maker->CreateStaticID(nameBuf); // no null test on maker
 
         parms.OwnerField = Owner;
-        // FUN_062887d0, a plain Vector add.
         parms.Pos.x = Pos.x + localOffset.x;
         parms.Pos.y = Pos.y + localOffset.y;
         parms.Pos.z = Pos.z + localOffset.z;
-        // CI3DMathEngine +0x20 MulMatrix.
+        // The rock's orientation.
         Matrix rockOrient;
         Acquire3DMathEngine()->MulMatrix(rockOrient, Orient, entry.Orient);
         parms.Orient = rockOrient;
@@ -300,24 +301,25 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         parms.Mine = entry.Mine;
         parms.InstantKill = entry.InstantKill;
 
-        // No null test on Alloc. SystemId (+0xf4) is set directly, not via CreateParms.
-        // create_instance's result is discarded (the engine writes the id through
-        // initialize_instance).
+        // No null test on Alloc. The system id is set directly, not via CreateParms.
+        // CreateInstance's result is discarded (the engine writes the id through
+        // InitializeInstance).
         CObject* newObj = CObject::Alloc(CObject::CLASS_ASTEROID);
         CAsteroid* newAsteroid = static_cast<CAsteroid*>(newObj);
         newAsteroid->SetSystem(SystemID);
         newAsteroid->Open(entry.Arch);
         entry.Arch->CreateInstance(newObj);
-        newAsteroid->Init(parms); // non-virtual CAsteroid::init
+        newAsteroid->Init(parms); // non-virtual CAsteroid::Init
 
-        Asteroids.push_back(newObj);   // retail list at +0x48/+0x4c
+        Asteroids.push_back(newObj);
     }
 }
 
+// Retail: 0x062a65c0
 AsteroidMarker* AsteroidCube::GetChanges()
 {
-    // FUN_062a65c0. Only Active or Far cubes report: one marker (operator_new(0x14)) per
-    // asteroid, in list order, linked through Next.
+    // Only CUBE_STATE_ACTIVE or CUBE_STATE_FAR cubes report: one marker per asteroid, in list
+    // order, linked through Next.
     if (Empty)
         return nullptr;
 
@@ -345,10 +347,11 @@ AsteroidMarker* AsteroidCube::GetChanges()
     return head;
 }
 
+// Retail: 0x062a66c0
 bool AsteroidCube::ComputeAsteroidID(Vector const& posIn, unsigned long& outID)
 {
-    // FUN_062a66c0. Does not touch *this. Packs abs(nudged coord) >> 1 per axis (10 bits, sign
-    // in bit 9); OutId is written only on success.
+    // Does not touch *this. Packs abs(nudged coord) >> 1 per axis (10 bits, sign in bit 9);
+    // outID is written only on success.
     int const roundedX = NudgeTruncate(posIn.x);
     int const roundedY = NudgeTruncate(posIn.y);
     int const roundedZ = NudgeTruncate(posIn.z);
@@ -372,29 +375,30 @@ bool AsteroidCube::ComputeAsteroidID(Vector const& posIn, unsigned long& outID)
 }
 
 // ============================================================================
-// CAsteroidSystem implementation
+// AsteroidSystem implementation
 // ============================================================================
 
+// Retail: 0x062a4250
 AsteroidSystem::AsteroidSystem()
     : RefCount(0)
     , SystemID(0)
 {
-    // FUN_062a4250. Deviation: retail leaves findIter (+0x14) uninitialised; end() makes
-    // FindNext before any FindFirst deterministic.
+    // The original leaves FindIter unset; here it starts at end(), so FindNext before any
+    // FindFirst returns null.
     FindIter = Fields.end();
 }
 
+// Retail: 0x062a42b0
 AsteroidSystem::~AsteroidSystem()
 {
-    // FUN_062a42b0, with CAsteroidField::Release inlined.
     SystemID = 0;
     for (std::list<AsteroidField*>::iterator it = Fields.begin(); it != Fields.end(); ++it)
         (*it)->Release();
 }
 
+// Retail: 0x062a4410
 AsteroidField* AsteroidSystem::CreateField()
 {
-    // FUN_062a4410. operator new(0x80).
     Fields.push_back(new AsteroidField());
     AsteroidField* field = Fields.back();
     ++field->m_RefCount;
@@ -408,7 +412,7 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
     for (std::list<AsteroidField*>::iterator it = Fields.begin(); it != Fields.end(); ++it)
         (*it)->FlushChanges();
 
-    // Observer scan, re-tested against DAT_063eb7f0 before every candidate.
+    // Observer scan, re-tested against g_AsteroidObserverScan before every candidate.
     {
         // The IObjDB::GetNext cursor, built once.
         ObjDBCursor cursor(OBJ_SHIP_MASK);
@@ -426,7 +430,7 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
                 continue;
 
             Vector pos = candidate->GetPosition();
-            // Dir is the negated third column of the rotation.
+            // dir is the negated third column of the rotation.
             Matrix const& rotation = candidate->GetTransform().rotation;
             Vector dir;
             dir.x = -rotation.e[0][2];
@@ -457,9 +461,10 @@ int AsteroidSystem::AddRef()
     return ++RefCount;
 }
 
+// Retail: 0x062a4610
 int AsteroidSystem::Release()
 {
-    // FUN_062a4610. No self-delete at zero; CmnAsteroid::Unload handles that.
+    // No self-delete at zero; CmnAsteroid::Unload handles that.
     return --RefCount;
 }
 
@@ -487,9 +492,10 @@ AsteroidField* AsteroidSystem::FindNext()
 // Global registry (CmnAsteroid::Load/Unload/Find/Update/CreateAsteroidField)
 // ============================================================================
 
+// Retail: 0x062a3bb0
 int __cdecl Load(unsigned systemID)
 {
-    // FUN_062a3bb0. Returns 2 when already loaded, 1 when newly inserted (insert FUN_062a72f0).
+    // Returns 2 when already loaded, 1 when newly inserted.
     std::map<unsigned, AsteroidSystem>::iterator it = g_AsteroidSystems.find(systemID);
     if (it != g_AsteroidSystems.end())
     {
@@ -503,9 +509,10 @@ int __cdecl Load(unsigned systemID)
     return 1;
 }
 
+// Retail: 0x062a3e80
 int __cdecl Unload(unsigned systemID)
 {
-    // FUN_062a3e80. 0 not found, 2 still referenced, 1 erased (FUN_062a7500).
+    // Returns 0 when not found, 2 when still referenced, 1 when erased.
     std::map<unsigned, AsteroidSystem>::iterator it = g_AsteroidSystems.find(systemID);
     if (it == g_AsteroidSystems.end())
         return 0;
@@ -515,9 +522,10 @@ int __cdecl Unload(unsigned systemID)
     return 1;
 }
 
+// Retail: 0x062a3ef0
 void __cdecl Update(IObjDB* objDB, float dt)
 {
-    // FUN_062a3ef0. Only the system the object database belongs to is updated.
+    // Only the system the object database belongs to is updated.
     Universe::ISystem const* const system = objDB->GetZoneDB();
     unsigned const currentSystemID = system->GetID();
     std::map<unsigned, AsteroidSystem>::iterator it = g_AsteroidSystems.find(currentSystemID);
@@ -525,9 +533,10 @@ void __cdecl Update(IObjDB* objDB, float dt)
         it->second.Update(objDB, dt);
 }
 
+// Retail: 0x062a3f60
 AsteroidField* __cdecl CreateAsteroidField(unsigned systemID)
 {
-    // FUN_062a3f60. An unregistered system is loaded and the caller gets no field this call.
+    // An unregistered system is loaded and the caller gets no field this call.
     std::map<unsigned, AsteroidSystem>::iterator it = g_AsteroidSystems.find(systemID);
     if (it == g_AsteroidSystems.end())
     {

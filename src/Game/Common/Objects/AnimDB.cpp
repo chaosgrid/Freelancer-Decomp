@@ -1,16 +1,10 @@
 // AnimDB: the registry of animation channels that Common ticks every frame.
 //
-// Two collections share one value type, AnimSub: the VChannel list, whose nodes embed a
-// std::list sub-object, and the PlaybackId collection, a unique-key tree (its insert returns
-// pair<iterator,bool> and Add(int) stops on false), ported as std::map<int, AnimSub>. The
-// sub-lists hold CObject* (the GetInstanceUserData result; Update reads each element's +4 as an
-// engine instance id). VChannel is declared in AnimDB.h.
+// Two collections share one value type, AnimSub: the CVChannel list, and the playback id map
+// with unique keys (Add(int) stops when the id is already present). The sub-lists hold the
+// CObject of each engine instance. CVChannel is declared in AnimDB.h.
 //
 // Retail: Common.dll, namespace AnimDB.
-
-// Retail functions: Shutdown FUN_0627d470, Add(VChannel*) FUN_0627d4a0, Rem(VChannel*)
-// FUN_0627d680, Add(int) FUN_0627d8a0, Rem(int) FUN_0627dc80, Update FUN_0627dda0, Count
-// FUN_0627e480; the PlaybackId tree's insert (returns pair<iterator,bool>) is FUN_0627eae0.
 
 #include "Common/Object.h"
 #include "Common/Hierarchy.h"
@@ -19,7 +13,7 @@
 #include "ivp_physics/ivp_core.h"  // ::IVP_Time, GetCurrentTime's return type
 #include "Common/AnimDB.h"
 #include "DACOM/DACOM.h"
-#include "X86Math/X86Math.h"  // CI3DMathEngine::MatrixToQuaternion, Quaternion, Matrix
+#include "X86Math/X86Math.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -29,26 +23,21 @@
 #include <map>
 #include <vector>
 
-// AnimDB::VChannel (abstract, Tick slot 0 / GetId slot 1, both __thiscall) is declared in
-// AnimDB.h.
-
 namespace AnimDB {
 
 // ============================================================================
-// AnimSub -- the value type of both collections. Update() pushes a pointer to it from
-// either collection (tree node +0x10, list node +0x0C) into one vector<AnimSub*>.
-//   +0x00  Root (CObject*) -- GetRoot() of the resolved engine instance
-//   +0x04  embedded std::list<CObject*>: allocator byte, _Myhead (+0x08), _Mysize (+0x0C)
+// AnimSub -- the value type of both collections. Root is the root object of the resolved
+// engine instance; Update() pushes the Members, with their child instances, into physics.
 // ============================================================================
 
 struct AnimSub
 {
     CObject* Root = nullptr;
-    std::list<CObject*> Members; // +0x04 alloc / +0x08 _Myhead / +0x0C _Mysize
+    std::list<CObject*> Members;
 };
 
 // ============================================================================
-// AnimEntry -- node of the VChannel list (DAT_063fbff0 sentinel), 0x1c bytes in retail.
+// AnimEntry -- node of the circular CVChannel list.
 // ============================================================================
 
 struct AnimEntry
@@ -60,15 +49,13 @@ struct AnimEntry
 };
 
 // ============================================================================
-// The PlaybackId collection (DAT_063fbffc). Retail _Tree node: +0x00 Left, +0x04 Parent,
-// +0x08 Right, +0x0C key (PlaybackId), +0x10..+0x1F AnimSub, +0x20/+0x21 Color/Isnil
-// (helpers FUN_0627f3b0/f600/f620/f670/f6a0/f750/f780).
+// The playback id map.
 // ============================================================================
 
 using PlayMap = std::map<int, AnimSub>;
 
 // ============================================================================
-// CObject fields AnimDB::Update reads (see Object.h for how each was established).
+// CObject fields AnimDB::Update reads.
 // ============================================================================
 
 static_assert(sizeof(CObject) == 0x9c, "CObject sizeof 0x9c -- every offset in CObject::LayoutCheck is inside it");
@@ -84,13 +71,13 @@ static IVP_Controller* GetGolemController(CObject const* obj)
 }
 
 // ============================================================================
-// Global state — mirrors retail statics
+// Global state
 // ============================================================================
 
 static AnimEntry* g_VChannelSentinel = nullptr;
 static int g_VChannelCount = 0;
 
-static PlayMap g_PlayMap;                          // DAT_063fbffc (std::_Tree)
+static PlayMap g_PlayMap;
 
 static AnimEntry* g_FreeList = nullptr;
 static int g_FreeCount = 0;
@@ -99,11 +86,11 @@ static int g_FreeCount = 0;
 // Internal helpers
 // ============================================================================
 
+// Retail: 0x0627f210
 static AnimEntry* AllocEntry()
 {
-    // Retail FUN_0627f210 pops the free list (DAT_063fc01c) or operator_new(0x1c)s a node;
-    // FUN_0627f810 then copy-constructs the payload. Recycled entries stay live C++ objects,
-    // so their sub-list is already empty; the clear() is defensive.
+    // Pops a node off the free list or allocates a new one. Recycled entries stay live C++
+    // objects, so their sub-list is already empty; the clear() is defensive.
     AnimEntry* entry;
     if (g_FreeList != nullptr)
     {
@@ -125,8 +112,8 @@ static AnimEntry* AllocEntry()
 
 static void FreeEntry(AnimEntry* entry)
 {
-    // No null test: every retail recycle site hands it a live node. Retail destroys the
-    // embedded sub-list (FUN_0627dbb0) before recycling the node; clear() is the equivalent.
+    // No null test: every caller hands it a live node. The embedded sub-list is emptied
+    // before the node is recycled.
     entry->Sub.Members.clear();
     entry->Channel = nullptr;
     entry->Sub.Root = nullptr;
@@ -148,8 +135,7 @@ static void UnlinkVChannel(AnimEntry* entry)
     entry->Next->Prev = entry->Prev;
 }
 
-// Frees the recycled-node pool (DAT_063fc01c, depth DAT_063fc028). Retail inlines this loop
-// in Shutdown, the list ctor and the list dtor.
+// Frees the recycled-node pool. Shutdown, the list constructor and the list destructor use it.
 static void FlushFreeList()
 {
     AnimEntry* cur = g_FreeList;
@@ -163,13 +149,12 @@ static void FlushFreeList()
     g_FreeCount = 0;
 }
 
-// DAT_063fc020: how many live lists share the node pool. Only the global VChannel list
-// touches it, so it is 1 from DLL load until the atexit dtor drops it to 0 and drains the pool.
+// How many live lists share the node pool. Only the global CVChannel list touches it, so it
+// is 1 from DLL load until the list's destructor at exit drops it to 0 and drains the pool.
 static int g_PoolListCount = 0;
 
-// The VChannel list object DAT_063fbfec (+0 allocator, +4 head = DAT_063fbff0,
-// +8 size = DAT_063fbff4). Static initialiser LAB_0627d390 (table slot 063ea04c) calls the
-// ctor FUN_0627d3b0 and registers atexit(LAB_0627d460), which jumps to the dtor FUN_0627e690.
+// The CVChannel list object. Its static constructor creates the sentinel node; its destructor
+// at exit frees every node and drains the pool.
 struct FVChannelList
 {
     // Retail: 0x0627d3b0
@@ -210,7 +195,7 @@ struct FVChannelList
             AnimEntry* const next = node->Next;
             node->Prev->Next = node->Next;
             node->Next->Prev = node->Prev;
-            FreeEntry(node);  // FUN_0627f900 payload dtor, then pool-or-delete
+            FreeEntry(node);
             --g_VChannelCount;
             node = next;
         }
@@ -232,16 +217,18 @@ static FVChannelList g_VChannelList;
 // Exported functions
 // ============================================================================
 
+// Retail: 0x0627d470
 void __cdecl Shutdown()
 {
-    // FUN_0627d470. Frees only the recycled-node pool; the live VChannel list and PlaybackId
-    // map are left alone (the list head lives until the atexit dtor).
+    // Frees only the recycled-node pool; the live CVChannel list and the playback id map are
+    // left alone (the list head lives until the list's destructor at exit).
     FlushFreeList();
 }
 
+// Retail: 0x0627d4a0
 void __cdecl Add(CVChannel* chan)
 {
-    // FUN_0627d4a0. No null test on Chan.
+    // No null test on chan.
     AnimEntry* cur = g_VChannelSentinel->Next;
     while (cur != g_VChannelSentinel)
     {
@@ -263,7 +250,8 @@ void __cdecl Add(CVChannel* chan)
 
     entry->Channel = chan;
 
-    // Retail calls GetId() three times and does not test Engine or the user data.
+    // As in the original, GetID() is called three times and neither the engine nor the user
+    // data is tested.
     CObject* const instObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(chan->GetID()));
     entry->Sub.Root = GetRoot(instObj);
 
@@ -274,9 +262,10 @@ void __cdecl Add(CVChannel* chan)
     }
 }
 
+// Retail: 0x0627d680
 void __cdecl Rem(CVChannel const* chan)
 {
-    // FUN_0627d680. First entry with Channel == Chan (pointer compare, no null test).
+    // Removes the first entry whose Channel is chan (pointer compare, no null test).
     AnimEntry* cur = g_VChannelSentinel->Next;
     while (cur != g_VChannelSentinel)
     {
@@ -291,36 +280,37 @@ void __cdecl Rem(CVChannel const* chan)
     }
 }
 
-// LAB_0627d700 (__cdecl): the IAnimation2::EnumObjects callback Add(int) passes. Context is the
-// std::vector; always returns 1 so enumeration continues.
+// The IAnimation2::EnumObjects callback that Add(int) passes. context is the std::vector; it
+// always returns 1 so enumeration continues.
+// Retail: 0x0627d700
 static unsigned char __cdecl CollectChannel(void* channel, void* context)
 {
     static_cast<std::vector<void*>*>(context)->push_back(channel);
     return 1;
 }
 
+// Retail: 0x0627d8a0
 COMMON_API void __cdecl Add(int playbackID)
 {
-    // FUN_0627d8a0. No guards on the id, DALib::g_Anim / g_Channel / g_Engine or the resolved
-    // instance, as in retail. An id already present is a no-op. The scratch-list pool
-    // bookkeeping around the insert (DAT_063fc420/424/42c) is VC6 allocator internals.
+    // No guards on the id, DALib::g_Anim / g_Channel / g_Engine or the resolved instance, as
+    // in the original. An id already present is a no-op.
     std::pair<PlayMap::iterator, bool> const ins = g_PlayMap.try_emplace(playbackID);
     PlayMap::iterator const it = ins.first;
     if (!ins.second)
         return;
     AnimSub& entry = it->second;
 
-    // IAnimation2 slot 35 EnumObjects; its result is ignored.
+    // The result of EnumObjects is ignored.
     std::vector<void*> channels;
     DALib::g_Anim->EnumObjects(&CollectChannel, (unsigned long)playbackID, &channels);
 
-    // LastInstance is written before the EngineInstanceId compare, so a non-matching instance
+    // lastInstance is written before the instance index compare, so a non-matching instance
     // still counts as the last one resolved.
     CObject* lastInstance = nullptr;
     for (std::vector<void*>::const_iterator chanIt = channels.begin(); chanIt != channels.end(); ++chanIt)
     {
         unsigned long header[4];
-        DALib::g_Channel->GetHeader(header, (unsigned long)*chanIt);   // IChannel slot 16
+        DALib::g_Channel->GetHeader(header, (unsigned long)*chanIt);
         if (header[0] != 0)
             continue;
         CObject* const inst = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(header[3]));
@@ -337,15 +327,14 @@ COMMON_API void __cdecl Add(int playbackID)
     }
     else
     {
-        // Retail re-derives [lower_bound, upper_bound) for PlaybackId and erases it
-        // (FUN_0627f6a0/f670/f920/f0d0), which removes the entry just inserted.
+        // No instance resolved: the entry just inserted is removed again.
         g_PlayMap.erase(it);
     }
 }
 
+// Retail: 0x0627dc80
 COMMON_API void __cdecl Rem(int playbackID)
 {
-    // FUN_0627dc80. Retail erases [lower_bound, upper_bound) with a whole-tree fast path.
     std::pair<PlayMap::iterator, PlayMap::iterator> const range = g_PlayMap.equal_range(playbackID);
     g_PlayMap.erase(range.first, range.second);
 }
@@ -354,9 +343,9 @@ COMMON_API void __cdecl Rem(int playbackID)
 // Update() helpers
 // ============================================================================
 
-// FUN_0627e7d0: linear find (FUN_0627f260, not a sorted lower_bound), append on a miss, re-find
-// after the insert. Update() open-codes it three more times. The scratch sets stay
-// insertion-ordered vectors because that order is retail's phase-C visiting order.
+// Linear find, append on a miss, find again after the insert. The scratch sets stay
+// insertion-ordered vectors because that order is the phase C visiting order.
+// Retail: 0x0627e7d0
 template <typename T>
 static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vector<T>& vec, T value)
 {
@@ -368,8 +357,8 @@ static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vect
     return std::pair<typename std::vector<T>::iterator, bool>(it, true);
 }
 
-// Recursive scene-graph walk. A child with its own CObject (non-null and not Obj)
-// is added and becomes the current object; otherwise the walk recurses with Obj. Either way it
+// Recursive scene-graph walk. A child with its own CObject (non-null and not obj)
+// is added and becomes the current object; otherwise the walk recurses with obj. Either way it
 // descends on the child's instance id, so instances without a CObject are still traversed.
 // Retail: 0x0627e3b0
 static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<CObject*>& objs)
@@ -394,23 +383,25 @@ static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<C
     }
 }
 
+// Retail: 0x0627dda0
 void __cdecl Update(float dt)
 {
-    // FUN_0627dda0. Phases, with three scratch sets (V1 instance ids, V2 AnimSub* whose Root
-    // has a body, V3 CObject* to push into physics):
-    //   A. PlaybackId map: MixerWalk each Root's instance id the first time it enters V1;
-    //      record physical Roots in V2.
-    //   B. VChannel list: Tick each channel, same V1 insert (no MixerWalk) and V2 insert.
-    //   C. Engine->UpdateInstance for every id in V1.
-    //   D. Every member of every V2 entry, plus its engine child subtree, goes into V3.
-    //   E. Push each V3 object's transform into physics by PhysicsControlMode.
-    //   F. Clear the VChannel list (FUN_0627f190): Add(VChannel*) registration is per frame.
+    // Phases, with three scratch sets (seenIDs instance ids, subs AnimSub* whose Root has a
+    // body, objs CObject* to push into physics):
+    //   A. Playback id map: MixerWalk each Root's instance id the first time it enters
+    //      seenIDs; record physical Roots in subs.
+    //   B. CVChannel list: Tick each channel, same seenIDs insert (no MixerWalk) and subs
+    //      insert.
+    //   C. Engine->UpdateInstance for every id in seenIDs.
+    //   D. Every member of every subs entry, plus its engine child subtree, goes into objs.
+    //   E. Push each objs object's transform into physics by PhysicsControlMode.
+    //   F. Clear the CVChannel list: Add(CVChannel*) registration is per frame.
     //   G. Erase every map entry for which FilterObjects(key) is non-zero.
-    // Retail has no early-out and no null checks on Root, the members, DALib::g_Anim,
-    // DALib::g_Engine or the math singleton.
+    // As in the original, there is no early-out and no null check on Root, the members,
+    // DALib::g_Anim, DALib::g_Engine or the math singleton.
 
-    std::vector<int> seenIDs;     // retail V1
-    std::vector<AnimSub*> subs;  // retail V2
+    std::vector<int> seenIDs;
+    std::vector<AnimSub*> subs;
 
     // ---- Phase A ----------------------------------------------------------
     for (PlayMap::iterator it = g_PlayMap.begin(); it != g_PlayMap.end(); ++it)
@@ -419,8 +410,8 @@ void __cdecl Update(float dt)
         int const instanceID = sub.Root->GetIndex();
         if (InsertUnique(seenIDs, instanceID).second)
         {
-            // IAnimation2 slot 27. EngBase.h calls the parameter "PlaybackId", but retail
-            // passes the root's engine instance id, not the map key.
+            // EngBase.h calls the parameter playbackID, but the root's engine instance id is
+            // passed, not the map key.
             DALib::g_Anim->MixerWalk((unsigned long)instanceID, dt);
         }
         if (sub.Root->BodyPtr != nullptr)
@@ -438,12 +429,12 @@ void __cdecl Update(float dt)
             subs.push_back(&cur->Sub);
     }
 
-    // ---- Phase C: IEngine slot 27 -----------------------------------------
+    // ---- Phase C ----------------------------------------------------------
     for (std::vector<int>::const_iterator it = seenIDs.begin(); it != seenIDs.end(); ++it)
         DALib::g_Engine->UpdateInstance(*it, 0, nullptr);
 
-    // ---- Phase D: FUN_0627e3b0 is open-coded one level deep at the call site --
-    std::vector<CObject*> objs;  // retail V3
+    // ---- Phase D ----------------------------------------------------------
+    std::vector<CObject*> objs;
     for (std::vector<AnimSub*>::const_iterator subIt = subs.begin(); subIt != subs.end(); ++subIt)
     {
         AnimSub const& sub = **subIt;
@@ -460,23 +451,23 @@ void __cdecl Update(float dt)
     for (std::vector<CObject*>::const_iterator it = objs.begin(); it != objs.end(); ++it)
     {
         CObject* const obj = *it;
-        int const mode = GetTransformMode(obj);  // CObject+0x74
+        int const mode = GetTransformMode(obj);
         if (mode == PhySys::ANIM_TECHNIQUE_GOLEM)
         {
-            // Mode 1: tell the golem controller (+0x60) "be here, at rest" with the live
-            // position, IVP-ordered orientation and one PhySys time; the controller's own tick
-            // does the blending. Setters FUN_06343580 then FUN_06343670.
+            // Tell the golem controller "be here, at rest" with the live position,
+            // IVP-ordered orientation and one PhySys time; the controller's own tick does the
+            // blending.
             IVP_Controller_Golem* const golem =
-                static_cast<IVP_Controller_Golem*>(GetGolemController(obj));  // CObject+0x60
+                static_cast<IVP_Controller_Golem*>(GetGolemController(obj));
             if (golem == nullptr)
                 continue;
 
             IVP_Time const now = PhySys::GetCurrentTime(obj->PhysicsSystemID);
 
-            // Lazily cached singleton (DAT_063fc018), no null test.
+            // Lazily cached singleton, no null test.
             CI3DMathEngine* const golemMath = Acquire3DMathEngine();
 
-            // Same (W,X,Y,Z) -> (X,Y,Z,W) rotation as the mode-2 branch.
+            // Same (W,X,Y,Z) -> (X,Y,Z,W) rotation as the ANIM_TECHNIQUE_MERGED branch.
             Quaternion golemQuat = {0.0f, 0.0f, 0.0f, 0.0f};
             golemMath->MatrixToQuaternion(golemQuat, obj->GetOrientation());
             IVP_U_Quat const golemIvpQuat = {golemQuat.x, golemQuat.y, golemQuat.z, golemQuat.w};
@@ -490,28 +481,27 @@ void __cdecl Update(float dt)
         if (mode != PhySys::ANIM_TECHNIQUE_MERGED)
             continue;
 
-        Vector const pos = obj->GetPosition();  // +0x2c..+0x34
+        Vector const pos = obj->GetPosition();
 
-        // Lazily cached singleton (DAT_063fc018), no null test.
+        // Lazily cached singleton, no null test.
         CI3DMathEngine* const math = Acquire3DMathEngine();
 
         Quaternion mathQuat = {0.0f, 0.0f, 0.0f, 0.0f};
-        math->MatrixToQuaternion(mathQuat, obj->GetOrientation());   // slot +0x50
+        math->MatrixToQuaternion(mathQuat, obj->GetOrientation());
 
-        // Retail rotates the dwords by one slot: Quaternion (W,X,Y,Z) becomes IVP's (X,Y,Z,W).
+        // The components rotate by one place: Quaternion (W,X,Y,Z) becomes IVP's (X,Y,Z,W).
         IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
 
-        // FUN_06343cc0(0, BodyPtr, IvpQuat, &Pos, 0), see FLControllerGolem.cpp. The fifth
-        // argument is never read by the callee, so the port drops it.
+        // The original passes a fifth argument that BeamBodyToWorldPose never reads.
         PhySys::BeamBodyToWorldPose(nullptr, obj->BodyPtr, &ivpQuat, pos);
     }
 
-    // ---- Phase F: FUN_0627f190, list::erase(begin, end) ---------------------
+    // ---- Phase F ----------------------------------------------------------
     {
         AnimEntry* cur = g_VChannelSentinel->Next;
         while (cur != g_VChannelSentinel)
         {
-            AnimEntry* const next = cur->Next;  // FreeEntry overwrites Cur->Next
+            AnimEntry* const next = cur->Next;  // FreeEntry overwrites cur->Next
             FreeEntry(cur);
             cur = next;
         }
@@ -520,7 +510,7 @@ void __cdecl Update(float dt)
         g_VChannelCount = 0;
     }
 
-    // ---- Phase G: IAnimation2 slot 17 FilterObjects, with the map key ------
+    // ---- Phase G: FilterObjects with the map key --------------------------
     PlayMap::iterator playIt = g_PlayMap.begin();
     while (playIt != g_PlayMap.end())
     {
