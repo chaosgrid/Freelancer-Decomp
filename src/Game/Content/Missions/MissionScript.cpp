@@ -44,15 +44,21 @@
 
 unsigned char g_MissionScanClamp = 0;
 
-// Stored 0 by the CMissionScript ctor; nothing reads it.
-unsigned int g_MissionScriptDat06Fcf018 = 0;
-
 // Constants local to this file.
 namespace
 {
     int const MISSION_STATE_FAIL_ALIAS = MISSION_STATE_FAIL;
     int const MISSION_STATE_SUCCEED_ALIAS = MISSION_STATE_SUCCEED;
     int const MISSION_STATE_NO_STATE_ALIAS = MISSION_STATE_NO_STATE;
+
+    // Mission message strings.
+    constexpr unsigned int MISSION_SUCCESS_STRID = 0x4cf;            // "Mission result: success"
+    constexpr unsigned int MISSION_FAILURE_STRID = 0x412;            // "Mission result: failure"
+    constexpr unsigned int ATTACKED_FRIENDLY_STRID = 0x5460;         // "You have attacked a friendly object."
+    constexpr unsigned int GUIDE_NOT_FOLLOWED_STRID = 0x5462;        // "You failed to follow your guide."
+    constexpr unsigned int ATTACKED_NEUTRAL_STRID = 0x5463;          // "You have attacked a neutral object."
+    constexpr unsigned int REP_CHANGE_TITLE_STRID = 0x54c4;          // "Change reputation?"
+    constexpr unsigned int REP_CHANGE_TEXT_STRID = 0x54c5;           // "Your reputation will need to be changed ..."
 } // namespace
 
 // =======================================================================================
@@ -621,7 +627,7 @@ CMissionScript::CMissionScript(unsigned int const* inControllerID,
     , m_StateMessageID(1)
     , m_NeedsObjectiveRenumber(0)
 {
-    g_MissionScriptDat06Fcf018 = 0;
+    // The original also clears a global dword here that nothing reads.
     CMissionObject::SetPlayer(parms->PlayerID);
     m_StoryEvents = parms->StoryEvents;
     CMissionObject::GetOrCreatePlayer(PlayerID);
@@ -784,14 +790,14 @@ void CMissionScript::ApplyDesiredMissionState()
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, (unsigned int)m_JoinedChapter, ControllerID);
 }
 
-// The default mad lib 1 becomes 0x4cf.
+// The default mad lib 1 becomes MISSION_SUCCESS_STRID.
 // Retail: 0x06eb9760
 void CMissionScript::OnMissionSucceed()
 {
     if (m_StateMessageID != 0 && FindContentPlayerState(PlayerID) != nullptr)
     {
         if (m_StateMessageID == 1)
-            m_StateMessageID = 0x4cf;
+            m_StateMessageID = MISSION_SUCCESS_STRID;
         FmtStr missionMsg;
         missionMsg.BeginMadLib(m_StateMessageID);
         missionMsg.EndMadLib();
@@ -802,12 +808,12 @@ void CMissionScript::OnMissionSucceed()
     CMissionObject::OnMissionSucceed();
 }
 
-// The default mad lib 1 becomes 0x412.
+// The default mad lib 1 becomes MISSION_FAILURE_STRID.
 // Retail: 0x06eb9870
 void CMissionScript::OnMissionFail()
 {
     if (m_StateMessageID == 1)
-        m_StateMessageID = 0x412;
+        m_StateMessageID = MISSION_FAILURE_STRID;
     FmtStr missionMsg;
     missionMsg.BeginMadLib(m_StateMessageID);
     missionMsg.EndMadLib();
@@ -1174,7 +1180,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         if (notFollowed->NoFail == 0)
         {
             if (notFollowed->FailTextID == 1)
-                m_StateMessageID = 0x5462;
+                m_StateMessageID = GUIDE_NOT_FOLLOWED_STRID;
             else
                 m_StateMessageID = notFollowed->FailTextID;
         }
@@ -1476,10 +1482,10 @@ void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage cons
         systemEnter->PlayerID != PlayerID)
         return;
     FmtStr title;
-    title.BeginMadLib(0x54c4);
+    title.BeginMadLib(REP_CHANGE_TITLE_STRID);
     title.EndMadLib();
     FmtStr text;
-    text.BeginMadLib(0x54c5);
+    text.BeginMadLib(REP_CHANGE_TEXT_STRID);
     text.EndMadLib();
     pub::Player::PopUpDialog(PlayerID, title, text, 5);
     m_RepPopUpShown = 1;
@@ -1526,12 +1532,12 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
     pub::Reputation::GetAttitude(victimRep, shipRep, attitude);
     if (attitude > 0.2f)
     {
-        SetDesiredMissionState(MISSION_STATE_FAIL, 0x5460);
+        SetDesiredMissionState(MISSION_STATE_FAIL, ATTACKED_FRIENDLY_STRID);
         return;
     }
     // A NaN attitude does not fail.
     if (attitude >= -0.2f)
-        SetDesiredMissionState(MISSION_STATE_FAIL, 0x5463);
+        SetDesiredMissionState(MISSION_STATE_FAIL, ATTACKED_NEUTRAL_STRID);
 }
 
 // Retail: 0x06eba8f0

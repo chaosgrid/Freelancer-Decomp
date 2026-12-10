@@ -231,7 +231,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
             {
                 SystemJump jump;
                 jump.ObjectID = objectID;
-                jump.Type = jumpGate ? 1 : (jumpHole ? 2 : -1);
+                jump.Type = jumpGate ? SystemJump::JUMP_GATE : SystemJump::JUMP_HOLE;
                 jump.Position = position;
                 jump.GotoSystem = gotoSystem;
                 jump.GotoObject = gotoObject;

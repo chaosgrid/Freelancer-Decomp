@@ -244,23 +244,23 @@ bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second, 
     *outA = 1;
     switch (second->GetMadLibID())
     {
-    case 0x3f18:
-    case 0x3f21:
-    case 0x3f22:
+    case NPC_NAME_LONE_FIGHTER:
+    case NPC_NAME_LEADER:
+    case NPC_NAME_RANKED_PILOT:
     {
         FmtStr::Val const* node = second->GetHead()->Next;
         *outA = NameValue(node);
         *outB = NameValue(node->Next);
         return true;
     }
-    case 0x3f23:
+    case NPC_NAME_PILOT:
     {
         FmtStr::Val const* node = second->GetHead();
         *outA = NameValue(node);
         *outB = NameValue(node->Next);
         return true;
     }
-    case 0x3f1e:
+    case NPC_NAME_ESCORT:
         *outB = NameValue(second->GetHead()->Next->Next->Next);
         return true;
     default:
@@ -272,7 +272,7 @@ bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second, 
 bool __cdecl GetSecondNameThirdValue(FmtStr const* /*first*/, FmtStr const* second, int* out)
 {
     *out = 1;
-    if (second->GetMadLibID() != 0x3f1a && second->GetMadLibID() != 0x3f1c)
+    if (second->GetMadLibID() != NPC_NAME_LONE_LARGE_SHIP && second->GetMadLibID() != NPC_NAME_LARGE_SHIP)
         return false;
     *out = NameValue(second->GetHead()->Next->Next);
     return true;
@@ -284,14 +284,14 @@ bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*second*/, in
     *out = 1;
     switch (first->GetMadLibID())
     {
-    case 0x3f17:
-    case 0x3f19:
-    case 0x3f1b:
-    case 0x3f1d:
-    case 0x3f20:
+    case NPC_NAME_LONE_FIGHTER_FIRST:
+    case NPC_NAME_LONE_LARGE_SHIP_FIRST:
+    case NPC_NAME_LARGE_SHIP_FIRST:
+    case NPC_NAME_ESCORT_FIRST:
+    case NPC_NAME_LEADER_FIRST:
         *out = NameValue(first->GetHead()->Next->Next);
         return true;
-    case 0x3f24:
+    case NPC_NAME_NAMED_LEADER_FIRST:
         *out = NameValue(first->GetHead()->Next);
         return true;
     default:
@@ -305,14 +305,14 @@ bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*second*/
     *out = -1;
     switch (first->GetMadLibID())
     {
-    case 0x3f17:
-    case 0x3f19:
-    case 0x3f1b:
-    case 0x3f1d:
-    case 0x3f20:
+    case NPC_NAME_LONE_FIGHTER_FIRST:
+    case NPC_NAME_LONE_LARGE_SHIP_FIRST:
+    case NPC_NAME_LARGE_SHIP_FIRST:
+    case NPC_NAME_ESCORT_FIRST:
+    case NPC_NAME_LEADER_FIRST:
         *out = NameValue(first->GetHead()->Next->Next->Next);
         return true;
-    case 0x3f24:
+    case NPC_NAME_NAMED_LEADER_FIRST:
         *out = NameValue(first->GetHead()->Next->Next);
         return true;
     default:

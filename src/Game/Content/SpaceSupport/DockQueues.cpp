@@ -735,18 +735,18 @@ int __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
     unsigned int targetType = 0;
     pub::SpaceObj::GetType(*dockTargetID, targetType);
     if ((targetType & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
-        return 7;
+        return TERM_JUMP;
     if ((targetType & OBJ_AIRLOCK_GATE) != 0)
-        return 8;
+        return TERM_AIRLOCK;
     if ((targetType & OBJ_DOCKING_RING) != 0)
-        return Contains(*classIDs, ID_CAN_USE_BERTHS) ? 6 : 0;
+        return Contains(*classIDs, ID_CAN_USE_BERTHS) ? TERM_RING : TERM_NONE;
     if (Contains(*classIDs, ID_CAN_USE_BERTHS))
-        return 1;
+        return TERM_BERTH;
     if (Contains(*classIDs, ID_CAN_USE_SMALL_MOORS))
-        return 3;
+        return TERM_MOOR_SMALL;
     if (Contains(*classIDs, ID_CAN_USE_MEDIUM_MOORS))
-        return 4;
-    return Contains(*classIDs, ID_CAN_USE_LARGE_MOORS) ? 5 : 0;
+        return TERM_MOOR_MEDIUM;
+    return Contains(*classIDs, ID_CAN_USE_LARGE_MOORS) ? TERM_MOOR_LARGE : TERM_NONE;
 }
 
 // FindSystemInfo / FindShip are not null-tested. Element 0 (the sorted leader)
@@ -904,7 +904,8 @@ int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
             CContentNpcShip* object =
                 static_cast<CContentNpcShip*>(system->FindSpaceObj(entry.ShipID));
             behindPlayers = object != nullptr &&
-                             (object->GetCreationKind() == 0 || object->GetCreationKind() == 1);
+                             (object->GetCreationKind() == NPC_CREATION_MISSION ||
+                              object->GetCreationKind() == NPC_CREATION_RANDOM_MISSION);
         }
         std::list<DockQueueEntry>::iterator position = g_DockWaitingShips.end();
         if (behindPlayers)

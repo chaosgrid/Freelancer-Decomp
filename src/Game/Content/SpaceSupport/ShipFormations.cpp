@@ -147,7 +147,7 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
             if (live != nullptr && live->GetFormationID() != NO_FORMATION_ID)
             {
                 CancelDockingBehindLeader(live, live->GetFormationID());
-                live->SetFormation(0xffffffff, 0, nullptr);
+                live->SetFormation(NO_FORMATION_ID, 0, nullptr);
             }
             ResetFormationState(member);
         }
@@ -156,7 +156,7 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
 
     if (formationID == NO_FORMATION_ID)
         return;
-    ship->SetFormation(0xffffffff, 0xffffffff, nullptr);
+    ship->SetFormation(NO_FORMATION_ID, 0xffffffff, nullptr);
     ResetFormationState(ship);
 }
 
@@ -373,7 +373,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
     }
 
     std::vector<CContentShipBase*> joining;
-    if (shipLeader == ship && shipFormation != 0xffffffff)
+    if (shipLeader == ship && shipFormation != NO_FORMATION_ID)
     {
         CollectFormationMembers(&joining, shipFormation);
         for (std::vector<CContentShipBase*>::iterator it = joining.begin(); it != joining.end(); ++it)
@@ -384,7 +384,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
             if (member == nullptr || member->GetFormationID() == NO_FORMATION_ID)
                 continue;
             CancelDockingBehindLeader(member, member->GetFormationID());
-            member->SetFormation(0xffffffff, 0, nullptr);
+            member->SetFormation(NO_FORMATION_ID, 0, nullptr);
         }
     }
     else

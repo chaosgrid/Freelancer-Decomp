@@ -102,8 +102,29 @@ struct MsnNpc
     MsnNpc();
 };
 
+// The NPC name patterns (resources.dll mad libs) BuildNpcName writes into a name's two FmtStr.
+// "Lone" is a formation of one ship, "fighter" a fighter or freighter, a "large ship" any other
+// type; FIRST patterns hold the formation name, the others the pilot or hull name.
+enum NpcNamePattern
+{
+    NPC_NAME_LONE_FIGHTER_FIRST = 0x3f17,      // group, name word, designation, number
+    NPC_NAME_LONE_FIGHTER = 0x3f18,            // rank, first name, last name
+    NPC_NAME_LONE_LARGE_SHIP_FIRST = 0x3f19,   // group, name word, designation, number
+    NPC_NAME_LONE_LARGE_SHIP = 0x3f1a,         // ship name, large ship designation, name
+    NPC_NAME_LARGE_SHIP_FIRST = 0x3f1b,        // group, name word, designation, number
+    NPC_NAME_LARGE_SHIP = 0x3f1c,              // ship name, large ship designation, name
+    NPC_NAME_ESCORT_FIRST = 0x3f1d,            // group, name word, designation, number
+    NPC_NAME_ESCORT = 0x3f1e,                  // NPC_NAME_ESCORT_WORD, escort number, rank, last name
+    NPC_NAME_ESCORT_WORD = 0x3f1f,             // "Escort"
+    NPC_NAME_LEADER_FIRST = 0x3f20,            // group, name word, designation, number
+    NPC_NAME_LEADER = 0x3f21,                  // rank, first name, last name
+    NPC_NAME_RANKED_PILOT = 0x3f22,            // rank, first name, last name
+    NPC_NAME_PILOT = 0x3f23,                   // first name, last name
+    NPC_NAME_NAMED_LEADER_FIRST = 0x3f24,      // group, designation, number
+};
+
 // NPC name helpers. pub::Reputation::GetName fills two FmtStr (first, second)
-// whose mad-lib ids 0x3f17..0x3f24 select the name pattern; these pick the
+// whose mad-lib ids (NpcNamePattern) select the name pattern; these pick the
 // appended values (FmtStr::Val::Value of the Nth node) out of them.
 struct FmtStr;
 

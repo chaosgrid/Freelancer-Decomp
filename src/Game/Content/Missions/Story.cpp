@@ -90,7 +90,7 @@ namespace
     }
 
     // No members to release.
-    // Retail: 0x06ea5f60
+    // Retail: 0x06ea5f80
     CStory::~CStory() = default;
 
     // Retail: 0x06ea6d00
@@ -438,7 +438,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x06eeec50
 IDLL* CreateStory(char const* /*Name*/, unsigned int controllerID, void const* parms)
 {
     return new (std::nothrow) CStory(

@@ -17,8 +17,16 @@ struct SystemZone;
 // of CSystemInfo's jump list.
 struct SystemJump
 {
+    // The archetype of the jump object; also the random missions' jump preference values
+    // (0 there = either).
+    enum JumpType
+    {
+        JUMP_GATE = 1,          // jumpgate
+        JUMP_HOLE = 2,          // jumphole
+    };
+
     unsigned int ObjectID;      // pub::GetNicknameID(nickname)
-    int Type;                   // 1 = jumpgate, 2 = jumphole
+    JumpType Type;
     Vector Position;            // "pos"
     unsigned int GotoSystem;    // "goto" value 0 (pub::GetSystemID)
     unsigned int GotoObject;    // "goto" value 1 (pub::GetNicknameID)

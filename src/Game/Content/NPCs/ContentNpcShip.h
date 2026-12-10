@@ -214,7 +214,10 @@ public:
     // GetNpcShipLifeRate, the ship is destroyed when it drops below 0.
     float LifeTime;
 private:
-    IDString m_PilotID;                             // cleared by the ctor; nothing writes it
+    // The ship's own pilot, which CMissionScript::SubmitNpcPersonality prefers over the pilot
+    // of its npcships entry. Cleared by the ctor and never written, so the entry's pilot is
+    // always used.
+    IDString m_PilotID;
     pub::AI::Personality m_Personality;
     // params ExcludeFromShipCount: when set, CountNpcShipsNear (the encounter density count)
     // skips the ship. Only the params ctor writes it here (0).

@@ -418,8 +418,10 @@ public:
     // RM_TEXT_PARAM_TARGET_ZONE.
     bool GetTextParam(int param, FmtStr* out) override;
 
-    // The comm sequences of the path (the generator fills Conversations; the destroy solars
-    // filter activates it). No other use of the component is known.
+    // The mission-wide part: the comm sequences of the path (the generator fills
+    // Conversations; the destroy solars filter activates it) and the objectives that belong
+    // to no target component (BuildObjectives: the guide and return-to-battle objectives),
+    // which the vignette machine reads back.
     CRmOfferComponent General;
     CRmTargetShipComponent TargetShips;
     CRmSolarComponent Solars;

@@ -174,8 +174,9 @@ public:
     // [RandomMission] of a saved player.
     virtual bool Load(INIReader* reader, CRandomMissionData** outMission,
                       unsigned int playerID);
-    // Empty body. Both callers pass the mission CreateMission handed out: the failed bar
-    // offer and the mission offer dtor. Its purpose is not known.
+    // The release hook for a mission CreateMission handed out: the bar offers and the mission
+    // vendor offers call it when they drop their mission, before Release on the loader. The
+    // body is empty; nothing is freed here.
     virtual void ReleaseMission(CRandomMissionData* mission);
     // The mission vendor offer of inMission (the caller then runs
     // pub::GF::MissionVendorOfferCreate).

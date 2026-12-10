@@ -330,7 +330,6 @@ namespace
         }
     };
 
-    // Retail: 0x06eeec50
     template <class MissionType>
     IDLL* NewMission(unsigned int controllerID, void const* parms)
     {

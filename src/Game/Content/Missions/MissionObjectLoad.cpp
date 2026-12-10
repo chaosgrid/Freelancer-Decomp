@@ -31,6 +31,9 @@
 // Helpers local to this file.
 namespace
 {
+    // The visit bit "visit = unknowable" sets on a [MsnSolar] (VisitFlag leaves it unnamed).
+    constexpr unsigned char VISIT_UNKNOWABLE = 0x80;
+
     // The [MsnLoot] orientation key: values read in the order 2, 1, 0, 3 (w value 0, x value 1,
     // y value 2, z value 3), scaled by 1 / length (the x87 sum w^2 + x^2 + y^2 + z^2) with each
     // product stored as float.
@@ -219,7 +222,7 @@ namespace
             else if (reader->IsValue("visit"))
             {
                 if (_stricmp(reader->GetValueString(0), "unknowable") == 0)
-                    solar->Visit = 0x80;
+                    solar->Visit = VISIT_UNKNOWABLE;
             }
         }
     }

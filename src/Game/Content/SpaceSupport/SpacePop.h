@@ -78,9 +78,9 @@ extern unsigned int g_SpacePopControllerID;
 // and others.
 extern unsigned char g_SpacePopAttackClamp;
 
-// The hostile clamp, 1 at start: set by the mission code and by an Act next to
-// Act_HostileClamp, read by the mission code and the encounter spawner. The name follows that
-// Act; what the flag means is not known.
+// The hostile clamp, 1 at start: set by the mission code and by Act_HostileClamp, read by the
+// mission code and the encounter spawner. While it is 0, the single-player encounter spawner
+// skips formations of factions hostile to the player (standing <= -0.6).
 void __cdecl SpacePopSetHostileClamp(unsigned char enabledByte);
 unsigned char __cdecl SpacePopGetHostileClamp();
 // The system's rpop_solar_detection, 1 at start: the setter stores the byte in single player

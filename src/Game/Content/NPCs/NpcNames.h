@@ -31,12 +31,12 @@ struct NpcNameRequest
     // The number of ships in the formation (the encounter's NameFormationBlocks passes the
     // block list's size). 1 (a lone ship) selects the lone-ship patterns in BuildNpcName.
     int FormationSize;
-    // The ship's index in its formation, 0 = the leader. Non-zero selects 0x3f1d / 0x3f1e,
-    // the latter appending it as the escort number (resources.dll 0x3f1e =
-    // "%s0 %d0 %s1 %s2" with %s0 = 0x3f1f "Escort").
+    // The ship's index in its formation, 0 = the leader. Non-zero selects NPC_NAME_ESCORT_FIRST /
+    // NPC_NAME_ESCORT, the latter appending it as the escort number ("%s0 %d0 %s1 %s2" with
+    // %s0 = NPC_NAME_ESCORT_WORD "Escort").
     int EscortNumber;
     // The original has a byte here that the default constructor zeroes; nothing reads it.
-    int RankLevel;              // FactionNames::GetRankDesig; non-zero -> 0x3f22
+    int RankLevel;              // FactionNames::GetRankDesig; non-zero -> NPC_NAME_RANKED_PILOT
     unsigned int ShipArchID;    // pub::GetType / pub::GetShipArchSTRID
 };
 

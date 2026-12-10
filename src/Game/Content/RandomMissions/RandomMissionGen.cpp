@@ -2358,13 +2358,13 @@ namespace
     // The critical loot mode of a target block: bring_back_loot RM_CRITICAL_LOOT_RETURN, else
     // tractor_in_loot RM_CRITICAL_LOOT_TRACTOR, else destroy_loot RM_CRITICAL_LOOT_DESTROY,
     // else RM_CRITICAL_LOOT_NONE.
-    int GetRmCriticalLootKind(bool const* flags)
+    RmCriticalLootMode GetRmCriticalLootKind(bool const* flags)
     {
         if (flags[RM_ASN_BRING_BACK_LOOT])
-            return 3;
+            return RM_CRITICAL_LOOT_RETURN;
         if (flags[RM_ASN_TRACTOR_IN_LOOT])
-            return 2;
-        return flags[RM_ASN_DESTROY_LOOT] ? 1 : 0;
+            return RM_CRITICAL_LOOT_TRACTOR;
+        return flags[RM_ASN_DESTROY_LOOT] ? RM_CRITICAL_LOOT_DESTROY : RM_CRITICAL_LOOT_NONE;
     }
 } // namespace
 

@@ -214,9 +214,6 @@ namespace
     void CSpacePop::PopulateAround(CSystemInfo* system, CContentPlayerShip* ship,
                                    Vector const* position)
     {
-        // The original has an empty vector local that nothing fills or reads; its element type
-        // is not known. No effect.
-        std::vector<SystemZone*> unused;
         if (SpacePopPositionIsExcluded(position))
             return;
 
@@ -903,7 +900,6 @@ void __cdecl SpacePopClearExclusionSpheres()
     g_SpacePopExclusionSpheres.clear();
 }
 
-// Retail: 0x06eeec50
 IDLL* CreateSpacePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CSpacePop(&controllerID);

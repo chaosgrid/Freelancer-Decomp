@@ -241,7 +241,7 @@ namespace
                 if (wingman == nullptr || wingman->GetFormationID() == NO_FORMATION_ID)
                     continue;
                 CancelDockingBehindLeader(wingman, wingman->GetFormationID());
-                wingman->SetFormation(0xffffffff, 0, nullptr);
+                wingman->SetFormation(NO_FORMATION_ID, 0, nullptr);
             }
             return false;
         }
@@ -623,7 +623,7 @@ namespace
             if (ship != nullptr && ship->GetFormationID() != NO_FORMATION_ID)
             {
                 CancelDockingBehindLeader(ship, ship->GetFormationID());
-                ship->SetFormation(0xffffffff, 0, nullptr);
+                ship->SetFormation(NO_FORMATION_ID, 0, nullptr);
             }
             ResetFormationState(static_cast<CContentShipBase*>(system->FindShip(request->ShipID)));
             if (!pub::SinglePlayer())
@@ -977,10 +977,10 @@ namespace
         {
             if (ship->IsInTradeLane())
             {
-                unsigned int id120 = 0;
-                unsigned int id124 = 0;
-                ship->GetTradeLaneRings(&id120, &id124);
-                system->RemoveTradeLaneShip(&objectID, &id120);
+                unsigned int entryRing = 0;
+                unsigned int endRing = 0;
+                ship->GetTradeLaneRings(&entryRing, &endRing);
+                system->RemoveTradeLaneShip(&objectID, &entryRing);
             }
 
             CContentNpcShip* npcShip = nullptr;

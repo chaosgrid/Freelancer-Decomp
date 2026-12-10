@@ -77,7 +77,8 @@ inline MissionDirectiveList::MissionDirectiveList(MissionDirectiveList const& ot
         (*it)->AddRef();
 }
 
-// The original skips the assignment when other is this list.
+// Only the list copy skips a self-assignment; Clear runs first, so a = a releases and drops
+// every directive. The original does the same.
 inline MissionDirectiveList& MissionDirectiveList::operator=(MissionDirectiveList const& other)
 {
     Clear();

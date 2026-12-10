@@ -11,6 +11,7 @@
 #include "Core/RandomIndex.h"
 #include "NpcArchetypes.h"
 #include "Comms/Voices.h"
+#include "Guides/Guides.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
@@ -33,6 +34,11 @@ namespace
     unsigned int const FACTION_NAME_MSG_PILOT = g_ContentNextUniqueID++;
     unsigned int const FACTION_NAME_MSG_LARGE_SHIP = g_ContentNextUniqueID++;
     unsigned int const FACTION_NAME_MSG_FORMATION = g_ContentNextUniqueID++;
+
+    // The formation name words of FactionNames' per-guide-type table.
+    constexpr unsigned int PATROL_NAME_STRID = 0x4074;     // "Patrol"
+    constexpr unsigned int RAIDERS_NAME_STRID = 0x4075;    // "Raiders"
+    constexpr unsigned int CONVOY_NAME_STRID = 0x4076;     // "Convoy"
 
     // Find by the pair only.
     std::vector<FactionNamePairUse>::iterator FindPairUse(std::vector<FactionNamePairUse>* uses,
@@ -838,15 +844,15 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
         }
 
-        // Legality name ids.
+        // The formation name words per guide type.
         if (props.Legality == FACTION_LEGALITY_LAWFUL || props.Legality == FACTION_LEGALITY_UNLAWFUL)
         {
             unsigned int const legalityID =
-                (props.Legality == FACTION_LEGALITY_LAWFUL) ? 0x4074u : 0x4075u;
-            names.SetNameID(7, legalityID);
-            names.SetNameID(3, legalityID);
-            names.SetNameID(2, 0x4076);
-            names.SetNameID(4, legalityID);
+                (props.Legality == FACTION_LEGALITY_LAWFUL) ? PATROL_NAME_STRID : RAIDERS_NAME_STRID;
+            names.SetNameID(GUIDE_TYPE_PATROL_GUIDE, legalityID);
+            names.SetNameID(GUIDE_TYPE_PATROL_PATH, legalityID);
+            names.SetNameID(GUIDE_TYPE_TRADE, CONVOY_NAME_STRID);
+            names.SetNameID(GUIDE_TYPE_WANDER, legalityID);
         }
 
         // An existing key keeps its entry.

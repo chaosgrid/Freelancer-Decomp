@@ -355,10 +355,10 @@ void __cdecl LoadSystemPathTables()
 // Retail: 0x06f29a90
 void __cdecl InitSystemPathTables()
 {
-    char dataDir[0x104];
-    char fullPath[0x104];
+    char dataDir[MAX_PATH];
+    char fullPath[MAX_PATH];
     IFileSystem* dataFileSystem = pub::GetDataPath();
-    dataFileSystem->GetFileSysPath(dataDir, 0x104);
+    dataFileSystem->GetFileSysPath(dataDir, MAX_PATH);
     _makepath(fullPath, nullptr, dataDir, "Universe\\systems_shortest_path.ini", nullptr);
     FILE* file = fopen(fullPath, "r");
     if (file == nullptr)

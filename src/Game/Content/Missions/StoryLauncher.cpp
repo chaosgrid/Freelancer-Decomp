@@ -64,13 +64,12 @@ namespace
 
         pub::Controller::CStoryCreateParms storyParms;
         storyParms.PlayerID = *static_cast<unsigned int const*>(messageParms);
-        char modulePath[0x104];
-        GetModuleFileNameA(g_ContentModule, modulePath, 0x104);
+        char modulePath[MAX_PATH];
+        GetModuleFileNameA(g_ContentModule, modulePath, MAX_PATH);
         pub::Controller::Create(modulePath, "Story", &storyParms, pub::Controller::NORMAL);
     }
 } // namespace
 
-// Retail: 0x06eeec50
 IDLL* CreateStoryLauncher(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CStoryLauncher(&controllerID);

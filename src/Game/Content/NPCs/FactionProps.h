@@ -196,8 +196,9 @@ private:
     int m_LargeShipDesig;                             // large_ship_desig value 0
     unsigned int m_ShortGroupName;                    // pub::Reputation::GetShortGroupName
     unsigned int m_RankDesig[3];                      // rank_desig values 0..2
-    // Eight name ids. The loader writes [2] = 0x4076 and [3], [4], [7] = 0x4074 (lawful) /
-    // 0x4075 (unlawful) after the section; what each index stands for is not known.
+    // The formation name word per guide type (GuideType, BuildNpcName's NameIndex). The loader
+    // writes "Convoy" for GUIDE_TYPE_TRADE and "Patrol" (lawful) / "Raiders" (unlawful) for
+    // GUIDE_TYPE_PATROL_PATH, GUIDE_TYPE_WANDER and GUIDE_TYPE_PATROL_GUIDE; the rest stay 0.
     unsigned int m_NameIDs[8];
     int m_RankThreshold[2];                           // rank_desig values 3, 4
     std::vector<FactionNameUse> m_LargeShipNameUses;

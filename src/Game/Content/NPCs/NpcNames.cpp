@@ -1,6 +1,6 @@
 // Implementation of the NPC name builder declared in NpcNames.h.
 //
-// The mad-lib ids 0x3f17..0x3f24 are the name patterns the client formats; the name value
+// The mad-lib ids (NpcNamePattern) are the name patterns the client formats; the name value
 // readers in NpcArchetypes.h read the appended values back out of the two FmtStr.
 //
 // Retail: Content.dll.
@@ -63,7 +63,7 @@ CNpcNameReputation::~CNpcNameReputation()
         pub::Reputation::GetName(m_Reputation, first, second);
         GetSecondNameValues(&first, &second, &pilotFirst, &pilotLast);
         // The GetSecondNameThirdValue body.
-        if (second.GetMadLibID() == 0x3f1a || second.GetMadLibID() == 0x3f1c)
+        if (second.GetMadLibID() == NPC_NAME_LONE_LARGE_SHIP || second.GetMadLibID() == NPC_NAME_LARGE_SHIP)
             largeShipName = (int)second.GetHead()->Next->Next->Value;
         GetFirstNameValue(&first, &second, &desig);
         // RollNpcNameValue rolls a value the destructor never reads (the rand() call stays).
@@ -136,11 +136,11 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
         // The first name's pattern.
         unsigned int firstID;
         if (request->FormationSize == 1)
-            firstID = fighterOrFreighter ? 0x3f17 : 0x3f19;
+            firstID = fighterOrFreighter ? NPC_NAME_LONE_FIGHTER_FIRST : NPC_NAME_LONE_LARGE_SHIP_FIRST;
         else if (fighterOrFreighter)
-            firstID = request->EscortNumber == 0 ? 0x3f20 : 0x3f1d;
+            firstID = request->EscortNumber == 0 ? NPC_NAME_LEADER_FIRST : NPC_NAME_ESCORT_FIRST;
         else
-            firstID = 0x3f1b;
+            firstID = NPC_NAME_LARGE_SHIP_FIRST;
         out->First.BeginMadLib(firstID);
         out->First.AppendString(names->GetShortGroupName());
         out->First.AppendString(names->GetNameID(request->NameIndex));
@@ -160,15 +160,15 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
             // The second name's pattern.
             unsigned int secondID;
             if (request->FormationSize == 1)
-                secondID = 0x3f18;
+                secondID = NPC_NAME_LONE_FIGHTER;
             else if (request->EscortNumber == 0)
-                secondID = 0x3f21;
+                secondID = NPC_NAME_LEADER;
             else
-                secondID = 0x3f1e;
+                secondID = NPC_NAME_ESCORT;
             out->Second.BeginMadLib(secondID);
             int pilotFirst = 0;
             int pilotLast = 0;
-            if (out->Second.GetMadLibID() != 0x3f1e)
+            if (out->Second.GetMadLibID() != NPC_NAME_ESCORT)
             {
                 out->Second.AppendString(names->GetRankDesig(&request->RankLevel));
                 names->PickPilotName(&pilotFirst, &pilotLast, out->Gender, true);
@@ -177,9 +177,8 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
                 out->Second.EndMadLib();
                 return true;
             }
-            // "Escort" (0x3f1f), the escort number, rank designation, a reserved last name
-            // only.
-            out->Second.AppendString(0x3f1f);
+            // "Escort", the escort number, rank designation, a reserved last name only.
+            out->Second.AppendString(NPC_NAME_ESCORT_WORD);
             out->Second.AppendInt((unsigned int)request->EscortNumber);
             out->Second.AppendString(names->GetRankDesig(&request->RankLevel));
             names->PickPilotName(nullptr, &pilotLast, out->Gender, true);
@@ -190,7 +189,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
 
         // Any other ship type: the ship arch's name, the faction's large ship designation, a
         // reserved large ship name.
-        out->Second.BeginMadLib(request->FormationSize == 1 ? 0x3f1a : 0x3f1c);
+        out->Second.BeginMadLib(request->FormationSize == 1 ? NPC_NAME_LONE_LARGE_SHIP : NPC_NAME_LARGE_SHIP);
         unsigned int shipName;
         pub::GetShipArchSTRID(request->ShipArchID, shipName);
         out->Second.AppendString(shipName);
@@ -202,10 +201,11 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
         return true;
     }
 
-    // A formation leader also gets 0x3f24 with the short group name and a designation.
+    // A formation leader also gets NPC_NAME_NAMED_LEADER_FIRST with the short group name and a
+    // designation.
     if (namedLeader)
     {
-        out->First.BeginMadLib(0x3f24);
+        out->First.BeginMadLib(NPC_NAME_NAMED_LEADER_FIRST);
         out->First.AppendString(names->GetShortGroupName());
         int desig = request->Desig;
         int desigNumber = request->DesigNumber;
@@ -220,12 +220,12 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
 
     if (request->RankLevel != 0)
     {
-        out->Second.BeginMadLib(0x3f22);
+        out->Second.BeginMadLib(NPC_NAME_RANKED_PILOT);
         out->Second.AppendString(names->GetRankDesig(&request->RankLevel));
     }
     else
     {
-        out->Second.BeginMadLib(0x3f23);
+        out->Second.BeginMadLib(NPC_NAME_PILOT);
     }
     int pilotFirst = 0;
     int pilotLast = 0;
