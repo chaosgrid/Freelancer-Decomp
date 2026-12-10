@@ -15,24 +15,25 @@
 
 #include "ContentInternal.h"
 #include "ContentPlayerState.h"
-#include "SpaceSupport/DockQueues.h"         // CountNpcShipsNear (TU53 FUN_06f67440)
+#include "SpaceSupport/DockQueues.h"
 #include "NPCs/FactionProps.h"
 #include "NPCs/PilotPersonalities.h"
 #include "NPCs/NpcArchetypes.h"
-#include "SpaceSupport/SpacePop.h"         // SpawnRequest
+#include "SpaceSupport/SpacePop.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "Encounters/Formations.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Server/Pub.h"      // pub::SinglePlayer
+#include "Server/Pub.h"
 
 #include <cstdlib>
 #include <utility>
 #include <vector>
 
-// FUN_06efe300. One INI_Reader for every file; the result of OpenContentDataINI
-// (FUN_06f24280) is never tested, the loader runs regardless.
+// One INIReader for every file; the result of OpenContentDataINI is never tested, the loader
+// runs regardless.
+// Retail: 0x06efe300
 void __cdecl LoadContentGameTables()
 {
     INIReader reader;
@@ -122,7 +123,7 @@ void __cdecl LoadContentGameTables()
     reader.Close();
 }
 
-// FUN_06efe870 (tail jump into FUN_06efd070).
+// Retail: 0x06efe870
 void __cdecl UnloadContentGameTables()
 {
     ClearRankDifficulties();

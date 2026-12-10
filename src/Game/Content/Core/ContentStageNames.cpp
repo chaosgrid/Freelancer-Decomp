@@ -1,7 +1,8 @@
 // The story stage names (declared in ContentStageNames.h) and the lookup of a stage by name.
 //
-// Retail: Content.dll, .data PTR_s_base_0_rank_06fce5d0; the lookup is written out at each use
-// (twice in FUN_06eb40c0, twice in FUN_06ed4010, once in FUN_06f4a9f0).
+// The original writes the lookup out at each use.
+//
+// Retail: Content.dll.
 
 #include "ContentStageNames.h"
 

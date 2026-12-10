@@ -29,23 +29,23 @@
 #include <new>
 #include <vector>
 
-// TU46 player-state loading, stats and rank (the rest of TU46 is ContentPlayerState.cpp).
-
 // Types and helpers local to this file.
 namespace
 {
-    // One ptough_graph_pt element of DAT_06fd0bd0 (8 bytes): +0 experience (worth), +4 rank.
+    // One ptough_graph_pt element: experience (worth) and rank.
     struct PlayerToughPt
     {
         int Experience;
         int Toughness;
     };
 
-    // Retail DAT_06fd0bd0 vector<{exp, rank}> — filled by FUN_06f49c50, read by FUN_06f49440.
+    // The [PlayerToughnessScale] points, filled by LoadPlayerToughnessScale and read by
+    // RecalculateRank.
     std::vector<PlayerToughPt> g_PlayerToughnessScale;
 } // namespace
 
-// FUN_06f49780 (RET 4), called by FUN_06f483d0 for unhandled [mPlayer] keys.
+// Called by CContentPlayerState::Load for unhandled [mPlayer] keys.
+// Retail: 0x06f49780
 void ContentPlayerStats::LoadValue(INIReader* reader)
 {
     if (reader->IsValue("ship_type_killed"))
@@ -102,6 +102,7 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
     }
 }
 
+// Retail: 0x06f49c50
 void LoadPlayerToughnessScale(INIReader* reader)
 {
     int maxExperience = 0;
@@ -111,8 +112,7 @@ void LoadPlayerToughnessScale(INIReader* reader)
         {
             if (reader->IsHeader("PlayerToughnessScale"))
             {
-                // Retail reallocates the VC6 vector to 0x29 slots when capacity is
-                // below that; std::vector::reserve is the same capacity contract.
+                // Room for 0x29 points when the capacity is below that.
                 if (g_PlayerToughnessScale.capacity() < 0x29)
                     g_PlayerToughnessScale.reserve(0x29u);
 
@@ -146,7 +146,7 @@ void LoadPlayerToughnessScale(INIReader* reader)
         }
     }
 
-    // Retail skips the extrapolation fill when SinglePlayer() is true.
+    // The extrapolation fill is skipped when SinglePlayer() is true.
     if (SinglePlayer())
         return;
 
@@ -161,6 +161,7 @@ void LoadPlayerToughnessScale(INIReader* reader)
     }
 }
 
+// Retail: 0x06f49440
 void CContentPlayerState::RecalculateRank()
 {
     int cash = 0;
@@ -249,10 +250,11 @@ void CContentPlayerState::RecalculateRank()
         pub::Player::SetRank(m_PlayerID, (int)tableRank);
 }
 
+// Retail: 0x06f483d0
 void CContentPlayerState::Load(INIReader* reader)
 {
-    // Content.dll FUN_06f483d0: both collections are empty after construction,
-    // and the retail loader erases their full old ranges before scanning.
+    // Both collections are empty after construction; as in the original, the loader erases
+    // them before scanning.
     m_Vnpcs.clear();
     m_Rumors.clear();
 
@@ -313,7 +315,7 @@ void CContentPlayerState::Load(INIReader* reader)
         }
         else if (reader->IsHeader("RandomMission"))
         {
-            // The type string is copied, then ignored by FUN_06f4d220.
+            // The type string is copied, then ignored by CreateRandomMissionLoader.
             while (reader->ReadValue())
             {
                 if (!reader->IsValue("type"))
@@ -322,8 +324,8 @@ void CContentPlayerState::Load(INIReader* reader)
                 char missionType[0x3c];
                 std::strncpy(missionType, reader->GetValueString(0), sizeof(missionType));
 
-                // FUN_06f4d220 always produces a loader; retail calls through it
-                // without a null check.
+                // CreateRandomMissionLoader always produces a loader; as in the original, it
+                // is called through without a null check.
                 CRandomMissionLoader* loader = nullptr;
                 CreateRandomMissionLoader(missionType, &loader);
 

@@ -1,9 +1,9 @@
 // The [Developer] key of freelancer.ini that Content.dll reads: missions_cannot_fail, the value
-// the FMissionScript constructor stores to bIgnoreFail. The file is the freelancer.ini next to
+// the CMissionScript constructor stores to m_IgnoreFail. The file is the freelancer.ini next to
 // the process's exe, the one Freelancer.exe and FLServer.exe start with. It is read from memory,
 // so the read draws no loading screen frame.
 //
-// Port-only: no retail counterpart; without the key the value is retail's 0.
+// Port-only: the original has no such key and always uses 0, the value without the key.
 
 #include "ContentInternal.h"
 
@@ -20,7 +20,7 @@ namespace
     unsigned char g_ContentMissionsCannotFail = 0;
 
     // Freelancer.exe opens "Freelancer.ini" in its exe folder (WinMain makes it the current
-    // directory); FLServer.exe builds the path from its module path (FServerControl::SetIniPath).
+    // directory); FLServer.exe builds the path from its module path (ServerControl::SetINIPath).
     void ReadContentDeveloperSection()
     {
         char modulePath[MAX_PATH];
@@ -32,9 +32,9 @@ namespace
         char iniPath[MAX_PATH];
         _makepath(iniPath, drive, dir, "freelancer.ini", nullptr);
 
-        // The file is read into memory and parsed with INI_Reader::open_memory (0630fc50).
-        // INI_Reader::open (0630f9b0) calls RefreshLoadingProgress, which can draw a loading
-        // screen frame; the original's FMissionScript constructor (06eb75a0) opens no file.
+        // The file is read into memory and parsed with INIReader::OpenMemory. INIReader::Open
+        // calls RefreshLoadingProgress, which can draw a loading screen frame; the original's
+        // CMissionScript constructor opens no file.
         HANDLE const file = CreateFileA(iniPath, GENERIC_READ, FILE_SHARE_READ, nullptr,
                                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file == INVALID_HANDLE_VALUE)
@@ -49,7 +49,7 @@ namespace
                            bytesRead == bytes;
         CloseHandle(file);
 
-        // open_memory keeps its own copy of the text.
+        // OpenMemory keeps its own copy of the text.
         INIReader reader;
         bool const open = read && reader.OpenMemory(buffer, bytes);
         free(buffer);

@@ -4,7 +4,7 @@
 
 #include "ContentMessageRouter.h"
 #include "ContentInternal.h"
-#include "StaticIDs.h" // TU36 static IDs 06f056d0..06f058b0 (DAT_06fd0638..DAT_06fd05fc)
+#include "StaticIDs.h"
 
 CContentMessageRouter* g_MessageRouter = nullptr;
 
@@ -19,14 +19,15 @@ CContentMessageRouterBase::~CContentMessageRouterBase()
     g_MessageRouter = nullptr;
 }
 
-// FUN_06f058d0 (06f058d0-06f05968).
+// Retail: 0x06f058d0
 CContentMessageRouter::CContentMessageRouter()
     : m_TimerID(g_ContentNextUniqueID++)
     , m_LastHandlerID(0)
 {
 }
 
-// FUN_06f05990 (06f05990-06f05a6f). The handlers themselves are not deleted.
+// The handlers themselves are not deleted.
+// Retail: 0x06f05990
 CContentMessageRouter::~CContentMessageRouter()
 {
     std::list<CStateMachineMessage*>::iterator it = m_PendingMessages.begin();
@@ -38,8 +39,9 @@ CContentMessageRouter::~CContentMessageRouter()
     }
 }
 
-// LAB_06f05a70 (06f05a70-06f05b85). Delay <= 0.0f (DAT_06fb444c): deliver now. Otherwise
-// (greater or unordered) queue a clone and arm a timer.
+// A delay of zero or less delivers now. Otherwise (greater or unordered) the router queues a
+// clone and arms a timer.
+// Retail: 0x06f05a70
 void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
                                          unsigned int target, unsigned int sender, int scope)
 {
@@ -74,7 +76,7 @@ void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
     pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
 }
 
-// FUN_06f05c00 (06f05c00-06f05c42).
+// Retail: 0x06f05c00
 unsigned int CContentMessageRouter::RegisterHandler(CMessageHandler* handler)
 {
     m_Handlers.push_back(handler);
@@ -82,7 +84,7 @@ unsigned int CContentMessageRouter::RegisterHandler(CMessageHandler* handler)
     return m_LastHandlerID;
 }
 
-// FUN_06f05c50 (06f05c50-06f05c8f).
+// Retail: 0x06f05c50
 void CContentMessageRouter::UnregisterHandler(CMessageHandler* handler)
 {
     std::list<CMessageHandler*>::iterator it = m_Handlers.begin();
@@ -96,7 +98,7 @@ void CContentMessageRouter::UnregisterHandler(CMessageHandler* handler)
     }
 }
 
-// FUN_06f05ca0 (06f05ca0-06f05ce0).
+// Retail: 0x06f05ca0
 CMessageHandler* CContentMessageRouter::LookupHandlerByID(unsigned int id)
 {
     std::list<CMessageHandler*>::iterator it = m_Handlers.begin();
@@ -108,10 +110,10 @@ CMessageHandler* CContentMessageRouter::LookupHandlerByID(unsigned int id)
     return nullptr;
 }
 
-// LAB_06f05b90 (06f05b90-06f05bf2). Only the timer armed by this router
-// is handled: the earliest queued message is delivered like an immediate one, then
-// deleted. Retail takes the first node without an emptiness test: every queued message armed
-// exactly one timer.
+// Only the timer armed by this router is handled: the earliest queued message is delivered
+// like an immediate one, then deleted. As in the original, the first node is taken without an
+// emptiness test: every queued message arms exactly one timer.
+// Retail: 0x06f05b90
 void CContentMessageRouter::OnTimerExpired(pub::Controller::TimerExpired const* timer)
 {
     if (timer->TimerID != m_TimerID)

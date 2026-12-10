@@ -5,8 +5,7 @@
 //
 // Retail: Content.dll.
 
-// 06f46940-06f46b20: TU46's own 16 static-ID initializers (DAT_06fd0c1c..DAT_06fd0be0),
-// before the TU's other dynamic initializers (the player-state map DAT_06fd0bbc).
+// Included first so that its static ids are initialized before the player-state map.
 #include "StaticIDs.h"
 
 #include "ContentPlayerState.h"
@@ -27,10 +26,10 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Retail DAT_06fd0bbc: map<PlayerId, player state*> (static init LAB_06f49a00). The
-    // atexit dtor FUN_06f49a40 only frees the nodes: a state still in the map at unload is
-    // never deleted. Logout (GameSupport msg 8) and FUN_06f002e0 are the only places that
-    // delete a state.
+    // The player states by player id. As in the original, the destructor only frees the
+    // nodes: a state still in the map at unload is never deleted. Logout
+    // (Message::PLAYER_LOGOUT) and CGameSupport::OnPlayerLoad are the only places that delete
+    // a state.
     struct ContentPlayerStateMap : public std::map<unsigned int, std::unique_ptr<CContentPlayerState>>
     {
         ~ContentPlayerStateMap()
@@ -42,18 +41,19 @@ namespace
 
     ContentPlayerStateMap g_ContentPlayerStates;
 
-    // Retail DAT_06fd0c20: "FP7_system", re-read by FUN_06f478d0 on every call.
+    // The id of "FP7_system", looked up again by OnSystemChange on every call.
     unsigned int g_Fp7SystemID = 0;
 } // namespace
 
-// FUN_06eb6be0 (06eb6be0-06eb6bf6).
+// Retail: 0x06eb6be0
 CContentPlayerStateBase::CContentPlayerStateBase()
     : m_Reputation(-1)
 {
 }
 
-// FUN_06eb6bb0 (06eb6bb0-06eb6bd1). Retail does not initialise the out value; the Server
-// export always writes it (0xffffffff on failure).
+// The original does not initialise the out value; the Server export always writes it
+// (0xffffffff on failure).
+// Retail: 0x06eb6bb0
 unsigned int CContentPlayerStateBase::GetAffiliation() const
 {
     int handle = m_Reputation;
@@ -62,7 +62,7 @@ unsigned int CContentPlayerStateBase::GetAffiliation() const
     return affiliation;
 }
 
-// Retail: 0x06f33f80
+// Retail: 0x06eb7080
 int CContentPlayerStateBase::GetReputation() const
 {
     return m_Reputation;
@@ -76,7 +76,7 @@ unsigned int CContentPlayerState::Release()
     return m_ReferenceCount;
 }
 
-// FUN_06f46b90 (06f46b90-06f46d2f). -1.0f = DAT_06fb7d70.
+// Retail: 0x06f46b90
 CContentPlayerState::CContentPlayerState(unsigned int inPlayerID)
     : m_PlayerID(inPlayerID)
     , m_CanDock(1)
@@ -92,13 +92,13 @@ CContentPlayerState::CContentPlayerState(unsigned int inPlayerID)
     pub::Player::GetRep(m_PlayerID, m_Reputation);
 }
 
-// FUN_06f471d0 (06f471d0-06f472b6).
+// Retail: 0x06f471d0
 CContentPlayerShip::CContentPlayerShip(CContentPlayerShipParams const* params)
     : CContentShipBase(params)
 {
     SpaceObjID = params->ShipID;
 
-    // SetPersonalityParams with only the state graph set.
+    // CSetPersonalityParams with only the state graph set.
     pub::AI::CSetPersonalityParams op;
     op.SetPersonality = 0;
     op.StateGraphID = pub::StateGraph::GetStateGraph("PLAYER", pub::StateGraph::LEADER);
@@ -107,12 +107,13 @@ CContentPlayerShip::CContentPlayerShip(CContentPlayerShipParams const* params)
     pub::AI::SubmitState(SpaceObjID, &op);
 }
 
-// FUN_06f472e0 (06f472e0-06f47425): member and base dtors in the port.
+// Member and base destructors only.
+// Retail: 0x06f472e0
 CContentPlayerShip::~CContentPlayerShip()
 {
 }
 
-// FUN_06f47430 (06f47430-06f47580).
+// Retail: 0x06f47430
 void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
 {
     m_TargetID = *newTargetID;
@@ -133,7 +134,7 @@ void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
     AppendUnique(&holes, jumpObject);
 }
 
-// FUN_06f47880 (06f47880-06f478a3).
+// Retail: 0x06f47880
 void CContentPlayerState::SetShipObject(CContentPlayerShip* newShip)
 {
     if (m_ShipObject != nullptr)
@@ -147,13 +148,13 @@ CSystemInfo* CContentPlayerState::GetSystemRecord() const
     return m_SystemRecord;
 }
 
-// FUN_06f47980 (06f47980-06f47983).
+// Retail: 0x06f47980
 CContentBase* CContentPlayerState::GetBaseRecord() const
 {
     return m_BaseRecord;
 }
 
-// FUN_06f478b0 (06f478b0-06f478bb).
+// Retail: 0x06f478b0
 unsigned int CContentPlayerState::GetSystemID() const
 {
     if (m_SystemRecord == nullptr)
@@ -161,7 +162,7 @@ unsigned int CContentPlayerState::GetSystemID() const
     return m_SystemRecord->GetSystemID();
 }
 
-// FUN_06f481e0 (06f481e0-06f481ed).
+// Retail: 0x06f481e0
 unsigned int CContentPlayerState::GetShipID() const
 {
     if (m_ShipObject == nullptr)
@@ -169,13 +170,14 @@ unsigned int CContentPlayerState::GetShipID() const
     return m_ShipObject->SpaceObjID;
 }
 
-// FUN_06ef00d0 (TU27).
+// Retail: 0x06ef00d0
 bool CContentPlayerState::HasShip() const
 {
     return m_ShipObject != nullptr;
 }
 
-// FUN_06f47af0 (06f47af0-06f47b85, RET 4). The GetBasePosition result is ignored.
+// The GetBasePosition result is ignored.
+// Retail: 0x06f47af0
 Vector* CContentPlayerState::GetPosition(Vector* out) const
 {
     Vector position;
@@ -194,7 +196,7 @@ Vector* CContentPlayerState::GetPosition(Vector* out) const
     return out;
 }
 
-// FUN_06f478d0 (06f478d0-06f47971).
+// Retail: 0x06f478d0
 void CContentPlayerState::OnSystemChange(unsigned int systemID)
 {
     m_SystemRecord = FindSystemInfo(&systemID);
@@ -213,7 +215,7 @@ void CContentPlayerState::OnSystemChange(unsigned int systemID)
     AppendUnique(&Stats.SystemsVisited, systemID);
 }
 
-// FUN_06f479b0 (06f479b0-06f47a2d).
+// Retail: 0x06f479b0
 void CContentPlayerState::OnBaseChange(unsigned int baseID)
 {
     m_BaseRecord = FindContentBaseInfo(&baseID);
@@ -229,7 +231,7 @@ void CContentPlayerState::SetLocation(unsigned int inLocationID)
     m_LocationID = inLocationID;
 }
 
-// FUN_06f49030 (06f49030-06f49082).
+// Retail: 0x06f49030
 void CContentPlayerState::UpdateTime(float deltaTime)
 {
     Stats.TotalTimePlayed = deltaTime + Stats.TotalTimePlayed;
@@ -238,7 +240,8 @@ void CContentPlayerState::UpdateTime(float deltaTime)
     if (m_MissionAreaTimeout == -1.0f)
         return;
 
-    // Greater (or unordered) keeps counting; less or equal resets the countdown and bit 2.
+    // Greater (or unordered) keeps counting; less or equal resets the countdown and
+    // PLAYER_FLAG_MISSION_AREA.
     m_MissionAreaTimeout = m_MissionAreaTimeout - deltaTime;
     if (m_MissionAreaTimeout <= 0.0f)
     {
@@ -247,7 +250,7 @@ void CContentPlayerState::UpdateTime(float deltaTime)
     }
 }
 
-// FUN_06f481f0 (06f481f0-06f483cb).
+// Retail: 0x06f481f0
 void CContentPlayerState::Save(FILE* file)
 {
     std::vector<unsigned int> gates;
@@ -260,7 +263,7 @@ void CContentPlayerState::Save(FILE* file)
     for (int index = 0; index < (int)m_Vnpcs.size(); ++index)
     {
         VnpcRecord const& record = m_Vnpcs[index];
-        // Retail passes the uninitialized 0x40 stack buffer on a lookup miss too.
+        // As in the original, the buffer is printed uninitialized when the lookup misses.
         char baseNickname[0x40];
         pub::GetBaseNickname(baseNickname, 0x40, record.BaseID);
         IDString vnpcID;
@@ -290,7 +293,7 @@ void CContentPlayerState::Save(FILE* file)
 // Helpers local to this file.
 namespace
 {
-    // FUN_06f49210 / FUN_06f49270 / FUN_06f492d0 body: map::find, value or 0.
+    // The count of one random-mission type, or 0.
     int FindMissionCount(std::map<unsigned char, int> const& counts, unsigned char missionType)
     {
         std::map<unsigned char, int>::const_iterator entry = counts.find(missionType);
@@ -300,39 +303,36 @@ namespace
     }
 } // namespace
 
-// FUN_06f49210 (06f49210-06f49261): player +0x5c map.
+// Retail: 0x06f49210
 int CContentPlayerState::GetRandomMissionsCompleted(unsigned char missionType) const
 {
     return FindMissionCount(Stats.RandomMissionsCompleted, missionType);
 }
 
-// FUN_06f49270 (06f49270-06f492c1): player +0x70 map.
+// Retail: 0x06f49270
 int CContentPlayerState::GetRandomMissionsAborted(unsigned char missionType) const
 {
     return FindMissionCount(Stats.RandomMissionsAborted, missionType);
 }
 
-// FUN_06f492d0 (06f492d0-06f49327): player +0x84 map.
+// Retail: 0x06f492d0
 int CContentPlayerState::GetRandomMissionsFailed(unsigned char missionType) const
 {
     return FindMissionCount(Stats.RandomMissionsFailed, missionType);
 }
 
-// Vector at +0xb0.
 // Retail: 0x06f49330
 int CContentPlayerState::GetBasesVisitedCount() const
 {
     return (int)Stats.BasesVisited.size();
 }
 
-// Vector at +0xc0.
 // Retail: 0x06f49350
 int CContentPlayerState::GetHolesVisitedCount() const
 {
     return (int)Stats.HolesVisited.size();
 }
 
-// Vector at +0xa0.
 // Retail: 0x06f49370
 int CContentPlayerState::GetSystemsVisitedCount() const
 {
@@ -351,14 +351,13 @@ int CContentPlayerState::GetTotalTimePlayed() const
     return (int)Stats.TotalTimePlayed;
 }
 
-// Map at +0x48.
 // Retail: 0x06f493b0
 unsigned int CContentPlayerState::GetShipTypesKilledCount() const
 {
     return (unsigned int)Stats.ShipTypesKilled.size();
 }
 
-// FUN_06f493c0 (06f493c0-06f49434).
+// Retail: 0x06f493c0
 void CContentPlayerState::CopyShipTypesKilled(unsigned int* out) const
 {
     for (std::map<unsigned int, int>::const_iterator it = Stats.ShipTypesKilled.begin();
@@ -370,7 +369,7 @@ void CContentPlayerState::CopyShipTypesKilled(unsigned int* out) const
     }
 }
 
-// FUN_06f48d80 (06f48d80-06f48da7).
+// Retail: 0x06f48d80
 unsigned int CContentPlayerState::FindRumor(unsigned int id) const
 {
     for (std::vector<RumorRecord>::const_iterator it = m_Rumors.begin(); it != m_Rumors.end(); ++it)
@@ -381,7 +380,7 @@ unsigned int CContentPlayerState::FindRumor(unsigned int id) const
     return 0;
 }
 
-// FUN_06f48db0 (06f48db0-06f48fa5, RET 4).
+// Retail: 0x06f48db0
 void CContentPlayerState::AddRumor(unsigned int id)
 {
     for (std::vector<RumorRecord>::iterator it = m_Rumors.begin(); it != m_Rumors.end(); ++it)
@@ -398,8 +397,9 @@ void CContentPlayerState::AddRumor(unsigned int id)
     m_Rumors.push_back(record);
 }
 
-// FUN_06f48ca0 (06f48ca0-06f48d7c, RET 8). Both searches compare BaseId and NpcId
-// (the first through FUN_06f50140), so they find the same record.
+// The original searches the records twice, both times comparing BaseID and NpcID; one search
+// finds the same record.
+// Retail: 0x06f48ca0
 void CContentPlayerState::RecordVnpcTalk(unsigned int baseID, unsigned int npcID)
 {
     if (npcID == 0)
@@ -425,7 +425,7 @@ void CContentPlayerState::RecordVnpcTalk(unsigned int baseID, unsigned int npcID
     ++it->TalkCount;
 }
 
-// FUN_06f48c50 (06f48c50-06f48c5f).
+// Retail: 0x06f48c50
 unsigned int CContentPlayerState::AllocateVendorOfferID()
 {
     unsigned int const id = m_NextVendorOfferID;
@@ -433,9 +433,10 @@ unsigned int CContentPlayerState::AllocateVendorOfferID()
     return id;
 }
 
-// FUN_06f48070 (06f48070-06f480bb). The cash local is not initialised in retail
-// (pub::Player::InspectCash writes it first on every path); the asset value starts at 0.0.
-// The sum stays on the FPU (double).
+// The original leaves the cash local uninitialised (pub::Player::InspectCash writes it on
+// every path); here it starts at 0. The asset value starts at 0.0. The sum is returned in
+// double, as the x87 stack holds it.
+// Retail: 0x06f48070
 double CContentPlayerState::GetWorth() const
 {
     int cash = 0;
@@ -445,7 +446,8 @@ double CContentPlayerState::GetWorth() const
     return (double)cash + (double)assetValue;
 }
 
-// FUN_06f487d0 (06f487d0-06f488ab). A member without a state is skipped.
+// A member without a state is skipped.
+// Retail: 0x06f487d0
 unsigned int CContentPlayerState::GetGroupLiveMission() const
 {
     if (m_LiveMissionID != 0)
@@ -461,7 +463,7 @@ unsigned int CContentPlayerState::GetGroupLiveMission() const
     return 0;
 }
 
-// FUN_06f495f0 (06f495f0-06f49777).
+// Retail: 0x06f495f0
 void ContentPlayerStats::Save(FILE* file) const
 {
     for (std::map<unsigned int, int>::const_iterator it = ShipTypesKilled.begin();
@@ -491,7 +493,7 @@ void ContentPlayerStats::Save(FILE* file) const
         fprintf(file, "holes_visited = %u\n", HolesVisited[index]);
 }
 
-// FUN_06f49b00 (06f49b00-06f49b43).
+// Retail: 0x06f49b00
 CContentPlayerState* FindContentPlayerState(unsigned int playerID)
 {
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
@@ -501,7 +503,7 @@ CContentPlayerState* FindContentPlayerState(unsigned int playerID)
     return entry->second.get();
 }
 
-// FUN_06f47ba0 (06f47ba0-06f47d06, RET 8).
+// Retail: 0x06f47ba0
 void CContentPlayerState::SetDockAccess(unsigned char can, std::vector<unsigned int> const* exceptions)
 {
     m_CanDock = can;
@@ -511,7 +513,7 @@ void CContentPlayerState::SetDockAccess(unsigned char can, std::vector<unsigned 
     m_DockExceptions = *exceptions;
 }
 
-// FUN_06f47d60 (06f47d60-06f47ed1, RET 8).
+// Retail: 0x06f47d60
 void CContentPlayerState::SetTradelaneAccess(unsigned char can,
                                              std::vector<TlrException> const* exceptions)
 {
@@ -522,12 +524,13 @@ void CContentPlayerState::SetTradelaneAccess(unsigned char can,
     m_TradelaneExceptions = *exceptions;
 }
 
-// FUN_06f47ee0 (06f47ee0-06f4800f, RET 8). The default is !can_tl. With a system record and
-// a non-empty exception list, the lane of RingA is read (FUN_06f77bd0, result not tested).
-// For every ring of that lane and every exception pair whose first ring is both that
-// ring and RingA: RingB being either end of the pair, or a ring of the lane reached while the
-// toggle (flipped at both pair ends, in lane order) is set, gives can_tl ? 1 : 0; a full scan
-// without such a hit gives 2. The last pair processed decides.
+// The default is !can_tl. With a system record and a non-empty exception list, the lane of
+// ringA is read (GetTradeLaneRingsByRing, its result not tested). For every ring of that lane
+// and every exception pair whose first ring is both that ring and ringA: ringB being either
+// end of the pair, or a ring of the lane reached while the toggle (flipped at both pair ends,
+// in lane order) is set, gives can_tl ? 1 : 0; a full scan without such a hit gives 2. The
+// last pair processed decides.
+// Retail: 0x06f47ee0
 int CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ringB)
 {
     int result = m_CanTradelane == 0 ? 1 : 0;
@@ -566,7 +569,7 @@ int CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ri
     return result;
 }
 
-// FUN_06f49c30 (06f49c30-06f49c42).
+// Retail: 0x06f49c30
 CContentPlayerState* GetFirstContentPlayerState()
 {
     if (g_ContentPlayerStates.empty())
@@ -574,7 +577,7 @@ CContentPlayerState* GetFirstContentPlayerState()
     return g_ContentPlayerStates.begin()->second.get();
 }
 
-// FUN_06f49bc0 (06f49bc0-06f49c25).
+// Retail: 0x06f49bc0
 CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID)
 {
     for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it =
@@ -588,7 +591,8 @@ CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID)
     return nullptr;
 }
 
-// FUN_06f49b50 (06f49b50-06f49bb1). No null check on the value.
+// No null check on the value.
+// Retail: 0x06f49b50
 CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int const* controllerID)
 {
     for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it =
@@ -606,7 +610,7 @@ std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& GetContentPlayerSt
     return g_ContentPlayerStates;
 }
 
-// FUN_06f47d10 (06f47d10-06f47d59, RET 4).
+// Retail: 0x06f47d10
 bool CContentPlayerState::CanDockAt(unsigned int dockTargetID) const
 {
     bool listed = false;
@@ -623,7 +627,7 @@ bool CContentPlayerState::CanDockAt(unsigned int dockTargetID) const
     return listed;
 }
 
-// FUN_06f002e0 (06f002e0-06f003d6) lookup/erase/new/insert part.
+// The lookup, erase, new and insert part of CGameSupport::OnPlayerLoad.
 CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID)
 {
     // On a hit the old state is deleted first, then the node is unlinked.
@@ -640,7 +644,7 @@ CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID)
     return inserted.first->second.get();
 }
 
-// GameSupport message 8 (inlined there in retail).
+// GameSupport Message::PLAYER_LOGOUT (inline there in the original).
 void RemoveContentPlayerState(unsigned int playerID)
 {
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
@@ -652,21 +656,22 @@ void RemoveContentPlayerState(unsigned int playerID)
     g_ContentPlayerStates.erase(entry);
 }
 
-// FUN_06f48030 (06f48030-06f4804b, RET 4): the result of AdjustCash is dropped.
+// The result of AdjustCash is dropped.
+// Retail: 0x06f48030
 void CContentPlayerState::AdjustCash(int amount)
 {
     unsigned int const id = m_PlayerID;
     pub::Player::AdjustCash(id, amount);
 }
 
-// FUN_06f48050 (06f48050-06f48062, RET 4).
+// Retail: 0x06f48050
 void CContentPlayerState::RewardGroup(int amount)
 {
     pub::Player::RewardGroup(m_PlayerID, amount);
 }
 
-// FUN_06f480c0 (06f480c0-06f480df): the size local starts at 1; GetGroupSize's result code is
-// ignored.
+// The size local starts at 1; GetGroupSize's result code is ignored.
+// Retail: 0x06f480c0
 unsigned int CContentPlayerState::GetGroupSize() const
 {
     unsigned int size = 1;
@@ -680,8 +685,8 @@ unsigned int CContentPlayerState::GetLiveMission() const
     return m_LiveMissionID;
 }
 
-// FUN_06f48a20's leave-mission step for one state (inlined twice: per group member and
-// for the player alone).
+// EndLiveMission's leave-mission step for one state (inline twice in the original: per group
+// member and for the player alone).
 void CContentPlayerState::LeaveLiveMission()
 {
     m_LiveMissionID = 0;
@@ -691,7 +696,8 @@ void CContentPlayerState::LeaveLiveMission()
     pub::Player::SetMsnID(m_PlayerID, m_LiveMissionID, m_PlayerID, false, 0);
 }
 
-// FUN_06f48a20 (06f48a20-06f48b93, RET 0xc). The first argument is never read.
+// The first argument is never read.
+// Retail: 0x06f48a20
 void CContentPlayerState::EndLiveMission(unsigned int unused, int vnpcState, bool group)
 {
     (void)unused;
@@ -717,7 +723,7 @@ void CContentPlayerState::EndLiveMission(unsigned int unused, int vnpcState, boo
     }
 }
 
-// GameSupport message 0x20 (heartbeat).
+// GameSupport Message::HEARTBEAT.
 void UpdateAllContentPlayerTimes(float deltaTime)
 {
     for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it =
@@ -726,28 +732,29 @@ void UpdateAllContentPlayerTimes(float deltaTime)
         it->second->UpdateTime(deltaTime);
 }
 
-// ---- Random-mission support (TU47 mission object) ----
+// ---- Random-mission support ----
 
-// FUN_06f471a0 (06f471a0-06f471a6).
+// Retail: 0x06f471a0
 unsigned int CContentPlayerState::GetFlags() const
 {
     return m_EncounterFlags;
 }
 
-// FUN_06f471b0 (06f471b0-06f471ba, RET 4).
+// Retail: 0x06f471b0
 void CContentPlayerState::SetFlags(unsigned int flags)
 {
     m_EncounterFlags = flags;
 }
 
-// FUN_06f471c0 (06f471c0-06f471ca, RET 4).
+// Retail: 0x06f471c0
 void CContentPlayerState::SetCountdown(float countdown)
 {
     m_MissionAreaTimeout = countdown;
 }
 
-// FUN_06f480e0 (06f480e0-06f4818d, RET 4): the name goes into a local first (GetName's result
-// code is ignored), then *Out is built from it.
+// The name goes into a local first (GetName's result code is ignored), then *out is built
+// from it.
+// Retail: 0x06f480e0
 std::wstring* CContentPlayerState::GetName(std::wstring* out) const
 {
     std::wstring name;
@@ -756,8 +763,8 @@ std::wstring* CContentPlayerState::GetName(std::wstring* out) const
     return out;
 }
 
-// FUN_06f48190 (06f48190-06f481bc, RET 4): the local answer starts false; the call's result
-// code is ignored.
+// The local answer starts false; the call's result code is ignored.
+// Retail: 0x06f48190
 bool CContentPlayerState::IsGroupMember(unsigned int otherPlayerID) const
 {
     bool member = false;
@@ -767,14 +774,14 @@ bool CContentPlayerState::IsGroupMember(unsigned int otherPlayerID) const
     return member;
 }
 
-// FUN_06f481c0 (06f481c0-06f481d2, RET 4).
+// Retail: 0x06f481c0
 void CContentPlayerState::GetGroupMembers(std::vector<unsigned int>* out) const
 {
     pub::Player::GetGroupMembers(m_PlayerID, *out);
 }
 
-// FUN_06f48ba0 (06f48ba0-06f48c0a, RET 0x10). The message goes to controller 0 (the zeroed
-// ControllerId argument slot is reused as the const uint& target).
+// The message goes to controller 0.
+// Retail: 0x06f48ba0
 void CContentPlayerState::JoinMission(unsigned int const* controllerID, unsigned int subID,
                                       bool notify, unsigned int notifyArg)
 {
@@ -787,7 +794,7 @@ void CContentPlayerState::JoinMission(unsigned int const* controllerID, unsigned
     pub::Player::SetMsnID(m_PlayerID, m_LiveMissionID, subID, notify, notifyArg);
 }
 
-// FUN_06f49090 (06f49090-06f49100, RET 4).
+// Retail: 0x06f49090
 void CContentPlayerState::CountRandomMissionCompleted(unsigned char missionType)
 {
     std::map<unsigned char, int>::iterator entry = Stats.RandomMissionsCompleted.find(missionType);
@@ -797,7 +804,7 @@ void CContentPlayerState::CountRandomMissionCompleted(unsigned char missionType)
         ++entry->second;
 }
 
-// FUN_06f49110 (06f49110-06f49180, RET 4): the same on +0x70.
+// Retail: 0x06f49110
 void CContentPlayerState::CountRandomMissionAborted(unsigned char missionType)
 {
     std::map<unsigned char, int>::iterator entry = Stats.RandomMissionsAborted.find(missionType);
@@ -807,7 +814,7 @@ void CContentPlayerState::CountRandomMissionAborted(unsigned char missionType)
         ++entry->second;
 }
 
-// FUN_06f49190 (06f49190-06f49206, RET 4): the same on +0x84.
+// Retail: 0x06f49190
 void CContentPlayerState::CountRandomMissionFailed(unsigned char missionType)
 {
     std::map<unsigned char, int>::iterator entry = Stats.RandomMissionsFailed.find(missionType);
@@ -817,9 +824,10 @@ void CContentPlayerState::CountRandomMissionFailed(unsigned char missionType)
         ++entry->second;
 }
 
-// FUN_06f488b0 (06f488b0-06f48a12, RET 0x14). VnpcOwner is only the vnpc key.
-// Deviation: retail writes the vnpc flag at the found record or, when none matches, at +0xc
-// of end() (past the vector); the port writes only a found record.
+// vnpcOwner is only the vnpc key. The original writes the vnpc state at the found record or,
+// when none matches, one record past the end of the vector; here only a found record is
+// written.
+// Retail: 0x06f488b0
 void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned int vnpcOwner,
                                              IDString const* vnpc, bool notify,
                                              unsigned int notifyArg)
@@ -856,7 +864,7 @@ void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned
     }
 }
 
-// FUN_06f48770 (06f48770-06f487b6, RET 0xc).
+// Retail: 0x06f48770
 bool CContentPlayerState::FindVnpcMissionState(unsigned int baseID, unsigned int const* npcID,
                                          unsigned int* outValue) const
 {
@@ -871,7 +879,7 @@ bool CContentPlayerState::FindVnpcMissionState(unsigned int baseID, unsigned int
     return false;
 }
 
-// FUN_06f48c60 (06f48c60-06f48c9d, RET 8).
+// Retail: 0x06f48c60
 unsigned int CContentPlayerState::GetVnpcTalkCount(unsigned int baseID, unsigned int npcID) const
 {
     for (std::vector<VnpcRecord>::const_iterator it = m_Vnpcs.begin(); it != m_Vnpcs.end(); ++it)
@@ -882,31 +890,31 @@ unsigned int CContentPlayerState::GetVnpcTalkCount(unsigned int baseID, unsigned
     return 0;
 }
 
-// FUN_06f48c20 (06f48c20-06f48c2a, RET 4).
+// Retail: 0x06f48c20
 void CContentPlayerState::SetManeuverBehaviorID(unsigned int value)
 {
     m_ManeuverBehaviorID = value;
 }
 
-// FUN_06f48c40 (06f48c40-06f48c4a, RET 4).
+// Retail: 0x06f48c40
 void CContentPlayerState::SetManeuverTargetID(unsigned int value)
 {
     m_ManeuverTargetID = value;
 }
 
-// FUN_06f48c10 (06f48c10-06f48c16).
+// Retail: 0x06f48c10
 unsigned int CContentPlayerState::GetManeuverBehaviorID() const
 {
     return m_ManeuverBehaviorID;
 }
 
-// FUN_06f48c30 (06f48c30-06f48c36).
+// Retail: 0x06f48c30
 unsigned int CContentPlayerState::GetManeuverTargetID() const
 {
     return m_ManeuverTargetID;
 }
 
-// FUN_06f48fb0 (06f48fb0-06f49020, RET 4).
+// Retail: 0x06f48fb0
 void CContentPlayerState::CountShipTypeKilled(unsigned int shipArchID)
 {
     std::map<unsigned int, int>::iterator entry = Stats.ShipTypesKilled.find(shipArchID);
@@ -916,14 +924,14 @@ void CContentPlayerState::CountShipTypeKilled(unsigned int shipArchID)
         ++entry->second;
 }
 
-// FUN_06f49f90 (06f49f90-06f49fc6): the player vector is m_SystemInfo +0xb8 (FUN_06f78ee0).
+// Retail: 0x06f49f90
 bool IsContentSystemOccupied(unsigned int systemID)
 {
     CSystemInfo* system = FindSystemInfo(&systemID);
     return !system->GetPlayers()->empty();
 }
 
-// FUN_06f47850 (06f47850-06f4786a).
+// Retail: 0x06f47850
 void CContentPlayerShip::ResetHostileState()
 {
     m_InCombat = 0;
@@ -931,25 +939,25 @@ void CContentPlayerShip::ResetHostileState()
     m_HostileContactCount = 0;
 }
 
-// FUN_06f47840 (06f47840-06f47846).
+// Retail: 0x06f47840
 double CContentPlayerShip::GetCalmSince() const
 {
     return m_CalmSince;
 }
 
-// FUN_06f47870 (06f47870-06f47876).
+// Retail: 0x06f47870
 int CContentPlayerShip::GetHostileContactCount() const
 {
     return m_HostileContactCount;
 }
 
-// FUN_06f47590 (06f47590-06f4782f, RET 4). The ship's system (+0xdc) is not null-tested.
-// The squared distance y*y + z*z + x*x (x87; double here) is compared with 2500^2
-// (DAT_06fbafd0); unordered skips. A listed contact is refreshed -- in single player only
-// while the object's attitude towards the ship is not above -0.6 (DAT_06fbafc0); an unlisted
+// The ship's system is not null-tested. The squared distance y*y + z*z + x*x (x87; double
+// here) is compared with 2500^2; unordered skips. A listed contact is refreshed -- in single
+// player only while the object's attitude towards the ship is not above -0.6; an unlisted
 // object with attitude <= -0.6 is appended and counted. Contacts not seen this pass are
-// erased. Leaving combat sets m_CalmSince to the game time and unmutes the system's NPC ships
-// (FUN_06f73bb0(1)); entering it sets m_CalmSince = -1.0 and mutes them (FUN_06f73bb0(0)).
+// erased. Leaving combat sets m_CalmSince to the game time and unmutes the system's NPC ships;
+// entering it sets m_CalmSince = -1.0 and mutes them.
+// Retail: 0x06f47590
 void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
 {
     for (std::list<HostileContact>::iterator it = m_HostileContacts.begin();

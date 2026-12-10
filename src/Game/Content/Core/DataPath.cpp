@@ -4,7 +4,7 @@
 // Retail: Content.dll.
 
 #include "ContentInternal.h"
-#include "StaticIDs.h" // TU39 static IDs 06f24080..06f24260
+#include "StaticIDs.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "ReadFile/ReadFile.h"
@@ -12,7 +12,7 @@
 #include <cmath>
 #include <stdlib.h>
 
-// FUN_06f24280 (06f24280-06f242de), cdecl.
+// Retail: 0x06f24280
 bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader)
 {
     char dataDir[0x104];
@@ -28,8 +28,9 @@ namespace
 {
 } // namespace
 
-// FUN_06f243d0 (06f243d0-06f24601), cdecl. x87 arithmetic is kept in double (the process's
-// 53-bit precision control); every retail float store is a float store here.
+// x87 arithmetic is kept in double (the process runs at 53-bit precision); every float store
+// of the original is a float store here.
+// Retail: 0x06f243d0
 void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, float const* range,
                                Transform* out)
 {
@@ -37,13 +38,12 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
     offset = {static_cast<float>(std::cos((double)(*heading)) * *range), 0.0f,
               (float)(-(std::sin((double)(*heading)) * *range))};
 
-    // 3DMathEngine slot +0x28.
     Vector position;
     ContentMathEngine()->TransformXform(position, *anchor, offset);
     out->translation = position;
 
-    // Forward = normalize(Out position - Anchor position); 1.0f = DAT_06fb5810. The sum order
-    // under the sqrt is retail's.
+    // Forward = normalize(out position - anchor position). The sum order under the sqrt is
+    // the original's.
     float forwardX = (float)((double)out->translation.x - anchor->translation.x);
     float forwardY = (float)((double)out->translation.y - anchor->translation.y);
     float forwardZ = (float)((double)out->translation.z - anchor->translation.z);
@@ -54,8 +54,8 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
     forwardY = (float)(forwardY * inverse);
     forwardZ = (float)(forwardZ * inverse);
 
-    // Right = (z - y * 0, x * 0 - z * 0, y * 0 - x) with the 0.0f (DAT_06fb444c) products
-    // kept, as retail computes them.
+    // Right = (z - y * 0, x * 0 - z * 0, y * 0 - x) with the products by 0.0f kept, as in the
+    // original.
     double const zero = 0.0f;
     double const yZero = forwardY * zero;
     float rightX = (float)(forwardZ - yZero);
@@ -70,7 +70,7 @@ void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, fl
     rightY = (float)(rightY * inverse);
     rightZ = (float)(rightZ * inverse);
 
-    // Up = -(Forward x Right) componentwise as retail forms it.
+    // Up = -(Forward x Right) componentwise as the original forms it.
     float const upX = (float)(-((double)forwardZ * rightY -
                                            (double)forwardY * rightZ));
     float const upY = (float)(-((double)rightZ * forwardX -

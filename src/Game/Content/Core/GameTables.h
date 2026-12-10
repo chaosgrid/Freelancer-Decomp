@@ -7,9 +7,5 @@
 
 #pragma once
 
-// ---------------------------------------------------------------------------------------
-// TU32 -- the static game tables, loaded by the GameSupport ctor FUN_06efeb10 and
-// released by its dtor FUN_06efebb0.
-// ---------------------------------------------------------------------------------------
-void __cdecl LoadContentGameTables();      // FUN_06efe300
-void __cdecl UnloadContentGameTables();    // FUN_06efe870
+void __cdecl LoadContentGameTables();
+void __cdecl UnloadContentGameTables();

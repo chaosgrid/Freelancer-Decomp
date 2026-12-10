@@ -11,52 +11,47 @@
 #pragma once
 
 #include "Content/Content.h"
-#include "Common/Archetype.h"   // ObjectType (OBJECT_TYPE bits)
-#include "Common/IObjInspectImpl.h"       // BehaviorTypeID, TERMINAL_TYPE (TERM_*)
+#include "Common/Archetype.h"
+#include "Common/IObjInspectImpl.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdio>
 #include <windows.h>
 
-// The value bits of an id (nickname, system, base, object and ID_String ids): retail tests an
-// id for "set" with TEST id,0x3fffffff and compares the masked values.
+// The value bits of an id (nickname, system, base, object and IDString ids): an id counts as
+// set when any of these bits is set, and ids compare by their masked values.
 constexpr unsigned int ID_VALUE_MASK = 0x3fffffff;
 
 extern HMODULE g_ContentModule;
 
-// Retail DAT_06fce76c (.data, initial 1): module-wide id generator, post-incremented by
-// the timer/handler-id writers of TU21, TU25, TU36, TU38, TU47 and TU53. Content.cpp.
+// Module-wide id generator (Content.cpp), starting at 1; timer and handler ids are taken
+// from it by post-increment.
 extern unsigned int g_ContentNextUniqueID;
 
-// Retail FUN_06efec10 (TU33, GameSupport.cpp): DAT_06fcf430, the game time accumulated
-// from GameSupport heartbeats.
+// GameSupport.cpp: the game time accumulated from GameSupport heartbeats.
 double __cdecl GetContentGameTime();
 
-// Retail FUN_06efec20 (TU33, GameSupport.cpp): |*A - *B|, or the .rdata default
-// DAT_06fb78f0 when either time is the -1.0 sentinel. Callers: GCS, TU54, TU57.
+// GameSupport.cpp: |*a - *b|, or -1.0 when either time is the -1.0 sentinel.
 double __cdecl GetContentTimeDistance(double const* a, double const* b);
 
 class Vector;   // INIReader.h
 
-// Retail FUN_06eeaee0 (cdecl, COMDAT emitted in TU25; SpacePop.cpp): A - B returned by
-// value, each component rounded to float. 34 call sites across TU25, TU37, TU40, TU45, TU46,
-// TU52, TU53, TU54, TU58 and TU61.
+// SpacePop.cpp: a - b returned by value, each component rounded to float.
 Vector __cdecl SubtractVectors(Vector const& a, Vector const& b);
 
-// Retail FUN_06f5aeb0 (cdecl, TU52; SpacePop.cpp): y = bits 0x5f3759df - (bits(Value)
-// SAR 1); returns (1.5f - ((y * y) * Value) * 0.5f) * y on the x87 stack (double here).
-// Callers in TU52 and TU53.
+// SpacePop.cpp: the integer-shift estimate y of 1 / sqrt(value) refined by one Newton step,
+// (1.5f - ((y * y) * value) * 0.5f) * y, returned in double as the x87 stack holds it.
 double __cdecl FastReciprocalSqrt(float value);
 
-// Retail DAT_06fd1c74 (TU53, SpaceSupport.cpp): the SpaceSupport controller id, written by
-// its ctor FUN_06f5cd10; timers of the message router are set on it.
+// SpaceSupport.cpp: the SpaceSupport controller id, written by its constructor; the message
+// router sets its timers on it.
 extern unsigned int g_SpaceSupportControllerID;
 
-// TU36 message router singleton (DAT_06fcf254); class in ContentMessageRouter.h.
+// The message router singleton; the class is in ContentMessageRouter.h.
 class CContentMessageRouter;
 extern CContentMessageRouter* g_MessageRouter;
 
-// The module's one lazily created engine (a deviation: retail has one per source file).
+// The module's one lazily created engine (the original has one per source file).
 CI3DMathEngine* ContentMathEngine();
 void __cdecl ContentSetGcsClampEnabled(unsigned char enabledByte);
 bool __cdecl ContentIsGcsClampEnabled();
@@ -65,15 +60,16 @@ void __cdecl SpacePopSetGcsClampEnabled(unsigned char enabledByte);
 class INIReader;
 
 // Port-only (Developer.cpp): freelancer.ini [Developer] missions_cannot_fail, 1 or 0, read
-// at the first call. The FMissionScript constructor stores it to bIgnoreFail.
+// at the first call. The CMissionScript constructor stores it to m_IgnoreFail.
 unsigned char ContentMissionsCannotFail();
 
-// FUN_06f24280 (DataPath.cpp): pub::GetDataPath() + _makepath + INI_Reader::open(path, false).
+// DataPath.cpp: opens relativePath under the data path (pub::GetDataPath()) with
+// INIReader::Open(path, false).
 bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader);
 
-// FUN_06f243d0 (DataPath.cpp; callers TU31 06efc589, TU38 06f16339): Out's position is
-// Anchor * (cos Heading * Range, 0, -sin Heading * Range) and its rotation faces away from
-// Anchor's position (the z column points from the anchor to Out, y stays in the vertical plane).
+// DataPath.cpp: out's position is anchor * (cos heading * range, 0, -sin heading * range) and
+// its rotation faces away from anchor's position (the z column points from the anchor to out,
+// y stays in the vertical plane).
 void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, float const* range,
                                Transform* out);
 
@@ -85,7 +81,7 @@ IDLL* CreateBasePop(char const* name, unsigned int controllerID, void const* par
 IDLL* CreateStoryLauncher(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateStory(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateDestroyMission(char const* name, unsigned int controllerID, void const* parms);
-// StoryMissions.cpp: one class per CreateInstance name (FUN_06eeec50 table).
+// StoryMissions.cpp: one class per CreateInstance name.
 IDLL* CreateGenericMission(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateMission01a(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateMission01b(char const* name, unsigned int controllerID, void const* parms);

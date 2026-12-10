@@ -1,7 +1,7 @@
 // The module's entry points: DllMain, the CreateInstance factory that builds every Content
 // controller by name, and DestroyInstance.
 //
-// CreateInstance (FUN_06eeec50) matches the name against the 23 controllers (GameSupport,
+// CreateInstance matches the name against the 23 controllers (GameSupport,
 // SpaceSupport, BaseSupport, DestroyMission, SpacePop, BasePop, StoryLauncher, Story,
 // Mission_01a .. Mission_13, GenericMission), each with its own factory function. The file
 // also holds the GCS clamp switch and the lazily acquired 3DMathEngine the module shares.
@@ -9,8 +9,8 @@
 // Retail: Content.dll.
 
 #include "ContentInternal.h"
-#include "StaticIDs.h" // TU26 static IDs 06eeea30..06eeec10
-#include "DefaultID.h" // TU26 06eeec30
+#include "StaticIDs.h"
+#include "DefaultID.h"
 
 #include <cstdio>
 #include <cstring>
@@ -23,7 +23,7 @@ unsigned int g_ContentNextUniqueID = 1;
 // Variables local to this file.
 namespace
 {
-    // Retail DAT_06fce368 starts at 01h and stores the inverse of GCS clamp.
+    // Starts at 1 and stores the inverse of the GCS clamp switch.
     unsigned char g_ContentGcsClampDisabled = 1;
 } // namespace
 
@@ -39,15 +39,15 @@ bool __cdecl ContentIsGcsClampEnabled()
     return g_ContentGcsClampDisabled == 0;
 }
 
+// Retail: 0x06f5cf60
 void __cdecl SpacePopSetGcsClampEnabled(unsigned char enabledByte)
 {
-    // FUN_06f5cf60 is a tail jump to FUN_06eeba10.
     ContentSetGcsClampEnabled(enabledByte);
 }
 
-// Deviation from retail (docs/deviations.md): retail keeps one lazily filled engine pointer
-// per source file, each filled by its own Create3DMathEngine call (FUN_06fa8fa0) the first time
-// that file needs it, and every user inlines the fetch. The port keeps one.
+// The original keeps one lazily filled engine pointer per source file, each filled by its own
+// Create3DMathEngine call the first time that file needs it, and every user fetches it in place.
+// Here the module keeps one.
 CI3DMathEngine* ContentMathEngine()
 {
     static CI3DMathEngine* engine = nullptr;
@@ -85,12 +85,8 @@ namespace
         PCreateFactoryFn Create;
     };
 
-    // FUN_06eeec50: stricmp chain in this order; each name has its own operator new
-    // size in the original (GameSupport 8, SpaceSupport 4, BaseSupport 8, DestroyMission
-    // 0x29c, SpacePop 8, BasePop 0x1c, StoryLauncher 8, Story 0x3c, Mission_01a 0x440,
-    // Mission_01b 0x330, Mission_02..13 and GenericMission 0x32c; the port's objects have
-    // their own sizes) and its own ctor.
-    // A failed new or an unknown name returns 0; first match wins.
+    // CreateInstance compares the name case-insensitively against the entries in this order;
+    // the first match wins. A failed new or an unknown name returns null.
     FactoryEntry const g_Factories[] = {
         { "GameSupport", &CreateGameSupport },
         { "SpaceSupport", &CreateSpaceSupport },
@@ -121,6 +117,7 @@ namespace
     static_assert(FACTORY_COUNT == 23, "retail CreateInstance has 23 names");
 } // namespace
 
+// Retail: 0x06eeec50
 IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name, void const* parms)
 {
     for (int index = 0; index < FACTORY_COUNT; ++index)

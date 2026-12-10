@@ -2,17 +2,14 @@
 // game time and the player states, and handles the global game messages (heartbeat, base and
 // system enter / exit, tradelane enter / exit, save and load, best-path requests).
 //
-// CreateInstance("GameSupport") builds an 8-byte object (FUN_06efeb10); vtable 06fb7d74 has
-// slot 0 HandleMessage (LAB_06efec50) and slot 1 the deleting dtor (FUN_06efeb90).
-//
 // Retail: Content.dll.
 
 #include "ContentInternal.h"
 #include "ContentMessageRouter.h"
 #include "ContentPlayerState.h"
 #include "SpaceSupport/GateLocks.h"
-#include "StaticIDs.h"   // TU33 static IDs 06efe8e0..06efeac0
-#include "DefaultID.h"   // TU33 06efeae0 (CreateID("default") -> DAT_06fcf3e8)
+#include "StaticIDs.h"
+#include "DefaultID.h"
 #include "Bases/BaseDB.h"
 #include "SpaceSupport/DockQueues.h"
 #include "GameTables.h"
@@ -37,11 +34,11 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Retail DAT_06fcf430: total time accumulated from GameSupport heartbeats.
+    // Total time accumulated from GameSupport heartbeats.
     double g_GameSupportElapsed = 0.0;
 
-    // Local of GameSupport msg 0x33: vtable 06fb7d7c (slot 0 LAB_06f00000),
-    // +4 vector<Reputation::Relation> ({group, feeling}), +0x14 player reputation (pub::Player::GetRep out).
+    // Collects the {group, feeling} pairs for Message::REQUEST_PLAYER_STATS; PlayerRep is the
+    // player's reputation from pub::Player::GetRep.
     struct CGroupFeelingEnumerator : pub::Reputation::CEnumerator
     {
         std::vector<Reputation::Relation> Feelings;
@@ -50,8 +47,9 @@ namespace
         char Execute(unsigned int groupID) override;
     };
 
-    // LAB_06f00000 (06f00000-06f001f4, RET 4): feeling of the player's vibe towards
-    // the group (0 when the call fails), push_back {group, feeling}, return 1.
+    // Feeling of the player's vibe towards the group (0 when the call fails), push_back
+    // {group, feeling}, return 1.
+    // Retail: 0x06f00000
     char CGroupFeelingEnumerator::Execute(unsigned int groupID)
     {
         float feeling;
@@ -65,8 +63,9 @@ namespace
         return 1;
     }
 
-    // Block handed to pub::Player::ReturnPlayerStats by msg 0x33: this 0x34-byte header, then shipTypesKilledCount {ship type, count} pairs,
-    // then GroupCount {group, feeling} pairs.
+    // Block handed to pub::Player::ReturnPlayerStats by Message::REQUEST_PLAYER_STATS: this
+    // 0x34-byte header, then ShipTypesKilledCount {ship type, count} pairs, then GroupCount
+    // {group, feeling} pairs.
     struct PlayerStatsBlock
     {
         int RandomMissionsCompleted;                          // +0x00 type 7 + types 0..5
@@ -85,13 +84,13 @@ namespace
     };
     static_assert(sizeof(PlayerStatsBlock) == 0x34, "retail stats header is 0x34 bytes");
 
-    // Reply block of message 0x31 for pub::Player::ReturnBestPath: this 0xc-byte header, then
-    // Count points.
+    // Reply block of Message::REQUEST_BEST_PATH for pub::Player::ReturnBestPath: this 0xc-byte
+    // header, then Count points.
     struct BestPathHeader
     {
-        unsigned int ClientCookie;                            // +0x00 = request +0x04
+        unsigned int ClientCookie;                            // +0x00 the request's ClientCookie
         int Count;                                            // +0x04
-        // +0x08: same system -- set when BuildBestPathLegs (FUN_06f5e910) found no lane path;
+        // +0x08: same system -- set when BuildBestPathLegs found no lane path;
         // across systems -- the failure flag (no route, a locked gate, a missing system
         // or a failed system path).
         bool Flag8;
@@ -109,26 +108,26 @@ namespace
     struct CGameSupport : IDLL
     {
     private:
-        unsigned int m_ControllerID;                            // +4
+        unsigned int m_ControllerID;
 
     public:
         explicit CGameSupport(unsigned int inControllerID);
         ~CGameSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        // FUN_06f002e0 (message 5).
+        // Message::PLAYER_LOAD body.
         static void OnPlayerLoad(pub::Controller::PlayerLoadMessage const* message);
-        // Message 0x33 body.
+        // Message::REQUEST_PLAYER_STATS body.
         static void OnPlayerStatsRequest(unsigned int const* playerID);
-        // Message 0x36 body.
+        // Message::SPACE_ENTER body.
         static void OnPlayerLaunch(unsigned int const* playerID);
-        // Message 0x31 body.
+        // Message::REQUEST_BEST_PATH body.
         static void OnBestPathRequest(pub::Controller::BestPathRequestMessage const* request);
-        // Message 0x16 body.
+        // Message::TRADELANE_ENTER body.
         static void OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane);
     };
 
-    // The point loop shared by both halves of message 0x31: per leg, its start point unless
+    // The point loop shared by both halves of Message::REQUEST_BEST_PATH: per leg, its start point unless
     // it equals the previous end point (any unequal or unordered component adds it) --
     // dropped again when it is the block's first point and has no object -- then its end
     // point. Last is the previous end point (all zero at the start); Index the block's point
@@ -156,7 +155,7 @@ namespace
         return end;
     }
 
-    // GameSupport message 0x31: the best path between two points, sent with
+    // Message::REQUEST_BEST_PATH: the best path between two points, sent with
     // pub::Player::ReturnBestPath.
     void CGameSupport::OnBestPathRequest(pub::Controller::BestPathRequestMessage const* request)
     {
@@ -197,12 +196,11 @@ namespace
             return;
         }
 
-        // A 0x7c8 block (header + 99 points) and the gate path (type 1) between the systems
-        // (FUN_06f29d80).
-        // Deviation: the port allocates two points more than retail. The cap test sits only at
-        // the loop top, so a leg that starts at point 98 writes point 99, 0x14 bytes past
-        // retail's block, and the reply then reads it. The send size is retail's; only the
-        // overrun lands in owned memory.
+        // A block of the header and 99 points, and the jump gate path between the systems.
+        // The block has room for two points more than the original's: the cap test sits only
+        // at the loop top, so a leg that starts at point 98 writes point 99, one point past the
+        // original's block, and the reply then reads it. The send size is the original's; only
+        // the overrun lands in owned memory.
         int const maxPoints = 0x63;
         std::vector<unsigned char> data(0x7c8 + 2 * sizeof(BestPathPoint));
         BestPathHeader* header = reinterpret_cast<BestPathHeader*>(data.data());
@@ -255,9 +253,8 @@ namespace
             system->Load(false);
 
             // Where the trip through this system starts: the request's point, or the jump in
-            // from the previous system (FUN_06f29c10 type 1, its position FUN_06f2a190). A
-            // locked entry gate is a failure; an earlier failure also stops here (only tested
-            // when gates are locked).
+            // from the previous system. A locked entry gate is a failure; an earlier failure
+            // also stops here (only tested when gates are locked).
             bool exitIsConnection = false;
             unsigned int exitObjectID = 0;
             Vector start;
@@ -342,7 +339,7 @@ namespace
                                         (int)sizeof(BestPathHeader));
     }
 
-    // GameSupport message 0x36: build the player ship.
+    // Message::SPACE_ENTER: build the player ship.
     void CGameSupport::OnPlayerLaunch(unsigned int const* playerID)
     {
         CContentPlayerShipParams params;
@@ -382,18 +379,18 @@ namespace
         state->SetShipObject(new CContentPlayerShip(&params));
     }
 
-    // FUN_06efeb10 (06efeb10-06efeb89).
+    // Retail: 0x06efeb10
     CGameSupport::CGameSupport(unsigned int inControllerID)
         : m_ControllerID(inControllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 1.0f);
-        // The router ctor publishes itself in g_MessageRouter (DAT_06fcf254); the pointer is
-        // not kept here.
+        // The router constructor publishes itself in g_MessageRouter; the pointer is not kept
+        // here.
         new CContentMessageRouter;
         LoadContentGameTables();
     }
 
-    // FUN_06efebb0 (06efebb0-06efec06).
+    // Retail: 0x06efebb0
     CGameSupport::~CGameSupport()
     {
         UnloadContentGameTables();
@@ -401,7 +398,7 @@ namespace
             delete g_MessageRouter;
     }
 
-    // FUN_06f002e0 (06f002e0-06f003d6).
+    // Retail: 0x06f002e0
     void CGameSupport::OnPlayerLoad(pub::Controller::PlayerLoadMessage const* message)
     {
         CContentPlayerState* state = ReplaceContentPlayerState(message->PlayerID);
@@ -409,7 +406,7 @@ namespace
         state->Load(message->Reader);
     }
 
-    // GameSupport message 0x33: build the statistics block and send it with
+    // Message::REQUEST_PLAYER_STATS: build the statistics block and send it with
     // pub::Player::ReturnPlayerStats. Parms = &player id.
     void CGameSupport::OnPlayerStatsRequest(unsigned int const* playerID)
     {
@@ -473,14 +470,14 @@ namespace
         operator delete(data);
     }
 
-    // GameSupport message 0x16: a ship entered a trade lane; it travels to the lane's last ring
+    // Message::TRADELANE_ENTER: a ship entered a trade lane; it travels to the lane's last ring
     // on the side of its exit ring.
     void CGameSupport::OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane)
     {
-        // Retail tests neither System nor the lane; the port tests both.
+        // The original tests neither the system record nor the lane; here both are tested.
         CSystemInfo* system = FindSystemInfo(&lane->SystemID);
-        // Retail calls FindShip on the record without a null test; the port skips a message
-        // for a system without a record.
+        // The original calls FindShip on the record without a null test; here a message for a
+        // system without a record is skipped.
         if (system == nullptr)
             return;
         CContentShipBase* ship =
@@ -489,8 +486,8 @@ namespace
             return;
         TradeLane* tradeLane;
         system->FindTradeLaneByRing(&lane->EntranceRingID, &tradeLane);
-        // Retail reads the lane without a test (06efed55..06efed9a); the entry ring comes from
-        // the client, so the port skips a ring that has no lane.
+        // The original reads the lane without a test; the entry ring comes from the client, so
+        // here a ring that has no lane is skipped.
         if (tradeLane == nullptr)
             return;
         std::vector<TradeLaneRing> const& rings = tradeLane->Rings;
@@ -528,8 +525,8 @@ namespace
         }
     }
 
-    // LAB_06efec50 (06efec50-06effecd). Messages above 0x41 and the unlisted
-    // ids in 0..0x41 fall through to the common return.
+    // Unlisted messages are ignored.
+    // Retail: 0x06efec50
     void CGameSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
         using pub::Controller::Message;
@@ -545,7 +542,7 @@ namespace
         {
             pub::Controller::BaseMessage const* message =
                 static_cast<pub::Controller::BaseMessage const*>(parms);
-            // Retail calls OnBaseChange on the lookup without a test (06eff196); the port skips it
+            // The original calls OnBaseChange on the lookup without a test; here it is skipped
             // for a player Content has no state for.
             CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
             if (state != nullptr)
@@ -645,7 +642,7 @@ namespace
         }
         case Message::LOAD_GAME:
         {
-            // Parms = INI_Reader*.
+            // Parms = INIReader*.
             INIReader* reader = static_cast<INIReader*>(const_cast<void*>(parms));
             LoadDynBaseInfo(reader);
             reader->Reset();
@@ -673,8 +670,8 @@ namespace
             pub::Controller::TradelaneMessage const* lane =
                 static_cast<pub::Controller::TradelaneMessage const*>(parms);
             CSystemInfo* system = FindSystemInfo(&lane->SystemID);
-            // Retail tests System only after FindShip used it (06efed1e-06efed2d); the port tests
-            // it first.
+            // The original tests the system record only after FindShip used it; here it is
+            // tested first.
             if (system == nullptr)
                 break;
             CContentShipBase* ship =
@@ -711,24 +708,24 @@ namespace
 // Variables local to this file.
 namespace
 {
-    // Retail DAT_06fcf42c (.data, zero at load): the last formation id handed out.
+    // The last formation id handed out.
     unsigned int g_LastFormationID = 0;
 } // namespace
 
-// FUN_06efeb00 (06efeb00-06efeb0b). Declared in ShipFormations.h.
+// Declared in ShipFormations.h.
+// Retail: 0x06efeb00
 unsigned int __cdecl AllocateFormationID()
 {
     return ++g_LastFormationID;
 }
 
-// FUN_06efec10 (06efec10-06efec16).
+// Retail: 0x06efec10
 double __cdecl GetContentGameTime()
 {
     return g_GameSupportElapsed;
 }
 
-// FUN_06efec20 (06efec20-06efec4e): retail tests the -1.0 sentinel by comparing both raw
-// dwords (0 / 0xbff00000); -1.0 = DAT_06fb78f0.
+// Retail: 0x06efec20
 double __cdecl GetContentTimeDistance(double const* a, double const* b)
 {
     if (*a == -1.0 || *b == -1.0)
