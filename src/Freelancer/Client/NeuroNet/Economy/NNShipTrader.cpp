@@ -5,28 +5,25 @@
 
 #include "NNShipTrader.h"
 
-#include "Core/Player.h" // GetPlayerShipArchetypeID, GetPlayerCredits,
-                                    // GetPlayerEquipDescList, GetPlayerRankLevel
-#include "BaseMarket.h"     // GetClientLocationBaseMarket (FUN_0043a510) and the market
-#include "Interface/EventHandler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
+#include "Core/Player.h"
+#include "BaseMarket.h"
+#include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
-#include "GameFlow/LocationController.h"     // GetClientLocationCurrentBase (DAT_0066873c),
-                                    // GetClientCurrentBaseStridName (FUN_0043bbe0)
+#include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"
 #include "NNDealer.h"
-#include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0), CNavBar::ShowDealerTab
-                                    // (FUN_00442850), CNavBar::OpenDealer (FUN_004421a0)
+#include "GameFlow/NavBar.h"
 #include "NNInventory.h"           // resale values
-#include "Interface/Controls/NNTextControl.h"        // CNNTextControl::GetFontString (+0x334)
+#include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Controls/ShipViewControl.h"
-#include "Interface/Win3D.h"                  // Win3DFindByName, CWin3D::DeleteTree, Win3DGetMouseRay
+#include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 
@@ -42,8 +39,6 @@
 #include <wchar.h>
 #include <windows.h>
 
-// Retail DAT_006722d0 -- WINFACTORY<NN_ShipTrader> static (LAB_004b7410 -> FUN_004b96b0; Create
-// FUN_004b9720; atexit LAB_004b7430 -> FUN_00579380).
 CWinfactory<CNNShipTrader> g_NNShipTraderFactory("NN_ShipTrader");
 
 // Helpers local to this file.
@@ -53,8 +48,8 @@ namespace
     char const g_ShipTraderCloseMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";
     char const g_WelcomeLineMesh[] = "Interface\\NeuroNet\\Inventory\\partitionline.3db";
 
-    // DAT_00611f78 -- the class captions of Archetype::Ship::ShipClass 0..3 (read only by this
-    // window: 0x004b79ca, 0x004b808d, 0x004b8be7, 0x004b8fd2, 0x004b95b1).
+    // The class captions of Archetype::CShipArchetype::ShipClass 0..3; only this window reads
+    // them.
     int g_ShipTraderClassIDs[4] = {0x39b, 0x39c, 0x39d, 0x39e};
 
     uintptr_t PointerArg(void const* pointer)
@@ -62,16 +57,15 @@ namespace
         return reinterpret_cast<uintptr_t>(pointer);
     }
 
-    // The TextControl idiom after m_WelcomeText / m_WelcomeHelp / m_ErrorHelp (0x004b8208, 0x004b82ee,
-    // 0x004b8430): the label's Font::String (+0x334) goes multi-line and drops its layout, unless
-    // it already is.
+    // Applied to m_WelcomeText / m_WelcomeHelp / m_ErrorHelp after they are created: the label's
+    // font string goes multi-line and drops its layout, unless it already is.
     void MakeMultiLine(CWinControl* control)
     {
         FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
         text->EnableMultiLine();
     }
 
-    // A style node (0x9ca4) and the ids text -- the three info panes of SelectRow.
+    // A TEXT_STYLE_BODY style node and the ids text -- the three info panes of SelectRow.
     void BuildInfoText(RenderDisplayList& text, int ids)
     {
         {
@@ -84,17 +78,19 @@ namespace
 
 CNNShipTrader::CNNShipTrader()
 {
-    // Inlined into FUN_004b9720 (0x004b9759). Nothing else is written before Create.
+    // Nothing is written before Create.
 }
 
+// Retail: 0x004b9800
 CNNShipTrader::~CNNShipTrader()
 {
-    // FUN_004b9800; the base destructors do all of it.
+    // The base destructors do all of it.
 }
 
+// Retail: 0x004b7440
 bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004b7440 (RET 8). The ships (category 3) of the player's base market.
+    // The ships (market category 3) of the player's base market.
     ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> ships;
     m_RowCount = ClientMarketCollectCategory(market, &ships, 3);
@@ -105,10 +101,10 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     m_Selected = -1;
     m_DragStart = 1;
     SetMesh(g_ShipTraderMesh, 0);
-    HalfExtents.x = 0.66f;      // +0xb4
+    HalfExtents.x = 0.66f;
     HalfExtents.y = 0.64f;
     HalfExtents.z = 0.0f;
-    m_HitOffset.x = 0.64f;        // +0xc0
+    m_HitOffset.x = 0.64f;
     m_HitOffset.y = -0.27f;
     m_HitOffset.z = 0.0f;
 
@@ -129,27 +125,27 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     std::list<ClientMarketGood const*>::const_iterator node = ships.begin();
     for (int row = 0; row < m_RowCount; ++row)
     {
-        int nameIDs = 0;   // [ESP+0x24]
-        int price = 0;     // [ESP+0x20]
-        unsigned const goodID = (*node)->Info.GoodID; // the entry's +0x00
+        int nameIDs = 0;
+        int price = 0;
+        unsigned const goodID = (*node)->Info.GoodID;
         m_RowGoodIDs[row] = goodID;
         CGoodInfo const* const package = GoodList::FindByID(goodID);
         m_RowPackages[row] = package;
         m_RowShipClasses[row] = 0;
         if (package != nullptr)
         {
-            // Neither the hull good nor its ship is null-tested, as in retail.
-            CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID); // +0x90
-            Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID); // +0x54
-            m_RowShipClasses[row] = ship->ShipClass; // +0xf8
+            // Neither the hull good nor its ship is null-tested, as in the original.
+            CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
+            Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID);
+            m_RowShipClasses[row] = ship->ShipClass;
             if (m_RowShipClasses[row] < 0 || m_RowShipClasses[row] >= 4)
                 m_RowShipClasses[row] = 0;
 
-            nameIDs = ship->IDsName; // +0x14
+            nameIDs = ship->IDsName;
             price = (int)ClientMarketGetPrice(market, hull->ID);
 
-            // Plus every addon of the package (GoodInfo +0x94) that is a good:
-            // ftol(price * health) * count.
+            // Plus every addon of the package (AddonLow) that is a good:
+            // (int)(price * health) * count.
             for (std::vector<EquipDesc>::const_iterator it = package->AddonLow.begin();
                  it != package->AddonLow.end(); ++it)
             {
@@ -178,7 +174,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                 m_ShipMeshes[row] = CreateStaticControl(name, shipGood->ItemIcon.Value, &position, nullptr,
                                                       &half, 0, 0, 0, 1, 1, 1, 1, 0x50, 0, 0, &zero);
                 m_ShipMeshes[row]->Flags &= ~WIN3D_PICKABLE;
-                m_RowMeshPaths[row] = shipGood->ItemIcon.Value; // +0x78
+                m_RowMeshPaths[row] = shipGood->ItemIcon.Value;
             }
         }
 
@@ -220,7 +216,8 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                 (unsigned)g_ShipTraderClassIDs[m_RowShipClasses[row]], FONT_ALIGN_START, 0, 1);
         }
 
-        // The price is created with the name's ids (as in retail), then given the formatted price.
+        // The price is created with the name's ids (as in the original), then given the formatted
+        // price.
         {
             sprintf(name, "ShipTraderShipPrice%d", row);
             Vector const position = {1.078f, classY, 0.0f};
@@ -240,7 +237,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         Vector const viewOffset = {0.005f, 0.078f, -1.288f};
         Vector const ypr = {0.0f, 0.0f, 0.0f};
         Vector const viewSize = {0.18f, -0.162f, 0.0f};
-        unsigned const rectColor = 0xffffdc0c; // bytes 0c dc ff ff
+        unsigned const rectColor = 0xffffdc0c; // light blue
         unsigned const wireColor = 0xffffffff;
         m_ShipView = CreateShipViewControl(
             "ShipTrader3DShip", &rotSpeed, &viewOffset, &ypr, &viewSize, nullptr, false, false,
@@ -353,7 +350,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
             }
 
             // The class (not kept).
-            m_CurrentShipClass = ship->ShipClass; // +0xf8
+            m_CurrentShipClass = ship->ShipClass;
             if (m_CurrentShipClass < 0 || m_CurrentShipClass >= 4)
                 m_CurrentShipClass = 0;
             {
@@ -364,7 +361,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                                   0, 1);
             }
 
-            // What the market pays for it (FUN_004c6e90(arch, 1)).
+            // What the market pays for it.
             int const shipValue = NNShipResaleValue(playerShipArchID, true);
             Vector const position = {0.258f, -0.198f, 0.0f};
             CWinControl* const priceControl = CreateTextControl(
@@ -376,8 +373,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         }
     }
 
-    // The view and the buy controls start hidden. Retail's FUN_0053e4a0 (a bare `RET 4`) on the
-    // view is not ported.
+    // The view and the buy controls start hidden.
     m_ShipView->Hide();
     m_BuyButton->Hide();
     m_BuyText->Hide();
@@ -405,15 +401,15 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         MakeMultiLine(m_WelcomeHelp);
     }
 
-    // With a base name, the title is swprintf(ids 0x477, base name, ids 0x48d) upper-cased
-    // (FUN_005b74d9, the delay-loaded CharUpperW).
+    // With a base name, the title is swprintf(IDS_WELCOME_TO_THE_BASE, base name,
+    // IDS_SHIP_DEALER) upper-cased.
     int const baseNameIDs = GetClientCurrentBaseStridName();
     if (baseNameIDs != 0)
     {
-        wchar_t dealer[0x40];     // [ESP+0x240]
-        wchar_t baseName[0x40];   // [ESP+0x1c0]
-        wchar_t format[0x40] = {}; // [ESP+0x2c0] -- retail does not test this load
-        wchar_t title[0x100];     // [ESP+0x340]
+        wchar_t dealer[0x40];
+        wchar_t baseName[0x40];
+        wchar_t format[0x40] = {}; // the original does not test this load
+        wchar_t title[0x100];
         if (GetIDsStringWWithRawFallback(IDS_SHIP_DEALER, dealer, 0x40) == 0)
             dealer[0] = 0;
         if (GetIDsStringWWithRawFallback((unsigned)baseNameIDs, baseName, 0x40) == 0)
@@ -523,8 +519,8 @@ void CNNShipTrader::RefreshRows()
         }
     }
 
-    // A locked row is drawn dimmed (property 0x33's B).
-    wchar_t priceText[0x100]; // [ESP+0x1c]
+    // A locked row is drawn dimmed (WIN_PROP_COLOUR's b).
+    wchar_t priceText[0x100];
     for (int row = 0; row < m_RowCount; ++row)
     {
         m_ShipMeshes[row]->SetProperty(WIN_PROP_MESH, PointerArg(m_RowMeshPaths[row]), 0);
@@ -545,17 +541,19 @@ void CNNShipTrader::RefreshRows()
     }
 }
 
+// Retail: 0x004b93d0
 void CNNShipTrader::Update()
 {
-    // FUN_004b93d0: the children (FUN_005a17b0), then a refresh when the rank level moved.
+    // The children, then a refresh when the rank level moved.
     CWin3D::Update();
     if (GetPlayerRankLevel() != m_RankLevel)
         RefreshRows();
 }
 
+// Retail: 0x004b9260
 void CNNShipTrader::Draw()
 {
-    // LAB_004b9260. Every child's layer: 1 for the hovered row's frames, 2 for the selected
+    // Every child's layer: 1 for the hovered row's frames, 2 for the selected
     // row's (the second test wins), 0 otherwise.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
@@ -578,8 +576,8 @@ void CNNShipTrader::Draw()
     CWireStaticControl::JoinColumn(m_NameIconFrames, m_RowCount);
     CWinControl::Draw();
 
-    // Under the mouse, a held button (DAT_00616850 & 3) drags the ship round; otherwise the next
-    // drag starts afresh.
+    // Under the mouse, a held button (GetClientMouseButtons() & 3) drags the ship round;
+    // otherwise the next drag starts afresh.
     Vector ray;
     if (!m_ShipView->HitTest(Win3DGetMouseRay(&ray)))
         return;
@@ -595,10 +593,10 @@ void CNNShipTrader::Draw()
     }
 }
 
+// Retail: 0x004b89a0
 bool CNNShipTrader::KeyEvent(unsigned key, unsigned char* modifiers)
 {
-    // LAB_004b89a0 (RET 8): a key press (bit 1) of Escape closes the window. Retail tests `this`
-    // first.
+    // A key press of Escape closes the window.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0 && key == VK_ESCAPE)
     {
         CNavBar::CloseBarService(false);
@@ -608,16 +606,17 @@ bool CNNShipTrader::KeyEvent(unsigned key, unsigned char* modifiers)
     return false;
 }
 
+// Retail: 0x004b85f0
 intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_004b85f0 (RET 0xc). B is not read; nothing goes to WinControl's SetProperty.
+    // b is not read; nothing goes to WinControl's SetProperty.
     (void)b;
     CWinControl* const sender = reinterpret_cast<CWinControl*>(a);
     switch (msg)
     {
     case WIN_NOTIFY_CLICK:
     {
-        // caseD_26: a click.
+        // A click.
         if (sender == m_CancelButton)
         {
             CNavBar::CloseBarService(false);
@@ -650,7 +649,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     case WIN_NOTIFY_DOUBLE_CLICK:
     {
-        // caseD_27: a double click buys a row the player can afford and is not locked out of.
+        // A double click buys a row the player can afford and is not locked out of.
         int row = 0;
         for (; row < m_RowCount; ++row)
         {
@@ -673,8 +672,8 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        // caseD_2c / caseD_2d: hover in / out. The row's other frame (or the current ship's
-        // other frame) gets the same message; a row updates Hovered (row / -1).
+        // Hover in / out. The row's other frame (or the current ship's other frame) gets the
+        // same message; a row updates m_Hovered (row / -1).
         int const property = msg;
         if (sender == m_CurrentShipButton)
         {
@@ -700,7 +699,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return 0;
     }
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
-        // caseD_4e: close. Retail tests `this` first.
+        // Close.
         CNavBar::CloseBarService(false);
         CNavBar::ShowDealerTab();
         CWin3D::DeleteTree(this);
@@ -710,9 +709,10 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x004b9370
 bool CNNShipTrader::OnEvent(unsigned msgID)
 {
-    // LAB_004b9370 (RET 4), the Event::Handler face (this - 0x32c): USER_CANCEL closes the window.
+    // USER_STACKABLE_CANCEL closes the window.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
     CNavBar::CloseBarService(false);
@@ -726,7 +726,7 @@ void CNNShipTrader::SelectRow(int row)
 {
     m_Selected = row;
 
-    // Only Row's frames are checked (property 0xc).
+    // Only row's frames are lit (WIN_PROP_LIT).
     for (int index = 0; index < m_RowCount; ++index)
     {
         uintptr_t const checked = index == row ? 1 : 0;
@@ -756,28 +756,28 @@ void CNNShipTrader::SelectRow(int row)
     m_WelcomeHelp->Hide();
 
     // The ship in the view and its three info ids.
-    int factsIDs = 0;  // EBP
-    int statsIDs = 0;  // [ESP+0x10]
-    int valuesIDs = 0; // [ESP+0x14]
+    int factsIDs = 0;
+    int statsIDs = 0;
+    int valuesIDs = 0;
     if (m_Selected != -2)
     {
         CGoodInfo const* const package = m_RowPackages[row];
         if (package != nullptr)
         {
-            CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID); // +0x90
+            CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
             Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID);
-            m_ShipView->LoadShip(&ship->Nickname, true, false); // FUN_00585a90(ship + 8, 1, 0)
-            // FUN_005850f0(package + 0x94): the port's GoodInfo keeps the addons in a vector
-            // (GoodList.h), so they go through an EquipDescList; LoadEquipment copies it.
+            m_ShipView->LoadShip(&ship->Nickname, true, false);
+            // CGoodInfo keeps the addons in a vector, so they go through an EquipDescList;
+            // LoadEquipment copies it.
             EquipDescList addons;
             addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
             m_ShipView->LoadEquipment(&addons);
             m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
             m_ViewClass->SetProperty(
                 0x1e, (uintptr_t)g_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
-            factsIDs = ship->IDsInfo1;  // +0xec
-            statsIDs = ship->IDsInfo2;  // +0xf0
-            valuesIDs = ship->IDsInfo3; // +0xf4
+            factsIDs = ship->IDsInfo1;
+            statsIDs = ship->IDsInfo2;
+            valuesIDs = ship->IDsInfo3;
         }
     }
     else
@@ -836,7 +836,7 @@ void CNNShipTrader::SelectRow(int row)
     int const status = m_RowStatus[m_Selected];
     if (status == SHIP_ROW_RANK_TOO_LOW)
     {
-        // Ids 0x61b with the required rank level.
+        // IDS_ERR_LEVEL_TOO_LOW_TO_BUY with the required rank level.
         GetIDsStringWWithRawFallback(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, g_NNTextScratchA, g_NNTextScratchCapacity);
         swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, m_RowRequiredLevels[m_Selected]);
         m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_NNTextScratchB), 0);

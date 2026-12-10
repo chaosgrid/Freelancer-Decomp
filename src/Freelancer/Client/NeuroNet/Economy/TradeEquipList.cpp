@@ -8,9 +8,9 @@
 #include "Common/GoodList.h"
 
 #include "Interface/Controls/CargoBarControl.h"
-#include "Core/Player.h" // GetPlayerEquipDescList (FUN_004c4060), credits (FUN_004c4ce0)
+#include "Core/Player.h"
 #include "Interface/Controls/ScrollControl.h"
-#include "Common/CliArch.h"          // Archetype::CliObjMaterialPaths (companion +0x20)
+#include "Common/CliArch.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -21,33 +21,27 @@
 #include <wchar.h>
 
 char g_TradeWidgetName[0x400];
-int g_TradeWidgetNameCounter = 0;    // DAT_006728b8 (.bss)
+int g_TradeWidgetNameCounter = 0;
 
 // Helpers local to this file.
 namespace
 {
     wchar_t const* const g_CountFormat = L"%d";
 
-    // s_equipment\models\commodities\nn_icons\COMMOD_credits.3db_005d6134.
     char const* const g_CreditsIconMesh = "equipment\\models\\commodities\\nn_icons\\COMMOD_credits.3db";
-    // s_interface\multiplayer\trade\TRADE_item_view.3db_005d6068.
     char const* const g_ItemViewMesh = "interface\\multiplayer\\trade\\TRADE_item_view.3db";
-    // s_..._TRADE_plyr_item_info.3db_005d60a8.
     char const* const g_ItemInfoMesh = "interface\\multiplayer\\trade\\TRADE_plyr_item_info.3db";
-    // s_..._TRADE_question.3db_005d60ec.
     char const* const g_QuestionMesh = "interface\\multiplayer\\trade\\TRADE_question.3db";
-    // s_..._TRADE_down_arrow.3db_005d6170 / _up_arrow_005d61a4 / _scrollhandle_005d61d4.
     char const* const g_DownArrowMesh = "interface\\multiplayer\\trade\\TRADE_down_arrow.3db";
     char const* const g_UpArrowMesh = "interface\\multiplayer\\trade\\TRADE_up_arrow.3db";
     char const* const g_ScrollHandleMesh = "interface\\multiplayer\\trade\\TRADE_scrollhandle.3db";
-    // s_..._TRADE_inventoryscrollbar.3db_005d6214 / _transscrollbar.3db_005d6250.
     char const* const g_InventoryScrollBarMesh =
         "interface\\multiplayer\\trade\\TRADE_inventoryscrollbar.3db";
     char const* const g_TransferScrollBarMesh =
         "interface\\multiplayer\\trade\\TRADE_transscrollbar.3db";
 
-    // The "merge one bit" idiom retail uses on the ButtonControl flag bytes:
-    // ((Bits ^ Old) & Mask) ^ Old.
+    // The bits of bits under mask merged into old (the ButtonControl flag bytes):
+    // ((bits ^ old) & mask) ^ old.
     unsigned char MergeBits(unsigned char old, unsigned char bits, unsigned char mask)
     {
         return (unsigned char)(((bits ^ old) & mask) ^ old);
@@ -63,8 +57,8 @@ namespace
         return (int)reinterpret_cast<intptr_t>(pointer);
     }
 
-    // Retail walks the circular VC6 list: from the first node, Steps times to ->Next, where the
-    // head sentinel sits after the last item and before the first. Position Size is the head.
+    // The position reached from the first node after steps steps around the circular list, where
+    // the head sentinel sits after the last item and before the first. Position size is the head.
     size_t CircularListPosition(size_t size, int steps)
     {
         if (steps <= 0)
@@ -72,8 +66,8 @@ namespace
         return (size_t)steps % (size + 1);
     }
 
-    // The node at a CircularListPosition result: Position forward steps from the first node.
-    // Position Size is the head sentinel, end() here.
+    // The node at a CircularListPosition result: position forward steps from the first node.
+    // Position size is the head sentinel, end() here.
     std::list<EquipDesc>::iterator ListNodeAt(EquipDescList& list, size_t position)
     {
         std::list<EquipDesc>::iterator it = list.begin();
@@ -85,7 +79,6 @@ namespace
 
 void FormatTradeWidgetName(char const* base)
 {
-    // s_%s-%06d_005d601c, inlined at every widget of the trade window.
     sprintf(g_TradeWidgetName, "%s-%06d", base, g_TradeWidgetNameCounter);
     ++g_TradeWidgetNameCounter;
 }
@@ -156,18 +149,19 @@ CTradeEquipListLine::CTradeEquipListLine(CTradeEquipList* newOwner)
     : Owner(newOwner)
     , Item(nullptr)
 {
-    // Inlined at each allocation site. The widget pointers are set by Init; +0x28 is left as
-    // allocated.
+    // The widget pointers are set by Init; InUse is left unset.
 }
 
+// Retail: 0x004be7c0
 CTradeEquipListLine::~CTradeEquipListLine()
 {
-    // LAB_004be7c0. The widgets are children of the parent control and are not touched.
+    // The widgets are children of the parent control and are not touched.
 }
 
+// Retail: 0x004be7e0
 void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
 {
-    // FUN_004be7e0. Base = Position moved 0.029 right (DAT_005d6130).
+    // Base is the position moved 0.029 right.
     Vector base;
     base.x = position->x + 0.029f;
     base.y = position->y;
@@ -177,8 +171,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
 
     if (Owner != nullptr && Owner->HasInfoCard() != 0)
     {
-        // The "?" button (offsets DAT_005d6128, DAT_005d612c), created hidden and above
-        // everything else.
+        // The "?" button, created hidden and above everything else.
         at.x = base.x + 0.119f;
         at.y = base.y + 0.021f;
         at.z = position->z;
@@ -205,8 +198,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     InfoFrame->SetOwnerData(this);
     InfoFrame->HalfExtentsFromMesh();
 
-    // The item frame (0.175 is the string "333>" read as a float, 0x005d60a4), always drawn
-    // tinted (+0x337).
+    // The item frame, always drawn tinted (SetGlow).
     at.x = base.x - 0.175f;
     at.y = base.y;
     at.z = base.z;
@@ -248,8 +240,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     ItemCount = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.19f,
                                           0.025f, 1.5f, 0, FONT_ALIGN_END, 0, 0);
 
-    // The health bar straight from the factory (no Init, no null test); 0.176 is the string
-    // "X94>" read as a float (0x005d6030), 0.0272 DAT_005d602c.
+    // The health bar straight from the factory (no Init, no null test).
     FormatTradeWidgetName("CargoBar");
     HealthBar = static_cast<CCargoBarControl*>(
         WinFactoryCreate(g_TradeWidgetName, "CargoBarControl", parent, nullptr));
@@ -275,9 +266,10 @@ void CTradeEquipListLine::Hide()
         InfoCard->Hide();
 }
 
+// Retail: 0x004bedc0
 void CTradeEquipListLine::Show()
 {
-    // FUN_004bedc0. The info card is hidden, not shown.
+    // The info card is hidden, not shown.
     IconFrame->Show();
     IconFrame->Enable();
     IconMesh->Show();
@@ -327,7 +319,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
         if (mesh.Value != nullptr)
             IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(mesh.Value), PointerArg(material.Value));
         ItemName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
-        // Truncated to an int percentage (100.0 is the double DAT_005ca320).
+        // Truncated to an int percentage.
         HealthBar->SetUsed((float)(
             (int)((double)newItem->Health * 100.0)));
     }
@@ -336,9 +328,9 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     swprintf(countText, 58, g_CountFormat, newItem->Count);
     ItemCount->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(countText), 0);
 
-    // Byte +0 of the entry is the trade selection: its bit 0 becomes
-    // bit 6 of +0x330 on both frames; any non-zero value lifts the row to draw layer 2, else a
-    // pressed (+0x330 bit 0) item frame lifts it to 1. The name text keeps its layer.
+    // The low byte of the entry's Cached is the trade selection: its bit 0 becomes bit 6 of
+    // both frames' button bits; any non-zero value lifts the row to draw layer 2, else a
+    // hovered item frame (BUTTON_HOVERED) lifts it to 1. The name text keeps its layer.
     Item = newItem;
     unsigned char const selection = (unsigned char)(newItem->Cached & 0xff);
     unsigned char const bit6 = (unsigned char)(selection << 6);
@@ -366,6 +358,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 // CTradeEquipList
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x004bf120
 CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
                                  char const* scrollBackHP, char const* scrollUpHP,
                                  char const* scrollDownHP, char const* thumbTopHP,
@@ -381,10 +374,9 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     , Highlight(newHighlight)
     , CargoVolume(0.0)
 {
-    // FUN_004bf120. +0x04 and +0x34 are not written.
     CreditsTemplate.SetCount(0);
 
-    // The first row at the translation of the parent's RowsHp hardpoint (an identity transform
+    // The first row at the translation of the parent's rowsHP hardpoint (an identity transform
     // when it has none).
     Transform xform;
     TransformSetIdentity(xform);
@@ -455,8 +447,8 @@ int CTradeEquipList::SetMoney(int count)
     {
         if (count == 0)
         {
-            // Every entry with the credits entry's id goes. Retail keeps comparing against the
-            // freed node; its id is read once here.
+            // Every entry with the credits entry's id goes. The original keeps comparing against
+            // the freed node; here its id is read once.
             unsigned short const creditsID = credits->ID;
             std::list<EquipDesc>::iterator it = Items.begin();
             while (it != Items.end())
@@ -489,12 +481,12 @@ int CTradeEquipList::SetMoney(int count)
 void CTradeEquipList::Rebuild()
 {
     EquipDescList& playerList = GetPlayerEquipDescList();
-    Items.Clear(); // list::erase(begin, end)
+    Items.Clear();
 
     if (GetPlayerCredits() != 0)
     {
         CreditsTemplate.SetCount((int)GetPlayerCredits());
-        Items.Add(CreditsTemplate); // list::insert(end, template)
+        Items.Add(CreditsTemplate);
     }
 
     // Cargo only -- nothing mounted, nothing from a mission.
@@ -568,14 +560,14 @@ void CTradeEquipList::Refresh(int index)
         return;
     }
 
-    // One item, when its row is on screen. Every retail caller passes -1, so this path never
-    // runs; an Index at or past the end would reach the list's head node in retail.
+    // One item, when its row is on screen. Every caller passes -1, so this path never runs; in
+    // the original an index at or past the end reaches the list's head node.
     int const row = index - TopIndex;
     if (row >= VisibleRows || row < 0)
         return;
     std::list<EquipDesc>::iterator const node =
         ListNodeAt(Items, CircularListPosition(size, index));
-    // FUN_004c38b0 is the vector's "invalid vector<T> subscript" throw -- at() here.
+    // The original throws "invalid vector<T> subscript" for a bad row, as at() does.
     Lines.at((size_t)row)->SetItem(&*node);
     if (SelectMode != 0)
     {

@@ -2,26 +2,9 @@
 // class and price, and the player's current ship; picking one shows it in the 3D view with its
 // three info panes.
 //
-// RTTI NN_ShipTrader : WinControl, Event::Handler.
-//
-// Retail: freelancer.exe, class NN_ShipTrader (004b7440..004b9850).
+// Retail: freelancer.exe, class NN_ShipTrader.
 
 #pragma once
-
-// RTTI .?AVNN_ShipTrader@@ : WinControl, Event::Handler (COL 0x005ebd9c; the IDataViewOwner face
-// at +0x7c has COL 0x005ebdb0). operator_new(0x448) (0x004b9738).
-// WINFACTORY<NN_ShipTrader> DAT_006722d0 "NN_ShipTrader": static init LAB_004b7410 (ctor
-// FUN_004b96b0, atexit LAB_004b7430 -> FUN_00579380); Create FUN_004b9720 (the ctor inlined).
-//
-// vftable 0x005d593c -- WinControl's with these overrides:
-//   0 FUN_004b97e0 scalar deleting dtor (FUN_004b9800), 9 FUN_004b7440 Create, 11 FUN_004b93d0
-//   Update, 13 LAB_004b9260 Draw, 20 LAB_004b89a0 KeyEvent, 42 LAB_004b85f0 SetProperty.
-// IDataViewOwner face +0x7c: vftable 0x005d5930 (WinControl's LAB_0053aaa0 / FUN_0053e4a0).
-// Event::Handler face +0x32c: vftable 0x005d5928, slot 0 LAB_004b9370.
-//
-// The window lists at most three ships the base market sells (market category 3, ship
-// packages), each with its icon, name, class and price, and the player's current ship; picking
-// one shows it in the 3D view with its three info panes. Every member is set by Create.
 
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
@@ -37,33 +20,33 @@ class CShipViewControl;
 enum ShipTraderRowStatus
 {
     SHIP_ROW_BUYABLE = 0,
-    SHIP_ROW_RANK_TOO_LOW = 1,        // single player only (IDS 0x61b with the level)
+    SHIP_ROW_RANK_TOO_LOW = 1,        // single player only (IDS_ERR_LEVEL_TOO_LOW_TO_BUY with the level)
     SHIP_ROW_REPUTATION_TOO_LOW = 2   // IDS 0x61c
 };
 
+// Every member is set by Create.
 class CNNShipTrader : public CWinControl, public CEventHandler
 {
 public:
-    // Inlined into FUN_004b9720.
     CNNShipTrader();
     ~CNNShipTrader() override;
 
     // The market's ships and every control; Win3D's Create last.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 FUN_004b93d0 -- the children, then RefreshRows when the player's rank level moved.
+    // The children, then RefreshRows when the player's rank level moved.
     void Update() override;
     // The row frames' layers, the two frame columns, WinControl's Draw and
     // the drag rotation of the 3D ship.
     void Draw() override;
     // Escape closes the window; returns false.
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    // Clicks (0x26 / 0x27), hover (0x2c / 0x2d), close (0x4e).
+    // Clicks and double clicks, hover, close (WIN_PROP_CLOSE_FROM_OUTSIDE).
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // Event::Handler face LAB_004b9370 (RET 4) -- USER_STACKABLE_CANCEL (0x10) closes the window.
+    // USER_STACKABLE_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;
 
-    // Select a row (0..RowCount-1), -2 for the current ship.
+    // Select a row (0..m_RowCount-1), -2 for the current ship.
     void SelectRow(int row);
     // Every row's rank / reputation status, the rows sorted by status, the row
     // controls refilled.
@@ -100,15 +83,15 @@ private:
     CWinControl* m_CurrentShipFrame;    // +0x3dc "ShipTraderCurrentShipFrame"
     CWinControl* m_CurrentShipMesh;     // +0x3e0 "ShipTraderCurrentShipMesh"
     unsigned char m_DragStart;        // +0x3e4 the next drag starts a rotation
-    int m_CurrentShipClass;            // +0x3e8 Archetype::Ship::ShipClass, 0..3
+    int m_CurrentShipClass;            // +0x3e8 Archetype::CShipArchetype::ShipClass, 0..3
     int m_RowShipClasses[3];           // +0x3ec
     float m_BaseFeeling;               // +0x3f8 CNNDealer::GetBaseFactionFeeling
-    int m_RowStatus[3];                // +0x3fc 0 buyable, 1 rank too low (single player), 2 rep
-    int m_RowRequiredLevels[3];        // +0x408 ftol(market minLevel)
+    int m_RowStatus[3];                // +0x3fc a ShipTraderRowStatus
+    int m_RowRequiredLevels[3];        // +0x408 the market's minimum level, as int
     int m_RowIndices[3];               // +0x414 the row's market order
     int m_RankLevel;                   // +0x420 the rank level RefreshRows used
-    char const* m_RowMeshPaths[3];     // +0x424 the ship good's itemIcon
-    int m_RowNameIDs[3];               // +0x430 Archetype::Ship::IdsName
+    char const* m_RowMeshPaths[3];     // +0x424 the ship good's ItemIcon
+    int m_RowNameIDs[3];               // +0x430 Archetype::CShipArchetype::IDsName
     CWinControl* m_RowClassTexts[3];    // +0x43c "ShipTraderShipClass%d"
 
 private:

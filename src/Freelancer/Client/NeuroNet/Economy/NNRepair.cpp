@@ -6,17 +6,12 @@
 #include "NNRepair.h"
 
 #include "Interface/Controls/CargoBarControl.h"
-#include "Core/Player.h" // GetPlayerCredits, GetPlayerHealthScale, the
-                                    // revisions, the collision-group and equipment lists,
-                                    // GetPlayerShipArchetypeID
+#include "Core/Player.h"
 #include "BaseMarket.h"
 #include "Interface/Controls/NNButtonControl.h"
-                                    // GetClientLocationBaseMarket (FUN_0043a510),
-                                    // GetClientCurrentLocationBaseData (FUN_0043b630)
-#include "Common/CliArch.h"          // Archetype::CliObjMaterialPaths (companion +0x20)
-#include "Interface/EventHandler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
-#include "Space/HUD/HUDTarget.h"             // HUDIsMousePickBlocked (FUN_0045a740),
-                                    // HUDCollisionGroupTypeIDs (FUN_0045a7c0)
+#include "Common/CliArch.h"
+#include "Interface/EventHandler.h"
+#include "Space/HUD/HUDTarget.h"
 #include "Interface/UISounds.h"
 #include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"
@@ -27,7 +22,7 @@
 #include "Interface/Controls/UIPulse.h"
 #include "Interface/Controls/ShipViewControl.h"
 #include "Interface/UIPage/UIScroll.h"
-#include "Interface/Win3D.h"                  // CWin3D::Reparent, Win3DFindByName, CWin3D::DeleteTree
+#include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
@@ -44,8 +39,6 @@
 #include <wchar.h>
 #include <windows.h>
 
-// Retail DAT_00672210 -- WINFACTORY<NN_Repair> static (LAB_004b2ba0 -> FUN_004b4830; Create
-// FUN_004b48a0; atexit LAB_004b2bc0 -> FUN_00579380).
 CWinfactory<CNNRepair> g_NNRepairFactory("NN_Repair");
 
 // Helpers local to this file.
@@ -59,21 +52,18 @@ namespace
     char const g_SelectSound[] = "ui_select_item";
     wchar_t const g_CountFormat[] = L"%d";
 
-    // LAB_004b2bd0 -- DAT_0067220c = CreateID("repair_complete"); read once, by the OK button
-    // (0x004b37b5).
+    // The voice line the OK button plays.
     unsigned const NN_VOICE_REPAIR_COMPLETE_ID = CreateID("repair_complete");
 
-    // DAT_00672244 / DAT_00672240 / DAT_0067223c (-0.6f / -0.6f / 0.6f, static inits
-    // LAB_004b2b70 / LAB_004b2b80 / LAB_004b2b90) are this TU's copies of a header float
-    // constant that nothing reads; the port has no counterpart.
+    // The original has three floats here (-0.6, -0.6, 0.6), this file's copies of a header
+    // constant that nothing reads.
 
     uintptr_t PointerArg(void const* pointer)
     {
         return reinterpret_cast<uintptr_t>(pointer);
     }
 
-    // The first material path of an equipment archetype's companion, 0 when it has none
-    // (inlined at 0x004b3c77 / 0x004b3c9f).
+    // The first material path of an equipment archetype's companion, null when it has none.
     char const* FirstMaterialPath(Archetype::CEquipmentArchetype const* equipment)
     {
         Archetype::ICliObj* const companion = equipment->Companion;
@@ -96,7 +86,7 @@ CNNRepair::CNNRepair()
     , m_CollisionRevision(0xffffffff)
     , m_HealthScale(-1.0f)
 {
-    // Inlined into FUN_004b48a0 (0x004b48e3). The control arrays are not written.
+    // The control arrays are not written.
 }
 
 // Retail: 0x004b2c10
@@ -156,8 +146,8 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
                                            0);
     }
 
-    // Nine rows, 0.0282 apart, all in float (the item-name row's qword 0x005d5370 is 0.141f
-    // widened, so it is the same value).
+    // Nine rows, 0.0282 apart, all in float (the item-name row's 0.141 is a double holding
+    // 0.141f widened, so it is the same value).
     char name[0x100];
     for (int index = 0; index < 9; ++index)
     {
@@ -268,9 +258,10 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x004b3530
 intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_004b3530 (RET 0xc): byte table 0x004b397c over Msg - 0x26. Every path returns 0.
+    // Every path returns 0.
     switch (msg)
     {
     case WIN_NOTIFY_HIGHLIGHT:
@@ -341,8 +332,8 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     case WIN_NOTIFY_CLICK:
     {
-        // An icon frame or a text area toggles its row's check box: property 0x30 flips on its
-        // argument, so writing the state read back is the toggle.
+        // An icon frame or a text area toggles its row's check box: BUTTON_TOGGLE_PROP_SET_STATE
+        // flips on its argument, so writing the state read back is the toggle.
         for (int row = 0; row < 9; ++row)
         {
             if (a != PointerArg(m_IconFrames[row]) && a != PointerArg(m_TextAreas[row]))
@@ -386,8 +377,8 @@ void CNNRepair::PopulateList()
 {
     m_Items.clear();
 
-    // The base's repair scale (BaseData +0x0c). The FPU keeps the product at extended
-    // precision; the port's double product truncates the same way for every realistic
+    // The base's repair scale (BaseData::ShipRepairCost). The original keeps the product at x87
+    // extended precision; the double product here truncates the same way for every realistic
     // hit-point and scale value.
     float const repairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
     float const health = GetPlayerHealthScale();
@@ -434,16 +425,16 @@ void CNNRepair::PopulateList()
         item.IconMesh = nullptr;
         item.IconMaterial = nullptr;
         item.Selected = 1;
-        m_Items.push_back(item); // FUN_004b49a0(end, &Item)
+        m_Items.push_back(item);
     }
 
     // Every collision group whose health is not exactly 1.0, cost at least 1. A group the ship
-    // archetype does not have is left out (retail reads it through null).
+    // archetype does not have is left out (the original reads it through null).
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
     {
         CollisionGroupDesc const& desc = *it;
-        // The bits of the health are compared with those of 1.0f (0x004b3ab8), not the value.
+        // The bits of the health are compared with those of 1.0f, not the value.
         if (BitCast<uint32_t>(desc.Health) == 0x3f800000)
             continue;
         int nameIDs = 0x429;
@@ -451,9 +442,9 @@ void CNNRepair::PopulateList()
         if (ship != nullptr)
         {
             Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.ID);
-            // Retail (004b3ad9 `call [005c6220h]`, then `mov eax,[edi+0Ch]`) reads the group
-            // through null when the ship archetype has no group with this id; the port leaves the
-            // entry out of the list, as GFShipApplyCollisionDamage leaves such a group out.
+            // The original reads the group through null when the ship archetype has no group
+            // with this id; here the entry is left out of the list, as
+            // GFShipApplyCollisionDamage leaves such a group out.
             if (group == nullptr)
                 continue;
             nameIDs = (int)HUDCollisionGroupTypeIDs(group->Type);
@@ -474,7 +465,7 @@ void CNNRepair::PopulateList()
         item.IconMesh = nullptr;
         item.IconMaterial = nullptr;
         item.Selected = 1;
-        m_Items.push_back(item); // FUN_004b49a0(end, &Item)
+        m_Items.push_back(item);
     }
 
     // A copy of the player's equipment, priced at the market of the base the player is in.
@@ -491,8 +482,8 @@ void CNNRepair::PopulateList()
         if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == 1)
             continue;
 
-        // 30% (DAT_005d51b4) of the market price, scaled by the damage and the count. Both
-        // prices go back to the FPU as unsigned qwords; the cost is stored as float.
+        // 30% of the market price, scaled by the damage and the count. Both prices are widened
+        // as unsigned values; the cost is stored as float.
         unsigned const goodID = Arch2Good(desc.ArchID);
         int const price1 = (int)ClientMarketGetPrice(market, goodID);
         int const price2 = (int)(
@@ -518,16 +509,16 @@ void CNNRepair::PopulateList()
         CGoodInfo const* const good = GoodList::FindByID(goodID);
         if (good != nullptr)
         {
-            mesh = good->ItemIcon.Value; // +0x78
+            mesh = good->ItemIcon.Value;
             if (mesh == nullptr)
             {
-                mesh = good->ShopArchetype.Value; // +0x74
+                mesh = good->ShopArchetype.Value;
                 material = FirstMaterialPath(arch);
             }
         }
         else
         {
-            mesh = arch->DAArchetype.Value; // +0x0c
+            mesh = arch->DAArchetype.Value;
             material = FirstMaterialPath(arch);
         }
 
@@ -544,10 +535,10 @@ void CNNRepair::PopulateList()
         item.IconMesh = mesh;
         item.IconMaterial = material;
         item.Selected = 1;
-        m_Items.insert(m_Items.end(), 1, item); // FUN_004b4ba0(end, 1, &Item)
+        m_Items.insert(m_Items.end(), 1, item);
     }
 
-    // -1 for an empty list, as in retail.
+    // -1 for an empty list, as in the original.
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)((int)m_Items.size() - 1));
 }
 
@@ -583,11 +574,11 @@ void CNNRepair::RefreshRows()
         m_ItemDamages[row]->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)percent);
         unsigned colour = 0;
         if (percent >= 0x46)
-            colour = 0xff30c24b; // bytes 4b c2 30 ff
+            colour = 0xff30c24b; // green
         else if (percent >= 0x1e)
-            colour = 0xff26eaf5; // bytes f5 ea 26 ff
+            colour = 0xff26eaf5; // yellow
         else
-            colour = 0xff2626ff; // bytes ff 26 26 ff
+            colour = 0xff2626ff; // red
         m_ItemDamages[row]->SetProperty(BAR_PROP_COLOUR, colour, 0);
 
         ++row;
@@ -612,9 +603,10 @@ void CNNRepair::RefreshRows()
     }
 }
 
+// Retail: 0x004b40d0
 void CNNRepair::DoRepair()
 {
-    // FUN_004b40d0. Signed compare.
+    // The credits are compared signed.
     int const total = SelectedTotal();
     if ((int)GetPlayerCredits() < total)
         return;
@@ -708,7 +700,7 @@ void CNNRepair::Draw()
     CWireStaticControl::JoinColumn(m_IconFrames, 9);
     CWireStaticControl::JoinColumn(m_TextAreas, 9);
     CWireStaticControl::JoinColumn(m_CheckBoxFrames, 9);
-    CWinControl::Draw(); // FUN_005a0760 (tail jump)
+    CWinControl::Draw();
 }
 
 // Retail: 0x004b4510
@@ -720,7 +712,7 @@ bool CNNRepair::PlayerNeedsRepair()
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin(); it != groups.end(); ++it)
     {
-        // The bits of the health are compared with those of 1.0f (0x004b4564), not the value.
+        // The bits of the health are compared with those of 1.0f, not the value.
         if (BitCast<uint32_t>(it->Health) != 0x3f800000)
             return true;
     }
@@ -740,10 +732,10 @@ bool CNNRepair::PlayerNeedsRepair()
     return false;
 }
 
+// Retail: 0x004b4670
 void CNNRepair::Update()
 {
-    // LAB_004b4670. Out of the base the window takes itself apart (no NavBar; retail tests
-    // `this` first).
+    // Out of the base the window takes itself apart (no NavBar).
     if (GetClientLocationCurrentBase() == 0)
     {
         CWin3D::DeleteTree(this);
@@ -766,10 +758,10 @@ void CNNRepair::Update()
     ShowPlayerCash();
 }
 
+// Retail: 0x004b47c0
 bool CNNRepair::OnEvent(unsigned msgID)
 {
-    // LAB_004b47c0 (RET 4), on the +0x32c face: USER_STACKABLE_CANCEL (0x10) closes the window like the
-    // cancel button. (Retail tests the adjusted `this` for null.)
+    // USER_STACKABLE_CANCEL closes the window like the cancel button.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
     HideAndDeactivate();
