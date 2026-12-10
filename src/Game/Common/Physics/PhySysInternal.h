@@ -89,6 +89,8 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     void Release();
     // One PhySys::Update tick.
     void Update(float dt);
+    // One simulation step of dt, counted in m_StepCount.
+    void SimulateStep(float dt);
     // The beam ray cast of PhySys::GenerateCollisions.
     void GenerateCollisions(CBeam* beam, Vector const& direction, float length);
     int FindRayCollisions(Vector const& from, Vector const& to, PhySys::RayHit* hits, int maxHits);
@@ -118,6 +120,8 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     std::vector<PhySys::CollisionEvent> Collisions;
     std::set<CObject*> MovingObjects;
     int RefCount;
+    // Simulation steps run so far (PhySys::GetStepCount).
+    unsigned m_StepCount;
 };
 
 // The tuning struct PhySys::AttachGolemController builds on the stack and hands to the golem

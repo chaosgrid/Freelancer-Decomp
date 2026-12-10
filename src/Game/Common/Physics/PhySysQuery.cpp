@@ -744,6 +744,15 @@ unsigned __cdecl PhySys::MovingObjectCount(unsigned systemID)
     return (unsigned)PhySys_FindSystem(systemID).MovingObjects.size();
 }
 
+unsigned __cdecl PhySys::GetStepCount(unsigned systemID)
+{
+    std::map<unsigned, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(systemID);
+    if (systemIt == g_PhysicalSystems.end())
+        return 0;
+
+    return systemIt->second.m_StepCount;
+}
+
 // Retail: 0x06289a70
 IVP_Time __cdecl PhySys::GetCurrentTime(unsigned systemID)
 {

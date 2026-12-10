@@ -418,6 +418,8 @@ namespace PhySys
     // ---- Misc ----
     COMMON_API bool __cdecl AnyActive();
     COMMON_API unsigned __cdecl MovingObjectCount(unsigned systemID);
+    // The number of simulation steps the system has run; 0 for a system that does not exist.
+    COMMON_API unsigned __cdecl GetStepCount(unsigned systemID);
 #ifdef GetCurrentTime
 #undef GetCurrentTime
 #endif

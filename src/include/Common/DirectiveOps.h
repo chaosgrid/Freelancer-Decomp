@@ -302,8 +302,8 @@ public:
     // CInstantTradeLaneBehavior's exit ring (GoTradelane's second ring); 0 lets GetLaneStart
     // find it.
     int32_t ExitRingID;
-    // Float bits, GoTradelane's speed (CInstantTradeLaneBehavior's lane speed).
-    int32_t LaneSpeed;
+    // GoTradelane's speed (CInstantTradeLaneBehavior's lane speed).
+    float LaneSpeed;
 
     CDirectiveInstantTradelaneOp();
     CDirectiveInstantTradelaneOp(CDirectiveInstantTradelaneOp const& other);

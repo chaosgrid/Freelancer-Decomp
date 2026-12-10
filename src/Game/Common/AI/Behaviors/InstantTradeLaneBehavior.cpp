@@ -224,7 +224,7 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
     m_EntranceRing = lookupThis->FindVerifiedObject(&op->TradeLaneID);
     m_ExitRing = lookupThis->FindVerifiedObject(reinterpret_cast<unsigned const*>(&op->ExitRingID));
 
-    m_LaneSpeed = *reinterpret_cast<float const*>(&op->LaneSpeed);   // float bits
+    m_LaneSpeed = op->LaneSpeed;
 
     if (m_EntranceRing != nullptr)
         m_StateFlags |= BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED;

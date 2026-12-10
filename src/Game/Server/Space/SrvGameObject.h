@@ -1007,6 +1007,7 @@ private:
     void* m_Phantom;                  // PhySys phantom handle (CreatePhantom)
     bool m_Triggered;                // Added() latch: something touched the phantom
     unsigned int m_TriggerObjID;      // its root's id (0 for a non-CSimple root)
+    unsigned int m_LastSeekStep;      // the system's physics step count at the last Seek
 };
 
 // ---------------------------------------------------------------------------

@@ -73,6 +73,7 @@ CPhysicalSystem::CPhysicalSystem(unsigned inSystemID)
     , SystemID(inSystemID)
     , Environment(nullptr)
     , RefCount(0)
+    , m_StepCount(0)
 {
 }
 
@@ -293,7 +294,7 @@ void CPhysicalSystem::Update(float dt)
         // Clamped only when strictly greater (NaN passes).
         if ((double)(dt) > 0.0999)
             dt = (float)(0.0999);
-        Environment->simulate_dtime(dt);
+        SimulateStep(dt);
     }
     else
     {
@@ -304,7 +305,7 @@ void CPhysicalSystem::Update(float dt)
             // Whole 0.0999 steps, each followed by a sync of the moving objects.
             while (g_PhySysSimAccumulator > 0.0999)
             {
-                Environment->simulate_dtime((float)(0.0999));
+                SimulateStep((float)(0.0999));
                 g_PhySysSimAccumulator -= 0.0999;
                 for (std::set<CObject*>::iterator it = MovingObjects.begin(); it != MovingObjects.end(); ++it)
                     PhySys_SyncObjectFromBody(*it);
@@ -312,7 +313,7 @@ void CPhysicalSystem::Update(float dt)
             // The remainder, when above 1e-5f.
             if (g_PhySysSimAccumulator > (double)(1.0e-5f))
             {
-                Environment->simulate_dtime((float)(g_PhySysSimAccumulator));
+                SimulateStep((float)(g_PhySysSimAccumulator));
             }
             g_PhySysSimAccumulator = 0.0;
         }
@@ -320,6 +321,12 @@ void CPhysicalSystem::Update(float dt)
 
     for (std::set<CObject*>::iterator it = MovingObjects.begin(); it != MovingObjects.end(); ++it)
         PhySys_SyncObjectFromBody(*it);
+}
+
+void CPhysicalSystem::SimulateStep(float dt)
+{
+    Environment->simulate_dtime(dt);
+    ++m_StepCount;
 }
 
 // The beam's ray through this system's environment: the nearest hit whose object

@@ -18,7 +18,6 @@
 #include "Common/DirectiveOps.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Port/BitCast.h"
 
 #include <cstring>
 
@@ -1315,8 +1314,7 @@ void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float of
 {
     Op.TradeLaneID = *tradeLaneID;
     Op.ExitRingID = (int32_t)(*nextRingID);
-    // The op declares LaneSpeed as an integer; the offset's float bits are stored.
-    Op.LaneSpeed = BitCast<int32_t>(offset);
+    Op.LaneSpeed = offset;
 }
 
 // Calls IsNpcShip() and drops the result, as in the original. Without a launch object (or

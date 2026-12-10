@@ -266,7 +266,7 @@ CDirectiveInstantTradelaneOp::CDirectiveInstantTradelaneOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_INSTANT_TRADELANE_OP)
     , TradeLaneID(0)
     , ExitRingID(0)
-    , LaneSpeed(0)
+    , LaneSpeed(0.0f)
 {
 }
 

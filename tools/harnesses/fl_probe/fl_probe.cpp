@@ -445,6 +445,29 @@ struct ProbeConfig {
     // skip_animations = true: a skippable letterboxed script sequence (launch, landing, room
     // entry) is skipped with one Escape press as soon as it plays.
     bool skipAnimations = false;
+    // run_permission_wait = false: the server role skips WaitForServerRunPermission and the client
+    // role RemoteServer.dll's WaitForClientRunPermission, so neither process waits for the other's
+    // frame (the run-permission events are shared by every game process of the session).
+    bool runPermissionWait = true;
+    // server_busy_ms = <ms>: the server role busy-waits that long at the end of every other
+    // server frame (in ServerTick), so the next frame's elapsed time exceeds the frame period,
+    // that frame does not sleep, and the one after it is short; 0 = off.
+    double serverBusyMs = 0.0;
+    // missile_test = <launches>: the server role fires that many lock-on missiles from the first
+    // player's ship and traces their guidance (MissileTestTick); 0 = off. missile_trace = true
+    // traces the guidance of every missile without firing any.
+    int missileTestLaunches = 0;
+    bool missileTrace = false;
+    double missileTestRange = 700.0;      // metres from the ship to the target crate
+    double missileTestAngle = 30.0;       // degrees right of the ship's nose
+    double missileTestTargetSpeed = 0.0;  // m/s of the crate, at right angles to the line of sight
+    double missileTestInterval = 16.0;    // real seconds between launches
+    double missileTestDelay = 15.0;       // real seconds from the launch into space to the first
+    std::string missileTestLoadout = "MP_ge_fighter";
+    std::string missileTestHardpoint = "HpWeapon02";
+    std::string missileTestLauncher = "missile01_mark01";
+    std::string missileTestAmmo = "missile01_mark01_ammo";
+    int missileTestAmmoCount = 60;
     std::vector<ProbeStep> steps;
 };
 
@@ -777,6 +800,35 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         if (sec >= 1.0) cfg.quitGraceSec = sec;
     } else if (key == "skip_animations") {
         cfg.skipAnimations = ParseBool(val, false);
+    } else if (key == "run_permission_wait") {
+        cfg.runPermissionWait = ParseBool(val, true);
+    } else if (key == "server_busy_ms") {
+        cfg.serverBusyMs = std::atof(val.c_str());
+    } else if (key == "missile_test") {
+        const int launches = std::atoi(val.c_str());
+        cfg.missileTestLaunches = launches > 0 ? launches : 0;
+    } else if (key == "missile_trace") {
+        cfg.missileTrace = ParseBool(val, false);
+    } else if (key == "missile_test_range") {
+        cfg.missileTestRange = std::atof(val.c_str());
+    } else if (key == "missile_test_angle") {
+        cfg.missileTestAngle = std::atof(val.c_str());
+    } else if (key == "missile_test_target_speed") {
+        cfg.missileTestTargetSpeed = std::atof(val.c_str());
+    } else if (key == "missile_test_interval") {
+        cfg.missileTestInterval = std::atof(val.c_str());
+    } else if (key == "missile_test_delay") {
+        cfg.missileTestDelay = std::atof(val.c_str());
+    } else if (key == "missile_test_loadout") {
+        cfg.missileTestLoadout = val;
+    } else if (key == "missile_test_hardpoint") {
+        cfg.missileTestHardpoint = val;
+    } else if (key == "missile_test_launcher") {
+        cfg.missileTestLauncher = val;
+    } else if (key == "missile_test_ammo") {
+        cfg.missileTestAmmo = val;
+    } else if (key == "missile_test_ammo_count") {
+        cfg.missileTestAmmoCount = std::atoi(val.c_str());
     } else if (key == "trace_npc_comm" && ToLower(val) == "pdb") {
         cfg.npcCommOffsetsFromPdb = true;
     } else if (key == "trace_npc_comm") {
@@ -3010,6 +3062,20 @@ void __cdecl HookGiveClientRunPermission() {
     g_RealGiveClientRunPermission();
 }
 
+// run_permission_wait = false: the wait for the other process's frame is left out.
+void __cdecl SkipRunPermissionWait() {}
+
+void PatchRunPermissionWait(HMODULE mod, const char* procName) {
+    if (g_Config.runPermissionWait) {
+        return;
+    }
+    void* original = nullptr;
+    const bool ok = PatchModuleIat(mod, "Common.dll", procName, reinterpret_cast<void*>(&SkipRunPermissionWait),
+                                   &original);
+    WriteLogLine(std::string("\"event\":\"run_permission_wait_skipped\",\"proc\":\"") + procName + "\",\"ok\":" +
+                 (ok ? "true" : "false"));
+}
+
 // The imports of a game module that multiplayer runs replace.
 void PatchMultiplayerImports(HMODULE mod, const std::string& nameLower) {
     if (!g_UserDirRoot.empty()) {
@@ -3025,6 +3091,7 @@ void PatchMultiplayerImports(HMODULE mod, const std::string& nameLower) {
                                        reinterpret_cast<void**>(&g_RealDpClientSend));
         WriteLogLine(std::string("\"event\":\"packet_hook\",\"module\":\"remoteserver.dll\",\"ok\":") +
                      (ok ? "true" : "false"));
+        PatchRunPermissionWait(mod, "?WaitForClientRunPermission@@YAXXZ");
     } else if (nameLower == "remoteclient.dll") {
         const bool ok = PatchModuleIat(mod, "DALib.dll", "?Send@CDPClientProxy@@QAE_NPAXK@Z",
                                        reinterpret_cast<void*>(&HookDpProxySend),
@@ -3035,6 +3102,7 @@ void PatchMultiplayerImports(HMODULE mod, const std::string& nameLower) {
         PatchModuleIat(mod, "Common.dll", "?GiveClientRunPermission@@YAXXZ",
                        reinterpret_cast<void*>(&HookGiveClientRunPermission),
                        reinterpret_cast<void**>(&g_RealGiveClientRunPermission));
+        PatchRunPermissionWait(mod, "?WaitForServerRunPermission@@YAXXZ");
     }
 }
 
@@ -5699,6 +5767,611 @@ void TraceTick() {
 }
 
 // ---------------------------------------------------------------------------
+// Missile guidance trace and missile test (server role)
+// ---------------------------------------------------------------------------
+//
+// missile_trace = true or missile_test = <launches> hook three of Server.dll's Common.dll imports.
+// In Server.dll only CSrvGuided::Seek calls PhySys::AddToVelocity and
+// PhySys::AddToAngularVelocityOS, so each call is one steering call of the missile whose object it
+// passes (CSimple::GetID gives the id). A PhySys::Update call after which the system's IVP time
+// (PhySys::GetCurrentTime) has moved ran a physics step. Trace lines:
+// - `missile_step`, per physics step and tracked missile: the steering calls since the missile's
+//   previous step (`ang_calls`, `vel_calls`), the IVP time the step advanced (`step_dt`), the turn
+//   rate in rad/s after the step (`turn`), the rate the last turn call asked for (`turn_cmd`) and
+//   the length of their difference (`turn_err`), the speed after the step (`speed`), the speed at
+//   the last velocity call (`speed_call`) and the speed it asked for (`speed_cmd`), the IVP time
+//   since the missile's first steering call (`age`), the angle between nose and velocity (`nose_vel_deg`) and the distance to the test's crate
+//   (`dist`, -1 for a missile the test did not fire).
+// - `missile_frame`, per server frame while a missile is tracked: real milliseconds since the
+//   previous frame (`frame_ms`), the PhySys::Update calls and the sum of their dt, the physics
+//   steps and the steering calls of the frame.
+// - `missile_end`, when the missile is gone: its age, steps, the nearest distance to the crate
+//   and whether the crate is gone too (the explosion of a hit destroys it).
+// The missile test (MissileTestTick) gives the first player's ship a missile launcher while it is
+// docked (pub::Player::SetShipAndLoadout: missile_test_loadout with missile_test_launcher on
+// missile_test_hardpoint and missile_test_ammo_count rounds of missile_test_ammo in the hold).
+// From missile_test_delay seconds after the launch into space, every missile_test_interval
+// seconds: the previous crate goes, pub::SpaceObj::CreateLoot places a crate missile_test_range
+// metres from the ship, missile_test_angle degrees from its nose towards its x axis, moving at
+// missile_test_target_speed along the ship's y axis; IServerImpl::SetTarget locks every gun of
+// the ship on it and IServerImpl::FireWeapon fires all of them at a point straight ahead, as a
+// client's fire request does (only a seeking munition leaves a launcher on a client's shot).
+
+struct MtVec3 {
+    float x;
+    float y;
+    float z;
+};
+
+struct MtIvpTime {
+    float base;
+    float offset;
+};
+
+// pub::SpaceObj::LootInfo (src/include/Server/SpaceObjInfo.h).
+struct MtLootInfo {
+    unsigned int systemId;
+    unsigned int equipArchId;
+    unsigned int nameId;
+    unsigned int ownerObjId;
+    float velocity[3];
+    float position[3];
+    float orientation[9];
+    float angularVelocity[3];
+    unsigned int units;
+    float hitPtsScale;
+    unsigned char canAiTractor;
+    unsigned char mission;
+    unsigned int markForPlayer;
+};
+
+// EquipDesc and EquipDescVector (src/include/Common/EquipDesc.h).
+struct MtEquipDesc {
+    unsigned char cached;
+    unsigned short id;
+    unsigned int archId;
+    const char* hardpoint;  // CacheString
+    unsigned char equipped;
+    float health;
+    int count;
+    bool mission;
+    unsigned int owner;
+};
+static_assert(sizeof(MtEquipDesc) == 0x20, "EquipDesc is 0x20 bytes");
+
+struct MtEquipDescVector {
+    unsigned int allocPad;
+    MtEquipDesc* begin;
+    MtEquipDesc* end;
+    MtEquipDesc* cap;
+};
+
+// FireWeaponInfo and SetTargetInfo (src/include/Server/IServerTypes.h); the game's
+// std::vector<unsigned short> has the original's layout (an allocator word, then first, last
+// and end), of which IServerImpl::FireWeapon reads first and last.
+struct MtFireWeaponInfo {
+    unsigned int objectId;
+    float targetPos[3];
+    unsigned int allocPad;
+    unsigned short* first;
+    unsigned short* last;
+    unsigned short* end;
+};
+
+struct MtSetTargetInfo {
+    unsigned int objectId;
+    unsigned short subObjId;
+    unsigned short pad06;
+    unsigned int targetObjectId;
+    unsigned short targetSubObjId;
+    unsigned short pad0e;
+};
+
+using FnPhySysUpdate = void(__cdecl*)(unsigned int systemId, float dt);
+using FnPhySysAdd = void(__cdecl*)(void* object, const MtVec3& delta);
+using FnPhySysGetVector = MtVec3(__cdecl*)(const void* object);
+using FnPhySysGetTime = MtIvpTime(__cdecl*)(unsigned int systemId);
+// Exported member functions, called through __fastcall with a dummy edx (thiscall: this in ecx,
+// the callee pops the stack arguments).
+using FnSimpleGetId = const unsigned int*(__fastcall*)(const void* self, void* edx);
+using FnVectorMember = void(__fastcall*)(void* self, void* edx);
+using FnServerRequest = void(__fastcall*)(void* self, void* edx, unsigned int player, const void* info);
+using FnIdByName = int(__cdecl*)(unsigned int& out, const char* name);
+using FnGetLoadout = int(__cdecl*)(MtEquipDescVector& out, const unsigned int& loadoutId);
+using FnSetShipAndLoadout = int(__cdecl*)(const unsigned int& player, unsigned int shipArch,
+                                          const MtEquipDescVector& loadout);
+using FnCreateLoot = int(__cdecl*)(unsigned int& outId, const MtLootInfo& info);
+using FnDestroyObject = int(__cdecl*)(unsigned int id, int destroyType);
+
+struct MissileExports {
+    FnPhySysUpdate realUpdate = nullptr;
+    FnPhySysAdd realAddToVelocity = nullptr;
+    FnPhySysAdd realAddToAngularVelocityOS = nullptr;
+    FnPhySysGetVector getVelocity = nullptr;
+    FnPhySysGetVector getAngularVelocityOS = nullptr;
+    FnPhySysGetTime getCurrentTime = nullptr;
+    FnSimpleGetId getId = nullptr;
+};
+
+struct TrackedMissile {
+    ULONGLONG startMs = 0;
+    unsigned int target = 0;  // the test's crate; 0 for a missile the test did not fire
+    int angCalls = 0;         // steering calls since the missile's previous physics step
+    int velCalls = 0;
+    double turnCmd[3] = {};   // world-space turn rate the last turn call asked for
+    double speedCall = 0.0;   // speed at the last velocity call
+    double speedCmd = 0.0;    // speed the last velocity call asked for
+    double age = 0.0;         // IVP time of the steps since the first steering call
+    int steps = 0;
+    double minDist = -1.0;
+};
+
+struct MissileFrame {
+    LONGLONG lastQpc = 0;
+    int updates = 0;
+    double updateDt = 0.0;
+    int steps = 0;
+    int angCalls = 0;
+    int velCalls = 0;
+};
+
+MissileExports g_Missile;
+std::map<unsigned int, TrackedMissile> g_TrackedMissiles;
+MissileFrame g_MissileFrame;
+unsigned int g_MissileTestTarget = 0;  // the crate of the latest launch
+ULONGLONG g_MissileTestLaunchMs = 0;    // when the latest launch was
+
+double Length3(const double v[3]) {
+    return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+}
+
+// World = rotation * object space; the rotation is pub::SpaceObj::GetLocation's row-major matrix.
+void RotateToWorld(const float rot[9], const double local[3], double out[3]) {
+    for (int row = 0; row < 3; ++row) {
+        out[row] = rot[row * 3 + 0] * local[0] + rot[row * 3 + 1] * local[1] + rot[row * 3 + 2] * local[2];
+    }
+}
+
+TrackedMissile* TrackedMissileOf(const void* object) {
+    const unsigned int id = *g_Missile.getId(object, nullptr);
+    auto found = g_TrackedMissiles.find(id);
+    if (found == g_TrackedMissiles.end()) {
+        TrackedMissile missile;
+        missile.startMs = GetTickCount64();
+        // A missile that steers within 2 s of the test's launch is the test's.
+        missile.target = missile.startMs - g_MissileTestLaunchMs < 2000 ? g_MissileTestTarget : 0;
+        found = g_TrackedMissiles.emplace(id, missile).first;
+        char msg[160];
+        std::snprintf(msg, sizeof(msg), "\"event\":\"missile_tracked\",\"id\":%u,\"target\":%u", id,
+                      missile.target);
+        WriteTraceLine(msg);
+        WriteLogLine(std::string(msg) + ",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent("missile_tracked");
+    }
+    return &found->second;
+}
+
+void __cdecl HookAddToAngularVelocityOS(void* object, const MtVec3& delta) {
+    TrackedMissile* const missile = TrackedMissileOf(object);
+    const MtVec3 current = g_Missile.getAngularVelocityOS(object);
+    const double wanted[3] = {static_cast<double>(current.x) + delta.x,
+                              static_cast<double>(current.y) + delta.y,
+                              static_cast<double>(current.z) + delta.z};
+    float pos[3] = {};
+    float rot[9] = {};
+    const unsigned int id = *g_Missile.getId(object, nullptr);
+    if (g_TraceFns.getLocation(id, pos, rot) == 0) {
+        RotateToWorld(rot, wanted, missile->turnCmd);
+    }
+    ++missile->angCalls;
+    ++g_MissileFrame.angCalls;
+    g_Missile.realAddToAngularVelocityOS(object, delta);
+}
+
+void __cdecl HookAddToVelocity(void* object, const MtVec3& delta) {
+    TrackedMissile* const missile = TrackedMissileOf(object);
+    const MtVec3 current = g_Missile.getVelocity(object);
+    const double now[3] = {current.x, current.y, current.z};
+    const double wanted[3] = {now[0] + delta.x, now[1] + delta.y, now[2] + delta.z};
+    missile->speedCall = Length3(now);
+    missile->speedCmd = Length3(wanted);
+    ++missile->velCalls;
+    ++g_MissileFrame.velCalls;
+    g_Missile.realAddToVelocity(object, delta);
+}
+
+// One physics step done: a `missile_step` line per tracked missile that still exists.
+void TraceMissileSteps(double stepDt) {
+    for (auto& entry : g_TrackedMissiles) {
+        const unsigned int id = entry.first;
+        TrackedMissile& missile = entry.second;
+        float pos[3] = {};
+        float rot[9] = {};
+        float vel[3] = {};
+        float ang[3] = {};
+        if (g_TraceFns.getLocation(id, pos, rot) != 0 || g_TraceFns.getMotion(id, vel, ang) != 0) {
+            continue;
+        }
+        ++missile.steps;
+        missile.age += stepDt;
+        const double turn[3] = {ang[0], ang[1], ang[2]};
+        const double velocity[3] = {vel[0], vel[1], vel[2]};
+        const double speed = Length3(velocity);
+        const double turnRate = Length3(turn);
+        const double turnErr[3] = {turn[0] - missile.turnCmd[0], turn[1] - missile.turnCmd[1],
+                                   turn[2] - missile.turnCmd[2]};
+        const double nose[3] = {-rot[2], -rot[5], -rot[8]};
+        double noseVelDeg = 0.0;
+        if (speed > 0.0) {
+            const double cosine = (nose[0] * velocity[0] + nose[1] * velocity[1] + nose[2] * velocity[2]) /
+                                  (Length3(nose) * speed);
+            noseVelDeg = std::acos((std::max)(-1.0, (std::min)(1.0, cosine))) * 57.29577951308232;
+        }
+        double dist = -1.0;
+        float targetPos[3] = {};
+        float targetRot[9] = {};
+        if (missile.target != 0 && g_TraceFns.getLocation(missile.target, targetPos, targetRot) == 0) {
+            const double offset[3] = {static_cast<double>(targetPos[0]) - pos[0],
+                                      static_cast<double>(targetPos[1]) - pos[1],
+                                      static_cast<double>(targetPos[2]) - pos[2]};
+            dist = Length3(offset);
+            if (missile.minDist < 0.0 || dist < missile.minDist) {
+                missile.minDist = dist;
+            }
+        }
+        char msg[640];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"missile_step\",\"id\":%u,\"ang_calls\":%d,\"vel_calls\":%d,\"step_dt\":%.5f,"
+                      "\"turn\":%.5f,\"turn_cmd\":%.5f,\"turn_err\":%.5f,\"speed\":%.4f,\"speed_call\":%.4f,"
+                      "\"speed_cmd\":%.4f,\"age\":%.4f,\"nose_vel_deg\":%.4f,\"dist\":%.2f",
+                      id, missile.angCalls, missile.velCalls, stepDt, turnRate,
+                      missile.angCalls > 0 ? Length3(missile.turnCmd) : -1.0,
+                      missile.angCalls > 0 ? Length3(turnErr) : -1.0, speed,
+                      missile.velCalls > 0 ? missile.speedCall : -1.0,
+                      missile.velCalls > 0 ? missile.speedCmd : -1.0, missile.age, noseVelDeg,
+                      dist);
+        WriteTraceLine(msg);
+        missile.angCalls = 0;
+        missile.velCalls = 0;
+    }
+}
+
+void __cdecl HookPhySysUpdate(unsigned int systemId, float dt) {
+    const MtIvpTime before = g_Missile.getCurrentTime(systemId);
+    g_Missile.realUpdate(systemId, dt);
+    const MtIvpTime after = g_Missile.getCurrentTime(systemId);
+    ++g_MissileFrame.updates;
+    g_MissileFrame.updateDt += dt;
+    const double stepDt = (static_cast<double>(after.base) - before.base) +
+                          (static_cast<double>(after.offset) - before.offset);
+    if (after.base == before.base && after.offset == before.offset) {
+        return;
+    }
+    ++g_MissileFrame.steps;
+    TraceMissileSteps(stepDt);
+}
+
+// Server.dll's imports, once its module is patched (PatchMultiplayerImports).
+void InstallMissileHooks(HMODULE serverDll) {
+    HMODULE common = GetModuleHandleA("common.dll");
+    if (common == nullptr) {
+        return;
+    }
+    g_Missile.getVelocity = reinterpret_cast<FnPhySysGetVector>(
+        GetProcAddress(common, "?GetVelocity@PhySys@@YA?AVVector@@PBUCObject@@@Z"));
+    g_Missile.getAngularVelocityOS = reinterpret_cast<FnPhySysGetVector>(
+        GetProcAddress(common, "?GetAngularVelocityOS@PhySys@@YA?AVVector@@PBUCObject@@@Z"));
+    g_Missile.getCurrentTime = reinterpret_cast<FnPhySysGetTime>(
+        GetProcAddress(common, "?GetCurrentTime@PhySys@@YA?AVIVP_Time@@I@Z"));
+    g_Missile.getId = reinterpret_cast<FnSimpleGetId>(GetProcAddress(common, "?GetID@CSimple@@QBEABIXZ"));
+    const bool resolved = ResolveTraceExports() && g_Missile.getVelocity && g_Missile.getAngularVelocityOS &&
+                          g_Missile.getCurrentTime && g_Missile.getId;
+    bool update = false;
+    bool velocity = false;
+    bool angular = false;
+    if (resolved) {
+        update = PatchModuleIat(serverDll, "Common.dll", "?Update@PhySys@@YAXIM@Z",
+                                reinterpret_cast<void*>(&HookPhySysUpdate),
+                                reinterpret_cast<void**>(&g_Missile.realUpdate));
+        velocity = PatchModuleIat(serverDll, "Common.dll", "?AddToVelocity@PhySys@@YAXPAUCObject@@ABVVector@@@Z",
+                                  reinterpret_cast<void*>(&HookAddToVelocity),
+                                  reinterpret_cast<void**>(&g_Missile.realAddToVelocity));
+        angular = PatchModuleIat(serverDll, "Common.dll",
+                                 "?AddToAngularVelocityOS@PhySys@@YAXPAUCObject@@ABVVector@@@Z",
+                                 reinterpret_cast<void*>(&HookAddToAngularVelocityOS),
+                                 reinterpret_cast<void**>(&g_Missile.realAddToAngularVelocityOS));
+    }
+    char msg[200];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"missile_hooks\",\"exports\":%s,\"update\":%s,\"add_velocity\":%s,\"add_angular\":%s",
+                  resolved ? "true" : "false", update ? "true" : "false", velocity ? "true" : "false",
+                  angular ? "true" : "false");
+    WriteLogLine(msg);
+}
+
+// The frame's `missile_frame` line and the `missile_end` of every missile that is gone.
+void TraceMissileFrame() {
+    LARGE_INTEGER now = {};
+    QueryPerformanceCounter(&now);
+    const double frameMs = g_MissileFrame.lastQpc != 0
+                               ? static_cast<double>(now.QuadPart - g_MissileFrame.lastQpc) * 1000.0 / g_QpcFrequency
+                               : 0.0;
+    g_MissileFrame.lastQpc = now.QuadPart;
+    if (!g_TrackedMissiles.empty()) {
+        char msg[300];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"missile_frame\",\"frame_ms\":%.3f,\"updates\":%d,\"update_dt\":%.5f,\"steps\":%d,"
+                      "\"ang_calls\":%d,\"vel_calls\":%d,\"missiles\":%u",
+                      frameMs, g_MissileFrame.updates, g_MissileFrame.updateDt, g_MissileFrame.steps,
+                      g_MissileFrame.angCalls, g_MissileFrame.velCalls,
+                      static_cast<unsigned int>(g_TrackedMissiles.size()));
+        WriteTraceLine(msg);
+    }
+    g_MissileFrame.updates = 0;
+    g_MissileFrame.updateDt = 0.0;
+    g_MissileFrame.steps = 0;
+    g_MissileFrame.angCalls = 0;
+    g_MissileFrame.velCalls = 0;
+
+    for (auto it = g_TrackedMissiles.begin(); it != g_TrackedMissiles.end();) {
+        float pos[3] = {};
+        float rot[9] = {};
+        if (g_TraceFns.getLocation(it->first, pos, rot) == 0) {
+            ++it;
+            continue;
+        }
+        const TrackedMissile& missile = it->second;
+        const bool targetGone = missile.target != 0 && g_TraceFns.getLocation(missile.target, pos, rot) != 0;
+        char msg[300];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"missile_end\",\"id\":%u,\"age_s\":%.3f,\"steps\":%d,\"min_dist\":%.2f,\"target\":%u,"
+                      "\"target_gone\":%s",
+                      it->first, static_cast<double>(GetTickCount64() - missile.startMs) / 1000.0, missile.steps,
+                      missile.minDist, missile.target, targetGone ? "true" : "false");
+        WriteTraceLine(msg);
+        WriteLogLine(std::string(msg) + ",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent("missile_end");
+        if (targetGone) {
+            CountGameEvent("missile_hit");
+        }
+        it = g_TrackedMissiles.erase(it);
+    }
+}
+
+enum class MissileTestState { WaitDocked, WaitSpace, Firing, Done };
+
+struct MissileTest {
+    MissileTestState state = MissileTestState::WaitDocked;
+    ULONGLONG nextMs = 0;
+    int launches = 0;
+    unsigned int launcherArch = 0;
+    unsigned int ammoArch = 0;
+};
+
+MissileTest g_MissileTest;
+
+// Gives the docked player's ship the test loadout; false when something is missing.
+bool EquipMissileTestShip(unsigned int playerId) {
+    HMODULE server = GetModuleHandleA("server.dll");
+    HMODULE common = GetModuleHandleA("common.dll");
+    const auto getLoadoutId = reinterpret_cast<FnIdByName>(GetProcAddress(server, "?GetLoadoutID@pub@@YAHAAIPBD@Z"));
+    const auto getEquipmentId = reinterpret_cast<FnIdByName>(GetProcAddress(server, "?GetEquipmentID@pub@@YAHAAIPBD@Z"));
+    const auto getLoadout = reinterpret_cast<FnGetLoadout>(
+        GetProcAddress(server, "?GetLoadout@pub@@YAHAAUEquipDescVector@@ABI@Z"));
+    const auto getShipArch = reinterpret_cast<FnPlayerGetId>(GetProcAddress(server, "?GetShipID@Player@pub@@YAHABIAAI@Z"));
+    const auto setShipAndLoadout = reinterpret_cast<FnSetShipAndLoadout>(
+        GetProcAddress(server, "?SetShipAndLoadout@Player@pub@@YAHABIIABUEquipDescVector@@@Z"));
+    const auto destroyVector = reinterpret_cast<FnVectorMember>(GetProcAddress(common, "??1EquipDescVector@@QAE@XZ"));
+    const auto cargoBay = reinterpret_cast<const char* const*>(
+        GetProcAddress(common, "?CARGO_BAY_HP_NAME@EquipDesc@@2UCacheString@@B"));
+    if (!getLoadoutId || !getEquipmentId || !getLoadout || !getShipArch || !setShipAndLoadout ||
+        !destroyVector || !cargoBay) {
+        WriteLogLine("\"event\":\"missile_test_setup\",\"ok\":false,\"detail\":\"exports\"");
+        return false;
+    }
+    unsigned int loadoutId = 0;
+    unsigned int shipArch = 0;
+    const int loadoutResult = getLoadoutId(loadoutId, g_Config.missileTestLoadout.c_str());
+    const int launcherResult = getEquipmentId(g_MissileTest.launcherArch, g_Config.missileTestLauncher.c_str());
+    const int ammoResult = getEquipmentId(g_MissileTest.ammoArch, g_Config.missileTestAmmo.c_str());
+    const int shipResult = getShipArch(playerId, shipArch);
+    MtEquipDescVector loadout = {};
+    const int getResult = loadoutResult == 0 ? getLoadout(loadout, loadoutId) : -1;
+    std::vector<MtEquipDesc> items;
+    if (loadout.begin != nullptr) {
+        items.assign(loadout.begin, loadout.end);
+    }
+    destroyVector(&loadout, nullptr);
+    bool mounted = false;
+    for (MtEquipDesc& item : items) {
+        if (item.hardpoint != nullptr && _stricmp(item.hardpoint, g_Config.missileTestHardpoint.c_str()) == 0) {
+            item.archId = g_MissileTest.launcherArch;
+            mounted = true;
+        }
+    }
+    MtEquipDesc ammo = {};
+    ammo.archId = g_MissileTest.ammoArch;
+    ammo.hardpoint = *cargoBay;
+    ammo.health = 1.0f;
+    ammo.count = g_Config.missileTestAmmoCount;
+    items.push_back(ammo);
+    MtEquipDescVector changed = {};
+    changed.begin = items.data();
+    changed.end = items.data() + items.size();
+    changed.cap = changed.end;
+    const bool ready = loadoutResult == 0 && launcherResult == 0 && ammoResult == 0 && shipResult == 0 &&
+                       getResult == 0 && mounted;
+    const int setResult = ready ? setShipAndLoadout(playerId, shipArch, changed) : -1;
+    char msg[400];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"missile_test_setup\",\"ok\":%s,\"loadout\":%d,\"launcher\":%d,\"ammo\":%d,\"ship\":%d,"
+                  "\"get_loadout\":%d,\"mounted\":%s,\"items\":%u,\"set\":%d",
+                  (ready && setResult == 0) ? "true" : "false", loadoutResult, launcherResult, ammoResult,
+                  shipResult, getResult, mounted ? "true" : "false", static_cast<unsigned int>(items.size()),
+                  setResult);
+    WriteLogLine(msg);
+    WriteTraceLine(msg);
+    return ready && setResult == 0;
+}
+
+// One launch from the player's ship (see the section comment).
+void LaunchTestMissile(unsigned int playerId, unsigned int ship, unsigned int system) {
+    HMODULE server = GetModuleHandleA("server.dll");
+    const auto createLoot = reinterpret_cast<FnCreateLoot>(
+        GetProcAddress(server, "?CreateLoot@SpaceObj@pub@@YAHAAIABULootInfo@12@@Z"));
+    const auto destroyObject = reinterpret_cast<FnDestroyObject>(
+        GetProcAddress(server, "?Destroy@SpaceObj@pub@@YAHIW4DestroyType@@@Z"));
+    const auto setTarget = reinterpret_cast<FnServerRequest>(
+        GetProcAddress(server, "?SetTarget@IServerImpl@@UAEXIABUSetTargetInfo@@@Z"));
+    const auto fireWeapon = reinterpret_cast<FnServerRequest>(
+        GetProcAddress(server, "?FireWeapon@IServerImpl@@UAEXIABUFireWeaponInfo@@@Z"));
+    void* const serverImpl = reinterpret_cast<void*>(GetProcAddress(server, "g_Server"));
+    if (!createLoot || !destroyObject || !setTarget || !fireWeapon || !serverImpl) {
+        WriteLogLine("\"event\":\"missile_launch\",\"ok\":false,\"detail\":\"exports\"");
+        return;
+    }
+    if (g_MissileTestTarget != 0) {
+        destroyObject(g_MissileTestTarget, 0);  // DESTROY_VANISH
+        g_MissileTestTarget = 0;
+    }
+    float shipPos[3] = {};
+    float rot[9] = {};
+    if (g_TraceFns.getLocation(ship, shipPos, rot) != 0) {
+        return;
+    }
+    const double nose[3] = {-rot[2], -rot[5], -rot[8]};
+    const double side[3] = {rot[0], rot[3], rot[6]};
+    const double up[3] = {rot[1], rot[4], rot[7]};
+    const double angle = g_Config.missileTestAngle * 0.017453292519943295;
+    MtLootInfo crate = {};
+    crate.systemId = system;
+    crate.equipArchId = g_MissileTest.ammoArch;
+    crate.units = 1;
+    crate.hitPtsScale = 1.0f;
+    crate.orientation[0] = crate.orientation[4] = crate.orientation[8] = 1.0f;
+    for (int axis = 0; axis < 3; ++axis) {
+        const double direction = std::cos(angle) * nose[axis] + std::sin(angle) * side[axis];
+        crate.position[axis] = static_cast<float>(shipPos[axis] + g_Config.missileTestRange * direction);
+        crate.velocity[axis] = static_cast<float>(g_Config.missileTestTargetSpeed * up[axis]);
+    }
+    unsigned int crateId = 0;
+    const int lootResult = createLoot(crateId, crate);
+    g_MissileTestTarget = lootResult == 0 ? crateId : 0;
+
+    // Every equipment id up to 255 locks on the crate and fires; of the fired ones only a missile
+    // launcher launches anything (a gun fires nothing on a client's shot).
+    std::vector<unsigned short> ids;
+    for (unsigned short id = 2; id < 256; ++id) {
+        ids.push_back(id);
+    }
+    for (unsigned short id : ids) {
+        MtSetTargetInfo lock = {};
+        lock.objectId = ship;
+        lock.subObjId = id;
+        lock.targetObjectId = crateId;
+        lock.targetSubObjId = 1;  // SUBOBJ_ID_ROOT
+        setTarget(serverImpl, nullptr, playerId, &lock);
+    }
+    MtFireWeaponInfo fire = {};
+    fire.objectId = ship;
+    for (int axis = 0; axis < 3; ++axis) {
+        fire.targetPos[axis] = static_cast<float>(shipPos[axis] + 10000.0 * nose[axis]);
+    }
+    fire.first = ids.data();
+    fire.last = ids.data() + ids.size();
+    fire.end = fire.last;
+    // The ship's own rounds before and after the shot.
+    const auto enumerateShipCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
+        GetProcAddress(server, "?EnumerateCargo@SpaceObj@pub@@YAHABIAAUCCargoEnumerator@2@@Z"));
+    auto shipRounds = [&]() {
+        CargoCollector shipCargo;
+        if (enumerateShipCargo == nullptr || enumerateShipCargo(ship, shipCargo) != 0) {
+            return -2;
+        }
+        for (const auto& item : shipCargo.items) {
+            if (item.first == g_MissileTest.ammoArch) {
+                return item.second;
+            }
+        }
+        return -1;
+    };
+    const int shipRoundsBefore = shipRounds();
+    g_MissileTestLaunchMs = GetTickCount64();
+    fireWeapon(serverImpl, nullptr, playerId, &fire);
+    const int shipRoundsAfter = shipRounds();
+    ++g_MissileTest.launches;
+    char msg[512];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"missile_launch\",\"n\":%d,\"ship\":%u,\"ship_pos\":[%.2f,%.2f,%.2f],\"target\":%u,"
+                  "\"target_pos\":[%.2f,%.2f,%.2f],\"loot\":%d,\"range\":%.1f,\"angle\":%.1f,\"target_speed\":%.1f,"
+                  "\"rounds_before\":%d,\"rounds_after\":%d",
+                  g_MissileTest.launches, ship, shipPos[0], shipPos[1], shipPos[2], crateId, crate.position[0],
+                  crate.position[1], crate.position[2], lootResult, g_Config.missileTestRange,
+                  g_Config.missileTestAngle, g_Config.missileTestTargetSpeed, shipRoundsBefore, shipRoundsAfter);
+    WriteTraceLine(msg);
+    WriteLogLine(std::string(msg) + ",\"frame\":" + std::to_string(g_TotalFrames));
+    CountGameEvent("missile_launch");
+}
+
+void MissileTestTick() {
+    if (g_Config.missileTestLaunches <= 0 || g_MissileTest.state == MissileTestState::Done ||
+        !ResolveTraceExports()) {
+        return;
+    }
+    const unsigned int playerId = 1;
+    unsigned int ship = 0;
+    unsigned int system = 0;
+    unsigned int base = 0;
+    if (g_TraceFns.getShip(playerId, ship) != 0) {
+        ship = 0;
+    }
+    if (g_TraceFns.getSystem(playerId, system) != 0) {
+        system = 0;
+    }
+    if (g_TraceFns.getBase(playerId, base) != 0) {
+        base = 0;
+    }
+    const ULONGLONG nowMs = GetTickCount64();
+    switch (g_MissileTest.state) {
+    case MissileTestState::WaitDocked:
+        if (base != 0) {
+            g_MissileTest.state = EquipMissileTestShip(playerId) ? MissileTestState::WaitSpace : MissileTestState::Done;
+        }
+        break;
+    case MissileTestState::WaitSpace:
+        if (ship != 0 && base == 0) {
+            g_MissileTest.state = MissileTestState::Firing;
+            g_MissileTest.nextMs = nowMs + static_cast<ULONGLONG>(g_Config.missileTestDelay * 1000.0);
+        }
+        break;
+    case MissileTestState::Firing:
+        if (ship == 0 || base != 0 || nowMs < g_MissileTest.nextMs) {
+            break;
+        }
+        if (g_MissileTest.launches >= g_Config.missileTestLaunches) {
+            g_MissileTest.state = MissileTestState::Done;
+            WriteLogLine("\"event\":\"missile_test_done\",\"launches\":" + std::to_string(g_MissileTest.launches) +
+                         ",\"frame\":" + std::to_string(g_TotalFrames));
+            CountGameEvent("missile_test_done");
+            break;
+        }
+        LaunchTestMissile(playerId, ship, system);
+        g_MissileTest.nextMs = nowMs + static_cast<ULONGLONG>(g_Config.missileTestInterval * 1000.0);
+        break;
+    case MissileTestState::Done:
+        break;
+    }
+}
+
+void MissileTick() {
+    if (g_Missile.realUpdate == nullptr) {
+        return;
+    }
+    TraceMissileFrame();
+    MissileTestTick();
+}
+
+// ---------------------------------------------------------------------------
 // In-process virtual mouse, keyboard, focus, and DirectInput8 hooks
 // ---------------------------------------------------------------------------
 
@@ -7010,9 +7683,13 @@ void EnsureWatchdogStarted() {
 }
 
 void InstallContentHooks();
+void InstallMissileHooks(HMODULE serverDll);
+void MissileTick();
+bool g_MissileHooksTried = false;
 
 // One server frame (server role): the frame count, Content.dll's trace hooks once Server.dll
-// has loaded it, the trace sample, and the watchdog from the first frame on.
+// has loaded it, the trace sample, the missile trace and test, and the watchdog from the first
+// frame on.
 void ServerTick() {
     ++g_TotalFrames;
     if (g_TotalFrames == 1) {
@@ -7022,6 +7699,23 @@ void ServerTick() {
     InstallContentHooks();
     NoteForegroundChange();
     TraceTick();
+    if (!g_MissileHooksTried && (g_Config.missileTrace || g_Config.missileTestLaunches > 0)) {
+        HMODULE serverDll = GetModuleHandleA("server.dll");
+        if (serverDll != nullptr) {
+            g_MissileHooksTried = true;
+            InstallMissileHooks(serverDll);
+        }
+    }
+    MissileTick();
+    if (g_Config.serverBusyMs > 0.0 && (g_TotalFrames % 2) == 0) {
+        LARGE_INTEGER start = {};
+        LARGE_INTEGER now = {};
+        QueryPerformanceCounter(&start);
+        const LONGLONG busyTicks = static_cast<LONGLONG>(g_Config.serverBusyMs * g_QpcFrequency / 1000.0);
+        do {
+            QueryPerformanceCounter(&now);
+        } while (now.QuadPart - start.QuadPart < busyTicks);
+    }
 }
 
 // ---------------------------------------------------------------------------

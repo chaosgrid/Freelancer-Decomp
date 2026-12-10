@@ -47,6 +47,7 @@ CSrvGuided::CSrvGuided()
     : m_Phantom(nullptr)
     , m_Triggered(false)
     , m_TriggerObjID(0)
+    , m_LastSeekStep(0)
 {
 }
 
@@ -109,6 +110,10 @@ void CSrvGuided::Arm()
 {
     PhySys::CController::Register(static_cast<PhySys::CController*>(this), m_Object);
 
+    // One step back, so the first Update steers.
+    unsigned int const systemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+    m_LastSeekStep = PhySys::GetStepCount(systemID) - 1;
+
     // A proximity phantom only for a strictly positive (squared) detonation distance.
     Archetype::CMunitionArchetype const* const arch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
@@ -126,8 +131,7 @@ void CSrvGuided::Arm()
                                0.0f, 0.0f, 1.0f);
     parms.Listener = nullptr;
 
-    // The system's nickname id.
-    parms.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+    parms.SystemID = systemID;
 
     // The group name is passed as the format string, as in the original.
     std::sprintf(parms.Name, PhySys::GetCollisionGroup(m_Object));
@@ -226,7 +230,16 @@ bool CSrvGuided::Update(float dt)
                 targetVel = velTarget->GetVelocity();
         }
 
-        Seek(targetPos, targetVel);
+        // Seek's changes take effect at the next physics step, and Seek reads the velocities
+        // without them. A multiplayer server ticks more often than its physics steps (a short
+        // frame does not step, a system without players never does), so there Seek runs once
+        // per step. In single player the client steps once per server tick.
+        unsigned int const stepCount = PhySys::GetStepCount(GetOwnerSystem()->GetSystemInfo()->NicknameID);
+        if (SinglePlayer() || stepCount != m_LastSeekStep)
+        {
+            m_LastSeekStep = stepCount;
+            Seek(targetPos, targetVel);
+        }
     }
     else
     {
