@@ -1,16 +1,16 @@
 // Private vector arithmetic of the Thorn splines.
 //
 // Used by SplinePath.cpp, SplineQuaternion.cpp and ParamCurve.cpp: scale, add, subtract and
-// negate on 3-vectors (the "Stored" variants are the ones retail inlines, the others its helper
-// functions), the Catmull-Rom position and tangent evaluators and the vector lerp. Where retail keeps a value in
-// an x87 register across several operations, the C++ keeps it inside one expression; every
-// assignment to a float rounds as retail's float stores do.
+// negate on 3-vectors (the "Stored" variants store Z, Y, X in that order, as the original's
+// inline code does), the Catmull-Rom position and tangent evaluators and the vector lerp. Where
+// the original keeps a value in an x87 register across several operations, the C++ keeps it
+// inside one expression; every assignment to a float rounds as the original's float stores do.
 //
 // Retail: Thorn.dll, the vector helpers of the spline code.
 
 #pragma once
 
-// Private Thorn arithmetic. FUN_06f21000 and its vector helpers.
+// Private Thorn spline arithmetic.
 namespace ThornSplineMath
 {
     inline void Scale(float* dst, const float* src, float factor)
@@ -41,7 +41,7 @@ namespace ThornSplineMath
         dst[0] = src[0] + src[0];
     }
 
-    // Inlined operations in FUN_06f21000 evaluate/store Z, Y, X in that order.
+    // Evaluates and stores Z, Y, X in that order.
     inline void Subtract(float* dst, const float* a, const float* b)
     {
         dst[2] = a[2] - b[2];
@@ -86,8 +86,8 @@ namespace ThornSplineMath
         float twiceP1[3], minusP0[3], delta[3], linear[3];
         float fourP2[3], fiveP1[3], twiceP0[3], quadratic[3];
         float threeP2[3], threeP1[3], cubic[3], sum[3];
-        // Steps in retail order (06f21039..06f21352); helper calls are FUN_06f235a0 (scale),
-        // FUN_06f23090 (negate), FUN_06f23540 (add), FUN_06f23570 (subtract), the rest inline.
+        // The steps run in the original's order; the Stored variants stand for its inline
+        // operations, the others for its helper calls.
         Scale(twiceP1, p1, 2.0f);
         Negate(minusP0, p0);
         Add(delta, minusP0, p2);
@@ -116,16 +116,16 @@ namespace ThornSplineMath
         resultVector[2] = roundedZ * half;
     }
 
-    // Six retail sites zero-extend the sample index to a qword before the multiply, then
-    // store the float product.
+    // Zero-extends the sample index to 64 bits before the multiply, as the original does at six
+    // places, then stores the float product.
     inline float SampleParameter(int index, float step)
     {
         const long long unsignedIndex = (unsigned int)index;
         return (float)((double)unsignedIndex * step);
     }
 
-    // The identical interpolation tails of FUN_06f230b0 and FUN_06f23230. X rounds its product,
-    // Z its difference, Y neither.
+    // The interpolation tail shared by the position and tangent evaluators. X rounds its
+    // product, Z its difference, Y neither.
     inline void Lerp3D(const float* a, const float* b, float fraction, float* resultVector)
     {
         const float xProduct = (b[0] - a[0]) * fraction;
@@ -140,7 +140,7 @@ namespace ThornSplineMath
     {
         float minusP0[3], delta[3], fourP2[3], fiveP1[3], twiceP0[3];
         float quadratic[3], threeP2[3], threeP1[3], cubic[3], sum[3];
-        // Steps in FUN_06f213d0's order (06f213eb..06f216d8).
+        // The steps run in the original's order.
         Negate(minusP0, p0);
         Add(delta, minusP0, p2);
         Scale(fourP2, p2, 4.0f);

@@ -33,8 +33,8 @@ CI3DMathEngine* AcquireSceneCsysMathEngine();
 
 CI3DMathEngine* AcquireSceneEventMathEngine();
 
-// Raw DWORD pose copy (FUN_06f38950/06f38a80). Forward reads/stores
-// keep overlapping outputs right and avoid x87 conversion.
+// Raw word-by-word pose copy. Forward reads and stores keep overlapping outputs right and avoid
+// x87 conversion.
 void CopyPoseWordsForward(float* dst, const float* src, int count);
 
 void CopyPoseWordsForward(Vector* dst, const Vector* src);
@@ -49,22 +49,23 @@ void Copy9(float* dst, const float* src);
 
 void Copy9(Matrix* dst, const Matrix* src);
 
-// Separate input/output, all FLD/FCHS before stores.
+// All three components are read and negated before the first store, so result may be source.
 void NegateVector3(Vector* result, const Vector* source);
 
-// Every word is read before the first store; word [1][0] is a raw copy.
+// Every word is read before the first store, so out9 may be in9.
 void Transpose9(Matrix* out9, const Matrix* in9);
 
-// Math +0x38 TransposeTransform(out, csys.Orient, csys.Pos).
-// Retail consumes the result without testing the Genresult and has no
-// manual-math fallback.
+// The math engine's TransposeTransform of the csys position by the csys rotation. As in the
+// original, the result is used without testing the Genresult and there is no fallback that does
+// the math by hand.
 void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys);
 
 // Nine then three forward DWORD copies. Reading each word
 // just before its store keeps overlapping buffers right.
 void PackCsysWords(void* destination, const void* orientation, const void* position);
 
-// FUN_06f3b9a0 + FUN_06f23090 + FUN_06f3b670 + pack. Inverse of parent Csys.
+// Inverse of the parent csys: TransposeTransformCsysPos, NegateVector3 and Transpose9, packed
+// into one Transform.
 void InvertParentCsys(Transform* out12, const ThornCsys* csys);
 
 
@@ -75,24 +76,25 @@ enum class EventInverseNegateOrder
     ORIENTATION
 };
 
-// FUN_06f409a0's inline negate: each component is stored before the next.
+// The negation in GetRelativePosition's inline inverse: each component is stored before the
+// next.
 void NegateInversePositionWords(Vector* words);
 
-// FUN_06f40b30's inline negate runs Z/Y/X.
+// The negation in GetRelativeOrientation's inline inverse runs Z, Y, X.
 void NegateInverseOrientationWords(Vector* words);
 
-// Inline inverse in entity/event consumers uses DAT_06f61e20, distinct
-// from FUN_06f3b9a0's DAT_06f61e1c. The foreign output is consumed even
-// when its Genresult reports failure.
+// The inline inverse of the entity and event code. It uses its own cached math engine, separate
+// from TransposeTransformCsysPos's. The math engine's output is used even when its Genresult
+// reports failure.
 void InvertEventParentCsys(Transform* out12, const ThornCsys* csys,
                            EventInverseNegateOrder negateOrder = EventInverseNegateOrder::SHARED);
 
-// Retail calls the typed foreign slots without native wrapper guards.
+// Calls the math engine directly, as the original does; no wrapper guard runs first.
 Genresult SceneMathTransform(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source);
 
 Genresult SceneMathMulMatrix(CI3DMathEngine* math, Matrix* out, const Matrix* a, const Matrix* b);
 
-// SPATIAL: math +0x50 writes straight into the event-owned destination, so
+// SPATIAL: the math engine's MatrixToQuaternion writes straight into the event-owned destination, so
 // a later FP exception leaves the components already written.
 void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const void* source);
 

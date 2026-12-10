@@ -25,8 +25,8 @@
 #include <windows.h>
 #include "ThornSceneInternal.h"
 
-CI3DMathEngine* g_SceneEventMathEngine = nullptr; // DAT_06f61e20: retained, no Release.
-CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no Release.
+CI3DMathEngine* g_SceneEventMathEngine = nullptr; // Retained, never released.
+CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // Retained, never released.
 
 
 CI3DMathEngine* AcquireSceneCsysMathEngine()
@@ -39,8 +39,8 @@ CI3DMathEngine* AcquireSceneEventMathEngine()
     return MathEngineCached(g_SceneEventMathEngine);
 }
 
-// Raw DWORD pose copy (FUN_06f38950/06f38a80). Forward reads/stores
-// keep overlapping outputs right and avoid x87 conversion.
+// Raw word-by-word pose copy. Forward reads and stores keep overlapping outputs right and avoid
+// x87 conversion.
 void CopyPoseWordsForward(float* dst, const float* src, int count)
 {
     for (int index = 0; index < count; ++index)
@@ -95,9 +95,8 @@ void NegateVector3(Vector* result, const Vector* source)
     *result = {x, y, z};
 }
 
-// Every word is read before the first store, so Out9 may be In9. Retail moves
-// the [1][0] word with integer moves and the other eight through FLD/FSTP; here all nine are
-// plain assignments (docs/deviations.md, "Float copies through the x87 stack are plain
+// Every word is read before the first store, so out9 may be in9. All nine are plain float
+// assignments (docs/deviations.md, "Float copies through the x87 stack are plain
 // assignments").
 // Retail: 0x06f3b670
 void Transpose9(Matrix* out9, const Matrix* in9)
@@ -122,14 +121,14 @@ void Transpose9(Matrix* out9, const Matrix* in9)
     out9->e[2][2] = e22;
 }
 
-// Math +0x38 TransposeTransform(out, csys.Orient, csys.Pos).
-// Retail consumes the result without testing the Genresult and has no
-// manual-math fallback.
+// The math engine's TransposeTransform of the csys position by the csys rotation. As in the
+// original, the result is used without testing the Genresult and there is no fallback that does
+// the math by hand.
 // Retail: 0x06f3b9a0
 void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys)
 {
     CI3DMathEngine* math = AcquireSceneCsysMathEngine();
-    // Snapshot the live input only after factory acquisition, as retail does.
+    // Snapshot the live input only after the math engine is acquired, as the original does.
     Matrix orientation;
     Vector position;
     Vector result;
@@ -161,7 +160,8 @@ void PackCsysWords(void* destination, const void* orientation, const void* posit
     }
 }
 
-// FUN_06f3b9a0 + FUN_06f23090 + FUN_06f3b670 + pack. Inverse of parent Csys.
+// Inverse of the parent csys: TransposeTransformCsysPos, NegateVector3 and Transpose9, packed
+// into one Transform.
 void InvertParentCsys(Transform* out12, const ThornCsys* csys)
 {
     Vector tmp;
@@ -173,7 +173,8 @@ void InvertParentCsys(Transform* out12, const ThornCsys* csys)
     PackCsysWords(out12, &transposed, &neg);
 }
 
-// FUN_06f409a0's inline negate: each component is stored before the next.
+// The negation in GetRelativePosition's inline inverse: each component is stored before the
+// next.
 void NegateInversePositionWords(Vector* words)
 {
     words->x = -words->x;
@@ -181,7 +182,7 @@ void NegateInversePositionWords(Vector* words)
     words->z = -words->z;
 }
 
-// FUN_06f40b30's inline negate runs Z/Y/X.
+// The negation in GetRelativeOrientation's inline inverse runs Z, Y, X.
 void NegateInverseOrientationWords(Vector* words)
 {
     words->z = -words->z;
@@ -189,9 +190,9 @@ void NegateInverseOrientationWords(Vector* words)
     words->x = -words->x;
 }
 
-// Inline inverse in entity/event consumers uses DAT_06f61e20, distinct
-// from FUN_06f3b9a0's DAT_06f61e1c. The foreign output is consumed even
-// when its Genresult reports failure.
+// The inline inverse of the entity and event code. It uses its own cached math engine, separate
+// from TransposeTransformCsysPos's. The math engine's output is used even when its Genresult
+// reports failure.
 void InvertEventParentCsys(Transform* out12, const ThornCsys* csys,
                            EventInverseNegateOrder negateOrder)
 {
@@ -215,7 +216,8 @@ void InvertEventParentCsys(Transform* out12, const ThornCsys* csys,
         else
             NegateInverseOrientationWords(&neg);
     }
-    // Raw transpose (integer moves), as in the inline inverse of FUN_06f409a0/06f40b30.
+    // Raw word transpose, as in the inline inverse of GetRelativePosition and
+    // GetRelativeOrientation.
     Matrix transposed;
     for (int row = 0; row < 3; ++row)
     {
@@ -225,7 +227,7 @@ void InvertEventParentCsys(Transform* out12, const ThornCsys* csys,
     PackCsysWords(out12, &transposed, &neg);
 }
 
-// Retail calls the typed foreign slots without native wrapper guards.
+// Calls the math engine directly, as the original does; no wrapper guard runs first.
 Genresult SceneMathTransform(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source)
 {
     // All callers pass a distinct output buffer.
@@ -297,7 +299,7 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
             target->Phi = phi;
         }
     }
-    // Each integer is widened to double, so it enters the product unrounded as with FILD.
+    // Each integer is widened to double, so it enters the product unrounded.
     const float red = static_cast<float>(source->Color[0] * static_cast<double>(COLOR_SCALE));
     const float green = static_cast<float>(source->Color[1] * static_cast<double>(COLOR_SCALE));
     const float blue = static_cast<float>(source->Color[2] * static_cast<double>(COLOR_SCALE));
@@ -381,7 +383,7 @@ void CThornEntity::UnpackLightProps(const ThornLightProps* in)
 
 int LightColorToInteger(const float* value)
 {
-    // Float * 255.0, qword _ftol, low 32 bits kept.
+    // Float times 255.0, truncated to a 64-bit integer, low 32 bits kept.
     const __int64 converted = (__int64)((double)(*value) * 255.0);
     const unsigned int word = (unsigned int)converted;
     int result;

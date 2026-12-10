@@ -29,7 +29,7 @@
 // Variables local to this file.
 namespace
 {
-    CI3DMathEngine* g_SpatialWriterMathEngine = nullptr; // DAT_06f61df0: retained, no Release.
+    CI3DMathEngine* g_SpatialWriterMathEngine = nullptr; // Retained, never released.
 } // namespace
 
 
@@ -40,8 +40,7 @@ namespace
         "UNKNOWN_ENTITY", "COMPOUND",    "DEFORMABLE", "CAMERA",     "MONITOR",
         "LIGHT",          "SOUND",       "MARKER",     "HARDPOINT",  "SCENE",
         "SUB_SCENE",      "MOTION_PATH", "DELETED",    "PSYS"};
-    // Retail table PTR_s_UNDEFINED_EVENT_06f5e090 (indexed by FUN_06f27bf0);
-    // spellings and order are the serializer/parser format.
+    // Spellings and order are the serializer/parser format.
     static const char* const g_EventTypeNames[] = {
         "UNDEFINED_EVENT",          "START_MOTION",
         "START_SOUND",              "START_IK",
@@ -67,7 +66,7 @@ namespace
     {
         if (type < 0 || type > THORN_EVENT_TYPE_MAX)
             return g_EventTypeNames[0];
-        // Retail maps the numeric ID to the table position first.
+        // The numeric ID is mapped to the table position first.
         static const int eventIDs[] = {0, 10, 3, 11, 6, 8, 4, 5, 7, 2, 9, 12, 1,
                                         13, 14, 15, 16, 17, 18, 19};
         for (int index = 0; index < 20; ++index)
@@ -84,7 +83,7 @@ namespace
                type == THORN_ENTITY_SCENE || type == THORN_ENTITY_SUB_SCENE || type == THORN_ENTITY_MOTION_PATH || type == THORN_ENTITY_PSYS;
     }
 
-    // Holds the save file system (FUN_06f2d2c0); releases it on unwind.
+    // Holds the save file system; releases it on unwind.
     struct ThornSaveFileSystemOwner
     {
         IFileSystem* FileSystem;
@@ -129,9 +128,10 @@ namespace
             m_Data = new (std::nothrow) char[m_StorageCapacity];
         }
 
+        // Retail: 0x06f2ca00
         ~ThornSaveBuf() noexcept(false)
         {
-            // FUN_06f2ca00: no flush.
+            // No flush.
             delete[] m_Data;
             m_FileSystemOwner.Release();
         }
@@ -162,9 +162,10 @@ namespace
         int SaveMatrixValues(const char* format, const Matrix* orientation);
     };
 
+    // Retail: 0x06f2ca80
     int ThornSaveBuf::Flush()
     {
-        // FUN_06f2ca80: one write, return value ignored; a short write still
+        // One write, return value ignored; a short write still
         // discards the whole buffer and is not retried.
         if (m_Len == 0)
             return 0;
@@ -189,16 +190,17 @@ namespace
         return 0;
     }
 
+    // Retail: 0x06f2cda0
     int ThornSaveBuf::AppendText(const char* text)
     {
-        // FUN_06f2cda0: strlen before the optional flush.
+        // strlen before the optional flush.
         const unsigned int length = (unsigned int)std::strlen(text);
         int result = 0;
         if ((unsigned int)m_Len + length > (unsigned int)m_Cap)
             result = Flush();
 
-        // Copies through the NUL even when the flush failed; as in retail,
-        // text longer than Cap overruns the buffer.
+        // Copies through the NUL even when the flush failed; as in the original,
+        // text longer than m_Cap overruns the buffer.
         char* destination = m_Data + (unsigned int)m_Len;
         const char* cursor = text;
         char byte;
@@ -241,7 +243,7 @@ namespace
             va_end(attempt);
             while (written < 0)
             {
-                // Resize result ignored; no retry bound, as in retail.
+                // Resize result ignored; no retry bound, as in the original.
                 SetCapacity((int)((unsigned int)m_Cap * 2));
                 va_copy(attempt, args);
                 written = _vsnprintf(m_Data + (unsigned int)m_Len,
@@ -264,7 +266,8 @@ namespace
         return AppendVariadic(format, key, promoted);
     }
 
-    // FUN_06f2ce00 / FUN_06f2ce80: one integer argument, fixed scratch buffer.
+    // One integer argument, fixed scratch buffer.
+    // Retail: 0x06f2ce00
     int ThornSaveBuf::AppendInteger(const char* format, int value)
     {
         char temporary[512];
@@ -321,7 +324,8 @@ namespace
         return AppendFloat(format, value);
     }
 
-    // FUN_06f2cf10 / FUN_06f2d080: loads in Z/Y/X order, double args.
+    // Loads in Z/Y/X order, double args.
+    // Retail: 0x06f2cf10
     int ThornSaveBuf::AppendVector(const char* format, const float* values)
     {
         char temporary[512];
@@ -350,7 +354,7 @@ namespace
     }
 
     // Zero skips; any other value, NaN included, is written. The relational operators raise the
-    // invalid-operation flag for a NaN as the original's FCOMP does.
+    // invalid-operation flag for a NaN as the original's x87 compare does.
     bool ShouldSaveNonzeroFloat(const float* value)
     {
         return !(*value >= 0.0f && *value <= 0.0f);
@@ -358,7 +362,7 @@ namespace
 
     int ThornSaveBuf::AppendPromotedFloatAsInteger(const char* format, const float* value)
     {
-        // Retail quirk: passes the float promoted to double to sprintf("%d"),
+        // As in the original, the float promoted to double goes to sprintf("%d"),
         // which prints the double's low dword. That word is passed explicitly
         // here to avoid variadic UB.
         const double promotedValue = (double)(*value);
@@ -378,7 +382,7 @@ namespace
         double payload;
         std::memcpy(&payload, words, sizeof(payload));
         char temporary[512];
-        // Retail quirk: "%.6f" reads a double made of IntegerWord and the next
+        // As in the original, "%.6f" reads a double made of integerWord and the next
         // pushed argument. The va_list points at the bytes directly, since
         // passing a double by value would add an x87 load/store.
         va_list args = reinterpret_cast<va_list>(&payload);
@@ -387,9 +391,10 @@ namespace
         return AppendText(temporary);
     }
 
+    // Retail: 0x06f2cc90
     int ThornSaveBuf::AppendStringValue(const char* format, const char* value)
     {
-        // FUN_06f2cc90: heap scratch sized from the format and value lengths.
+        // Heap scratch sized from the format and value lengths.
         if (value == nullptr)
             value = "NULL";
         const unsigned int allocationSize = (unsigned int)std::strlen(format) +
@@ -425,14 +430,14 @@ namespace
         return result;
     }
 
-    // Copy at most Capacity bytes, escaping \\ \r \n \b when
+    // Copy at most `capacity` bytes, escaping \\ \r \n \b when
     // both bytes fit. Used for strings embedded in the saved Lua text.
     // Retail: 0x06f2c310
     char* EscapeThornString(char* destination, const char* source, int capacity)
     {
         if (source == nullptr)
             return nullptr;
-        // Port-only guard; the one retail caller passes a 1024-byte stack buffer.
+        // Port-only guard; the one caller passes a 1024-byte stack buffer.
         if (destination == nullptr || capacity <= 0)
             return nullptr;
 
@@ -600,7 +605,6 @@ namespace
     }
 
     // Prefix, key, value and suffix calls per selected field.
-    // Both retail callers ignore the result.
     // Retail: 0x06f2c560
     void SaveLightProps(ThornSaveBuf* buf, const char* prefix, const char* suffix,
                         const ThornLightProps* props, unsigned int mask)
@@ -679,9 +683,10 @@ namespace
         buf->AppendStringValue("%s", suffix);
     }
 
+    // Retail: 0x06f2d120
     int ThornSaveBuf::SaveParamCurve(IParamCurve* curve)
     {
-        // FUN_06f2d120: the header is staged before the key callbacks and
+        // The header is staged before the key callbacks and
         // appended with the first point; later points reuse the scratch from 0.
         const unsigned int count = curve->GetKeyCount();
         if (count == 0)
@@ -734,7 +739,7 @@ namespace
     int ThornSaveBuf::SaveMatrixValues(const char* format, const Matrix* orientation)
     {
         char temporary[512];
-        // Read order is retail's: two doubles, then seven float stores before
+        // Read order is the original's: two doubles, then seven float stores before
         // promotion.
         const double m22 = (double)orientation->e[2][2];
         const double m12 = (double)orientation->e[1][2];
@@ -904,7 +909,7 @@ namespace
         }
         else if (entity->Type == THORN_ENTITY_SOUND)
         {
-            // Key and value in one FUN_06f2cbb0 call each.
+            // Key and value in one AppendVariadic call each.
             buf->AppendLiteral(",\r\n\t\taudioprops =\r\n\t\t{\r\n");
             buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "attenuation", &entity->Audio[0]);
             buf->AppendNamedFloat("\t\t\t%s = %.6f,\r\n", "pan", &entity->Audio[1]);
@@ -1007,7 +1012,7 @@ namespace
         buf->AppendLiteral(packet->TargetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
             : packet->TargetType == THORN_TARGET_PART ? ", target_type = PART" : ", target_type = ROOT");
         buf->AppendLiteral(", spatialprops = {");
-        // Retail quirk: only the position branch sets the comma flag, so
+        // As in the original, only the position branch sets the comma flag, so
         // orient followed by axisrot without pos gets no separating comma.
         const bool wrotePosition = (packet->Mask & THORN_SPATIAL_BIT_POS) != 0;
         if (wrotePosition)
@@ -1024,8 +1029,8 @@ namespace
                 buf->AppendLiteral(", ");
             if ((descriptor->Flags & THORN_FLAG_QUAT_ORIENT) != 0)
             {
-                // Retail quirk: converts to a matrix (math +0x54) and prints
-                // its first four values (column order) as q_orient.
+                // As in the original, converts to a matrix and prints its
+                // first four values (column order) as q_orient.
                 CI3DMathEngine* const math = MathEngineCached(g_SpatialWriterMathEngine);
                 Quaternion quat;
                 // Raw W/X/Y/Z, read after the lazy acquire.
@@ -1351,7 +1356,7 @@ namespace
                 buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
         }
 
-        // Two separate appends, as in retail.
+        // Two separate appends, as in the original.
         buf->AppendLiteral("}");
         buf->AppendLiteral("}");
     }

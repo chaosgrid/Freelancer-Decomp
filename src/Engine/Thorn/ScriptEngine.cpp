@@ -25,8 +25,11 @@ namespace
         {
         }
 
+        // Retail: 0x06f2a9e0
         void DACOM_API SetEntityCount(unsigned int count) override { m_EntityCount = count; }
+        // Retail: 0x06f2a9f0
         void DACOM_API SetEventCount(unsigned int count) override { m_EventCount = count; }
+        // Retail: 0x06f2aa00
         void DACOM_API SetDuration(unsigned int ms) override { m_DurationMs = ms; }
 
         Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine* engine,
@@ -66,21 +69,14 @@ namespace
         IThornComContext*& Context;
     };
 
-    // FUN_06f37b50 stores three vtables: +0 IScriptEngine (.rdata:06f5ad50), +4
-    // IGeoTransformControl (06f5ad34, seven slots) and +8 IScriptControl (06f5ad18, seven
-    // slots) -- three real bases, answered by the {IID, offset} table at .rdata:06f5b010
-    // (offsets 0 / 4 / 8).
+    // The script engine object: a Thorn scene behind three real bases, IScriptEngine,
+    // IGeoTransformControl and IScriptControl.
     class CScriptEngine final : public IScriptEngine, public IGeoTransformControl,
                                 public IScriptControl
     {
     public:
-        // FUN_06f37b50 (0x118-byte object): +0/+4/+8 the three facet vtables,
-        // +0xc a VC6 basic_string (m_ScriptPath -- assigned by LAB_06f38110
-        // LoadFromPath / LAB_06f38590 SaveToPath, read back only by
-        // SavePath as the "FileSystem"/"DOS" creation descriptor DataPath), the scene
-        // containers (+0xa4 map, +0xbc/+0xcc/+0xdc vectors, +0xe8/+0xf4
-        // lists), +0x108 controlling unknown and +0x10c the embedded inner
-        // unknown {PTR_LAB_06f5b004, RefCount=1, Owner}.
+        // The controlling unknown is the inner unknown until Aggregate() runs.
+        // Retail: 0x06f37b50
         CScriptEngine()
             : m_Outer(nullptr),
               m_Inner(this),
@@ -92,14 +88,15 @@ namespace
             m_Scene.ForwardCsys().rotation.e[0][0] = 1.0f;
             m_Scene.ForwardCsys().rotation.e[1][1] = 1.0f;
             m_Scene.ForwardCsys().rotation.e[2][2] = 1.0f;
-            // FUN_06f37b50 initializes the inverse to identity/+0 directly.
+            // The inverse starts as identity directly.
             TransformSetIdentity(m_SceneCsys);
         }
 
+        // Retail: 0x06f37e00
         ~CScriptEngine() noexcept(false)
         {
-            // FUN_06f37e00 releases the COM context twice, re-checking for null between calls;
-            // this pairs with SetComContext's double AddRef.
+            // Releases the COM context twice, testing for null between the calls; this pairs
+            // with SetComContext's double AddRef.
             if (m_ComContext != nullptr)
             {
                 m_ComContext->Release();
@@ -113,9 +110,8 @@ namespace
             m_Scene.Clear();
         }
 
-        // COM aggregation (LAB_06f3f4c0 factory): the public facets' QI/AddRef/Release
-        // (FUN_06f3f7a0 / 7c0 / 7e0) forward to the controlling unknown at +0x108, either the
-        // aggregating Outer or the object's own inner unknown at +0x10c.
+        // COM aggregation: the public facets' QueryInterface, AddRef and Release forward to the
+        // controlling unknown, either the aggregating outer or the object's own inner unknown.
         IDAComponent* Aggregate(IDAComponent* outer)
         {
             m_Outer = (outer != nullptr) ? outer : static_cast<IDAComponent*>(&m_Inner);
@@ -131,8 +127,8 @@ namespace
 
         unsigned long DACOM_API Release() override { return m_Outer->Release(); }
 
-        // LAB_06f3f690 (inner unknown slot 0): the table walk (.rdata:06f5b010) is a plain
-        // case-sensitive strcmp, unlike the module's other dispatchers. A hit AddRefs through
+        // The inner unknown's QueryInterface: the IID table walk is a plain case-sensitive
+        // strcmp, unlike the module's other dispatchers. A hit AddRefs through
         // the facet's own (delegating) AddRef.
         Genresult NonDelegatingQueryInterface(const char* iid, void** out)
         {
@@ -154,21 +150,22 @@ namespace
             return GR_OK;
         }
 
-        // LAB_06f3f760 (inner Release, count reached 0): FUN_06f37e00 dtor +
-        // operator delete on the owner.
+        // Called by the inner unknown's Release when the count reaches zero.
         void DestroyFromInner() { delete this; }
 
+        // Retail: 0x06f3a910
         Genresult DACOM_API Slot3(void* a, void* b) override
         {
-            // LAB_06f3a910: returns 0.
+            // Does nothing and returns 0.
             (void)a;
             (void)b;
             return GR_OK;
         }
 
+        // Retail: 0x06f38250
         Genresult DACOM_API Load(IFileSystem* fileSystem) override
         {
-            // LAB_06f38250: a NULL FS returns 0 without creating a parser.
+            // A null file system returns 0 without creating a parser.
             if (m_Scene.PlaybackState() != 0)
                 m_Scene.Clear();
             if (fileSystem == nullptr)
@@ -226,7 +223,7 @@ namespace
             desc[5] = -1;
             desc[7] = monitorIndex;
             desc[8] = cameraIndex;
-            // Retail constructs this heap event and never frees it.
+            // As in the original, this heap event is never freed.
             CThornEvent* temporary = new(std::nothrow) CThornEvent(THORN_TYPE_SET_CAMERA, desc);
             const void* temporaryDesc = temporary != nullptr
                 ? &temporary->GetMonitorCameraDesc() : nullptr;
@@ -251,8 +248,8 @@ namespace
             const Genresult hr = m_SaveParser->Save(fs, static_cast<IScriptEngine*>(this), m_ComContext);
             if (defaultParser)
             {
-                // Retail reloads the member after the callbacks and deallocates without a
-                // virtual destructor call.
+                // As in the original, the member is read again after the callbacks and freed
+                // without a virtual destructor call.
                 ::operator delete(m_SaveParser);
                 m_SaveParser = nullptr;
             }
@@ -263,9 +260,11 @@ namespace
 
         void* DACOM_API GetEntityHandle(int index) override { return m_Scene.EntityHandle(index); }
 
+        // Retail: 0x06f388c0
         void* DACOM_API GetEntityDescInOrder(int index) override
         {
-            // LAB_06f388c0: same inorder walk as slot 7, inner vtable+0x1C snapshot; fail → 0.
+            // The same in-order walk as GetEntityHandle, returning the entity's description
+            // snapshot; 0 on failure.
             return m_Scene.EntitySnapInorder(index);
         }
 
@@ -314,16 +313,16 @@ namespace
 
         int DACOM_API GetClockMs() override { return m_Scene.ClockMs(); }
 
+        // Retail: 0x06f39430
         Genresult __thiscall SetLooping(unsigned char value) override
         {
-            // LAB_06f39430: byte at +0x30.
             m_Scene.SetLoop(value);
             return GR_OK;
         }
 
+        // Retail: 0x06f39440
         Genresult DACOM_API GetPlayState() override
         {
-            // LAB_06f39440: return this+0x2c.
             return (Genresult)m_Scene.PlaybackState();
         }
 
@@ -333,9 +332,10 @@ namespace
 
         Genresult DACOM_API PausePlayback() override { return m_Scene.PausePlayback(); }
 
+        // Retail: 0x06f39450
         Genresult DACOM_API Slot25Start(int arg) override
         {
-            // LAB_06f39450: tail-jumps to slot 22 through the vtable.
+            // Calls StartPlayback through the virtual table.
             return StartPlayback(arg);
         }
 
@@ -370,15 +370,17 @@ namespace
             return GR_GENERIC;
         }
 
+        // Retail: 0x06f38ca0
         unsigned long DACOM_API GetUserPropCount(int index) override
         {
-            // LAB_06f38ca0: lookup entity; return inner+0x80 (_Mysize of string userprops).
+            // The size of the entity's user property map.
             return m_Scene.UserPropCount(index);
         }
 
         const char* DACOM_API GetUserPropKey(int index, int n) override
         {
-            // LAB_06f38d20: N-th inorder key of the same map as slots 33/34 (inner+0x74).
+            // The n-th in-order key of the user property map that GetUserProp and SetUserProp
+            // use.
             return m_Scene.UserPropKey(index, n);
         }
 
@@ -417,10 +419,10 @@ namespace
             return m_Scene.RemoveEventByID(id);
         }
 
+        // Retail: 0x06f3a380
         Genresult DACOM_API SetComContext(IThornComContext* com) override
         {
-            // FUN_06f3a380: the old context (+0x1c) is released twice and the new one AddRef'd
-            // twice.
+            // The old context is released twice and the new one AddRef'd twice.
             if (m_ComContext != nullptr)
             {
                 m_ComContext->Release();
@@ -461,10 +463,10 @@ namespace
             return GR_OK;
         }
 
+        // Retail: 0x06f38110
         Genresult DACOM_API LoadFromPath(const char* path) override
         {
-            // LAB_06f38110: a NULL path still goes to slot 4. The path is stored into the +0xc
-            // string only on the non-NULL branch.
+            // A null path still goes to Load. The path is stored only on the non-null branch.
             IFileSystem* fileSystem = nullptr;
             if (path != nullptr)
             {
@@ -484,10 +486,11 @@ namespace
             return hr;
         }
 
+        // Retail: 0x06f38590
         Genresult DACOM_API SaveToPath(const char* path) override
         {
-            // LAB_06f38590: no null path gate; Release follows on both result paths, even when
-            // the create failed.
+            // No null path test; Release follows on both result paths, even when the create
+            // failed.
             m_ScriptPath = path;
             FileSystemDesc desc;
             desc.Init(m_ScriptPath.c_str(), "FileSystem");
@@ -503,8 +506,8 @@ namespace
             return result;
         }
 
-        // IGeoTransformControl facet (+4, .rdata:06f5ad34). QueryInterface / AddRef / Release
-        // are the forwarding overrides above.
+        // IGeoTransformControl facet. QueryInterface / AddRef / Release are the forwarding
+        // overrides above.
 
         // Snapshot the inverse csys, copy the three floats into the
         // forward position, rebuild the inverse and push it to the bound entities.
@@ -513,7 +516,8 @@ namespace
         {
             Transform oldInverse = *SceneCsys();
             const float* source = &position->x;
-            // Three raw forward copies, sequential, matching overlapping input (as retail).
+            // Three raw forward copies, sequential, so overlapping input behaves as in the
+            // original.
             for (int index = 0; index < 3; ++index)
                 BitCopy((&ScenePos()->x)[index], source[index]);
             RebuildSceneCsys();
@@ -521,13 +525,13 @@ namespace
             return GR_OK;
         }
 
-        // The same for the nine orientation dwords.
+        // The same for the nine orientation words.
         // Retail: 0x06f3b6c0
         Genresult DACOM_API SetOrientation(const Matrix* orient9) override
         {
             Transform oldInverse = *SceneCsys();
             const float* source = &orient9->e[0][0];
-            // A forward raw copy, one dword at a time (as retail).
+            // A forward raw copy, one word at a time, as in the original.
             for (int index = 0; index < 9; ++index)
                 BitCopy((&SceneOrient()->e[0][0])[index], source[index]);
             RebuildSceneCsys();
@@ -535,7 +539,7 @@ namespace
             return GR_OK;
         }
 
-        // Three dwords from facet+0x54. Nothing is null-tested.
+        // Copies the forward position. Nothing is null-tested.
         // Retail: 0x06f3b860
         Genresult DACOM_API GetPosition(Vector* outPosition) override
         {
@@ -543,7 +547,7 @@ namespace
             return GR_OK;
         }
 
-        // Nine dwords from facet+0x30.
+        // Copies the forward orientation.
         // Retail: 0x06f3b880
         Genresult DACOM_API GetOrientation(Matrix* outOrient9) override
         {
@@ -551,9 +555,9 @@ namespace
             return GR_OK;
         }
 
-        // IScriptControl facet (+8, .rdata:06f5ad18). Each slot is an adjustor thunk into this
-        // object's IScriptEngine slot.
-        // Slot 3, LAB_06f3c080 -> +0x58, slot 22.
+        // IScriptControl facet. Each method calls the matching IScriptEngine method of this
+        // object.
+        // Retail: 0x06f3c080
         Genresult DACOM_API Start(int arg) override { return StartPlayback(arg); }
         // Retail: 0x06f3c0a0
         Genresult DACOM_API Tick(int dtMs) override { return TickPlayback(dtMs); }
@@ -567,18 +571,19 @@ namespace
 
         void RebuildSceneCsys()
         {
-            // Retail (06f3b9a0) calls 3DMath +0x38, then packs the inverse.
+            // The math engine's TransposeTransform, then the packed inverse.
             m_Scene.BuildInverseCsys(&m_SceneCsys);
         }
 
         const Transform* SceneCsys() const { return &m_SceneCsys; }
 
     private:
-        // Retail +0x108 controlling unknown / +0x10c embedded inner unknown, which holds the
-        // reference count.
+        // The controlling unknown and the embedded inner unknown, which holds the reference
+        // count.
         IDAComponent* m_Outer;
         CDacomInnerUnknown<CScriptEngine> m_Inner;
-        // Retail +0xc basic_string: the last path handed to LoadPath/SavePath.
+        // The last path handed to LoadFromPath or SaveToPath; only SaveToPath reads it back,
+        // for its file system descriptor.
         std::string m_ScriptPath;
         IThornComContext* m_ComContext;
         // Reverse member destruction: scene teardown, late context Release, path string.
@@ -590,6 +595,7 @@ namespace
     };
 } // namespace
 
+// Retail: 0x06f3f4c0
 IDAComponent* ThornCreateScriptEngine(IDAComponent* outer, IDAComponent** outInnerUnknown)
 {
     CScriptEngine* engine = new (std::nothrow) CScriptEngine();

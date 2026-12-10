@@ -31,7 +31,7 @@
 // Helpers local to this file.
 namespace
 {
-    unsigned int g_NextEventID = 0; // DAT_06f61e24: module lifetime, wrapping counter.
+    unsigned int g_NextEventID = 0; // Module lifetime, wrapping counter.
 
     void IdentityQuat4(Quaternion& output)
     {
@@ -45,8 +45,8 @@ namespace
 bool ThornConnectString::Assign(const char* source)
 {
     const size_t sourceLength = std::strlen(source);
-    // Retail's inline max_size/_Xlen check. Allocation is plain new[], not
-    // the VC6 reference-counted std::string buffer.
+    // The original's inline length limit check. Allocation is plain new[], not
+    // a reference-counted string buffer.
     if (sourceLength > 0xfffffffd)
         throw std::length_error("Thorn descriptor string too long");
     if (sourceLength == 0)
@@ -57,8 +57,8 @@ bool ThornConnectString::Assign(const char* source)
 
     if (Capacity > 31 || Capacity < sourceLength)
     {
-        // Retail frees the old buffer before growing (trim=true), leaving an
-        // aliased source dangling; here it stays alive until copied.
+        // The original frees the old buffer before growing, leaving an aliased
+        // source dangling; here it stays alive until copied.
         std::unique_ptr<char[]> aliasedData;
         const UINT_PTR sourceAddress = reinterpret_cast<UINT_PTR>(source);
         const UINT_PTR dataAddress = reinterpret_cast<UINT_PTR>(Data.get());
@@ -84,8 +84,8 @@ bool ThornConnectString::Assign(const char* source)
     }
     else
     {
-        // Own-buffer substrings move toward the start, like retail's forward
-        // REP copy.
+        // Own-buffer substrings move toward the start, like the original's
+        // forward copy.
         std::memmove(Data.get(), source, sourceLength);
     }
     Length = sourceLength;
@@ -95,7 +95,7 @@ bool ThornConnectString::Assign(const char* source)
 
 char* ThornConnectString::GetPublishedData()
 {
-    // Owner data, or a static empty string (retail: the CRT's shared empty byte).
+    // Owner data, or a static empty string (the original uses the CRT's shared empty byte).
     static char empty[1] = {'\0'};
     return Data ? Data.get() : empty;
 }
@@ -167,6 +167,7 @@ void CThornEvent::SetFloorTargetPart(const char* name)
     }
 }
 
+// Retail: 0x06f49570
 void CThornEvent::ApplyFloorHeightDesc(const void* descIn)
 {
     AdoptFloorStringStorage();
@@ -199,7 +200,7 @@ void CThornEvent::ReleaseFloorOwnedState()
     }
     catch (...)
     {
-        // Retail's unwind also frees the string if the curve Release throws.
+        // As in the original, the string is also freed if the curve Release throws.
         m_FloorTargetPartStorage.Reset();
         throw;
     }
@@ -284,7 +285,7 @@ CThornEvent::CThornEvent(int descriptorStorageType)
     std::memset(&m_PathOffset, 0, sizeof(m_PathOffset));
     std::memset(m_PointAt, 0, sizeof(m_PointAt));
     TransformSetIdentity(m_AttachXform);
-    // Retail audio defaults, written into the descriptor packet.
+    // Audio defaults, written into the descriptor packet.
     m_AudioTarget.Dmin = 50.0f;
     m_AudioTarget.Dmax = 1000.0f;
     m_AudioTarget.Ain = 0x168;
@@ -292,14 +293,14 @@ CThornEvent::CThornEvent(int descriptorStorageType)
     std::memset(&m_FogTarget, 0, sizeof(m_FogTarget));
     std::memset(m_FogCaptureColor, 0, sizeof(m_FogCaptureColor));
     std::memset(&m_FogCapturePacked, 0, sizeof(m_FogCapturePacked));
-    // Deviation: retail (FUN_06f49070) leaves the four reverb target words
-    // unwritten on a type mismatch; here they are zeroed.
+    // Port-only: the original leaves the four reverb target words unwritten
+    // on a type mismatch; here they are zeroed.
     std::memset(m_ReverbCapture, 0, sizeof(m_ReverbCapture));
 }
 
 // Descriptor callbacks run inside construction, before the event joins MASTER.
-// If they throw, C++ unwinds the delegated constructor and the storage; retail's
-// per-type constructor unwind paths are not reproduced exactly.
+// If they throw, C++ unwinds the delegated constructor and the storage; the
+// original's per-type constructor unwind paths are not reproduced exactly.
 CThornEvent::CThornEvent(int type, const void* desc)
     : CThornEvent(type)
 {
@@ -312,7 +313,7 @@ CThornEvent::CThornEvent(int type, const void* desc)
 
         ~ConstructorUnwindStage()
         {
-            // Retail's typed constructor unwind destroys only the common base.
+            // The original's typed constructor unwind destroys only the common base.
             // This runs before the delegated destructor.
             if (!Completed && ClearCurveOnFailure)
                 Event->m_ParamCurve = nullptr;
@@ -437,8 +438,8 @@ void CThornEvent::DestroyNative(CThornEvent*& event)
 {
     if (event == nullptr)
         return;
-    // Retail's typed deleting destructors (FUN_06f43a50/FUN_06f43ea0, ...) map
-    // to the one destructor, which picks the type-specific string cleanup.
+    // The original's per-type deleting destructors map to the one destructor,
+    // which picks the type-specific string cleanup.
     delete event;
     event = nullptr;
 }
@@ -467,7 +468,7 @@ CThornEvent::~CThornEvent() noexcept(false)
 
     if (m_NativeEventType == THORN_TYPE_START_IK || m_IkStorageActive)
     {
-        // FUN_06f43ec0: target string, end-effector string, then common base.
+        // Target string, end-effector string, then common base.
         // The IK class never releases the copied curve.
         ReleaseIkOwnedState();
         m_ParentCsys = nullptr;
@@ -475,23 +476,22 @@ CThornEvent::~CThornEvent() noexcept(false)
     }
     if (&m_Desc == &m_FloorDesc)
     {
-        // FUN_06f494e0: curve Release, string teardown, then parent clear.
+        // Curve Release, string teardown, then parent clear.
         ReleaseFloorOwnedState();
         m_ParentCsys = nullptr;
         return;
     }
     if (&m_Desc == &m_MonitorCameraDesc)
     {
-        // FUN_06f44e30 -> 06f44e50 -> 06f439a0: clears the borrowed parent; no
-        // curve Release.
+        // Clears the borrowed parent; no curve Release.
         m_ParentCsys = nullptr;
         m_ParamCurve = nullptr;
         return;
     }
     if (m_UserDescriptorOwner)
     {
-        // FUN_06f44be0 -> 06f439a0: clears the borrowed parent. USER never
-        // releases its copied curve, even on constructor failure.
+        // Clears the borrowed parent. USER_EVENT never releases its copied
+        // curve, even on constructor failure.
         m_ParentCsys = nullptr;
         m_ParamCurve = nullptr;
         return;
@@ -580,9 +580,10 @@ void CThornEvent::ApplyDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f438c0
 void CThornEvent::ApplyCommonDesc(const void* descIn)
 {
-    // FUN_06f438c0. Retail snapshots the common record before any callback.
+    // The original snapshots the common record before any callback.
     ThornEventDesc incoming;
     std::memcpy(&incoming, descIn, sizeof(incoming));
     m_Desc.Type = incoming.Type;
@@ -604,19 +605,20 @@ void CThornEvent::ApplyCommonDesc(const void* descIn)
 
 void CThornEvent::FinalizeDesc()
 {
-    // The per-type ApplyDesc tail that follows FUN_06f438c0.
+    // The per-type ApplyDesc tail that follows ApplyCommonDesc.
     m_Type = m_Desc.Type;
     m_StartTimeMs = m_Desc.StartMs;
     m_PrimaryIndex = m_Desc.PrimaryIndex;
     m_SecondaryIndex = m_Desc.SecondaryIndex;
-    // Every retail tail (FUN_06f465f0, FUN_06f48700, ...) sets +0x1c =
-    // DurationMs + startMs unconditionally. USE_SCRIPT_DURATION -> -1 is the
-    // Start prologue's job (ApplyEndTime), which START_PSYS alone lacks.
+    // Every per-type tail in the original sets m_EndTimeMs = DurationMs +
+    // StartMs unconditionally. THORN_FLAG_USE_SCRIPT_DURATION -> -1 is the
+    // Start prologue's job (ApplyEndTime), which THORN_TYPE_START_PSYS alone lacks.
     const unsigned int endBits = (unsigned int)m_StartTimeMs +
                                  (unsigned int)m_Desc.DurationMs;
     m_EndTimeMs = (int)endBits;
 }
 
+// Retail: 0x06f44bf0
 void CThornEvent::ApplyUserEventDesc(const void* descIn)
 {
     ApplyCommonDesc(descIn);
@@ -632,7 +634,7 @@ void CThornEvent::ApplySubtitleDesc(const void* descIn)
 {
     ApplyCommonDesc(descIn);
     m_Desc.Type = THORN_TYPE_SUBTITLE;
-    // FUN_06f49d00: a mismatched descriptor keeps the existing subtitle id.
+    // A mismatched descriptor keeps the existing subtitle id.
     const ThornSubtitleEventDesc* const in = static_cast<const ThornSubtitleEventDesc*>(descIn);
     if (in->Type == THORN_TYPE_SUBTITLE)
         m_Strid = (int)in->Strid;
@@ -653,9 +655,10 @@ void CThornEvent::ApplySubSceneDesc(const void* descIn, float startTimeValue)
     FinalizeDesc();
 }
 
+// Retail: 0x06f48050
 void CThornEvent::InitializeConnectDesc(const void* descIn)
 {
-    // FUN_06f48050 applies the descriptor twice, both times from the original
+    // Applies the descriptor twice, both times from the original
     // input (callbacks from the first call may change it). Only the exposed
     // pointers are cleared in between; the string owners survive.
     ApplyConnectDesc(descIn);
@@ -665,9 +668,10 @@ void CThornEvent::InitializeConnectDesc(const void* descIn)
     m_Desc.UniqueID = m_UniqueID;
 }
 
+// Retail: 0x06f48190
 void CThornEvent::ApplyConnectDesc(const void* descIn)
 {
-    // FUN_06f48190: common eleven words, force CONNECT, two owned strings.
+    // Common eleven words, force THORN_TYPE_CONNECT_HARDPOINTS, two owned strings.
     ApplyCommonDesc(descIn);
     m_Desc.Type = THORN_TYPE_CONNECT_HARDPOINTS;
     AdoptConnectStringStorage();
@@ -720,9 +724,10 @@ void CThornEvent::ApplyAttachDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f450a0
 void CThornEvent::ApplyPathAnimDesc(const void* descIn)
 {
-    // FUN_06f450a0: common eleven words, force type 6, then dwords 11..18
+    // Common eleven words, force THORN_TYPE_PATH_ANIM, then the path payload
     // (floats copied as raw bits) or, on a mismatch, the constructor defaults.
     ApplyCommonDesc(descIn);
     m_Desc.Type = THORN_TYPE_PATH_ANIM;
@@ -758,8 +763,8 @@ void CThornEvent::ApplyLightEventDesc(const void* descIn)
     if (in->Type == THORN_TYPE_LIGHT_PROP_ANIM)
     {
         m_LightMask = in->Mask;
-        // Forward DWORD copy (REP MOVSD); stays defined if the input aliases
-        // the destination.
+        // Forward word copy; stays defined if the input aliases the
+        // destination.
         unsigned char* destination = reinterpret_cast<unsigned char*>(&m_LightTarget);
         const unsigned char* source = reinterpret_cast<const unsigned char*>(&in->Target);
         for (int index = 0; index < 0x24; ++index)
@@ -824,17 +829,16 @@ void CThornEvent::ApplyMotionDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f465f0
 void CThornEvent::ApplySpatialPropAnimDesc(const void* descIn)
 {
-    // FUN_06f465f0. Pre-reset: +0x98 axis-rot angle = 0, +0x9c axis id = 1,
-    // +0x104 applied rotation = 0; common eleven words; forced type 7; +0x54
-    // mask, +0xa0 target-part c_str and +0xa4 target type cleared. Only an
-    // input type 7 carries the payload: Desc[11] mask, Desc[12..20] target
-    // orientation (+0x58), Desc[21..23] target position (+0x7c), Desc[24..27]
-    // quaternion (+0x88) when THORN_FLAG_QUAT_ORIENT is set (else derived from
-    // the orientation through math +0x50), Desc[28] angle, Desc[29] axis,
-    // Desc[30] target part (VC6 basic_string at +0xa8), Desc[31] target type.
-    // The Lua loader (FUN_06f25340 case 7) writes the same slots.
+    // Pre-reset: axis-rotation angle 0, axis THORN_AXIS_Y, applied rotation 0;
+    // common eleven words; forced THORN_TYPE_SPATIAL_PROP_ANIM; mask, target part
+    // and target type cleared. Only an input of that type carries the payload:
+    // mask, target orientation, target position, quaternion when
+    // THORN_FLAG_QUAT_ORIENT is set (else derived from the orientation through the
+    // math engine), angle, axis, target part and target type. The Lua loader
+    // writes the same fields.
     m_AxisRotAngle = 0.0f;
     m_AxisRotApplied = 0.0f;
     m_AxisRotAxis = THORN_AXIS_Y;
@@ -873,13 +877,14 @@ void CThornEvent::ApplySpatialPropAnimDesc(const void* descIn)
         m_SpatialTargetPartStorage.Assign(targetPartName);
         m_TargetPart = m_SpatialTargetPartStorage.GetPublishedData();
     }
-    // Read only after the string call, as retail does.
+    // Read only after the string call, as in the original.
     m_TargetType = in->TargetType;
     m_AxisRotAngle = in->AxisRotAngle;
     m_AxisRotAxis = in->AxisRotAxis;
     FinalizeDesc();
 }
 
+// Retail: 0x06f449b0
 void CThornEvent::ApplyStartSoundDesc(const void* descIn)
 {
     ApplyCommonDesc(descIn);
@@ -890,14 +895,16 @@ void CThornEvent::ApplyStartSoundDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f44e60
 void CThornEvent::ApplySetCameraDesc(const void* descIn)
 {
-    // FUN_06f44e60: common record, force type 2, common tail.
+    // Common record, force THORN_TYPE_SET_CAMERA, common tail.
     ApplyCommonDesc(descIn);
     m_Desc.Type = THORN_TYPE_SET_CAMERA;
     FinalizeDesc();
 }
 
+// Retail: 0x06f46060
 void CThornEvent::ApplyCameraPropAnimDesc(const void* descIn)
 {
     ApplyCommonDesc(descIn);
@@ -922,6 +929,7 @@ void CThornEvent::ApplyStartPsysDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f48920
 void CThornEvent::ApplyPsysPropAnimDesc(const void* descIn)
 {
     ApplyCommonDesc(descIn);
@@ -931,7 +939,7 @@ void CThornEvent::ApplyPsysPropAnimDesc(const void* descIn)
     if (in->Type == THORN_TYPE_PSYS_PROP_ANIM)
     {
         m_PsysMask = in->Mask;
-        // A raw dword move, as retail.
+        // A raw word move, as in the original.
         BitCopy(m_SparamTarget, in->Sparam);
     }
     else
@@ -942,6 +950,7 @@ void CThornEvent::ApplyPsysPropAnimDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f48cc0
 void CThornEvent::ApplyFogPropAnimDesc(const void* descIn)
 {
     ApplyCommonDesc(descIn);
@@ -964,6 +973,7 @@ void CThornEvent::ApplyFogPropAnimDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f49150
 void CThornEvent::ApplyReverbPropAnimDesc(const void* descIn)
 {
     ApplyCommonDesc(descIn);
@@ -980,6 +990,7 @@ void CThornEvent::ApplyReverbPropAnimDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f47280
 void CThornEvent::ApplyAudioPropAnimDesc(const void* descIn)
 {
     // Defaults, written before the common curve callbacks.
@@ -1011,10 +1022,10 @@ void CThornEvent::ApplyAudioPropAnimDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f47230
 void CThornEvent::ReleaseAudioOwnedState()
 {
-    // FUN_06f47230: releases the +0x4c curve (ParamCurve) before the common
-    // event cleanup.
+    // Releases m_ParamCurve before the common event cleanup.
     if (m_ParamCurve != nullptr)
     {
         m_ParamCurve->Release();
@@ -1022,9 +1033,10 @@ void CThornEvent::ReleaseAudioOwnedState()
     }
 }
 
+// Retail: 0x06f46010
 void CThornEvent::ReleaseCameraOwnedState()
 {
-    // FUN_06f46010: releases the +0x4c curve (ParamCurve), then FUN_06f439a0.
+    // Releases m_ParamCurve, then runs the common event cleanup.
     if (m_ParamCurve != nullptr)
     {
         m_ParamCurve->Release();
@@ -1032,10 +1044,11 @@ void CThornEvent::ReleaseCameraOwnedState()
     }
 }
 
+// Retail: 0x06f46550
 void CThornEvent::ReleaseSpatialOwnedState()
 {
-    // FUN_06f46550: releases the +0x4c curve, then frees the ref-counted
-    // target-part string at +0xac and clears its three words.
+    // Releases m_ParamCurve, then frees the target-part string and clears its
+    // storage.
     AdoptSpatialStringStorage();
     try
     {
@@ -1046,12 +1059,12 @@ void CThornEvent::ReleaseSpatialOwnedState()
     }
     catch (...)
     {
-        // Retail's unwind also frees the string if the curve Release throws.
+        // As in the original, the string is also freed if the curve Release throws.
         m_SpatialTargetPartStorage.Reset();
         throw;
     }
     m_SpatialTargetPartStorage.Reset();
-    // As in retail, TargetPart is left stale; nothing reads it afterwards.
+    // As in the original, m_TargetPart is left stale; nothing reads it afterwards.
 }
 
 void CThornEvent::ReleaseAttachOwnedState()
@@ -1063,23 +1076,25 @@ void CThornEvent::ReleaseAttachOwnedState()
     }
     catch (...)
     {
-        // Retail's unwind also frees the string if the curve Release throws.
+        // As in the original, the string is also freed if the curve Release throws.
         m_AttachTargetPartStorage.Reset();
         throw;
     }
     m_AttachTargetPartStorage.Reset();
 }
 
+// Retail: 0x06f43ec0
 void CThornEvent::ReleaseIkOwnedState()
 {
-    // FUN_06f43ec0 leaves the exposed descriptor pointers set.
+    // Leaves the exposed descriptor pointers set.
     m_IkTargetPartStorage.Reset();
     m_IkEndEffectorStorage.Reset();
 }
 
+// Retail: 0x06f43a70
 void CThornEvent::ReleaseMotionOwnedState()
 {
-    // FUN_06f43a70: locked bone, animation, then common base; no curve Release.
+    // Locked bone, animation, then common base; no curve Release.
     m_MotionLockedBoneStorage.Reset();
     m_MotionAnimationStorage.Reset();
 }
@@ -1136,6 +1151,7 @@ void CThornEvent::ApplyIkPayload(const FDescriptorType* descriptor)
     FinalizeDesc();
 }
 
+// Retail: 0x06f43f40
 void CThornEvent::ApplyStartIkDesc(const void* descIn)
 {
     // ThornStartIkDesc has Key before CountToRoot; ThornIkEventDesc (the Lua
@@ -1145,13 +1161,14 @@ void CThornEvent::ApplyStartIkDesc(const void* descIn)
     ApplyIkPayload(descriptor);
 }
 
+// Retail: 0x06f4a4b0
 ThornPathEventDesc* CThornEvent::GetPathEventDesc(CThornEvent* event)
 {
-    // LAB_06f4a4b0: the live PATH descriptor.
+    // The live PATH descriptor.
     return event != nullptr ? &event->m_PathDesc : nullptr;
 }
 
-// Event +0x20 up / +0x24 front point at the scene's axis fields; the parent frame is borrowed.
+// m_SceneUpAxis and m_SceneFrontAxis point at the scene's axis fields; the parent frame is borrowed.
 void CThornEvent::BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis)
 {
     m_ParentCsys = parentCsys;
@@ -1202,6 +1219,7 @@ void CThornEvent::PublishFloorTargetPart(const char* name)
     m_TargetPart = m_FloorTargetPartStorage.GetPublishedData();
 }
 
+// Retail: 0x06f4a470
 void* CThornEvent::GetDesc()
 {
     if (&m_Desc == &m_PathDesc)
@@ -1210,7 +1228,7 @@ void* CThornEvent::GetDesc()
         return &m_FloorDesc;
     if (&m_Desc == &m_MonitorCameraDesc)
         return &m_MonitorCameraDesc;
-    // Live descriptor, even if Type has changed since (LAB_06f4a6d0).
+    // Live descriptor, even if Type has changed since.
     if (&m_Desc == &m_CameraDesc)
         return &m_CameraDesc;
     if (&m_Desc == &m_ReverbDesc)
@@ -1239,14 +1257,14 @@ void* CThornEvent::GetDesc()
         PackSoundDesc();
         return &m_SoundDesc;
     }
-    // LAB_06f4a470: event +0x28. For START_MOTION the retail descriptor continues past the
-    // common eleven words (FUN_06f43af0 layout); hand out the packed copy.
+    // For START_MOTION the original's descriptor continues past the common eleven words
+    // (the ApplyMotionDesc layout); hand out the packed copy.
     if (m_Type == THORN_TYPE_START_MOTION)
     {
         PackMotionDesc();
         return &m_MotionDesc;
     }
-    // START_IK's descriptor continues the same way (FUN_06f43f40 layout).
+    // START_IK's descriptor continues the same way (the ApplyStartIkDesc layout).
     if (m_Type == THORN_TYPE_START_IK)
     {
         PackIkDesc();
@@ -1279,7 +1297,7 @@ void* CThornEvent::GetDesc()
     }
     if (m_Type == THORN_TYPE_PSYS_PROP_ANIM)
     {
-        // The live 13-word packet, not repacked (LAB_06f4a670).
+        // The live 13-word packet, not repacked.
         return &m_PsysPropDesc;
     }
     if (m_Type == THORN_TYPE_FOG_PROP_ANIM)
@@ -1313,8 +1331,8 @@ void CThornEvent::PackSoundDesc()
 
 void CThornEvent::PackConnectDesc()
 {
-    // Event +0x28: the common words, then hardpoint (+0x54 = desc +0x2c) and parent_hardpoint
-    // (+0x58 = desc +0x30), the name pointers themselves (not copies).
+    // The common words, then the hardpoint and parent hardpoint name pointers themselves
+    // (not copies).
     static_cast<ThornEventDesc&>(m_ConnectDesc) = m_Desc;
     m_ConnectDesc.Hardpoint = m_Hardpoint;
     m_ConnectDesc.ParentHardpoint = m_ParentHardpoint;
@@ -1322,10 +1340,9 @@ void CThornEvent::PackConnectDesc()
 
 void CThornEvent::PackIkDesc()
 {
-    // FUN_06f43f40 (Thorn.h ThornStartIkDesc): the common words, then the event's own
-    // address at +0x2c, count_to_root +0x30, up +0x34, front +0x38, damping +0x3c,
-    // point_at +0x40, move_to +0x41, transition_duration +0x44, the two name strings' c_str at
-    // +0x48 / +0x4c (null without a name) and target_type +0x50.
+    // The ApplyStartIkDesc layout (ThornStartIkDesc): the common words, then the event's own
+    // address as Key, count to root, up and front axes, damping, point-at, move-to,
+    // transition duration, the two name strings (null without a name) and the target type.
     static_cast<ThornEventDesc&>(m_IkDesc) = m_Desc;
     m_IkDesc.Key = this;
     m_IkDesc.CountToRoot = m_CountToRoot;
@@ -1342,16 +1359,16 @@ void CThornEvent::PackIkDesc()
 
 void CThornEvent::PackMotionDesc()
 {
-    // FUN_06f43af0's layout (Thorn.h ThornMotionEventDesc): the common words, then
-    // start_time +0x2c, trans_time +0x30, time_scale +0x34, weight +0x38, animation +0x3c,
-    // the byte +0x40, heading +0x44, locked_bone +0x48, trans_scale +0x4c, +0x50.
+    // The ApplyMotionDesc layout (ThornMotionEventDesc): the common words, then start time,
+    // trans time, time scale, weight, animation, Field40, heading, locked bone, trans scale
+    // and Field50.
     static_cast<ThornEventDesc&>(m_MotionDesc) = m_Desc;
     m_MotionDesc.StartTime = m_MotionStartTime;
     m_MotionDesc.TransTime = m_TransTime;
     m_MotionDesc.TimeScale = m_TimeScale;
     m_MotionDesc.Weight = m_Weight;
     m_MotionDesc.Animation = m_Animation;
-    // field40/Field50: meaning unknown, copied through.
+    // Field40 and Field50: meaning unknown, copied through.
     m_MotionDesc.Field40 = Field_0x40;
     m_MotionDesc.Heading = m_Heading;
     m_MotionDesc.LockedBone = m_LockedBone;

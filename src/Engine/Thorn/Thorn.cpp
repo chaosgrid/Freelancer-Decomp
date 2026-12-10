@@ -12,7 +12,7 @@
 #include <cstring>
 #include <new>
 
-// DllMain is FUN_06f3b8b0. Retail's PE export table is empty: no .def, no exported names.
+// The DLL exports no names; its components are reached through DACOM registration.
 
 void ThornFdump(const char* message)
 {
@@ -30,14 +30,14 @@ bool ThornNameEqual(const char* left, const char* right)
 {
     if (left == nullptr || right == nullptr)
         return false;
-    // Retail's IID-table lookups here compare case-insensitively.
+    // The IID-table lookups that use it compare case-insensitively.
     return _stricmp(left, right) == 0;
 }
 
 // Types and helpers local to this file.
 namespace
 {
-    // Lua 3.2 process state: ThornLuaLoadParser.cpp (FUN_06f24c80 / FUN_06f24cb0).
+    // The Lua 3.2 process state is in ThornLuaLoadParser.cpp.
 
     enum ThornFactoryKind
     {
@@ -47,8 +47,8 @@ namespace
         KIND_SPLINE_ORIENT,
     };
 
-    // QueryInterface (an exact compare of 0x17 bytes, "1.11_IComponentFactory" + NUL), AddRef and
-    // Release are CDacomComponentFactory's.
+    // QueryInterface (an exact, case-sensitive compare with the factory interface name), AddRef
+    // and Release are CDacomComponentFactory's.
     class CThornFactory final : public CDacomComponentFactory
     {
     public:
@@ -57,11 +57,11 @@ namespace
         {
         }
 
-        // LAB_06f37400 (CV_CRSplinePath / CV_CROrientationSplinePath) and LAB_06f3f4c0
-        // (IScriptEngine) share one shape: operator_new(0x80) / calloc(1, 0x118), ctor
-        // FUN_06f374d0 / FUN_06f37b50, controlling unknown at +0x70 / +0x108, and with an Outer
-        // *[Desc+0xc] = inner without a NULL test. The post-init calls FUN_06f34830 /
-        // FUN_06f3b520 return 0. The name compare is case-sensitive.
+        // The spline paths and the script engine are created the same way: allocate and
+        // construct the object, set its controlling unknown, and with an outer object write the
+        // inner unknown to the descriptor's InnerOut without a null test. The original's
+        // post-construction init calls always return 0 and have no counterpart here. The name
+        // compare is case-sensitive.
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             if (desc->Size != AGG_DESC_SIZE_THORN)
@@ -90,8 +90,7 @@ namespace
             }
             else if (m_Kind == KIND_PARAM_CURVE)
             {
-                // 06f31e70 and its eleven factory clones: neither Desc+8 nor Desc+0xc is
-                // read; curves do not aggregate.
+                // Curves do not aggregate: neither Outer nor InnerOut of the descriptor is read.
                 object = ThornCreateParamCurve(Name, m_DeadSecondLinear);
                 if (object == nullptr)
                 {
@@ -276,6 +275,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06f3b8b0
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason == DLL_PROCESS_ATTACH)

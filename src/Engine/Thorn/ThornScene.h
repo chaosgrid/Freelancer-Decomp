@@ -54,8 +54,8 @@ static const int THORN_SPATIAL_BIT_POS = 0x1;
 static const int THORN_SPATIAL_BIT_ORIENT = 0x2;
 static const int THORN_SPATIAL_BIT_AXIS_ROT = 0x4;
 
-// Type 5 load table PTR_DAT_06f5e148: fovh/aspect/near/far -> bits 1/2/4/8
-// (not the GET order).
+// Camera property bits in the loader's key order: fovh/aspect/near/far -> bits 1/2/4/8
+// (not the order of the camera control's getters).
 static const int THORN_CAM_BIT_FOVH = 0x1;
 static const int THORN_CAM_BIT_ASPECT = 0x2;
 static const int THORN_CAM_BIT_NEAR = 0x4;
@@ -74,8 +74,7 @@ static const int THORN_LIGHT_BIT_SPECULAR = 0x200;
 static const int THORN_LIGHT_BIT_AMBIENT = 0x400;
 static const int THORN_LIGHT_BIT_DIFFUSE = 0x800;
 
-// Retail Csys: orient 3x3 at +0, pos at +0x24 (FUN_06f3b970; event +0x4); a Transform.
-// Retail size 0x30.
+// A csys: the 3x3 orientation, then the position; a Transform.
 struct ThornCsys : Transform
 {
 };
@@ -87,7 +86,7 @@ struct ThornUserPropLess
 
 typedef std::map<std::string, std::string, ThornUserPropLess> ThornUserProps;
 
-// START_IK payload as the Lua parser builds it (port-side; no retail layout).
+// The START_IK payload as the Lua parser builds it; the original has no such record.
 struct ThornIkEventDesc
 {
     int Desc[11];
@@ -107,7 +106,7 @@ struct ThornIkEventDesc
 class CThornEntity;
 
 // Circular list of linked monitor entities. Walkers read Next only after each
-// callback returns, as FUN_06f41490/06f414d0/06f41540 do.
+// callback returns, as the original's walkers do.
 struct ThornMonitorLinkNode
 {
     ThornMonitorLinkNode* Next;
@@ -135,9 +134,8 @@ public:
     unsigned int Count;
 };
 
-// Scene entity (plain C++, not DACOM). Retail has one class per type (vtables
-// PTR_FUN_06f5b05c / 06f5b084 / ...); slot 3 (+0x0c) / slot 4 (+0x10) are
-// SetPos/SetOrient (FUN_06f40900 / FUN_06f40ab0, CAMERA FUN_06f41490 / ...).
+// A scene entity (plain C++, not DACOM). The original has one class per entity type; this
+// class serves them all.
 class CThornEntity
 {
 public:
@@ -148,34 +146,32 @@ public:
     char* AssignEntityName(const char* source);
     char* AssignEntityTemplate(const char* source);
     virtual void InnerUnused1();
-    // Entity vtable +0x08 in retail (FUN_06f41c50 / ...; the scene calls it from LAB_06f38bd0):
-    // the common descriptor (FUN_06f40380), name and template, then the type's tail through
-    // InnerApplyDesc.
+    // The common descriptor, name and template, then the type's tail through InnerApplyDesc.
     void ApplyDesc(const ThornEntitySnap* snap);
     virtual void InnerApplyDesc(const ThornEntitySnap* snapIn);
-    // Refresh m_Snap.Pos / m_Snap.Orient from the geo control (FUN_06f409a0 / FUN_06f40b30) and
-    // return them.
+    // Refresh m_Snap.Pos / m_Snap.Orient from the geo control (GetRelativePosition /
+    // GetRelativeOrientation) and return them.
     const Vector* InnerGetPos();
     const Matrix* InnerGetOrient();
     virtual void InnerSetPos(const Vector* pos);
     virtual void InnerSetOrient(const Matrix* orient);
-    // Entity vtable +0x14 / +0x18 in retail: the live pose, from the geo control when bound.
+    // The live pose, from the geo control when bound.
     void GetLivePose(Vector* pos, Matrix* orient);
 
     // Refresh the live audio payload, then copy all eight words out.
     void CaptureAudioProps(float* out8);
-    // Copy 8 dwords -> entity+0xf0, SET slot 9.
+    // Copies the eight words into the entity, then sets them on the sound control.
     void ApplyAudioProps(const float* props8);
-    // GETs from the camera control into the runtime words (inline in retail FUN_06f460f0), then
-    // copies them out.
+    // Reads the camera control into the runtime words (inline in the original's camera event
+    // start), then copies them out.
     void CaptureCameraProps(float* out4);
     // The camera runtime words, the camera control, then every monitor link.
     void ApplyCameraProps(const float* fovNearFarAspect);
-    // FUN_06f43140(mask): IFogControl from packed +0x138.
+    // Applies the masked fields of the live fog block to the fog control.
     void ApplySceneFog(unsigned char mask);
-    // GET the packed fog block into live blob word 7 (+0x138).
+    // Reads the fog control into the fog block of the live scene blob (from word 7).
     void CaptureSceneFog();
-    // FUN_06f431d0(blob, mask): copy 15 dwords, mirror words 5/6, light colour on mask bit 1.
+    // Copies the 15 words, mirrors words 5/6, sets the light colour on mask bit 1.
     void ApplySceneBlob(const void* sceneBlob, unsigned char mask);
     // SCENE: GET the ambient colour into live blob words 0..2.
     void RefreshSceneAmbient();
@@ -183,18 +179,18 @@ public:
     void ApplyPsysSparam(const float* value);
     // GET the control's sparam into the runtime value.
     void CapturePsysSparam();
-    // LIGHT / SCENE light props: GET into the entity's blob and copy out (LAB_06f456e0 /
-    // LAB_06f45890).
+    // LIGHT / SCENE light props: read into the entity's blob and copy out.
     void CaptureLightProps(ThornLightProps* out);
-    // The LIGHT tick's in-place GET into the entity's light descriptor.
+    // The LIGHT tick's in-place read into the entity's light descriptor.
     const ThornLightProps& RefreshLightProps();
-    // Copy the 0x24-dword descriptor to +0x160, then the D3D and light controls.
+    // Copies the 0x24-word descriptor into m_LightEntityDescriptor, then applies it to the D3D
+    // and light controls.
     void ApplyLightProps(const ThornLightProps* props);
-    // Port-side normalized light fields from a ThornLightProps.
+    // The normalized light fields, which the original does not keep, from a ThornLightProps.
     void UnpackLightProps(const ThornLightProps* in);
-    // FUN_06f409a0: position relative to the parent Csys.
+    // Position relative to the parent csys.
     void GetRelativePosition(Vector* position);
-    // FUN_06f40b30: orientation relative to the parent Csys.
+    // Orientation relative to the parent csys.
     void GetRelativeOrientation(Matrix* orientation);
     // Append Other unless already linked; returns 1 if added.
     unsigned char AddMonitorLink(CThornEntity* other);
@@ -212,28 +208,26 @@ public:
 
     // Type-specific controls, released before the common data and User/Geo.
     void ReleaseDerivedControls();
-    // Entity vtable +0x20 in retail (FUN_06f41700 CAMERA, LAB_06f43230 SCENE, FUN_06f43730 PSYS):
-    // QI each control of the constructed type from engineObj, then Bound and BindState. Returns 0
-    // when any QI succeeded, else -1.
+    // Queries each control of the constructed type from engineObj, then sets m_Bound and
+    // m_BindState. Returns 0 when any query succeeded, else -1.
     int InnerBindControls(void* engineObj);
-    // Entity vtable +0x24 (unbind); not the destructor's cleanup.
+    // Unbinds the controls; not the destructor's cleanup.
     void InnerUnbindControls();
     // Detach's bookkeeping after the unbind.
     void ResetBindState();
     // The scene's forward frame and axis fields that this entity borrows (not owned).
     void BindSceneFrame(ThornCsys* parentCsys, unsigned int* upAxisSink, unsigned int* frontAxisSink);
 
-    // Leaves ReverbControl held until destruction, as retail does.
+    // Leaves m_ReverbControl held until destruction, as the original does.
     void ReleaseSceneBoundControls();
 
     // The motion-path three-control teardown.
     void ReleaseMotionPathControls();
 
-    // FUN_06f427d0: called once by the MOTION_PATH constructor (FUN_06f426f0)
-    // after ApplyDesc. Retains the descriptor's path object again (+0xe8) and
-    // queries "1.11_IMotionPath" from it into MotionPath (+0xd0).
-    // UpdateEntityFromDesc never re-enters this; Attach later rebinds
-    // MotionPath from the engine object.
+    // Called once by the MOTION_PATH constructor after ApplyDesc. Retains the descriptor's path
+    // object again (m_MotionPathBoundObject) and queries "1.11_IMotionPath" from it into
+    // m_MotionPath. UpdateEntityFromDesc never re-enters this; Attach later rebinds
+    // m_MotionPath from the engine object.
     void BindMotionPathFromDescObject();
 
     // The user property value text, or null when key is missing.
@@ -242,20 +236,20 @@ public:
     void SetUserProp(const char* key, const char* value);
 
 private:
-    // Port-side string owner; retail used a VC6 std::string with a shared-buffer header.
+    // Owns the path type string; the original uses a reference-counted string object.
     const char* AssignMotionPathType(const char* source, bool constructionCopy);
     // MOTION_PATH descriptor tail: the path type text and the retained path object.
     void ApplyMotionPathDesc(const ThornMotionPathDesc* desc);
-    // FUN_06f41840 defaults into the +0x160 blob and the normalized light fields.
+    // The light defaults into m_LightEntityDescriptor and the normalized light fields.
     void InitializeLightEntityPortState();
     // Normalized light fields (or a SCENE's ambient) into a ThornLightProps.
     void PackLightProps(ThornLightProps* out) const;
 
 public:
-    // Entity vtable +0x04 in retail: the descriptor's type.
+    // The descriptor's type.
     int GetType() const { return m_Snap.Type; }
     const ThornEntitySnap& GetSnap() const { return m_Snap; }
-    // IScriptEngine slots 8 / 9 hand the descriptor out by pointer; retail entity vtable +0x1c.
+    // IScriptEngine::GetEntityDescInOrder / GetEntityDesc hand the descriptor out by pointer.
     ThornEntitySnap& GetMutableSnap() { return m_Snap; }
     const ThornUserProps& GetUserProps() const { return *m_UserProps; }
     const Vector& GetLoadPos() const { return m_LoadPos; }
@@ -275,7 +269,7 @@ public:
     // Fov, near, far, aspect.
     const float* GetCameraRuntimeProps() const { return m_CameraRuntimeProps; }
     float GetFloorHeight() const { return m_FloorHeight; }
-    // FUN_06f40f90 in retail takes const float*.
+    // The original takes a const float*.
     void SetFloorHeight(float height) { m_FloorHeight = height; }
     const ThornLightProps& GetLightEntityDescriptor() const { return m_LightEntityDescriptor; }
     // Eight words.
@@ -292,10 +286,9 @@ private:
     ThornMonitorLinks m_MonitorLinks;
     std::optional<ThornUserProps> m_UserProps;
     ThornEntitySnap m_Snap;
-    // Entity +0x38 / +0x44 (FUN_06f40c40 / FUN_06f40c60): the pose loaded by
-    // the last ApplyDesc, in the parent Csys when there is one. SetPos/
-    // SetOrient and the slot-5 refresh update m_Snap only; IScriptEngine slots
-    // 10/11 (LAB_06f38950 / LAB_06f38a80), and so the serializer, read these.
+    // The pose loaded by the last ApplyDesc, in the parent csys when there is one.
+    // InnerSetPos / InnerSetOrient and the pose refresh update m_Snap only;
+    // IScriptEngine::GetEntityPosition / GetEntityOrientation, and so the serializer, read these.
     Vector m_LoadPos;
     Matrix m_LoadOrient;
     ThornCsys* m_ParentCsys;
@@ -317,10 +310,11 @@ private:
     IReverbControl* m_ReverbControl;
     IPSysControl* m_PsysControl;
     IMotionPath* m_MotionPath;
-    // Parse-time reference only; the owning +0xcc is m_Snap.MotionPath.MotionPath.
+    // Parse-time reference only; the owning pointer is m_Snap.MotionPath.MotionPath.
     IPersistString* m_ParsedMotionPathDescObject;
-    // MOTION_PATH +0xe8: the path object retained at construction, separate
-    // from +0xcc; FUN_06f42cb0 releases both before PathType and +0xd0.
+    // MOTION_PATH: the path object retained at construction, separate from
+    // m_Snap.MotionPath.MotionPath; the motion path teardown releases both before m_PathType and
+    // m_MotionPath.
     IPersistString* m_MotionPathBoundObject;
     // Set when constructed as MOTION_PATH (not by the Lua staging path).
     bool m_MotionPathDescriptorOwner;
@@ -332,10 +326,10 @@ private:
 
     // Type the entity was constructed as; m_Snap.Type can change on updates.
     int m_DescriptorOwnerType;
-    // FUN_06f41540 / 06f460f0: runtime +0xec..+0xf8, separate from m_Snap +0xd4..+0xe0.
+    // The runtime camera words, separate from the descriptor's m_Snap.Camera.
     float m_CameraRuntimeProps[4];
 
-    // Type-specific save/load (FUN_06f2aa10 / FUN_06f28a60); not in the 0x54 common snapshot.
+    // Type-specific data of the saver and the loader; not part of the common snapshot.
     float m_FloorHeight;
     int m_LightMask;
     int m_LightOn;
@@ -350,26 +344,25 @@ private:
     float m_LightCutoff;
     float m_LightTheta;
     float m_LightAtten[3];
-    // FUN_06f41960 clears the two light-entity runtime words at retail +0x158/+0x15c.
+    // Two light runtime words that the light setup clears.
     int m_LightRuntimeState[2];
     // The light payload is initialized in the constructor, not on each update.
     unsigned char m_LightStateInitialized;
-    // FUN_06f41b00 copies the 0x24-dword descriptor to retail this+0x160.
+    // ApplyLightProps copies the 0x24-word descriptor here.
     ThornLightProps m_LightEntityDescriptor;
     float m_Audio[8];
     int m_AudioMask;
-    float m_PsysRuntimeSparam; // Retail +0xd0; retained input lives in m_Snap.PsysSparam.
+    float m_PsysRuntimeSparam; // The retained input is m_Snap.PsysSparam.
     char* m_PathType;
     std::size_t m_PathTypeCapacity;
-    const char* m_MotionPathBoundType; // Retail +0xe4: constructor cache of PathType.
+    const char* m_MotionPathBoundType; // The constructor's cache of m_PathType.
     char* m_PathData;
     int m_SceneAmbient[3];
-    // Entity +0x11c: the live 15-dword scene blob (ambient 0..2, up/front axes
-    // 5/6, the 8-dword fog block at [7] = +0x138); m_Snap.SceneBlob is the
-    // descriptor's copy.
+    // The live 15-word scene blob (ambient 0..2, up/front axes 5/6, the 8-word fog block from
+    // word 7); m_Snap.SceneBlob is the descriptor's copy.
     unsigned int m_LiveSceneBlob[15];
-    // FUN_06f431d0 mirrors blob words 5/6 (+0x130/+0x134, the up/front axes)
-    // through these; the scene binds them to its own axis fields.
+    // ApplySceneBlob mirrors blob words 5/6 (the up/front axes) through these; the scene binds
+    // them to its own axis fields.
     unsigned int* m_UpAxisSink;
     unsigned int* m_FrontAxisSink;
 };
@@ -380,7 +373,7 @@ class ThornScene;
 // CThornEvent take it.
 typedef unsigned int lua_Object;
 
-// Owned event string (retail: VC6 basic_string); the published descriptor
+// Owned event string (a string object in the original); the published descriptor
 // pointers are separate.
 struct ThornConnectString
 {
@@ -395,8 +388,8 @@ struct ThornConnectString
     void Reset();
 };
 
-// C++ event vtable (not DACOM). Slot 2 = GetDesc → this+0x28 (LAB_06f4a470).
-// Member order matches FUN_06f43940 + desc copy @ +0x28.
+// A timed script event (plain C++, not DACOM). GetDesc hands out the descriptor of the event's
+// type.
 class CThornEvent
 {
 public:
@@ -420,13 +413,13 @@ public:
     virtual unsigned char Stop(ThornScene* scene);
     virtual unsigned char StillRunning(int timeMs, ThornScene* scene);
 
-    // Retail's deleting destructor, called from the scene.
+    // The deleting destructor the scene calls.
     static void DestroyNative(CThornEvent*& event);
 
     // Subtitle descriptor; a type mismatch keeps the old strid.
     void ApplySubtitleDesc(const void* desc);
 
-    // LAB_06f49b90: event progress (also the type-18 vtable's).
+    // Event progress (FLOOR_HEIGHT_ANIM uses it too).
     float EvaluateProgress(int timeMs) const;
 
     // REVERB never takes the period branch and always rounds
@@ -435,8 +428,8 @@ public:
     void EvaluateProgressExtended(int timeMs, ThornExtendedProgress* result,
                                   bool noPeriodWrap) const;
 
-    // Event vtable slot 7 (+0x1c): constant type name ("MOTION", "IK", ...
-    // "SUBTITLE"); the 19 per-type retail getters collapse into this switch.
+    // The constant type name ("MOTION", "IK", ... "SUBTITLE"); the original's 19 per-type
+    // getters collapse into this switch.
     const char* TypeName() const;
 
     // Resolve both endpoints, link the monitor, copy camera
@@ -463,10 +456,10 @@ public:
 
     void ApplyStartIkDesc(const void* desc);
 
-    // Type 12, one descriptor word after the common eleven.
+    // START_SUB_SCENE, one descriptor word after the common eleven.
     void ApplySubSceneDesc(const void* desc, float startTimeValue);
 
-    // Type 8 (attach), six words after the common eleven
+    // ATTACH_ENTITY, six words after the common eleven
     // (offset xyz, TargetType, LookAtUpAxis, LookAtFrontAxis) plus a
     // ref-counted target-part string. A type mismatch resets the six words
     // to the constructor defaults.
@@ -477,16 +470,16 @@ public:
     void SetConnectHardpoint(const char* name);
     void SetConnectParentHardpoint(const char* name);
 
-    // Type 6 (path animation), eight words after the common
+    // PATH_ANIM, eight words after the common
     // eleven (StartPercent, StopPercent, PercentDelta, m_PathOffset xyz,
     // LookAtUpAxis, LookAtFrontAxis). A type mismatch resets them to the
     // constructor defaults.
     void ApplyPathAnimDesc(const void* desc);
 
-    // Audio subclass cleanup: releases the +0x4c curve (ParamCurve).
+    // Audio event cleanup: releases the curve (m_ParamCurve).
     void ReleaseAudioOwnedState();
 
-    // FUN_06f46010: releases only the curve before common cleanup.
+    // Releases only the curve before common cleanup.
     void ReleaseCameraOwnedState();
 
     // Releases the curve and the ref-counted target-part
@@ -502,13 +495,13 @@ public:
     // Releases the two motion strings.
     void ReleaseMotionOwnedState();
 
-    // PATH progress (FUN_06f454f0): curve * Scale + StartPercent.
+    // PATH_ANIM progress: curve * scale + StartPercent.
     float EvaluateControlBackedCurve(float scale, int timeMs);
 
-    // Type 4 (light prop anim) descriptor.
+    // LIGHT_PROP_ANIM descriptor.
     void ApplyLightEventDesc(const void* desc);
 
-    // Type 7 (SPATIAL PROP ANIM). After the common eleven: mask,
+    // SPATIAL_PROP_ANIM. After the common eleven: mask,
     // target orientation/position, optional quaternion (only with
     // THORN_FLAG_QUAT_ORIENT, else derived from the matrix), axis-rotation
     // angle/axis, target part/type.
@@ -517,8 +510,7 @@ public:
     // START_MOTION descriptor.
     void ApplyMotionDesc(const void* desc);
 
-    // FUN_06f48cc0 / FUN_06f49150: types 16 / 17, mask plus eight / four words
-    // after the common eleven.
+    // FOG_PROP_ANIM / REVERB_PROP_ANIM: mask plus eight / four words after the common eleven.
     void ApplyFogPropAnimDesc(const void* descIn);
     void ApplyReverbPropAnimDesc(const void* descIn);
 
@@ -602,11 +594,10 @@ private:
     ThornLightEventDesc m_LightDesc;
     ThornReverbEventDesc m_ReverbDesc;
     ThornCameraEventDesc m_CameraDesc;
-    // Type 2 (SET_CAMERA: the secondary camera feeds the primary monitor), common words only
-    // (FUN_06f44e60).
+    // SET_CAMERA (the secondary camera feeds the primary monitor), common words only.
     ThornEventDesc m_MonitorCameraDesc;
-    ThornFloorEventDesc m_FloorDesc; // Type 18, 56 bytes (FUN_06f49570).
-    ThornPathEventDesc m_PathDesc; // Type 6, 76 bytes (FUN_06f450a0).
+    ThornFloorEventDesc m_FloorDesc; // FLOOR_HEIGHT_ANIM.
+    ThornPathEventDesc m_PathDesc; // PATH_ANIM.
     IParamCurve*& m_ParamCurve;
     ThornEventDesc& m_Desc;
     int& m_PcurvePeriod;
@@ -628,8 +619,7 @@ private:
 
     char* m_UserEventString;
     int& m_CamMask;
-    // +0x58: fovh/aspect/near/far. The Start capture (+0x68) GETs slots
-    // 8/11/12/10: fovh/near/far/aspect.
+    // fovh/aspect/near/far. The Start capture reads fovh/near/far/aspect into m_CamCapture.
     float (&m_CamTarget)[4];
     float m_CamCapture[4];
     int& m_LightMask;
@@ -647,10 +637,12 @@ private:
     float m_Heading;
     float m_TransScale;
     float m_MotionStartTime;
-    unsigned char Field_0x40; // +0x40 of the motion descriptor, copied through (FUN_06f43af0); never set by the loader
-                              // nor read by a control
-    int Field_0x50; // +0x50 of the motion descriptor, copied through (FUN_06f43af0); never set by the loader nor read
-                    // by a control
+    // The motion descriptor's Field40, copied through; never set by the loader nor read by a
+    // control.
+    unsigned char Field_0x40;
+    // The motion descriptor's Field50, copied through; never set by the loader nor read by a
+    // control.
+    int Field_0x50;
     float m_SubSceneStartTime;
     char* m_Hardpoint;
     char* m_ParentHardpoint;
@@ -709,27 +701,25 @@ private:
     int m_Strid;
     ThornSubtitleEventDesc m_SubtitleDesc;
     ThornAttachEventDesc m_AttachDesc;
-    bool m_UserDescriptorOwner = false; // USER_EVENT: FUN_06f44be0 releases no curve.
+    bool m_UserDescriptorOwner = false; // USER_EVENT: its cleanup releases no curve.
     int m_SoundStartTime;
     ThornSubSceneEventDesc m_SubSceneDesc;
     ThornSoundEventDesc m_SoundDesc;
 
-    // START_MOTION's published descriptor (Thorn.h ThornMotionEventDesc): retail keeps
-    // the common words and motion fields contiguous at event +0x28 and hands that to
-    // ICompoundControl slots 3 / 4 and IScriptEngine slots 15 / 16. PackMotionDesc refreshes
-    // it before each use.
+    // START_MOTION's published descriptor (Thorn.h ThornMotionEventDesc): the common words and
+    // the motion fields in one record, handed to ICompoundControl's motion methods and to
+    // IScriptEngine::GetEventByIndex / GetEventByID. PackMotionDesc refreshes it before each use.
     ThornMotionEventDesc m_MotionDesc;
 
     // START_IK's published descriptor (Thorn.h ThornStartIkDesc), the IK twin of
-    // m_MotionDesc: retail FUN_06f43f40 lays the IK fields out after the common words at event
-    // +0x28, with the event's own address at +0x2c, and IIKControl slots 3 / 4 / 5 and
-    // IScriptEngine slots 15 / 16 receive that. Refreshed by PackIkDesc before each use.
+    // m_MotionDesc: the IK fields after the common words, with the event's own address in Key;
+    // IIKControl and IScriptEngine::GetEventByIndex / GetEventByID receive it. Refreshed by
+    // PackIkDesc before each use.
     ThornStartIkDesc m_IkDesc;
 
-    // CONNECT_HARDPOINTS' published descriptor (Thorn.h ThornConnectEventDesc): retail
-    // keeps the common words and the two hardpoint name pointers contiguous at event +0x28
-    // (+0x54 / +0x58 = desc +0x2c / +0x30) and hands event +0x28 to ICompoundControl slot 7
-    // (LAB_06f48340) and slot 8 (LAB_06f483c0). Refreshed by PackConnectDesc before each use.
+    // CONNECT_HARDPOINTS' published descriptor (Thorn.h ThornConnectEventDesc): the common
+    // words and the two hardpoint name pointers in one record, handed to ICompoundControl's
+    // connect methods. Refreshed by PackConnectDesc before each use.
     ThornConnectEventDesc m_ConnectDesc;
 };
 
@@ -783,7 +773,7 @@ public:
     void SetDuration(int ms) { m_DurationMs = ms; }
     int ClockMs() const { return m_ClockMs; }
     int PlaybackState() const { return m_PlaybackState; }
-    // Stores the raw byte at +0x30, not normalized to 0/1.
+    // Stores the raw byte, not normalized to 0/1.
     void SetLoop(unsigned char value) { m_Loop = value; }
 
     Genresult StartPlayback(int arg);
@@ -833,7 +823,7 @@ private:
     int m_ActiveCap;
 
     std::optional<std::list<float>> m_StopTimes;
-    // Retail +0xf8/+0xfc; destroyed before m_StopTimes.
+    // Destroyed before m_StopTimes.
     std::optional<std::list<CThornEntity*>> m_FrameEntities;
 
     int m_DurationMs;
@@ -847,6 +837,6 @@ private:
     ThornCsys m_SceneForwardCsys;
 };
 
-// FUN_06f41840 light defaults; FUN_06f2eb20 compact-record conversion.
+// The light defaults and the compact-record conversion.
 void ThornInitLightEntityDefaults(ThornLightProps* props);
 void ThornConvertCompactLight(ThornLightProps* blob);

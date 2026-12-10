@@ -3,7 +3,7 @@
 //
 // CThornLuaLoadParser (created by ThornCreateLuaLoadParser) reads the file, calls the script,
 // walks the global "entities" and "events" tables with Lua's foreach and fills ThornEntitySnap
-// and ThornEventDesc records, with the number conversions retail uses. The scene that receives
+// and ThornEventDesc records, with the number conversions of the original. The scene that receives
 // them is in ThornScene.cpp, ThornEvent.cpp and ThornEntity.cpp; the .thn layout is in
 // docs/re/thorn_thn_format.md.
 //
@@ -31,9 +31,6 @@ extern "C"
 #include "lua32/include/lualib.h"
 }
 
-// FUN_06f24c80 / FUN_06f24cb0: DllMain's lua_open / lua_setstate. FUN_06f250e0: IScriptEngine
-// slot 4 load. Spline and curve math does not belong in this file.
-
 // Types and helpers local to this file.
 namespace
 {
@@ -41,14 +38,15 @@ namespace
 
     lua_State* g_ThornLuaState = nullptr;
     bool g_LuaOpened = false;
-    bool g_LuaConstantsRegistered = false; // DAT_06f61e08, module lifetime.
-    lua_Object g_ThornLuaNil = LUA_NOOBJECT; // DAT_06f61de8, parser fallback object.
+    bool g_LuaConstantsRegistered = false; // Module lifetime.
+    lua_Object g_ThornLuaNil = LUA_NOOBJECT; // Parser fallback object.
     ThornScene* g_LoadScene = nullptr;
-    int g_LoadEntityHandle = -1; // DAT_06f5e1e4: actual Slot35 output alias.
-    IScriptEngine* g_LoadScriptEngine = nullptr; // DAT_06f61dec, borrowed module state.
-    IThornComContext* g_LoadComContext = nullptr; // DAT_06f61e00, borrowed current context; nested Builds replace it.
-    // DAT_06f61dd4..61de7: module-lifetime name -> last published handle.
-    // 24a30 constructs it, 24a60 destroys it; loads do not clear this map.
+    // Handle that AddEntity returns for the entity being parsed; -1 otherwise.
+    int g_LoadEntityHandle = -1;
+    IScriptEngine* g_LoadScriptEngine = nullptr; // Borrowed module state.
+    // Borrowed current context; nested Builds replace it.
+    IThornComContext* g_LoadComContext = nullptr;
+    // Module-lifetime map from entity name to its last published handle; loads do not clear it.
     std::map<std::string, int> g_LuaEntityHandles;
 
     bool FindLuaEntityHandle(const char* name, int* outHandle)
@@ -59,8 +57,8 @@ namespace
         *outHandle = found->second;
         return true;
     }
-    unsigned int g_LoadDurationMs = 0; // DAT_06f61df8, SCENE descriptor duration.
-    unsigned int g_TableEntryCount = 0; // DAT_06f61e04, first-pass table entries.
+    unsigned int g_LoadDurationMs = 0; // SCENE descriptor duration.
+    unsigned int g_TableEntryCount = 0; // First-pass table entries.
 
     // Count argument 2 only when it is a table.
     // Retail: 0x06f25320
@@ -108,7 +106,7 @@ namespace
         *destination = (float)lua_getnumber(object);
     }
 
-    // 2819c..281bf: each float is read before the preceding integer is stored; each integer is
+    // Each float is read before the preceding integer is stored; each integer is
     // the low 32 bits of the float truncated to 64 bits.
     void StoreLightColorIntegers(const float* source, int* output)
     {
@@ -122,12 +120,12 @@ namespace
 
     void ScaleLightAngle(const float* source, float* destination)
     {
-        // Retail 06f286e2/06f2871b: load float, multiply by raw 3c8efa35,
-        // then store float. IA32 compilation preserves these x87 stages.
+        // Degrees to radians: load float, multiply by pi/180 as a float, then store float,
+        // each an x87 stage of its own.
         *destination = *source * 0.01745329238474369f;
     }
 
-    // Retail parser readers branch on the parent table before each lookup.
+    // The parser's readers test the parent table before each lookup.
     lua_Object GetFieldOrNil(lua_Object table, const char* key)
     {
         return lua_istable(table) != 0 ? GetField(table, key) : g_ThornLuaNil;
@@ -160,7 +158,7 @@ namespace
         return true;
     }
 
-    // The component is temporary; QI publishes into owner+24.
+    // The component is temporary; QueryInterface writes the curve to `output`.
     // Retail: 0x06f2a1e0
     int CreateCurveFromLua(IParamCurve** output, lua_Object curveTable)
     {
@@ -210,8 +208,8 @@ namespace
                     const lua_Object field4 = GetIndexOrNil(row, 4.0);
                     float f3;
                     StoreLuaNumberFloat(field4, &f3);
-                    // Both retail tests (06f2a438 / 06f2a445) are on field1, including
-                    // the repeated call; field2 has no nil predicate.
+                    // As in the original, both nil tests are on field1, including the
+                    // repeated call; field2 is not tested.
                     if (lua_isnil(field1) == 0 && lua_isnil(field1) == 0)
                     {
                         float f1;
@@ -254,14 +252,14 @@ namespace
         lua_setglobal(const_cast<char*>(name));
     }
 
+    // Retail: 0x06f24ce0
     void RegisterThornLuaConstants()
     {
-        // FUN_06f24ce0: register once in the parser-selected VM, not DllMain.
+        // Registers once, in the VM the parser selected.
         if (g_LuaConstantsRegistered)
             return;
         lua_pushcfunction(&LuaErrorMethod);
         lua_seterrormethod();
-        // FUN_06f24ce0 — names/IDs from listing. Dump aliases at 06f5e1e8 are not setglobal.
         static const char* const entityNames[] = {
             "UNKNOWN_ENTITY", "COMPOUND",     "DEFORMABLE", "CAMERA",      "MONITOR",
             "LIGHT",          "SOUND",        "MARKER",     "HARDPOINT",   "SCENE",
@@ -300,7 +298,7 @@ namespace
         const int eventCount = (int)(sizeof(eventIDs) / sizeof(eventIDs[0]));
         for (int index = 0; index < eventCount; ++index)
             SetGlobalNumber(eventIDs[index].Name, (double)eventIDs[index].ID);
-        // PTR_s_UNDEFINED_06f5e1e8 (SET_MONITOR, START_LIGHT_PROPERTY_ANIM, …): dump only, not setglobal.
+        // The debug-name aliases (SET_MONITOR, START_LIGHT_PROPERTY_ANIM, …) are not registered.
 
         static const char* const axisNames[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
                                                 "NEG_X_AXIS", "NEG_Y_AXIS", "NEG_Z_AXIS"};
@@ -347,13 +345,12 @@ namespace
         g_LuaConstantsRegistered = true;
     }
 
+    // Retail: 0x06f24c20
     void LuaErrorMethod()
     {
-        // LAB_06f24c20 — lua_isstring(1) then FDUMP line 0x16a.
         lua_Object param = lua_lua2C(1);
         if (lua_isstring(param) == 0)
             return;
-        // FUN_06f2d520 (called at 06f24c52): _vsnprintf into the 0x2000-byte buffer.
         char line[8192];
         _snprintf(line, sizeof(line), "THORN: LUA error <%s>.\n", lua_getstring(param));
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -361,9 +358,10 @@ namespace
               0x16a, line);
     }
 
+    // Retail: 0x06f289e0
     void ForeachUserProp()
     {
-        // LAB_06f289e0: value nil, key nil, then value string, in that order.
+        // Tests value nil, key nil, then value string, in that order.
         if (g_LoadEntityHandle == -1)
             return;
         lua_Object keyObj = lua_lua2C(1);
@@ -380,13 +378,13 @@ namespace
         g_LoadScriptEngine->SetUserProp(g_LoadEntityHandle, key, value);
     }
 
-    // FUN_06f28a60 case 0xB builds a descriptor; the actual Slot35
-    // constructor binds its runtime path later. No early ApplyDesc/QI here.
+    // The MOTION_PATH case only builds a descriptor; the entity that AddEntity constructs
+    // binds its path later. Nothing applies the descriptor or queries the path here.
     lua_Object GetLightDoubleProbe(lua_Object table, unsigned int index);
     lua_Object GetLightFloatIndex(lua_Object table, const float* index);
 
-    // ForeachEntity state0: queried Persist lives through factory/userprops.
-    // Its normal destruction follows descriptor deletion (2a0d7..2a0ee).
+    // Holds the queried IPersistString through AddEntity and the user properties of
+    // ForeachEntity; it is released after the descriptor is deleted.
     struct ParsedEntityPersistOwner
     {
         IPersistString* Object = nullptr;
@@ -482,7 +480,7 @@ namespace
             float coordinates[3];
             if (complete)
             {
-                // 29ab9..29af4: float-index reads AFTER the double probes.
+                // Float-index reads after the double probes.
                 const float indices[3] = {1.0f, 2.0f, 3.0f};
                 for (int axis = 0; axis < 3; ++axis)
                     StoreLuaNumberFloat(GetLightFloatIndex(row, &indices[axis]), &coordinates[axis]);
@@ -507,7 +505,8 @@ namespace
         component.Object->QueryInterface(Iids::g_CRSpline, reinterpret_cast<void**>(&spline.Spline));
         if (spline.Spline != nullptr)
             spline.Spline->LoadPoints(packed, count);
-        // Packed has only normal-path deletion; Spline then Component unwind.
+        // `packed` is freed only on the normal path; on unwind the spline and then the
+        // component are released.
         ::operator delete(packed);
     }
 
@@ -515,8 +514,8 @@ namespace
     lua_Object GetLightFloatIndex(lua_Object table, const float* index);
     void StoreSceneAmbientIntegers(const float* source, void* output);
 
-    // 27cab/27d12: zero gives 0; any other value, NaN included, gives 1. The relational
-    // operators raise the invalid-operation flag for a NaN as the original's FCOMP does.
+    // Zero gives 0; any other value, NaN included, gives 1. The relational operators
+    // raise the invalid-operation flag for a NaN as the original's x87 compare does.
     unsigned char ReadFogByte(lua_Object object)
     {
         const double number = lua_getnumber(object);
@@ -559,8 +558,8 @@ namespace
             }
             else
                 std::memset(coordinates, 0, sizeof(coordinates));
-            // All numeric callbacks and float stores precede ANY RGB output.
-            // The exact retained-Z ftol core is shared with SCENE ambient.
+            // All numeric callbacks and float stores precede any RGB output.
+            // The integer conversion is shared with the SCENE ambient color.
             StoreSceneAmbientIntegers(coordinates, target->Color);
             loadedMask |= THORN_FOG_BIT_COLOR;
         }
@@ -592,8 +591,8 @@ namespace
             *mask = loadedMask;
     }
 
-    // LIGHT color/diffuse and 28750 probes convert the unsigned index only
-    // after the table predicate and lua_pushobject callback. The index counts
+    // LIGHT color/diffuse and ReadVec3Complete probes convert the unsigned index only
+    // after the table test and the lua_pushobject callback. The index counts
     // table entries, below 2^31, so its conversion to double is exact.
     lua_Object GetLightDoubleProbe(lua_Object table, unsigned int index)
     {
@@ -604,22 +603,22 @@ namespace
         return lua_gettable();
     }
 
-    // Shared by traced LIGHT/entity consumers. A pointer keeps the float
-    // argument's bits intact until the retail FLD after lua_pushobject.
+    // Shared by the LIGHT and entity readers. The index comes by pointer so that it is
+    // loaded only after lua_pushobject, as in the original.
     // Retail: 0x06f27c10
     lua_Object GetLightFloatIndex(lua_Object table, const float* index)
     {
         if (lua_istable(table) == 0)
             return g_ThornLuaNil;
         lua_pushobject(table);
-        // 27c28..27c30: widen the pointed float only after pushobject.
-        // Every current caller supplies an unexposed local float index.
+        // The float is widened only after lua_pushobject.
+        // Every caller passes a local float index.
         lua_pushnumber((double)(*index));
         return lua_gettable();
     }
 
-    // Specular/ambient/direction convert their loop index before 27c10's
-    // table predicate, even when that predicate selects the cached nil.
+    // Specular/ambient/direction convert their loop index before the table test of
+    // GetLightFloatIndex, even when that test selects the cached nil.
     lua_Object GetLightFloatProbe(lua_Object table, unsigned int index)
     {
         const float floatIndex = (float)index;
@@ -650,9 +649,9 @@ namespace
         return true;
     }
 
-    // ForeachEntity (06f29d5d) publishes one column after its own callbacks.
-    // Row1 probes use unsigned->double after pushobject; Row2/3 instead store
-    // an unsigned->float index before 27c10's repeated table predicate.
+    // ForeachEntity writes one column after its own callbacks. Row 1 probes convert
+    // the index to double after lua_pushobject; rows 2 and 3 convert it to float
+    // before the repeated table test of GetLightFloatIndex.
     void ReadEntityOrientationColumn(lua_Object table, int column, Matrix* orientation)
     {
         float coordinates[3];
@@ -676,12 +675,12 @@ namespace
         }
         else
             std::memset(coordinates, 0, sizeof(coordinates));
-        // Raw DWORD copies, as retail (22d50).
+        // Raw bit copies, as in the original.
         for (int index = 0; index < 3; ++index)
             BitCopy(orientation->e[index][column], coordinates[index]);
     }
 
-    // The entity-only SPATIAL block (06f29c3d) runs after all typed tails.
+    // The entity-only SPATIAL block runs after all typed tails.
     // Nonnil malformed vectors become zero; an absent orientation column is
     // left unchanged, while a present incomplete column is individually zeroed.
     void LoadEntitySpatialDesc(lua_Object table, ThornEntitySnap* descriptor)
@@ -708,8 +707,8 @@ namespace
         }
     }
 
-    // The inline vectors in the SPATIAL event case (06f269da) use complete double
-    // probes, then independent 27c10 numeric reads staged as float locals.
+    // The inline vectors in the SPATIAL event case use complete double probes, then
+    // independent GetLightFloatIndex numeric reads staged as float locals.
     void ReadSpatialEventVector(lua_Object table, void* output, unsigned int count)
     {
         float coordinates[4];
@@ -733,7 +732,7 @@ namespace
         std::memcpy(output, coordinates, count * sizeof(float));
     }
 
-    // FUN_06f25340 SPATIAL: axisrot, pos, q_orient, else orient; nil and
+    // SPATIAL event case: axisrot, pos, q_orient, else orient; nil and
     // table predicates differ by branch. No parser-time quaternion conversion.
     void LoadSpatialEventPose(lua_Object props, ThornSpatialEventDesc* descriptor)
     {
@@ -785,7 +784,7 @@ namespace
     }
 
     // The case continues with target_part/target_type even when spatialprops
-    // is absent. These are nil gates; retail accepts numeric strings too.
+    // is absent. These are nil gates; the original accepts numeric strings too.
     void LoadSpatialPropAnim(lua_Object props, CThornEvent* event,
                              ThornSpatialEventDesc* descriptor)
     {
@@ -800,7 +799,7 @@ namespace
             descriptor->TargetType = LuaNumberToInt(targetType);
     }
 
-    // The five inline vectors in 27fe0 instead store all three numeric results
+    // The five inline vectors in LoadLightProps instead store all three numeric results
     // before publishing the complete vector. The probe loop still stops at nil.
     void ReadLightInlineVector(lua_Object table, float* out, bool floatProbe)
     {
@@ -827,15 +826,14 @@ namespace
         ReadLightInlineVector(table, &out->x, floatProbe);
     }
 
-    // Entity LIGHT and event type 4 share this table.
+    // Entity LIGHT and THORN_TYPE_LIGHT_PROP_ANIM events share this table.
     // Retail: 0x06f27fe0
     void LoadLightProps(lua_Object light, ThornLightProps* props, int* mask)
     {
         int loadedMask = 0;
-        // Retail FUN_06f27fe0 (on/infinite fields): the gate is FUN_06f4b410
-        // (lua_isnil, tag -6), not lua_isnumber -- any present, non-nil value
-        // is read via FUN_06f4b540/ftol (LuaNumberToInt) and still sets
-        // the mask bit even when it is not actually numeric.
+        // on/infinite: the gate is lua_isnil, not lua_isnumber -- any present,
+        // non-nil value is read with LuaNumberToInt and still sets the mask bit
+        // even when it is not actually numeric.
         lua_Object on = GetFieldOrNil(light, "on");
         if (lua_isnil(on) == 0)
         {
@@ -894,16 +892,15 @@ namespace
             std::memcpy(props->D3d.Attenuation, coordinates, sizeof(coordinates));
             loadedMask = loadedMask | THORN_LIGHT_BIT_ATTEN;
         }
-        // Retail FUN_06f2e140 ("type" field): same FUN_06f4b410 nil gate as
-        // on/infinite -- not lua_isnumber. A present, non-nil value is still
-        // read via FUN_06f4b540/ftol (LuaNumberToInt) and sets the mask
-        // bit even when it is not actually numeric.
+        // "type" (ReadIntField): the same nil gate as on/infinite -- not
+        // lua_isnumber. A present, non-nil value is still read with
+        // LuaNumberToInt and sets the mask bit even when it is not actually numeric.
         if (ReadIntField(light, "type", &props->D3d.Type))
         {
             loadedMask = loadedMask | THORN_LIGHT_BIT_TYPE;
         }
-        // Retail FUN_06f2e060 (shared by range/cutoff/theta): the gate is
-        // FUN_06f4b410 (lua_isnil, tag -6), not lua_isnumber -- any present,
+        // range/cutoff/theta (ReadFloatField): the gate is lua_isnil, not
+        // lua_isnumber -- any present,
         // non-nil value is read via lua_getnumber (which itself defaults a
         // non-numeric value to 0.0) and still sets the mask bit.
         if (ReadFloatField(light, "range", &props->ScriptRange))
@@ -925,7 +922,8 @@ namespace
             *mask = loadedMask;
     }
 
-    // FUN_06f24b40 — event type 4 only (after FUN_06f27fe0).
+    // THORN_TYPE_LIGHT_PROP_ANIM events only, after LoadLightProps.
+    // Retail: 0x06f24b40
     void ApplyLightEventPost(ThornLightProps* props, int* mask)
     {
         const int entryMask = *mask;
@@ -934,7 +932,8 @@ namespace
             const float COLOR_SCALE = 1.0f / 255.0f;
             const int* colors = props->Color;
             float* diffuse = props->D3d.Diffuse;
-            // Each integer is widened to double, so it enters the product unrounded as with FILD.
+            // Each integer is widened to double, so it enters the product unrounded as with
+            // the original's x87 integer load.
             const float red = (float)(colors[0] * (double)COLOR_SCALE);
             const float green = (float)(colors[1] * (double)COLOR_SCALE);
             const float blue = (float)(colors[2] * (double)COLOR_SCALE);
@@ -961,8 +960,9 @@ namespace
         *mask = cutoffMask | THORN_LIGHT_BIT_TYPE;
     }
 
-    // FUN_06f28880 full117 instructions: keep mask local through callbacks,
-    // publish it once at the end; env is a signed DWORD, the other words float.
+    // Keeps the mask local through the callbacks and writes it once at the end; env is a
+    // signed integer, the other words float.
+    // Retail: 0x06f28880
     void LoadReverbProps(lua_Object reverb, ThornReverb4* target, int* mask)
     {
         int loadedMask = 0;
@@ -996,7 +996,7 @@ namespace
     }
 
     // Zero gives false; any other value, NaN included, gives true. The relational operators
-    // raise the invalid-operation flag for a NaN as the original's FCOMP does.
+    // raise the invalid-operation flag for a NaN as the original's x87 compare does.
     bool IsIkLuaNumberNonzero(lua_Object object)
     {
         const double number = lua_getnumber(object);
@@ -1045,8 +1045,7 @@ namespace
         value = GetFieldOrNil(props, "point_at");
         if (lua_isnil(value) == 0)
         {
-            // FCOMP zero; TEST AH,44; JNP selects false for equality.
-            // Fall-through selects true for less, greater and unordered.
+            // Zero gives false; less, greater and unordered give true.
             destination->PointAt = IsIkLuaNumberNonzero(value);
         }
         value = GetFieldOrNil(props, "move_to");
@@ -1058,7 +1057,7 @@ namespace
         return 0;
     }
 
-    // ForeachEntity AUDIO case (06f28ede). This object is parse-owned;
+    // ForeachEntity AUDIO case. This object is parse-owned;
     // Audio is staging storage, not the eventual entity's runtime cache.
     ThornEntitySnap* LoadAudioEntityDesc(lua_Object table, char*& templateName)
     {
@@ -1066,7 +1065,7 @@ namespace
         if (templateName == nullptr && lua_istable(audio) != 0)
             templateName = lua_getstring(GetFieldOrNil(audio, "archetype"));
         // Value-init defines the modern packet's unwritten tail/padding.
-        // Retail initializes only Audio0/1 here, after archetype conversion.
+        // The original initializes only Audio[0] and Audio[1] here, after archetype conversion.
         ThornEntitySnap* descriptor = new ThornEntitySnap{};
         std::memset(&descriptor->Audio[0], 0, 2 * sizeof(float));
         if (lua_istable(audio) == 0)
@@ -1089,7 +1088,7 @@ namespace
             else
                 StoreLuaNumberFloat(value, &descriptor->Audio[index]);
         }
-        // 291d9..29269 repeats attenuation/pan after all eight callbacks.
+        // attenuation and pan are read again after all eight callbacks.
         for (int index = 0; index < 2; ++index)
         {
             const lua_Object value = GetFieldOrNil(audio, keys[index]);
@@ -1099,7 +1098,7 @@ namespace
         return descriptor;
     }
 
-    // 29550..29578: nil still runs the conversion, on zero.
+    // nil still runs the conversion, on zero.
     int ReadSceneStartMilliseconds(lua_Object object)
     {
         const int nil = lua_isnil(object);
@@ -1107,7 +1106,7 @@ namespace
         return (int)(unsigned int)(long long)(number * 1000.0);
     }
 
-    // 2964b..2966c: all three floats are read before the first integer is stored; each integer
+    // All three floats are read before the first integer is stored; each integer
     // is the low 32 bits of the float truncated to 64 bits.
     void StoreSceneAmbientIntegers(const float* source, void* output)
     {
@@ -1202,6 +1201,7 @@ namespace
             ThornConvertCompactLight(&descriptor->Light);
     }
 
+    // Retail: 0x06f28a60
     void ForeachEntity()
     {
         lua_beginblock();
@@ -1213,7 +1213,7 @@ namespace
             return;
         }
         const lua_Object typeObject = GetFieldOrNil(table, "type");
-        // Retail (06f28aee) jumps straight to 06f2a0f8, bypassing endblock.
+        // As in the original, a missing type returns without lua_endblock.
         if (lua_isnil(typeObject) != 0)
             return;
         const unsigned int identity[9] = {
@@ -1312,8 +1312,8 @@ namespace
                 LoadEntitySpatialDesc(table, descriptor);
                 g_LoadScriptEngine->AddEntity(descriptor, &g_LoadEntityHandle);
                 {
-                    // 2a028 retains Name before key construction; 2a06d
-                    // reads the shared handle AFTER map[] and BEFORE key cleanup.
+                    // Name is read before the key is built; the shared handle is
+                    // read after map[] and before the key is destroyed.
                     const char* publishedName = descriptor->Name;
                     std::string key;
                     key.assign(publishedName);
@@ -1335,7 +1335,8 @@ namespace
         lua_endblock();
     }
 
-    // The shared common stack descriptor (06f256d4), before typed allocation/ID.
+    // Fills the common descriptor on the stack, before the typed event is allocated and
+    // registered.
     lua_Object ParseEventCommon(lua_Object table, ThornEventDesc& common)
     {
         const lua_Object props = GetIndexOrNil(table, 4.0);
@@ -1363,12 +1364,12 @@ namespace
     }
 } // namespace
 
-// USER case (06f25f0a) constructs an unpublished typed temporary after common parsing.
+// USER case: constructs an unpublished typed temporary after common parsing.
 void CThornEvent::ParseUserEvent(lua_Object props, ThornEventDesc& common)
 {
     CThornEvent* temporary = new CThornEvent(THORN_TYPE_USER_EVENT,
                                            &common);
-    temporary->m_UserEventDesc.ExternalPayloadWord = 0; // 25f49, after typed ctor callbacks.
+    temporary->m_UserEventDesc.ExternalPayloadWord = 0; // After typed ctor callbacks.
     if (lua_istable(props) != 0)
     {
         const lua_Object stringObject = GetFieldOrNil(props, "user_event_string");
@@ -1377,23 +1378,24 @@ void CThornEvent::ParseUserEvent(lua_Object props, ThornEventDesc& common)
             ThornUserEventDesc* descriptor = &temporary->m_UserEventDesc;
             int resultID;
             g_LoadScriptEngine->AddEvent(descriptor, &resultID);
-            // 25fc8 changes only the temporary packet after the published copy.
+            // Changes only the temporary packet after the published copy.
             temporary->m_UserEventDesc.UniqueID = resultID;
             const char* string = lua_getstring(stringObject);
-            // Retail leaves this context null, so the call never happens there; the port
-            // keeps it for modern context providers.
+            // The original leaves this context null, so the call never happens there; here
+            // it is kept for modern context providers.
             g_LoadComContext->SetUserEventString(descriptor, string);
         }
     }
     // Normal temporary delete, then the common curve Release.
-    // Retail drops unwind state after construction; do not add cleanup for
+    // The original drops unwind state after construction; do not add cleanup for
     // a later Lua/COM exception or an invented context-null fallback event.
     DestroyNative(temporary);
     if (common.ParamCurve != nullptr)
         static_cast<IParamCurve*>(common.ParamCurve)->Release();
 }
 
-// Case 14: a real temporary owner (06f273ff), then the shared registration (06f27b35).
+// THORN_TYPE_PSYS_PROP_ANIM: a temporary event, then the same registration as
+// RegisterParsedEvent.
 void CThornEvent::ParsePsysPropEvent(lua_Object props, ThornEventDesc& common)
 {
     CThornEvent* temporary = new CThornEvent(THORN_TYPE_PSYS_PROP_ANIM, &common);
@@ -1403,27 +1405,27 @@ void CThornEvent::ParsePsysPropEvent(lua_Object props, ThornEventDesc& common)
         const lua_Object sparam = GetFieldOrNil(psysProps, "sparam");
         if (lua_isnil(sparam) == 0)
         {
-            // 274c3..274ca publishes mask BEFORE the numeric callback.
+            // The mask bit is set before the numeric callback.
             temporary->AddPsysMaskBits(THORN_PSYS_BIT_SPARAM);
             StoreLuaNumberFloat(sparam, &temporary->m_SparamTarget);
         }
     }
     ThornPsysPropEventDesc* descriptor = &temporary->m_PsysPropDesc;
     int resultID;
-    // 27b39 reads the module engine AFTER all property callbacks.
+    // The module engine is read after all property callbacks.
     g_LoadScriptEngine->AddEvent(descriptor, &resultID);
-    // 27b51 modifies only this temporary packet AFTER the factory copy.
+    // Changes only this temporary packet, after the factory copy.
     descriptor->UniqueID = resultID;
     DestroyNative(temporary);
     if (common.ParamCurve != nullptr)
         common.ParamCurve->Release();
-    // Retail EH state is -1 after temporary construction: do not add an
-    // unwind cleanup for later Lua/factory exceptions.
+    // The original has no unwind cleanup after the temporary is built: do not add
+    // one for later Lua/factory exceptions.
 }
 
 namespace
 {
-    // The ordinary terminal (06f27b35), shared with AUDIO/FOG.
+    // The common end of the event cases, shared with AUDIO/FOG.
     void RegisterParsedEvent(CThornEvent* temporary, void* descriptor,
                              ThornEventDesc& common)
     {
@@ -1431,7 +1433,7 @@ namespace
         {
             int resultID;
             g_LoadScriptEngine->AddEvent(descriptor, &resultID);
-            // Exact common object, not a spanning array view; word5 at +14.
+            // Exact common object, not a spanning array view.
             static_cast<ThornEventDesc*>(descriptor)->UniqueID = resultID;
         }
         CThornEvent::DestroyNative(temporary);
@@ -1505,8 +1507,8 @@ void CThornEvent::ParseFogPropEvent(lua_Object props, ThornEventDesc& common)
     const lua_Object fog = GetFieldOrNil(props, "fogprops");
     if (lua_istable(fog) != 0)
     {
-        // 27894..2789d: direct canonical target and mask outputs, no local
-        // mirror, deferred memcpy, or second Apply/Finalize callback.
+        // Writes straight into the target and mask: no local copy, deferred memcpy,
+        // or second apply step.
         LoadFogKeys(fog, &temporary->m_FogTarget, &temporary->m_FogMask);
     }
     ThornEventDesc* descriptor = &temporary->m_FogDesc;
@@ -1520,14 +1522,14 @@ void CThornEvent::ParseLightPropEvent(lua_Object props, ThornEventDesc& common)
     if (lua_istable(light) != 0)
     {
         LoadLightProps(light, &temporary->m_LightTarget, &temporary->m_LightMask);
-        // 2687e calls this unconditionally after the accepted light table.
+        // Called unconditionally after the accepted light table.
         ApplyLightEventPost(&temporary->m_LightTarget, &temporary->m_LightMask);
     }
     ThornEventDesc* descriptor = &temporary->m_LightDesc;
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
-// SET_CAMERA (06f272df) has no own property lookups after common parsing.
+// SET_CAMERA has no own property lookups after common parsing.
 void CThornEvent::ParseSetCameraEvent(lua_Object props, ThornEventDesc& common)
 {
     CThornEvent* temporary = new CThornEvent(THORN_TYPE_SET_CAMERA, &common);
@@ -1535,7 +1537,7 @@ void CThornEvent::ParseSetCameraEvent(lua_Object props, ThornEventDesc& common)
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
-// The CAMERA case (06f2688b) owns only these four property probes.
+// The CAMERA case owns only these four property probes.
 void CThornEvent::ParseCameraPropEvent(lua_Object props, ThornEventDesc& common)
 {
     CThornEvent* temporary = new CThornEvent(THORN_TYPE_CAMERA_PROP_ANIM, &common);
@@ -1548,7 +1550,7 @@ void CThornEvent::ParseCameraPropEvent(lua_Object props, ThornEventDesc& common)
             const lua_Object value = GetFieldOrNil(camera, keys[index]);
             if (lua_isnil(value) == 0)
             {
-                // 26958..26960 publishes the live mask before numeric callbacks.
+                // The mask bit is set before the numeric callback.
                 temporary->AddCamMaskBits(1 << index);
                 StoreLuaNumberFloat(value, &temporary->m_CamTarget[index]);
             }
@@ -1558,7 +1560,7 @@ void CThornEvent::ParseCameraPropEvent(lua_Object props, ThornEventDesc& common)
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
-// FLOOR case (06f27942), then the ordinary terminal (06f27b2a).
+// FLOOR case, then RegisterParsedEvent.
 void CThornEvent::ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common)
 {
     CThornEvent* temporary = new CThornEvent(THORN_TYPE_FLOOR_HEIGHT_ANIM, &common);
@@ -1573,7 +1575,7 @@ void CThornEvent::ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common
     if (lua_isnil(targetPart) == 0)
     {
         const char* name = lua_getstring(targetPart);
-        // 27a3b..27ad8: assign the constructor-owned string first, then
+        // Assign the constructor-owned string first, then
         // publish its pointer; the descriptor setter's early clear is absent.
         temporary->PublishFloorTargetPart(name);
     }
@@ -1600,13 +1602,13 @@ namespace
     void ParseStartIkEvent(lua_Object props, ThornEventDesc& common)
     {
         if (common.StartMs == 0)
-            common.StartMs = 1; // 2595a..25962: packet+4, before the typed temporary.
+            common.StartMs = 1; // Before the typed temporary.
         CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_IK, &common);
         ThornStartIkDesc* descriptor = static_cast<ThornStartIkDesc*>(temporary->GetDesc());
         if (lua_istable(props) != 0)
         {
             LoadIkProps(props, descriptor);
-            // 259d2..25a83: both unconditional string assignments happen only
+            // Both unconditional string assignments happen only
             // inside the outer table branch, after the borrowed Lua pointers.
             descriptor->EndEffector = temporary->PublishIkEndEffector(descriptor->EndEffector);
             descriptor->TargetPart = temporary->PublishIkTargetPart(descriptor->TargetPart);
@@ -1615,7 +1617,7 @@ namespace
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
-    // Each ordinary family owns one unpublished typed packet through Slot38.
+    // Each ordinary case owns one unpublished typed packet until AddEvent copies it.
     void ParseMotionEvent(lua_Object props, ThornEventDesc& common,
                           const ThornEntitySnap* primaryDesc)
     {
@@ -1642,7 +1644,7 @@ namespace
             ReadFloatField(props, "time_scale", &descriptor->TimeScale);
             ReadFloatField(props, "weight", &descriptor->Weight);
             const lua_Object loop = GetFieldOrNil(props, "loop");
-            // 25dba FCOMP 0; TEST AH,41h/JNZ skips not-greater, fallthrough sets bit2.
+            // Only a value greater than zero sets THORN_FLAG_MOTION_LOOP; NaN does not.
             if (lua_isnil(loop) == 0 && lua_getnumber(loop) > 0.0)
                 descriptor->Flags |= THORN_FLAG_MOTION_LOOP;
             // The primary type is read after all preceding property callbacks.
@@ -1658,7 +1660,7 @@ namespace
     {
         CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_SOUND, &common);
         ThornSoundEventDesc* descriptor = static_cast<ThornSoundEventDesc*>(temporary->GetDesc());
-        descriptor->SoundStartTime = 0; // 25ebd, after the typed constructor.
+        descriptor->SoundStartTime = 0; // After the typed constructor.
         if (lua_istable(props) != 0)
             ReadIntField(props, "start_time", &descriptor->SoundStartTime);
         RegisterParsedEvent(temporary, descriptor, common);
@@ -1668,7 +1670,7 @@ namespace
     {
         CThornEvent* temporary = new CThornEvent(THORN_TYPE_SUBTITLE, &common);
         ThornSubtitleEventDesc* descriptor = static_cast<ThornSubtitleEventDesc*>(temporary->GetDesc());
-        descriptor->Strid = 0; // 26027, raw integer default after construction.
+        descriptor->Strid = 0; // Raw integer default after construction.
         if (lua_istable(props) != 0)
         {
             const lua_Object strid = GetFieldOrNil(props, "strid");
@@ -1733,7 +1735,7 @@ namespace
         ThornConnectEventDesc* descriptor = static_cast<ThornConnectEventDesc*>(temporary->GetDesc());
         if (lua_istable(props) != 0)
         {
-            // 26796/267e2 publish borrowed Lua names; the factory copies them later.
+            // Borrowed Lua names are published; the factory copies them later.
             const lua_Object hardpoint = GetFieldOrNil(props, "hardpoint");
             if (lua_isnil(hardpoint) == 0)
                 descriptor->Hardpoint = lua_getstring(hardpoint);
@@ -1760,7 +1762,7 @@ namespace
         static_cast<ThornEventDesc&>(input) = common;
         CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_SUB_SCENE, &input);
         ThornSubSceneEventDesc* descriptor = static_cast<ThornSubSceneEventDesc*>(temporary->GetDesc());
-        descriptor->StartTime = 0.0f; // 2734c, after the constructor.
+        descriptor->StartTime = 0.0f; // After the constructor.
         if (lua_istable(props) != 0)
             ReadFloatField(props, "start_time", &descriptor->StartTime);
         RegisterParsedEvent(temporary, descriptor, common);
@@ -1773,9 +1775,10 @@ namespace
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
+    // Retail: 0x06f25340
     void ForeachEvent()
     {
-        // FUN_06f25340: common callbacks, selected family, then current-engine publication.
+        // Common callbacks, selected case, then publication to the current engine.
         lua_beginblock();
         const lua_Object table = lua_lua2C(2);
         if (lua_istable(table) == 0)
@@ -1829,7 +1832,7 @@ namespace
             }
         }
         const lua_Object props = ParseEventCommon(table, common);
-        // 258c0..258f6 selects the descriptor returned by the corresponding Slot9.
+        // The type may change with the entity descriptors that GetEntityDesc returned.
         if (type == THORN_TYPE_PATH_ANIM && secondaryDesc != nullptr &&
             secondaryDesc->Type > 0 && secondaryDesc->Type <= 8)
             type = THORN_TYPE_ATTACH_ENTITY;
@@ -1843,7 +1846,7 @@ namespace
                 ThornEntitySnap spatialSnap = *primaryDesc;
                 const unsigned int positionBits = (unsigned int)spatialSnap.Flags | 2;
                 BitCopy(spatialSnap.Pos.x, positionBits);
-                // 25904..2593c copies common17+SOUND8 before Slot37 and before any temporary.
+                // The copy goes to UpdateEntity before any temporary event exists.
                 g_LoadScriptEngine->UpdateEntity(common.PrimaryIndex, &spatialSnap);
             }
             common.Flags &= ~(THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION);
@@ -1878,9 +1881,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06f24c80
 bool ThornLuaOpen()
 {
-    // FUN_06f24c80: lua_setstate(0) → lua_open → mathlib → iolib → lua_setstate(old).
+    // lua_setstate(0) → lua_open → mathlib → iolib → lua_setstate(old).
     lua_State* oldState = lua_setstate(nullptr);
     lua_open();
     lua_mathlibopen();
@@ -1890,9 +1894,10 @@ bool ThornLuaOpen()
     return g_LuaOpened;
 }
 
+// Retail: 0x06f24cb0
 void ThornLuaClose()
 {
-    // FUN_06f24cb0 unconditionally selects the current module VM before closing it.
+    // Unconditionally selects the current module VM before closing it.
     lua_State* oldState = lua_setstate(g_ThornLuaState);
     lua_close();
     lua_setstate(oldState);
@@ -1911,17 +1916,19 @@ namespace
     class CThornLuaLoadParser final : public IThornLoadParser
     {
     public:
+        // Retail: 0x06f25070
         explicit CThornLuaLoadParser(ThornScene& scene)
             : m_Scene(scene), m_EntityCount(0), m_EventCount(0), m_DurationMs(0),
               m_OldState(lua_setstate(g_ThornLuaState))
         {
-            // FUN_06f25070: the parser VM is selected before any filesystem work.
+            // The parser VM is selected before any filesystem work.
             RegisterThornLuaConstants();
         }
 
         // Retail: 0x06f250c0
         ~CThornLuaLoadParser() { lua_setstate(m_OldState); }
 
+        // Retail: 0x06f250a0
         void* DACOM_API Destroy(unsigned int flags) override
         {
             void* result = this;
@@ -1932,8 +1939,11 @@ namespace
             return result;
         }
 
+        // Retail: 0x06f2d4d0
         unsigned int DACOM_API GetEntityCount() override { return m_EntityCount; }
+        // Retail: 0x06f2d4e0
         unsigned int DACOM_API GetEventCount() override { return m_EventCount; }
+        // Retail: 0x06f2d4f0
         unsigned int DACOM_API GetDuration() override { return m_DurationMs; }
         Genresult DACOM_API Load(IFileSystem* fileSystem) override;
         Genresult DACOM_API Build(IFileSystem* fileSystem, IScriptEngine* engine,
@@ -1951,6 +1961,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
+    // Retail: 0x06f250e0
     Genresult CThornLuaLoadParser::Load(IFileSystem* fileSystem)
     {
         if (fileSystem == nullptr)
@@ -1986,7 +1997,7 @@ namespace
         g_TableEntryCount = 0;
         lua_beginblock();
         const lua_Object entities = lua_getglobal("entities");
-        // Retail leaves this block open on the invalid-entities return.
+        // As in the original, this block stays open on the invalid-entities return.
         if (lua_isnil(entities) != 0 || lua_istable(entities) == 0)
             return (Genresult)(-1);
         lua_pushobject(entities);
@@ -2014,12 +2025,12 @@ namespace
         if (m_EntityCount == 0 && m_DurationMs == 0 && Load(fileSystem) < 0)
             return (Genresult)(-1);
         g_LoadScriptEngine = engine;
-        // 2a946: retain the borrowed current parser context after a successful Load.
+        // Keeps the borrowed current parser context after a successful Load.
         // Nested Builds replace this module state; no AddRef, Release or restoration.
-        // USER_EVENT reads this live alias across actual Slot38 and Lua string callbacks.
+        // USER_EVENT reads it across AddEvent and the Lua string callbacks.
         g_LoadComContext = comContext;
         g_LoadScene = &m_Scene;
-        g_LoadEntityHandle = -1; // 2a94b, before lua_beginblock/foreach.
+        g_LoadEntityHandle = -1; // Before lua_beginblock/foreach.
         lua_beginblock();
         if (m_EntityCount != 0)
         {

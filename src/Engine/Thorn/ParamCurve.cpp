@@ -18,8 +18,6 @@
 #include <new>
 #include <memory>
 
-// Slot 6 add-key (4 floats, t∈[0,1]) is thiscall RET 0x10 (LAB_06f2f560).
-
 // Types and helpers local to this file.
 namespace
 {
@@ -48,8 +46,8 @@ namespace
 
         ~ParamKeyStorage()
         {
-            // Base EH destroys nodes only until both endpoint adoptions finish.
-            // A completed base owns payloads, including during derived unwind.
+            // Until both endpoint keys are adopted, unwinding destroys only the nodes; after that
+            // the storage owns the payloads, also while a derived curve unwinds.
             if (BaseConstructed)
             {
                 for (ParamKeyMap::iterator key = Items.begin(); key != Items.end(); ++key)
@@ -73,15 +71,15 @@ namespace
 
     bool ParamStrictLess(const float* left, const float* right)
     {
-        // Ordered less-than: equal, greater and unordered are false (retail FCOMP; TEST AH,05).
+        // Ordered less-than: equal, greater and unordered are false.
         return *left < *right;
     }
 
     void MergeEvaluationLists(ParamEvaluationList& destination, ParamEvaluationList& source)
     {
-        // 310d0 and both inlined merges in 30d20: only a strictly lesser
-        // source moves before the current destination. Never std::list::sort:
-        // NaNs make the order dependent on the exact merge schedule.
+        // Only a strictly lesser source element moves before the current destination element,
+        // as in all of the original's merges. Never std::list::sort: NaNs make the order
+        // dependent on the exact merge schedule.
         if (&destination == &source)
             return;
         ParamEvaluationList::iterator into = destination.begin();
@@ -107,9 +105,9 @@ namespace
 
     void SortEvaluationList(ParamEvaluationList& values)
     {
-        // 30d20: carry is constructed before all sixteen buckets. The
-        // saturation branch merges into bucket15 without extending Fill;
-        // the final descending loop visits Fill-1..0 exactly as retail.
+        // The carry list is constructed before all sixteen buckets. The saturation branch merges
+        // into bucket 15 without extending fill; the final descending loop visits fill-1..0, as
+        // in the original.
         if (values.size() < 2)
             return;
         ParamEvaluationList carry;
@@ -187,9 +185,10 @@ namespace
     const float SCALAR_FIVE = 5.0f;
     const double SCALAR_HALF = 0.5;
 
-    // 2f2f0: preserve the complete extended x87 value in typed output, including
-    // the caller-supplied nullable outside values. A C++ float polynomial
-    // would round U²/U³ and the intermediate sums before the retail stores.
+    // Keeps the complete extended x87 value in the output, including the caller's nullable
+    // outside values. A C++ float polynomial would round U², U³ and the intermediate sums
+    // before the stores.
+    // Retail: 0x06f2f2f0
     __declspec(naked) void __cdecl CatmullRom1D(const float* p0, const float* p1,
                                                const float* p2, const float* p3, float u, ThornExtendedProgress* output)
     {
@@ -250,7 +249,7 @@ namespace
 
     __declspec(naked) void __cdecl ParamLerp(const ParamKey* left, const ParamKey* right, const float* t, ThornExtendedProgress* output)
     {
-        // 2f948..2f961: extended subtraction/divide/product/add to 80-bit output.
+        // Extended subtraction, division, product and sum into the 80-bit output.
         __asm
         {
             // Copy input bits into private argument scratch, without an FP load.
@@ -292,9 +291,9 @@ namespace
         }
     };
 
-    // Value and T are copied raw; retail moves the tangents
-    // through FLD/FSTP (docs/deviations.md, "Float copies through the x87
-    // stack are plain assignments"). Assignment is a different path.
+    // Value and t are copied raw; the tangents are plain assignments (docs/deviations.md,
+    // "Float copies through the x87 stack are plain assignments"). Assignment is a different
+    // path.
     // Retail: 0x06f33df0
     void ConstructHermiteRecord(HermiteKnot* destination, const HermiteKnot* source)
     {
@@ -306,13 +305,13 @@ namespace
         destination->MOut = source->MOut;
     }
 
-    // 33160/331b0 assign four DWORDs, without loading tangent floats.
+    // Assigns four raw words, without loading the tangents as floats.
     void AssignHermiteRecord(HermiteKnot* destination, const HermiteKnot* source)
     {
         *destination = *source;
     }
 
-    // All 60 instructions; only normalized S is stored as float.
+    // Only the normalized S is stored as float.
     // Retail: 0x06f30480
     __declspec(naked) void __cdecl Hermite1D(const HermiteKnot& a, const HermiteKnot& b, const float* t, ThornExtendedProgress* output)
     {
@@ -446,8 +445,8 @@ namespace
         {
             HermiteKnot* current = &knots[index];
             HermiteKnot* next = &knots[index + 1];
-            // 300e5..30110: both differences are calculated before the clamp, even for a mode
-            // that does not use them.
+            // Both differences are calculated before the clamp, even for a mode that does not
+            // use them.
             float deltaT = next->t - current->t;
             const float deltaV = next->Value - current->Value;
             if (deltaT < MIN_DELTA_T)
@@ -550,10 +549,8 @@ namespace
         {
             const CurveSpec* requestedSpec = m_Spec;
             const bool derivedHermiteConstruction = m_Spec->Eval == EVAL_HERMITE && m_Spec->HermiteMode != HERMITE_SMOOTH;
-            // Each derived Hermite ctor first calls Smooth2fa40/mode4/rebuild:
-            // Step2fbf0, Linear2fc90, RampUp2fd30, RampDown2fdd0,
-            // BumpOut2fe70, BumpIn2ff10 and FreeForm2ffb0. Then its own
-            // mode is installed and the same buffers are rebuilt again.
+            // Each derived Hermite curve is first built and rebuilt as HERMITE_SMOOTH; then its
+            // own mode is installed and the same buffers are rebuilt again.
             if (derivedHermiteConstruction)
                 m_Spec = SpecFor("SmoothPCurve", false);
             InsertDefaultKeys();
@@ -580,12 +577,11 @@ namespace
             m_KnotCapacity = 0;
         }
 
-        // Retail has one identical QueryInterface clone per curve vtable (LAB_06f33650,
-        // LAB_06f33a10, LAB_06f33b00, LAB_06f33bf0, LAB_06f33ce0, ...), each walking a 1-entry
-        // IID table; this one method stands for all of them.
+        // The original has one identical QueryInterface per curve class, each walking a
+        // one-entry IID table; this one method stands for all of them.
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            // The retail table compares bytes exactly, including case.
+            // The table compares bytes exactly, including case.
             if (std::strcmp(iid, Iids::g_ParamCurve) != 0)
             {
                 *out = nullptr;
@@ -598,8 +594,7 @@ namespace
 
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
 
-        // Release is cloned the same way (LAB_06f33710, LAB_06f33800, LAB_06f338f0,
-        // LAB_06f339e0, LAB_06f33ad0, ...): count at +0x3c; at zero the curve is deleted.
+        // Release is the same in every curve class: at zero the curve is deleted.
         unsigned long DACOM_API Release() override
         {
             // Only a positive count is decremented; zero still tears down.
@@ -615,7 +610,7 @@ namespace
         }
 
 #pragma warning(push)
-#pragma warning(disable: 4716) // Return value is explicitly left in ST(0).
+#pragma warning(disable: 4716) // The return value is left on the x87 stack.
         float DACOM_API Evaluate(float t) override
         {
             ThornExtendedProgress result;
@@ -626,7 +621,7 @@ namespace
         }
 #pragma warning(pop)
 
-        // Modern typed transport for callers that retain the original ST(0).
+        // Typed path for callers that want the extended result.
         // The only concrete IParamCurve producer is this final class.
         void DACOM_API EvaluateToExtended(const float* t, ThornExtendedProgress* output) override
         {
@@ -635,7 +630,7 @@ namespace
 
         void DACOM_API WrapEvaluateToExtended(int a, int b, ThornExtendedProgress* output) override
         {
-            // 2f810: signed remainder, then one float store of remainder / B.
+            // Signed remainder, then one float store of remainder / b.
             const int remainder = a % b;
             const float normalized = (float)(remainder / (double)b);
             EvaluateToExtended(&normalized, output);
@@ -644,7 +639,7 @@ namespace
         unsigned char DACOM_API ReplaceKey(int id, float f0, float f1, float f2,
                                            float f3) override
         {
-            // 2f3e7..2f41d: the tree is keyed by signed ID, not by time.
+            // The tree is keyed by signed ID, not by time.
             ParamKey* key = FindKeyByID(id);
             if (key == nullptr)
                 return 0;
@@ -677,7 +672,7 @@ namespace
             if (key == nullptr)
                 return 0;
             // Sequential raw reads, one field at a time, so an output that aliases a later
-            // field reads as in retail.
+            // field reads as in the original.
             BitCopy(*out0, key->t);
             BitCopy(*out1, key->Value);
             BitCopy(*out2, key->TangentIn);
@@ -685,12 +680,13 @@ namespace
             return 1;
         }
 
+        // Retail: 0x06f2f560
         int DACOM_API AddKey(float f0, float f1, float f2, float f3) override
         {
             const float zero = 0.0f;
             const float one = 1.0f;
-            // 2f560..2f5f0: reject strictly outside, select only ordered
-            // endpoint equality; unordered reaches new-key construction.
+            // Rejects a time strictly outside [0,1], selects only ordered endpoint equality;
+            // unordered reaches new-key construction.
             int timeClass = 3;
             if (f0 < zero || f0 > one)
                 timeClass = -1;
@@ -703,14 +699,14 @@ namespace
 
             if (timeClass == 0)
             {
-                // 2f5c3 overwrites the saved return ID before callbacks.
+                // Returns the reserved endpoint ID 0, whatever ReplaceKey does.
                 ReplaceKey(0, f0, f1, f2, f3);
                 Rebuild();
                 return 0;
             }
             if (timeClass == 1)
             {
-                // 2f60c returns reserved endpoint ID 1, not m_NextID.
+                // Returns the reserved endpoint ID 1, not m_NextID.
                 ReplaceKey(1, f0, f1, f2, f3);
                 Rebuild();
                 return 1;
@@ -718,17 +714,18 @@ namespace
 
             const int returnedID = m_NextID;
             ParamKey* record = new ParamKey;
-            // Raw DWORD copies, as retail (2edc0).
+            // Raw word copies, as in the original.
             BitCopy(record->t, f0);
             BitCopy(record->Value, f1);
             BitCopy(record->TangentIn, f2);
             BitCopy(record->TangentOut, f3);
             record->ID = returnedID;
-            // No local payload cleanup in retail if list/map allocation throws.
+            // As in the original, the payload is not freed here if a list or map allocation
+            // throws.
             m_EvaluationKeys.push_back(*record);
             // A wrapped collision overwrites the pointer without freeing it.
             m_KeysOwner.Items[returnedID] = record;
-            // 2f6c2 rereads the counter only after map publication.
+            // The counter is read again only after the map entry is stored.
             do
             {
                 const unsigned int nextBits = (unsigned int)m_NextID + 1;
@@ -749,13 +746,15 @@ namespace
             ParamKey* payload = key->second;
             m_KeysOwner.Items.erase(key);
             delete payload;
-            // 2f76b..2f78d removes the evaluation tail, not the ID node.
+            // Removes the tail of the evaluation list, not the deleted key's entry; Rebuild
+            // refills the list from the map.
             m_EvaluationKeys.pop_back();
             Rebuild();
             return 1;
         }
 
-        // LAB_06f2f7b0 returns the key-map count VALUE, not a field address.
+        // Returns the number of keys in the ID map.
+        // Retail: 0x06f2f7b0
         unsigned int DACOM_API GetKeyCount() override
         {
             return (unsigned int)m_KeysOwner.Items.size();
@@ -784,20 +783,20 @@ namespace
         }
 
 #pragma warning(push)
-#pragma warning(disable: 4716) // Virtual evaluator returns extended ST(0).
+#pragma warning(disable: 4716) // Virtual evaluator returns the extended value on the x87 stack.
+        // Retail: 0x06f2f810
         float DACOM_API WrapEvaluate(int a, int b) override
         {
-            // 2f810: signed remainder, then one float store of remainder / B.
+            // Signed remainder, then one float store of remainder / b.
             const int remainder = a % b;
             const float normalized = (float)(remainder / (double)b);
             return Evaluate(normalized);
         }
 #pragma warning(pop)
 
-        // 2f370/2f840/2f970/2fac0 share ID-map -> persistent list
-        // synchronization and the exact 30d20 sort. Hermite derived records
-        // are rebuilt separately in signed ID order, with tangents after
-        // EACH insertion (2fb56..2fb96), not once after the entire map.
+        // Every curve kind copies the ID map into the evaluation list and runs the same merge
+        // sort. Hermite knots are rebuilt separately in signed ID order, with the tangents
+        // applied after EACH insertion, not once after the entire map.
         void DACOM_API Rebuild() override
         {
             ParamEvaluationList::iterator key = m_EvaluationKeys.begin();
@@ -813,15 +812,15 @@ namespace
             if (m_Spec == nullptr || m_Spec->Eval != EVAL_HERMITE)
                 return;
 
-            // 2fb0a..2fb42 erases the vector range, retaining its capacity.
+            // Erases the knot range and keeps its capacity.
             m_KnotCount = 0;
             for (ParamKeyMap::const_iterator mapped = m_KeysOwner.Items.begin();
                  mapped != m_KeysOwner.Items.end(); ++mapped)
             {
                 const ParamKey* key = mapped->second;
                 HermiteKnot record;
-                // Packed as raw DWORDs, as retail (2fb62..2fb87); tangent construction's x87
-                // loads belong to 33df0, not this temporary-record assembly.
+                // Packed as raw words, as in the original; the x87 loads of the tangents belong
+                // to ConstructHermiteRecord, not to this temporary record.
                 BitCopy(record.Value, key->Value);
                 BitCopy(record.t, key->t);
                 BitCopy(record.MIn, key->TangentIn);
@@ -835,9 +834,9 @@ namespace
         int DACOM_API Slot16PersistStub(void* /*Unused*/) override { return 0; }
 
     private:
-        // Insert one 16-byte derived Hermite record into the
-        // sorted contiguous array. Retail inserts before equal T values,
-        // grows 0→1, 1→2, then doubles, and shifts the suffix in place.
+        // Inserts one Hermite knot into the sorted contiguous array: before equal t values,
+        // growing 0→1, 1→2, then doubling, and shifting the suffix in place, as the original
+        // does.
         // Retail: 0x06f302b0
         int InsertDerivedRecord(const HermiteKnot& record)
         {
@@ -859,7 +858,7 @@ namespace
                 const unsigned int newCapacityBits = countBits + growth;
                 int newCapacity;
                 newCapacity = (int)newCapacityBits;
-                // 3033f..3034e: signed-negative -> zero, then wrapping SHL4.
+                // A negative capacity becomes zero, then the multiply by 16 wraps.
                 const unsigned int allocationBytes = (newCapacity < 0 ? 0 : newCapacityBits) << 4;
                 std::unique_ptr<HermiteKnot, ParamHermiteDeleter> grown(
                     static_cast<HermiteKnot*>(::operator new(allocationBytes)));
@@ -870,15 +869,15 @@ namespace
                 for (int index = insertAt; index < m_KnotCount; ++index)
                     ConstructHermiteRecord(&newKnots[index + 1], &m_Knots[index]);
 
-                // Old records have no dtor (31600); delete old storage before
-                // publishing capacity/begin/end, as in 303be..303e7.
+                // Old records have no destructor; the old storage is deleted before capacity,
+                // begin and end are stored, as in the original.
                 m_KnotsOwner = std::move(grown);
                 m_KnotCapacity = newCapacity;
                 m_Knots = newKnots;
             }
             else if (insertAt == m_KnotCount)
             {
-                // Empty suffix: 31a60 does nothing; 31aa0 constructs one.
+                // Empty suffix: nothing moves; one record is constructed.
                 ConstructHermiteRecord(&m_Knots[m_KnotCount], &record);
             }
             else
@@ -924,8 +923,8 @@ namespace
 
         void ClampNonNegative()
         {
-            // 2f8a0..2f901 / 2f9d0..2fa31: list time order; a strict
-            // decrease writes BOTH evaluation value and the ID-map payload.
+            // In list time order; a strict decrease writes BOTH the evaluation value and the
+            // ID-map payload.
             float tracker = 0.0f;
             ParamEvaluationList::iterator key = m_EvaluationKeys.begin();
             while (key != m_EvaluationKeys.end())
@@ -955,9 +954,8 @@ namespace
                 return;
             }
 
-            // 2f220: TEST AH,41/JZ breaks only for keyT > T. If that
-            // branch is not taken, TEST AH,44/JNP returns this node's value
-            // for ordered equality. Unordered continues the live list walk.
+            // Breaks only for key t > T; otherwise ordered equality returns this key's value.
+            // Unordered continues the walk.
             ParamEvaluationList::const_iterator key = m_EvaluationKeys.begin();
             ParamEvaluationList::const_iterator previous = m_EvaluationKeys.end();
             while (key != m_EvaluationKeys.end())
@@ -983,8 +981,8 @@ namespace
 
         void EvaluateLerp(const float* t, ThornExtendedProgress* output) const
         {
-            // 2f920 TEST AH,41/JZ finds FIRST STRICTGREATER key. Equal and
-            // unordered continue; therefore even T==last returns zero.
+            // Finds the FIRST key strictly greater than T. Equal and unordered continue, so even
+            // T == last returns zero.
             ParamEvaluationList::const_iterator key = m_EvaluationKeys.begin();
             ParamEvaluationList::const_iterator previous = m_EvaluationKeys.end();
             while (key != m_EvaluationKeys.end())
@@ -1011,7 +1009,7 @@ namespace
         {
             const float* t0 = &left->t;
             const float* t1 = &right->t;
-            // 2f266..2f285: unrounded differences and quotient, one float store.
+            // Unrounded differences and quotient, one float store.
             const float u = (*t - *t0) / (*t1 - *t0);
             const float* p0 = nullptr;
             const float* p3 = nullptr;
@@ -1039,7 +1037,7 @@ namespace
 
         unsigned long m_RefCount;
         const CurveSpec* m_Spec;
-        // Base2f090 destroys ID payloads/map before its evaluation list.
+        // The ID payloads and map are destroyed before the evaluation list.
         // Declaration order also constructs the list before ID storage.
         ParamEvaluationList m_EvaluationKeys;
         ParamKeyStorage m_KeysOwner;

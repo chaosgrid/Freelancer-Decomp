@@ -19,7 +19,7 @@ namespace
 {
     const float QUAT_SIN_EPS = 0.001f;
 
-    // The foreign result is distinct, even if Dst aliases A/B.
+    // The math engine writes a separate result, so dst may alias a or b.
     // Retail: 0x06f249c0
     void CoreQuatMul(Quaternion& dst, const Quaternion& a, const Quaternion& b)
     {
@@ -27,15 +27,16 @@ namespace
         Quaternion inputA;
         Quaternion inputB;
         Quaternion product;
-        // The actual factory precedes all foreign operand reads. The sole
-        // MulQuat producer is callback-free, and writes a separate scratch.
+        // The math engine is acquired before the operands are read. MulQuat writes a separate
+        // scratch result.
         inputA = a;
         inputB = b;
         math->MulQuat(product, inputA, inputB);
         dst = product;
     }
 
-    // Inlined FUN_06f21770 inverse: unrounded ((X^2+Y^2)+Z^2)+W^2, reciprocal, one float store.
+    // The inverse scale of EvalCrOrientation: unrounded ((X^2+Y^2)+Z^2)+W^2, reciprocal, one
+    // float store.
     void QuatInverseScale(const Quaternion& q, float& scale)
     {
         const float one = 1.0f;
@@ -50,16 +51,13 @@ namespace
         return blend;
     }
 
-    // Normalize then negate the tangent, normalize
-    // ExistingY x Forward, then negate normalize(RawFirstCross x ExistingX).
-    // The two input columns are read before rotational output publication.
-    // Retail: 0x06f34180
+    // Normalizes a vector in place.
     void NormalizeLookAtVector(Vector& lookAt)
     {
         const float one = 1.0f;
-        // The intrinsic C++ candidate changes PC24/RC_DOWN output bits and
-        // spills Inverse to qword in Debug. 341cc..34215 retains it through
-        // all three float stores; 342b5..342f7 uses the same arithmetic.
+        // Plain C++ changes the output bits at 24-bit precision with round-down and spills the
+        // reciprocal to a 64-bit slot in Debug. Here it stays in a register through all three
+        // float stores, as in both of the original's normalizations.
         __asm
         {
             mov edx, lookAt
@@ -105,6 +103,9 @@ namespace
     }
 } // namespace
 
+// Normalizes then negates the tangent, normalizes ExistingY x Forward, then negates
+// normalize(RawFirstCross x ExistingX). The two input columns are read before the rotation is
+// written.
 void BuildLookAtFromTangent(const Vector& tangent, float* outXform)
 {
     Vector forward;
@@ -123,16 +124,16 @@ void BuildLookAtFromTangent(const Vector& tangent, float* outXform)
     axisY = axisYRaw;
     NormalizeLookAtVector(axisY);
 
-    // 342f9..34333 reads the old X column, and uses the unnormalized
-    // first cross retained in the other local vector.
+    // Reads the old X column and uses the unnormalized first cross product kept in the other
+    // local vector.
     Vector existingX;
     existingX = {*outXform, outXform[3], outXform[6]};
     Vector axisZ;
     CrossLookAtVector(axisZ, axisYRaw, existingX, true);
     const float one = 1.0f;
-    // 3435d..343d2: the Z product precedes the first caller store, its
-    // float store follows it. Ordinary Release publishes output before
-    // its unmasked invalid exception; retain this arithmetic/store span.
+    // The Z product precedes the first store to the caller's output, its float store follows
+    // it. Plain C++ in Release writes the output before its unmasked invalid exception; this
+    // block keeps the original's order of arithmetic and stores.
     __asm
     {
         lea edx, axisZ
@@ -198,7 +199,7 @@ namespace
         dst.z = a.z + b.z;
     }
 
-    // Called with Dst == Q (EvalCrOrientation); each component reads only its own input.
+    // Called with dst == q (EvalCrOrientation); each component reads only its own input.
     void QuatScale(Quaternion& dst, const Quaternion& q, float s)
     {
         dst.w = s * q.w;
@@ -207,7 +208,8 @@ namespace
         dst.z = s * q.z;
     }
 
-    // FUN_06f24070 is conjugation: W copied raw (integer moves, as retail), XYZ negated.
+    // Conjugation: W copied as raw bits, as in the original, XYZ negated.
+    // Retail: 0x06f24070
     void QuatConjugate(Quaternion& dst, const Quaternion& q)
     {
         const float x = -q.x;
@@ -221,13 +223,13 @@ namespace
         dst.z = storedZ;
     }
 
-    // Standalone FUN_06f24190 keeps the ratio extended; the three
-    // inline FUN_06f21770 log paths store it as float before scaling.
+    // The original's standalone log keeps the ratio extended; the three inline log paths of
+    // EvalCrOrientation store it as float before scaling.
 #pragma intrinsic(acos)
     __declspec(noinline) bool IsQuatLogAccepted(const float& w)
     {
-        // An inline gate lets Release retain W for acos and pop it on the
-        // fallback. That waiting pop precedes the retail raw W/XYZ stores.
+        // An inline test lets Release keep W in a register for acos and pop it on the
+        // fallback; that pending pop precedes the original's raw W/XYZ stores.
         return std::fabs((double)w) < 1.0;
     }
 
@@ -251,9 +253,9 @@ namespace
         float y;
         float z;
         bool fallback = false;
-        // The intrinsic candidate spills Z before publishing X/Y: with a
-        // denormal Z and unmasked DE, both builds trap before those stores.
-        // Retail publishes X/Y between the Z product and its float store.
+        // Plain C++ spills Z before storing X and Y: with a denormal Z and unmasked denormal
+        // exceptions, both builds trap before those stores. The original stores X and Y between
+        // the Z product and its float store.
         __asm
         {
             fld angle
@@ -322,15 +324,16 @@ namespace
         QuatLog(dst, q, false);
     }
 
-    // The first inline exp (06f21970) differs from standalone FUN_06f24670: it keeps the norm
-    // for FSIN, but publishes a float scale before Scale3D.
+    // The first inline exp of EvalCrOrientation differs from the standalone exp: it keeps the
+    // norm extended for the sine, but stores a float scale before the Scale.
     void QuatFirstControlExp(Quaternion& dst, const Quaternion& q)
     {
         const float epsilon = QUAT_SIN_EPS;
         float norm;
         float scale;
         bool scaleVector = false;
-        // Intrinsic C++ changes FSIN/FCOS results and drops the float scale boundary in Release.
+        // Plain C++ changes the sine and cosine results and drops the float scale store in
+        // Release.
         __asm
         {
             mov edx, q
@@ -366,7 +369,7 @@ namespace
             result.y = q.y;
             result.z = q.z;
         }
-        // FCOS follows Scale3D, and consumes its explicit float norm.
+        // The cosine follows the Scale and uses the float norm.
         __asm
         {
             fld norm
@@ -376,9 +379,9 @@ namespace
         dst = result;
     }
 
-    // FUN_06f24670 rounds the norm before FSIN. The first inline exp
-    // in FUN_06f21770 keeps it extended for FSIN, but division/FCOS
-    // still use its explicit float copy in both paths.
+    // The standalone exp rounds the norm before the sine. The first inline exp of
+    // EvalCrOrientation keeps it extended for the sine, but the division and the cosine use its
+    // float copy in both paths.
     void QuatExp(Quaternion& dst, const Quaternion& q, bool keepNormForSin)
     {
         const float epsilon = QUAT_SIN_EPS;
@@ -453,8 +456,7 @@ namespace
         QuatExp(dst, q, false);
     }
 
-    // Retail (FUN_06f249c0, inlined in FUN_06f21770) never tests the MulQuat result before
-    // taking its log.
+    // As in the original, the MulQuat result is never tested before its log is taken.
     void QuatLogDiff(Quaternion& dst, const Quaternion& invCenter, const Quaternion& neighbor, bool roundScale)
     {
         Quaternion product;
@@ -468,14 +470,14 @@ namespace
 #pragma float_control(except, on, push)
     __declspec(noinline) void AddFirstControlComponent(float* output, const float* prev, const float* next)
     {
-        // Ordinary inline addition reverses the loads in Release: loading
-        // a denormal Next first adds DE even when a qNaN Prev suppresses it.
+        // Plain inline addition reverses the loads in Release: loading a denormal next first
+        // raises the denormal flag even when a quiet NaN prev suppresses it.
         *output = *prev + *next;
     }
 #pragma float_control(pop)
 
     // Inner squad control: q * exp(-1/4 (log(q^{-1} q_prev) + log(q^{-1} q_next))).
-    // Retail never checks any of the three math results.
+    // As in the original, none of the three math results is checked.
     void QuatSquadControl(Quaternion& dst, const Quaternion& prev, const Quaternion& center,
                           const Quaternion& next, const Quaternion& invCenter, bool firstControl)
     {
@@ -487,7 +489,7 @@ namespace
         Quaternion sum;
         if (firstControl)
         {
-            // Retail inlines four rounded sums in Z/Y/X/W order.
+            // Four rounded sums in Z, Y, X, W order, as the original's inline code does.
             AddFirstControlComponent(&sum.z, &logPrev.z, &logNext.z);
             AddFirstControlComponent(&sum.y, &logPrev.y, &logNext.y);
             AddFirstControlComponent(&sum.x, &logPrev.x, &logNext.x);

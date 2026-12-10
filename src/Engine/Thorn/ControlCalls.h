@@ -8,9 +8,9 @@
 #include "Thorn/Controls.h"
 #include "Thorn/Thorn.h"
 
-// Publish the captured four-word packet through slot 3.
+// Passes the four values of the reverb packet to IReverbControl::SetReverb.
 void ThornSetReverbProperties(IReverbControl* control,
                               const ThornReverb4* properties);
 
-// Raw stored-height publication through slot 5.
+// Passes the stored floor height to ICompoundControl::SetFloorHeight.
 void ThornSetFloorHeight(ICompoundControl* control, const float* height);

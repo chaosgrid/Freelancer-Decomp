@@ -10,23 +10,22 @@
 #include "Math/Math3D.h"
 #include "Render/D3DLight8.h"
 
-// 8-slot IMotionPath (SplinePath.cpp CSplinePath). T is the path parameter.
+// A motion path (SplinePath.cpp CSplinePath). T is the path parameter.
 struct IMotionPath : IDAComponent
 {
-    virtual Genresult DACOM_API GetTransformAt(float t, Transform* outXform) = 0;      // 3  RET 0xC, 3x3 + pos
-    virtual Genresult DACOM_API GetPositionAt(float t, Vector* outVec3) = 0;        // 4  RET 0xC, LAB_06f343f0
-    virtual Genresult DACOM_API GetOrientationAt(float t, Quaternion* outQuat) = 0;     // 5  RET 0xC, quaternion
-    virtual Genresult DACOM_API GetTangentAt(float t, Vector* outVec3) = 0;         // 6  RET 0xC, LOOK_AT direction
-    // 7  RET 0x8 LAB_06f34670: *OutLength = inner+0x4 (FUN_06f224e0), the
-    // un-normalised total arc length accumulated by FUN_06f22630; -1 when the
-    // inner spline core has not been created yet.
+    virtual Genresult DACOM_API GetTransformAt(float t, Transform* outXform) = 0;      // 3x3 + pos
+    virtual Genresult DACOM_API GetPositionAt(float t, Vector* outVec3) = 0;
+    virtual Genresult DACOM_API GetOrientationAt(float t, Quaternion* outQuat) = 0;     // quaternion
+    virtual Genresult DACOM_API GetTangentAt(float t, Vector* outVec3) = 0;         // LOOK_AT direction
+    // *outLength = the un-normalised total arc length of the spline; -1 when the inner spline
+    // core has not been created yet.
     virtual Genresult DACOM_API GetPathLength(float* outLength) = 0;
 };
 
 
 // thorn.dll public ABI: IScriptEngine, the THN playback engine other modules drive.
-// Source: EXE/Disasm/thorn.dll, docs/re/thorn.md. The rest of the port's
-// Thorn internals stay in src/Engine/Thorn/ThornInternal.h.
+// See docs/re/thorn.md. The rest of the Thorn internals stay in
+// src/Engine/Thorn/ThornInternal.h.
 //
 // Every user, thorn.dll's own sources included, reaches this header as "Thorn/Thorn.h". The
 // module keeps no header of that name in src/Engine/Thorn, so inside the module the include cannot
@@ -42,8 +41,8 @@ struct IMotionPath : IDAComponent
 // Thorn*.h, Script{Light,Psys,Sound}.h); no module may keep a private copy.
 // ---------------------------------------------------------------------------------------
 
-// Entity types (snapshot +0x00). Retail: the per-type entity constructors of the scene
-// loader (thorn.dll FUN_06f25xxx switch), thorn_thn_format.md.
+// Entity types (ThornEntitySnap::Type), one per entity constructor of the scene loader; see
+// thorn_thn_format.md.
 static const int THORN_ENTITY_COMPOUND = 1;
 static const int THORN_ENTITY_DEFORMABLE = 2;
 static const int THORN_ENTITY_CAMERA = 3;
@@ -58,7 +57,7 @@ static const int THORN_ENTITY_MOTION_PATH = 11;
 static const int THORN_ENTITY_DELETED = 12; // script keyword DELETED; never a live entity
 static const int THORN_ENTITY_PSYS = 13;
 
-// Event types (event descriptor +0x00), the switch at thorn.dll 0x06f25953.
+// Event types (ThornEventDesc::Type), the cases of the load parser's event switch.
 static const int THORN_EVENT_TYPE_MIN = 1;
 static const int THORN_EVENT_TYPE_MAX = 19;
 static const int THORN_TYPE_USER_EVENT = 1;
@@ -91,8 +90,8 @@ enum ThornLightType
     THORN_LIGHT_DIRECT = 3,
 };
 
-// FUN_06f27fe0 param_2: 0x24 dwords. Color = _ftol ints; cutoff/theta stored in radians.
-// The LIGHT entity's descriptor tail (+0x44) and the light event's target.
+// Light properties, 0x24 words. Color holds truncated integers; cutoff and theta are stored in
+// radians. The LIGHT entity's descriptor tail (+0x44) and the light event's target.
 struct ThornLightProps
 {
     int Color[3];
@@ -109,7 +108,7 @@ struct ThornLightProps
 static_assert(sizeof(ThornLightProps) == 0x90, "FUN_06f27fe0 lightprops is 0x24 dwords");
 static_assert(offsetof(ThornLightProps, D3d) == 0x28, "ThornLightProps D3DLIGHT8 at +0x28");
 
-// IPersistString facet retained by MOTION_PATH descriptors. RET includes the interface receiver.
+// The text persistence facet that MOTION_PATH descriptors hold.
 struct IPersistString : IDAComponent
 {
     virtual Genresult DACOM_API Load(const char* text) = 0;
@@ -117,8 +116,8 @@ struct IPersistString : IDAComponent
     virtual unsigned long DACOM_API EstimateSize() = 0;
 };
 
-// The MOTION_PATH entity's descriptor tail (+0x44). Retail stores a VC6 string plus a
-// path-control interface there; the port keeps the observed semantic payload.
+// The MOTION_PATH entity's descriptor tail: the path type name and the path's persistence
+// interface. The original keeps a string object there; here it is a plain pointer.
 struct ThornMotionPathDesc
 {
     const char* PathType;
@@ -152,23 +151,22 @@ enum ThornAxis
     THORN_AXIS_UNSET = 6,
 };
 
-// An entity descriptor: IScriptEngine slots 8 / 9 hand out the one the entity holds, slots
-// 35 / 37 take one in. Retail's per-type entity keeps it contiguous (the LIGHT entity's
-// slot-7 accessor LAB_06f4a110 is `LEA EAX,[ECX+0x84]`, and its tail is copied in whole by
-// the type's ApplyDesc), so the tail that follows the common 0x44 bytes is the one the
-// descriptor was loaded with. The tail is read by type:
+// An entity descriptor: IScriptEngine::GetEntityDescInOrder / GetEntityDesc hand out the one
+// the entity holds, AddEntity / UpdateEntity take one in. Each entity keeps it contiguous and
+// its ApplyDesc copies the tail in whole, so the tail that follows the common 0x44 bytes is the
+// one the descriptor was loaded with. The tail is read by type:
 //   CAMERA / MONITOR  +0x44 fovh, near, far, aspect
 //   COMPOUND / DEFORMABLE +0x44 floor height
 //   LIGHT             +0x44 ThornLightProps (0x90)
 //   SOUND             +0x44 eight audio floats
 //   PSYS              +0x44 the sparam
-//   SCENE             +0x44 the 15-dword fog/reverb blob (thorn FUN_06f43110)
+//   SCENE             +0x44 the 15-word fog/reverb blob
 //   MOTION_PATH       +0x44 ThornMotionPathDesc
 
-// The CAMERA / MONITOR tail of an entity descriptor (ThornEntitySnap::Camera, +0x44).
+// The CAMERA / MONITOR tail of an entity descriptor (ThornEntitySnap::Camera).
 struct ThornCameraProps
 {
-    float Fovh;      // +0x00 (entity +0x44)
+    float Fovh;
     float NearPlane;
     float FarPlane;
     float Aspect;
@@ -176,7 +174,7 @@ struct ThornCameraProps
 
 struct ThornEntitySnap
 {
-    int Type;             // +0x00 kThornEntity*
+    int Type;             // +0x00 THORN_ENTITY_*
     int Flags;            // +0x04 bit 0: a reference entity (resolved, not created)
     Vector Pos;           // +0x08
     Matrix Orient;        // +0x14
@@ -201,31 +199,28 @@ struct ThornEntitySnap
 static_assert(sizeof(void*) != 4 || sizeof(ThornEntitySnap) == 0xd4,
               "the common 0x44 bytes plus the largest tail, the LIGHT props");
 
-// Modern internal output transport: an x87 value, not a retail object layout.
-// Retail size 0xa.
+// The 80-bit x87 result of a curve evaluation, passed out as raw bytes.
 struct ThornExtendedProgress
 {
     unsigned char Bytes[10];
 };
 
-// Canonical modern DACOM interface: 17 original indices plus 2 output methods.
-// DACOM_API applies to every interface method; RET comments below describe retail
-// reference arities only, not the modern stdcall ABI (which also passes this).
-// Two appended methods are modern internal transport contracts, not retail slots.
+// A parametric curve: maps a time in [0,1] to a value through keys. The last two methods are
+// port additions that hand out the extended-precision result.
 struct IParamCurve : IDAComponent
 {
-    virtual float DACOM_API Evaluate(float t) = 0;                               // 3  RET 4, ST(0)
+    virtual float DACOM_API Evaluate(float t) = 0;
     virtual unsigned char DACOM_API ReplaceKey(int id, float f0, float f1, float f2,
                                                float f3) = 0;
     virtual unsigned char DACOM_API ReadKey(int id, float* out0, float* out1, float* out2,
                                             float* out3) = 0;
     virtual int DACOM_API AddKey(float f0, float f1, float f2, float f3) = 0;
     virtual unsigned char DACOM_API DeleteKey(int id) = 0;
-    virtual unsigned int DACOM_API GetKeyCount() = 0;                            // 8 RET 0, LAB_06f2f7b0
+    virtual unsigned int DACOM_API GetKeyCount() = 0;
     virtual int DACOM_API GetKeyID(int index) = 0;
     virtual const char* DACOM_API GetClassID() = 0;
     virtual const char* DACOM_API GetDisplayName() = 0;
-    // 12: Evaluate((Elapsed % Period) / Period), signed IDIV (2f810).
+    // Evaluate((elapsed % period) / period), with a signed remainder.
     virtual float DACOM_API WrapEvaluate(int elapsed, int period) = 0;
     virtual void DACOM_API Rebuild() = 0;
     virtual ~IParamCurve() {}
@@ -235,29 +230,29 @@ struct IParamCurve : IDAComponent
     virtual void DACOM_API WrapEvaluateToExtended(int a, int b, ThornExtendedProgress* output) = 0;
 };
 
-// The common eleven-word event descriptor (retail: event object +0x28, copied by
-// FUN_06f438c0). IScriptEngine slots 15 / 16 hand out the event's, slot 38 takes one in.
+// The common eleven-word event descriptor, which the event holds and copies in whole.
+// IScriptEngine::GetEventByIndex / GetEventByID hand out the event's, AddEvent takes one in.
 struct ThornEventDesc
 {
-    int Type;           // +0x00 kThornType*
+    int Type;           // +0x00 THORN_TYPE_*
     int StartMs;        // +0x04
     int Flags;          // +0x08 bit 1 "loop" for START_MOTION
     int EventFlags;     // +0x0c
-    int Field10;        // +0x10 0 from the Lua event loader (FUN_06f25340), copied by FUN_06f438c0; no consumer reads
-                        // it
+    // +0x10: 0 from the Lua event loader and copied with the descriptor; nothing reads it.
+    int Field10;
     int UniqueID;       // +0x14
     int DurationMs;     // +0x18
     int PrimaryIndex;   // +0x1c the entity the event drives
     int SecondaryIndex; // +0x20
     IParamCurve* ParamCurve; // +0x24 curve, or null
-    int ParamCurvePeriod;        // +0x28 the pcurve_period key (thorn.dll loader, string 06f5eadc), ftol'd
+    int ParamCurvePeriod;        // +0x28 the pcurve_period key, truncated to an integer
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(ThornEventDesc) == 0x2c,
               "eleven dwords (FUN_06f438c0 copies 0xb)");
 
-// PATH_MOTION: 450a0 copies eight payload words; 4a4b0 exposes their live owner.
-// Retail size 0x4c.
+// PATH_MOTION: the event copies the eight payload words; its getter hands out the live
+// descriptor.
 struct ThornPathEventDesc : ThornEventDesc
 {
     float StartPercent;
@@ -268,17 +263,17 @@ struct ThornPathEventDesc : ThornEventDesc
     int LookAtFrontAxis;
 };
 
-// CAMERA_PROP: 46060 copies mask+0x2c and fovh/aspect/near/far at +0x30.
-// 4a510 returns this same live sixteen-word descriptor.
+// CAMERA_PROP: the event copies the mask and fovh/aspect/near/far; its getter returns this same
+// live sixteen-word descriptor.
 struct ThornCameraEventDesc : ThornEventDesc
 {
     int Mask;
     float Target[4];
 };
 
-// USER_EVENT: FUN_06f44bf0 copies descriptor+0x2c as an opaque dword.
-// Lua user_event_string is passed separately to the load-time COM hook;
-// it does not populate this word (06f25f49 initializes it to zero).
+// USER_EVENT: the event copies the payload as an opaque word.
+// The Lua user_event_string is passed separately to the load-time COM context;
+// it does not fill this word, which the loader sets to zero.
 struct ThornUserEventDesc : ThornEventDesc
 {
     // Opaque external representation: Thorn copies these bits without interpreting them.
@@ -286,7 +281,7 @@ struct ThornUserEventDesc : ThornEventDesc
     unsigned int ExternalPayloadWord;
 };
 
-// ATTACH: FUN_06f477e0; writer2b6f1..2b74b and tick47e13 prove the tail.
+// ATTACH_ENTITY: the tail the loader writes and the event's tick reads.
 struct ThornAttachEventDesc : ThornEventDesc
 {
     Vector Offset;
@@ -296,78 +291,74 @@ struct ThornAttachEventDesc : ThornEventDesc
     const char* TargetPart;
 };
 
-// START_SOUND: FUN_06f449b0 copies input+0x2c to event+0x54.
-// LAB_06f44a20/GetDesc hand this to the client; LAB_004574d0 computes
-// playback offset = SoundStartTime - StartMs + TimeMs.
+// START_SOUND: the event copies SoundStartTime and its getter hands the descriptor to the
+// client, which computes the playback offset = SoundStartTime - StartMs + TimeMs.
 struct ThornSoundEventDesc : ThornEventDesc
 {
     int SoundStartTime;
 };
 
-// START_SUB_SCENE: input+0x2c -> event+0x54; getter exposes twelve words.
+// START_SUB_SCENE: the event copies StartTime; its getter hands out all twelve words.
 struct ThornSubSceneEventDesc : ThornEventDesc
 {
     float StartTime;
 };
 
-// SUBTITLE: FUN_06f49d00 stores word 11 at event +0x54; getter
-// LAB_06f4a730 exposes the complete twelve-word descriptor.
+// SUBTITLE: the event stores Strid; its getter hands out the complete twelve-word descriptor.
 struct ThornSubtitleEventDesc : ThornEventDesc
 {
     unsigned int Strid;
 };
 
-// START_MOTION's descriptor (retail object 0x9c, FUN_06f439b0; the descriptor at +0x28 is
-// filled by FUN_06f43af0 and by the loader's Lua reads 0x06f25b5c..0x06f25e5f). This is what
-// ICompoundControl slots 3 / 4 receive for a motion event and what slots 15 / 16 hand out.
+// START_MOTION's descriptor, filled by the loader's Lua reads and copied by the event. This is
+// what ICompoundControl's motion methods receive for a motion event and what
+// IScriptEngine::GetEventByIndex / GetEventByID hand out.
 struct ThornMotionEventDesc : ThornEventDesc
 {
-    float StartTime;              // +0x2c "start_time"
-    float TransTime;              // +0x30 "trans_time"
-    float TimeScale;              // +0x34 "time_scale"
-    float Weight;                 // +0x38 "weight"
-    char const* Animation;        // +0x3c "animation" (the script name CharacterInfo knows)
-    unsigned char Field40;        // +0x40 not set by the Lua loader; FUN_06f43af0 copies it; StartMotion (FUN_004513b0,
-                                  // LAB_00452240) ignores it
-    float Heading;                // +0x44 "heading"
-    char const* LockedBone;       // +0x48 "locked_bone"
-    float TransScale;             // +0x4c "trans_scale"
-    int Field50;                  // +0x50 not set by the Lua loader; FUN_06f43af0 copies it; StartMotion (FUN_004513b0,
-                                  // LAB_00452240) ignores it
+    float StartTime;              // "start_time"
+    float TransTime;              // "trans_time"
+    float TimeScale;              // "time_scale"
+    float Weight;                 // "weight"
+    char const* Animation;        // "animation" (the script name CharacterInfo knows)
+    // Not set by the Lua loader; the event copies it; the client's StartMotion ignores it.
+    unsigned char Field40;
+    float Heading;                // "heading"
+    char const* LockedBone;       // "locked_bone"
+    float TransScale;             // "trans_scale"
+    // Not set by the Lua loader; the event copies it; the client's StartMotion ignores it.
+    int Field50;
 };
 
-// START_IK's descriptor as the event hands it out (retail: event +0x28, filled by FUN_06f43f40
-// from the loader's input, whose Lua reads are 0x06f2a5ca..0x06f2a8d6). This is what IIKControl
-// slots 3 / 4 / 5 receive and what IScriptEngine slots 15 / 16 hand out for an IK event. It is
-// NOT the loader's input record (ThornScene.h FThornIkEventDesc): FUN_06f43f40 drops the input's
-// "ik_id" (+0x2c) and puts the event object's own address there, 0x06f43f73
-// `MOV [EBP+0x54],EBP` -- the key freelancer's Thorn_Deformable matches a stop or an update
-// against (LAB_004523a0 is the motion twin; FUN_00452a30 / LAB_00452680 read +0x2c).
-// Defaults when Type is not START_IK (0x06f440e4..0x06f44108): count 0, up 1, front 5,
-// damping 1.0, both bytes 0, transition 1.0, target type 0, both names null.
+// START_IK's descriptor as the event hands it out, filled from the loader's input. This is what
+// IIKControl receives and what IScriptEngine::GetEventByIndex / GetEventByID hand out for an IK
+// event. It is NOT the loader's input record (ThornScene.h ThornIkEventDesc): the event drops
+// the input's "ik_id" and puts its own address in Key -- the key freelancer's Thorn_Deformable
+// matches a stop or an update against.
+// Defaults when Type is not START_IK: count 0, up 1, front 5, damping 1.0, both bytes 0,
+// transition 1.0, target type 0, both names null.
 struct ThornStartIkDesc : ThornEventDesc
 {
-    void const* Key;              // +0x2c the event object itself
-    int CountToRoot;              // +0x30 "count_to_root"
-    int LookAtUpAxis;             // +0x34 "up"
-    int LookAtFrontAxis;          // +0x38 "front"
-    float Damping;                // +0x3c "damping"
-    unsigned char PointAt;       // +0x40 "point_at"
-    unsigned char MoveTo;        // +0x41 "move_to"
-    float TransitionDuration;     // +0x44 "transition_duration"
-    char const* EndEffector;      // +0x48 "end_effector" (c_str of the event's copy)
-    char const* TargetPart;       // +0x4c "target_part"
-    int TargetType;               // +0x50 "target_type"
+    void const* Key;              // the event object itself
+    int CountToRoot;              // "count_to_root"
+    int LookAtUpAxis;             // "up"
+    int LookAtFrontAxis;          // "front"
+    float Damping;                // "damping"
+    unsigned char PointAt;       // "point_at"
+    unsigned char MoveTo;        // "move_to"
+    float TransitionDuration;     // "transition_duration"
+    char const* EndEffector;      // "end_effector" (c_str of the event's copy)
+    char const* TargetPart;       // "target_part"
+    int TargetType;               // "target_type"
 };
 
-// CONNECT_HARDPOINTS' descriptor, as ICompoundControl slots 7 / 8 receive it (ThornScene
-// PackConnectDesc). freelancer reads exactly these four fields: Thorn_Compound FUN_00451e50 /
-// FUN_00451e90 hand (PrimaryIndex, Hardpoint, SecondaryIndex, ParentHardpoint) to
-// FUN_0044fdd0 / FUN_0044ff30; Thorn_Deformable LAB_00452d70 / LAB_00452db0 swap the pairs.
+// CONNECT_HARDPOINTS' descriptor, as ICompoundControl's connect methods receive it
+// (CThornEvent::PackConnectDesc). freelancer reads exactly these four fields: Thorn_Compound
+// hands (PrimaryIndex, Hardpoint, SecondaryIndex, ParentHardpoint) on; Thorn_Deformable swaps
+// the pairs.
 struct ThornConnectEventDesc : ThornEventDesc
 {
-    char const* Hardpoint;       // +0x2c on the primary entity
-    char const* ParentHardpoint;  // +0x30 on the secondary entity
+    char const* Hardpoint;       // on the primary entity
+    char const* ParentHardpoint;  // on the secondary entity
 };
 
 // ThornFog8::Mode, the script keywords F_NONE / F_EXP / F_EXP2 / F_LINEAR.
@@ -391,7 +382,7 @@ enum ThornFogBit
     THORN_FOG_BIT_DENSITY = 0x40, // fogdensity
 };
 
-// Event+0x58 / capture+0x78 / entity+0x138: 8 dword fog record (FUN_06f27c50 / FUN_06f48de0).
+// The eight-word fog record of fog events, their captures and SCENE entities.
 struct ThornFog8
 {
     unsigned char On;
@@ -410,8 +401,8 @@ static_assert(offsetof(ThornFog8, Mode) == 0x10, "FThornFog8 mode +0x10");
 static_assert(offsetof(ThornFog8, Start) == 0x14, "FThornFog8 start +0x14");
 static_assert(offsetof(ThornFog8, Density) == 0x1c, "FThornFog8 density +0x1c");
 
-// SPATIAL_PROP_ANIM: 465f0 stores orientation/position, quaternion and
-// axis/target data; table 5b2cc getter 4a570 exposes all thirty-two words.
+// SPATIAL_PROP_ANIM: the event stores orientation/position, quaternion and axis/target data;
+// its getter hands out all thirty-two words.
 struct ThornSpatialEventDesc : ThornEventDesc
 {
     int Mask;
@@ -424,8 +415,8 @@ struct ThornSpatialEventDesc : ThornEventDesc
     int TargetType;
 };
 
-// LIGHT_PROP_ANIM: 45660 copies mask + 36 raw target words;
-// 4a4e0 returns the live 48-word descriptor at event +0x28.
+// LIGHT_PROP_ANIM: the event copies the mask and 36 raw target words; its getter returns the
+// live 48-word descriptor.
 struct ThornLightEventDesc : ThornEventDesc
 {
     int Mask;
@@ -441,8 +432,8 @@ enum ThornReverbBit
     THORN_REVERB_BIT_DAMPING = 0x8,     // damping
 };
 
-// REVERB_PROP_ANIM: 49150 copies mask plus four raw words; 4a6d0
-// in table 5b3cc exposes environment integer bits and three floats.
+// REVERB_PROP_ANIM: the event copies the mask plus four raw words; its getter hands out the
+// environment as integer bits and three floats.
 struct ThornReverb4
 {
     unsigned int Environment;
@@ -470,9 +461,8 @@ enum ThornAudioBit
     THORN_AUDIO_BIT_RMIX = 0x80,        // rmix
 };
 
-// AUDIO_PROP_ANIM: 47280 copies mask and eight raw target words;
-// 4a540 returns the complete twenty-word descriptor. ain/aout retain integer bits.
-// Retail size 0x20.
+// AUDIO_PROP_ANIM: the event copies the mask and eight raw target words; its getter returns the
+// complete twenty-word descriptor. ain/aout keep their integer bits.
 struct ThornAudio8
 {
     float Attenuation;
@@ -497,24 +487,24 @@ enum ThornPsysBit
     THORN_PSYS_BIT_SPARAM = 0x1,
 };
 
-// PSYS_PROP_ANIM: 48920 stores mask and sparam; the 4a670 getter
-// in table 5b38c exposes both after the common eleven words.
+// PSYS_PROP_ANIM: the event stores the mask and sparam; its getter hands out both after the
+// common eleven words.
 struct ThornPsysPropEventDesc : ThornEventDesc
 {
     int Mask;
     float Sparam;
 };
 
-// FOG_PROP_ANIM: 48cc0 copies mask and eight payload words; table 5b3ac
-// slot 2 (4a6a0) exposes the contiguous twenty-word descriptor.
+// FOG_PROP_ANIM: the event copies the mask and eight payload words; its getter hands out the
+// contiguous twenty-word descriptor.
 struct ThornFogEventDesc : ThornEventDesc
 {
     int Mask;
     ThornFog8 Target;
 };
 
-// FLOOR_HEIGHT_ANIM: 495b7 copies a float, 495bd/49671 copy name/type;
-// table 5b3ec slot 2 (4a700) exposes all fourteen words.
+// FLOOR_HEIGHT_ANIM: the event copies the height, the target name and type; its getter hands
+// out all fourteen words.
 struct ThornFloorEventDesc : ThornEventDesc
 {
     float FloorHeight;
@@ -522,55 +512,55 @@ struct ThornFloorEventDesc : ThornEventDesc
     int TargetType;
 };
 
-// Supplied g_ScriptEngine context facet, stored directly by 06f3a380 (no QI).
-// No recovered IID/provider identity. This is distinct from IUserEventControl.
-// Descriptor is the complete event packet, including type-specific trailing words.
+// The context a caller hands to IScriptEngine::SetComContext, stored directly (no
+// QueryInterface). Its IID and provider are not known. This is distinct from
+// IUserEventControl. descriptor is the complete event packet, including the type-specific
+// trailing words.
 struct IThornComContext : IDAComponent
 {
-    virtual Genresult DACOM_API SetUserEventString(ThornUserEventDesc* descriptor, const char* string) = 0; // +0x0c, 25fe4; return ignored
+    // The loader ignores the result.
+    virtual Genresult DACOM_API SetUserEventString(ThornUserEventDesc* descriptor, const char* string) = 0;
     virtual Genresult DACOM_API GetUserEventString(ThornUserEventDesc* descriptor, char* buffer, unsigned int size) = 0;
     virtual unsigned int DACOM_API GetUserEventStringLength(ThornUserEventDesc* descriptor) = 0;
 };
 
-// Six-slot borrowed load parser, retail vtable 06f5a1ec. The explicit
-// destroy slot is used only for the temporary default parser.
+// A borrowed load parser. Destroy is used only for the temporary default parser.
 struct IScriptEngine;
 struct IFileSystem;
 struct IThornLoadParser
 {
-    virtual void* DACOM_API Destroy(unsigned int flags) = 0; // 0, retail 06f250a0
-    virtual unsigned int DACOM_API GetEntityCount() = 0;     // 1, retail 06f2d4d0
-    virtual unsigned int DACOM_API GetEventCount() = 0;      // 2, retail 06f2d4e0
-    virtual unsigned int DACOM_API GetDuration() = 0;        // 3, retail 06f2d4f0
-    virtual Genresult DACOM_API Load(IFileSystem* fileSystem) = 0;               // 4, 06f250e0
+    virtual void* DACOM_API Destroy(unsigned int flags) = 0;
+    virtual unsigned int DACOM_API GetEntityCount() = 0;
+    virtual unsigned int DACOM_API GetEventCount() = 0;
+    virtual unsigned int DACOM_API GetDuration() = 0;
+    virtual Genresult DACOM_API Load(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API Build(IFileSystem* fileSystem, IScriptEngine* engine,
                                       IThornComContext* comContext) = 0;
 };
 
-// Four-slot borrowed save parser. Retail vtable 06f5aef4; all methods
-// use the modern DACOM calling convention across our DLL boundary.
+// A borrowed save parser.
 struct IScriptEngine;
 struct IFileSystem;
 struct IThornSaveParser
 {
-    virtual void DACOM_API SetEntityCount(unsigned int count) = 0; // 0, retail 06f2a9e0
-    virtual void DACOM_API SetEventCount(unsigned int count) = 0;  // 1, retail 06f2a9f0
-    virtual void DACOM_API SetDuration(unsigned int ms) = 0;       // 2, retail 06f2aa00
+    virtual void DACOM_API SetEntityCount(unsigned int count) = 0;
+    virtual void DACOM_API SetEventCount(unsigned int count) = 0;
+    virtual void DACOM_API SetDuration(unsigned int ms) = 0;
     virtual Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine* engine,
                                      IThornComContext* comContext) = 0;
 };
 
-// 45-slot IScriptEngine (PTR_LAB_06f5af50), implemented by thorn's CScriptEngine
-// (ScriptEngine.cpp). Slot = offset/4. Names come from what the retail bodies do; slots 3, 25
-// and 27..30 are stubs or an alias with no recovered purpose and keep placeholders.
+// The THN script engine, implemented by thorn's CScriptEngine (ScriptEngine.cpp). Names come
+// from what the original methods do; Slot3, Slot25Start and Slot27..Slot30 are stubs or an
+// alias whose purpose is not known and keep placeholder names.
 struct IScriptEngine : IDAComponent
 {
-    virtual Genresult DACOM_API Slot3(void* a, void* b) = 0;                          // 3  RET 0xC, returns 0
+    virtual Genresult DACOM_API Slot3(void* a, void* b) = 0;                          // returns 0
     virtual Genresult DACOM_API Load(IFileSystem* fileSystem) = 0;
-    virtual Genresult DACOM_API Save(IFileSystem* fileSystem) = 0;                      // 5  RET 0x8, FUN_06f2aa10
+    virtual Genresult DACOM_API Save(IFileSystem* fileSystem) = 0;
     virtual unsigned long DACOM_API GetEntityCount() = 0;
-    virtual void* DACOM_API GetEntityHandle(int order) = 0;                           // 7  RET 0x8, in-order walk
-    virtual void* DACOM_API GetEntityDescInOrder(int order) = 0;                      // 8  RET 0x8, same walk
+    virtual void* DACOM_API GetEntityHandle(int order) = 0;                           // in-order walk
+    virtual void* DACOM_API GetEntityDescInOrder(int order) = 0;                      // same walk
     virtual void* DACOM_API GetEntityDesc(int index) = 0;
     virtual Genresult DACOM_API GetEntityPosition(int index, Vector* outVec3) = 0;
     virtual Genresult DACOM_API GetEntityOrientation(int index, Matrix* outMat9) = 0;
@@ -580,22 +570,24 @@ struct IScriptEngine : IDAComponent
     virtual void* DACOM_API GetEventByIndex(int index) = 0;
     virtual void* DACOM_API GetEventByID(int id) = 0;
     virtual int DACOM_API GetScriptDuration() = 0;
-    virtual Genresult DACOM_API SetScriptDuration(int ms) = 0;                        // 18 RET 0x8, this+0x20
+    virtual Genresult DACOM_API SetScriptDuration(int ms) = 0;
     virtual int DACOM_API GetClockMs() = 0;
-    // LAB_06f39430: this in ECX, byte on stack -> this+0x30, XOR EAX,EAX, RET 4.
-    virtual Genresult __thiscall SetLooping(unsigned char value) = 0;                 // 20 thiscall
-    virtual Genresult DACOM_API GetPlayState() = 0;                                   // 21 RET 0x4, this+0x2c
+    // Stores the loop flag and returns 0. Not DACOM_API: the original takes this one as a
+    // member call.
+    virtual Genresult __thiscall SetLooping(unsigned char value) = 0;
+    virtual Genresult DACOM_API GetPlayState() = 0;
     virtual Genresult DACOM_API StartPlayback(int arg) = 0;
     virtual Genresult DACOM_API StopPlayback() = 0;
-    virtual Genresult DACOM_API PausePlayback() = 0;                                  // 24 RET 0x4, LAB_06f397f0 6|7 -> 5
-    virtual Genresult DACOM_API Slot25Start(int arg) = 0;                             // 25 JMP vtbl+0x58 = 22
+    // A playing or looping script becomes paused.
+    virtual Genresult DACOM_API PausePlayback() = 0;
+    virtual Genresult DACOM_API Slot25Start(int arg) = 0;                             // calls StartPlayback
     virtual Genresult DACOM_API TickPlayback(int dtMs) = 0;
-    virtual Genresult DACOM_API Slot27(void* a) = 0;                                  // 27 RET 0x8, returns 0
-    virtual Genresult DACOM_API Slot28(void* a, void* b) = 0;                         // 28 RET 0xC, returns 0
-    virtual Genresult DACOM_API Slot29(void* a, void* b, void* c) = 0;                // 29 RET 0x10, returns -1
-    virtual Genresult DACOM_API Slot30(void* a, void* b, void* c) = 0;                // 30 RET 0x10, returns -1
+    virtual Genresult DACOM_API Slot27(void* a) = 0;                                  // returns 0
+    virtual Genresult DACOM_API Slot28(void* a, void* b) = 0;                         // returns 0
+    virtual Genresult DACOM_API Slot29(void* a, void* b, void* c) = 0;                // returns -1
+    virtual Genresult DACOM_API Slot30(void* a, void* b, void* c) = 0;                // returns -1
     virtual unsigned long DACOM_API GetUserPropCount(int index) = 0;
-    virtual const char* DACOM_API GetUserPropKey(int index, int n) = 0;               // 32 RET 0xC, N-th key
+    virtual const char* DACOM_API GetUserPropKey(int index, int n) = 0;               // n-th key
     virtual Genresult DACOM_API GetUserProp(void* handle, const char* key,
                                             char** out) = 0;
     virtual Genresult DACOM_API SetUserProp(int index, const char* key,
@@ -605,9 +597,9 @@ struct IScriptEngine : IDAComponent
     virtual Genresult DACOM_API UpdateEntity(int index, void* desc) = 0;
     virtual Genresult DACOM_API AddEvent(const void* desc, int* outID) = 0;
     virtual Genresult DACOM_API RemoveEvent(int id) = 0;
-    virtual Genresult DACOM_API SetComContext(IThornComContext* com) = 0;             // 40 RET 0x8, this+0x1c
-    virtual Genresult DACOM_API SetLoadParser(IThornLoadParser* parser) = 0;          // 41 RET 0x8, this+0x100
-    virtual Genresult DACOM_API SetSaveParser(IThornSaveParser* parser) = 0;          // 42 RET 0x8, this+0x104
+    virtual Genresult DACOM_API SetComContext(IThornComContext* com) = 0;
+    virtual Genresult DACOM_API SetLoadParser(IThornLoadParser* parser) = 0;
+    virtual Genresult DACOM_API SetSaveParser(IThornSaveParser* parser) = 0;
     virtual Genresult DACOM_API LoadFromPath(const char* path) = 0;
     virtual Genresult DACOM_API SaveToPath(const char* path) = 0;
 };

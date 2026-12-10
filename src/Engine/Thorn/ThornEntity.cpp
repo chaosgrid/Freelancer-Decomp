@@ -31,8 +31,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The cleanup thunks 06f4a910 / 06f4a930 / 06f4a950: release a non-null interface and
-    // clear the slot.
+    // Releases a non-null interface and clears the slot.
     template <class ControlType>
     void ReleaseControl(ControlType*& control)
     {
@@ -101,7 +100,7 @@ namespace
     }
 } // namespace
 
-// Port-side string owner; retail used a VC6 std::string with a shared-buffer header.
+// Owns the motion-path type string; the original used a std::string with a shared buffer.
 const char* CThornEntity::AssignMotionPathType(const char* source, bool constructionCopy)
 {
     static const char empty[] = "";
@@ -115,7 +114,7 @@ const char* CThornEntity::AssignMotionPathType(const char* source, bool construc
         m_PathTypeCapacity = 0;
         return empty;
     }
-    // Retail reuses sufficient capacity only while it is <= 31.
+    // As in the original, enough capacity is reused only while it is at most 31.
     if (m_PathTypeCapacity < length ||
         (!constructionCopy && m_PathTypeCapacity > 31))
     {
@@ -129,7 +128,7 @@ const char* CThornEntity::AssignMotionPathType(const char* source, bool construc
             delete[] m_PathType;
         m_PathType = nullptr;
         m_PathTypeCapacity = 0;
-        // An aliased source stays alive until copied (retail read freed bytes).
+        // An aliased source stays alive until copied (the original read freed bytes).
         const std::size_t capacity = length | std::size_t(31);
         char* replacement = new char[capacity + 1];
         CopyMotionPathBytesForward(replacement, source, length);
@@ -147,8 +146,8 @@ const char* CThornEntity::AssignMotionPathType(const char* source, bool construc
 
 void CThornEntity::ApplyMotionPathDesc(const ThornMotionPathDesc* desc)
 {
-    // Retail has one string owner (+0xd4) and a separate descriptor pointer
-    // (+0xc8). A null input clears only the pointer, keeping the owner.
+    // One string owner (m_PathType) and a separate descriptor pointer
+    // (m_Snap.MotionPath.PathType). A null input clears only the pointer, keeping the owner.
     const char* source = desc->PathType;
     if (source != nullptr)
     {
@@ -157,8 +156,8 @@ void CThornEntity::ApplyMotionPathDesc(const ThornMotionPathDesc* desc)
     else
         m_Snap.MotionPath.PathType = nullptr;
 
-    // Desc may alias the entity's own packet, so Desc->MotionPath is reread
-    // after the Release, as retail does.
+    // desc may alias the entity's own packet, so desc->MotionPath is read again
+    // after the Release, as the original does.
     if (m_Snap.MotionPath.MotionPath != nullptr)
         m_Snap.MotionPath.MotionPath->Release();
     m_Snap.MotionPath.MotionPath = desc->MotionPath;
@@ -167,9 +166,10 @@ void CThornEntity::ApplyMotionPathDesc(const ThornMotionPathDesc* desc)
 }
 
 
+// Retail: 0x06f41840
 void ThornInitLightEntityDefaults(ThornLightProps* props)
 {
-    // FUN_06f41840: the light entity defaults; every other word is zero.
+    // The light entity defaults; every other word is zero.
     if (props == nullptr)
         return;
 
@@ -205,7 +205,7 @@ void CThornEntity::InitializeLightEntityPortState()
 {
     ThornLightProps defaults;
     ThornInitLightEntityDefaults(&defaults);
-    // FUN_06f41840 writes these defaults into the +0x160 blob itself.
+    // The original writes these defaults straight into m_LightEntityDescriptor.
     m_LightEntityDescriptor = defaults;
     UnpackLightProps(&defaults);
     m_LightRuntimeState[0] = 0;
@@ -229,7 +229,7 @@ ThornMonitorLinks::~ThornMonitorLinks()
 
 void ThornMonitorLinks::Initialize()
 {
-    // Allocated only after common entity construction (FUN_06f41144 area).
+    // Allocated only after the common entity construction.
     m_OwnedSentinel.reset(new ThornMonitorLinkNode);
     Sentinel = m_OwnedSentinel.get();
     Sentinel->Next = Sentinel;
@@ -304,7 +304,7 @@ CThornEntity::CThornEntity()
     InitializeLightEntityPortState();
 }
 
-// Construction completes before LAB_06f3a3f0 binds or publishes the entity.
+// Construction completes before AddEntityFromDesc binds or publishes the entity.
 CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc)
     : CThornEntity()
 {
@@ -383,8 +383,8 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc)
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
-    // The MOTION_PATH constructor FUN_06f426f0 follows its ApplyDesc with
-    // FUN_06f427d0; the update slot (LAB_06f38bd0) only re-applies the
+    // The MOTION_PATH constructor follows its ApplyDesc with
+    // BindMotionPathFromDescObject; UpdateEntityFromDesc only re-applies the
     // descriptor, so this binding belongs to construction alone.
     if (type != THORN_ENTITY_MOTION_PATH)
         return;
@@ -403,10 +403,9 @@ CThornEntity::~CThornEntity() noexcept(false)
         ~CommonTeardownStage() noexcept(false) { Entity->ReleaseCommonEntityState(); }
     };
     CommonTeardownStage commonTeardown{this};
-    // Retail's typed destructors release their specialized controls before
-    // the common entity destructor. MOTION_PATH (FUN_06f42cb0) releases +0xe8
-    // (bound path object) and +0xcc (descriptor's path object) before the
-    // path-type string and +0xd0.
+    // The specialised controls are released before the common entity state, as by the
+    // original's typed destructors. MOTION_PATH releases m_MotionPathBoundObject and the
+    // descriptor's path object before the path-type string and m_MotionPath.
     if (m_MotionPathDescriptorOwner)
     {
         ThornControlReleaseStage<IMotionPath> runtimeTeardown(m_MotionPath);
@@ -422,7 +421,7 @@ CThornEntity::~CThornEntity() noexcept(false)
         };
         PathTypeTeardownStage pathTypeTeardown{this};
         // Each pointer is read after the preceding Release. A constructor
-        // (FUN_06f426f0) unwind has only the string/runtime/common stages.
+        // unwind has only the string, runtime and common stages.
         if (m_MotionPathConstructionComplete)
         {
             if (m_MotionPathBoundObject != nullptr)
@@ -430,7 +429,7 @@ CThornEntity::~CThornEntity() noexcept(false)
             if (m_Snap.MotionPath.MotionPath != nullptr)
                 m_Snap.MotionPath.MotionPath->Release();
         }
-        // The stages above free the string, then +0xd0, even if a Release throws.
+        // The stages above free the string, then m_MotionPath, even if a Release throws.
     }
     else
         ReleaseControl(m_MotionPathBoundObject);
@@ -450,14 +449,14 @@ CThornEntity::~CThornEntity() noexcept(false)
     }
     else if (psysOwner)
     {
-        // FUN_06f434f0 adds only +0xcc; the common base frees strings and
-        // m_UserProps before +0x14/+0x10.
+        // PSYS adds only m_PsysControl; the common teardown frees the strings and
+        // m_UserProps before m_UserEventControl and m_GeoControl.
         ReleaseControl(m_PsysControl);
     }
     else if (cameraOwner)
     {
-        // FUN_06f41210, unlike Detach (FUN_06f417e0): no reciprocal
-        // UnbindMonitorChildren, and +0xe8 is released before +0xe4.
+        // Unlike Detach: no reciprocal UnbindMonitorChildren, and m_SubtitleControl is
+        // released before m_CameraControl.
         struct MonitorTeardownStage
         {
             ThornMonitorLinks& Links;
@@ -474,10 +473,11 @@ CThornEntity::~CThornEntity() noexcept(false)
 
 }
 
+// Retail: 0x06f405e0
 void CThornEntity::ReleaseCommonEntityState()
 {
-    // FUN_06f405e0 (common entity destructor): frees the ref-counted strings
-    // and the m_UserProps tree, then releases the two bound controls.
+    // The common entity teardown: frees the ref-counted strings and the m_UserProps tree,
+    // then releases the two bound controls.
     m_UserProps.reset();
     m_TemplateStorage.reset();
     m_NameStorage.reset();
@@ -491,7 +491,7 @@ void CThornEntity::ReleaseCommonEntityState()
         ThornControlReleaseStage<IGeoTransformControl> geoTeardown(m_GeoControl);
         ReleaseControl(m_UserEventControl);
     }
-    // Borrowed (+0x4); not deleted.
+    // Borrowed; not deleted.
     m_ParentCsys = nullptr;
 }
 
@@ -525,8 +525,8 @@ void CThornEntity::InnerUnused1()
 
 void CThornEntity::ApplyDesc(const ThornEntitySnap* snap)
 {
-    // Retail passes a 17-dword snapshot of the common part; Name/Template are
-    // reread from the input afterwards.
+    // A 17-word snapshot of the common part is passed on; Name/Template are
+    // read from the input again afterwards.
     ThornEntitySnap commonSnapshot;
     commonSnapshot.Type = snap->Type;
     commonSnapshot.Flags = snap->Flags;
@@ -548,13 +548,11 @@ void CThornEntity::ApplyDesc(const ThornEntitySnap* snap)
 
 void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
 {
-    // Retail per-type versions: FUN_06f41c50 / FUN_06f41fe0 / FUN_06f42410 /
-    // FUN_06f42a10 / FUN_06f43590. The common descriptor was already copied
-    // by ApplyDesc; this is the type-specific tail.
-    // With a parent Csys bound, the incoming world pose is first converted
-    // into the parent frame in place (parent inverse, then math +0x28
-    // Transform for Pos and +0x20 MulMatrix for Orient); the GENRESULTs are
-    // not tested.
+    // The type-specific tail, one function per type in the original. The common descriptor
+    // was already copied by ApplyDesc.
+    // With a parent csys bound, the incoming world pose is first converted into the parent
+    // frame in place (parent inverse, then the math engine's TransformXform for Pos and
+    // MulMatrix for Orient); the Genresults are not tested.
     if (m_ParentCsys != nullptr)
     {
         Transform inv;
@@ -568,10 +566,10 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
         CopyPoseWordsForward(&m_Snap.Orient, &localOrient);
     }
 
-    // Every per-type ApplyDesc ends with FUN_06f40c40 / FUN_06f40c60: a plain
-    // copy of the m_Snap pose into entity +0x38 / +0x44, no control publish
-    // (FUN_06f40900 / FUN_06f40ab0 are called by the constructors only).
-    // m_LoadPos/m_LoadOrient are what IScriptEngine slots 10/11 report.
+    // Every per-type ApplyDesc ends with a plain copy of the m_Snap pose into m_LoadPos /
+    // m_LoadOrient, with no control publish (InnerSetPos / InnerSetOrient are called by the
+    // constructors only). m_LoadPos and m_LoadOrient are what GetEntityPos and
+    // GetEntityOrient report.
     CopyPoseWordsForward(&m_LoadPos, &m_Snap.Pos);
     CopyPoseWordsForward(&m_LoadOrient, &m_Snap.Orient);
 
@@ -622,7 +620,7 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
         (snapIn->Flags & THORN_ENTITY_FLAG_REFERENCE) == 0 &&
         (snapIn->Type == THORN_ENTITY_COMPOUND || snapIn->Type == THORN_ENTITY_DEFORMABLE))
     {
-        // Only the descriptor copy (FUN_06f40f80); FUN_06f40f90 sets the runtime value.
+        // Only the descriptor copy; the runtime value m_FloorHeight is set separately.
         m_Snap.FloorHeight = snapIn->FloorHeight;
     }
 
@@ -659,10 +657,11 @@ const Matrix* CThornEntity::InnerGetOrient()
     return &m_Snap.Orient;
 }
 
+// Retail: 0x06f40900
 void CThornEntity::InnerSetPos(const Vector* pos)
 {
-    // FUN_06f40900 / LAB_06f49f00 (vtable +0x0c). CAMERA (FUN_06f41490): after
-    // the store, a non-MONITOR fans out to the +0x88 list via child +0x0c.
+    // After the store, a CAMERA entity that is not a MONITOR passes the position on to each
+    // entity in m_MonitorLinks through its InnerSetPos.
     m_Snap.Pos = *pos;
     if (m_GeoControl != nullptr)
     {
@@ -679,7 +678,7 @@ void CThornEntity::InnerSetPos(const Vector* pos)
         }
         m_GeoControl->SetPosition(&world);
     }
-    // Only CAMERA/MONITOR entities fan out (FUN_06f41490).
+    // Only CAMERA/MONITOR entities fan out.
     if (!((m_DescriptorOwnerType == THORN_ENTITY_CAMERA || m_DescriptorOwnerType == THORN_ENTITY_MONITOR) &&
         m_Snap.Type != THORN_ENTITY_MONITOR))
         return;
@@ -692,12 +691,12 @@ void CThornEntity::InnerSetPos(const Vector* pos)
     }
 }
 
+// Retail: 0x06f40ab0
 void CThornEntity::InnerSetOrient(const Matrix* orient)
 {
-    // FUN_06f40ab0 / LAB_06f49f20 (vtable +0x10). CAMERA (FUN_06f414d0): after
-    // the store, fans out to the linked list via child +0x10; MONITOR nodes
-    // are terminal. Forward raw copy one dword at a time (REP MOVSD in retail), defined for
-    // overlap.
+    // After the store, a CAMERA entity passes the orientation on to each entity in
+    // m_MonitorLinks through its InnerSetOrient; MONITOR nodes are terminal. The copy goes
+    // forward one word at a time, which is defined for overlap.
     for (int index = 0; index < 9; ++index)
         BitCopy((&m_Snap.Orient.e[0][0])[index], (&orient->e[0][0])[index]);
     if (m_GeoControl != nullptr)
@@ -715,7 +714,7 @@ void CThornEntity::InnerSetOrient(const Matrix* orient)
         }
         m_GeoControl->SetOrientation(&world);
     }
-    // Only CAMERA/MONITOR entities fan out (FUN_06f414d0).
+    // Only CAMERA/MONITOR entities fan out.
     if (!((m_DescriptorOwnerType == THORN_ENTITY_CAMERA || m_DescriptorOwnerType == THORN_ENTITY_MONITOR) &&
         m_Snap.Type != THORN_ENTITY_MONITOR))
         return;
@@ -738,9 +737,10 @@ void CThornEntity::CaptureAudioProps(float* out8)
     CopyPoseWordsForward(out8, m_Audio, 8);
 }
 
+// Retail: 0x06f42210
 void CThornEntity::InitializeSoundDefaults()
 {
-    // FUN_06f42210 descriptor defaults: dmin=1, dmax=1e9, integer cones=360.
+    // The sound descriptor defaults: dmin=1, dmax=1e9, integer cones=360.
     // The constructor copies them to the runtime cache after ApplyDesc.
     std::memset(m_Audio, 0, sizeof(m_Audio));
     m_AudioMask = 0;
@@ -752,16 +752,17 @@ void CThornEntity::InitializeSoundDefaults()
     std::memcpy(m_Snap.Audio, m_Audio, sizeof(m_Snap.Audio));
 }
 
+// Retail: 0x06f41a20
 void CThornEntity::ReleaseLightControls()
 {
-    // FUN_06f41a20: +0x15c (ID3DLightControl), then +0x158 (ILightControl).
+    // The ID3DLightControl, then the ILightControl.
     ThornControlReleaseStage<ILightControl> lightTeardown(m_LightControl);
     ReleaseControl(m_D3DLightControl);
 }
 
 int CThornEntity::InnerBindControls(void* engineObj)
 {
-    // Keyed on the constructed type, even if slot 2 changed the descriptor Type.
+    // Keyed on the constructed type, even if ApplyDesc changed the descriptor Type.
     const int type = m_DescriptorOwnerType;
     m_BoundControlType = type;
 
@@ -776,7 +777,7 @@ int CThornEntity::InnerBindControls(void* engineObj)
     }
     else if (type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_MONITOR)
     {
-        // FUN_06f41700: Geo, Camera, UserEvent, Subtitle, in this order.
+        // Geo, Camera, UserEvent, Subtitle, in this order.
         BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
         BindQi(engineObj, Iids::g_CameraControl, m_CameraControl, result);
         BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
@@ -810,7 +811,7 @@ int CThornEntity::InnerBindControls(void* engineObj)
         BindQi(engineObj, Iids::g_FogControl, m_FogControl, result);
         BindQi(engineObj, Iids::g_ReverbControl, m_ReverbControl, result);
         BindQi(engineObj, Iids::g_SubtitleControl, m_SubtitleControl, result);
-        // A sentinel 6 axis (FUN_06f42d70) is replaced in descriptor and live blob alike.
+        // An unset axis is replaced in descriptor and live blob alike.
         if (m_Snap.SceneBlob[6] == THORN_AXIS_UNSET)
         {
             m_Snap.SceneBlob[6] = THORN_AXIS_NEG_Z;
@@ -859,7 +860,7 @@ void CThornEntity::BindSceneFrame(ThornCsys* parentCsys, unsigned int* upAxisSin
     m_FrontAxisSink = frontAxisSink;
 }
 
-// The temporary key is destroyed before the end() test, as in retail.
+// The temporary key is destroyed before the end() test, as in the original.
 char* CThornEntity::FindUserProp(const char* key)
 {
     ThornUserProps::iterator prop;
@@ -893,7 +894,7 @@ void CThornEntity::SetUserProp(const char* key, const char* value)
 
 void CThornEntity::InnerUnbindControls()
 {
-    // Entity vtable +0x24; the release orders differ from the destructors'.
+    // The release orders differ from the destructors'.
     // Keyed on the constructed type, even if ApplyDesc changed m_Snap.Type.
     const int type = m_DescriptorOwnerType;
     if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE)
@@ -906,7 +907,7 @@ void CThornEntity::InnerUnbindControls()
     }
     else if (type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_MONITOR)
     {
-        // FUN_06f417e0: child unlink, +0xe4, +0x10, +0x14, +0xe8.
+        // Child unlink, then Camera, Geo, UserEvent, Subtitle.
         UnbindMonitorChildren();
         ReleaseControl(m_CameraControl);
         ReleaseControl(m_GeoControl);
@@ -915,7 +916,7 @@ void CThornEntity::InnerUnbindControls()
     }
     else if (type == THORN_ENTITY_LIGHT)
     {
-        // FUN_06f41ed0: +0x158 before +0x15c, unlike the destructor (FUN_06f41a20).
+        // ILightControl before ID3DLightControl, unlike ReleaseLightControls.
         ReleaseControl(m_LightControl);
         ReleaseControl(m_D3DLightControl);
         ReleaseControl(m_GeoControl);
@@ -938,7 +939,7 @@ void CThornEntity::InnerUnbindControls()
     }
     else if (type == THORN_ENTITY_PSYS)
     {
-        // FUN_06f437e0 (PSYS): +0x10, +0xcc, +0x14.
+        // Geo, Psys, then UserEvent.
         ReleaseControl(m_GeoControl);
         ReleaseControl(m_PsysControl);
         ReleaseControl(m_UserEventControl);
@@ -976,12 +977,11 @@ void CThornEntity::ReleaseDerivedControls()
     m_Bound = 0;
 }
 
+// Retail: 0x06f433c0
 void CThornEntity::ReleaseSceneBoundControls()
 {
-    // FUN_06f433c0: +0x10 Geo, +0x104 Light, +0x14 UserEvent,
-    // +0x108 Script, +0x10c Fog, +0x114 Subtitle. Retail does not
-    // release +0x110 Reverb on this unbind path; the scene destructor
-    // releases it later through ReleaseDerivedControls().
+    // Geo, Light, UserEvent, Script, Fog, Subtitle. As in the original, m_ReverbControl is
+    // not released on this unbind path; the scene destructor releases it later.
     ReleaseControl(m_GeoControl);
     ReleaseControl(m_LightControl);
     ReleaseControl(m_UserEventControl);
@@ -991,30 +991,31 @@ void CThornEntity::ReleaseSceneBoundControls()
     m_Bound = 0;
 }
 
+// Retail: 0x06f42c60
 void CThornEntity::ReleaseMotionPathControls()
 {
-    // FUN_06f42c60: +0xd0 (IMotionPath), +0x10 (IGeo), +0x14 (IUserEvent);
-    // retail order, not the reverse of the bind sequence.
+    // IMotionPath, Geo, UserEvent: the original's order, not the reverse of the bind sequence.
     ReleaseControl(m_MotionPath);
     ReleaseControl(m_GeoControl);
     ReleaseControl(m_UserEventControl);
     m_Bound = 0;
 }
 
+// Retail: 0x06f427d0
 void CThornEntity::BindMotionPathFromDescObject()
 {
-    // FUN_06f427d0, called by the MOTION_PATH constructor (FUN_06f426f0) with
-    // the entity's own m_Snap.MotionPath pair (+0xc8). The +0xe4 pointer is a
-    // second cache of the one +0xd4 string, set before any interface call;
-    // null clears only the cache. Retail's self-assignment/allocation details
-    // for it are unconfirmed.
+    // Called by the MOTION_PATH constructor with the entity's own m_Snap.MotionPath pair.
+    // m_MotionPathBoundType is a second cache of the one m_PathType string, set before any
+    // interface call; null clears only the cache. How the original allocates it when the
+    // source is the string itself is not known.
     const char* source = m_Snap.MotionPath.PathType;
     m_MotionPathBoundType = source != nullptr ? AssignMotionPathType(source, true) : nullptr;
-    // Release the old +0xe8, +0xe8 = +0xcc (AddRef), release +0xd0, then QI
-    // "1.11_IMotionPath" from +0xe8 straight into +0xd0.
+    // Releases the old m_MotionPathBoundObject, takes the descriptor's path object (AddRef),
+    // releases m_MotionPath, then queries IMotionPath from the bound object straight into
+    // m_MotionPath.
     if (m_MotionPathBoundObject != nullptr)
         m_MotionPathBoundObject->Release();
-    // +0xcc is reread after the Release.
+    // The descriptor's path object is read after the Release.
     m_MotionPathBoundObject = m_Snap.MotionPath.MotionPath;
     if (m_MotionPathBoundObject == nullptr)
         return;
@@ -1024,9 +1025,9 @@ void CThornEntity::BindMotionPathFromDescObject()
                                           reinterpret_cast<void**>(&m_MotionPath));
 }
 
-// FUN_06f431d0(blob, mask): copy 15 dwords, mirror words 5/6 through the
-// optional output pointers, and push the colour to the light control on
-// mask bit 1.
+// Copies 15 words, mirrors words 5/6 through the optional output pointers, and pushes the
+// colour to the light control on mask bit 1.
+// Retail: 0x06f431d0
 void CThornEntity::ApplySceneBlob(const void* sceneBlob, unsigned char mask)
 {
     const unsigned char* source = static_cast<const unsigned char*>(sceneBlob);
@@ -1042,13 +1043,14 @@ void CThornEntity::ApplySceneBlob(const void* sceneBlob, unsigned char mask)
         *m_FrontAxisSink = m_LiveSceneBlob[6];
     if (m_LightControl != nullptr && (mask & 1) != 0)
     {
-        // +0x104 is ILightControl (from its QI); slot 3 reads RGB words 0..2.
+        // SetColor reads RGB words 0..2.
         m_LightControl->SetColor(reinterpret_cast<int*>(m_LiveSceneBlob));
     }
 }
 
-// FUN_06f409a0: m_GeoControl GetPosition, then the inline parent inverse and
-// TransformXform through the DAT_06f61e20 math engine.
+// m_GeoControl GetPosition, then the inline parent inverse and TransformXform through the
+// scene math engine.
+// Retail: 0x06f409a0
 void CThornEntity::GetRelativePosition(Vector* position)
 {
     if (m_GeoControl == nullptr)
@@ -1066,9 +1068,10 @@ void CThornEntity::GetRelativePosition(Vector* position)
     *position = result;
 }
 
-// FUN_06f40b30: m_GeoControl GetOrientation, then the inline parent inverse
-// and MulMatrix through DAT_06f61e20. Retail still computes the inverse
-// translation although only the rotation is used. The Genresult is not tested.
+// m_GeoControl GetOrientation, then the inline parent inverse and MulMatrix through the
+// scene math engine. The inverse translation is computed although only the rotation is
+// used. The Genresult is not tested.
+// Retail: 0x06f40b30
 void CThornEntity::GetRelativeOrientation(Matrix* orientation)
 {
     if (m_GeoControl == nullptr)
@@ -1086,7 +1089,7 @@ void CThornEntity::GetRelativeOrientation(Matrix* orientation)
     *orientation = result;
 }
 
-// Copy 8 dwords -> entity+0xf0, SET slot 9.
+// Copies 8 words into m_Audio, then calls SetAudioProps.
 // Retail: 0x06f423a0
 void CThornEntity::ApplyAudioProps(const float* props8)
 {
@@ -1100,7 +1103,7 @@ void CThornEntity::ApplyAudioProps(const float* props8)
 // Retail: 0x06f41540
 void CThornEntity::ApplyCameraProps(const float* fovNearFarAspect)
 {
-    // Raw writes in near/far/fov/aspect order (as retail), before the SETs.
+    // Raw writes in near/far/fov/aspect order (as in the original), before the setters.
     const int storeOrder[4] = {1, 2, 0, 3};
     for (int index = 0; index < 4; ++index)
     {
@@ -1127,7 +1130,7 @@ void CThornEntity::ApplyCameraProps(const float* fovNearFarAspect)
     }
 }
 
-// Erase the first link to Other.
+// Erases the first link to other.
 // Retail: 0x06f41660
 unsigned char CThornEntity::RemoveMonitorLink(CThornEntity* other)
 {
@@ -1152,10 +1155,10 @@ unsigned char CThornEntity::UnbindMonitorChildren()
     while (node != m_MonitorLinks.Sentinel)
     {
         node->Entity->RemoveMonitorLink(this);
-        // Next is read after the reciprocal removal. Retail continues at SavedNext->Next
-        // (06f416ef), so it skips every other link (wrapping through the sentinel); the port
-        // continues at SavedNext and unbinds every link. A self-link frees Node in the
-        // reciprocal removal, in retail as here.
+        // Next is read after the reciprocal removal. The original continues at
+        // savedNext->Next, so it skips every other link (wrapping through the sentinel); here
+        // the loop continues at savedNext and unbinds every link. A self-link frees node in
+        // the reciprocal removal, in the original as here.
         ThornMonitorLinkNode* savedNext = node->Next;
         m_MonitorLinks.Erase(node);
         node = savedNext;
@@ -1163,7 +1166,9 @@ unsigned char CThornEntity::UnbindMonitorChildren()
     return 1; // Also for an empty list.
 }
 
-// FUN_06f43140(mask): IFogControl from packed +0x138. Bits 1 / 0xA / 0x70 / 4.
+// Pushes the packed fog words of the live scene blob to the IFogControl, one setter per
+// group of mask bits.
+// Retail: 0x06f43140
 void CThornEntity::ApplySceneFog(unsigned char mask)
 {
     if (m_FogControl == nullptr)
@@ -1186,16 +1191,14 @@ void CThornEntity::ApplySceneFog(unsigned char mask)
     }
 }
 
-// Descriptor +0xc8 is untouched; +0xd0 is runtime state.
-// Retail loads the value once with FLD and stores it with FST/FSTP
-// (docs/deviations.md, "Float copies through the x87 stack are plain
-// assignments").
+// The descriptor's m_Snap.PsysSparam is untouched; m_PsysRuntimeSparam is runtime state.
+// The value is read once and passed on unchanged.
 // Retail: 0x06f43560
 void CThornEntity::ApplyPsysSparam(const float* value)
 {
     const float argument = *value;
     m_PsysRuntimeSparam = argument;
-    // Retail reads the control after it stores the runtime float.
+    // The control is read after the runtime float is stored.
     IPSysControl* control = m_PsysControl;
     if (control != nullptr)
     {
@@ -1203,7 +1206,7 @@ void CThornEntity::ApplyPsysSparam(const float* value)
     }
 }
 
-// Append Other unless already linked; returns 1 if added.
+// Appends other unless already linked; returns 1 if added.
 // Retail: 0x06f415f0
 unsigned char CThornEntity::AddMonitorLink(CThornEntity* other)
 {
@@ -1218,7 +1221,7 @@ unsigned char CThornEntity::AddMonitorLink(CThornEntity* other)
     ThornMonitorLinkNode* previous = sentinel->Previous;
     node = new ThornMonitorLinkNode;
     node->Next = sentinel;
-    // A null tail falls back to Node itself.
+    // A null tail falls back to node itself.
     if (previous == nullptr)
         previous = node;
     node->Previous = previous;
