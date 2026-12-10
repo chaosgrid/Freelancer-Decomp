@@ -1,37 +1,11 @@
 // The NeuroNet and HUD mesh that only draws: frames, gauges, cargo bars and the menu "bImg"
 // plates. It can rotate, render into a window of its own and be coloured by properties.
 //
-// RTTI StaticControl : WinControl (retail StaticControl.cpp).
-//
 // Retail: freelancer.exe, Client\Interface\StaticControl.cpp, class StaticControl.
 
 #pragma once
 
-// vftable 0x005e4d7c (45 slots). Overrides of WinControl (slot -> function):
-//   0 FUN_00587f40 (scalar deleting around FUN_00587f60), 5 LAB_005896b0 SetPosition,
-//   7 LAB_00588d00 SetOrientation, 9 LAB_00587fc0 Create (the INI parser), 11 LAB_00588e80
-//   Update, 13 LAB_00588770 Draw, 19 FUN_00588fe0 MouseEvent, 34 FUN_005897d0 ShowToolTip,
-//   42 LAB_00589050 SetProperty. Slots 15 / 16 stay Win3D's RET 4, slot 4 WinControl's
-//   FUN_005a0340; slot 44 is WinControl's LAB_00585090.
-// WINFACTORY<StaticControl> DAT_0067c504 "StaticControl": static init LAB_00587e10 (ctor
-// FUN_005899b0 + atexit LAB_00587e30 -> FUN_00579380), Create FUN_00589a20
-// (operator_new(0x420)).
-//
-// Layout (ctor FUN_00587e40 after FUN_0059f860):
-//   +0x000 WinControl (0x32c)
-//   +0x32c current roll, +0x330 current pitch, +0x334 current yaw (radians; the instance's
-//          orientation is the parent orientation turned by these three, SetOrientation)
-//   +0x338 "starting_yaw_pitch_roll": yaw, +0x33c pitch, +0x340 roll (Update snaps the current
-//          angles back to these while rotation is off)
-//   +0x344 "no_mesh_render", +0x345 "no_wire_render", +0x346 "no_coloring", +0x347 property
-//          0xc (nothing reads it; the port leaves it out), +0x348 use the two colours at +0x410 / +0x414
-//          (property 0x18), +0x349 "enable_rotation", +0x34a "no_clear_render" (ctor 1; not
-//          read by this class), +0x34b "render_to_window", +0x34c "zclear"
-//   +0x350 the render-to-window camera (FUN_0040f150 base camera, vftable 0x005c8944, 0xc0)
-//   +0x410 mesh colour RGBA, +0x414 wire colour RGBA (property 0x18)
-//   +0x418 "force_radius" (the draw scale is force_radius / the instance's radius)
-//   +0x41c "rotation_speed" (radians per second added to the yaw while rotation is on)
-//   size 0x420
+// Built by the "StaticControl" WinFactory and directly by CWinControl::CreateStaticControl.
 
 #include "Space/Cameras/SpaceCamera.h"
 #include "Interface/WinControl.h"
@@ -43,26 +17,21 @@
 class CNNStaticControl : public CWinControl
 {
 public:
-    // FUN_00587e40
     CNNStaticControl();
-    // FUN_00587f60 (slot 0 FUN_00587f40 is its scalar deleting wrapper)
     ~CNNStaticControl() override;
 
     void SetPosition(Vector const* newPosition) override;
     void SetOrientation(Matrix const* newOrientation) override;
-    // Data is the INI_Reader positioned on this control's section
+    // data is the INIReader positioned on this control's section
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_00588e80
     void Update() override;
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // slot 34 FUN_005897d0
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // FUN_00588540 (RET 0x3c). Callers: WinControl::CreateStaticControl FUN_005a0db0
-    // (0x005a0e19) and LAB_0043d170 (0x0043d222, the briefing window, MissionBriefing.cpp).
-    // m_ForceRadius / m_RotationSpeed arrive as ints and are stored as floats.
+    // Callers: CWinControl::CreateStaticControl and the mission briefing window
+    // (MissionBriefing.cpp). m_ForceRadius / m_RotationSpeed arrive as ints and are stored as floats.
     void Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
               Vector const* newHalfExtents, unsigned char newNoZEnable, unsigned char newZClear,
               unsigned char newNoMeshRender, unsigned char newNoWireRender,
@@ -88,26 +57,29 @@ public:
     }
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
+    // The current angles in radians; the instance's orientation is the parent's turned by
+    // these three (SetOrientation).
     float m_CurRoll;
     float m_CurPitch;
     float m_CurYaw;
-    Vector m_StartYpr;             // +0x338 yaw, +0x33c pitch, +0x340 roll
+    // "starting_yaw_pitch_roll" as x yaw, y pitch, z roll; Update snaps the current angles
+    // back to these while rotation is off.
+    Vector m_StartYpr;
     unsigned char m_NoMeshRender;
     unsigned char m_NoWireRender;
     unsigned char m_NoColoring;
-    // The original has a byte here (+0x347) that the constructor zeroes and property 0xc (lit)
-    // sets to A != 0; nothing reads it.
-    unsigned char m_UseColours;
+    // The original has a byte here that the constructor zeroes and WIN_PROP_LIT sets to a != 0;
+    // nothing reads it.
+    unsigned char m_UseColours;    // draw in m_MeshColour / m_WireColour (STATIC_PROP_COLOURS)
     unsigned char m_EnableRotation;
-    unsigned char m_NoClearRender;
+    unsigned char m_NoClearRender; // ctor 1; not read by this class
     unsigned char m_RenderToWindow;
     unsigned char m_ZClear;
-    CSpaceCamera m_Camera;
+    CSpaceCamera m_Camera;         // the render-to-window camera
     unsigned char m_MeshColour[4];
     unsigned char m_WireColour[4];
-    float m_ForceRadius;
-    float m_RotationSpeed;
+    float m_ForceRadius;           // the draw scale is m_ForceRadius / the instance's radius
+    float m_RotationSpeed;         // radians per second added to the yaw while rotation is on
 
 private:
     CNNStaticControl(CNNStaticControl const&) = delete;

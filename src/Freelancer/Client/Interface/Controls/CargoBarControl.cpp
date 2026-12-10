@@ -1,4 +1,4 @@
-// CargoBarControl: drawing and properties of the hold bar. Declared in CargoBarControl.h.
+// CCargoBarControl: drawing and properties of the hold bar. Declared in CargoBarControl.h.
 //
 // Retail: freelancer.exe, class CargoBarControl.
 
@@ -25,7 +25,7 @@ CWinfactory<CCargoBarControl> g_CargoBarControlFactory("CargoBarControl");
 // Helpers local to this file.
 namespace
 {
-    // DAT_00679b4c -- SetOrientation's lazily acquired 3DMathEngine.
+    // SetOrientation's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_CargoBarMath = nullptr;
 
     void SetIdentity9(Matrix* m)
@@ -34,8 +34,8 @@ namespace
     }
 } // namespace
 
-// The start values after the ToolTipHoverInfo constructor. Retail leaves +0x48..+0x5f as
-// stack garbage; the port's constructor zeroes them.
+// The start values after the ToolTipHoverInfo constructor. The original leaves the record's
+// trailing fields as stack garbage; here the constructor zeroes them.
 void ToolTipHoverInit(ToolTipHoverInfo* info)
 {
     info->IDs = -1;
@@ -44,7 +44,7 @@ void ToolTipHoverInit(ToolTipHoverInfo* info)
     info->Live = 0;
 }
 
-// FUN_004142a0(Length + 1) then wcsncpy + NUL.
+// Grows the caption buffer to length + 1, then wcsncpy and a terminating NUL.
 void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
 {
     unsigned const length = (unsigned)wcslen(text);
@@ -66,8 +66,7 @@ void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
     info->CaptionW[length] = L'\0';
 }
 
-// The record's destructor: the Font::String at +0x10, then the caption buffer at
-// +0x08. Runs as ~ToolTipHoverInfo, so the stack records below need no teardown call.
+// The record's destructor: the Text string, then the caption buffer. Runs as ~ToolTipHoverInfo, so the stack records below need no teardown call.
 // Retail: 0x00444ee0
 void ToolTipHoverInfo::Destroy()
 {
@@ -98,9 +97,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0055e930
 CCargoBarControl::CCargoBarControl()
 {
-    // FUN_0055e930, in store order.
     m_Color[3] = 0;
     m_Color[2] = 0;
     m_Color[1] = 0;
@@ -120,7 +119,7 @@ CCargoBarControl::CCargoBarControl()
     m_ToolTip2IDs = 0;
     m_Border = 1;
     m_Show = 1;
-    // After the vptrs the segment colour becomes 0xff,0xff,0,0xff.
+    // The segment colour then becomes 0xff,0xff,0,0xff.
     m_HighlightColor[2] = 0;
     m_HighlightColor[0] = 0xff;
     m_HighlightColor[1] = 0xff;
@@ -133,14 +132,16 @@ int CCargoBarControl::GetHitPriority()
     return 0x64;
 }
 
+// Retail: 0x00401e90
 void CCargoBarControl::RefreshAttachment()
 {
-    // FUN_00401e90 (empty): the bar does not re-attach to a hardpoint.
+    // Empty: the bar does not re-attach to a hardpoint.
 }
 
+// Retail: 0x0055ea20
 void CCargoBarControl::GetAttachOrientation(Matrix* outOrientation)
 {
-    // LAB_0055ea20 (RET 4). Retail also returns the out pointer; the port's slot is void.
+    // The original also returns the out pointer; here the function returns nothing.
     Matrix identity;
     SetIdentity9(&identity);
     Matrix const* source = &identity;
@@ -160,9 +161,10 @@ void CCargoBarControl::GetAttachPosition(Vector* outPosition)
     *outPosition = {0.0f, 0.0f, 0.0f};
 }
 
+// Retail: 0x0055eb40
 bool CCargoBarControl::Create(CWin3D* newParent, void* data)
 {
-    // LAB_0055eb40 (RET 8): Win3D's Create, then the INI keys.
+    // CWin3D's Create, then the INI keys.
     bool const result = CWin3D::Create(newParent, nullptr);
     INIReader* const ini = static_cast<INIReader*>(data);
     if (ini == nullptr || !result)
@@ -185,7 +187,7 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         }
         if (ini->IsValue("hardpoint"))
         {
-            // The NEW parent's hardpoint; neither +0x1d0 nor +0x328 is written.
+            // The new parent's hardpoint; neither m_HardpointName nor m_Attached is written.
             SetIdentity9(&m_AttachXform.rotation);
             m_AttachXform.translation.z = 0.0f;
             m_AttachXform.translation.y = 0.0f;
@@ -302,7 +304,7 @@ void CCargoBarControl::Draw()
     unsigned char segment[4];
     memcpy(segment, m_HighlightColor, sizeof(segment));
 
-    // Nothing but the border when Capacity == 0.
+    // Nothing but the border when m_Capacity == 0.
     if (m_Capacity != 0.0f)
     {
         float const width2 = HalfExtents.x + HalfExtents.x;
@@ -321,8 +323,8 @@ void CCargoBarControl::Draw()
                     DrawBarQuad(-HalfExtents.x, -HalfExtents.y, headLength, height2);
                 }
 
-                // The tail segment ends at Used. Unlike the head, it scales through a double
-                // reciprocal, as retail.
+                // The tail segment ends at m_Used. Unlike the head, it scales through a double
+                // reciprocal, as in the original.
                 double const inverse = 1.0 / m_Capacity;
                 float const usedLength = (float)(inverse * m_Used * width2);
                 float tailLength = 0.0f;
@@ -381,9 +383,10 @@ void CCargoBarControl::Draw()
     PostDraw();
 }
 
+// Retail: 0x0055f5a0
 void CCargoBarControl::SetPosition(Vector const* newPosition)
 {
-    // LAB_0055f5a0 (RET 4): WinControl's with the attach position added.
+    // CWinControl's with the attach position added.
     Vector attach;
     GetAttachPosition(&attach);
     Vector placed;
@@ -393,9 +396,10 @@ void CCargoBarControl::SetPosition(Vector const* newPosition)
     CWinControl::SetPosition(&placed);
 }
 
+// Retail: 0x0055f5f0
 void CCargoBarControl::SetOrientation(Matrix const* newOrientation)
 {
-    // LAB_0055f5f0 (RET 4): WinControl's on NewOrientation * the attach orientation.
+    // CWinControl's on newOrientation * the attach orientation.
     Matrix attach;
     GetAttachOrientation(&attach);
     if (g_CargoBarMath == nullptr)
@@ -456,9 +460,10 @@ void CCargoBarControl::Update()
     CWin3D::Update();
 }
 
+// Retail: 0x0055fa00
 void CCargoBarControl::MouseEnter(Vector const* ray)
 {
-    // FUN_0055fa00 (RET 4): the parent WinControl hears 0x2c with this.
+    // The parent WinControl hears WIN_NOTIFY_HIGHLIGHT with this.
     (void)ray;
     m_Hovered = 1;
     if (m_Parent == nullptr)
@@ -482,9 +487,10 @@ void CCargoBarControl::MouseLeave(Vector const* ray)
     parentControl->SetProperty(WIN_NOTIFY_UNHIGHLIGHT, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
 }
 
+// Retail: 0x0055fa80
 bool CCargoBarControl::HitTest(Vector const* ray)
 {
-    // LAB_0055fa80 (RET 4). Unlike WinControl's there is no instance transform, no hit offset
+    // Unlike CWinControl's there is no instance transform, no hit offset
     // and no parent notification.
     Transform xform;
     xform.rotation = Placement.rotation;
@@ -494,9 +500,10 @@ bool CCargoBarControl::HitTest(Vector const* ray)
     return Win3DRayHitsAABBHalfExtents(&HalfExtents, &xform, ray);
 }
 
+// Retail: 0x0055fb00
 intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_0055fb00 (RET 0xc): every case returns 0; nothing is forwarded to WinControl.
+    // Every case returns 0; nothing is forwarded to CWinControl.
     switch (msg)
     {
     case WIN_PROP_HIDE:

@@ -1,21 +1,15 @@
 // The tool tip: the small caption window that follows the cursor over a control and appears after
-// a short delay (a TextWin singleton).
+// a short delay (a CTextWin singleton).
 //
-// ButtonControl and WireButton hovers feed it; the Rollover window (NNRolloverControl.h) takes over the
-// hovered record for longer descriptions.
+// CNNButtonControl and wire button hovers feed it; the rollover window (NNRolloverControl.h)
+// takes over the hovered record for longer descriptions.
 //
 // Retail: freelancer.exe, class ToolTip.
 
 #pragma once
 
-// Retail ToolTip (RTTI .?AUToolTip@@ : TextWin, vftable 0x005d5f7c, 29 slots, size 0x170),
-// built by WINFACTORY<ToolTip>::Create FUN_004be420 (the inlined TextWin part, the +0xf4 text
-// entry, then FUN_004bd770) and kept in the singleton DAT_0067244c. Overrides against TextWin:
-// 0 FUN_004bd670 (dtor FUN_004bd690), 4 FUN_0053f330 (never hit), 9 FUN_004bd830 Create,
-// 13 LAB_004bdfe0 Draw. SetText (slot 28) is TextWin's LAB_005a1cb0.
-// Feed path: ButtonControl vt+0x88 FUN_0055bde0 / WireButton FUN_005a46c0
-//   → FUN_004be370 → FUN_004bdea0 → FUN_004bd880.
-// Draw LAB_004bdfe0 + reposition FUN_004bda70 use Font::String at +0x7c.
+// Built by the "ToolTip" WinFactory (CToolTipFactory) and kept as a singleton. Feed path: a
+// control's ShowToolTip -> NNToolTipFeedHover -> UpdateFromHover -> ApplyHover.
 
 #include "Common/Fonts/IDsStrings.h"
 #include "TextWin.h"
@@ -31,16 +25,16 @@ public:
     CNNToolTipControl();
     ~CNNToolTipControl() override;
 
-    // FUN_004bd770 — style + default scalars.
+    // Style and default scalars.
     void InitToolTipDefaults();
 
     // Never picked.
     bool HitTest(Vector const* ray) override;
 
-    // TextWin's setup, hidden, sub-layer 7.
+    // CTextWin's setup, hidden, sub-layer 7.
     bool Create(CWin3D* newParent, void* data) override;
 
-    // FUN_004bdea0 — thiscall; hover info on stack.
+    // The hover a control feeds this frame.
     void UpdateFromHover(ToolTipHoverInfo const* info);
 
     // Copy hover into live fields + resolve caption + KeyMap append.
@@ -55,55 +49,50 @@ public:
     // Gates + background quads + FontStringDrawOrigin::DrawChildren.
     void Draw() override;
 
-    // The body of FUN_004be2f0: the live hover's ids (+0xf4 / +0xf8), position (+0x13c),
-    // half extents (+0x148) and live byte (+0x154) into Out; nothing else of Out is written.
+    // The body of NNToolTipReadHover: the live hover's ids, position, half extents and live
+    // byte into out; nothing else of out is written.
     void ReadHover(ToolTipHoverInfo* out) const;
 
     unsigned char BFedThisFrame() const { return m_FedThisFrame; }
 
 private:
-    // FUN_004bda70: re-anchors the tooltip under the cursor ray cached by the Win3D input
-    // handler (FUN_0059da70) and clamps it to the viewport.
+    // Re-anchors the tooltip under the cursor ray cached by the Win3D input handler and clamps
+    // it to the viewport.
     void RepositionAfterCaption(ToolTipHoverInfo const* info);
 
-    // +0xf4..+0x158: an embedded hover record, built by FUN_004be420 and torn down by
-    // FUN_004bd690. FUN_004bd880 copies only Ids, idsAlt, WorldPos, HalfExtents and live into
-    // it; its caption (+0xfc), Font::String (+0x104) and auxField (+0x138) are never written
-    // after construction.
+    // An embedded hover record. ApplyHover copies only IDs, IDsAlt, WorldPos, HalfExtents and
+    // Live into it; its caption, Text string and AuxField are never written after
+    // construction.
     ToolTipHoverInfo m_Hover;
-    unsigned char m_Built;       // +0x158  FUN_004bdda0: the +0x6c bit 1 of the last tick
-    // +0x159: set to 1 only by FUN_004bdda0 while a mouse button is down (DAT_00616850 & 3);
-    // FUN_004bdea0 then hides a repeated hover and clears it on a new one.
+    unsigned char m_Built;       // TickToolTip: WIN3D_VISIBLE of the last tick
+    // Set to 1 only by TickToolTip while a mouse button is down; UpdateFromHover then hides a
+    // repeated hover and clears it on a new one.
     unsigned char m_HasText;
     unsigned char m_FedThisFrame;
     float m_DelayRemain;
     float m_DelayAccum;
-    float m_DelayThreshold;       // +0x168 = 0.25f
-    float m_OffsetX;              // +0xec = 4.0f
-    float m_OffsetY;              // +0xf0 = -42.0f
+    float m_DelayThreshold;       // 0.25f
+    float m_OffsetX;              // 4.0f
+    float m_OffsetY;              // -42.0f
 };
 
-// FUN_004be2b0 — guarded TickToolTip on singleton. Retail forwards the double dt of
-// FUN_0059e080 as two dwords.
+// TickToolTip on the singleton when there is one.
 void NNToolTipTickGlobal(double deltaSeconds);
 
 void NNToolTipHideGlobal();
 
-// FUN_004be2d0 -- the singleton's +0x164 byte (set by FUN_004bdea0 when a hover is fed, cleared
-// by FUN_004bdda0), false without a singleton. Callers: 0x00494d06, HUD_Targetable_Objects
-// Render 0x004ec95b.
+// The singleton's m_FedThisFrame (set by UpdateFromHover when a hover is fed, cleared by
+// TickToolTip), false without a singleton. Callers: the nav map and CHUDTargetableObjects'
+// Render.
 bool NNToolTipWasFedThisFrame();
 
-// FUN_004be2f0 (cdecl) -- with a singleton, its live hover into *Out (CNNToolTipControl::
-// ReadHover) and true; false (Out untouched) without one. Callers: CNNNavMap::Update
-// (0x00494f48, 0x00495131, 0x004954cc, 0x00495729).
+// With a singleton, its live hover into *out (CNNToolTipControl::ReadHover) and true; false
+// (out untouched) without one. Caller: CNNNavMap::Update.
 bool NNToolTipReadHover(ToolTipHoverInfo* out);
 
 CNNToolTipControl* GetNNToolTipSingleton();
 
-// WINFACTORY<ToolTip> DAT_00672410 (vftable 0x005d6010), built by the static initialiser
-// LAB_004be280 through FUN_004be3b0("ToolTip") and torn down by LAB_004be2a0 (FUN_00579380).
-// FUN_0059db20("ToolTip", ...) reaches Create by name.
+// The "ToolTip" WinFactory; client start-up reaches its Create by name.
 class CToolTipFactory : public CWinFactory
 {
 public:
@@ -112,6 +101,6 @@ public:
     {
     }
 
-    // FUN_004be420 -- also installs DAT_0067244c.
+    // Also installs the singleton.
     CWin3D* Create(CWin3D* parent, void* payload) override;
 };

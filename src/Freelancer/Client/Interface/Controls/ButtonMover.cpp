@@ -1,4 +1,4 @@
-// ButtonMover and ButtonScaler: the timed slide and scale animators. Declared in
+// CButtonMover and CButtonScaler: the timed slide and scale animators. Declared in
 // ButtonMover.h.
 //
 // Retail: freelancer.exe, classes ButtonMover and ButtonScaler.
@@ -18,18 +18,17 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_005c8a5c -- pi (0x40490fdb).
     float const PI = 3.14159274f;
 
-    // DAT_00679b10 -- ButtonScaler::Update's lazily acquired 3DMathEngine (FUN_005b73e0).
+    // CButtonScaler::Update's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_ButtonScalerMath = nullptr;
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
-// ButtonMover
+// CButtonMover
 // ---------------------------------------------------------------------------------------------
 
-// +0x14 / +0x1c stay unwritten.
+// m_Elapsed and m_Duration stay unwritten.
 // Retail: 0x0055dec0
 CButtonMover::CButtonMover()
     : m_Active(false)
@@ -47,7 +46,7 @@ bool CButtonMover::OnMoveStep(CWinControl* /*Control*/, Vector const*)
     return false;
 }
 
-// FUN_0055dee0 (an inlined vector insert-at-end).
+// Retail: 0x0055dee0
 void CButtonMover::AddButton(CWinControl* control, Vector const* start, Vector const* end)
 {
     ButtonMoveEntry entry;
@@ -98,7 +97,7 @@ void CButtonMover::Update()
         position.z = dz * t + entry.Start.z;
         if (!OnMoveStep(entry.Control, &position))
         {
-            // Property 6 sets the control's position.
+            // WIN_PROP_OFFSET sets the control's position.
             entry.Control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
         }
     }
@@ -134,7 +133,7 @@ void CButtonMover::Finish()
 }
 
 // ---------------------------------------------------------------------------------------------
-// ButtonScaler
+// CButtonScaler
 // ---------------------------------------------------------------------------------------------
 
 // Retail: 0x0055e340
@@ -189,7 +188,7 @@ void CButtonScaler::Update()
         m_Active = false;
     }
 
-    // Cosine ease (DAT_005c75dc 1.0, DAT_005c75e0 0.5).
+    // Cosine ease from 0 to 1.
     double const phase = (double)(m_Elapsed / m_Duration) * PI;
     float const s = (float)(1.0 - (cos(phase) + 1.0) * 0.5);
 
@@ -207,7 +206,7 @@ void CButtonScaler::Update()
             continue;
         }
 
-        // Identity rotation, translation copied from the instance's current transform (+0x24),
+        // Identity rotation, translation copied from the instance's current transform,
         // the rotation scaled by the math engine, then SetInstanceMatrix + UpdateInstance.
         const InstanceIndex instance = entry.Control->GetMeshHolder().EngineInstance;
         Transform xform;

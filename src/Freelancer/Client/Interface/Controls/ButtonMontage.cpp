@@ -12,17 +12,15 @@
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
-#include "Shading/Shading.h"      // ITextureLibrary2 (DALib::g_TextureLib slot 22)
+#include "Shading/Shading.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Interface/Win3D.h"
 
 #include <cstring>
 
-// Static initialisers in retail XC order: LAB_00559830 (0x0060fdb8), LAB_005598b0 (0x0060fdbc),
-// LAB_005598e0 (0x0060fdc0).
 std::vector<ButtonMontageTile> g_ButtonMontageTiles;
 ShapeDB g_ButtonShapeDB;
-unsigned long g_ButtonsMaterialKey = DACOM_CRC::GetCRC32("buttons"); // DAT_00679a28
+unsigned long g_ButtonsMaterialKey = DACOM_CRC::GetCRC32("buttons");
 bool g_ButtonMontageLoaded = false;
 
 // Variables local to this file.
@@ -44,8 +42,6 @@ void LoadButtonMontage()
 
     g_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::g_DataFileSystem);
 
-    // Four inlined ShapeDB finds (cmn\shapedb.h:0xf2 on a miss; the last one through
-    // FUN_00512660, the same cached find).
     g_ButtonShapeMontage32 = g_ButtonShapeDB.Find("Montage32", g_ShapeDBHeaderLower);
     g_ButtonShapeMontage64 = g_ButtonShapeDB.Find("Montage64", g_ShapeDBHeaderLower);
     g_ButtonShapeTargetingElement =
@@ -122,8 +118,8 @@ void LoadButtonMontage()
                 tile.Scale = scale;
                 g_ButtonMontageTiles.push_back(tile);
 
-                // The rounded sum is stored, the unrounded one tested against 0.99f
-                // (DAT_005e1518); only an ordered > moves to the next row.
+                // The rounded sum is stored, the unrounded one tested against 0.99f; only an
+                // ordered > moves to the next row.
                 double const nextU = (double)step + (double)u;
                 u = (float)nextU;
                 if (nextU > (double)0.99f)
@@ -148,7 +144,7 @@ ButtonMontageTile* FindButtonMontageTile(std::string name)
     int const count = (int)g_ButtonMontageTiles.size();
     for (int index = 0; index < count; ++index)
     {
-        // DACOM stricmp(entry, Name); a null string buffer reads as "".
+        // Case-insensitive compare; a null string buffer reads as "".
         if (_stricmp(g_ButtonMontageTiles[index].Name.c_str(), name.c_str()) == 0)
             return &g_ButtonMontageTiles[index];
     }
@@ -219,7 +215,7 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
 
     // The RGBA bytes go in as a D3DCOLOR A:R:G:B.
     ScreenQuadSetMaterialKey(g_ButtonsMaterialKey);
-    ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true); // FUN_00402e30(&frame, 2, 1)
+    ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
     unsigned long const argb = (static_cast<unsigned long>(rgba[3]) << 24) |
                                (static_cast<unsigned long>(rgba[0]) << 16) |
                                (static_cast<unsigned long>(rgba[1]) << 8) |
@@ -235,10 +231,11 @@ void ButtonMontageEnsure()
         LoadButtonMontage();
 }
 
+// Retail: 0x00559c20
 void NNMontageFlushButtons()
 {
-    // FUN_00559c20. Two render-state savers (EH-tracked in retail) around FUN_00403ea0, which
-    // finds the "buttons" container by its key; no null check anywhere.
+    // Z func and Z write are saved, set for the flush of the "buttons" batch and restored; as in
+    // the original, nothing is null-checked.
     IRenderPipeline* const pipe17 = DALib::g_Pipeline;
     int saved17 = 0;
     pipe17->GetRenderState(D3DRS_ZFUNC, &saved17);

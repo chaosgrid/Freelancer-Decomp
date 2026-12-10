@@ -1,29 +1,15 @@
 // The rollover text: the longer description window that appears for a hovered control, whose
 // text is looked up through interface\Rollover.ini from the hover's alternate ids.
 //
-// A TextWin singleton. The ToolTip (NNToolTipControl.h) feeds it the hovered control's record.
+// A CTextWin singleton. CNNToolTipControl (NNToolTipControl.h) feeds it the hovered control's
+// record.
 //
 // Retail: freelancer.exe, class Rollover.
 
 #pragma once
 
-// Retail Rollover (RTTI .?AURollover@@ : TextWin, vftable 0x005d5454, 29 slots, size 0x18c).
-// Built by WINFACTORY<Rollover>::Create FUN_004b6630 (the factory is DAT_0067224c, made by the
-// static initializer LAB_004b6260 -> FUN_004b65c0) and kept in the singleton DAT_00672288.
-// Pre-init FUN_005b1300 creates it through FUN_0059db20("Rollover", "Rollover", 0, 0).
-//
-// vftable 0x005d5454 against TextWin (0x005d54cc): 0 FUN_004b5260 (dtor FUN_004b5340),
-// 4 FUN_0053f330 (Win3D's, not TextWin's HitTest), 9 FUN_004b54d0 Create, 13 LAB_004b5720 Draw,
-// 23 LAB_004b5700. Everything else is TextWin's / Win3D's.
-//
-// Layout past TextWin (0xec):
-//   +0x0ec the shown hover record (ToolTipHoverInfo, 0x64; its dtor is FUN_00444ee0)
-//   +0x150 the RolloverTable map (VC6 std::map<int, int>, ctor FUN_004b6800, filled by
-//          FUN_004b59b0 from interface\Rollover.ini, key = a hover's idsAlt, value = the ids shown)
-//   +0x164 hold time left, +0x16c anchor (3 floats, the SetPosition argument),
-//   +0x178 "was visible" latch, +0x17c hidden grace time, +0x180 cursor-still time,
-//   +0x184 anchor X outside the intro menu (-0.51f), +0x188 anchor X in the intro menu (0.2f).
-// The port holds the map as std::map<int, int>, so the offsets past +0x150 are not retail's.
+// Built by the "Rollover" WinFactory (CRolloverFactory) during client start-up and kept as a
+// singleton.
 
 #include "TextWin.h"
 #include "ToolTipHoverInfo.h"
@@ -34,7 +20,7 @@
 class CNNRolloverControl : public CTextWin
 {
 public:
-    // FUN_004b6630's inlined part, ending in FUN_004b4f10.
+    // Ends in InitRolloverDefaults.
     CNNRolloverControl();
     ~CNNRolloverControl() override;
 
@@ -42,28 +28,28 @@ public:
     bool HitTest(Vector const* ray) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
-    // Message 0xef02 hides the rollover.
+    // WIN_MSG_HIDE hides the rollover.
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
-    // The post-vtable part of the factory constructor.
+    // The defaults the constructor ends with.
     void InitRolloverDefaults();
 
-    // Interface\Rollover.ini [RolloverTable] map = key, value into +0x150.
+    // Interface\Rollover.ini [RolloverTable] map = key, value into m_Table.
     void LoadRolloverTable();
 
-    // FUN_004b5600 (thiscall, double dt).
+    // Runs down the hold and grace times and tracks how long the cursor has rested.
     void TickRollover(double deltaSeconds);
 
     // The ToolTip's hover mapped through the table.
     void FeedHover(ToolTipHoverInfo const* info);
 
-    // Show a record for HoldSeconds at the environment's anchor.
+    // Show a record for holdSeconds at the environment's anchor.
     void ShowHover(ToolTipHoverInfo const* info, float holdSeconds);
 
-    // FUN_004b6130 (RET 0xc) -- the same with an explicit anchor X.
+    // The same with an explicit anchor X.
     void ShowHoverAt(ToolTipHoverInfo const* info, float holdSeconds, float anchorX);
 
-    // FUN_004b65a0's body on the singleton.
+    // NNRolloverHideGlobal's body on the singleton.
     void HideRollover();
 
 private:
@@ -74,12 +60,11 @@ private:
     unsigned char m_WasVisible;
     float m_HiddenGrace;
     float m_CursorStillSeconds;
-    float m_AnchorXSpace;           // +0x184 = -0.51f
-    float m_AnchorXIntro;           // +0x188 = 0.2f
+    float m_AnchorXSpace;           // outside the intro menu, -0.51f
+    float m_AnchorXIntro;           // in the intro menu, 0.2f
 };
 
-// WINFACTORY<Rollover> (DAT_0067224c). The ctor is FUN_004b65c0 (the WinFactory head, then
-// vftable 0x005d55f4); its one slot is FUN_004b6630.
+// The "Rollover" WinFactory; its Create builds the singleton.
 class CRolloverFactory : public CWinFactory
 {
 public:
@@ -88,30 +73,25 @@ public:
     {
     }
 
-    // FUN_004b6630.
     CWin3D* Create(CWin3D* parent, void* payload) override;
 };
 
-// FUN_004b6290 (cdecl, double) -- tick the singleton when there is one.
+// Ticks the singleton when there is one.
 void NNRolloverTickGlobal(double deltaSeconds);
-// FUN_004b62b0 (cdecl) -- FeedHover on the singleton when there is one. Caller: the ToolTip's
-// FUN_004bdea0 (0x004bdecd).
+// FeedHover on the singleton when there is one. Caller: CNNToolTipControl.
 void NNRolloverFeedHoverGlobal(ToolTipHoverInfo const* info);
-// FUN_004b62d0 (cdecl) -- ShowHover on the singleton when there is one. Caller 0x0045a379.
+// ShowHover on the singleton when there is one.
 void NNRolloverShowHoverGlobal(ToolTipHoverInfo const* info, float holdSeconds);
-// FUN_004b62f0 (cdecl) -- with the singleton: a record {Ids, Ids, empty caption} through
-// ShowHover. Callers: the NavBar 0x0044235d / 0x004423c4 / 0x0044242f.
+// With the singleton: a record {ids, ids, empty caption} through ShowHover. Caller: CNavBar.
 void NNRolloverShowIDsGlobal(int ids, float holdSeconds);
-// FUN_004b6420 (cdecl) -- ShowHoverAt on the singleton when there is one. Callers: NN_Preferences
-// FUN_004b2130 (0x004b2254, 0x004b2396).
+// ShowHoverAt on the singleton when there is one. Caller: CNNPreferences.
 void NNRolloverShowHoverAtGlobal(ToolTipHoverInfo const* info, float holdSeconds,
                                  float anchorX);
-// FUN_004b6440 (cdecl) -- with the singleton: a record {Ids, Ids, empty caption} through
-// ShowHoverAt. Caller: NN_Preferences::SetProperty 0x004ac1b4 (0x68c, 0, 0.2f).
+// With the singleton: a record {ids, ids, empty caption} through ShowHoverAt. Caller:
+// CNNPreferences::SetProperty (0x68c, 0, 0.2f).
 void NNRolloverShowIDsAtGlobal(int ids, float holdSeconds, float anchorX);
-// FUN_004b65a0 (cdecl) -- with the singleton up, its hold time (+0x164) = 0 and its visible bit
-// cleared (+0x6c &= 0xfd). Caller: NN_Pause::Create 0x004a6bb8.
+// With the singleton up, its hold time = 0 and WIN3D_VISIBLE cleared. Caller: the pause menu's
+// Create.
 void NNRolloverHideGlobal();
-// FUN_004b6580 (cdecl) -- the singleton's slot 10 (Destroy), then, re-read, its deleting dtor.
-// Caller: the client shutdown 0x005b2228.
+// The singleton's Destroy, then, re-read, delete. Caller: the client shutdown.
 void NNRolloverDestroyGlobal();

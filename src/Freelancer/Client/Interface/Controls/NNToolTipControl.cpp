@@ -37,7 +37,7 @@ namespace
     int g_TipCursorX = 0;
     int g_TipCursorY = 0;
 
-    // DAT_00672448 -- this file's 3DMathEngine, FUN_005b73e0 on first use.
+    // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_ToolTipMath = nullptr;
 
     struct ProjectedPoint
@@ -71,23 +71,24 @@ CNNToolTipControl::CNNToolTipControl()
     , m_OffsetX(4.0f)
     , m_OffsetY(-42.0f)
 {
-    // Inlined into FUN_004be420 (the +0xf4 record at 0x004be4cc: FUN_004963a0's body). Retail
-    // leaves the world position and half extents as operator new returned them; the port
-    // zeroes them.
+    // The original leaves the world position and half extents as operator new returned them;
+    // here they start at zero.
     m_Hover.Reset();
     InitToolTipDefaults();
 }
 
+// Retail: 0x004bd690
 CNNToolTipControl::~CNNToolTipControl()
 {
-    // FUN_004bd690; the member and base destructors do the rest.
+    // The member and base destructors do the rest.
     if (g_ToolTipSingleton == this)
         g_ToolTipSingleton = nullptr;
 }
 
+// Retail: 0x004bd770
 void CNNToolTipControl::InitToolTipDefaults()
 {
-    // FUN_004bd770. The flags &= 0xfd after it belongs to the factory FUN_004be420.
+    // The WIN3D_VISIBLE clear after it belongs to the factory's Create.
     DrawLayer = 10;
     m_DelayRemain = 0.0f;
     m_DelayAccum = 0.0f;
@@ -98,7 +99,7 @@ void CNNToolTipControl::InitToolTipDefaults()
     m_OffsetX = 4.0f;
     m_OffsetY = -42.0f;
 
-    // The Font::String was just constructed, so retail's child notify loop walks nothing.
+    // The FontString was just constructed, so the original's child notify loop walks nothing.
     IFont* const tipFont = FindMenuFontImp("ToolTip");
     if (m_Text.FontIface != tipFont)
     {
@@ -128,18 +129,18 @@ bool CNNToolTipControl::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
+// Retail: 0x004bda70
 void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 {
-    // FUN_004bda70 (thiscall, RET 4). Every camera read is off the Win3D scene camera
-    // DAT_0067dbf8.
+    // Every camera read is off the Win3D scene camera.
     CSpaceCamera* const cam = Win3DGetCamera();
 
-    // The viewport's top-left corner on the near plane (FUN_004bdd40).
+    // The viewport's top-left corner on the near plane.
     Vector topLeftLocal;
     cam->ScreenToNearPlane(topLeftLocal, (float)cam->Viewport[0],
                            (float)cam->Viewport[1]);
 
-    // Through this file's own engine (DAT_00672448).
+    // Through this file's own engine.
     Matrix orientation;
     orientation = cam->WorldXform.rotation;
     if (g_ToolTipMath == nullptr)
@@ -147,7 +148,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     Vector topLeft;
     g_ToolTipMath->TransformMatrix(topLeft, orientation, topLeftLocal);
 
-    // The bottom-right corner, inlined with the other operation order, then FUN_00423b90.
+    // The bottom-right corner, with the other operation order, then Win3DTransformByMatrix.
     Vector bottomRightLocal;
     bottomRightLocal.x = (float)(
         ((double)cam->Viewport[2] - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
@@ -188,7 +189,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
         posY = (float)((double)posY - 0.03f);
     }
 
-    // The caption's font scale at the CURRENT depth, then its extent.
+    // The caption's font scale at the current depth, then its extent.
     m_Text.SetScale(0.35f, Placement.translation.z);
     int extent[2] = {0, 0};
     m_Text.GetExtent(extent);
@@ -273,7 +274,7 @@ void CNNToolTipControl::Draw()
         Win3DVertex3f(x0, y1, 0.0f);
         Win3DEnd();
 
-        // The outline in DAT_00679bb4.
+        // The outline in the HUD chrome colour.
         Win3DColor4Ubv(g_HUDChromeColorRGBA);
         Win3DBegin(WIN3D_LINE_LOOP);
         Win3DVertex3f(x0, y0, 0.0f);
@@ -300,10 +301,11 @@ void CNNToolTipControl::Draw()
     Win3DSetDepthWrite(1);
 }
 
+// Retail: 0x004bd880
 void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
 {
-    // FUN_004bd880 (thiscall, RET 4). No test of Info. Only the record's live fields; the
-    // caption, Font::String and auxField of Hover_ stay untouched.
+    // No test of info. Only the record's live fields; the caption, Text string and AuxField of
+    // m_Hover stay untouched.
     m_Hover.IDs = info->IDs;
     m_Hover.IDsAlt = info->IDsAlt;
     m_Hover.WorldPos[0] = info->WorldPos[0];
@@ -314,8 +316,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     m_Hover.HalfExtents[2] = info->HalfExtents[2];
     m_Hover.Live = info->Live;
 
-    // 0x004bd8dc..0x004bd949: byte-built colour dwords into +0xd8 / +0xcc, the flag byte
-    // +0xe1 = 1 and the text scale +0xb0.
+    // The background and text colours, the text scale and m_DrawBackground = 1.
     m_BackgroundColor = 0xFF706143; // bytes 43 61 70 ff
     m_ColorIdle = 0xFFFFF7B9; // bytes b9 f7 ff ff
     m_TextScale = 0.0011f;
@@ -325,7 +326,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     wchar_t resolved[0x800];
     if (info->CaptionW == nullptr)
     {
-        // The stored idsAlt with a capacity of 0x80; on a miss the scratch is emptied, not
+        // The stored IDsAlt with a capacity of 0x80; on a miss the scratch is emptied, not
         // blanked.
         unsigned const n =
             GetIDsStringWWithRawFallback((unsigned)m_Hover.IDsAlt, scratch, 0x80);
@@ -338,7 +339,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
         wcscpy(resolved, info->CaptionW);
     }
 
-    // A caption of exactly " " (DAT_005cef90) hides the tip.
+    // A caption of exactly " " hides the tip.
     if (_wcsicmp(resolved, L" ") == 0)
     {
         m_HasText = 0;
@@ -346,8 +347,8 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
         return;
     }
 
-    // auxField is a KeyCmd NicknameId: FUN_00577dd0 finds the binding, FUN_00577f50 formats
-    // it, and " (" / name / ")" (DAT_005d5ff4 / DAT_005d5ff0) are appended.
+    // AuxField is a key command id: the active binding is found and formatted, and
+    // " (" / name / ")" are appended.
     if (info->AuxField != 0)
     {
         KeyBindingLookup lookup = {};
@@ -361,13 +362,14 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
         }
     }
 
-    SetText(resolved);            // TextWin slot 28
+    SetText(resolved);
     RepositionAfterCaption(info);
 }
 
+// Retail: 0x004bdea0
 void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 {
-    // FUN_004bdea0. No null test on Info (the rollover's FUN_004b5ca0 reads it first).
+    // No null test on info (the rollover's FeedHover reads it first).
     m_FedThisFrame = 1;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
@@ -378,8 +380,8 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 
     NNRolloverFeedHoverGlobal(info);
 
-    // The applied value of "enable_tooltips" against 0.999 (DAT_005c8b68, a double): only a
-    // value below it bails. No null test.
+    // The applied value of "enable_tooltips" against 0.999 (a double): only a value below it
+    // bails. No null test.
     PerfOption* opt = FindPerfOption("enable_tooltips");
     if ((double)opt->Applied < 0.999)
         return;
@@ -466,8 +468,8 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
         m_DelayAccum = 0.0f;
     }
 
-    // With a mouse button down (DAT_00616850 & 3) the +0x159 latch goes up, so FUN_004bdea0
-    // keeps the tip hidden for the hover it was clicked on.
+    // With a mouse button down the m_HasText latch goes up, so UpdateFromHover keeps the tip
+    // hidden for the hover it was clicked on.
     if ((GetClientMouseButtons() & 3) != 0)
         m_HasText = 1;
 }
@@ -479,9 +481,10 @@ void CNNToolTipControl::HideNow()
     m_HasText = 0;
 }
 
+// Retail: 0x004be370
 void NNToolTipFeedHover(ToolTipHoverInfo const* info)
 {
-    // FUN_004be370: only the singleton is tested; Info is passed on as is.
+    // Only the singleton is tested; info is passed on as is.
     if (g_ToolTipSingleton == nullptr)
         return;
     g_ToolTipSingleton->UpdateFromHover(info);
@@ -489,7 +492,7 @@ void NNToolTipFeedHover(ToolTipHoverInfo const* info)
 
 void CNNToolTipControl::ReadHover(ToolTipHoverInfo* out) const
 {
-    // FUN_004be2f0's body (0x004be2f9).
+    // NNToolTipReadHover's body.
     out->IDs = m_Hover.IDs;
     out->IDsAlt = m_Hover.IDsAlt;
     out->WorldPos[0] = m_Hover.WorldPos[0];
@@ -510,9 +513,9 @@ bool NNToolTipReadHover(ToolTipHoverInfo* out)
     return true;
 }
 
+// Retail: 0x004963a0
 void ToolTipHoverInfo::Reset()
 {
-    // FUN_004963a0. No null test on Info.
     IDsAlt = 0;
     IDs = -1;
     AuxField = 0;
@@ -537,9 +540,10 @@ void NNToolTipHideGlobal()
     g_ToolTipSingleton->HideNow();
 }
 
+// Retail: 0x004be2d0
 bool NNToolTipWasFedThisFrame()
 {
-    // FUN_004be2d0: the singleton's +0x164 byte, false without one.
+    // The singleton's m_FedThisFrame, false without one.
     if (g_ToolTipSingleton == nullptr)
         return false;
     return g_ToolTipSingleton->BFedThisFrame() != 0;
@@ -550,12 +554,11 @@ CNNToolTipControl* GetNNToolTipSingleton()
     return g_ToolTipSingleton;
 }
 
-// DAT_00672410 -- WINFACTORY<ToolTip>, static init LAB_004be280 (FUN_004be3b0("ToolTip")).
 CToolTipFactory g_ToolTipFactory("ToolTip");
 
+// Retail: 0x004be420
 CWin3D* CToolTipFactory::Create(CWin3D* parent, void* payload)
 {
-    // FUN_004be420 (RET 8): operator new(0x170); the singleton is DAT_0067244c.
     CNNToolTipControl* const tip = new CNNToolTipControl();
     tip->Flags &= ~WIN3D_VISIBLE;
     g_ToolTipSingleton = tip;
