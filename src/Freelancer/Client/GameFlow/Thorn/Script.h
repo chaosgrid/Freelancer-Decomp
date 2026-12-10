@@ -43,6 +43,7 @@ struct CCharacterObject;
 struct CRoomObject;
 struct CRoomRuntime;
 struct CThornComponent;
+struct CThornScene;
 struct ThornEntitySnap;
 struct CThornSound;
 struct ICamera;
@@ -126,7 +127,7 @@ struct GFScript
     void Advance(float scale);
 
     // --- the spawn's factories (ScriptSpawn.cpp) -----------------------------------
-    CThornComponent* SpawnScene(ThornEntitySnap const* snap);
+    CThornScene* SpawnScene(ThornEntitySnap const* snap);
     void ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* obj);
     CThornComponent* SpawnMarker(ThornEntitySnap const* snap);
     CThornComponent* SpawnMonitor(ThornEntitySnap const* snap);

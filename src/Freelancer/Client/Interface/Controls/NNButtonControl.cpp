@@ -164,31 +164,31 @@ void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outTool
     *outToolTipIDs = 0;
     if (_stricmp(keyName, "tractor") == 0)
     {
-        *outCommandID = 0x8b;
+        *outCommandID = USER_TRACTOR_BEAM;
         *outToolTipIDs = 0xbc2;
         return;
     }
     if (_stricmp(keyName, "next") == 0)
     {
-        *outCommandID = 0x1d;
+        *outCommandID = USER_NEXT_TARGET;
         *outToolTipIDs = 0xbb9;
         return;
     }
     if (_stricmp(keyName, "prev") == 0)
     {
-        *outCommandID = 0x1e;
+        *outCommandID = USER_PREV_TARGET;
         *outToolTipIDs = 0xbba;
         return;
     }
     if (_stricmp(keyName, "next_subtarget") == 0)
     {
-        *outCommandID = 0x21;
+        *outCommandID = USER_NEXT_SUBTARGET;
         *outToolTipIDs = 0x41f;
         return;
     }
     if (_stricmp(keyName, "prev_subtarget") == 0)
     {
-        *outCommandID = 0x22;
+        *outCommandID = USER_PREV_SUBTARGET;
         *outToolTipIDs = 0x420;
     }
 }

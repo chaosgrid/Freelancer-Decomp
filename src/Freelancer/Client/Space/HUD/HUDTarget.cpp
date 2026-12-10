@@ -691,7 +691,7 @@ void CHUDTarget::DrawViewObject()
 
     // The GL viewport saved, the view camera pointed at the object.
     int savedViewport[4];
-    Win3DGetViewport(0xba2, savedViewport);
+    Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
     SetupViewCamera(GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK) != 0, -0.0125f);
 
     // A CSimple is drawn -- as a wire sphere for a moon, planet or sun, else as its coloured

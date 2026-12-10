@@ -193,7 +193,7 @@ void CLoadingScreen::Update(float deltaSeconds)
     else if (m_Clear != 0)
     {
         Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-        ClearWin3DBuffers(0x4100);
+        ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
     }
 
     if (m_ProgressBar != nullptr && m_ShowBar != 0 && g_LoadingScreenStarted != 0)

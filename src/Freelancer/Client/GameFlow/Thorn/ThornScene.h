@@ -21,7 +21,6 @@
 
 #include "EngBase/IEngineInstance.h"
 #include "ThornComponent.h"
-#include "Common/ColorRGB.h"
 
 // The scene ambient. With the LIGHTING game option off it is full white; otherwise each channel
 // is floor(c * 255 + 0.5) truncated to a byte. Either way the three bytes go to
@@ -85,16 +84,16 @@ struct CThornScene : CThornComponent
     // CThornComponent
     InstanceIndex GetEngineInstance() override;
 
-    // The scene's own virtual functions. Nothing calls either; CRoomObject reads m_Ambient
-    // directly.
+    // The scene's own virtual functions. Nothing calls either; the room draw reads the ambient
+    // through GetAmbientRGB. Both copy the three values bit for bit; the original shares their
+    // bodies with CThornPsys::SetPosition / GetPosition, which copy floats.
     virtual Genresult DACOM_API SetAmbient(float const* rgb3);
     virtual Genresult DACOM_API GetAmbient(float* outRGB3);
 
-    // The original shares the bodies of SetAmbient / GetAmbient with CThornPsys::SetPosition /
-    // GetPosition, which copy floats; that is why m_Ambient is declared float.
+    // The ambient colour, three integers 0..255 (CRoomObject::GetAmbientOverride).
+    int const* GetAmbientRGB() const { return m_Ambient; }
+
 private:
-    // Three values copied from the scene blob. The room draw (CRoomObject::GetAmbientOverride)
-    // reads them as integers 0..255 and divides by 255; SetAmbient / GetAmbient copy them as
-    // floats.
-    ColorRGB m_Ambient;
+    // The first three values of the scene blob: the ambient colour as integers 0..255.
+    int m_Ambient[3];
 };

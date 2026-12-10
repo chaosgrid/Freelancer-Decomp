@@ -63,11 +63,7 @@ namespace
     float const ANIM_SECONDS = 0.3f;
     float const LAYOUT_DELAY = 0.25f;
 
-    // Three float statics of this translation unit that nothing reads (the same trio as in the
-    // repair and mission vendor windows).
-    float g_NavBarStatic668824 = -0.6f;
-    float g_NavBarStatic668820 = -0.6f;
-    float g_NavBarStatic66881C = 0.6f;
+    // The original also holds three floats here (-0.6, -0.6, 0.6) that nothing reads.
 
     // The launch checks' voice messages, CreateID'd at load.
     unsigned const NAV_BAR_VOICE_NO_ENGINE = CreateID("must_have_mounted_engine_to_launch");
@@ -1371,7 +1367,7 @@ void CNavBar::OnScaleFinished()
                 return;
             float const position[3] = {0.0f, 0.0f, -1.1f};
             static_cast<CWinControl*>(repair)->SetProperty(
-                0x42, reinterpret_cast<uintptr_t>(position), 0);
+                WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(position), 0);
             return;
         }
         case HOTSPOT_START_SHIP_DEALER:

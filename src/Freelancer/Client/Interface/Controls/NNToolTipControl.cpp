@@ -437,9 +437,9 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     }
 
     unsigned char flagsByte = Flags;
-    if ((flagsByte & 0x02) == 0)
+    if ((flagsByte & WIN3D_VISIBLE) == 0)
     {
-        Flags = (unsigned char)(flagsByte & 0xfe);
+        Flags = (unsigned char)(flagsByte & ~WIN3D_ACTIVE);
         if (m_DelayRemain > 0.0f)
         {
             m_DelayRemain = (float)(m_DelayRemain - deltaSeconds);
@@ -474,7 +474,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
         m_HasText = 1;
 }
 
-// Retail: 0x004be390
+// NNToolTipHideGlobal's body; the original has no function of its own for it.
 void CNNToolTipControl::HideNow()
 {
     Flags &= ~WIN3D_VISIBLE;

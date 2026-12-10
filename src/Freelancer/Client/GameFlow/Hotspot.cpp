@@ -15,8 +15,7 @@ namespace
 {
     char const g_HotspotCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Hotspot.cpp";
 
-    // Set to 0.6 at start-up; nothing reads it.
-    float g_Hotspot6799A4 = 0.6f;
+    // The original also sets a float to 0.6 at start-up here that nothing reads.
 
     // The global hotspot list. Its destruction frees the nodes, not the hotspots.
     std::list<CHotspot*> g_Hotspots;

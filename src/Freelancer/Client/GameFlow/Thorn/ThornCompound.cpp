@@ -396,7 +396,7 @@ InstanceIndex CThornCompound::GetEngineInstance()
 
 // Only with a room object and m_UseScene.
 // Retail: 0x00451ed0
-void CThornCompound::SetScene(void* scene)
+void CThornCompound::SetScene(CThornScene* scene)
 {
     if (m_Object != nullptr && m_UseScene != 0)
         m_Object->AmbientSource = scene;

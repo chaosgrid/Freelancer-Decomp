@@ -3171,6 +3171,14 @@ namespace Archetype
                                                                    solarOrShip);
     }
 
+    // Retail: 0x005595a0
+    void CliObjRecomputeInstanceLODPick(ICliObj* companion, long engineIndex)
+    {
+        if (engineIndex == -1)
+            return;
+        CliObjRecomputeLODPickExplicit(companion, engineIndex, nullptr, false);
+    }
+
     void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource)
     {
         // Called by the level_of_detail enumerator.

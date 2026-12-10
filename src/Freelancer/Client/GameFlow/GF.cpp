@@ -62,6 +62,9 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The value bits of a base id; the top two bits are flags.
+    constexpr unsigned ID_VALUE_MASK = 0x3fffffff;
+
     char const g_GameflowCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\Gameflow.cpp";
     char const g_SupportCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Support.cpp";
 
@@ -537,7 +540,7 @@ namespace
                       g_GameflowCpp, 0xa7, location);
                 location = 0;
             }
-            if ((base & 0x3fffffff) != 0)
+            if ((base & ID_VALUE_MASK) != 0)
                 EnterGameflowBase(base, location, state->m_FromIntro != 0);
             RefreshLoadingProgress();
             state->m_BaseEntered = 1;

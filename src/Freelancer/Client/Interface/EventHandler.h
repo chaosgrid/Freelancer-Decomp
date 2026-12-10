@@ -237,7 +237,7 @@ struct HUDCmdRecord
     unsigned char KeyDown;  // key down; also set by HUDPostCommand
     unsigned char Repeat;   // auto-repeat key event
     unsigned char DoubleClick; // mouse events: double click
-    unsigned char Byte1B;    // never read or written
+    // The original has one more byte here that nothing reads or writes.
 };
 
 // The record of the event being dispatched.

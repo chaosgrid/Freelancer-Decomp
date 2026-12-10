@@ -314,16 +314,16 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     LoadIDs(m_TitleText, IDS_LOAD_GAME);
 
     m_MoneyLabel->ClearContent();
-    AppendStyle(m_MoneyLabel, 0x5724);
+    AppendStyle(m_MoneyLabel, TEXT_STYLE_PAGE_LABEL);
     AppendRef(m_MoneyLabel, m_MoneyLabelText);
     m_RankLabel->ClearContent();
-    AppendStyle(m_RankLabel, 0x5724);
+    AppendStyle(m_RankLabel, TEXT_STYLE_PAGE_LABEL);
     AppendRef(m_RankLabel, m_RankLabelText);
     m_LocationLabel->ClearContent();
-    AppendStyle(m_LocationLabel, 0x5724);
+    AppendStyle(m_LocationLabel, TEXT_STYLE_PAGE_LABEL);
     AppendRef(m_LocationLabel, m_LocationLabelText);
     m_ShipLabel->ClearContent();
-    AppendStyle(m_ShipLabel, 0x5724);
+    AppendStyle(m_ShipLabel, TEXT_STYLE_PAGE_LABEL);
     AppendRef(m_ShipLabel, m_ShipLabelText);
     m_ScreenTitle->ClearContent();
     AppendStyle(m_ScreenTitle, TEXT_STYLE_SCREEN_TITLE);
@@ -335,16 +335,16 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
         RenderDisplayList dash;
         AppendTextMaybeXMLRdl(g_DashText, (unsigned)wcslen(g_DashText), dash, false);
         m_CharacterShip->ClearContent();
-        AppendStyle(m_CharacterShip, 0x5724);
+        AppendStyle(m_CharacterShip, TEXT_STYLE_PAGE_LABEL);
         m_CharacterShip->AppendContent(dash);
         m_CharacterMoney->ClearContent();
-        AppendStyle(m_CharacterMoney, 0x5724);
+        AppendStyle(m_CharacterMoney, TEXT_STYLE_PAGE_LABEL);
         m_CharacterMoney->AppendContent(dash);
         m_CharacterRank->ClearContent();
-        AppendStyle(m_CharacterRank, 0x5724);
+        AppendStyle(m_CharacterRank, TEXT_STYLE_PAGE_LABEL);
         m_CharacterRank->AppendContent(dash);
         m_CharacterLocation->ClearContent();
-        AppendStyle(m_CharacterLocation, 0x5724);
+        AppendStyle(m_CharacterLocation, TEXT_STYLE_PAGE_LABEL);
         m_CharacterLocation->AppendContent(dash);
 
         m_CharSelDesc->VisibleRows = 0x14;
@@ -370,16 +370,16 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         RenderDisplayList dash;
         AppendTextMaybeXMLRdl(g_DashText, (unsigned)wcslen(g_DashText), dash, false);
         m_CharacterShip->ClearContent();
-        AppendStyle(m_CharacterShip, 0x5724);
+        AppendStyle(m_CharacterShip, TEXT_STYLE_PAGE_LABEL);
         m_CharacterShip->AppendContent(dash);
         m_CharacterMoney->ClearContent();
-        AppendStyle(m_CharacterMoney, 0x5724);
+        AppendStyle(m_CharacterMoney, TEXT_STYLE_PAGE_LABEL);
         m_CharacterMoney->AppendContent(dash);
         m_CharacterRank->ClearContent();
-        AppendStyle(m_CharacterRank, 0x5724);
+        AppendStyle(m_CharacterRank, TEXT_STYLE_PAGE_LABEL);
         m_CharacterRank->AppendContent(dash);
         m_CharacterLocation->ClearContent();
-        AppendStyle(m_CharacterLocation, 0x5724);
+        AppendStyle(m_CharacterLocation, TEXT_STYLE_PAGE_LABEL);
         m_CharacterLocation->AppendContent(dash);
         m_LoadCharacter->Flags &= ~WIN3D_ACTIVE;
         m_DeleteCharacter->Flags &= ~WIN3D_ACTIVE;
@@ -391,14 +391,14 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     wchar_t number[0x80];
     swprintf(number, 0x80, L"%d", info->Money);
     m_CharacterMoney->ClearContent();
-    AppendStyle(m_CharacterMoney, 0x5724);
+    AppendStyle(m_CharacterMoney, TEXT_STYLE_PAGE_LABEL);
     RenderDisplayList moneyText;
     AppendTextAsRdl(number, (unsigned)wcslen(number), moneyText, false);
     m_CharacterMoney->AppendContent(moneyText);
 
     swprintf(number, 0x80, L"%d", info->Rank);
     m_CharacterRank->ClearContent();
-    AppendStyle(m_CharacterRank, 0x5724);
+    AppendStyle(m_CharacterRank, TEXT_STYLE_PAGE_LABEL);
     RenderDisplayList rankText;
     AppendTextAsRdl(number, (unsigned)wcslen(number), rankText, false);
     m_CharacterRank->AppendContent(rankText);
@@ -415,7 +415,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
             if (GetIDsStringWWithRawFallback((unsigned)ship->IDsName, shipName,
                                              0x80) == 0)
                 shipName[0] = L'\0';
-            AppendStyle(m_CharacterShip, 0x5724);
+            AppendStyle(m_CharacterShip, TEXT_STYLE_PAGE_LABEL);
             RenderDisplayList shipText;
             AppendTextAsRdl(shipName, (unsigned)wcslen(shipName), shipText, false);
             m_CharacterShip->AppendContent(shipText);
@@ -435,7 +435,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
             systemName.Assign(L"IDS?", 0xffffffff);
         else
             systemName.Assign(buffer, length);
-        AppendStyle(m_CharacterLocation, 0x5724);
+        AppendStyle(m_CharacterLocation, TEXT_STYLE_PAGE_LABEL);
         RenderDisplayList locationText;
         AppendTextAsRdl(systemName.Text, (unsigned)wcslen(systemName.Text),
                         locationText, false);
@@ -581,7 +581,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
             NNConfirmOpenFormatted(this, NNLoadSaveEntryText(selected), nullptr);
             return true;
         }
-        if (a != 0xf003)
+        if (a != CHAR_SELECT_SINGLE_CMD_CONFIRM_NO)
             return false;
 
         // The confirm box said no: everything live again; false either way.
@@ -619,7 +619,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
         // The confirm box's answer, back through the virtual ProcessMessage.
         if (a == 0)
         {
-            ProcessMessage(WIN_MSG_COMMAND, 0xf003, 0);
+            ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_SINGLE_CMD_CONFIRM_NO, 0);
             return true;
         }
         if (a == 1)

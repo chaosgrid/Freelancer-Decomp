@@ -317,7 +317,7 @@ namespace
     }
 } // namespace
 
-// The buttons, their count and Field_0x13a8 zeroed. Caller: the constructor.
+// The buttons and their count zeroed. Caller: the constructor.
 // Retail: 0x0044ceb0
 void CRoomRuntime::ClearButtons()
 {
@@ -325,7 +325,6 @@ void CRoomRuntime::ClearButtons()
     for (index = 0; index < 0x80; ++index)
         m_Controllers[index] = nullptr;
     m_ControllerCount = 0;
-    Field_0x13a8 = 0;
 }
 
 // Every non-null button deleted and its slot cleared; the count (re-read each pass) is left
@@ -1783,7 +1782,7 @@ int const* CRoomObject::GetAmbientOverride() const
 {
     if (AmbientSource == nullptr)
         return nullptr;
-    return reinterpret_cast<int const*>(static_cast<unsigned char const*>(AmbientSource) + 0x6c);
+    return AmbientSource->GetAmbientRGB();
 }
 
 // Helpers local to this file.

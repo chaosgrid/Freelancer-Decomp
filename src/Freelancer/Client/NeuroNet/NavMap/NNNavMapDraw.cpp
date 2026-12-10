@@ -342,7 +342,7 @@ void CNNNavMap::Draw()
     // The viewport cut to the map frame (clipped to the surface), the
     // map camera in; the old viewport kept.
     int savedViewport[4];
-    Win3DGetViewport(0xba2, savedViewport);
+    Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
     int width = (int)m_ScreenRectSize.x;
     int height = (int)m_ScreenRectSize.y;
     int top = (int)m_ScreenRectMin.y;

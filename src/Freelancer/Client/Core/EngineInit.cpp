@@ -476,14 +476,14 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     {
         if (BeginClientRenderFrame())
         {
-            ClearWin3DBuffers(0x4100);
+            ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
             splash.Draw();
             EndClientRenderScene();
             PresentClientRenderFrame();
         }
         if (BeginClientRenderFrame())
         {
-            ClearWin3DBuffers(0x4100);
+            ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
             splash.Draw();
             EndClientRenderScene();
             PresentClientRenderFrame();

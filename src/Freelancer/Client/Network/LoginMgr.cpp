@@ -222,8 +222,8 @@ bool FLoginHistory::Load()
 bool FLoginHistory::Save()
 {
     RegKeyStack keys;
-    if (keys.Create(g_FreelancerRegKey, 0x2001f) == nullptr ||
-        keys.Create("MP\\Logins", 0x2001f) == nullptr)
+    if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr ||
+        keys.Create("MP\\Logins", KEY_READ | KEY_WRITE) == nullptr)
     {
         return true;
     }
@@ -235,7 +235,7 @@ bool FLoginHistory::Save()
     {
         _snprintf(name, 0x2000, "Login%d", index);
         // A record whose key cannot be created is skipped (its index is still used up).
-        if (keys.Create(name, 0x2001f) == nullptr)
+        if (keys.Create(name, KEY_READ | KEY_WRITE) == nullptr)
         {
             continue;
         }

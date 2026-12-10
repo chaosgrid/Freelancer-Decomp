@@ -58,12 +58,16 @@ int ShipViewHPTypeTableCount();
 // The hp type of caption table row index, 0 outside 0..0x3b.
 int ShipViewHPTypeTableType(int index);
 
-// The named bits of CShipViewControl::m_ViewFlags (the unnamed ones, 0x10 and 0x20, are set by the
-// Select* methods).
+// The bits of CShipViewControl::m_ViewFlags.
 enum ShipViewFlags
 {
     SHIP_VIEW_SHOW_RECT = 0x04,       // ini key show_rect
     SHIP_VIEW_SHOW_WIREFRAME = 0x08,  // ini key show_wireframe; also WIN_PROP_RENDER_FLAGS
+    // The flag argument of SelectInstance; nothing in the control reads it.
+    SHIP_VIEW_INSTANCE_FLAG = 0x10,
+    // The flag argument of SelectHPClass / SelectEquipDesc / SelectGood, which also clear
+    // SHIP_VIEW_INSTANCE_FLAG; nothing in the control reads it.
+    SHIP_VIEW_HP_CLASS_FLAG = 0x20,
 };
 
 class CShipViewControl : public CWinControl  // retail: ShipViewControl
@@ -189,8 +193,7 @@ private:
     float m_SelRadius;
     float m_SelExtent;
     // The original has an int here that nothing writes or reads.
-    // ShipViewFlags bits, plus 0x10 (SelectInstance) and 0x20 (SelectHPClass / SelectEquipDesc
-    // / SelectGood).
+    // ShipViewFlags bits.
     unsigned char m_ViewFlags;
     int m_Mode;                                  // SHIP_VIEW_PROP_MODE; ctor 2
     Vector m_DragYpr;

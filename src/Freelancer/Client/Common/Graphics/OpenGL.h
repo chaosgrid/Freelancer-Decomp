@@ -143,8 +143,14 @@ void Win3DSetDepthWrite(int enabled);
 struct ICamera;
 void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine);
 
-// Answers GL_VIEWPORT (0xba2) out of the state Win3DSetViewport last installed;
-// any other query id is ignored. out4[1] is the flipped Y origin, not the top itself, as retail.
+// The query ids Win3DGetViewport answers: GL_VIEWPORT only.
+enum Win3DQuery
+{
+    WIN3D_QUERY_VIEWPORT = 0xba2
+};
+
+// Answers WIN3D_QUERY_VIEWPORT out of the state Win3DSetViewport last installed; any other query
+// id is ignored. out4[1] is the flipped Y origin, not the top itself, as retail.
 void Win3DGetViewport(int query, int* out4);
 
 // The original's glViewport: stores the four values where Win3DGetViewport reads them and

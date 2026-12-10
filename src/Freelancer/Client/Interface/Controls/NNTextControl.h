@@ -102,8 +102,9 @@ public:
     void SetBlinkColourOn(void const* rgba) { memcpy(m_BlinkColourOn, rgba, sizeof(m_BlinkColourOn)); }
     void SetBlinkColourOff(void const* rgba) { memcpy(m_BlinkColourOff, rgba, sizeof(m_BlinkColourOff)); }
 
-    // The FontString's line limit (0x7fff from its constructor). Caller: the HUD contact
-    // list's Create (1 on every name text).
+    // The most lines the FontString's word wrap produces for a multi-line text (0x7fff from its
+    // constructor; the wrap caps it at 0x400). Caller: the HUD contact list's Create (1 on every
+    // name text).
     void SetMaxLines(int value) { m_FontString->SetMaxLines(value); }
 
 private:

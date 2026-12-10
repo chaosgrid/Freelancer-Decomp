@@ -86,6 +86,14 @@ public:
     void SetHorizontal(bool horizontal) { m_Horizontal = horizontal; }
 
 protected:
+    // The arrow held down (m_DragPart); the draw auto-repeats its step.
+    enum ScrollPart
+    {
+        SCROLL_PART_NONE = -1,
+        SCROLL_PART_UP = 0,      // the up (left) arrow
+        SCROLL_PART_DOWN = 1     // the down (right) arrow
+    };
+
     // Vertical arrow triangle in rect, pointing up when up; drawn only
     // when draw. Always leaves the current colour at m_BarIdleColor (hot) or m_ArrowIdleColor.
     void DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up);
@@ -115,8 +123,8 @@ protected:
     std::vector<ScrollHitRect*> m_HitRects;
     float m_ArrowSize;                  // min(m_Width, m_Height) * 0.2
     bool m_StepMode;                   // ctor 0; set by owners (see SetStepMode)
-    // ctor / MouseLeave -1; 0 = up arrow held, 1 = down arrow held (auto-repeat in the draw)
-    int m_DragPart;
+    // ctor / MouseLeave SCROLL_PART_NONE
+    ScrollPart m_DragPart;
     // MouseEvent sets 0.3f, the draw counts it down by the frame time and repeats below 0
     float m_RepeatTimer;
     float m_RangeMin;                   // the payload's RangeMin

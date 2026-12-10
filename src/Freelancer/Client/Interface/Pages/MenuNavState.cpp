@@ -119,9 +119,6 @@ namespace
 
     // Set on entering MENU_STATE_SERVER_SELECT, cleared when that state is left.
     unsigned char g_ServerSelectActive = 0;
-    // A Win3D the driver deletes when MENU_STATE_OPTIONS is left while it is inactive. Nothing
-    // in the original writes a non-null value, so it stays null.
-    CWin3D* g_OptionsChild_67c20c = nullptr;
 
     // The intro base teardown, used by Update's character-select polls and by EnterGame. The
     // last call clears the location controller's no-server-notify flag, which
@@ -623,13 +620,9 @@ int MenuNavState::Update(float deltaSeconds)
         }
         else if (leaving == MENU_STATE_OPTIONS)
         {
-            if (g_OptionsChild_67c20c == nullptr || !g_OptionsChild_67c20c->HasFlag(WIN3D_ACTIVE))
-            {
-                CurrentState = MENU_STATE_MAIN_MENU;
-                if (g_OptionsChild_67c20c != nullptr)
-                    delete g_OptionsChild_67c20c;
-                g_OptionsChild_67c20c = nullptr;
-            }
+            // The original first tests a window pointer nothing sets, so leaving the options
+            // always returns to the main menu.
+            CurrentState = MENU_STATE_MAIN_MENU;
         }
 
         RefreshLoadingProgress();

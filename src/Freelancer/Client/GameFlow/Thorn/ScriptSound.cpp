@@ -127,6 +127,8 @@ void CThornSound::SetSpatial(unsigned char inSpatial)
     m_Spatial = inSpatial;
 }
 
+// True only once the handle reports the sound finished, not while it plays; the original tests
+// the same way.
 // Retail: 0x00457380
 bool CThornSound::IsHoldingScript() const
 {

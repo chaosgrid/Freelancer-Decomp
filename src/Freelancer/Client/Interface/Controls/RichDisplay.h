@@ -25,9 +25,6 @@
 class CUIScroll;
 struct CFLIMEInputBox;
 
-// Never constructed (see CBaseRichTextWin::m_DebugWin).
-struct DebugWindow;
-
 // CBaseRichTextWin::m_Surface -- the memory DC, its bitmap and the object it replaced.
 struct RichTextSurface
 {
@@ -97,9 +94,7 @@ public:
     void RebuildLayoutIfDirty();
 
 protected:
-    // Only the constructor (null) and the null tests of the destructor and Create touch it; no
-    // DebugWindow is ever built, so every branch on it is dead.
-    DebugWindow* m_DebugWin;
+    // The original holds a debug window pointer here that is only ever null.
     float m_NormWidth;
     float m_NormHeight;
     float m_WorldRect[4];
@@ -108,8 +103,7 @@ protected:
     int m_PixelHeight;
     int m_ScrollX;
     int m_ScrollY;
-    // Constructed and destroyed only; nothing reads it.
-    RenderDisplayList m_List368;
+    // The original holds a second display list here that nothing fills or reads.
     RenderDisplayList m_LayoutList;
     int m_LayoutHeight;
     CDeviceTRC m_Trc;

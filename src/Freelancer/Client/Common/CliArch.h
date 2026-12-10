@@ -38,6 +38,9 @@ namespace Archetype
     char const* CliSolarShapeName(ICliObj* companion);
     void CliObjRecomputeLODPickExplicit(ICliObj* companion, long engineIndex,
                                         float const* blendSource, bool solarOrShip);
+    // CliObjRecomputeLODPickExplicit with no blend source and the flag clear, unless engineIndex
+    // is -1. Used by the room prop and the room ship.
+    void CliObjRecomputeInstanceLODPick(ICliObj* companion, long engineIndex);
     // Recompute the companion's m_LODPick from its bound archetype (kept as is
     // while that archetype is not loaded).
     void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource);

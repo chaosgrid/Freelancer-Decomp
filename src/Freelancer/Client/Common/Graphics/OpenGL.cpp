@@ -150,8 +150,6 @@ namespace
     int g_ViewportWidth = 0;
     int g_ViewportHeight = 0;
 
-    const int WIN3D_QUERY_VIEWPORT = 0xba2;
-
     // No function in OpenGL.cpp tests the pipeline for null before calling through it.
     IRenderPipeline* GetPipeline()
     {

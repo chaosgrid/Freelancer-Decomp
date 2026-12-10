@@ -12,6 +12,7 @@
 #include "Interface/UISounds.h"
 #include "MenuNavState.h"
 #include "NeuroNet/Dialogs/NNPrompt.h"
+#include "NeuroNet/Chat/ChatInit.h"
 
 #include "Common/ErrorHandler.h"
 #include "Resources/StringIDs.h"
@@ -408,7 +409,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
         // declined -> true, nothing started, the latch left clear.
         if (g_MultiplayerNoticeAccepted == 0)
         {
-            if (!CNNPrompt::RunYesNo(IDS_MP_ESRB_NOTICE, 0xc9b7, false, 0, 0))
+            if (!CNNPrompt::RunYesNo(IDS_MP_ESRB_NOTICE, TEXT_STYLE_PAGE_PROMPT, false, 0, 0))
                 return true;
         }
 
@@ -425,7 +426,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
             RdlRemoveLastParagraph(question);
 
         int choice = -1;
-        if (!CNNPrompt::RunChoice(&question, 0xc9b7, &lanCaption, &internetCaption, &choice,
+        if (!CNNPrompt::RunChoice(&question, TEXT_STYLE_PAGE_PROMPT, &lanCaption, &internetCaption, &choice,
                                   false))
             return true;
 

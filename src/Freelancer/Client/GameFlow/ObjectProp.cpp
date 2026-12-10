@@ -42,15 +42,6 @@ namespace
         ~CObjectPropHardpoints() override {}
     };
 
-    // CliObjRecomputeLODPickExplicit on the companion unless handle is -1.
-    // Retail: 0x005595a0
-    void RecomputeCompanionLOD(Archetype::ICliObj* companion, long handle)
-    {
-        if (handle == -1)
-            return;
-        Archetype::CliObjRecomputeLODPickExplicit(companion, handle, nullptr, false);
-    }
-
     // Which options show a prop of type (inline in DrawOpaque and DrawTranslucent).
     bool IsPropTypeShown(int type)
     {
@@ -208,7 +199,7 @@ void CObjectProp::Load(PropData const& data)
             m_Instance = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_DataFileSystem, &m_Scripts,
                                                   nullptr, Archetype::CliObjMaterialPaths(companion),
                                                   &MaterialEntries, &handle);
-            RecomputeCompanionLOD(companion, handle);
+            Archetype::CliObjRecomputeInstanceLODPick(companion, handle);
         }
     }
 

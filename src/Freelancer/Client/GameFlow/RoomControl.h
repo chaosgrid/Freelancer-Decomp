@@ -26,6 +26,7 @@ struct FlashLight;
 class CRoomButton;
 class CObjectShip;
 class CDealerShipObject;
+struct CThornScene;
 
 namespace Archetype
 {
@@ -76,9 +77,8 @@ struct CRoomObject
 
     unsigned char NoUpdate;      // the gameflow tick skips Update while it is set
     CRoomRuntime* Owner;          // the room whose Draw draws this object
-    // The CThornScene whose ambient colour GetAmbientOverride hands back (three ints). Kept as
-    // void*; GetAmbientOverride reads the colour at its byte offset in the scene.
-    void* AmbientSource;
+    // The scene whose ambient colour GetAmbientOverride hands back, or null.
+    CThornScene* AmbientSource;
     unsigned char Visible;       // 1 -- IsVisible; clear means black ambient
     unsigned char Lit;           // 1 -- LightObject picks lights only when set
     unsigned char Fog;           // 1 -- D3DRS_FOGENABLE when room fog is active
@@ -327,8 +327,7 @@ private:
     void* m_CameraDoneB;
     // The "Camera_Track_%d" step of TrackScriptCamera.
     int m_TrackCameraIndex;
-    // ClearButtons and BuildButtons zero it; nothing reads it. Its purpose is not known.
-    int Field_0x13a8;
+    // The original has an int here that ClearButtons and BuildButtons zero and nothing reads.
 
 public:
     // Draw one object: LightObject (lights, fog and ambient); the "shadow_glare" glare light

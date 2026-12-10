@@ -73,8 +73,8 @@ private:
     // MENU_STATE_BACK_TO_CHARACTER_SELECT).
     int m_Result;
     CreateCharacterInfo* m_Selection;
-    // g_CharacterCreateSelection.FactionIndex; nothing in this page reads it.
-    int* m_SelectionFactionIndex;
+    // The original holds a pointer to g_CharacterCreateSelection.FactionIndex here that nothing
+    // reads.
     RenderDisplayList m_BackText;          // IDS_MP_CANCEL, Back's text
     // IDS_SELECT_ANOTHER_ACCOUNT "Select Another Account"; loaded, never referenced
     RenderDisplayList m_SelectAnotherAccountText;
@@ -91,8 +91,7 @@ private:
     CUIRichTextWin* m_StartingDesc;         // "StartingDesc"
     CUIRichTextWin* m_Title;                // "Title"
     CUIRichTextWin* m_NameLabel;            // "NameLabel"
-    // Constructed and destroyed only; nothing reads or writes it.
-    RenderDisplayList m_Unused120;
+    // The original holds one more display list here that nothing fills or reads.
     RenderDisplayList m_NameLabelText;     // IDS_ENTER_NAME
     RenderDisplayList m_BaseLabelText;     // IDS_STARTING_LOCATION
     RenderDisplayList m_ShipLabelText;     // IDS_MP_SHIP_COLON

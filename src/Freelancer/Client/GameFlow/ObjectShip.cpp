@@ -96,15 +96,6 @@ namespace
         va_end(args);
         out->Value = StringAlloc(buffer, false);
     }
-
-    // CliObjRecomputeLODPickExplicit on the companion unless handle is -1.
-    // Retail: 0x005595a0
-    void RecomputeShipCompanionLOD(Archetype::ICliObj* companion, long handle)
-    {
-        if (handle == -1)
-            return;
-        Archetype::CliObjRecomputeLODPickExplicit(companion, handle, nullptr, false);
-    }
 } // namespace
 
 // Retail: 0x00447be0
@@ -381,7 +372,7 @@ void CObjectShip::RebuildModel()
         BuildHardpointArrays();
     }
     // On both paths.
-    RecomputeShipCompanionLOD(companion, handle);
+    Archetype::CliObjRecomputeInstanceLODPick(companion, handle);
 }
 
 // Retail: 0x00447690
@@ -798,7 +789,7 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
     LightGroup = 3;
     Layer = 0;
     RenderMode = ROOM_RENDER_MESH;
-    RecomputeShipCompanionLOD(companion, handle);
+    Archetype::CliObjRecomputeInstanceLODPick(companion, handle);
 }
 
 // Retail: 0x00443a10

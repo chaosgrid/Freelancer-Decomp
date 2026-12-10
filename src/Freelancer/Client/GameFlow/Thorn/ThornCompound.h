@@ -39,7 +39,7 @@ struct CThornCompound : CThornComponent
     // CThornComponent
     void Stop() override;
     InstanceIndex GetEngineInstance() override;
-    void SetScene(void* scene) override;
+    void SetScene(CThornScene* scene) override;
     void SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
                   unsigned char runningLights) override;
 

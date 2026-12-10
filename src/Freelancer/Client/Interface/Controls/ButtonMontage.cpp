@@ -239,7 +239,7 @@ void NNMontageFlushButtons()
     IRenderPipeline* const pipe17 = DALib::g_Pipeline;
     int saved17 = 0;
     pipe17->GetRenderState(D3DRS_ZFUNC, &saved17);
-    pipe17->SetRenderState(D3DRS_ZFUNC, 8);
+    pipe17->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
     IRenderPipeline* const pipe0E = DALib::g_Pipeline;
     int saved0E = 0;
     pipe0E->GetRenderState(D3DRS_ZWRITEENABLE, &saved0E);

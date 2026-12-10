@@ -99,8 +99,8 @@ void IMEFocusDrawPass()
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
 
-    ScreenQuadRenderStateSaver const saverA(DALib::g_Pipeline, 0x17, 8);
-    ScreenQuadRenderStateSaver const saverB(DALib::g_Pipeline, 0xe, 0);
+    ScreenQuadRenderStateSaver const saverA(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    ScreenQuadRenderStateSaver const saverB(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
 
     Win3DDisable(WIN3D_CULL_FACE);
 

@@ -425,7 +425,7 @@ void CNNTextControl::Update()
             // a typing reference once.
             if (m_TypeElapsed == 0.0f)
             {
-                PlayUISoundSlotLooped(0xb);
+                PlayUISoundSlotLooped(UI_SOUND_TYPING_CHARACTERS);
                 if (m_Typing == 0)
                 {
                     m_Typing = 1;

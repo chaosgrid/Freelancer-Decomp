@@ -119,12 +119,14 @@ private:
     RenderDisplayList m_StatusConnecting;
     // TEXT_STYLE_BODY + IDS_MP_GLOBAL_SERVER_CONNECTED (STATUS_CONNECTED)
     RenderDisplayList m_StatusConnected;
-    // TEXT_STYLE_DISABLED + IDS_MP_GLOBAL_SERVER_FAILED; nothing in this page reads it.
+    // TEXT_STYLE_DISABLED + IDS_MP_GLOBAL_SERVER_FAILED. Loaded by Create and never shown:
+    // RefreshListStatus shows m_StatusConnecting for STATUS_FAILED.
     RenderDisplayList m_StatusConnectFailed;
-    // Style 0x5724 + IDS_MP_ESRB_NOTICE; nothing in this page reads it.
+    // TEXT_STYLE_PAGE_LABEL + IDS_MP_ESRB_NOTICE. Loaded by Create and never shown; the notice
+    // the player sees is the type select's prompt.
     RenderDisplayList m_EsrbNoticeText;
-    RenderDisplayList m_SubTitleLan;           // style 0xc9b7 + IDS_LAN_GAMES_ONLY
-    RenderDisplayList m_SubTitleInternet;      // style 0xc9b7 + IDS_INTERNET_AND_LAN_GAMES
+    RenderDisplayList m_SubTitleLan;           // TEXT_STYLE_PAGE_PROMPT + IDS_LAN_GAMES_ONLY
+    RenderDisplayList m_SubTitleInternet;      // TEXT_STYLE_PAGE_PROMPT + IDS_INTERNET_AND_LAN_GAMES
     CTextRenderContext::CTextImage* m_UpPip;         // interface\intro\images\uppip.bmp
     CTextRenderContext::CTextImage* m_DownPip;       // DownPip.bmp
     CTextRenderContext::CTextImage* m_Locked;        // Locked.bmp

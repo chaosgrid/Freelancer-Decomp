@@ -246,13 +246,12 @@ CPageCharacterSelect::~CPageCharacterSelect()
 // Retail: 0x00567350
 bool CPageCharacterSelect::SaveEdges()
 {
-    // Keys created with KEY_READ | KEY_WRITE (0x2001f); every key left on the stack is closed
-    // at the end, HKCU included, as in the original.
+    // Every key left on the stack is closed at the end, HKCU included, as in the original.
     bool saved = false;
     RegKeyStack keys;
-    if (keys.Create(g_FreelancerRegKey, 0x2001f) == nullptr)
+    if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr)
         return false;
-    if (keys.Create(g_CharacterTableKey, 0x2001f) == nullptr)
+    if (keys.Create(g_CharacterTableKey, KEY_READ | KEY_WRITE) == nullptr)
         return false;
     if (m_Edges.SaveToRegistry(&keys))
         saved = true;
@@ -414,7 +413,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         AppendRef(m_ServerDetails, m_ServerNameText);
         AppendParagraph(m_ServerDetails);
         AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
-        AppendStyle(m_ServerDetails, 0x76ec);
+        AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
         {
             CTextNode const name(server.Name.c_str(), -1);
             m_ServerDetails->AppendNode(name);
@@ -425,7 +424,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         AppendRef(m_ServerDetails, m_DetailsHeader);
         AppendParagraph(m_ServerDetails);
         AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
-        AppendStyle(m_ServerDetails, 0x76ec);
+        AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
         RenderDisplayList description;
         AppendTextAsRdl(server.Description.c_str(), (unsigned)server.Description.size(),
                         description, false);
@@ -440,7 +439,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
             AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
             AppendRef(m_ServerDetails, m_DetailsRestricted);
             AppendParagraph(m_ServerDetails);
-            AppendStyle(m_ServerDetails, 0x76ec);
+            AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
             AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
             if (server.AllowNewPlayers == 0)
             {
@@ -590,11 +589,7 @@ void CPageCharacterSelect::RebuildTable()
     // The rows left over are emptied.
     for (; row < rowCount; ++row)
     {
-        for (unsigned column = 0; column < m_CharacterTable->GetColEdges().size(); ++column)
-            m_CharacterTable->ClearCell(row, column);
-        UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
-        if (rowRecord != nullptr && rowRecord->Payload.Object != nullptr)
-            rowRecord->Payload.Reset();
+        ClearRow(row);
         m_CharacterTable->GetRow(row)->Selectable = 0;
         m_CharacterTable->GetRow(row)->Hoverable = 0;
     }
@@ -771,7 +766,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         // The delete confirm's answer.
         if (a == 0)
         {
-            ProcessMessage(WIN_MSG_COMMAND, 0xf003, 0); // virtual, on itself
+            ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_CMD_CONFIRM_NO, 0); // virtual, on itself
             return true;
         }
         if (a != 1)
@@ -811,7 +806,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_PRESS)
     {
         // A header click: the sort column or its direction, the headers redrawn, the table
-        // rebuilt (RebuildTable's body inline, the leftover rows through ClearRow).
+        // rebuilt.
         if ((uintptr_t)a != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
         unsigned const column = b & 0xffff;
@@ -824,55 +819,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         for (unsigned header = 0; header < 5; ++header)
             SetCell(0, header, &m_ColumnHeaders[header], false, false);
         m_CharacterTable->GetRow(0)->Hoverable = 0;
-        m_CharacterTable->ClearSelection();
-
-        int const characterCount = (int)g_LoginMgr.Characters.Count();
-        unsigned const rowCount = (unsigned)m_CharacterTable->GetRowEdges().size();
-        m_CharacterScroll->SetRange(0.0f, (float)characterCount);
-        int const visibleRows = (int)rowCount - 1;
-        m_CharacterScroll->SetPage((float)visibleRows);
-        m_CharacterScroll->SetStep(1.0f);
-        m_FirstVisible = (int)m_CharacterScroll->GetValue();
-        if (characterCount > visibleRows)
-            m_CharacterScroll->ShowAndActivate();
-        else
-            m_CharacterScroll->HideAndDeactivate();
-
-        std::vector<CharacterSet::CharacterInfo*> characters((size_t)characterCount);
-        for (int index = 0; index < characterCount; ++index)
-            characters[(size_t)index] = g_LoginMgr.CharacterAt(index);
-        if (characterCount != 0)
-        {
-            CharacterCompareFn const compare = m_Ascending[m_SortColumn] != 0
-                                                  ? g_AscendingCompare[m_SortColumn]
-                                                  : g_DescendingCompare[m_SortColumn];
-            qsort(characters.data(), (size_t)characterCount,
-                  sizeof(CharacterSet::CharacterInfo*), compare);
-        }
-        else
-        {
-            m_SelectedCharacter = g_NoCharacterID;
-        }
-
-        unsigned row = 1;
-        for (int index = m_FirstVisible; index < characterCount; ++index, ++row)
-        {
-            if (row >= rowCount)
-                return true;
-            CharacterSet::CharacterInfo* const character = characters[(size_t)index];
-            if (character != nullptr)
-            {
-                FillRow(row, character);
-                if (character->ID == m_SelectedCharacter)
-                    m_CharacterTable->SelectRow(row);
-            }
-        }
-        for (; row < rowCount; ++row)
-        {
-            ClearRow(row);
-            m_CharacterTable->GetRow(row)->Selectable = 0;
-            m_CharacterTable->GetRow(row)->Hoverable = 0;
-        }
+        RebuildTable();
         return true;
     }
 
@@ -1141,7 +1088,7 @@ void CPageCharacterSelect::RefreshMotd()
     AppendRef(m_Motd, m_MotdHeader);
     AppendParagraph(m_Motd);
     AppendJustify(m_Motd, TEXT_JUSTIFY_LEFT);
-    AppendStyle(m_Motd, 0x76ec);
+    AppendStyle(m_Motd, TEXT_STYLE_PAGE_BODY);
     m_Motd->AppendContent(*ChatGetServerMotdRdl());
 }
 

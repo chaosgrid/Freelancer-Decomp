@@ -63,7 +63,6 @@ namespace
 // Retail: 0x0044ced0
 void CRoomRuntime::BuildButtons()
 {
-    Field_0x13a8 = 0;
     m_ControllerCount = 0;
 
     RoomData* const room = this->m_Room;

@@ -57,7 +57,8 @@ enum CharacterSelectCommand
     CHAR_SELECT_CMD_BACK = 0x3ea,       // CHAR_SELECT_LEAVE_BACK
     CHAR_SELECT_CMD_NEW = 0x3001,       // CHAR_SELECT_LEAVE_NEW
     CHAR_SELECT_CMD_DELETE = 0x3002,    // opens the confirm box
-    CHAR_SELECT_CMD_LOAD = 0x3003       // CHAR_SELECT_LEAVE_LOAD
+    CHAR_SELECT_CMD_LOAD = 0x3003,      // CHAR_SELECT_LEAVE_LOAD
+    CHAR_SELECT_CMD_CONFIRM_NO = 0xf003 // sent to itself when the delete confirm says no
 };
 
 // The multiplayer character list: a sortable table of the roster, the server's details and its

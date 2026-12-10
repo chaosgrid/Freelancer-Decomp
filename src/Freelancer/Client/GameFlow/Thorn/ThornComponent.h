@@ -18,6 +18,7 @@
 #include <cstdint>
 
 struct CCharacterObject;
+struct CThornScene;
 struct GFScript;
 struct ICamera;
 
@@ -151,7 +152,7 @@ struct CThornComponent : ICompoundControl,
     virtual void DrawEffects(ICamera* camera);
     // The scene entity whose ambient override the room object takes
     // (CRoomObject::GetAmbientOverride). Base: nothing.
-    virtual void SetScene(void* scene);
+    virtual void SetScene(CThornScene* scene);
     // The room object's visible, lit, fog and running-lights flags. Base: nothing.
     virtual void SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
                           unsigned char runningLights);

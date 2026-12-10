@@ -51,16 +51,6 @@ namespace
         return DALib::g_Pipeline;
     }
 
-    void ResetImmedBatchDirty()
-    {
-        if (g_ImmedBatchA.IsDirty())
-            g_ImmedBatchA.Rewind();
-        if (!g_ImmedBatchB.IsDirty())
-            return;
-
-        g_ImmedBatchB.Rewind();
-    }
-
     // {state, value} tables the flush walks until a zero state: render states on, render
     // states off, and texture stage states (applied to stage 0 and then stage 1).
     struct ImmedStatePair
@@ -68,8 +58,9 @@ namespace
         int State;
         int Value;
     };
-    ImmedStatePair const g_ImmedRsOn[] = {{0x8d, 1}, {0x91, 1}, {0, 0}};
-    ImmedStatePair const g_ImmedRsOff[] = {{0x8d, 0}, {0, 0}};
+    ImmedStatePair const g_ImmedRsOn[] = {
+        {D3DRS_COLORVERTEX, TRUE}, {D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1}, {0, 0}};
+    ImmedStatePair const g_ImmedRsOff[] = {{D3DRS_COLORVERTEX, FALSE}, {0, 0}};
     ImmedStatePair const g_ImmedTss[] = {{1, 1}, {2, 2}, {3, 1}, {4, 1}, {5, 2}, {6, 1}, {0, 0}};
 
     // The handle the flush passes for "the pipeline's current buffer".
@@ -93,14 +84,6 @@ namespace
             Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
         }
     };
-
-    // Retail: 0x005a2a20
-    void FlushImmedBatchers()
-    {
-        g_ImmedBatchA.Flush();
-        g_ImmedBatchB.Flush();
-    }
-
 } // namespace
 
 // Retail: 0x005a2ee0
@@ -151,7 +134,7 @@ void ImmedBatcher::Flush()
     for (ImmedStatePair const* pair = g_ImmedRsOn; pair->State != 0; ++pair)
         DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
     {
-        ImmedStateSaver lightingSaver(0x89);
+        ImmedStateSaver lightingSaver(D3DRS_LIGHTING);
         for (ImmedStatePair const* pair = g_ImmedTss; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetTextureStageState(0, pair->State, pair->Value);
         for (ImmedStatePair const* pair = g_ImmedTss; pair->State != 0; ++pair)
@@ -233,13 +216,19 @@ void ImmedBatcher::Destroy()
 // Retail: 0x005a29b0
 void Win3DImmedBatchReset()
 {
-    ResetImmedBatchDirty();
+    if (g_ImmedBatchA.IsDirty())
+        g_ImmedBatchA.Rewind();
+    if (!g_ImmedBatchB.IsDirty())
+        return;
+
+    g_ImmedBatchB.Rewind();
 }
 
 // Retail: 0x005a2a20
 void Win3DImmedBatchFlushAll()
 {
-    FlushImmedBatchers();
+    g_ImmedBatchA.Flush();
+    g_ImmedBatchB.Flush();
 }
 
 // Retail: 0x005a2a40
@@ -249,9 +238,8 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     // Signed compares.
     if (m_IndexCount + 12 >= 0x1800 || m_VertCount + 8 >= 0xc00)
     {
-        g_ImmedBatchA.Flush();
-        g_ImmedBatchB.Flush();
-        ResetImmedBatchDirty();
+        Win3DImmedBatchFlushAll();
+        Win3DImmedBatchReset();
     }
 
     // The index count first, then twelve indices on the current vertex count (16-bit adds),
@@ -365,8 +353,8 @@ void UIOverlayPrepPipeline()
 void Win3DFlushBeforeOverlayDraw()
 {
     // In the original's call order.
-    FlushImmedBatchers();
-    ResetImmedBatchDirty();
+    Win3DImmedBatchFlushAll();
+    Win3DImmedBatchReset();
     NNMontageFlushButtons();
     ButtonMontageEnsure();
     UIOverlayPrepPipeline();

@@ -516,7 +516,7 @@ InstanceIndex CThornDeformable::GetEngineInstance()
 
 // No gate, unlike the Compound's.
 // Retail: 0x00452ec0
-void CThornDeformable::SetScene(void* scene)
+void CThornDeformable::SetScene(CThornScene* scene)
 {
     m_Character->AmbientSource = scene;
 }

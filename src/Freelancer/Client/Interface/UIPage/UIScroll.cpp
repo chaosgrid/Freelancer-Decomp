@@ -119,7 +119,7 @@ CUIScroll::CUIScroll()
     , m_Height(0.0f)
     , m_ArrowSize(0.0f)
     , m_StepMode(false)
-    , m_DragPart(-1)
+    , m_DragPart(SCROLL_PART_NONE)
     , m_RepeatTimer(0.0f)
     , m_RangeMin(0.0f)
     , m_RangeMax(0.0f)
@@ -774,14 +774,14 @@ void CUIScroll::Draw()
 
     // Auto-repeat of a held arrow. Below zero the timer steps the value once per
     // frame (it is never re-armed here); it counts down by the frame time either way.
-    if (m_DragPart == -1)
+    if (m_DragPart == SCROLL_PART_NONE)
         return;
     if (m_RepeatTimer < 0.0f)
     {
         bool stepped = true;
-        if (m_DragPart == 0)
+        if (m_DragPart == SCROLL_PART_UP)
             m_Value = static_cast<float>(static_cast<double>(m_Value) - m_Step);
-        else if (m_DragPart == 1)
+        else if (m_DragPart == SCROLL_PART_DOWN)
             m_Value = static_cast<float>(static_cast<double>(m_Step) + m_Value);
         else
             stepped = false;
@@ -836,7 +836,7 @@ void CUIScroll::MouseOver(Vector const* ray)
 void CUIScroll::MouseLeave(Vector const* ray)
 {
     (void)ray;
-    m_DragPart = -1;
+    m_DragPart = SCROLL_PART_NONE;
 }
 
 // Retail: 0x00596d30
@@ -851,7 +851,7 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     Vector ray;
     Win3DGetMouseRay(&ray);
     Vector const local = RayToLocalViaHUD(&ray);
-    m_DragPart = -1;
+    m_DragPart = SCROLL_PART_NONE;
     int const kind = event->Action;
     bool const press = kind == WIN3D_MOUSE_PRESS || kind == WIN3D_MOUSE_DOUBLE_CLICK;
     if (!press && m_Parent != nullptr)
@@ -880,14 +880,14 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
             double newValue = 0.0;
             if (ScrollRectContains(m_TopArrow, local.x, local.y))
             {
-                m_DragPart = 0;
+                m_DragPart = SCROLL_PART_UP;
                 newValue = (double)m_Value - m_Step;
                 m_RepeatTimer = SCROLL_REPEAT_DELAY;
             }
             else if (ScrollRectContains(m_BottomArrow, local.x, local.y))
             {
                 newValue = (double)m_Step + m_Value;
-                m_DragPart = 1;
+                m_DragPart = SCROLL_PART_DOWN;
                 m_RepeatTimer = SCROLL_REPEAT_DELAY;
             }
             else if (ScrollRectContains(m_TrackBefore, local.x, local.y))
@@ -1032,7 +1032,7 @@ void CUICycle::Draw()
         DrawArrowVertical(&m_BottomArrow, true, false);
         DrawArrowVertical(&m_TopArrow, true, true);
     }
-    if (m_DragPart == -1)
+    if (m_DragPart == SCROLL_PART_NONE)
         return;
     if (!(m_RepeatTimer < 0.0f))
     {
@@ -1040,11 +1040,11 @@ void CUICycle::Draw()
                                           GetClientFrameTimeCapped());
         return;
     }
-    if (m_DragPart == 0)
+    if (m_DragPart == SCROLL_PART_UP)
     {
         m_Value = static_cast<float>(static_cast<double>(m_Value) - m_Step);
     }
-    else if (m_DragPart == 1)
+    else if (m_DragPart == SCROLL_PART_DOWN)
     {
         m_Value = static_cast<float>(static_cast<double>(m_Step) + m_Value);
     }
@@ -1075,19 +1075,19 @@ bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
     Vector ray;
     Win3DGetMouseRay(&ray);
     Vector const local = RayToLocal(&ray);
-    m_DragPart = -1;
+    m_DragPart = SCROLL_PART_NONE;
     if (!ScrollInsideBox(local.x, local.y, m_Width, m_Height))
         return CWinControl::MouseEvent(event);
     if (event->Action != WIN3D_MOUSE_PRESS)
         return true;
     if (ScrollRectContains(m_TopArrow, local.x, local.y))
     {
-        m_DragPart = 0;
+        m_DragPart = SCROLL_PART_UP;
         m_Value = static_cast<float>(static_cast<double>(m_Value) - m_Step);
     }
     else if (ScrollRectContains(m_BottomArrow, local.x, local.y))
     {
-        m_DragPart = 1;
+        m_DragPart = SCROLL_PART_DOWN;
         m_Value = static_cast<float>(static_cast<double>(m_Step) + m_Value);
     }
     else

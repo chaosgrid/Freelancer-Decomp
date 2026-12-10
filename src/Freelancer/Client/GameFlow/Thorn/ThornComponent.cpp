@@ -252,7 +252,7 @@ void CThornComponent::Stop() {}
 void CThornComponent::SetSpawnTable(CThornComponent**, int) {}
 bool CThornComponent::FindActor(char const*, void**, CCharacterObject**) { return false; }
 void CThornComponent::DrawEffects(ICamera*) {}
-void CThornComponent::SetScene(void*) {}
+void CThornComponent::SetScene(CThornScene*) {}
 void CThornComponent::SetFlags(unsigned char, unsigned char, unsigned char, unsigned char) {}
 void CThornComponent::RefreshSound() {}
 // Retail: 0x0044fd00

@@ -167,17 +167,15 @@ void GFFogApply()
     pipe->SetRenderState(D3DRS_FOGVERTEXMODE, (int)g_GFFog.VertexMode);
 }
 
-// The 15-value scene blob is copied to a local and only the first three are kept; the other
-// twelve are never read.
+// Only the first three values of the 15-value scene blob are kept; the other twelve are never
+// read.
 // Retail: 0x00454390
 CThornScene::CThornScene(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc)
 {
-    unsigned int blob[15];
     int index = 0;
-    for (index = 0; index < 15; ++index)
-        blob[index] = desc->SceneBlob[index];
-    memcpy(&m_Ambient, blob, sizeof(m_Ambient));
+    for (index = 0; index < 3; ++index)
+        m_Ambient[index] = (int)desc->SceneBlob[index];
 }
 
 // Retail: 0x00454450
@@ -299,17 +297,13 @@ InstanceIndex CThornScene::GetEngineInstance()
 // Retail: 0x00453ec0
 Genresult DACOM_API CThornScene::SetAmbient(float const* rgb3)
 {
-    m_Ambient.r = rgb3[0];
-    m_Ambient.g = rgb3[1];
-    m_Ambient.b = rgb3[2];
+    memcpy(m_Ambient, rgb3, sizeof(m_Ambient));
     return GR_OK;
 }
 
 // Retail: 0x00454770
 Genresult DACOM_API CThornScene::GetAmbient(float* outRGB3)
 {
-    outRGB3[0] = m_Ambient.r;
-    outRGB3[1] = m_Ambient.g;
-    outRGB3[2] = m_Ambient.b;
+    memcpy(outRGB3, m_Ambient, sizeof(m_Ambient));
     return GR_OK;
 }

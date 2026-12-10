@@ -333,13 +333,12 @@ CPageServerSelect::~CPageServerSelect()
 // Retail: 0x0056daa0
 bool CPageServerSelect::SaveEdges()
 {
-    // Keys created with KEY_READ | KEY_WRITE (0x2001f); every key left on the stack is closed
-    // at the end, HKCU included, as in the original.
+    // Every key left on the stack is closed at the end, HKCU included, as in the original.
     bool saved = false;
     RegKeyStack keys;
-    if (keys.Create(g_FreelancerRegKey, 0x2001f) == nullptr)
+    if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr)
         return false;
-    if (keys.Create(g_ServerTableKey, 0x2001f) == nullptr)
+    if (keys.Create(g_ServerTableKey, KEY_READ | KEY_WRITE) == nullptr)
         return false;
     if (m_Edges.SaveToRegistry(&keys))
         saved = true;
@@ -494,9 +493,9 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     LoadStyledIDs(m_StatusConnectFailed, TEXT_STYLE_DISABLED, IDS_MP_GLOBAL_SERVER_FAILED);
     LoadIDsCut(m_LegendSkullText, IDS_MP_LEGEND_PVP);
     LoadIDsCut(m_LegendLockText, IDS_MP_LEGEND_PASSWORD);
-    LoadStyledIDs(m_EsrbNoticeText, 0x5724, IDS_MP_ESRB_NOTICE);
-    LoadStyledIDs(m_SubTitleLan, 0xc9b7, IDS_LAN_GAMES_ONLY);
-    LoadStyledIDs(m_SubTitleInternet, 0xc9b7, IDS_INTERNET_AND_LAN_GAMES);
+    LoadStyledIDs(m_EsrbNoticeText, TEXT_STYLE_PAGE_LABEL, IDS_MP_ESRB_NOTICE);
+    LoadStyledIDs(m_SubTitleLan, TEXT_STYLE_PAGE_PROMPT, IDS_LAN_GAMES_ONLY);
+    LoadStyledIDs(m_SubTitleInternet, TEXT_STYLE_PAGE_PROMPT, IDS_INTERNET_AND_LAN_GAMES);
 
     for (unsigned column = 0; column < 8; ++column)
     {
@@ -605,7 +604,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_Legend->ClearContent();
     {
-        CStyleNode const style(0x76ec);
+        CStyleNode const style(TEXT_STYLE_PAGE_BODY);
         m_Legend->AppendNode(style);
     }
     {
@@ -1095,7 +1094,7 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
         m_ServerDetails->AppendNode(paragraph);
     }
     {
-        CStyleNode const style(0x76ec);
+        CStyleNode const style(TEXT_STYLE_PAGE_BODY);
         m_ServerDetails->AppendNode(style);
     }
     RenderDisplayList description;
@@ -1123,7 +1122,7 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
         m_ServerDetails->AppendNode(paragraph);
     }
     {
-        CStyleNode const style(0x76ec);
+        CStyleNode const style(TEXT_STYLE_PAGE_BODY);
         m_ServerDetails->AppendNode(style);
     }
     if (server->AllowNewPlayers == 0)

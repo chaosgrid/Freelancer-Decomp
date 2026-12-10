@@ -49,7 +49,7 @@ struct CThornDeformable : CThornComponent
     bool FindActor(char const* inActorName, void** outActorField,
                    CCharacterObject** outActor) override;
     InstanceIndex GetEngineInstance() override;
-    void SetScene(void* scene) override;
+    void SetScene(CThornScene* scene) override;
     void SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
                   unsigned char runningLights) override;
 

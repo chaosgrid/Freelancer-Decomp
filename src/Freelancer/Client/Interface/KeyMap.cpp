@@ -28,6 +28,17 @@ namespace
     // The KeyMap nickname table, 0xcc entries.
     unsigned const KEY_CMD_NICKNAME_COUNT = 0xCC;
 
+    // The string ids of the mouse key names, one per MOUSE_KEY_* code.
+    constexpr unsigned IDS_MOUSE_WHEEL = 0x4ea;
+    constexpr unsigned IDS_MOUSE_BUTTON0 = 0x3a6;
+    constexpr unsigned IDS_MOUSE_BUTTON1 = 0x3a7;
+    constexpr unsigned IDS_MOUSE_BUTTON2 = 0x3a8;
+    constexpr unsigned IDS_MOUSE_BUTTON3 = 0x3a9;
+    constexpr unsigned IDS_MOUSE_BUTTON4 = 0x3aa;
+    constexpr unsigned IDS_MOUSE_BUTTON5 = 0x3ab;
+    constexpr unsigned IDS_MOUSE_BUTTON6 = 0x3ac;
+    constexpr unsigned IDS_MOUSE_BUTTON7 = 0x3ad;
+
     char const* const g_KeyCmdNicknames[KEY_CMD_NICKNAME_COUNT] = {
 #include "KeyMapNicknames.inc"
     };
@@ -907,38 +918,38 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
     }
     else
     {
-        unsigned ids = 0x3ae;
+        unsigned ids = IDS_DASHES;
         switch ((int)binding->VirtualKey)
         {
         case MOUSE_KEY_WHEEL:
-            ids = 0x4ea;
+            ids = IDS_MOUSE_WHEEL;
             break;
         case MOUSE_KEY_BUTTON7:
-            ids = 0x3ad;
+            ids = IDS_MOUSE_BUTTON7;
             break;
         case MOUSE_KEY_BUTTON6:
-            ids = 0x3ac;
+            ids = IDS_MOUSE_BUTTON6;
             break;
         case MOUSE_KEY_BUTTON5:
-            ids = 0x3ab;
+            ids = IDS_MOUSE_BUTTON5;
             break;
         case MOUSE_KEY_BUTTON4:
-            ids = 0x3aa;
+            ids = IDS_MOUSE_BUTTON4;
             break;
         case MOUSE_KEY_BUTTON3:
-            ids = 0x3a9;
+            ids = IDS_MOUSE_BUTTON3;
             break;
         case MOUSE_KEY_BUTTON2:
-            ids = 0x3a8;
+            ids = IDS_MOUSE_BUTTON2;
             break;
         case MOUSE_KEY_BUTTON1:
-            ids = 0x3a7;
+            ids = IDS_MOUSE_BUTTON1;
             break;
         case MOUSE_KEY_BUTTON0:
-            ids = 0x3a6;
+            ids = IDS_MOUSE_BUTTON0;
             break;
         default:
-            ids = 0x3ae;
+            ids = IDS_DASHES;
             break;
         }
         GetIDsStringWWithRawFallback(ids, keyName, 256);

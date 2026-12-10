@@ -69,7 +69,7 @@ void GFScript::Spawn()
     for (index = 0; index < count; ++index)
         m_Spawned[index] = nullptr;
 
-    CThornComponent* lastScene = nullptr;
+    CThornScene* lastScene = nullptr;
     for (index = 0; index < count; ++index)
     {
         ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
@@ -101,8 +101,8 @@ void GFScript::Spawn()
             char const* const scenePriority = ThornGetUserString(m_Engine, index, "priority");
             if (scenePriority != nullptr)
                 m_Priority = MsvcrtAtoi(scenePriority);
-            object = SpawnScene(snap);
-            lastScene = object; // null or not
+            lastScene = SpawnScene(snap); // null or not
+            object = lastScene;
             break;
         }
         case THORN_ENTITY_MARKER:
@@ -225,7 +225,7 @@ void GFScript::Spawn()
 
 // The original also takes the entity index and never reads it.
 // Retail: 0x0044d630
-CThornComponent* GFScript::SpawnScene(ThornEntitySnap const* snap)
+CThornScene* GFScript::SpawnScene(ThornEntitySnap const* snap)
 {
     return new CThornScene(m_Frame, this, snap);
 }

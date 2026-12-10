@@ -36,6 +36,10 @@ namespace
     // The source path the error messages name.
     char const* const g_RichDisplayCpp = "E:\\FL\\Scratch\\Source\\Client\\Interface\\RichDisplay.cpp";
 
+    // The key record modifier bits the formatting keys take as Control held: KEY_MOD_CONTROL
+    // (KeyMap.h) and the bit above it, which the key records never set.
+    constexpr unsigned CONTROL_MODIFIER_MASK = 0xc;
+
     // The lazily acquired math engine every function in this file tests and fills in place.
     CI3DMathEngine* g_RichTextMathEngine = nullptr;
 
@@ -114,7 +118,6 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_HoverInfo.AuxField = 0;
     m_HoverInfo.Live = 0;
 
-    m_DebugWin = nullptr;
     m_DrawFrame = 0;
     m_SkipUpload = 0;
     m_FrameColor[0] = 0x00;
@@ -170,9 +173,6 @@ CBaseRichTextWin::CBaseRichTextWin()
 // Retail: 0x00579620
 CBaseRichTextWin::~CBaseRichTextWin()
 {
-    // The DebugWindow branch (DestroyWindow, delete) is not ported: m_DebugWin is only ever
-    // written null (see the header), so it never runs.
-
     // The hover record goes first in the original; it is torn down here because the members
     // below it are released by hand in this body. ~ToolTipHoverInfo then finds it empty.
     m_HoverInfo.Destroy();
@@ -241,8 +241,6 @@ bool CBaseRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_NormWidth = 0.4f;
     m_NormHeight = 0.3f;
     EnsureSurface();
-    // The original's DebugWindow window creation (class "RichDisplayDebugWindow") here is dead
-    // and not ported: m_DebugWin is always null.
     return result;
 }
 
@@ -1004,7 +1002,6 @@ bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_NormWidth = 0.4f;
     m_NormHeight = 0.3f;
     EnsureSurface();
-    // The dead DebugWindow creation is not ported.
     RdlClear(m_Content);
     return result;
 }
@@ -1369,28 +1366,28 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
             break;
         case 'B':
             // Ctrl+B: bit 0 of the attributes toggled when allowed.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_BOLD) != 0 && (record->Modifiers & 0xc) != 0)
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_BOLD) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
                 m_CurrentAttr.Packed ^= TEXT_ATTR_BOLD;
             else
                 result = false;
             break;
         case 'I':
             // Ctrl+I: bit 1.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_ITALIC) != 0 && (record->Modifiers & 0xc) != 0)
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_ITALIC) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
                 m_CurrentAttr.Packed ^= TEXT_ATTR_ITALIC;
             else
                 result = false;
             break;
         case 'U':
             // Ctrl+U: bit 2.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_UNDERLINE) != 0 && (record->Modifiers & 0xc) != 0)
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_UNDERLINE) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
                 m_CurrentAttr.Packed ^= TEXT_ATTR_UNDERLINE;
             else
                 result = false;
             break;
         case VK_ADD:
             // Ctrl+numpad plus: the size field (bits 3..7) up one, capped at 0xf8.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & 0xc) != 0)
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
             {
                 unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
                 if ((low & TEXT_ATTR_FONT_MASK) < TEXT_ATTR_FONT_MASK)
@@ -1408,7 +1405,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
         case VK_SUBTRACT:
             // Ctrl+numpad minus: the size field down, stopping at 0. Retail's arithmetic (minus
             // 1, xor with the inverted low bits) is kept as is.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & 0xc) != 0)
+            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
             {
                 unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
                 if ((low & TEXT_ATTR_FONT_MASK) != 0)

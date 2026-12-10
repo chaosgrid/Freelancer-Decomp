@@ -38,14 +38,32 @@ namespace
                                                    (double)FILTER_LABEL_X +
                                                    (double)0.0299999993f);
 
+    // The rows' label and tool tip string ids, one pair per CServerFilter flag.
+    constexpr unsigned IDS_FILTER_PING = 0x60078;
+    constexpr unsigned IDS_FILTER_KNOWN = 0x60074;
+    constexpr unsigned IDS_FILTER_VERSION = 0x60073;
+    constexpr unsigned IDS_FILTER_PASSWORD = 0x60077;
+    constexpr unsigned IDS_FILTER_LAN = 0x60075;
+    constexpr unsigned IDS_TIP_FILTER_PING = 0x1b58;
+    constexpr unsigned IDS_TIP_FILTER_KNOWN = 0x1b59;
+    constexpr unsigned IDS_TIP_FILTER_VERSION = 0x1b5a;
+    constexpr unsigned IDS_TIP_FILTER_PASSWORD = 0x1b5c;
+    constexpr unsigned IDS_TIP_FILTER_LAN = 0x1b5d;
+
     // In the original, row 0's y and DataX (0.12f) are constant data and every other field is
-    // set by a static initializer.
+    // set by a static initializer. The rows are, in order, FilterPing, FilterKnown,
+    // FilterVersion, FilterPassword and FilterLan.
     ServerFilterRowDesc const g_ServerFilterRows[5] = {
-        {0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, 0.119999997f, 1, 0x60078, 0x1b58},
-        {0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, 0x60074, 0x1b59},
-        {0.0f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, 0x60073, 0x1b5a},
-        {-0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, 0x60077, 0x1b5c},
-        {-0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, 0x60075, 0x1b5d},
+        {0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, 0.119999997f, 1, IDS_FILTER_PING,
+         IDS_TIP_FILTER_PING},
+        {0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, IDS_FILTER_KNOWN,
+         IDS_TIP_FILTER_KNOWN},
+        {0.0f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, IDS_FILTER_VERSION,
+         IDS_TIP_FILTER_VERSION},
+        {-0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, IDS_FILTER_PASSWORD,
+         IDS_TIP_FILTER_PASSWORD},
+        {-0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, IDS_FILTER_LAN,
+         IDS_TIP_FILTER_LAN},
     };
 
     // The number in the rows' names ("FilterCheck%d" ...), starts at 1 and is raised by every
@@ -101,7 +119,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         LoadIDsIntoRdl(desc.LabelIDs, text); // result ignored
         Label->ClearContent();
         {
-            CStyleNode const style(0x5724);
+            CStyleNode const style(TEXT_STYLE_PAGE_LABEL);
             Label->AppendNode(style);
         }
         Label->AppendContent(text);

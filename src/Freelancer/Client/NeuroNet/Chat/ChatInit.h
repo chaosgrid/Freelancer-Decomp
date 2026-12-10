@@ -54,10 +54,18 @@ extern const ChatID CHAT_ID_GROUP_INVITE;   // {4, 1} -- the group wire channel
 void ChatRegisterTextStyles();
 
 // StyleCollection ids ChatRegisterTextStyles registers, named after the text that uses them.
-// The ids without a name here (0xd5ec, 0xe784, 0x66b7, 0x2b34, 0x66ac, 0x867f, 0x686c, 0x76ec)
-// have no settled use.
+// The ids without a name here (0xd5ec, 0xe784, 0x66b7, 0x2b34, 0x66ac, 0x867f, 0x686c) have no
+// settled use. TEXT_STYLE_PAGE_LABEL and TEXT_STYLE_PAGE_PROMPT are not registered here.
 enum ChatTextStyle : unsigned short
 {
+    // Front-end page body text: the server details and the message of the day. The
+    // TEXT_STYLE_BODY attributes.
+    TEXT_STYLE_PAGE_BODY = 0x76ec,
+    // Front-end labels and short values: the single-player character details, the server
+    // filter labels, the ESRB notice.
+    TEXT_STYLE_PAGE_LABEL = 0x5724,
+    // The server list's LAN / Internet subtitles and the multiplayer type prompts.
+    TEXT_STYLE_PAGE_PROMPT = 0xc9b7,
     TEXT_STYLE_CHAT_SYSTEM = 0xd801,      // the system channel (also the group channel's list row)
     TEXT_STYLE_CHAT_LOCAL = 0x1d9d,       // the local channel
     TEXT_STYLE_CHAT_GROUP = 0xba28,       // the group channel (the input prefix)

@@ -116,7 +116,7 @@ void ChatRegisterTextStyles()
                                  ((unsigned long)g_HUDChromeColorRGBA[2] << 16);
     ChatStyleTakeColor(g_ChatStyleAttrsBody, chrome);
     StyleCollection::SetStyle(TEXT_STYLE_BODY, g_ChatStyleAttrsBody);
-    StyleCollection::SetStyle(0x76ec, g_ChatStyleAttrsBody);
+    StyleCollection::SetStyle(TEXT_STYLE_PAGE_BODY, g_ChatStyleAttrsBody);
     ChatStyleTakeColor(g_ChatStyleAttrs_686c, chrome);
     StyleCollection::SetStyle(0x686c, g_ChatStyleAttrs_686c);
     ChatStyleTakeColor(g_ChatStyleAttrsCardTitle, chrome);

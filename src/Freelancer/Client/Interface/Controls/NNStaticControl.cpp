@@ -435,7 +435,7 @@ void CNNStaticControl::Draw()
     {
         // The instance's box projected by the Win3D camera, truncated, shrunk by two pixels and
         // flipped in y; off-screen or clipped boxes draw nothing.
-        Win3DGetViewport(0xba2, savedViewport);
+        Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
         float const* const at = (const float*)m_MeshHolder.GetPosition();
         placed = {at[0], at[1], at[2]};
         ICamera* const winCamera = AsCamera(Win3DGetCamera());
@@ -497,12 +497,12 @@ void CNNStaticControl::Draw()
         SetHolderTint(&m_MeshHolder, mesh);
         if (m_NoZEnable != 0)
         {
-            Win3DEnable(0xb71);
+            Win3DEnable(WIN3D_DEPTH_TEST);
             if (m_ZClear != 0)
             {
                 // Drawn straight through the renderer with a scaled identity.
                 IRenderPipeline* const pipe = DALib::g_Pipeline;
-                pipe->SetRenderState(D3DRS_ZFUNC, 8);
+                pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
                 pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
                 Transform scaled;
                 TransformSetIdentity(scaled);
@@ -517,13 +517,13 @@ void CNNStaticControl::Draw()
         }
         else
         {
-            Win3DDisable(0xb71);
+            Win3DDisable(WIN3D_DEPTH_TEST);
             m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, 0, scale, 0);
         }
     }
 
     // The wire pass.
-    Win3DDisable(0xb71);
+    Win3DDisable(WIN3D_DEPTH_TEST);
     if (m_NoWireRender == 0)
     {
         if (m_NoZEnable != 0)
@@ -546,7 +546,7 @@ void CNNStaticControl::Draw()
                              savedViewport[3], g_StaticControlCpp, 0x185);
         m_MeshHolder.SetPosition(&placed);
     }
-    Win3DDisable(0xb71);
+    Win3DDisable(WIN3D_DEPTH_TEST);
     PostDraw();
 }
 

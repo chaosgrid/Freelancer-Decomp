@@ -506,7 +506,7 @@ void CShipViewControl::Draw()
     m_Camera.SetFovY(m_FovY);
     m_Camera.SetViewportEx(m_ScreenRect, 1);
     int savedViewport[4];
-    Win3DGetViewport(0xba2, savedViewport);
+    Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
     ICamera* const viewCamera = AsCamera(&m_Camera);
     Win3DSetViewport(viewCamera, g_ShipViewControlCpp, 0x1d8);
 
@@ -527,11 +527,11 @@ void CShipViewControl::Draw()
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     // 0x300 is the render flag word.
     DALib::g_Renderer->RenderInstance(viewCamera, m_Instance, 1.0f, 0x300, nullptr, nullptr);
-    Win3DDisable(0xb71);
+    Win3DDisable(WIN3D_DEPTH_TEST);
     pipe->SetRenderState(D3DRS_ZENABLE, 0);
     pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-    Win3DDisable(0xb71);
+    Win3DDisable(WIN3D_DEPTH_TEST);
 
     // The Win3D camera and the saved viewport back, white ambient.
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
@@ -1021,7 +1021,8 @@ void CShipViewControl::SelectInstance(long newSelection, bool flag, int unused)
     (void)unused;
     if (newSelection == -1)
         return;
-    m_ViewFlags = (unsigned char)((m_ViewFlags & ~0x10) | (flag ? 0x10 : 0));
+    m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_INSTANCE_FLAG) |
+                                  (flag ? SHIP_VIEW_INSTANCE_FLAG : 0));
     m_SelInstance = newSelection;
     float radius;
     Vector centre;
@@ -1052,7 +1053,8 @@ void CShipViewControl::SelectHPClass(int hpClass, Archetype::CEquipmentArchetype
     m_SelHPClass = hpClass;
     m_SelWeapon = weapon;
     m_SelShield = shield;
-    m_ViewFlags = (unsigned char)((m_ViewFlags & 0xcf) | (flag ? 0x20 : 0));
+    m_ViewFlags = (unsigned char)((m_ViewFlags & ~(SHIP_VIEW_INSTANCE_FLAG | SHIP_VIEW_HP_CLASS_FLAG)) |
+                                  (flag ? SHIP_VIEW_HP_CLASS_FLAG : 0));
     m_SelInstance = -1;
 }
 
@@ -1065,7 +1067,8 @@ void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool flag)
     m_SelHPClass = hpClass;
     m_SelWeapon = weapon;
     m_SelShield = shield;
-    m_ViewFlags = (unsigned char)((m_ViewFlags & 0xcf) | (flag ? 0x20 : 0));
+    m_ViewFlags = (unsigned char)((m_ViewFlags & ~(SHIP_VIEW_INSTANCE_FLAG | SHIP_VIEW_HP_CLASS_FLAG)) |
+                                  (flag ? SHIP_VIEW_HP_CLASS_FLAG : 0));
     m_SelInstance = -1;
 }
 
@@ -1084,7 +1087,8 @@ void CShipViewControl::SelectGood(unsigned goodID, bool flag)
     m_SelShield = shield;
     m_SelHPClass = hpClass;
     m_SelWeapon = weapon;
-    m_ViewFlags = (unsigned char)((m_ViewFlags & 0xcf) | (flag ? 0x20 : 0));
+    m_ViewFlags = (unsigned char)((m_ViewFlags & ~(SHIP_VIEW_INSTANCE_FLAG | SHIP_VIEW_HP_CLASS_FLAG)) |
+                                  (flag ? SHIP_VIEW_HP_CLASS_FLAG : 0));
     m_SelInstance = -1;
 }
 

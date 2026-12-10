@@ -54,6 +54,10 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The value bits of a base, room or location id; the top two bits are flags. An id with no
+    // value bit counts as no id.
+    constexpr unsigned ID_VALUE_MASK = 0x3fffffff;
+
     // Raised by EnterGameflowBase; while it is set ApplyLocationAudio keeps a music / ambience
     // whose loop flag is clear, and it clears the flag itself. No other writer.
     static bool g_LocationKeepAudio = false;
@@ -778,7 +782,7 @@ CRoomRuntime* GetClientCurrentLocationRuntime()
 {
     // Only the low 30 bits are tested, but the map is searched with the whole
     // value.
-    if ((g_LocationCurrentRoom & 0x3fffffff) == 0)
+    if ((g_LocationCurrentRoom & ID_VALUE_MASK) == 0)
         return nullptr;
     FLocationRoomEntry* const entry = FindLocationRoomEntry(g_LocationCurrentRoom);
     return entry->Runtime;
@@ -803,7 +807,7 @@ void UnloadClientLocationRoomState(unsigned locationID)
 ICamera* GetClientRoomCamera()
 {
     // Same low-30-bit test as GetClientCurrentLocationRuntime.
-    if ((g_LocationCurrentRoom & 0x3fffffff) == 0)
+    if ((g_LocationCurrentRoom & ID_VALUE_MASK) == 0)
         return nullptr;
     FLocationRoomEntry* const entry = FindLocationRoomEntry(g_LocationCurrentRoom);
     if (entry->Runtime == nullptr)
@@ -917,7 +921,7 @@ void ResetClientLocationController()
 void TickClientLocationController(float deltaSeconds)
 {
     unsigned const pending = g_LocationPendingRoom;
-    if ((pending & 0x3fffffff) == 0)
+    if ((pending & ID_VALUE_MASK) == 0)
         return;
     // x87 compare: less or unordered keeps waiting.
     g_LocationPendingElapsed += deltaSeconds;
@@ -999,7 +1003,7 @@ void ChangeClientLocation(unsigned location)
     if (oldBase != 0 && newBase != 0 && oldBase != newBase)
     {
         // A base change.
-        if ((g_LocationCurrentRoom & 0x3fffffff) != 0)
+        if ((g_LocationCurrentRoom & ID_VALUE_MASK) != 0)
             LeaveClientLocationRoom(g_LocationCurrentRoom);
         FLocationBaseEntry* const oldEntry = FindLocationBaseEntry(oldBase);
         oldEntry->RefCount -= 1;
@@ -1022,7 +1026,7 @@ void ChangeClientLocation(unsigned location)
         SetPlayerLocationID(location);
         SetGameflowLocationBase(newBase);
     }
-    else if ((g_LocationCurrentRoom & 0x3fffffff) != 0)
+    else if ((g_LocationCurrentRoom & ID_VALUE_MASK) != 0)
     {
         // The same base: leave the current location.
         unsigned const current = g_LocationCurrentRoom;
@@ -1080,11 +1084,11 @@ void ChangeClientLocation(unsigned location)
 void LeaveClientLocationBase()
 {
     unsigned const base = g_LocationCurrentBase;
-    if ((base & 0x3fffffff) == 0)
+    if ((base & ID_VALUE_MASK) == 0)
         return;
 
     unsigned const current = g_LocationCurrentRoom;
-    if ((current & 0x3fffffff) != 0)
+    if ((current & ID_VALUE_MASK) != 0)
     {
         NNArrivalTextDestroy();
         FLocationRoomEntry* const roomEntry = FindLocationRoomEntry(g_LocationCurrentRoom);

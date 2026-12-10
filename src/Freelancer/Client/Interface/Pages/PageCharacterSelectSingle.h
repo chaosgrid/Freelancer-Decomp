@@ -39,7 +39,9 @@ enum CharSelectSingleCommand
 {
     CHAR_SELECT_SINGLE_CMD_DELETE = 0x3002,
     CHAR_SELECT_SINGLE_CMD_LOAD = 0x3003,
-    CHAR_SELECT_SINGLE_CMD_MAIN_MENU = 0x300c
+    CHAR_SELECT_SINGLE_CMD_MAIN_MENU = 0x300c,
+    // Sent to itself when the delete confirm says no.
+    CHAR_SELECT_SINGLE_CMD_CONFIRM_NO = 0xf003
 };
 
 // CPageCharacterSelectSingle::m_LeaveDirection: where the page goes once its leave slide has
