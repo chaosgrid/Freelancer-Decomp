@@ -1,10 +1,10 @@
-// HUD_Targetable_Objects' lead markers, aim point and alerts (missile, trail, lag). The class
+// CHUDTargetableObjects' lead markers, aim point and alerts (missile, trail, lag). The class
 // is declared in HUDTargetableObjects.h.
 //
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp, class HUD_Targetable_Objects.
 
 #include "HUDTargetableObjects.h"
-#include "Common/Archetype.h"  // Archetype::CRootArchetype, OBJ_* classes, HP_TYPE_TORPEDO
+#include "Common/Archetype.h"
 #include "DALib/Net.h"
 #include "Core/GameOptions.h"
 #include "Interface/UISounds.h"
@@ -39,10 +39,10 @@
 // Constants local to this file.
 namespace
 {
-    // DAT_00674b50 / DAT_00674b4c -- the static initialisers LAB_004e8020 / LAB_004e8040.
-    unsigned const VOICE_INCOMING_TORPEDO = CreateID("incoming_torpedo");   // DAT_00674b50
+    // The missile alert's voice lines.
+    unsigned const VOICE_INCOMING_TORPEDO = CreateID("incoming_torpedo");
 
-    unsigned const VOICE_INCOMING_MISSILE = CreateID("incoming_missile");   // DAT_00674b4c
+    unsigned const VOICE_INCOMING_MISSILE = CreateID("incoming_missile");
 } // namespace
 
 // Retail: 0x004f1dd0
@@ -55,7 +55,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
     int const lastColumn = (int)g_RenderSurfaceWidth - 1;
     int const lastRow = (int)g_RenderSurfaceHeight - 1;
 
-    // Every gameobj of ObjDB bucket 9 (FUN_00540fc0).
+    // Every gameobj of ObjDB bucket 9.
     int const kind = (int)ClientGameobjKind::DYNAMIC_ASTEROID;
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&kind); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
@@ -100,7 +100,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
         if (clamped)
             continue;
 
-        // No null test on the player's ship, as retail.
+        // No null test on the player's ship, as in the original.
         CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
         Vector lead;
         if (!playerShip->GetTgtLeadFirePos(objRW, lead))
@@ -117,26 +117,26 @@ void CHUDTargetableObjects::CollectLeadMarkers()
     }
 }
 
+// Retail: 0x004f2070
 void CHUDTargetableObjects::DrawLeadMarkers()
 {
-    // FUN_004f2070. FUN_0040f130's result is not used; the player is not null-tested (Render
+    // GetClientSoundListenerObject's result is not used; the player is not null-tested (Render
     // calls this only for a player ship).
     GetClientSoundListenerObject();
     IObjRW* const player = GetPlayerObjRW();
     IObjRW* playerTarget = nullptr;
     player->GetTarget(playerTarget);
 
-    // The red of DAT_00679ba8 as A:R:G:B, once with its alpha and once with alpha 0 for the
-    // edges.
+    // The palette red as A:R:G:B, once with its alpha and once with alpha 0 for the edges.
     unsigned char const* const red = reinterpret_cast<unsigned char const*>(&g_NNPaletteRed);
     unsigned long const edgeColor = ((unsigned long)red[0] << 16) |
                                     ((unsigned long)red[1] << 8) |
                                     (unsigned long)red[2];
     unsigned long const color = ((unsigned long)red[3] << 24) | edgeColor;
 
-    // A cross on every marker whose object is still there: 6 pixels of the 640-wide unit
-    // (DAT_005d966c, DAT_005d4f08) on the player's target, 2 on any object of type 0x55f0000,
-    // none otherwise; a zero size draws nothing (NaN draws).
+    // A cross on every marker whose object is still there: 6 pixels of the 640-wide unit on the
+    // player's target, 2 on a fighter, freighter, gunboat, cruiser, transport, mining ship,
+    // guided munition or mine, none otherwise; a zero size draws nothing (NaN draws).
     for (std::list<HUDLeadMarker>::iterator it = m_LeadMarkers.begin(); it != m_LeadMarkers.end();
          ++it)
     {
@@ -147,8 +147,8 @@ void CHUDTargetableObjects::DrawLeadMarkers()
         unsigned type = 0;
         object->GetType(type);
         float size = 0.0f;
-        // Port-only Hor+: marker size follows the height-scaled interface (retail: the surface
-        // width, DAT_00610850).
+        // Port-only Hor+: marker size follows the height-scaled interface; the original uses the
+        // surface width.
         double const unit = WidescreenEquivalentSurfaceWidth() * (double)0.0015625f;
         if (object == playerTarget)
             size = (float)(unit * 6.0);
@@ -183,9 +183,9 @@ void CHUDTargetableObjects::UpdateAimPoint()
     if (playerTarget != nullptr)
         playerTargetID = playerTarget->GetID();
 
-    // A simple under the camera ray moving slower than 5 (|v|^2 < 25, DAT_005d9670; summed x, y,
-    // z) with any of the type bits 0x107ffdff counts; its client object's attitude towards the
-    // player becomes the fire attitude.
+    // A simple under the camera ray moving slower than 5 (|v|^2 < 25, summed x, y, z) that is a
+    // ship, a solar or loot counts; its client object's attitude towards the player becomes the
+    // fire attitude.
     bool rayUsed = false;
     CObject* const rayTarget = m_RayHit.Object;
     if (rayTarget != nullptr && IsObjectClass(rayTarget, CObject::CLASS_SIMPLE))
@@ -228,8 +228,8 @@ void CHUDTargetableObjects::UpdateAimPoint()
 
     // The lead marker nearest the camera among those whose screen position lies within a radius
     // of the cursor (0.003 for the player's target, else 0.002 -- compared against the squared
-    // distance, as retail does), nearer than the depth to beat. The marker's watcher is not
-    // null-tested before get_id, as retail.
+    // distance, as in the original), nearer than the depth to beat. The marker's watcher is not
+    // null-tested before GetID, as in the original.
     HUDLeadMarker const* best = nullptr;
     for (std::list<HUDLeadMarker>::iterator it = m_LeadMarkers.begin(); it != m_LeadMarkers.end();
          ++it)
@@ -245,7 +245,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
         if (!(screenDistSq < (double)radius))
             continue;
         Vector const* const cameraPos = camera->GetPosition();
-        Vector offset;   // rounded to float, as retail's FUN_00422b80
+        Vector offset;   // rounded to float, as in the original
         offset.x = marker.LeadWorld.x - cameraPos->x;
         offset.y = marker.LeadWorld.y - cameraPos->y;
         offset.z = marker.LeadWorld.z - cameraPos->z;
@@ -260,9 +260,9 @@ void CHUDTargetableObjects::UpdateAimPoint()
         bestAttitude = GetAttitudeClass(player, object);
     }
 
-    // A marker latches the fire attitude; unless auto-aim is set to 5
-    // (options 0x35 > 0 and 0x36 == 5), a marker within 0.001 (DAT_005d8f14) of the cursor puts
-    // the aim point on its lead position.
+    // A marker latches the fire attitude; unless auto-aim is set to 5 (GAME_OPT_PLAYER_GROUP > 0
+    // and GAME_OPT_AUTO_AIM == 5), a marker within 0.001 of the cursor puts the aim point on its
+    // lead position.
     m_FireAttitudeFlag = 0;
     if (best != nullptr)
     {
@@ -303,7 +303,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     }
 
     // No marker -- the cursor ray (summed y, z, x) out to the farthest active gun's range (no
-    // null test on the player's ship, as retail), or 1e10 when that fails.
+    // null test on the player's ship, as in the original), or 1e10 when that fails.
     Vector direction;
     camera->Unproject(&direction, (float)cursorX, (float)cursorY);
     double const invLength = 1.0 / std::sqrt((double)direction.y * direction.y +
@@ -332,9 +332,10 @@ void CHUDTargetableObjects::UpdateAimPoint()
     m_AimPoint.z = scaled.z + origin->z;
 }
 
+// Retail: 0x004f18d0
 void CHUDTargetableObjects::UpdateMissileAlert()
 {
-    // FUN_004f18d0. The blink timer (0.1, DAT_005d8ef0) -- below it nothing happens; at or past
+    // The blink timer (0.1) -- below it nothing happens; at or past
     // the period the phase flips and the timer restarts.
     bool toggled = false;
     double const timer =
@@ -349,9 +350,9 @@ void CHUDTargetableObjects::UpdateMissileAlert()
         toggled = true;
     }
 
-    // The nearest scanned missile (type 0x1000000) targeting the player, by squared distance
+    // The nearest scanned missile (OBJ_GUIDED) targeting the player, by squared distance
     // (summed z, y, x; ordered <). The first one found since the alert went dark queues the
-    // voice line: "incoming_torpedo" for a munition of hp type 0xa (hp_torpedo), else
+    // voice line: "incoming_torpedo" for a munition of HP_TYPE_TORPEDO, else
     // "incoming_missile".
     float nearest = 1.0e12f;
     bool any = false;
@@ -400,9 +401,9 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     }
 
     // Shown while a missile is there and the phase is off; the warned latch follows "any". With
-    // none, the period drops back to 0.1; with one, a flip rings UI sound 0x19
-    // ("ui_incoming_missile") and the period becomes sqrt(nearest) * 0.001 (DAT_005c75f8), at
-    // least 0.1; the unrounded double is compared.
+    // none, the period drops back to 0.1; with one, a flip rings UI_SOUND_INCOMING_MISSILE
+    // ("ui_incoming_missile") and the period becomes sqrt(nearest) * 0.001, at least 0.1; the
+    // unrounded double is compared.
     uintptr_t const hide = (any && m_MissileBlinkOn == 0) ? 0u : 1u;
     m_MissileAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
     m_MissileWarned = any ? 1 : 0;
@@ -419,9 +420,10 @@ void CHUDTargetableObjects::UpdateMissileAlert()
         m_MissileBlinkPeriod = 0.1f;
 }
 
+// Retail: 0x004f1800
 void CHUDTargetableObjects::UpdateTrailAlert()
 {
-    // FUN_004f1800. The blink timer (0.5, DAT_005d8ef4) -- below it nothing happens; at or past
+    // The blink timer (0.5) -- below it nothing happens; at or past
     // the period (NaN not) it restarts with the period 0.5 and the phase flips.
     double const timer =
         GetClientFrameTimeCapped() + (double)m_TrailBlinkTimer;
@@ -436,7 +438,7 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     }
 
     // Shown while the player's ship has a behaviour manager whose
-    // closest trailing ship is nearer than 500 (DAT_005d8ef8; ordered <) and the phase is off.
+    // closest trailing ship is nearer than 500 (ordered <) and the phase is off.
     uintptr_t hide = 1;
     CEqObj* const playerShip =
         static_cast<CEqObj*>(PlayerObjectOfClass(GetPlayerObjRW(), CObject::CLASS_SHIP));
@@ -452,10 +454,10 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     m_TrailAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
 }
 
+// Retail: 0x004f1b40
 void CHUDTargetableObjects::UpdateLagAlert()
 {
-    // FUN_004f1b40. Single player: nothing. Once a second (DAT_005d8f00) the timer loses a
-    // second.
+    // Single player: nothing. Once a second the timer loses a second.
     if (SinglePlayer())
         return;
     double const timer =

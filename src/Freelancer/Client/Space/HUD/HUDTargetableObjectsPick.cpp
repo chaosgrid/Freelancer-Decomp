@@ -1,4 +1,4 @@
-// HUD_Targetable_Objects' cursor picking: the camera-ray pick, the object under the cursor,
+// CHUDTargetableObjects' cursor picking: the camera-ray pick, the object under the cursor,
 // the ray target and the pickable / hostile contact nearest the cursor. The class is declared
 // in HUDTargetableObjects.h.
 //
@@ -8,7 +8,7 @@
 #include "Common/Hierarchy.h"
 #include "Common/Solar.h"
 #include "Port/BitCast.h"
-#include "Common/Archetype.h"  // OBJ_* classes
+#include "Common/Archetype.h"
 #include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/IObjInspectImpl.h"
@@ -36,7 +36,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The inlined bracket test of FUN_004ed9f0 and FUN_004ee100: the edges are computed in
+    // The bracket test of PickUnderCursor and FindPickableNearCursor: the edges are computed in
     // double, and each edge fails when unordered.
     bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursorY)
     {
@@ -69,9 +69,9 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
     PhySys::RayHit hits[8];
     int const hitCount = PhySys::FindRayCollisions(systemID, *from, *to, hits, 8);
 
-    // The first hit that is not Ignore (itself or through its root), not a shield part, and --
-    // with bSkipCloaked -- not on a ship whose m_CloakPercent is at least 1.0 (DAT_005c75dc;
-    // NaN keeps the hit).
+    // The first hit that is not ignore (itself or through its root), not a shield part, and --
+    // with skipCloaked -- not on a ship whose cloak percentage is at least 1.0 (NaN keeps the
+    // hit).
     for (int index = 0; index < hitCount; ++index)
     {
         PhySys::RayHit const& hit = hits[index];
@@ -117,7 +117,7 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
     Vector direction;
     camera->Unproject(&direction, screenX, screenY);
 
-    // Stretched to 1e7 (DAT_005dc130); the length sums y, z, x.
+    // Stretched to 1e7; the length sums y, z, x.
     double const length = std::sqrt((double)direction.y * direction.y +
                                     (double)direction.z * direction.z +
                                     (double)direction.x * direction.x);
@@ -199,7 +199,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     }
 
     // The waypoint wins unless a bracketed contact is there too whose bracket is not larger (only
-    // an ordered m_HotScreenRadius > Record->ScreenRadius keeps the waypoint). The result is "not
+    // an ordered m_HotScreenRadius > record->ScreenRadius keeps the waypoint). The result is "not
     // quiet".
     if (record != nullptr && (m_HotIndex < 0 || m_HotScreenRadius > record->ScreenRadius))
     {
@@ -250,11 +250,10 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
                   playerShip, true);
     PickRayTarget(&hit, &m_PickID, &m_PickSubObjID);
 
-    // The squared distance a hostile contact has to beat; retail keeps it in the argument's own
-    // stack slot. With a ray pick it is FLT_MAX squared, which overflows to +inf as a float. With
-    // the nearest pickable object it is that object's squared distance from the camera, summed
-    // z, x, y. With neither, the slot still holds bQuiet's dword (1 or 0) read as a float: the
-    // smallest denormal or +0.
+    // The squared distance a hostile contact has to beat. With a ray pick it is FLT_MAX squared,
+    // which overflows to +inf as a float. With the nearest pickable object it is that object's
+    // squared distance from the camera, summed z, x, y. With neither it is, as in the original,
+    // quiet's value (1 or 0) read as float bits: the smallest denormal or +0.
     float hostileLimit = 0.0f;
     if (m_PickID != 0)
     {
@@ -344,8 +343,8 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
             outOfRange = true;
     }
 
-    // In range, the object's id -- at once for one with any of the type bits 7, otherwise only
-    // within 45 of its radii (DAT_005d95ac; summed z, y, x; ordered <). Type 0x20004000 is never
+    // In range, the object's id -- at once for a moon, planet or sun, otherwise only within 45
+    // of its radii (summed z, y, x; ordered <). Non-targetable objects and asteroids are never
     // picked.
     if (!outOfRange)
     {
@@ -374,7 +373,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         }
     }
 
-    // The sub-object only for an equipped object (class 0x103) in range.
+    // The sub-object only for an equipped object (CLASS_EQ_OBJ) in range.
     CObject* const equipped = hit->Object;
     if (equipped == nullptr)
         return;
@@ -406,16 +405,17 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         *outSubObjID = SUBOBJ_ID_NONE;
 }
 
+// Retail: 0x004ee100
 CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
 {
-    // FUN_004ee100. Bucket 2 of the client ObjDB (FUN_00540fc0).
+    // Bucket 2 of the client ObjDB.
     CClientGameobj* best = nullptr;
     float bestDistance = 1.0e20f;
     int const kind = (int)ClientGameobjKind::SOLAR;
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&kind); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {
-        // A simple whose TypeBits low byte has bit 7.
+        // A simple that is a trade lane ring.
         IObjRW* const object = gameobj;
         CObject const* const target = object->Cobject();
         if (target == nullptr)
@@ -451,7 +451,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
         }
     }
 
-    // Only under 11000 (DAT_005d9610; ordered <).
+    // Only under 11000 (ordered <).
     if (bestDistance < 11000.0f)
         return best;
     return nullptr;
@@ -464,9 +464,9 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
     if (player == nullptr)
         return nullptr;
 
-    // FUN_0040f130's result is not used. The cursor as a fraction of the surface from its
-    // centre: (mouse - size * 0.5) / size, the half size (DAT_005c75e0) and the fraction rounded
-    // to float.
+    // GetClientSoundListenerObject's result is not used. The cursor as a fraction of the
+    // surface from its centre: (mouse - size * 0.5) / size, the half size and the fraction
+    // rounded to float.
     IObjRW* best = nullptr;
     float bestDistance = FLT_MAX;
     GetClientSoundListenerObject();
@@ -495,11 +495,12 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
             continue;
         if ((record.TypeFlags & OBJ_FIGHTER) == 0)
             continue;
-        // FUN_0045a490 -- hostile only.
+        // Hostile only.
         if (GetAttitudeClass(player, object) != -1)
             continue;
 
-        // The contact's circle, in the same units, holds the cursor (DAT_005d8f20; NaN fails).
+        // The contact's circle, in the same units and widened by 0.003, holds the cursor (NaN
+        // fails).
         double const dx = (double)cursorFracX -
                           ((double)record.Screen.x - (double)halfWidth) / width;
         double const dy = (double)cursorFracY -

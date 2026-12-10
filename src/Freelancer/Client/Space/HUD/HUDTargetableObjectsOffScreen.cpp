@@ -1,4 +1,4 @@
-// HUD_Targetable_Objects' off-screen contacts: the edge arrow of a contact outside the view.
+// CHUDTargetableObjects' off-screen contacts: the edge arrow of a contact outside the view.
 // The class is declared in HUDTargetableObjects.h.
 //
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp, class HUD_Targetable_Objects.
@@ -7,18 +7,18 @@
 #include "Common/Archetype.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Csys.h"
-#include "Common/IObjInspectImpl.h"  // IObjRW (and CEqObj, CSimple through it)
+#include "Common/IObjInspectImpl.h"
 #include "Common/Reputation.h"
 #include "HUDComm.h"
-#include "HUD_Core.h"  // HUDSampleShieldHitPoints (and g_HUDObjectsMath through it)
+#include "HUD_Core.h"
 #include "Common/Mouse.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Interface/Controls/ButtonMontage.h"
-#include "Interface/Controls/UIPulse.h"  // g_NNPaletteRed / Amber / Blue / Violet
+#include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Interface/Win3D.h"
-#include "Common/Graphics/OpenGL.h"  // Win3DBegin / Win3DEnd / Win3DVertex3f / Win3DEnable / Win3DSetBlendFunc, WIN3D_*
+#include "Common/Graphics/OpenGL.h"
 #include "HUDTargetableObjectsInternal.h"
 
 #include <cfloat>
@@ -35,10 +35,10 @@
 // Helpers local to this file.
 namespace
 {
-    // The cursor test of FUN_004f0900 (inlined twice), the same shape as FUN_004f0620's:
-    // ArrowPos through the Win3D camera (a failure is "not under the cursor"), then its distance
-    // to the cursor compared with the pick radius (DAT_005c7500, DAT_005d8f10, DAT_0067dc9c,
-    // DAT_0067dc70). An unordered or "radius below distance" compare is a miss.
+    // DrawOffScreenContact's cursor test, the same shape as DrawWaypointArrow's: arrowPos
+    // through the Win3D camera (a failure is "not under the cursor"), then its distance to the
+    // cursor compared with the pick radius. An unordered or "radius below distance" compare is a
+    // miss.
     bool IsCursorOverEdgeArrow(Vector const& arrowPos, float scale)
     {
         float screenX = 0.0f;
@@ -65,8 +65,9 @@ namespace
         return pickRadius >= cursorDistance;
     }
 
-    // One bar of the off-screen target (inlined four times): four vertices Left/Bottom, Right/Bottom, Right/Top, Left/Top at y = 0, Right being
-    // Fraction * Width + Left for a fill (bFill), else Left + Width (Fraction not read).
+    // One bar of the off-screen target: four vertices Left/Bottom, right/Bottom, right/Top,
+    // Left/Top at y = 0, right being fraction * Width + Left for a fill, else Left + Width
+    // (fraction not read).
     void EmitBarQuad(HUDMeshRect const& rect, float fraction, bool fill)
     {
         float right;
@@ -82,8 +83,8 @@ namespace
         Win3DVertex3f(rect.Left, 0.0f, rect.Top);
     }
 
-    // A palette colour at three quarters (each byte * 3 / 4 as a signed division), through
-    // Retail: 0x00421a70
+    // A palette colour at three quarters (each byte * 3 / 4 as a signed division) as the
+    // current colour.
     void SetDimmedPaletteColor(unsigned long argb)
     {
         unsigned char const* const bytes = reinterpret_cast<unsigned char const*>(&argb);
@@ -94,8 +95,8 @@ namespace
 
     Vector EdgeArrowPoint(Vector const& local)
     {
-        // The arrow point at depth -1.3 (DAT_005d8f10), as FUN_004f0620 but at 0.89 of the side edge
-        // (DAT_005d9664) or 0.855 of the top / bottom (DAT_005d9660).
+        // The arrow point at depth -1.3, as in DrawWaypointArrow but at 0.89 of the side edge or
+        // 0.855 of the top / bottom.
         CSpaceCamera const* const ui = Win3DGetCamera();
         double const absX = std::fabs((double)local.x);
         double const absYAspect =
@@ -107,7 +108,7 @@ namespace
             double edge = std::tan((double)ui->HalfFovXDeg *
                                    (double)0.0174533f) *
                           (double)(-(-1.3f)) * (double)0.89f;
-            // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
+            // Port-only Hor+: HalfFovXDeg is the 4:3 angle; the screen edge is the widened one.
             edge *= SpaceCameraHorPlusScale(ui);
             if (!(local.x > 0.0f))
                 edge = -edge;
@@ -131,11 +132,11 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004f0900
 void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecord const* record,
                                                 bool isTarget)
 {
-    // FUN_004f0900. A ship-typed record (0x7f0000) needs a ship CObject whose vibe has an
-    // affiliation.
+    // A ship-typed record (OBJ_SHIP_MASK) needs a ship CObject whose vibe has an affiliation.
     unsigned affiliation = 0;
     if ((record->TypeFlags & OBJ_SHIP_MASK) != 0)
     {
@@ -167,8 +168,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
 
     if (!isTarget)
     {
-        // Without the hat or a player ship, only a hostile (attitude <= -0.6, DAT_005d8ed8; NaN
-        // leaves) is shown.
+        // Without the hat or a player ship, only a hostile (attitude <= -0.6; NaN leaves) is
+        // shown.
         if (!hat && !playerShip && !(attitude <= -0.6f))
             return;
         // Planets, docking rings, jump gates and waypoint records never.
@@ -187,8 +188,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         m_SelectPulse = 0.0f;
     }
 
-    // The alpha. A non-target fades from 500 (loot, DAT_005d9668) or 1500 (DAT_005d8d08) out by
-    // 0.001 per unit (DAT_005c75f8; NaN keeps 1); clamped to [0, 1], times 255 truncated.
+    // The alpha. A non-target fades from 500 (loot) or 1500 out by 0.001 per unit (NaN keeps 1);
+    // clamped to [0, 1], times 255 truncated.
     double fade = 1.0;
     if (!isTarget)
     {
@@ -204,14 +205,14 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     unsigned char const backgroundRGBA[4] = {0x0c, 0x3e, 0x7a,
                                              (unsigned char)alpha};
 
-    // FUN_0054baf0's result is not used.
+    // GetPlayerObjRW's result is not used.
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
     CEngineLight::ClearRegisteredList();
     GetPlayerObjRW();
 
-    // Violet for a waypoint, else the marker colour; the HUD_Comm speaker amber over either; the
-    // alpha byte replaced.
+    // Violet for a waypoint, else the marker colour; an object the comm watches is amber over
+    // either; the alpha byte replaced.
     unsigned long color;
     if (waypoint)
     {
@@ -227,7 +228,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     reinterpret_cast<unsigned char*>(&color)[3] = (unsigned char)alpha;
     unsigned char const* const colorRGBA = reinterpret_cast<unsigned char const*>(&color);
 
-    // The contact's centre in the listener camera's frame through DAT_00674b6c's
+    // The contact's centre in the listener camera's frame through g_HUDObjectsMath's
     // InverseTransform.
     ICamera* const listener = GetClientSoundListenerObject();
     Vector const center = object->GetCenterOfMass();
@@ -256,9 +257,9 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     Vector const arrowPos = EdgeArrowPoint(local);
     arrowXform.translation = arrowPos;
 
-    // The arrow's roll -- 0 for a waypoint, else FUN_0053eb10 of the orientation's third column
-    // (rows 0 and 1). Every tile below except the waypoint pair turns by roll + pi - pi/4
-    // (DAT_005c8a5c float, DAT_005d9658 double).
+    // The arrow's roll -- 0 for a waypoint, else HUDVectorAngle of the orientation's third
+    // column (rows 0 and 1). Every tile below except the waypoint pair turns by
+    // roll + pi - pi/4.
     float roll = 0.0f;
     if (!waypoint)
         roll = HUDVectorAngle(arrowXform.rotation.e[0][2], arrowXform.rotation.e[1][2]);
@@ -267,7 +268,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
                                            (double)0.7853982f);
     float const* const point = &arrowPos.x;
 
-    // A non-target's arrow at 0.05, mode 0: the background then the arrow in Color -- loot tiles
+    // A non-target's arrow at 0.05, unmirrored: the background then the arrow in color -- loot tiles
     // for loot (then the player tiles for a player ship), the player tiles for a player ship,
     // else (and not a waypoint) the NS tiles.
     if (!isTarget)
@@ -304,8 +305,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
 
     if (waypoint)
     {
-        // The waypoint pair, unturned, at 0.1 for the target or 0.05; the cursor over it
-        // (DAT_005d9650) makes the record the hover pick. The target stops here.
+        // The waypoint pair, unturned, at 0.1 for the target or 0.05; the cursor over it makes
+        // the record the hover pick. The target stops here.
         if (m_WaypointArrow != nullptr && m_WaypointArrowBackground != nullptr)
         {
             float const size = isTarget ? 0.1f : 0.05f;
@@ -362,8 +363,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
                             0.05f, MONTAGE_MIRROR_NONE, angle);
     }
 
-    // The cursor over the arrow (DAT_005d011c) makes the object the forced pick and clears the
-    // hover record.
+    // The cursor over the arrow makes the object the forced pick and clears the hover record.
     if (IsCursorOverEdgeArrow(arrowPos, 0.03f))
     {
         g_HUDPickOverrideID = record->ObjectID;
@@ -392,7 +392,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
         }
     }
 
-    // Relative health; for a CEqObj the shield (FUN_004d4b50), its fraction only above a
+    // Relative health; for a CEqObj the shield (HUDSampleShieldHitPoints), its fraction only above a
     // positive maximum (ordered).
     bool shieldActive = false;
     CObject const* healthObject = object->Cobject();
@@ -416,8 +416,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
         }
     }
 
-    // The arrow transform times the Win3D camera's (DAT_0067dbfc) as the model-view
-    // (FUN_00422690), quads in black.
+    // The arrow transform times the Win3D camera's as the model-view, quads in black.
     if (g_HUDObjectsMath == nullptr)
         g_HUDObjectsMath = Acquire3DMathEngine();
     Transform barXform;
