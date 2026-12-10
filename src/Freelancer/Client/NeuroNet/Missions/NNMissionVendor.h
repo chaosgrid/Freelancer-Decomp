@@ -1,30 +1,16 @@
 // The mission board of a base: the list of offered missions, the text of the selected one and
 // the accept button.
 //
-// RTTI NN_MissionVendor : WinControl, Event::Handler.
-//
-// Retail: freelancer.exe, Client\nn\NN_MissionVendor.cpp, class NN_MissionVendor
-// (0048b280..0048d6b6).
+// Retail: freelancer.exe, Client\nn\NN_MissionVendor.cpp, class NN_MissionVendor.
 
 #pragma once
 
-// RTTI .?AVNN_MissionVendor@@ : WinControl, Event::Handler. operator_new(0x45c) (0x0048d638).
-// WINFACTORY<NN_MissionVendor> DAT_00671ffc "NN_MissionVendor": static init LAB_0048b2b0 (ctor
-// FUN_0048d5b0, the WINFACTORY ctor inlined, vftable 0x005d2d90; atexit LAB_0048b2d0 ->
-// FUN_00579380); Create FUN_0048d620.
-//
-// vftable 0x005d26bc -- WinControl's with these overrides:
-//   0 FUN_0048b4f0 scalar deleting dtor (FUN_0048b510), 9 LAB_0048b6e0 Create, 11 LAB_0048d440
-//   Update, 13 FUN_0048d360 Draw, 42 LAB_0048c460 SetProperty.
-// IDataViewOwner face +0x7c: vftable 0x005d26ac (WinControl's).
-// Event::Handler face +0x32c: vftable 0x005d26a4, slot 0 LAB_0048d540.
-//
 // Up to five rows of the base's mission offers (the LocationController's MissionVendorProperties
 // bucket, copied once by LoadOffers), a scroll bar, the selected offer's text, its icon and a
 // video window whose material "MV_vidmaterial" gets the offer's icon texture swapped in.
 //
-// Layout: retail's up to m_VideoMaterial, except that the std::string at +0x34c is the current
-// CRT's (retail's VC6 string is 0x10 bytes) and moves the members after it by
+// Layout: the original's up to m_VideoMaterial, except that the std::string at +0x34c is the
+// current CRT's (the original's string is 0x10 bytes) and moves the members after it by
 // MISSION_VENDOR_STRING_DELTA bytes; the port also leaves out the unused members noted below. The
 // comments give retail offsets.
 
@@ -44,22 +30,19 @@ class MissionVendorProperties;
 class CRichTextWin;
 class CUIScroll;
 
-// DAT_00672038 -- why the base has no offers (Create's no-missions text). Its only writer is
-// LAB_00437a40 (RET 8, the second argument): IClient slot 42 (ch2 0x5a
-// GFMISSIONVENDORWHYEMPTY), ported as IClientImpl::SendServerGFMissionVendorWhyEmpty
+// Why the base has no offers (Create's no-missions text). Its only writer is the
+// GFMISSIONVENDORWHYEMPTY message, IClientImpl::SendServerGFMissionVendorWhyEmpty
 // (IClientImpl.cpp).
 extern MVEmptyReason g_MissionVendorNoMissionsReason;
 
 class CNNMissionVendor : public CWinControl, public CEventHandler
 {
 public:
-    // cdecl (Context, bAccepted): 0 when the window is closed or cancelled, 1 on accept. No
-    // writer of +0x33c / +0x340 exists in freelancer.exe besides the ctor's zero.
+    // (context, accepted): 0 when the window is closed or cancelled, 1 on accept. Nothing sets
+    // m_ResultCallback or m_ResultContext besides the constructor's zero.
     typedef void (*ResultCallback)(void* context, int accepted);
 
-    // FUN_0048b2e0.
     CNNMissionVendor();
-    // FUN_0048b510 (FUN_0048b4f0 the scalar deleting wrapper).
     ~CNNMissionVendor() override;
 
     // Every control, the offers, Win3D's Create last.
@@ -68,21 +51,20 @@ public:
     void Update() override;
     // Row layers and the two frame columns, then WinControl's Draw.
     void Draw() override;
-    // slot 42 LAB_0048c460 (RET 0xc) -- clicks (0x26), hover (0x2c / 0x2d), scroll (0x3e),
-    // close (0x4e); returns 0.
+    // Clicks (WIN_NOTIFY_CLICK), hover (WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT), scroll
+    // (WIN_NOTIFY_SCROLL_VALUE), close (WIN_PROP_CLOSE_FROM_OUTSIDE); returns 0.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // Event::Handler face LAB_0048d540 (RET 4) -- USER_STACKABLE_CANCEL (0x10) closes the window.
+    // The CEventHandler face: USER_STACKABLE_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_0048c720 (thiscall) -- NavBar FUN_004424f0(0), then (for a non-null window) every
-    // child, slot 10, delete. Caller: the destructor at 0x0044d580 (vftable 0x005cc0a4), on the
-    // window FUN_0059da10("NN_MissionVendor") finds.
+    // The NavBar's service closed, then the window and its children deleted. Caller: another
+    // window's destructor, on the window found by the name "NN_MissionVendor".
     void CloseWindow();
 
-    // FUN_0048d4a0 (cdecl) -- the server's answer to an accept: bAccepted closes the window at
-    // the next Update, otherwise the selection is cleared and the reason is shown. Caller:
-    // FUN_004379b0, ch2 0x20 GFMISSIONVENDORACCEPTANCE (IClientImpl.cpp).
+    // The server's answer to an accept: an accepted offer closes the window at the next Update,
+    // otherwise the selection is cleared and the reason is shown. Caller: the
+    // GFMISSIONVENDORACCEPTANCE message (IClientImpl.cpp).
     static void OnAcceptResult(MissionVendorAcceptanceInfo const& result);
 
 private:
@@ -91,8 +73,8 @@ private:
     ResultCallback m_ResultCallback;      // +0x33c
     void* m_ResultContext;                 // +0x340
     unsigned char m_CloseRequested;       // +0x344 OnAcceptResult -> Update
-    int m_MaterialGroup;                   // +0x348 MV_videoscreen.3db (FUN_0041c850); the ctor
-                                         //        leaves it unwritten
+    // +0x348 MV_videoscreen.3db's material group; the ctor leaves it unwritten
+    int m_MaterialGroup;
     std::string m_VideoTexture;            // +0x34c the swapped-in texture name
     SwappedMaterial m_VideoMaterial;      // +0x35c "MV_vidmaterial"
     int m_ScrollOffset;                    // +0x370 first offer in row 0
@@ -110,8 +92,8 @@ private:
     CWinControl* m_SummaryIcons[5];         // +0x3b0 "MissionVendorSummaryIcon%d"
     CWinControl* m_IconFrames[5];           // +0x3c4 "MissionVendorIconFrame%d"
     CWinControl* m_SummaryBoxes[5];         // +0x3d8 "MissionVendorSummaryBox%d"
-    CWinControl* m_SummaryDests[5];         // +0x3ec "MissionVendorSummaryDest%d" (offer +0x14)
-    CWinControl* m_SummaryTitles[5];        // +0x400 "MissionVendorSummaryTitle%d" (offer +0x2c)
+    CWinControl* m_SummaryDests[5];         // +0x3ec "MissionVendorSummaryDest%d" (offer Title)
+    CWinControl* m_SummaryTitles[5];        // +0x400 "MissionVendorSummaryTitle%d" (offer Description)
     CWinControl* m_SummaryRewards[5];       // +0x414 "MissionVendorSummaryReward%d"
     CUIScroll* m_SummaryScroll;             // +0x428 "MissionVendorSummaryScroll"
     CWinControl* m_MissionDest;             // +0x42c "MissionVendorMissionDest"
@@ -128,7 +110,7 @@ private:
     unsigned char m_NoMissions;           // +0x458
 
 private:
-    // FUN_0048c770 -- copy the current base's offers, rows from the top, select offer 0.
+    // Copy the current base's offers, rows from the top, select offer 0.
     void LoadOffers();
     // Fill the five rows from m_ScrollOffset.
     void RefreshRows();
@@ -136,10 +118,9 @@ private:
     void ShowSelected();
     // The selected offer's texture in the video window and its icon.
     void UpdateVideo();
-    // Port-only helper for the sequence inlined at 0x0048b593 and 0x0048d17c: the string
-    // cleared, the swap released, the string cleared again, the swap's fields zeroed.
+    // The string cleared, the swap released, the string cleared again, the swap's fields zeroed.
     void ResetVideo();
-    // The three FUN_00459950 calls on the selected offer (Create, SetProperty 0x26,
+    // The three KnowledgeMapRevealFmtStr calls on the selected offer (Create, a click,
     // OnAcceptResult).
     void RevealSelectedOffer();
     // The control of a row in a column of row controls, null for a row outside 0..4.
@@ -151,7 +132,7 @@ private:
     CNNMissionVendor& operator=(CNNMissionVendor const&) = delete;
 };
 
-// Retail's VC6 std::string is 0x10 bytes; everything after +0x34c moves by the difference.
+// The original's std::string is 0x10 bytes; everything after +0x34c moves by the difference.
 constexpr size_t MISSION_VENDOR_STRING_DELTA = sizeof(std::string) - 0x10;
 
 struct CNNMissionVendor::LayoutCheck

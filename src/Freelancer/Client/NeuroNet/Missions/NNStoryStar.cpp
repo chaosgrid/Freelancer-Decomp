@@ -2,34 +2,34 @@
 // windows with their factories and the server message handlers that feed them. See
 // NNStoryStar.h.
 //
-// Retail: freelancer.exe, Client\nn\NN_StoryStar.cpp (004b9890..004bd5d0).
+// Retail: freelancer.exe, Client\nn\NN_StoryStar.cpp.
 
 #include "NNStoryStar.h"
 
-#include "Server/Pub.h"                 // MissionMessageType
+#include "Server/Pub.h"
 
 #include "BestPath.h"
 #include "Core/ClientState.h"
-#include "Common/Fonts/FontString.h"          // FontString (+0x28 m_LayoutGen, +0x30 m_MultiLine)
+#include "Common/Fonts/FontString.h"
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
 #include "Space/HUD/HUDTarget.h"
-#include "Common/Fonts/IDsRdl.h"              // RdlAppendNode, AppendTextMaybeXMLRdl, LoadIDsIntoRdl
+#include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/MiscUtil.h"
-#include "Common/Mouse.h"        // Get/SetClientMouseCursorDrawFlag, MouseSetCursor
+#include "Common/Mouse.h"
 #include "KnowledgeMap.h"
 #include "Network/LoginMgr.h"
 #include "Core/MainCommandHandler.h"
 #include "Interface/Pages/MenuNavState.h"
 #include "Interface/UISounds.h"
 #include "GameFlow/NavBar.h"
-#include "NeuroNet/NNArrivalText.h"      // CNNArrivalText::IsCaptionVisible (FUN_0045b2c0)
+#include "NeuroNet/NNArrivalText.h"
 #include "NeuroNet/NNLoadSave.h"
-#include "NeuroNet/NNMainButton.h"       // NN_MainButton, g_NNKeepPanelOpen (DAT_0066d359)
+#include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"      // g_NNTextScratchA / B (DAT_0066dc60 / DAT_0066fc60)
+#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
@@ -38,27 +38,26 @@
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Interface/Controls/NNButtonControl.h"
 
 #include "Common/GoodList.h"
-#include "Common/Reputation.h"    // Reputation::get_name, Reputation::Vibe::GetName
+#include "Common/Reputation.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"    // IServer::SetMissionLog (slot 76)
+#include "Server/IServer.h"
 #include "Common/CmnMisc.h"
-#include "Common/Universe.h"      // Universe::get_system / get_base / get_zone
+#include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
-#include "Port/MsvcrtCompat.h"          // MsvcrtWtoi (the formatter's digits)
+#include "Port/MsvcrtCompat.h"
 
 #include <stdint.h>
 #include <string.h>
 #include <wchar.h>
 
+// Retail: 0x004ba830
 FmtStr::Val const* FmtStrFindValue(FmtStr const* fmt, unsigned char index, unsigned short tag)
 {
-    // Retail FUN_004ba830 (NN_StoryStar.cpp, cdecl): the first Val of Fmt's list whose TypeTag
-    // (+0x08) equals Tag and whose Flags byte (+0x0a) equals Index; null when none does.
     for (FmtStr::Val const* node = fmt->GetHead(); node != nullptr; node = node->Next)
     {
         if (node->TypeTag == tag && node->Flags == index)
@@ -70,20 +69,18 @@ FmtStr::Val const* FmtStrFindValue(FmtStr const* fmt, unsigned char index, unsig
 // Helpers local to this file.
 namespace
 {
-    // The escape switch's "Override" term for 'I' and 'L'.
+    // The escape switch's override term for 'I' and 'L'.
     inline unsigned int PositiveOverride(int override)
     {
         return override > 0 ? (unsigned int)override : 0;
     }
 } // namespace
 
+// Retail: 0x004ba860
 int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool includeMission)
 {
-    // Retail FUN_004ba860 (NN_StoryStar.cpp, cdecl, 0x20dc-byte frame). Fmt->MadLibId names an
-    // ids string that is the TEMPLATE; its '%' escapes are expanded against Fmt's Val list.
-    // Every ids load below is FUN_004347e0 into the cursor with the room left, the FDUMP
-    // "Failed to load ids" at line 0x2b3 on a zero result, and the end-of-buffer rewrite --
-    // FUN_004bb140's body (AppendIDsStringOrWarn), written out inline at most sites.
+    // fmt's mad-lib id names an ids string that is the template; its '%' escapes are expanded
+    // against fmt's Val list. Every ids load below goes through AppendIDsStringOrWarn.
     wchar_t* const end = dest + destChars;
     if (fmt->GetMadLibID() == 0)
     {
@@ -111,8 +108,8 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
         }
         if (!escape)
         {
-            // A literal, re-terminated after every character. Retail stores it with no room test
-            // (004bb05d); the port drops a literal that would leave no room for the terminator.
+            // A literal, re-terminated after every character. The original stores it with no
+            // room test; here a literal that would leave no room for the terminator is dropped.
             if (cursor + 1 < end)
             {
                 *cursor = ch;
@@ -147,7 +144,6 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             }
         }
 
-        // Switch byte table 0x004bb0ec.
         FmtStr::Val const* found = nullptr;
         switch (ch)
         {
@@ -206,8 +202,8 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             break;
 
         case L'Z':
-            // A zone id below 0x40 is a sector -- "sector" (0x331b), a space (ids 1), the column
-            // letter and the row digit; anything else is the zone's own ids.
+            // A zone id below 0x40 is a sector -- IDS_SECTOR_PREFIX, IDS_BLANK, the column letter
+            // and the row digit; anything else is the zone's own ids.
             found = FmtStrFindValue(fmt, index, L'Z');
             if (found != nullptr)
             {
@@ -293,8 +289,8 @@ void AppendIDsStringOrWarn(wchar_t** inOutCursor, wchar_t* end, unsigned int ids
     cursor += copied;
     if (cursor == end)
     {
-        // Buffer completely filled: retail rewinds one wchar, zero-terminates it, then restores
-        // the cursor to pEnd so the caller still sees the buffer as "full".
+        // Buffer completely filled: the last wchar becomes the terminator and the cursor stays
+        // at end, so the caller still sees the buffer as "full".
         cursor -= 1;
         *cursor = L'\0';
         cursor += 1;
@@ -303,8 +299,7 @@ void AppendIDsStringOrWarn(wchar_t** inOutCursor, wchar_t* end, unsigned int ids
 }
 
 // ---------------------------------------------------------------------------------------------
-// The data model (static initializers LAB_004b9950 / LAB_004b9a00 / LAB_004b9ab0; the atexit
-// bodies LAB_004b9990 / LAB_004b9a40 / LAB_004b9b10 are the lists' and the FmtStr's dtors).
+// The data model.
 
 std::list<FmtStr> g_StoryStarHistory;
 std::list<FmtStr> g_StoryStarPending;
@@ -315,12 +310,11 @@ CNNStoryStar* g_NNStoryStar = nullptr;
 float g_StoryStarIdleTime = 0.0f;
 int g_StoryStarRankUp = 0;
 
-// The four WINFACTORY statics (LAB_004b9890 / LAB_004b98c0 / LAB_004b98f0 / LAB_004b9920, each
-// with its atexit thunk to FUN_00579380).
-CWinfactory<CNNStoryStar> g_NNStoryStarFactory("NeuroNetStoryStar");       // DAT_006723c0
-CWinfactory<CMissionObjectiveWindow> g_MissionObjectiveWindowFactory("MissionObjectiveWindow"); // DAT_00672394
-CWinfactory<CMissionLogMoveToNNWindow> g_MissionLogMoveToNNWindowFactory("MissionLogMoveToNNWindow"); // DAT_00672368
-CWinfactory<CMissionLogMoveFromNNWindow> g_MissionLogMoveFromNNWindowFactory("MissionLogMoveFromNNWindow"); // DAT_0067233c
+// The four window factories.
+CWinfactory<CNNStoryStar> g_NNStoryStarFactory("NeuroNetStoryStar");
+CWinfactory<CMissionObjectiveWindow> g_MissionObjectiveWindowFactory("MissionObjectiveWindow");
+CWinfactory<CMissionLogMoveToNNWindow> g_MissionLogMoveToNNWindowFactory("MissionLogMoveToNNWindow");
+CWinfactory<CMissionLogMoveFromNNWindow> g_MissionLogMoveFromNNWindowFactory("MissionLogMoveFromNNWindow");
 
 // Helpers local to this file.
 namespace
@@ -332,20 +326,19 @@ namespace
     char const g_ButtonTextStyle[] = "ButtonText";
 
     // The mad-lib ids the data model tests.
-    unsigned const IDS_DEFERRED_OBJECTIVE = 0x549c; // kept aside, never queued (FUN_004b9f90)
-    unsigned const IDS_RANK_UP = 0x3d3;             // the rank-up banner (FUN_004bc990)
-    unsigned const IDS_NO_LAST_OBJECTIVE = 0x762;    // not remembered by FUN_004bb6b0
-    unsigned const IDS_LOG_HEADING = 0x723;         // highlighted without a prefix (FUN_004bc2a0)
+    unsigned const IDS_DEFERRED_OBJECTIVE = 0x549c; // kept aside, not queued (StoryStarPushPending)
+    unsigned const IDS_RANK_UP = 0x3d3;             // the rank-up banner (StoryStarTick)
+    unsigned const IDS_NO_LAST_OBJECTIVE = 0x762;    // not remembered by ShowFrontObjective
+    unsigned const IDS_LOG_HEADING = 0x723;         // unprefixed highlight (RebuildHistoryText)
 
-    // The first of the windows the banner and the driver yield to (0x004bb3ae, 0x004bb46c,
-    // 0x004bca4a): the mission message, the trade window, the scanner and the commodity list.
+    // The first of the windows the banner and the driver yield to: the mission message, the
+    // trade window, the scanner and the commodity list.
     bool StoryStarMissionMessageUp()
     {
         return Win3DFindByName("NeuroNetMissionMessage") != nullptr;
     }
 
-    // IServer slot 76 SetMissionLog -- the three single-player sends (0x004ba118, 0x004ba1e1,
-    // 0x004ba407).
+    // IServer::SetMissionLog: the single-player sends.
     void StoryStarSendMissionLog(int type, FmtStr const* text)
     {
         int const size = PackMissionLogData(type, text,
@@ -357,7 +350,7 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
-// The cdecl data-model functions.
+// The data-model functions.
 
 // Retail: 0x004b9b20
 void StoryStarSetRankUp(int rank)
@@ -371,10 +364,11 @@ void StoryStarForgetLastObjective()
     g_StoryStarHasLastObjective = 0;
 }
 
+// Retail: 0x004b9b40
 void StoryStarRequeueLastObjective()
 {
-    // FUN_004b9b40: a remembered objective, nothing pending and no banner -> a copy of it at
-    // the back of the pending list.
+    // A remembered objective, nothing pending and no banner: a copy of it at the back of the
+    // pending list.
     if (g_StoryStarHasLastObjective == 0)
         return;
     if (g_StoryStarPending.size() != 0)
@@ -384,15 +378,16 @@ void StoryStarRequeueLastObjective()
     g_StoryStarPending.push_back(g_StoryStarLastObjective);
 }
 
+// Retail: 0x004b9bb0
 void StoryStarReset()
 {
-    // FUN_004b9bb0. Unless DAT_0066d35a, the pending list and the last-objective flag cleared.
+    // Unless g_NNStoryStarKeepPending, the pending list and the last-objective flag cleared.
     if (g_NNStoryStarKeepPending == 0)
     {
         g_StoryStarPending.clear();
         g_StoryStarHasLastObjective = 0;
     }
-    // The banner unlinked and deleted with its subtree (FUN_0043d2a0 inline).
+    // The banner unlinked and deleted with its subtree.
     if (g_MissionObjectiveWindow != nullptr)
     {
         CWin3D::Reparent(g_MissionObjectiveWindow, nullptr);
@@ -419,7 +414,8 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
         }
         else
         {
-            // OBJECTIVE queues, HISTORY records, OBJECTIVE_HISTORY does both; 4, 6 and the rest nothing.
+            // MISSION_MSG_OBJECTIVE queues, MISSION_MSG_HISTORY records,
+            // MISSION_MSG_OBJECTIVE_HISTORY does both; 4, 6 and the rest do nothing.
             if (type == MISSION_MSG_OBJECTIVE || type == MISSION_MSG_OBJECTIVE_HISTORY)
                 StoryStarPushPending(text);
             if (type == MISSION_MSG_HISTORY || type == MISSION_MSG_OBJECTIVE_HISTORY)
@@ -443,8 +439,8 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
             break;
         case MISSION_MSG_RANDOM_FAILURE:
         case MISSION_MSG_RANDOM_SUCCESS:
-            // FUN_004b9bb0 inlined (the banner through FUN_0043d2a0 itself); a success then
-            // begins ids 0x4cf, a failure nothing.
+            // StoryStarReset's work, written out; a success then begins ids 0x4cf, a failure
+            // nothing.
             if (g_NNStoryStarKeepPending == 0)
             {
                 g_StoryStarPending.clear();
@@ -554,7 +550,7 @@ void StoryStarPruneHistory()
     {
         FormatFmtStrMadLib(&*it, g_NNTextScratchB, g_NNTextScratchCapacity, true);
         if (g_NNTextScratchB[0] != L'*')
-            it = g_StoryStarHistory.erase(it); // FUN_004bd620(0) + free
+            it = g_StoryStarHistory.erase(it);
         else
             ++it;
     }
@@ -572,7 +568,7 @@ void StoryStarPruneHistory()
         }
     }
 
-    // The banner goes unless it shows the rank-up (retail's null test at 0x004ba229 is dead).
+    // The banner goes unless it shows the rank-up.
     if (g_MissionObjectiveWindow != nullptr && g_StoryStarPending.size() != 0 &&
         g_StoryStarPending.front().GetMadLibID() != IDS_RANK_UP)
     {
@@ -580,7 +576,7 @@ void StoryStarPruneHistory()
         CWin3D::DeleteTree(g_MissionObjectiveWindow);
     }
 
-    // The pending list emptied, whatever DAT_0066d35a.
+    // The pending list emptied, whatever g_NNStoryStarKeepPending.
     while (g_StoryStarPending.begin() != g_StoryStarPending.end())
         g_StoryStarPending.erase(g_StoryStarPending.begin());
 }
@@ -591,7 +587,7 @@ void StoryStarAddHistory(FmtStr const* text)
     if (text == nullptr)
         return;
 
-    // A deferred 0x549c entry at the front is replaced.
+    // A deferred IDS_DEFERRED_OBJECTIVE entry at the front is replaced.
     if (g_StoryStarHistory.size() != 0 && g_StoryStarHistory.front().GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
         g_StoryStarHistory.erase(g_StoryStarHistory.begin());
 
@@ -639,7 +635,7 @@ void StoryStarLoadHistory(unsigned char* data, int size)
     while (g_StoryStarHistory.begin() != g_StoryStarHistory.end())
         g_StoryStarHistory.erase(g_StoryStarHistory.begin());
 
-    // Unless DAT_0066d35a, the pending list too.
+    // Unless g_NNStoryStarKeepPending, the pending list too.
     if (g_NNStoryStarKeepPending == 0)
     {
         while (g_StoryStarPending.begin() != g_StoryStarPending.end())
@@ -647,14 +643,14 @@ void StoryStarLoadHistory(unsigned char* data, int size)
         g_StoryStarHasLastObjective = 0;
     }
 
-    // Retail reads the header and Count entries whatever the size (004ba4b3), so a count larger
-    // than the entries in the block appends empty texts until memory runs out. The port loads
-    // nothing from a block that does not hold its header and Count whole entries (Common's
-    // reader walk, FmtStrFlatSize), tested before the first entry is appended.
+    // The original reads the header and count entries whatever the size, so a count larger
+    // than the entries in the block appends empty texts until memory runs out. Here nothing is
+    // loaded from a block that does not hold its header and count whole entries
+    // (FmtStrFlatSize), tested before the first entry is appended.
     if (size < 8)
         return;
 
-    // The count at +4 (signed), the records from +8.
+    // The signed count in the header, the records after it.
     int remaining = size - 8;
     int count = reinterpret_cast<MissionLogDataHeader const*>(data)->Count;
     unsigned char* cursor = data + 8;
@@ -681,9 +677,10 @@ void StoryStarLoadHistory(unsigned char* data, int size)
     } while (count != 0);
 }
 
+// Retail: 0x004ba5a0
 void StoryStarResolveIDs(FmtStr* text)
 {
-    // FUN_004ba5a0 (cdecl): by each value's TypeTag; everything else is left alone.
+    // By each value's TypeTag; everything else is left alone.
     for (FmtStr::Val* node = text->GetHead(); node != nullptr; node = node->Next)
     {
         unsigned const id = node->Value;
@@ -695,27 +692,27 @@ void StoryStarResolveIDs(FmtStr* text)
             break;
         case L'S':
         {
-            // The system's strid_name (ISystem slot 3), 0 without a system.
+            // The system's strid_name, 0 without a system.
             Universe::ISystem const* const system = Universe::GetSystem(id);
             node->Value = system == nullptr ? 0 : (unsigned)system->GetStridName();
             break;
         }
         case L'B':
         {
-            // The base's strid_name (IBase slot 2), 0 without a base.
+            // The base's strid_name, 0 without a base.
             Universe::IBase* const base = Universe::GetBase(id);
             node->Value = base == nullptr ? 0 : (unsigned)base->StridName;
             break;
         }
         case L'G':
         {
-            // The good's ids_name (+0x88), 0 without a good.
+            // The good's ids_name, 0 without a good.
             CGoodInfo const* const good = GoodList::FindByID(id);
             node->Value = good == nullptr ? 0 : (unsigned)good->IDsName;
             break;
         }
         case L'N':
-            // A data block is freed and the node becomes an 'M' carrying its second dword.
+            // A nav-marker block is freed and the node becomes an 'M' carrying its Field04.
             if (node->Marker != nullptr)
             {
                 unsigned const second = node->Marker->Field04;
@@ -744,7 +741,7 @@ void StoryStarResolveIDs(FmtStr* text)
         }
         case L'Z':
         {
-            // The zone's name ids (IZone +0x84); an unknown zone keeps its id.
+            // The zone's name ids; an unknown zone keeps its id.
             Universe::IZone const* const zone = Universe::GetZone(id);
             if (zone != nullptr)
                 node->Value = (unsigned)zone->GetName();
@@ -797,8 +794,8 @@ void StoryStarTick()
     if (Win3DFindByName("NN_CommodityByBase") != nullptr)
         return;
 
-    // A pending rank-up goes to the FRONT of the queue as ids 0x3d3 with the rank, with the
-    // rank-up sound (slot 0x27).
+    // A pending rank-up goes to the front of the queue as IDS_RANK_UP with the rank, with the
+    // rank-up sound.
     if (g_StoryStarRankUp != 0)
     {
         FmtStr rankUp;
@@ -831,14 +828,15 @@ CMissionObjectiveWindow::CMissionObjectiveWindow()
     , m_Interrupted(0)
     , m_Text(nullptr)
 {
-    // Inlined into FUN_004bd170 (0x004bd1bc). Retail leaves +0x33c to Create; the port zeroes it.
+    // The original leaves m_Text to Create; here it starts at zero.
     g_MissionObjectiveWindow = this;
 }
 
+// Retail: 0x004bb1e0
 CMissionObjectiveWindow::~CMissionObjectiveWindow()
 {
-    // FUN_004bb1e0: with nothing more pending the log icon flies into the mission-log button
-    // (unless it already does).
+    // With nothing more pending the log icon flies into the mission-log button (unless it
+    // already does).
     g_MissionObjectiveWindow = nullptr;
     if (g_StoryStarPending.size() == 0 && Win3DFindByName("MissionLogMoveToNNWindow") == nullptr)
     {
@@ -858,8 +856,8 @@ bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
     FontString* const font = m_Text->GetFontString();
     font->EnableMultiLine();
 
-    // The banner sound, unless it announces a rank-up. The only maker (FUN_004bc990) creates
-    // it with the pending list non-empty; retail's null test at 0x004bb2e3 is dead.
+    // The banner sound, unless it announces a rank-up. The only maker (StoryStarTick) creates
+    // it with the pending list non-empty.
     if (g_StoryStarPending.front().GetMadLibID() != IDS_RANK_UP)
         PlayOrRewindUISoundSlot(UI_SOUND_NEW_STORY_STAR);
 
@@ -879,9 +877,8 @@ bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
 // Retail: 0x004bb390
 void CMissionObjectiveWindow::Update()
 {
-    // With the HUD not picking (FUN_0045a740) or the local server held (FUN_0042d740) and no
-    // mission message: a banner still fading in waits; otherwise it goes (its objective popped
-    // unless it was interrupted).
+    // With the HUD not picking or the local server held and no mission message: a banner still
+    // fading in waits; otherwise it goes (its objective popped unless it was interrupted).
     if ((HUDIsMousePickBlocked() || ShouldSkipLocalServerTick()) && !StoryStarMissionMessageUp())
     {
         if (m_FadingIn != 0)
@@ -925,7 +922,7 @@ void CMissionObjectiveWindow::Update()
         m_Elapsed = m_Elapsed - m_HoldTime;
     }
 
-    // The alpha of DAT_00679bb0 (its top byte) scaled by the phase.
+    // The alpha of g_NNPaletteCyan (its top byte) scaled by the phase.
     unsigned long colour = g_NNPaletteCyan;
     unsigned char bytes[4];
     memcpy(bytes, &colour, sizeof(bytes));
@@ -934,7 +931,7 @@ void CMissionObjectiveWindow::Update()
     if (m_FadingIn != 0)
     {
         // Past 1.0 the fade-in ends (the overshoot kept, holding starts) at full alpha;
-        // otherwise alpha * Elapsed, truncated.
+        // otherwise alpha * m_Elapsed, truncated.
         double scale = (double)m_Elapsed;
         if (m_Elapsed > 1.0f)
         {
@@ -956,7 +953,7 @@ void CMissionObjectiveWindow::Update()
             CWin3D::DeleteTree(this);
             return;
         }
-        // alpha - (char)ftol(alpha * Elapsed).
+        // alpha minus alpha * m_Elapsed, truncated.
         newAlpha = (unsigned char)(
             baseAlpha - (unsigned char)(int)((double)baseAlpha *
                                                                      (double)m_Elapsed));
@@ -968,10 +965,10 @@ void CMissionObjectiveWindow::Update()
     m_Text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
 }
 
+// Retail: 0x004bb680
 void CMissionObjectiveWindow::Draw()
 {
-    // FUN_004bb680: with the HUD not picking or the local server held, drawn only under a
-    // mission message.
+    // With the HUD not picking or the local server held, drawn only under a mission message.
     if ((HUDIsMousePickBlocked() || ShouldSkipLocalServerTick()) && !StoryStarMissionMessageUp())
         return;
     CWinControl::Draw();
@@ -983,7 +980,7 @@ void CMissionObjectiveWindow::ShowFrontObjective()
     if (g_StoryStarPending.size() == 0)
         return;
 
-    // The front objective is remembered unless it is ids 0x762.
+    // The front objective is remembered unless it is IDS_NO_LAST_OBJECTIVE.
     FmtStr const* const front = &g_StoryStarPending.front();
     if (front->GetMadLibID() != IDS_NO_LAST_OBJECTIVE)
     {
@@ -991,8 +988,7 @@ void CMissionObjectiveWindow::ShowFrontObjective()
         g_StoryStarHasLastObjective = 1;
     }
 
-    // Formatted without 'M' values, upper-cased (CharUpperW, FUN_005b74d9), and copied without
-    // its new lines.
+    // Formatted without 'M' values, upper-cased, and copied without its new lines.
     FormatFmtStrMadLib(front, g_NNTextScratchA, g_NNTextScratchCapacity, false);
     CharUpperW(g_NNTextScratchA);
     int const length = (int)wcslen(g_NNTextScratchA);
@@ -1041,16 +1037,16 @@ CNNStoryStar::CNNStoryStar()
     , m_PendingScrollY(-1)
     , m_PausedGame(0)
 {
-    // Inlined into FUN_004bd030 (0x004bd07c). Deviation: retail leaves the other control
-    // pointers (and +0x32c, +0x37d, +0x380..+0x388) to Create, which writes only the layout's
-    // own; SetProperty compares the clicked control against all of them, so the port zeroes
-    // them.
+    // Every member starts set here. The original leaves the other control pointers and the
+    // scroll and cursor members to Create, which writes only the layout's own, though
+    // SetProperty compares the clicked control against all of them.
     g_NNStoryStar = this;
 }
 
+// Retail: 0x004bb780
 CNNStoryStar::~CNNStoryStar()
 {
-    // FUN_004bb780: a game this window paused resumes (FUN_004a7690) and DAT_0067dcc8 drops.
+    // A game this window paused resumes and g_NNKeepPanelOpen drops.
     g_NNStoryStar = nullptr;
     g_NNKeepPanelOpen = 0;
     if (m_PausedGame != 0)
@@ -1068,8 +1064,8 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     SetMesh(g_StoryStarFrameMesh, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
-    // Normally the close button; when NN_MainButton forces the log (FUN_0045dcd0, no null test
-    // on DAT_0066d3f0) the game pauses instead.
+    // Normally the close button; when the main button forces the log (no null test on
+    // g_NNMainButton) the game pauses instead.
     if (!g_NNMainButton->GetForceMissionLog())
     {
         Vector const closePosition = {0.405f, 0.239f, 0.0f};
@@ -1105,7 +1101,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 
     if (g_NNMainButton->GetForceMissionLog())
     {
-        // The player died: DAT_0066d359 = 1 and the choice buttons.
+        // The player died: g_NNKeepPanelOpen = 1 and the choice buttons.
         g_NNKeepPanelOpen = 1;
         Vector const extents = {0.133f, 0.026f, 0.0f};
         if (SinglePlayer())
@@ -1205,9 +1201,10 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x004bbfb0
 void CNNStoryStar::SetMissionMode(bool mission)
 {
-    // FUN_004bbfb0 (RET 4). The current page's scroll (FUN_00579970) is kept per page.
+    // The current page's scroll is kept per page.
     int scrollX = 0;
     int scrollY = 0;
     m_HistoryText->GetScrollOrigin(&scrollX, &scrollY);
@@ -1220,7 +1217,7 @@ void CNNStoryStar::SetMissionMode(bool mission)
     m_MissionMode = (unsigned char)(mission ? 1 : 0);
     m_PendingScrollY = mission ? m_MissionScrollY : m_LogScrollY;
 
-    // With both toggles, the chosen one highlighted (property 0xc).
+    // With both toggles, the chosen one highlighted (WIN_PROP_LIT).
     if (m_MissionButton != nullptr && m_LogButton != nullptr)
     {
         uintptr_t const on = mission ? 1u : 0u;
@@ -1234,9 +1231,10 @@ void CNNStoryStar::SetMissionMode(bool mission)
     RebuildHistoryText();
 }
 
+// Retail: 0x004bc090
 bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // LAB_004bc090 (RET 0xc). Neither message reaches WinControl's slot 23.
+    // Neither message reaches CWinControl::ProcessMessage.
     (void)a;
     (void)b;
     if (msg == WIN_MSG_SHOW)
@@ -1257,10 +1255,11 @@ bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return false;
 }
 
+// Retail: 0x004bc110
 intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_004bc110 (RET 0xc). Only 0x26 (a click, A = the control) is handled; everything else,
-    // an unknown control included, returns 0 without reaching WinControl's slot 42.
+    // Only WIN_NOTIFY_CLICK (a = the control) is handled; everything else, an unknown control
+    // included, returns 0 without reaching CWinControl::SetProperty.
     (void)b;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
@@ -1268,7 +1267,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     if (clicked == m_CloseButton)
     {
-        // NN_MainButton's panel closes (FUN_0045a460), the NavBar collapses.
+        // The main button's panel closes, the NavBar collapses.
         NNMainButtonOnModalOpen();
         CNavBar::CloseBarService(true);
         return 1;
@@ -1301,12 +1300,12 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         NNMainButtonOnModalOpen();
         CNavBar::CloseBarService(true);
-        SetClientQuitRequested(true); // FUN_005b2c50: DAT_0067ecbd = 1
+        SetClientQuitRequested(true);
         return 1;
     }
     if (clicked == m_RespawnButton)
     {
-        // DAT_0066d35a = 1, reload the character, USER_EXIT_GAME (0xc5).
+        // g_NNStoryStarKeepPending = 1, reload the character, USER_EXIT_GAME.
         NNMainButtonOnModalOpen();
         CNavBar::CloseBarService(true);
         g_NNStoryStarKeepPending = 1;
@@ -1325,7 +1324,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (clicked != m_NewServerButton)
         return 0;
 
-    // The server link goes first (FUN_005a8260).
+    // The server link goes first.
     NNMainButtonOnModalOpen();
     CNavBar::CloseBarService(true);
     ShutdownServerConnection();
@@ -1345,7 +1344,7 @@ void CNNStoryStar::RebuildHistoryText()
         RdlAppendClone(rdl, style);
     }
 
-    // The count shown is remembered; an empty history reads ids 0x40f.
+    // The count shown is remembered; an empty history reads IDS_NO_MISSION_INFORMATION.
     m_HistoryShownCount = (int)g_StoryStarHistory.size();
     if (g_StoryStarHistory.size() == 0)
     {
@@ -1353,8 +1352,8 @@ void CNNStoryStar::RebuildHistoryText()
     }
     else
     {
-        bool anyShown = false;       // [ESP+0xe]
-        bool currentFound = false;   // [ESP+0xf]
+        bool anyShown = false;
+        bool currentFound = false;
         for (std::list<FmtStr>::iterator it = g_StoryStarHistory.begin();
              it != g_StoryStarHistory.end(); ++it)
         {
@@ -1366,7 +1365,8 @@ void CNNStoryStar::RebuildHistoryText()
             if (m_MissionMode != 0)
             {
                 // Objectives only. The first one matching a waypoint of the current best path
-                // is highlighted (StyleNode 0x3d0a), every other one plain (0x9ca4).
+                // is highlighted (TEXT_STYLE_BODY_HIGHLIGHT), every other one plain
+                // (TEXT_STYLE_BODY).
                 if (g_NNTextScratchB[0] == L'*')
                     continue;
                 bool match = false;
@@ -1379,7 +1379,7 @@ void CNNStoryStar::RebuildHistoryText()
                         if (waypoint == nullptr)
                             continue;
                         // Both formatted without 'M' values into the two halves of
-                        // DAT_0066dc60.
+                        // g_NNTextScratchA.
                         FmtStr marker(waypoint->Marker);
                         StoryStarResolveIDs(&marker);
                         int const half = g_NNTextScratchCapacity / 2;
@@ -1420,7 +1420,7 @@ void CNNStoryStar::RebuildHistoryText()
                                       (unsigned)wcslen(g_NNTextScratchA), rdl, false);
             }
 
-            // Ids 0x723 entries are highlighted and not prefixed.
+            // IDS_LOG_HEADING entries are highlighted and not prefixed.
             bool heading = false;
             if (entry->GetMadLibID() == IDS_LOG_HEADING)
             {
@@ -1457,9 +1457,9 @@ void CNNStoryStar::RebuildHistoryText()
     target->AppendContent(rdl);
 }
 
+// Retail: 0x004bc830
 void CNNStoryStar::LoadAutosave()
 {
-    // FUN_004bc830 (thiscall; `this` unused).
     if (!SinglePlayer())
     {
         // Multiplayer: reload the character and USER_EXIT_GAME.
@@ -1468,8 +1468,7 @@ void CNNStoryStar::LoadAutosave()
         return;
     }
 
-    // The character list (FUN_005aa680 == 1), then the first record flagged as the auto-save
-    // (+0x201).
+    // The character list, then the first record flagged as the auto-save.
     CharacterID charID;
     if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
     {
@@ -1505,9 +1504,10 @@ void CNNStoryStar::LoadAutosave()
     OpenNNLoadSave(NN_LOAD_SAVE_MODE_STORY_STAR);
 }
 
+// Retail: 0x004bc940
 void CNNStoryStar::Draw()
 {
-    // FUN_004bc940: WinControl's draw, then a pending scroll applied (FUN_005798b0(0, y)).
+    // CWinControl's draw, then a pending scroll applied.
     CWinControl::Draw();
     if (m_PendingScrollY >= 0)
     {
@@ -1516,9 +1516,10 @@ void CNNStoryStar::Draw()
     }
 }
 
+// Retail: 0x004bc970
 void CNNStoryStar::Update()
 {
-    // FUN_004bc970: the base update, then a rebuild when the history changed size.
+    // The base update, then a rebuild when the history changed size.
     CWin3D::Update();
     if (m_HistoryShownCount != (int)g_StoryStarHistory.size())
         RebuildHistoryText();
@@ -1530,7 +1531,7 @@ void CNNStoryStar::Update()
 CMissionLogMoveToNNWindow::CMissionLogMoveToNNWindow()
     : m_Icon(nullptr)
 {
-    // Inlined into FUN_004bd2c0 (0x004bd2fc). Retail leaves +0x34c to Create; the port zeroes it.
+    // The original leaves m_Icon to Create; here it starts at zero.
 }
 
 // Retail: 0x004bd510
@@ -1555,10 +1556,11 @@ bool CMissionLogMoveToNNWindow::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x004bce50
 void CMissionLogMoveToNNWindow::Update()
 {
-    // FUN_004bce50: once the slide is over (FUN_0055e280) the window deletes itself with its
-    // subtree; otherwise the base update and the mover.
+    // Once the slide is over the window deletes itself with its subtree; otherwise the base
+    // update and the mover.
     if (!CButtonMover::IsActive())
     {
         CWin3D::DeleteTree(this);
@@ -1570,12 +1572,12 @@ void CMissionLogMoveToNNWindow::Update()
 
 CMissionLogMoveFromNNWindow::CMissionLogMoveFromNNWindow()
 {
-    // Inlined into FUN_004bd3f0 (0x004bd42c).
 }
 
+// Retail: 0x004bceb0
 bool CMissionLogMoveFromNNWindow::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004bceb0 (RET 8). The icon starts at the button.
+    // The icon starts at the button.
     Vector const start = {0.40800002f, 0.459f, -1.25f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
     m_Icon = CreateButtonControl("DummyMissionLog", g_StoryStarIconMesh, nullptr, nullptr, nullptr,

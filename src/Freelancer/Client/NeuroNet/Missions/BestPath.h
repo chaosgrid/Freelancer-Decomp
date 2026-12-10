@@ -1,4 +1,4 @@
-// The client's table of mission objectives: a map from objective id to BestPath, whose first
+// The client's table of mission objectives: a map from mission id to BestPath, whose first
 // entry is the route the nav map, the objectives list and the HUD waypoint show.
 //
 // Filled by the server messages that set, replace and update mission objectives; the BestPath*
@@ -8,20 +8,12 @@
 
 #pragma once
 
-// Retail DAT_0067294c: a VC6 std::map<unsigned, value> (head
-// node pointer DAT_00672950; static init LAB_004c3bd0 = FUN_004c59a0 + atexit LAB_004c3c00).
-// Its FIRST entry (the smallest key, head->_Left) is the route currently shown: the nav map's
-// best path, its objectives and the HUD waypoint. The accessors sit in the player-state block
-// at 0x004c4fb0..0x004c58e0.
+// The map's first entry (the smallest key) is the route currently shown: the nav map's best
+// path, its objectives and the HUD waypoint.
 //
-// Node layout (retail): +0x00 _Left, +0x04 _Parent, +0x08 _Right, +0x0c the key, +0x10 the
-// value BestPath (FUN_004c5040 returns node+0x10). The port keeps it as a std::map with the
-// same key order (no retail ABI).
-//
-// Writers: IClient slot 72 (SETMISSIONOBJECTIVES, LAB_005a5bc0: clear, one entry, then
-// FUN_004bcbf0), slot 71 (REPLACEMISSIONOBJECTIVE, FUN_005a5b60: operator[] and one record),
-// slot 73 (SETMISSIONOBJECTIVESTATE, LAB_005a5e80: one record's +0x18) and the connect-list
-// clears FUN_004c4b11 / 0x004c4c0f (FUN_004c5a80 erase(begin, end)).
+// Writers: SETMISSIONOBJECTIVES (clear, one entry, then BestPathObjectivesChanged),
+// REPLACEMISSIONOBJECTIVE (one record), SETMISSIONOBJECTIVESTATE (one record's ObjectiveState)
+// and the connect-list resets, which clear the map.
 
 #include "Common/FmtStr.h"
 
@@ -31,57 +23,53 @@
 struct IObjRW;
 class Vector;
 
-// Values of BestPathWaypoint::objectiveState (record +0x18, from the server): the low nibble is
-// the objective's state, the high bits are one-shot requests (below).
+// Values of BestPathWaypoint::ObjectiveState (from the server): the low nibble is the
+// objective's state, the high bits are one-shot requests (below).
 enum ObjectiveState
 {
-    OBJECTIVE_STATE_NO_NUMBER = 9,  // listed without a stop number (the nav map, FUN_0049f7a0)
+    OBJECTIVE_STATE_NO_NUMBER = 9,  // listed without a stop number on the nav map
     OBJECTIVE_STATE_NUMBERED = 0xa // a numbered stop (ids 0x4df)
 };
 enum ObjectiveStateBits
 {
     OBJECTIVE_STATE_MASK = 0xf,       // the state nibble
-    OBJECTIVE_REQUEST_PENDING = 0x10, // FUN_004b9f90 (mission-log queue)
-    OBJECTIVE_REQUEST_HISTORY = 0x20, // FUN_004ba2a0 (mission-log history)
-    OBJECTIVE_REQUEST_RESET = 0x80    // FUN_004b9bb0 (story star reset)
+    OBJECTIVE_REQUEST_PENDING = 0x10, // StoryStarPushPending (mission-log queue)
+    OBJECTIVE_REQUEST_HISTORY = 0x20, // StoryStarAddHistory (mission-log history)
+    OBJECTIVE_REQUEST_RESET = 0x80    // StoryStarReset (story star reset)
 };
 
-// One 0x1c-byte waypoint record. FUN_004c5110 / FUN_004c52d0 walk +0x00 as a FmtStr::Val chain.
-// The chain is {next, data, ushort tag}, with tags 'B' (0x42) base, 'R' (0x52) object and 'N'
-// (0x4e) data block, so +0x00..+0x17 is a FmtStr (0x18 bytes).
+// One waypoint record: a marker text whose tokens name a base (FmtStr::TAG_BASE), an object
+// (FmtStr::TAG_REP_INSTANCE) or a nav-marker block (FmtStr::TAG_NAV_MARKER), and its state.
 struct BestPathWaypoint
 {
     FmtStr Marker;
-    // +0x18 -- from the server (IClient slots 71 / 72 / 73). The low nibble is the record kind
-    // the nav map's objective list (FUN_0049f7a0) reads: 9 is not listed, 0xa is a numbered
-    // stop (ids 0x4df), anything else ids 0x331c; FUN_004c5490 looks for the first one not 3.
-    // Bits 0x80 / 0x20 / 0x10 are one-shot requests FUN_004bcbf0 serves and clears (story star
-    // reset, mission-log history FUN_004ba2a0, mission-log queue FUN_004b9f90).
+    // From the server. The low nibble is the record kind the nav map's objective list reads
+    // (OBJECTIVE_STATE_NO_NUMBER, OBJECTIVE_STATE_NUMBERED, anything else ids 0x331c);
+    // BestPathFirstWaypointNotKind3 looks for the first one not NN_OBJECTIVE_COMPLETE. The
+    // OBJECTIVE_REQUEST_* bits are one-shot requests BestPathObjectivesChanged serves and clears.
     unsigned ObjectiveState;
 
-    // FUN_004c5110 (thiscall on the record) -- the object the first 'B' or 'R' token names: a base
-    // through the cached base watcher DAT_006728d8 (the base's docking solar, searched in ObjDB
-    // bucket 2 only while the base's system is the player's), an object id through FUN_00541890;
-    // null otherwise.
+    // The object the first base or rep-instance token names: a base through the cached base
+    // watcher (the base's docking solar, searched for only while the base's system is the
+    // player's), a rep instance through ClientObjDB_FindEqObjByVibeID; null otherwise.
     IObjRW* ResolveObject() const;
 
-    // FUN_004c52d0 (thiscall on the record, RET 8) -- the position and star system of the record:
-    // the 'B' / 'R' object's position in the player's system, else the first 'N' block's {system,
-    // -, pos}; false when neither.
+    // The position and star system of the record: the base or rep-instance object's position
+    // in the player's system, else the first nav-marker block's system and position; false when
+    // neither.
     bool ResolvePosition(Vector* outPos, unsigned* outSystem) const;
 };
 
-// The value of one map entry (node +0x10, 0x44 bytes).
+// The value of one map entry: a mission's waypoints, title, text and type.
 struct BestPath
 {
-    std::vector<BestPathWaypoint> Waypoints; // node +0x10 (vector: +0x14 first, +0x18 last)
-    // node +0x20 / +0x38 -- the mission title and text the nav map's info panel formats with
-    // FUN_0041c970 (in FUN_0049a580). Slot 72 copies them from its message's +0x0c / +0x24.
+    std::vector<BestPathWaypoint> Waypoints;
+    // The mission title and text the nav map's info panel formats. SETMISSIONOBJECTIVES copies
+    // them from its message.
     FmtStr Title;
     FmtStr Text;
-    // node +0x50 -- read as a byte through FUN_004c5040 (+0x40): 7 and 8 hide the nav map's
-    // abort-mission button; any other value is the mission id CNNNavMap's abort sends
-    // (IServer::AbortMission). Slot 72 copies it from +0x3c.
+    // 7 and 8 hide the nav map's abort-mission button; any other value is the mission id
+    // CNNNavMap's abort sends (IServer::AbortMission).
     unsigned char MissionType;
 };
 
@@ -91,31 +79,30 @@ extern std::map<unsigned, BestPath> g_BestPaths;
 // unallocated vector.
 int BestPathGetWaypointCount();
 
-// Waypoint Index of the first route; null with no route, a negative
+// Waypoint index of the first route; null with no route, a negative
 // index, an unallocated vector or an index past the end (unsigned compare).
 BestPathWaypoint* BestPathGetWaypoint(int index);
 
-// The first route, null with none. Retail returns the address of the
-// node's +0x10 (the waypoint vector) and its callers index from there (+0x40 = node +0x50); the
-// port hands out the route itself.
+// The first route, null with none. The original returns the address of the waypoint vector
+// inside the map node and its callers index from there; here the route itself is returned.
 BestPath* BestPathGetFirst();
 
-// FUN_004c5490 (cdecl) -- the index of the first route's first waypoint whose +0x18 dword is
-// not 3; -1 with no route, an unallocated or empty vector, or when every one is 3. Only
-// caller: CNNNavMap::Draw, which drops the answer.
+// The index of the first route's first waypoint whose ObjectiveState is not
+// NN_OBJECTIVE_COMPLETE; -1 with no route, an unallocated or empty vector, or when every one is
+// complete. Only caller: CNNNavMap::Draw, which drops the answer.
 int BestPathFirstWaypointNotKind3();
 
-// FUN_004c58e0 (cdecl) -- the first route has waypoints and its Text's MadLibId (node +0x3c)
-// is neither 0 nor 1. Caller: CNNNavMap FUN_00496e50.
+// The first route has waypoints and its Text's mad-lib id is neither 0 nor 1. Caller:
+// CNNNavMap.
 bool BestPathHasText();
 
-// FUN_004c5530 (cdecl) -- a hash of waypoint Index's tokens (0 without the record): from its
-// MadLibId, rotate left 1 per token and add its data unless the tag is 'R' or 'N'. The nav
-// map's FUN_004a0800 caches its resolved position under it.
+// A hash of waypoint index's tokens (0 without the record): from its mad-lib id, rotate left 1
+// per token and add its value unless the tag is FmtStr::TAG_REP_INSTANCE or
+// FmtStr::TAG_NAV_MARKER. The nav map caches its resolved position under it.
 unsigned BestPathWaypointHash(int index);
 
-// FUN_004bcbf0 (cdecl) -- the objectives changed (IClient slot 72): raise the nav map's
-// (DAT_006720c9) and the contact list's (DAT_0067494c) refresh flags; with a route, drop the
+// The objectives changed (SETMISSIONOBJECTIVES): raise the nav map's (g_NavMapRouteChanged) and
+// the contact list's (g_HUDContactListRefreshRequested) refresh flags; with a route, drop the
 // player's waypoints and serve every record's one-shot bits.
 void BestPathObjectivesChanged();
 
@@ -123,12 +110,9 @@ struct ServerReplaceMissionObjectiveInfo; // IClientArgs.h
 struct ServerSetMissionObjectivesInfo;
 struct ServerMissionObjectiveStateInfo;
 
-// IClient slot 71 (REPLACEMISSIONOBJECTIVE). Info: +0x00 key, +0x04 FmtStr,
-// +0x1c the record's +0x18, +0x20 byte record index.
+// REPLACEMISSIONOBJECTIVE: one record's marker and state.
 void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info);
-// IClient slot 72 (SETMISSIONOBJECTIVES). Info: +0x00 key, +0x04 record array
-// (0x1c each), +0x08 count, +0x0c FmtStr title, +0x24 FmtStr text, +0x3c byte.
+// SETMISSIONOBJECTIVES: the mission's records, title, text and type.
 void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info);
-// IClient slot 73 (SETMISSIONOBJECTIVESTATE). Info: +0x00 key, +0x04 byte
-// record index, +0x08 the record's new +0x18.
+// SETMISSIONOBJECTIVESTATE: one record's new ObjectiveState.
 void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info);

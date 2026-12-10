@@ -9,11 +9,11 @@
 #include "Core/Globals.h"
 
 #include "Common/FLIDMaker.h"
-#include "Common/INIReader.h"        // INI_Reader
-#include "Common/Reputation.h" // Reputation::get_id / get_name
+#include "Common/INIReader.h"
+#include "Common/Reputation.h"
 #include "Common/CmnMisc.h"
-#include "Common/FixedString.h"    // TString<16>
-#include "Common/Universe.h"   // Universe::get_system / get_base / get_zone
+#include "Common/FixedString.h"
+#include "Common/Universe.h"
 
 #include <stdint.h>
 
@@ -22,8 +22,7 @@ KnowledgeMap* g_KnowledgeMap = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // The find every method inlines (FUN_0052c7a0 / FUN_00432240 / FUN_0041bd10 lower_bound,
-    // then `end or Key < node key` is a miss).
+    // The lookup every method shares: the entry under key, null on a miss.
     KnowledgeMapEntry const* KnowledgeFind(KnowledgeMap const* map, unsigned key)
     {
         std::map<unsigned, KnowledgeMapEntry>::const_iterator const it = map->Entries.find(key);
@@ -139,13 +138,13 @@ bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* o
             {
             case FmtStr::TAG_STRING:
                 key = val->Value;
-                // Marked known through DAT_0066d334 (not this) first.
+                // Marked known through g_KnowledgeMap (not this) first.
                 g_KnowledgeMap->MarkKnown(key);
                 break;
             case FmtStr::TAG_SYSTEM:
                 key = (unsigned)Universe::GetSystem(val->Value)->GetStridName();
                 break;
-            case FmtStr::TAG_BASE: // BASE vtable +0x8 (strid_name)
+            case FmtStr::TAG_BASE:
                 key = (unsigned)Universe::GetBase(val->Value)->StridName;
                 break;
             case FmtStr::TAG_REP_GROUP:
@@ -212,7 +211,7 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
     }
     g_KnowledgeMap->MarkKnown(text->GetMadLibID());
 
-    // DAT_0066d334 is re-read for every call.
+    // g_KnowledgeMap is re-read for every call.
     for (FmtStr::Val const* val = text->GetHead(); val != nullptr; val = val->Next)
     {
         switch (val->TypeTag)

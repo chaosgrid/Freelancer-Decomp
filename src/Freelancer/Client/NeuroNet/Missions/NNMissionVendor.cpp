@@ -7,22 +7,21 @@
 
 #include "Core/Player.h"
 #include "Core/FrameTimer.h"
-#include "Interface/EventHandler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
+#include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "KnowledgeMap.h"
 #include "Network/LoginMgr.h"
-#include "GameFlow/LocationController.h"     // GetClientLocationBaseMissionOffers (FUN_0043a8d0),
-                                    // GetClientLocationCurrentBase (DAT_0066873c)
+#include "GameFlow/LocationController.h"
 #include "GameFlow/MirrorPropertyBucket.h"
 #include "GameFlow/NavBar.h"
 #include "Common/MiscUtil.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
-#include "Interface/Win3D.h"                  // Win3DFindByName, Win3DFindByClassName, CWin3D::DeleteTree
+#include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -30,9 +29,9 @@
 #include "Common/BaseProperties.h"
 #include "DALib/DALib.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"      // IServer::MissionResponse
+#include "Server/IServer.h"
 #include "DACOM/DACOM.h"
-#include "Shading/Shading.h"         // IMaterialLibrary::DeleteGroup
+#include "Shading/Shading.h"
 #include "Resources/StringIDs.h"
 
 #include <new>
@@ -41,11 +40,9 @@
 #include <wchar.h>
 #include <windows.h>
 
-// Retail DAT_00671ffc -- WINFACTORY<NN_MissionVendor> static (LAB_0048b2b0 -> FUN_0048d5b0;
-// Create FUN_0048d620; atexit LAB_0048b2d0 -> FUN_00579380).
 CWinfactory<CNNMissionVendor> g_NNMissionVendorFactory("NN_MissionVendor");
 
-MVEmptyReason g_MissionVendorNoMissionsReason = MV_EMPTY_REASON_NONE; // DAT_00672038 (.data, zero)
+MVEmptyReason g_MissionVendorNoMissionsReason = MV_EMPTY_REASON_NONE;
 
 // Helpers local to this file.
 namespace
@@ -57,11 +54,10 @@ namespace
     char const g_VideoScreenMesh[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
     char const g_HeadlineIconMesh[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
 
-    // DAT_00611bf0 -- the tooltip ids of the seven icons (MissionVendorProperties +0x10 indexes
-    // it; read only at 0x0048c9cb and 0x0048d2f7).
+    // The tooltip ids of the seven icons, indexed by MissionVendorProperties::MissionClass.
     int const g_MissionVendorIconIDs[7] = {0, 0x32fa, 0x32fb, 0x32fc, 0x32fd, 0x32fe, 0x32ff};
 
-    // The seven paths Create stores into m_IconPaths (0x0048c36b), in that order.
+    // The seven paths Create stores into m_IconPaths, in that order.
     char const* const g_MissionIconMeshes[7] = {
         g_HeadlineIconMesh,
         "Interface\\NeuroNet\\MissionVendor\\MV_missiondestroy.3db",
@@ -72,16 +68,15 @@ namespace
         "Interface\\NeuroNet\\MissionVendor\\MV_missionretrieve.3db",
     };
 
-    // DAT_00672030 / DAT_0067202c / DAT_00672028 (-0.6f / -0.6f / 0.6f, static inits
-    // LAB_0048b280 / LAB_0048b290 / LAB_0048b2a0) are this TU's copies of a header float
-    // constant that nothing reads; the port has no counterpart.
+    // The original has three copies of a header float constant here (-0.6f, -0.6f, 0.6f) that
+    // nothing reads.
 
     uintptr_t PointerArg(void const* pointer)
     {
         return reinterpret_cast<uintptr_t>(pointer);
     }
 
-    // The reward line retail inlines in RefreshRows (0x0048ca54) and ShowSelected (0x0048cf03).
+    // The reward line of RefreshRows and ShowSelected.
     void FormatReward(MissionVendorProperties const& offer, wchar_t* buffer)
     {
         FmtStr reward;
@@ -98,7 +93,7 @@ namespace
         reward.Sprintf(buffer, 0x400);
     }
 
-    // The full-text idiom ShowSelected inlines twice (0x0048cd79 / 0x0048cfd4).
+    // The full text of ShowSelected's two branches.
     void SetFullText(CRichTextWin* pane, wchar_t const* buffer)
     {
         RenderDisplayList text;
@@ -129,7 +124,7 @@ CNNMissionVendor::CNNMissionVendor()
     memset(static_cast<void*>(&m_StatusText), 0, sizeof(m_StatusText));
     m_VideoTexture.clear();
     m_VideoMaterial.Reset();
-    // m_MaterialGroup (+0x348) is not written.
+    // m_MaterialGroup is not written.
     m_Clicked = 0;
     m_NoMissions = 0;
     m_Hovered = -1;
@@ -159,13 +154,12 @@ void CNNMissionVendor::ResetVideo()
 {
     m_VideoTexture.clear();
     m_VideoMaterial.Release();
-    m_VideoTexture.clear();    // ?erase@ (0, npos)
+    m_VideoTexture.clear();
     m_VideoMaterial.Reset();
 }
 
 void CNNMissionVendor::RevealSelectedOffer()
 {
-    // Inlined in retail, e.g. 0x0048c3e2.
     MissionVendorProperties const& offer = m_Offers[m_Selected];
     KnowledgeMapRevealFmtStr(&offer.Title);
     KnowledgeMapRevealFmtStr(&offer.Description);
@@ -175,10 +169,10 @@ void CNNMissionVendor::RevealSelectedOffer()
 // Retail: 0x0048b6e0
 bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
 {
-    HalfExtents.x = 0.43f; // +0xb4
+    HalfExtents.x = 0.43f;
     HalfExtents.y = 0.3f;
     HalfExtents.z = 0.0f;
-    m_HitOffset.x = 0.0f;    // +0xc0
+    m_HitOffset.x = 0.0f;
     m_HitOffset.y = 0.033f;
     m_HitOffset.z = -1.0f;
     m_BasePosition = {0.0f, -0.1f, -1.498f};
@@ -207,9 +201,9 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
                                   2.0f, IDS_JOB_BOARD, FONT_ALIGN_CENTER, 0, 1);
     }
 
-    // Retail counts the offers of the current room's base (FUN_0043a460's +0x34, 0x0048b8d1)
-    // while LoadOffers lists those of DAT_0066873c (0x0048c788); the port counts the base
-    // LoadOffers lists. Docked, the two are the same base.
+    // The original counts the offers of the current room's base while LoadOffers lists those of
+    // GetClientLocationCurrentBase; here the count uses the base LoadOffers lists. Docked, the
+    // two are the same base.
     MirrorPropertyBucket<MissionVendorProperties>* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     int count = 0;
@@ -228,7 +222,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         }
         else
         {
-            // Jump table 0x0048c444; above 4 keeps 0.
+            // Any other reason keeps 0.
             switch (g_MissionVendorNoMissionsReason)
             {
             case MV_EMPTY_REASON_NONE: ids = 0x3d0; break;
@@ -338,8 +332,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         m_SummaryScroll = CreateUIScroll("MissionVendorSummaryScroll", &position, 0.019f, 0.317f, 0, 5,
                                        5, 0);
     }
-    // The selected offer's lines. Retail sprintf's each name into the buffer first (no
-    // conversions).
+    // The selected offer's lines.
     {
         Vector const position = {x - 0.493f, y + 0.0085f, z};
         m_MissionReject = CreateTextControl("MissionVendorMissionReject", "Normal", &position, nullptr,
@@ -388,9 +381,10 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x0048c770
 void CNNMissionVendor::LoadOffers()
 {
-    // FUN_0048c770: the offers of the base the player is in (DAT_0066873c).
+    // The offers of the base the player is in.
     MirrorPropertyBucket<MissionVendorProperties>* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     int count = 0;
@@ -401,12 +395,13 @@ void CNNMissionVendor::LoadOffers()
     m_Offers = new MissionVendorProperties[count];
     m_OfferCount = count;
 
-    // Retail walks from the head for each i; one walk visits the same nodes in the same order.
+    // The original walks from the head for each index; one walk visits the same nodes in the
+    // same order.
     node = nullptr;
     for (int index = 0; index < count; ++index)
     {
         bucket->List.Traverse(node, true);
-        m_Offers[index] = *node->Data; // ??4MissionVendorProperties@@
+        m_Offers[index] = *node->Data;
     }
 
     m_ScrollOffset = 0;
@@ -442,7 +437,7 @@ void CNNMissionVendor::RefreshRows()
         m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
         m_SummaryBoxes[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
 
-        // The offer's +0x14 and +0x2c texts.
+        // The offer's title and description.
         offer.Title.Sprintf(buffer, 0x400);
         m_SummaryDests[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
         offer.Description.Sprintf(buffer, 0x400);
@@ -493,8 +488,8 @@ void CNNMissionVendor::ShowSelected()
         return;
     }
 
-    // Selected is not range-checked (a click below the last offer selects past the array, as in
-    // retail).
+    // m_Selected is not range-checked (a click below the last offer selects past the array, as
+    // in the original).
     MissionVendorProperties const& offer = m_Offers[m_Selected];
     offer.Title.Sprintf(buffer, 0x400);
     m_MissionDest->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
@@ -517,7 +512,7 @@ void CNNMissionVendor::UpdateVideo()
         return;
     }
 
-    // Retail runs strlen on get_icon_texture's result unchecked.
+    // strlen runs on GetIconTexture's result without a null test, as in the original.
     MissionVendorProperties const& offer = m_Offers[m_Selected];
     char const* const texture = offer.GetIconTexture();
     ResetVideo();
@@ -574,12 +569,13 @@ void CNNMissionVendor::Draw()
         m_Background->DrawLayer = 0x63;
         m_FullText->DrawLayer = 0x67;
     }
-    CWinControl::Draw(); // FUN_005a0760 (tail jump)
+    CWinControl::Draw();
 }
 
+// Retail: 0x0048d440
 void CNNMissionVendor::Update()
 {
-    // LAB_0048d440: the frame time is fetched and dropped; then a close OnAcceptResult asked for.
+    // The frame time is fetched and dropped; then a close OnAcceptResult asked for.
     (void)GetClientFrameTimeCapped();
     CWin3D::Update();
     if (m_CloseRequested != 0)
@@ -590,14 +586,15 @@ void CNNMissionVendor::Update()
     }
 }
 
+// Retail: 0x0048c460
 intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_0048c460 (RET 0xc): byte table 0x0048c6f0 over Msg - 0x26. Every path returns 0.
+    // Every path returns 0.
     switch (msg)
     {
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
     {
-        // Closed from outside: no callback, no NavBar. (Retail tests `this` first.)
+        // Closed from outside: no callback, no NavBar.
         CWin3D::DeleteTree(this);
         return 0;
     }
@@ -613,9 +610,9 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        // Retail quirks kept: Hovered is written (0x2c) or cleared (0x2d) on every pass until the
-        // control is found, and 0x2d compares against Row - m_ScrollOffset (0x0048c515). Then the
-        // row's other wire button gets the same message.
+        // As in the original, m_Hovered is written (highlight) or cleared (unhighlight) on every
+        // pass until the control is found, and unhighlight compares against row - m_ScrollOffset.
+        // Then the row's other wire button gets the same message.
         int row = 0;
         for (; row < 5; ++row)
         {
@@ -646,7 +643,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (a == PointerArg(m_AcceptButton))
         {
-            // IServer slot 43 (+0xac). The window stays open until OnAcceptResult.
+            // The window stays open until OnAcceptResult.
             if (m_Selected < 0)
                 return 0;
             if (m_ResultCallback != nullptr)
@@ -656,8 +653,8 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
         }
 
-        // A row clicked. No match leaves Clicked at -1 and selects m_ScrollOffset - 1, as retail
-        // does.
+        // A row clicked. No match leaves m_Clicked at -1 and selects m_ScrollOffset - 1, as in
+        // the original.
         m_Clicked = -1;
         for (int row = 0; row < 5; ++row)
         {
@@ -679,10 +676,10 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x0048d540
 bool CNNMissionVendor::OnEvent(unsigned msgID)
 {
-    // LAB_0048d540 (RET 4), on the +0x32c face: USER_STACKABLE_CANCEL (0x10) closes the window like the
-    // close button. (Retail tests the adjusted `this` for null.)
+    // USER_STACKABLE_CANCEL closes the window like the close button.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
     if (m_ResultCallback != nullptr)
@@ -692,29 +689,31 @@ bool CNNMissionVendor::OnEvent(unsigned msgID)
     return true;
 }
 
+// Retail: 0x0048c720
 void CNNMissionVendor::CloseWindow()
 {
-    // FUN_0048c720. The NavBar goes first; retail then tests `this` (its caller already has).
+    // The NavBar goes first.
     CNavBar::CloseBarService(false);
     CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x0048d4a0
 void CNNMissionVendor::OnAcceptResult(MissionVendorAcceptanceInfo const& result)
 {
-    // FUN_0048d4a0: the open NN_MissionVendor (FUN_0059d9c0 by class name).
+    // The open mission board, found by class name.
     CNNMissionVendor* const window =
         static_cast<CNNMissionVendor*>(Win3DFindByClassName("NN_MissionVendor"));
     if (window == nullptr)
         return;
 
-    // Accepted (+0x08): close at the next Update.
+    // Accepted: close at the next Update.
     if (result.Accepted)
     {
         window->m_CloseRequested = 1;
         return;
     }
 
-    // Refused: no selection, the reason (+0x0c) as the status text.
+    // Refused: no selection, the reason as the status text.
     window->m_Selected = -1;
     window->m_StatusText.Destroy();
     window->m_StatusText = result.Reason;

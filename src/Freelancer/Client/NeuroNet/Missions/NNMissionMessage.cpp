@@ -5,40 +5,37 @@
 
 #include "NNMissionMessage.h"
 
-#include "Core/Player.h" // GetPlayerEquipDescList (FUN_004c4060),
-                                    // FindPlayerNonMissionEquip (FUN_004c45d0)
+#include "Core/Player.h"
 #include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Core/FrameTimer.h"
 #include "Space/HUD/HUDTarget.h"
-#include "Common/Fonts/IDsRdl.h"                // RdlAppendNode, AppendTextMaybeXMLRdl (FUN_0057e2c0)
-#include "Common/Mouse.h"          // Get/SetClientMouseCursorDrawFlag, MouseSetCursor
+#include "Common/Fonts/IDsRdl.h"
+#include "Common/Mouse.h"
 #include "Network/LoginMgr.h"
 #include "Core/MainCommandHandler.h"
 #include "Common/MiscUtil.h"
 #include "GameFlow/NavBar.h"
-#include "NeuroNet/NNMainButton.h"         // NN_MainButton::ResetPanel (FUN_0045cef0)
-#include "NeuroNet/NNModal.h"               // g_NNMissionMessage, NNMissionMessageDestroy, g_NNScreenUp,
-                                    // NNModalPauseGame / ResumeGame, NNMainButtonOnModalOpen,
-                                    // NNMainButtonHasActivePanel
+#include "NeuroNet/NNMainButton.h"
+#include "NeuroNet/NNModal.h"
 #include "Interface/Controls/TextScratch.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
-#include "Server/Pub.h"             // PopUpButton
+#include "Server/Pub.h"
 #include "Space/Environment/StarSys.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
 
-#include "Common/Object.h"         // CObject::ObjectClass
+#include "Common/Object.h"
 #include "Common/GoodList.h"
 #include "Common/IObjInspectImpl.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"      // IServer::PopUpDialog (slot 74)
+#include "Server/IServer.h"
 #include "Resources/StringIDs.h"
 
 #include <list>
@@ -48,20 +45,20 @@
 #include <windows.h>
 
 // ---------------------------------------------------------------------------------------------
-// The builders' state. Only retail NN_Messaging.cpp references these.
+// The builders' state.
 
 // Helpers local to this file.
 namespace
 {
-    unsigned g_NNMissionMessageGood = 0;      // DAT_00671f74 -- the scanned good (kind 4)
-    unsigned g_NNMissionMessageScanner = 0;   // DAT_00671f78 -- the scanning object's id
-    unsigned g_NNMissionMessageButtons = 0;   // DAT_00671f7c -- kind 6: bit 0 yes, 1 no,
-                                              // 2 later, 3 ok
-    int g_NNMissionMessageKind = 0;           // DAT_00671ff8 -- 4 or 6, read by Create
+    unsigned g_NNMissionMessageGood = 0;      // the scanned good (KIND_SCAN_NOTICE)
+    unsigned g_NNMissionMessageScanner = 0;   // the scanning object's id
+    // KIND_POP_UP: the POP_UP_BUTTON_* bits (yes, no, later, ok).
+    unsigned g_NNMissionMessageButtons = 0;
+    int g_NNMissionMessageKind = 0;           // KIND_SCAN_NOTICE or KIND_POP_UP, read by Create
 
-    // DAT_00671f80 (static init LAB_0048a0c0, atexit LAB_0048a120 ~FmtStr) -- kind 6's title.
+    // KIND_POP_UP's title.
     FmtStr g_NNMissionMessageTitle;
-    // DAT_00671f98 (static init LAB_0048a050, atexit LAB_0048a0b0 ~FmtStr) -- the text.
+    // The text.
     FmtStr g_NNMissionMessageText;
 
     int const KIND_SCAN_NOTICE = 4;
@@ -73,8 +70,7 @@ namespace
     char const g_ButtonTextStyle[] = "ButtonText";
 } // namespace
 
-// LAB_00489fe0 -> FUN_0048b150 ("NeuroNetMissionMessage"); atexit LAB_0048a000 -> FUN_00579380.
-CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage"); // DAT_00671fb8
+CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage");
 
 // ---------------------------------------------------------------------------------------------
 // The builders.
@@ -88,7 +84,8 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     FmtStr notice;
     int count = 0;
 
-    // Retail searches a copy of the player's equipment list, kept to the end of the function.
+    // A copy of the player's equipment list is searched and kept to the end of the function, as
+    // in the original.
     std::list<EquipDesc> const cargo(GetPlayerEquipDescList().GetItems());
     for (std::list<EquipDesc>::const_iterator it = cargo.begin(); it != cargo.end(); ++it)
     {
@@ -99,7 +96,7 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
         }
     }
 
-    // The good goes in by reference to DAT_00671f74 itself.
+    // The good goes in by reference to g_NNMissionMessageGood itself.
     notice.BeginMadLib(0x51e);
     notice.AppendGood(g_NNMissionMessageGood);
     notice.AppendString(0x3ca);
@@ -107,7 +104,6 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     notice.AppendString(0x3cb);
     notice.EndMadLib();
 
-    // FUN_0048a130's body, inlined in retail.
     NNMissionMessageDestroy();
 
     g_NNMissionMessageText = notice;
@@ -122,7 +118,6 @@ void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned but
     g_NNMissionMessageButtons = buttons;
     if (g_NNMainButton != nullptr)
         g_NNMainButton->ResetPanel();
-    // FUN_0048a130's body, inlined in retail.
     NNMissionMessageDestroy();
     g_NNMissionMessageText = *text;
     g_NNMissionMessageKind = KIND_POP_UP;
@@ -149,9 +144,9 @@ CNNMissionMessage::CNNMissionMessage()
     , m_Elapsed(0.0f)
     , m_PausedGame(0)
 {
-    // Inlined into FUN_0048b1c0 (0x0048b1f9). Port-only: every field is zeroed -- retail sets
-    // only +0x364 / +0x368 and leaves +0x32c..+0x360 as operator_new left them, though Create
-    // writes only the controls its kind uses and SetProperty compares against all of them.
+    // Every member starts at zero. The original sets only m_Elapsed and m_PausedGame and leaves
+    // the rest as allocated, though Create writes only the controls its kind uses and
+    // SetProperty compares against all of them.
     g_NNMissionMessage = this;
 }
 
@@ -185,7 +180,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
         }
         g_NNScreenUp = true;
         SetClientMouseCursorDrawFlag(1);
-        MouseSetCursor("Arrow", false);        // FUN_0041dde0("Arrow", 0)
+        MouseSetCursor("Arrow", false);
     }
 
     DrawSubLayer = 6;
@@ -218,7 +213,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
 
     if (m_Kind == KIND_POP_UP)
     {
-        // The server's title, upper-cased (the delay-loaded CharUpperW, PTR_FUN_00616420).
+        // The server's title, upper-cased.
         g_NNMissionMessageTitle.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
         CharUpperW(g_NNTextScratchB);
         m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
@@ -284,8 +279,8 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                                        nullptr, 0.26f, captionHeight,
                                        captionArg6, IDS_CANCEL, FONT_ALIGN_CENTER, 0, 1);
 
-        // A scanner that is still there and ship-class ((class & 3) == 3) gives its pilot name
-        // as the title.
+        // A scanner that is still there and ship-class (CObject::CLASS_SIMPLE) gives its pilot
+        // name as the title.
         CClientGameobj* const scanner = ClientObjDB_FindObject(g_NNMissionMessageScanner, 0);
         if (scanner != nullptr)
         {
@@ -293,8 +288,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
             CObject const* const object = base->Cobject();
             if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
             {
-                // An EH-tracked local in retail: its buffer is freed on the way out and by the
-                // unwind funclet.
+                // The name's buffer is freed on every way out of the block.
                 struct PilotName
                 {
                     HUDWideText Name;
@@ -320,7 +314,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     m_Text = CreateRichTextWin("MissionMessageText", 0.77f,
                              0.37f, &textOffset, true);
 
-    // Retail's clone-into-list idiom: the list takes a clone of a clone, the first is deleted.
+    // The list takes a clone of the body style node.
     g_NNMissionMessageText.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     RenderDisplayList body;
     {
@@ -341,8 +335,8 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     NNMainButtonOnModalOpen();
     CNavBar::CloseBarService(true);
 
-    // FUN_004b5060 with the window's OWN +0x04 parent, not the one Create was given (the
-    // factory is always called with null, so it is a root window).
+    // CWin3D::Create with the window's own m_Parent, not the one Create was given (the factory
+    // is always called with null, so it is a root window).
     return CWin3D::Create(m_Parent, data);
 }
 
@@ -358,12 +352,12 @@ void CNNMissionMessage::Update()
     {
         if (m_Kind == KIND_POP_UP)
             g_Server->PopUpDialog(GetPlayerConnectionID(), 4);
-        CWin3D::DeleteTree(this); // children, slot 10, slot 0 with 1
+        CWin3D::DeleteTree(this);
         return;
     }
 
     // The scan notice counts its 20 seconds. A scanner that is gone, not ship-class, or hostile
-    // (FUN_0045a490 == -1) sets the count to 20 at once, so any running frame time closes it.
+    // (GetAttitudeClass == -1) sets the count to 20 at once, so any running frame time closes it.
     if (m_Kind != KIND_SCAN_NOTICE)
         return;
     IObjRW const* const player = GetPlayerObjRW();
@@ -382,23 +376,25 @@ void CNNMissionMessage::Update()
     if (!scannerOk)
         m_Elapsed = 20.0f;
 
-    // Retail compares the double sum, before rounding, against 20.0f (DAT_005d2688).
+    // The sum is compared in double, before it is rounded to float, as in the original.
     double const sum = GetClientFrameTimeCapped() + (double)m_Elapsed;
     m_Elapsed = (float)sum;
     if (sum > 20.0)
         CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x0048af10
 void CNNMissionMessage::Draw()
 {
-    // FUN_0048af10: drawn only while the cursor is drawn (FUN_0041dd90).
+    // Drawn only while the cursor is drawn.
     if (GetClientMouseCursorDrawFlag() != 0)
-        CWinControl::Draw(); // tail call FUN_005a0760
+        CWinControl::Draw();
 }
 
+// Retail: 0x0048af30
 intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_0048af30 (RET 0xc). Nothing reaches WinControl's slot 42.
+    // Nothing reaches CWinControl::SetProperty.
     (void)b;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
@@ -406,8 +402,7 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
     CWinControl* const clicked = reinterpret_cast<CWinControl*>(a);
     if (clicked == m_DropCargoButton)
     {
-        // Jettison all of the player's first non-mission, unmounted item of the scanned good
-        // (IObjAffect slot 14, +0x38).
+        // Jettison all of the player's first non-mission, unmounted item of the scanned good.
         unsigned const arch = Good2Arch(g_NNMissionMessageGood);
         if (arch != 0)
         {
@@ -441,8 +436,8 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     else if (clicked == m_CloseButton || clicked == m_OkButton)
     {
-        // The kind is read from DAT_00671ff8, not +0x360. A pop-up answers "close" (8); kinds 0
-        // and 5 (no builder sets either) end the game loop.
+        // The kind is read from g_NNMissionMessageKind, not m_Kind. A pop-up answers "close"
+        // (8); kinds 0 and 5 (no builder sets either) end the game loop.
         int const currentKind = g_NNMissionMessageKind;
         g_NNScreenUp = false;
         if (currentKind == KIND_POP_UP)
@@ -452,7 +447,7 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         else if (currentKind == 0 || currentKind == 5)
         {
-            SetClientQuitRequested(true); // FUN_005b2c50: DAT_0067ecbd = 1
+            SetClientQuitRequested(true);
         }
     }
     else

@@ -5,33 +5,28 @@
 
 #include "NNNews.h"
 
-#include "NeuroNet/Economy/BaseMarket.h"     // GetClientLocationBaseMarket (FUN_0043a510),
-                                    // ClientMarketCollectCategory (FUN_00437f70),
-                                    // ClientMarketGetPrice (FUN_00438060)
+#include "NeuroNet/Economy/BaseMarket.h"
 #include "Common/Fonts/FontString.h"
-#include "Core/Widescreen.h"   // port-only (widescreen)
+#include "Core/Widescreen.h"
 #include "Core/FrameTimer.h"
-#include "Interface/EventHandler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
+#include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "KnowledgeMap.h"
 #include "Common/Fonts/FontImp.h"
-#include "Common/Audio/ClientSoundArch.h"        // LookupClientSoundArch (FUN_0042ae40),
-                                    // PlayClientSoundArch (FUN_00428680),
-                                    // StopClientSoundArch (FUN_004285c0)
-#include "GameFlow/LocationController.h"     // GetClientLocationBaseNews (FUN_0043a630),
-                                    // GetClientLocationCurrentBase (DAT_0066873c)
+#include "Common/Audio/ClientSoundArch.h"
+#include "GameFlow/LocationController.h"
 #include "GameFlow/MirrorPropertyBucket.h"
 #include "GameFlow/NavBar.h"
 #include "Common/MiscUtil.h"
 #include "Interface/Controls/ButtonMontage.h"
-#include "Interface/Controls/NNTextControl.h"        // CNNTextControl::GetFontString (FUN_0058a5d0)
+#include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
-#include "Interface/Win3D.h"                  // Win3DFindByName, CWin3D::DeleteTree
+#include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 
@@ -40,8 +35,8 @@
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
-#include "Common/Fonts/IFont.h"                   // IFont::GetCharWidths (slot 10)
-#include "Shading/Shading.h"         // IMaterialLibrary::DeleteGroup
+#include "Common/Fonts/IFont.h"
+#include "Shading/Shading.h"
 #include "Resources/StringIDs.h"
 #include "Port/BitCast.h"
 
@@ -54,8 +49,6 @@
 #include <wctype.h>
 #include <windows.h>
 
-// Retail DAT_006720cc -- WINFACTORY<NN_News> static (LAB_004a3fc0 -> FUN_004a5fb0; Create
-// FUN_004a6020; atexit LAB_004a3fe0 -> FUN_00579380).
 CWinfactory<CNNNews> g_NNNewsFactory("NN_News");
 
 // Helpers local to this file.
@@ -69,11 +62,11 @@ namespace
     char const g_VideoScreenMesh[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
     char const g_HeadlineIconMesh[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
 
-    // DAT_00611d0c -- a .data pointer to "NewsTicker" (0x005d3fb8): the ticker's text style
-    // (0x004a4a01) and the font whose character widths BuildTicker takes (0x004a5c12). No writer.
+    // The ticker's text style and the font whose character widths BuildTicker takes. Nothing
+    // writes it.
     char const* g_NewsTickerStyle = "NewsTicker";
 
-    // The seven paths Create stores into m_IconPaths (0x004a4bd8), in that order.
+    // The seven paths Create stores into m_IconPaths, in that order.
     char const* const g_NewsIconMeshes[7] = {
         g_HeadlineIconMesh,
         "Interface\\NeuroNet\\NewsVendor\\NEWS_missioncriticalnews.3db",
@@ -83,14 +76,13 @@ namespace
         "Interface\\NeuroNet\\NewsVendor\\NEWS_faction.3db",
         "Interface\\NeuroNet\\NewsVendor\\NEWS_universe.3db",
     };
-    // The seven tooltip ids Create stores into m_IconIDs (0x004a4c2e).
+    // The seven tooltip ids Create stores into m_IconIDs.
     int const g_NewsIconIDs[7] = {0x4ae, 0x4af, 0x4b0, 0x4b1, 0x67c, 0x67d, 0x67e};
-    // The tooltip of an unknown category (0x004a535f / 0x004a57ee).
+    // The tooltip of an unknown category.
     int const NEWS_DEFAULT_ICON_IDS = 0x42b;
 
-    // DAT_00672100 / DAT_006720fc / DAT_006720f8 (-0.6f / -0.6f / 0.6f, static inits
-    // LAB_004a3f90 / LAB_004a3fa0 / LAB_004a3fb0) are this TU's copies of a header float
-    // constant that nothing reads; the port has no counterpart.
+    // The original has three copies of a header float constant here (-0.6f, -0.6f, 0.6f) that
+    // nothing reads.
 
     uintptr_t PointerArg(void const* pointer)
     {
@@ -98,8 +90,7 @@ namespace
     }
 } // namespace
 
-// The icon of a news category, inlined in RefreshRows (0x004a534e) and ShowSelected
-// (0x004a57dd); unsigned compare.
+// The icon of a news category for RefreshRows and ShowSelected; unsigned compare.
 void CNNNews::NewsIconFor(unsigned category, char const** outPath, int* outIDs) const
 {
     *outPath = m_IconPaths[0];
@@ -111,6 +102,7 @@ void CNNNews::NewsIconFor(unsigned category, char const** outPath, int* outIDs) 
     }
 }
 
+// Retail: 0x004a3ff0
 CNNNews::CNNNews()
     : m_ResultCallback(nullptr)
     , m_ResultContext(nullptr)
@@ -130,7 +122,7 @@ CNNNews::CNNNews()
     , m_Clicked(0)
     , m_OpenSoundPlaying(0)
 {
-    // FUN_004a3ff0. m_MaterialGroup (+0x55c) is not written.
+    // m_MaterialGroup is not written.
     m_OpenSound.Clear();
     m_VideoMaterial.Reset();
 }
@@ -166,20 +158,21 @@ CWinControl* CNNNews::RowControl(CWinControl* const (&column)[5], int row)
 
 void CNNNews::RevealSelected()
 {
-    // Inlined at 0x004a4ca6 and 0x004a4f54. Retail does not test Selected first (a click below
-    // the last item reveals past the array).
+    // m_Selected is not tested first (a click below the last item reveals past the array), as
+    // in the original.
     NewsBroadcastProperties const& item = m_News[m_Selected];
     KnowledgeMapRevealFmtStr(&item.Headline);
     KnowledgeMapRevealFmtStr(&item.Text);
 }
 
+// Retail: 0x004a4250
 bool CNNNews::Create(CWin3D* newParent, void* data)
 {
-    // LAB_004a4250 (RET 8). Extents, hit offset and the base position.
-    HalfExtents.x = 0.43f; // +0xb4
+    // Extents, hit offset and the base position.
+    HalfExtents.x = 0.43f;
     HalfExtents.y = 0.3f;
     HalfExtents.z = 0.0f;
-    m_HitOffset.x = 0.0f;    // +0xc0
+    m_HitOffset.x = 0.0f;
     m_HitOffset.y = 0.033f;
     m_HitOffset.z = -1.0f;
     m_BasePosition = {0.0f, -0.1f, -1.498f};
@@ -188,7 +181,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     float const z = m_BasePosition.z;
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    // FUN_00423b30 adds a zero offset here.
+    // A zero offset is added here, as in the original.
     {
         Vector const position = {x + 0.0f, y + 0.0f, z + 0.0f};
         m_Background = CreateStaticControl("NewsBackground",
@@ -278,7 +271,6 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         Vector const position = {x + 0.09f, y + 0.397f, z};
         m_Scroll = CreateUIScroll("NewsHeadlineScroll", &position, 0.019f, 0.317f, 0, 5, 5, 0);
     }
-    // Style *DAT_00611d0c; 2.7f is DAT_005d3fb0.
     {
         Vector const position = {x + 0.105f, y - 0.342f, z};
         m_Ticker = CreateTextControl("NewsTicker", g_NewsTickerStyle, &position, nullptr, 1.35f, 0.03f,
@@ -291,7 +283,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         m_StoryIcon = CreateStaticControl("NewsStoryIcon", g_HeadlineIconMesh, &position, nullptr, &half, 0,
                                         0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
     }
-    // Retail sprintf's the name into the buffer first (no conversion).
+    // The name goes through the buffer first, as in the original.
     sprintf(name, "NewsStoryHeadline");
     {
         Vector const position = {x + 0.02f, y - 0.006f, z};
@@ -332,9 +324,10 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x004a4fd0
 void CNNNews::LoadNews()
 {
-    // FUN_004a4fd0: the news of the base the player is in (DAT_0066873c).
+    // The news of the base the player is in.
     MirrorPropertyBucket<NewsBroadcastProperties>* const bucket =
         GetClientLocationBaseNews(GetClientLocationCurrentBase());
     int count = 0;
@@ -350,7 +343,7 @@ void CNNNews::LoadNews()
         memset(taken, 0, (size_t)count);
 
     // Four passes over the nodes in list order, each copying the not-yet-taken nodes that pass
-    // its test into the next slot. Retail finds node i by walking from the head for each i; one
+    // its test into the next slot. The original finds each node by walking from the head; one
     // walk per pass visits the same nodes in the same order.
     int next = 0;
     for (int pass = 0; pass < 4; ++pass)
@@ -365,9 +358,9 @@ void CNNNews::LoadNews()
             bool take = false;
             switch (pass)
             {
-            case 0: take = item.Autoselect; break;      // byte +9
-            case 1: take = (item.Icon == NEWS_ICON_CRITICAL); break;      // dword +0xc
-            case 2: take = item.Breaking; break;        // byte +8
+            case 0: take = item.Autoselect; break;
+            case 1: take = (item.Icon == NEWS_ICON_CRITICAL); break;
+            case 2: take = item.Breaking; break;
             default: take = true; break;
             }
             if (!take)
@@ -406,7 +399,7 @@ void CNNNews::RefreshRows()
         m_HeadlineIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
 
-        item.Headline.Sprintf(buffer, 0x400); // +0x28
+        item.Headline.Sprintf(buffer, 0x400);
         m_Headlines[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
         // A headline of fewer than two lines (unsigned) moves 0.016 down. For each of Create's
@@ -452,10 +445,10 @@ void CNNNews::ShowSelected()
 
     wchar_t buffer[0x1000];
     NewsBroadcastProperties const& item = m_News[m_Selected];
-    item.Headline.Sprintf(buffer, 0x1000); // +0x28
+    item.Headline.Sprintf(buffer, 0x1000);
     m_StoryHeadline->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
-    // +0x40 as the story.
+    // The item's text as the story.
     item.Text.Sprintf(buffer, 0x1000);
     {
         RenderDisplayList text;
@@ -509,7 +502,7 @@ void CNNNews::BuildTicker()
 
     do
     {
-        // Every news item with byte +0x08 set, when it still fits.
+        // Every Breaking news item, when it still fits.
         for (int index = 0; index < m_NewsCount; ++index)
         {
             NewsBroadcastProperties const& item = m_News[index];
@@ -525,8 +518,9 @@ void CNNNews::BuildTicker()
             total = length;
         }
 
-        // Every commodity the base trades (TransactionType 2 or 0) with a positive price and a
-        // name: "NAME price --- ", when it still fits. Retail: Good is not null-tested.
+        // Every commodity the base trades (TRANSACTION_SALE_ONLY or TRANSACTION_BUY_AND_SELL)
+        // with a positive price and a name: "NAME price --- ", when it still fits. good is not
+        // null-tested, as in the original.
         for (std::list<ClientMarketGood const*>::const_iterator it = goods.begin();
              it != goods.end(); ++it)
         {
@@ -540,16 +534,16 @@ void CNNNews::BuildTicker()
             CGoodInfo const* const good = GoodList::FindByID(goodID);
             if (price <= 0)
                 continue;
-            if (good->IDsName == 0) // +0x88
+            if (good->IDsName == 0)
                 continue;
             if (GetIDsStringWWithRawFallback((unsigned)good->IDsName, part, 0x100) == 0)
             {
-                IDString goodName; // the ID_String at GoodInfo +0x48
+                IDString goodName; // the good's nickname id
                 goodName.ID = good->ID;
                 g_Fdump(FDUMP_WARNING, g_NoStringForGood, g_NewsVendorCpp, 0x35f, good->IDsName,
                       goodName.GetString());
             }
-            // wcslen is taken again every pass, as in retail.
+            // wcslen is taken again every pass, as in the original.
             for (size_t charValue = 0; charValue < wcslen(part); ++charValue)
                 part[charValue] = (wchar_t)towupper(part[charValue]);
             wcscpy(space, L" ");
@@ -567,7 +561,7 @@ void CNNNews::BuildTicker()
         }
     } while (total != 0 && total < 0x80);
 
-    // A width per character from the ticker font (IFont slot 10).
+    // A width per character from the ticker font.
     m_TickerText = _wcsdup(tickerBuffer);
     m_TickerLength = (int)wcslen(m_TickerText);
     m_TickerWidths = static_cast<int*>(::operator new((size_t)m_TickerLength * 4));
@@ -585,11 +579,11 @@ void CNNNews::TickerShow(int start, float offset)
     // Every value here is exact in double (an integer-valued float, integer widths, a 24-bit
     // float times a small integer).
     double x = -(double)offset;
-    // Port-only Hor+: the ticker is interface, as wide as on a 4:3 surface of this height
-    // (retail: the surface width times 0.73125f).
+    // Port-only: the ticker is interface, as wide as on a 4:3 surface of this height (the
+    // original takes the surface width times 0.73125f).
     double const limit = WidescreenEquivalentSurfaceWidth() * (double)0.73125f;
 
-    // Characters from Start (wrapping) while fewer than 0x100 are taken and X is below Limit
+    // Characters from start (wrapping) while fewer than 0x100 are taken and x is below limit
     // (unordered stops).
     int count = 0;
     if (m_TickerLength > 0)
@@ -607,8 +601,7 @@ void CNNNews::TickerShow(int start, float offset)
         } while (count < m_TickerLength);
     }
 
-    // 0x23 takes the left trim (Offset) and right trim (Overhang) as float bits. Retail writes
-    // the overhang over Start's stack slot (0x004a5d35) but still reads the original Offset.
+    // TEXT_PROP_TRIM takes the left trim (offset) and right trim (overhang) as float bits.
     m_TickerView[count] = L'\0';
     float const overhang = (float)(x - limit);
     m_Ticker->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(m_TickerView), 0);
@@ -616,10 +609,11 @@ void CNNNews::TickerShow(int start, float offset)
     m_Ticker->SetProperty(TEXT_PROP_TRIM, BitCast<uintptr_t>(offset), BitCast<uintptr_t>(overhang));
 }
 
+// Retail: 0x004a5d80
 void CNNNews::Draw()
 {
-    // FUN_004a5d80. The hovered row's frame or box draws at 0x65, the selected row's at 0x66
-    // (gated on Clicked, indexed by Selected; the second test wins). A hovered or selected item
+    // The hovered row's frame or box draws at 0x65, the selected row's at 0x66 (gated on
+    // m_Clicked, indexed by m_Selected; the second test wins). A hovered or selected item
     // scrolled out of the five rows highlights nothing; the original reads the members beside
     // the row columns then and highlights those controls.
     int const selectedRow = m_Selected - m_ScrollOffset;
@@ -650,12 +644,13 @@ void CNNNews::Draw()
 
     CWinControl::Draw();
     NNMontageFlushButtons();
-    ButtonMontageEnsure();   // FUN_00559c10 (tail jump)
+    ButtonMontageEnsure();
 }
 
+// Retail: 0x004a5e50
 void CNNNews::Update()
 {
-    // LAB_004a5e50: the frame time scrolls the ticker 50 pixels a second.
+    // The frame time scrolls the ticker 50 pixels a second.
     double const dt = GetClientFrameTimeCapped();
     if (m_TickerLength != 0)
     {
@@ -681,17 +676,18 @@ void CNNNews::Update()
             (int)floor((double)m_TickerScroll + 0.5));
         TickerShow(m_TickerIndex, offset);
     }
-    CWin3D::Update(); // FUN_005a17b0 (tail jump)
+    CWin3D::Update();
 }
 
+// Retail: 0x004a4d60
 intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_004a4d60 (RET 0xc): byte table 0x004a4fa0 over Msg - 0x26. Every path returns 0.
+    // Every path returns 0.
     switch (msg)
     {
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
     {
-        // Closed from outside: no callback, no NavBar. (Retail tests `this` first.)
+        // Closed from outside: no callback, no NavBar.
         CWin3D::DeleteTree(this);
         return 0;
     }
@@ -699,15 +695,15 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        // Retail's case 0x3e falls through into the hover walk below.
+        // WIN_NOTIFY_SCROLL_VALUE falls through into the hover walk below, as in the original.
         if (msg == WIN_NOTIFY_SCROLL_VALUE && a == PointerArg(m_Scroll) && (int)b != m_ScrollOffset)
         {
             m_ScrollOffset = (int)b;
             RefreshRows();
         }
 
-        // Hovered is written (0x2c) or cleared (anything else) on every pass until the control
-        // is found, as in retail.
+        // m_Hovered is written (WIN_NOTIFY_HIGHLIGHT) or cleared (anything else) on every pass
+        // until the control is found, as in the original.
         int row = 0;
         for (; row < 5; ++row)
         {
@@ -747,8 +743,8 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
         }
 
-        // A row clicked. No match leaves Clicked at -1 and selects m_ScrollOffset - 1, as retail
-        // does.
+        // A row clicked. No match leaves m_Clicked at -1 and selects m_ScrollOffset - 1, as in
+        // the original.
         m_Clicked = -1;
         for (int row = 0; row < 5; ++row)
         {
@@ -769,10 +765,10 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x004a5f40
 bool CNNNews::OnEvent(unsigned msgID)
 {
-    // LAB_004a5f40 (RET 4), on the +0x32c face: USER_STACKABLE_CANCEL (0x10) closes the window like the
-    // close button. (Retail tests the adjusted `this` for null.)
+    // USER_STACKABLE_CANCEL closes the window like the close button.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
     if (m_ResultCallback != nullptr)

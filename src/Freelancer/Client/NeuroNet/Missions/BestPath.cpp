@@ -5,44 +5,41 @@
 
 #include "BestPath.h"
 
-#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830 -> DAT_00673354)
+#include "Core/Player.h"
 #include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/Object.h"
-#include "Common/IObjInspectImpl.h"           // IObjRW, ObjRwFromWatchable
-#include "Server/Pub.h"          // NNObjectiveState
-#include "Common/Universe.h"        // Universe::get_base
+#include "Common/IObjInspectImpl.h"
+#include "Server/Pub.h"
+#include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Port/BitCast.h"
 #include "Space/HUD/HUD_ContactList.h"
 #include "NeuroNet/NavMap/NNNavMap.h"
 #include "NNStoryStar.h"
 #include "Space/PlayerSpawn.h"
-#include "RPC/IClientArgs.h"       // the slot 71 / 72 / 73 argument records
+#include "RPC/IClientArgs.h"
 
 #include <cstring>
 #include <utility>
 
-// DAT_0067294c; static init LAB_004c3bd0 (FUN_004c59a0, the empty map), teardown LAB_004c3c00.
 std::map<unsigned, BestPath> g_BestPaths;
 
 // Helpers local to this file.
 namespace
 {
-    // DAT_006728d8 -- the docking solar of the last base a record named (static init
-    // LAB_004c5060).
-    // FUN_004c5940 is the exe's copy of BaseWatcher::BaseWatcher(IObjRW*); its one caller (static
-    // init LAB_004c5060) constructs this watcher.
+    // The docking solar of the last base a record named.
     BaseWatcher g_BestPathBaseWatcher;
-    // DAT_006728e0 -- the star system of g_BestPathBaseID (0 until get_base answers).
+    // The star system of g_BestPathBaseID (0 until Universe::GetBase answers).
     unsigned g_BestPathBaseSystem = 0;
-    // DAT_00673394 -- the base id the watcher was resolved for.
+    // The base id the watcher was resolved for.
     unsigned g_BestPathBaseID = 0;
-    // DAT_00673398 -- ObjDB bucket 2 was searched for g_BestPathBaseID's solar.
+    // The client object database's solar list was searched for g_BestPathBaseID's solar.
     unsigned char g_BestPathBaseSearched = 0;
 
-    // FUN_004c5090 (also inlined twice in FUN_004c5110): the first solar of ObjDB bucket 2
-    // whose docking base (CEqObj +0x160) is g_BestPathBaseID becomes the watched object.
+    // The first solar of the client object database's solar list whose docking base is
+    // g_BestPathBaseID becomes the watched object.
+    // Retail: 0x004c5090
     void SearchBaseSolar()
     {
         g_BestPathBaseSearched = 1;
@@ -50,8 +47,8 @@ namespace
         for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
              go = go->GetListNext())
         {
-            // Narrowed to a CSolar and read unguarded, as in retail (bucket 2 only holds
-            // solars).
+            // Narrowed to a solar and read without a null test, as in the original (the list
+            // holds only solars).
             CObject* const obj = go->GetObject();
             CEqObj* solar = nullptr;
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
@@ -64,10 +61,9 @@ namespace
         }
     }
 
-    // The 'B' branch of FUN_004c5110 and of FUN_004c52d0. The two spell it differently
-    // (FUN_004c5110 inlines the search twice and guards set_pointer(0) with a null test;
-    // FUN_004c52d0 calls FUN_004c5090 and BaseWatcher::set) but take the same paths. A base in
-    // another system returns the (now empty) watcher at once.
+    // The object a base token names, for ResolveObject and ResolvePosition: a new base id
+    // empties the watcher and looks the base up; the solar is searched for only while the base
+    // is in the player's system. A base in another system returns the empty watcher at once.
     IObjRW* ResolveBaseObject(unsigned baseID)
     {
         if (g_BestPathBaseID != baseID)
@@ -90,8 +86,7 @@ namespace
         return WatchedObject(g_BestPathBaseWatcher);
     }
 
-    // The first 'B' (0x42) or 'R' (0x52) token of the record's chain, as FUN_004c5110 and
-    // FUN_004c52d0 walk it.
+    // The first FmtStr::TAG_BASE or FmtStr::TAG_REP_INSTANCE token of the record's marker.
     FmtStr::Val const* FindObjectToken(BestPathWaypoint const* waypoint)
     {
         for (FmtStr::Val const* token = waypoint->Marker.GetHead(); token != nullptr; token = token->Next)
@@ -102,8 +97,8 @@ namespace
         return nullptr;
     }
 
-    // The object a 'B' / 'R' token names: 'R' through FUN_00541890(data, 0), 'B' through
-    // ResolveBaseObject.
+    // The object a base or rep-instance token names: a rep instance through
+    // ClientObjDB_FindEqObjByVibeID, a base through ResolveBaseObject.
     IObjRW* ResolveObjectToken(FmtStr::Val const* token)
     {
         unsigned const data = token->Value;
@@ -139,18 +134,19 @@ BestPathWaypoint* BestPathGetWaypoint(int index)
     return &path.Waypoints[static_cast<size_t>(index)];
 }
 
+// Retail: 0x004c5040
 BestPath* BestPathGetFirst()
 {
-    // FUN_004c5040 (see BestPath.h).
     if (g_BestPaths.empty())
         return nullptr;
     return &g_BestPaths.begin()->second;
 }
 
+// Retail: 0x004c5490
 int BestPathFirstWaypointNotKind3()
 {
-    // FUN_004c5490 (FUN_004c4ff0 inlined). The lookup cannot fail for Index < count, so the
-    // null retail would dereference is never reached.
+    // The lookup cannot fail for index < count, so the missing null test (as in the original)
+    // is never reached.
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
@@ -173,6 +169,7 @@ bool BestPathHasText()
     return madLibID != 1 && madLibID != 0;
 }
 
+// Retail: 0x004c5530
 unsigned BestPathWaypointHash(int index)
 {
     BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
@@ -183,7 +180,7 @@ unsigned BestPathWaypointHash(int index)
     {
         hash = (hash << 1) | (hash >> 31);
         if (token->TypeTag != FmtStr::TAG_REP_INSTANCE && token->TypeTag != FmtStr::TAG_NAV_MARKER)
-            hash += token->Value; // the raw payload dword, whatever the tag (0x21 adds the pointer)
+            hash += token->Value; // the raw payload, whatever the tag (TAG_FMT_STR adds the pointer)
     }
     return hash;
 }
@@ -212,7 +209,7 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) cons
         }
     }
 
-    // Otherwise the first 'N' (0x4e) token's data block {+0x00 system, +0x08 position}.
+    // Otherwise the system and position of the first FmtStr::TAG_NAV_MARKER token's block.
     for (FmtStr::Val const* token = Marker.GetHead(); token != nullptr; token = token->Next)
     {
         if (token->TypeTag != FmtStr::TAG_NAV_MARKER)
@@ -238,8 +235,8 @@ void BestPathObjectivesChanged()
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
-        // FUN_004c4ff0 cannot fail for Index < Count; retail would read through the null
-        // anyway.
+        // BestPathGetWaypoint cannot fail for index < count; there is no null test, as in the
+        // original.
         BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         if ((waypoint->ObjectiveState & OBJECTIVE_REQUEST_RESET) != 0)
             StoryStarReset();
@@ -251,11 +248,12 @@ void BestPathObjectivesChanged()
     }
 }
 
+// Retail: 0x005a5b60
 void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
 {
-    // FUN_005a5b60: retail takes the mission with operator[] (an unknown id gets an empty path)
-    // and writes the record at the byte index with no bounds test. The port changes only a record
-    // that exists.
+    // The original takes the mission with operator[] (an unknown id gets an empty path) and
+    // writes the record at the index with no bounds test; here only a record that exists
+    // changes.
     std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;
@@ -272,13 +270,13 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
     g_BestPaths.clear();
 
     // An empty title while the player has waypoints and a mission type of 7 or 8 returns at
-    // once -- without FUN_004bcbf0.
+    // once, without BestPathObjectivesChanged.
     unsigned const titleMadLib = info->Title.GetMadLibID();
     if ((titleMadLib == 0 || titleMadLib == 1) && GetPlayerWaypointCount() > 0 &&
         (info->MissionType == 7 || info->MissionType == 8))
         return;
 
-    // No records -> straight to FUN_004bcbf0 with the map left empty.
+    // No records: straight to BestPathObjectivesChanged with the map left empty.
     if (info->Count != 0)
     {
         std::pair<std::map<unsigned, BestPath>::iterator, bool> const inserted =
@@ -309,7 +307,7 @@ void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info)
     std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;
-    // Retail does not test the index (005a5e80); the port changes only a record that exists.
+    // The original does not test the index; here only a record that exists changes.
     if (info->ObjectiveIndex >= it->second.Waypoints.size())
         return;
     it->second.Waypoints.data()[info->ObjectiveIndex].ObjectiveState = info->State;

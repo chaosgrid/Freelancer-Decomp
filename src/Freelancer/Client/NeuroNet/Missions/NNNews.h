@@ -2,23 +2,10 @@
 // story, its icon, a video window showing the item's logo and a ticker of flagged headlines and
 // the base's commodity prices.
 //
-// RTTI NN_News : WinControl, Event::Handler.
-//
-// Retail: freelancer.exe, Client\nn\NN_NewsVendor.cpp, class NN_News (004a3f90..004a60b6).
+// Retail: freelancer.exe, Client\nn\NN_NewsVendor.cpp, class NN_News.
 
 #pragma once
 
-// RTTI .?AVNN_News@@ : WinControl, Event::Handler. operator_new(0x674) (0x004a6038).
-// WINFACTORY<NN_News> DAT_006720cc "NN_News": static init LAB_004a3fc0 (ctor FUN_004a5fb0, the
-// WINFACTORY ctor inlined, vftable 0x005d4414; atexit LAB_004a3fe0 -> FUN_00579380); Create
-// FUN_004a6020.
-//
-// vftable 0x005d3fdc -- WinControl's with these overrides:
-//   0 FUN_004a40f0 scalar deleting dtor (FUN_004a4110), 9 LAB_004a4250 Create, 11 LAB_004a5e50
-//   Update, 13 FUN_004a5d80 Draw, 42 LAB_004a4d60 SetProperty.
-// IDataViewOwner face +0x7c: vftable 0x005d3fd0 (WinControl's).
-// Event::Handler face +0x32c: vftable 0x005d3fc8, slot 0 LAB_004a5f40.
-//
 // Five rows of the base's news (the LocationController's NewsBroadcastProperties bucket, copied
 // and sorted once by LoadNews), a scroll bar, the selected item's headline and story, its icon, a
 // video window whose material "MV_vidmaterial" gets the item's logo texture swapped in, and a
@@ -46,13 +33,11 @@ class CUIScroll;
 class CNNNews : public CWinControl, public CEventHandler
 {
 public:
-    // cdecl (Context): called when the window is closed by its button or USER_CANCEL. No writer
-    // of +0x33c / +0x340 exists in freelancer.exe besides the ctor's zero.
+    // (context): called when the window is closed by its button or USER_STACKABLE_CANCEL.
+    // Nothing sets m_ResultCallback or m_ResultContext besides the constructor's zero.
     typedef void (*ResultCallback)(void* context);
 
-    // FUN_004a3ff0.
     CNNNews();
-    // FUN_004a4110 (FUN_004a40f0 the scalar deleting wrapper).
     ~CNNNews() override;
 
     // Every control, the news, the ticker, the open sound,
@@ -63,11 +48,12 @@ public:
     // Row layers and the box column, WinControl's Draw, then the button
     // montage flushed.
     void Draw() override;
-    // slot 42 LAB_004a4d60 (RET 0xc) -- clicks (0x26), hover (0x2c / 0x2d), scroll (0x3e, which
-    // falls into the hover walk), move (0x42), close (0x4e); returns 0.
+    // Clicks (WIN_NOTIFY_CLICK), hover (WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT), scroll
+    // (WIN_NOTIFY_SCROLL_VALUE, which falls into the hover walk), move
+    // (WIN_PROP_PLACE_AT_OFFSET), close (WIN_PROP_CLOSE_FROM_OUTSIDE); returns 0.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // Event::Handler face LAB_004a5f40 (RET 4) -- USER_STACKABLE_CANCEL (0x10) closes the window.
+    // The CEventHandler face: USER_STACKABLE_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;
 
 private:
@@ -81,9 +67,9 @@ private:
     float m_TickerScroll;                  // +0x350 pixels into m_TickerText[m_TickerIndex]
     int m_TickerIndex;                     // +0x354 first character shown
     wchar_t m_TickerView[0x102];           // +0x358 the visible slice (0x100 chars + NUL)
-    int m_MaterialGroup;                   // +0x55c MV_videoscreen.3db (FUN_0041c850); the ctor
-                                         //        leaves it unwritten
-    char* m_VideoTexture;                  // +0x560 malloc_strcpy of the swapped-in texture name
+    // +0x55c MV_videoscreen.3db's material group; the ctor leaves it unwritten
+    int m_MaterialGroup;
+    char* m_VideoTexture;                  // +0x560 MallocStrcpy of the swapped-in texture name
     SwappedMaterial m_VideoMaterial;      // +0x564 "MV_vidmaterial"
     int m_ScrollOffset;                    // +0x578 first item in row 0
     // The original has an int here (+0x57c) that the constructor, LoadNews(), Create() and
@@ -115,8 +101,8 @@ private:
     CWinControl* m_Background;              // +0x670 "NewsBackground"
 
 private:
-    // FUN_004a4fd0 -- copy the current base's news: flag +9 first, then category 1, then flag
-    // +8, then the rest; rows from the top, item 0 selected.
+    // Copy the current base's news: Autoselect items first, then NEWS_ICON_CRITICAL ones, then
+    // Breaking ones, then the rest; rows from the top, item 0 selected.
     void LoadNews();
     // Fill the five rows from m_ScrollOffset.
     void RefreshRows();
@@ -125,9 +111,9 @@ private:
     // The ticker text (flagged headlines, then commodity prices, repeated until
     // at least 0x80 characters), its character widths, then TickerShow(0, 0).
     void BuildTicker();
-    // The slice of the ticker that fits from Start, shifted by Offset.
+    // The slice of the ticker that fits from start, shifted by offset.
     void TickerShow(int start, float offset);
-    // The two FUN_00459950 calls on the selected item (Create, SetProperty 0x26).
+    // The two KnowledgeMapRevealFmtStr calls on the selected item (Create, a click).
     void RevealSelected();
     // The control of a row in a column of row controls, null for a row outside 0..4.
     static CWinControl* RowControl(CWinControl* const (&column)[5], int row);
