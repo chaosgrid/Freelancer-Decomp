@@ -231,7 +231,7 @@ Genresult DACOM_API CDirectX9::LockTexture(void* a, int level, unsigned long* c)
         return GR_GENERIC;
     }
     // USE_SYSLOCK ? 0 : D3DLOCK_NOSYSLOCK.
-    const unsigned long lockFlags = ((m_SwapFlags >> 1) & 1) != 0 ? 0ul : D3DLOCK_NOSYSLOCK;
+    const unsigned long lockFlags = (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0 ? 0ul : D3DLOCK_NOSYSLOCK;
     D3DLOCKED_RECT locked;
     hr = surface->LockRect(&locked, nullptr, lockFlags);
     if (hr < 0)

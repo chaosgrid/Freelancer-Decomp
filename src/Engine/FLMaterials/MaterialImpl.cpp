@@ -22,6 +22,9 @@ namespace
     // 2^-23, the tolerance of the range tests; the bounds are widened by it in double.
     const double FLM_VERIFY_EPSILON = 0x1p-23;
 
+    // ShadingPropertyRecord::Flags bit: LoadFromFileSystem reports the entry when it fails to load.
+    constexpr unsigned long PARAM_FLAG_REPORT_LOAD_FAILURE = 0x4;
+
     // Typed strings use the process heap because their values cross material boundaries.
     void FlmAssignString(unsigned long* slot, const char* newStr)
     {
@@ -777,8 +780,9 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     return GR_OK;
 }
 
-// Entries with flag 1 are not loaded. A failed entry with flag 4 reports a diagnostic; the loop
-// goes on and the result is still GR_OK.
+// Entries with MATERIAL_PARAM_FLAG_NOT_SAVED are not loaded. A failed entry with
+// PARAM_FLAG_REPORT_LOAD_FAILURE reports a diagnostic; the loop goes on and the result is still
+// GR_OK.
 // Retail: 0x066f13e0
 Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
 {
@@ -787,10 +791,10 @@ Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
     for (unsigned long index = 0; index < count; ++index)
     {
         ShadingPropertyRecord* entry = static_cast<ShadingPropertyRecord*>(base) + index;
-        if ((entry->Flags & 1) != 0)
+        if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
             continue;
         if (LoadDeclaredParameter(fileSystem, entry, index) ||
-            (entry->Flags & 4) == 0)
+            (entry->Flags & PARAM_FLAG_REPORT_LOAD_FAILURE) == 0)
             continue;
 
         const char* instance = m_InstanceName != nullptr ? m_InstanceName : "(Unnamed)";
@@ -804,8 +808,8 @@ Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
     return GR_OK;
 }
 
-// Saves each entry without flag 1. A failed write is reported; the loop goes on and returns -1
-// after the last entry.
+// Saves each entry without MATERIAL_PARAM_FLAG_NOT_SAVED. A failed write is reported; the loop
+// goes on and returns -1 after the last entry.
 // Retail: 0x066f14f0
 Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 {
@@ -816,7 +820,7 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
     for (unsigned long index = 0; index < count; ++index)
     {
         const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
-        if ((entry->Flags & 1) != 0)
+        if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
             continue;
         if (SaveParameterToFileSystem(fileSystem, entry, index))
             continue;

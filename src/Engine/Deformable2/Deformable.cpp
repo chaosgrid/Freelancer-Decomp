@@ -86,7 +86,7 @@ void Skeleton::DestroyHandles()
     while (index < BoneCount)
     {
         g_Engine->ReleaseHandle(
-            Bones[index].Parent);
+            Bones[index].Archetype);
         index += 1;
     }
     g_Engine->ReleaseHandle(EngineHandle);
@@ -144,7 +144,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                     NameKey boneName;
                     boneName.Name = findData.cFileName;
                     boneName.CRC = DACOM_CRC::GetCRC32(findData.cFileName);
-                    bone->Parent = (int)((ptrdiff_t)(
+                    bone->Archetype = (int)((ptrdiff_t)(
                         g_Engine->CreateArchetypeHandle(&boneName, child)));
                     BoneCount += 1;
                 }
@@ -189,11 +189,11 @@ int Skeleton::Release()
 // Helpers local to this file.
 namespace
 {
-    // Forwards to FLODHolder::LinkBoneByParent on the given holder.
+    // Forwards to FLODHolder::LinkBoneByArchetype on the given holder.
     // Retail: 0x065f1450
-    bool __cdecl LinkBoneCallback(InstanceIndex boneInst, int parent, FLODHolder* holder)
+    bool __cdecl LinkBoneCallback(InstanceIndex boneInst, int archetype, FLODHolder* holder)
     {
-        return holder->LinkBoneByParent(boneInst, parent);
+        return holder->LinkBoneByArchetype(boneInst, archetype);
     }
 } // namespace
 
@@ -225,16 +225,16 @@ CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
     return slot;
 }
 
-// Parent-link walk from m_BindCursor.
+// Binds the next slot from m_BindCursor on whose bone archetype is archetype.
 // Retail: 0x065f14f0
-bool FLODHolder::LinkBoneByParent(InstanceIndex boneInst, int parent)
+bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
 {
     Skeleton* skel = m_Skeleton;
     int cursor = m_BindCursor;
     if (cursor >= skel->BoneCount)
         return false;
 
-    while (skel->Bones[cursor].Parent != parent)
+    while (skel->Bones[cursor].Archetype != archetype)
     {
         cursor += 1;
         if (cursor >= skel->BoneCount)
@@ -315,7 +315,7 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
     {
         if (m_BoneSlots[boneIndex].Instance == INVALID_INSTANCE_INDEX)
         {
-            ArchetypeIndex archHandle = m_Skeleton->Bones[boneIndex].Parent;
+            ArchetypeIndex archHandle = m_Skeleton->Bones[boneIndex].Archetype;
             InstanceIndex boneInst = g_Engine->CreateInstance(archHandle, nullptr);
             CBoneRuntime* slot = BindOneBoneRuntime(boneIndex, boneInst);
             slot->Flags = (unsigned char)(slot->Flags | 1u);
@@ -724,7 +724,7 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
         }
         if (parse)
         {
-            void* const section = parser->OpenSection(g_DeformableSection, 3);
+            void* const section = parser->OpenSection(g_DeformableSection, IProfileParser::OPEN_SECTION_FLAGS);
             if (section != nullptr)
             {
                 if (parser->GetString(section, g_DeformRateKey, g_DeformRateValue, 0x400) != 0)
@@ -1106,7 +1106,7 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
             const double delta = (((double)base + (double)add) +
                                   (double)deformInstance->BaseHeight) -
                                  (double)ref;
-            if (std::fabs(delta) > 1.1920928955078125e-07)
+            if (std::fabs(delta) > FLT_EPSILON)
             {
                 Vector vec = {0.0f, (float)delta, 0.0f};
                 g_Animation->AddOverlayPos(handle, &vec);

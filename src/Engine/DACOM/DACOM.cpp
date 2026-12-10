@@ -150,6 +150,9 @@ namespace
     // ---------------------------------------------------------------------------------------
     // COManager
 
+    // The registration priority of the built-in profile parser factories.
+    constexpr unsigned long PARSER_REGISTER_PRIORITY = 0x80000000;
+
     // One registration: the factory, its name, its priority and the name of the library that
     // was loading when it registered.
     struct FactoryLink
@@ -254,11 +257,11 @@ namespace
         m_CurrentLibrary[0] = '\0';
 
         IComponentFactory* factory = new (std::nothrow) CProfileParserFactory("ProfileParser");
-        RegisterComponent(factory, "ProfileParser", reinterpret_cast<void*>((uintptr_t)0x80000000));
+        RegisterComponent(factory, "ProfileParser", reinterpret_cast<void*>((uintptr_t)PARSER_REGISTER_PRIORITY));
         factory->Release();
 
         factory = new (std::nothrow) CProfileParserFactory("ProfileParser2");
-        RegisterComponent(factory, "ProfileParser2", reinterpret_cast<void*>((uintptr_t)0x80000000));
+        RegisterComponent(factory, "ProfileParser2", reinterpret_cast<void*>((uintptr_t)PARSER_REGISTER_PRIORITY));
 
         // The parser is aggregated into the manager: its IProfileParser goes to m_Parser and its
         // inner unknown to m_ParserInner.
@@ -584,7 +587,7 @@ namespace
         char message[0x2000];
 
         bool useEnvironment = true;
-        void* section = m_Parser->OpenSection("DACOM", 3);
+        void* section = m_Parser->OpenSection("DACOM", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
             if (m_Parser->GetString(section, "DllPath", value, 0x400) != 0)
@@ -689,7 +692,7 @@ namespace
     bool CFCOManager::LoadLibraries()
     {
         bool loaded = false;
-        void* section = m_Parser->OpenSection("Libraries", 3);
+        void* section = m_Parser->OpenSection("Libraries", IProfileParser::OPEN_SECTION_FLAGS);
         if (section == nullptr)
         {
             g_Fdump(FDUMP_ERROR, g_ErrorFormat, g_DacomSourceFile, 0x369,

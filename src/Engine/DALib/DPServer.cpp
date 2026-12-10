@@ -48,7 +48,7 @@ CDPServer::CDPServer()
                                          IID_IDirectPlay8Server, (void**)(&m_Server));
     if (FAILED(hr))
     {
-        (*g_CriticalWarningFn)(0xd4, nullptr);
+        (*g_CriticalWarningFn)(CRITICAL_WARNING_DIRECTPLAY_INIT_FAILED, nullptr);
         return;
     }
 
@@ -56,7 +56,7 @@ CDPServer::CDPServer()
 
     m_AppDesc = DPN_APPLICATION_DESC{};
     m_AppDesc.dwSize = sizeof(m_AppDesc);
-    m_AppDesc.dwFlags = 1;
+    m_AppDesc.dwFlags = DPNSESSION_CLIENT_SERVER;
     m_AppDesc.dwMaxPlayers = 0x10;
     m_AppDesc.pwszSessionName = m_SessionName;
     wcscpy(m_SessionName, L"DPServer Generic");
@@ -252,7 +252,7 @@ bool CDPServer::SendTo(CDPClientProxy* proxy, void* data, unsigned long size)
         return false;
     DPN_BUFFER_DESC bufferDesc{size, (BYTE*)data};
     DPNHANDLE asyncHandle = 0;
-    const HRESULT hr = m_Server->SendTo(proxy->m_PlayerID, &bufferDesc, 1, 0, proxy, &asyncHandle, 0x108);
+    const HRESULT hr = m_Server->SendTo(proxy->m_PlayerID, &bufferDesc, 1, 0, proxy, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
     return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
@@ -469,7 +469,7 @@ void CDPServer::DispatchMsgs()
                 DPN_BUFFER_DESC bufferDesc{1, (unsigned char*)(&quality)};
                 DPNHANDLE asyncHandle = 0;
                 if (m_Server != nullptr && proxy != nullptr)
-                    m_Server->SendTo(proxy->m_PlayerID, &bufferDesc, 1, 0, proxy, &asyncHandle, 0x108);
+                    m_Server->SendTo(proxy->m_PlayerID, &bufferDesc, 1, 0, proxy, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
             }
             else if (proxy != nullptr)
             {

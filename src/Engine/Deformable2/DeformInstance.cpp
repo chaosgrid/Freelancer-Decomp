@@ -113,7 +113,7 @@ namespace
         int index = 0;
         while (index < MAX_BONE_COUNT)
         {
-            skel->Bones[index].Parent = -1;
+            skel->Bones[index].Archetype = -1;
             index += 1;
         }
         skel->EngineHandle = INVALID_ARCHETYPE_INDEX;
@@ -1174,7 +1174,7 @@ unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* user
             ctx.BoneInst = lod->GetBoneSlots()[bone].Instance;
             hardpoint->EnumerateHardpoints(
                 &HardpointWalkCallback,
-                (ptrdiff_t)(lod->GetSkeleton()->Bones[bone].Parent),
+                (ptrdiff_t)(lod->GetSkeleton()->Bones[bone].Archetype),
                 &ctx);
             bone += 1;
         }

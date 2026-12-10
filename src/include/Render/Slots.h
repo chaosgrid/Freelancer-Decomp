@@ -10,9 +10,13 @@ namespace Render
     enum DeviceAbility
     {
         DEVICE_ABILITY_SLOT0 = 0,
-        DEVICE_ABILITY_SLOT1 = 1,
-        DEVICE_ABILITY_SLOT2 = 2,
-        DEVICE_ABILITY_SLOT3 = 3,
+        // The gamma calls require 1, SetGammaEnable / GetGammaEnable 1 and 2. They hold the bits
+        // of D3DCAPS2_FULLSCREENGAMMA and D3DCAPS2_CANCALIBRATEGAMMA, but RP9 tests them in
+        // RasterCaps (where they are D3DPRASTERCAPS_ANISOTROPY and D3DPRASTERCAPS_WFOG), as the
+        // original does.
+        DEVICE_ABILITY_FULLSCREEN_GAMMA = 1,
+        DEVICE_ABILITY_CALIBRATE_GAMMA = 2,
+        DEVICE_ABILITY_VIDEO_MEMORY = 3,
         DEVICE_ABILITY_GEOMETRY = 4,
         DEVICE_ABILITY_TEXTURE_SQUARE_ONLY = 5,
         DEVICE_ABILITY_TEXTURE_MAX_WIDTH = 6,
@@ -28,7 +32,7 @@ namespace Render
         DEVICE_ABILITY_TEXTURE_TRILINEAR = 16,
         DEVICE_ABILITY_BAD_MODE = 17,
         DEVICE_ABILITY_BAD4444 = 18,
-        DEVICE_ABILITY_SLOT19 = 19,
+        DEVICE_ABILITY_NO_PARALLELISM = 19, // set by the MGSDB flag NoParallelism
         DEVICE_ABILITY_SLOT20 = 20,
     };
 

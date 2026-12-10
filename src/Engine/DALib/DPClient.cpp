@@ -54,7 +54,7 @@ CDPClient::CDPClient()
                                          IID_IDirectPlay8Client, (void**)(&m_Client));
     if (FAILED(hr))
     {
-        (*g_CriticalWarningFn)(0xd4, nullptr);
+        (*g_CriticalWarningFn)(CRITICAL_WARNING_DIRECTPLAY_INIT_FAILED, nullptr);
         return;
     }
 
@@ -77,7 +77,7 @@ CDPClient::~CDPClient()
 
     if (m_Client != nullptr)
     {
-        m_Client->CancelAsyncOperation(0, 0x8000);
+        m_Client->CancelAsyncOperation(0, DPNCANCEL_ALL_OPERATIONS);
         m_Client->Close(0);
         m_Client->Release();
         m_Client = nullptr;
@@ -107,7 +107,7 @@ void CDPClient::Cleanup()
 {
     if (m_Client != nullptr)
     {
-        m_Client->CancelAsyncOperation(0, 0x8000);
+        m_Client->CancelAsyncOperation(0, DPNCANCEL_ALL_OPERATIONS);
         m_Client->Close(0);
         m_Client->Release();
         m_Client = nullptr;
@@ -174,7 +174,7 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
     // local port the client binds to (command line -p), not on the host address, where it
     // would replace the server's port.
     if (s_SourcePort != 0)
-        deviceAddr->AddComponent(L"port", &s_SourcePort, sizeof(s_SourcePort), 2 /*DPNA_DATATYPE_DWORD*/);
+        deviceAddr->AddComponent(L"port", &s_SourcePort, sizeof(s_SourcePort), DPNA_DATATYPE_DWORD);
 
     DPN_APPLICATION_DESC appDesc{};
     appDesc.dwSize = sizeof(appDesc);
@@ -204,7 +204,7 @@ void CDPClient::Close()
 {
     if (m_Client != nullptr)
     {
-        m_Client->CancelAsyncOperation(0, 0x8000);
+        m_Client->CancelAsyncOperation(0, DPNCANCEL_ALL_OPERATIONS);
         m_Client->Close(0);
     }
 }
@@ -213,7 +213,7 @@ void CDPClient::Close()
 void CDPClient::CancelEnums()
 {
     if (m_Client != nullptr)
-        m_Client->CancelAsyncOperation(0, 2 /*DPNCANCEL_ENUM*/);
+        m_Client->CancelAsyncOperation(0, DPNCANCEL_ENUM);
 }
 
 // Retail: 0x065c27e0
@@ -224,7 +224,7 @@ bool CDPClient::Send(unsigned char* data, unsigned long size)
 
     DPN_BUFFER_DESC bufferDesc{size, data};
     DPNHANDLE asyncHandle = 0;
-    const HRESULT hr = m_Client->Send(&bufferDesc, 1, 0, nullptr, &asyncHandle, 0x108);
+    const HRESULT hr = m_Client->Send(&bufferDesc, 1, 0, nullptr, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
     return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
@@ -569,7 +569,7 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
                 unsigned char pingByte = 1;
                 DPN_BUFFER_DESC bufferDesc{1, &pingByte};
                 DPNHANDLE asyncHandle = 0;
-                m_Client->Send(&bufferDesc, 1, 0, nullptr, &asyncHandle, 0x108);
+                m_Client->Send(&bufferDesc, 1, 0, nullptr, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
             }
         }
     }

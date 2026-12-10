@@ -215,6 +215,8 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 	if (hr == S_FALSE)
 	{
 		paused = false;
+		// The E_FAIL exits of this loop return at once, as in the original: the graph stays
+		// built and the window procedure stays replaced.
 		for (;;)
 		{
 			control = g_MediaControl;

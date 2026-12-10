@@ -27,6 +27,10 @@
 // Helpers local to this file.
 namespace
 {
+    // The magic number of the fast inverse square root: the bits of the first estimate are this
+    // minus half the bits of the input.
+    constexpr unsigned int INV_SQRT_MAGIC = 0x5F3759DF;
+
     void NegateVec3(const Vector* source, Vector* dest);
     void Transpose3X3(const Matrix* source, Matrix* dest);
 } // namespace
@@ -406,7 +410,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 const float lenSq = (float)(
                     ((double)out[4] * out[4] + (double)out[5] * out[5]) +
                     (double)out[3] * out[3]);
-                const int bits = (int)(0x5F3759DF - (unsigned int)(BitCast<int>(lenSq) >> 1));
+                const int bits = (int)(INV_SQRT_MAGIC - (unsigned int)(BitCast<int>(lenSq) >> 1));
                 const float estimate = BitCast<float>(bits);
                 const double y0 = (double)estimate;
                 const double invLen =

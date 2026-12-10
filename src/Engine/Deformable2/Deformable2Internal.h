@@ -393,11 +393,11 @@ public:
     Genresult ApplyCreateInstanceInit(EngineComponentDesc* desc);
 };
 
-// One bone of a skeleton: Parent holds the bone's engine archetype handle, BoneToRoot its
+// One bone of a skeleton: Archetype holds the bone's engine archetype handle, BoneToRoot its
 // bone-to-root transform.
 struct BoneSlot
 {
-    int Parent;
+    int Archetype;
     Transform BoneToRoot;
 };
 
@@ -472,7 +472,7 @@ struct FLODHolder
 private:
     Skeleton* m_Skeleton;
     CBoneRuntime* m_BoneSlots;
-    int m_BindCursor;              // LinkBoneByParent walk (also the bound slot count after binding)
+    int m_BindCursor;              // LinkBoneByArchetype walk (also the bound slot count after binding)
     int m_RefCount;
 
 public:
@@ -495,7 +495,7 @@ public:
     CBoneRuntime* BindOneBoneRuntime(int index, InstanceIndex boneInst);
 
     // Defined in Deformable.cpp.
-    bool LinkBoneByParent(InstanceIndex boneInst, int parent);
+    bool LinkBoneByArchetype(InstanceIndex boneInst, int archetype);
 
     // Defined in Deformable.cpp.
     void AddRef();

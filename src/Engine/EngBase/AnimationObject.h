@@ -156,6 +156,14 @@ struct MixerList
 // Nodes have no virtual destructor; MixerFreeNode deallocates their storage directly.
 struct CMixerNode
 {
+    // The kind of node, in Type.
+    enum NodeType : unsigned long
+    {
+        LEAF_NODE = 0,
+        BLEND_NODE = 1,
+        OVERLAY_NODE = 2
+    };
+
     // Advance by Dt; 1 means "finished".
     virtual unsigned long Tick(float dt) = 0;
     // Write this node's value into Out, popping any inputs it needs from Stack.
@@ -168,7 +176,7 @@ struct CMixerNode
     bool IsRemove() const { return Remove != 0; }
 
     // The fresh node: unlinked, kept, of the given kind.
-    void InitNode(unsigned long type)
+    void InitNode(NodeType type)
     {
         Next = nullptr;
         Prev = nullptr;
@@ -176,8 +184,7 @@ struct CMixerNode
         Type = type;
     }
 
-    // MIXER_LEAF_NODE, MIXER_BLEND_NODE or MIXER_OVERLAY_NODE (Mixer.cpp)
-    unsigned long Type;
+    NodeType Type;
     CMixerNode* Prev;
     CMixerNode* Next;
     unsigned char Remove;  // MixerWalkPlayback's third pass unlinks and frees these

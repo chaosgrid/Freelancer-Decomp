@@ -687,7 +687,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         return GR_GENERIC;
     }
 
-    void* section = parser->OpenSection(g_NameEngine, 3);
+    void* section = parser->OpenSection(g_NameEngine, IProfileParser::OPEN_SECTION_FLAGS);
     if (section == nullptr)
     {
         m_Initialized = 1;

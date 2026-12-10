@@ -2067,6 +2067,8 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
     if (submit->ReplacedMaterial == nullptr)
         return (Genresult)(-1);
 
+    // As in the original, which hands GetPassCount the stack slot of context: a pass count that is
+    // not written leaves the pointer's bits.
     int layerCount = (int)((intptr_t)(context));
     submit->ReplacedMaterial->GetPassCount(&layerCount);
     if ((unsigned long)(layerCount) != m_ShadowLayerCount)

@@ -210,7 +210,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
         }
 
         if (audioFailed)
-            result = g_CriticalWarningFn(0xd3, nullptr);
+            result = g_CriticalWarningFn(CRITICAL_WARNING_SOUND_INIT_FAILED, nullptr);
     }
 
     // container is NULL here when the SystemContainer failed.

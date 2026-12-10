@@ -1024,6 +1024,9 @@ namespace
     };
 } // namespace
 
+// The registration priority of the RegExp factory.
+constexpr unsigned long REGEXP_REGISTER_PRIORITY = 0x40000000;
+
 // Called from DllMain.
 // Retail: 0x065b5c40
 void RegisterRegExpComponent()
@@ -1032,6 +1035,6 @@ void RegisterRegExpComponent()
     if (factory == nullptr)
         return;
     DACOM_Acquire()->RegisterComponent(factory, "RegExp",
-                                       reinterpret_cast<void*>((uintptr_t)0x40000000));
+                                       reinterpret_cast<void*>((uintptr_t)REGEXP_REGISTER_PRIORITY));
     factory->Release();
 }

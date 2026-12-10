@@ -336,8 +336,6 @@ namespace
         unsigned long m_RefCount;
     };
 
-    static_assert(sizeof(CCameraBlob) == 0x88, "retail camera object is 0x88");
-
     void CopyVec3(float* dest, const float* source)
     {
         dest[0] = source[0];

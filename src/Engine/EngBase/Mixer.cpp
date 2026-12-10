@@ -17,13 +17,6 @@ namespace
 static_assert(sizeof(Quaternion) == 4 * sizeof(float), "quaternion transport is four floats");
 static_assert(sizeof(Matrix) == 9 * sizeof(float), "matrix transport is nine floats");
 
-enum MixerNodeType : unsigned long
-{
-    MIXER_LEAF_NODE = 0,
-    MIXER_BLEND_NODE = 1,
-    MIXER_OVERLAY_NODE = 2
-};
-
 // The FDUMP flags and source path of MixerWalkPlayback's "Unknown data type!" report.
 const int MIXER_FDUMP_FATAL = 0x100000;
 const char* const g_MixerFdumpFile =
@@ -119,7 +112,7 @@ void MixerSlerpQuat(float* out, const float* a, const float* b, float t)
 // Sets CHANNEL_BLEND_FLAG in PlayFlags on a leaf that is about to be dropped.
 void MixerMarkDropped(CMixerNode* node)
 {
-    if (node->Type == MIXER_LEAF_NODE)
+    if (node->Type == CMixerNode::LEAF_NODE)
         static_cast<CMixerLeaf*>(node)->Typed->PlayFlags |= CHANNEL_BLEND_FLAG;
 }
 } // namespace
@@ -258,9 +251,9 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
 
     // The right-hand node if it is a leaf, else the left-hand one if that is.
     CMixerNode* leaf = nullptr;
-    if (right->Type == MIXER_LEAF_NODE)
+    if (right->Type == CMixerNode::LEAF_NODE)
         leaf = right;
-    else if (left->Type == MIXER_LEAF_NODE)
+    else if (left->Type == CMixerNode::LEAF_NODE)
         leaf = left;
 
     if (leaf != nullptr)
@@ -316,7 +309,7 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
     }
 
     // Two overlays, switched on the left one's value count.
-    if (left->Type != MIXER_OVERLAY_NODE || right->Type != MIXER_OVERLAY_NODE)
+    if (left->Type != CMixerNode::OVERLAY_NODE || right->Type != CMixerNode::OVERLAY_NODE)
         return;
     const CMixerOverlay* leftOverlay = static_cast<const CMixerOverlay*>(left);
     const CMixerOverlay* rightOverlay = static_cast<const CMixerOverlay*>(right);
@@ -392,7 +385,7 @@ void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
 // Retail: 0x0661d5b0
 CMixerOverlay::CMixerOverlay(const AnimBindOut* desc)
 {
-    InitNode(MIXER_OVERLAY_NODE);
+    InitNode(CMixerNode::OVERLAY_NODE);
     if (desc->Kind == BIND_KIND_JOINT)
     {
         const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative((InstanceIndex)desc->Instance);
@@ -524,7 +517,7 @@ void MixerList::UnlinkParentBlend(CMixerNode* node, unsigned char outerFlag)
 {
     CMixerNode* inner = node->Prev;
     CMixerNode* outer = inner->Prev;
-    if (outer->Type == MIXER_BLEND_NODE)
+    if (outer->Type == CMixerNode::BLEND_NODE)
         UnlinkParentBlend(outer, 1);
     else
     {
@@ -613,7 +606,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
         CMixerNode* node = snapshot[index];
         if (node->Tick(dt) == 1)
         {
-            if (node->Type == MIXER_BLEND_NODE)
+            if (node->Type == CMixerNode::BLEND_NODE)
             {
                 CMixerBlend* blend = static_cast<CMixerBlend*>(node);
                 if ((blend->Flags & MIXER_FLAG_POSE) != 0)
@@ -625,7 +618,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
                 if ((blend->Flags & MIXER_FLAG_KEEP) != 0)
                 {
                     CMixerNode* outer = blend->Prev->Prev;
-                    if (outer->Type == MIXER_BLEND_NODE)
+                    if (outer->Type == CMixerNode::BLEND_NODE)
                     {
                         list->UnlinkParentBlend(outer, 1);
                         list->UnlinkAndFree(node);
@@ -644,13 +637,13 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
                     MixerFreeNode(node);
                 }
             }
-            else if (node->Type == MIXER_LEAF_NODE)
+            else if (node->Type == CMixerNode::LEAF_NODE)
             {
                 CMixerLeaf* leaf = static_cast<CMixerLeaf*>(node);
                 CMixerNode* next = node->Next;
                 if (next != nullptr)
                 {
-                    if (next->Type == MIXER_BLEND_NODE || (next->Next != nullptr && next->Next->Type == MIXER_BLEND_NODE))
+                    if (next->Type == CMixerNode::BLEND_NODE || (next->Next != nullptr && next->Next->Type == CMixerNode::BLEND_NODE))
                         leaf->Typed->ApplyFromArchetype();
                     else
                     {
@@ -670,7 +663,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
                     {
                         // A blend back from this leaf to what precedes it.
                         CMixerBlend* back = new CMixerBlend;
-                        back->InitNode(MIXER_BLEND_NODE);
+                        back->InitNode(CMixerNode::BLEND_NODE);
                         back->Duration = list->BlendDuration;
                         back->Time = 0.0f;
                         // The original sets bit 0 and clears bit 1 of an uncleared byte; bits
@@ -771,7 +764,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     CMixerNode* walk = list->Head;
     while (walk != nullptr)
     {
-        if (walk->Type == MIXER_LEAF_NODE && static_cast<CMixerLeaf*>(walk)->Typed == typed)
+        if (walk->Type == CMixerNode::LEAF_NODE && static_cast<CMixerLeaf*>(walk)->Typed == typed)
             return;
         walk = walk->Next;
     }
@@ -815,20 +808,20 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
 
     CMixerLeaf* leaf = new CMixerLeaf;
     leaf->Typed = typed;
-    leaf->InitNode(MIXER_LEAF_NODE);
+    leaf->InitNode(CMixerNode::LEAF_NODE);
     list->Append(leaf);
     if (blendFlag == 0)
         return;
 
     CMixerBlend* blend = new CMixerBlend;
     blend->InvDuration = (float)(1.0 / (double)(duration));
-    blend->InitNode(MIXER_BLEND_NODE);
+    blend->InitNode(CMixerNode::BLEND_NODE);
     blend->Time = 0.0f;
     blend->Duration = duration;
     // The original sets bit 0 and clears bit 1 of an uncleared byte; bits 2..7 are never read
     // and start at zero here.
     blend->Flags = MIXER_FLAG_KEEP;
-    if ((signed char)(flags & 0xFF) < 0)              // LOOP_FLAG_KEEP_OUTGOING
+    if ((flags & LOOP_FLAG_KEEP_OUTGOING) != 0)
         blend->Flags &= ~MIXER_FLAG_KEEP;
     list->Append(blend);
     list->BlendDuration = duration;
@@ -862,7 +855,7 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
     CMixerNode* leaf = list->Head;
     while (leaf != nullptr)
     {
-        if (leaf->Type == MIXER_LEAF_NODE && static_cast<CMixerLeaf*>(leaf)->Typed == typed)
+        if (leaf->Type == CMixerNode::LEAF_NODE && static_cast<CMixerLeaf*>(leaf)->Typed == typed)
             break;
         leaf = leaf->Next;
     }
@@ -870,7 +863,7 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
     if (leaf != nullptr)
     {
         CMixerNode* after = leaf->Next;
-        if (after != nullptr && after->Next != nullptr && after->Next->Type == MIXER_BLEND_NODE)
+        if (after != nullptr && after->Next != nullptr && after->Next->Type == CMixerNode::BLEND_NODE)
         {
             // The leaf is what a later blend fades FROM. Freeze its value in an overlay where
             // the leaf was and let that blend drop the overlay when done.
@@ -879,17 +872,17 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
             if (overlay->Next != nullptr)
                 static_cast<CMixerBlend*>(overlay->Next->Next)->Flags |= 1;
         }
-        else if (after != nullptr && after->Type == MIXER_BLEND_NODE)
+        else if (after != nullptr && after->Type == CMixerNode::BLEND_NODE)
         {
             // The leaf is what After fades TO.
             CMixerNode* afterNext = after->Next;
-            if (afterNext != nullptr && afterNext->Next != nullptr && afterNext->Next->Type == MIXER_BLEND_NODE)
+            if (afterNext != nullptr && afterNext->Next != nullptr && afterNext->Next->Type == CMixerNode::BLEND_NODE)
             {
                 CMixerOverlay* overlay = new CMixerOverlay(&entry->first);
                 list->InsertBefore(after->Next, overlay);
             }
             CMixerNode* outer = after->Prev->Prev;               // no null check
-            if (outer->Type == MIXER_BLEND_NODE)
+            if (outer->Type == CMixerNode::BLEND_NODE)
                 list->UnlinkParentBlend(outer, 1);
             else
             {
@@ -999,7 +992,7 @@ void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
                 CMixerNode* node = entry->second.Head;
                 while (node != nullptr)
                 {
-                    if (node->Type == MIXER_OVERLAY_NODE)
+                    if (node->Type == CMixerNode::OVERLAY_NODE)
                     {
                         CMixerOverlay* overlay = static_cast<CMixerOverlay*>(node);
                         overlay->SetOverlayPos(pos);
@@ -1034,7 +1027,7 @@ void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
                 CMixerNode* node = entry->second.Head;
                 while (node != nullptr)
                 {
-                    if (node->Type == MIXER_OVERLAY_NODE)
+                    if (node->Type == CMixerNode::OVERLAY_NODE)
                     {
                         CMixerOverlay* overlay = static_cast<CMixerOverlay*>(node);
                         overlay->SetOverlayQuat(quat);
@@ -1063,7 +1056,7 @@ void AnimPlayback::AddOverlayPos(const Vector* delta, MixerDescMap* inner)
                 CMixerNode* node = entry->second.Head;
                 while (node != nullptr)
                 {
-                    if (node->Type == MIXER_OVERLAY_NODE)
+                    if (node->Type == CMixerNode::OVERLAY_NODE)
                     {
                         CMixerOverlay* overlay = static_cast<CMixerOverlay*>(node);
                         overlay->AddOverlayPos(delta);

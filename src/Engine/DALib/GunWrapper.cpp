@@ -128,7 +128,8 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
     if (m_Connection->Initialize(&guid, cdKey != nullptr ? cdKey : (wchar_t*)g_DefaultCDKey, 0,
                                g_CDKeyName) != 0)
         return;
-    // The caller's server name (not the _strdup copy) and the full 32-bit port.
+    // The caller's server name (not the _strdup copy). The original pushes the whole port dword;
+    // Connect reads its low 16 bits.
     m_Connection->Connect(serverNameIn, (unsigned short)portIn);
 }
 

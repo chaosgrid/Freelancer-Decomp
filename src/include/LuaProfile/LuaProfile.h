@@ -39,6 +39,12 @@ typedef int(DACOM_API* SectionEnumCallback)(void* parser, const char* name, void
 // LoadFile and EnumerateSections apply to both INI sections and Lua global tables.
 struct IProfileParser : IDAComponent
 {
+    // The only flags value OpenSection answers; any other gives null.
+    enum : unsigned int
+    {
+        OPEN_SECTION_FLAGS = 3
+    };
+
     virtual Genresult DACOM_API LoadFile(const char* path, unsigned int flags) = 0;
     virtual int DACOM_API EnumerateSections(SectionEnumCallback callback, void* context) = 0;
     virtual void* DACOM_API OpenSection(const char* name, unsigned int flags) = 0;

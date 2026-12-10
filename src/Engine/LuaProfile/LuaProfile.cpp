@@ -376,6 +376,7 @@ Genresult DACOM_API CFLuaObject::LoadFile(const char* path, unsigned int flags)
     return GR_OK;
 }
 
+// Retail: 0x068011b0
 int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void* context)
 {
     if (callback == nullptr)
@@ -397,8 +398,8 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
                 parserOrZero = nullptr;
             if (enumCb(parserOrZero, name, context) == 0)
             {
-                // A callback result of 0 returns without restoring the previous Lua state, as
-                // a failed InvokeGlobal lookup does.
+                // A callback result of 0 returns without restoring the previous Lua state, as in
+                // the original (and as a failed InvokeGlobal lookup does).
                 return 0;
             }
         }
@@ -413,7 +414,7 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
 // Retail: 0x06801250
 void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
 {
-    if (flags != 3)
+    if (flags != OPEN_SECTION_FLAGS)
         return nullptr;
 
     lua_State* previous = lua_setstate(m_LuaState);

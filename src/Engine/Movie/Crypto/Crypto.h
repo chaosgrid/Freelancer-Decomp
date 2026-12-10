@@ -33,7 +33,7 @@ struct MovieField
     unsigned int Kind;                 // +0x008 1, 2 or 3; every helper switches on it
     unsigned int* Scratch;             // +0x00C kind 1: scratch of Movie_MultiplyModulo (Movie_MultiplyFieldLimbs)
     unsigned int* Modulus;             // +0x010 kind 1: the modulus record Movie_BuildModulusRecord builds
-    unsigned int Field_0x14;           // +0x014 no reader or writer in the port
+    unsigned int Unused;               // +0x014 no reader or writer
     unsigned int PairCount;            // +0x018 kind 2: entries at Pairs (Movie_MultiplyBinaryField)
     unsigned short* Pairs;             // +0x01C kind 2: two bit positions per entry; Movie_BindFieldHeader sets 0
     unsigned int TraceBit;             // +0x020 kind 3: the single set bit Movie_TraceFieldLimbs starts from; Movie_BindFieldHeader sets 0
@@ -43,15 +43,15 @@ struct MovieField
     unsigned int One[0x40];            // +0x12C the field's one: kind 1 copies the modulus record's one (Movie_BindFieldHeader)
 };
 
-static_assert(offsetof(MovieField, Kind) == 0x8, "FUN_06ac3490 reads [field+8]");
-static_assert(offsetof(MovieField, Modulus) == 0x10, "FUN_06ac30a0 passes [field+0x10] as the modulus");
-static_assert(offsetof(MovieField, Pairs) == 0x1C, "FUN_06ac32b0 zeros field+0x1C");
-static_assert(offsetof(MovieField, TraceBit) == 0x20, "FUN_06ac32b0 zeros field+0x20");
-static_assert(offsetof(MovieField, ShiftXorModulus) == 0x24, "FUN_06ac3490 passes field+0x24");
-static_assert(offsetof(MovieField, TopShift) == 0x124, "FUN_06ac38d0 reads [field+0x124]");
-static_assert(offsetof(MovieField, TopMask) == 0x128, "FUN_06ac36d0 ANDs [field+0x128]");
-static_assert(offsetof(MovieField, One) == 0x12C, "FUN_06ac32b0 copies into field+0x12C");
-static_assert(sizeof(MovieField) == 0x22C, "field+0x22C is the next member of the 0x439C context");
+static_assert(offsetof(MovieField, Kind) == 0x8, "the field helpers read Kind as field[2]");
+static_assert(offsetof(MovieField, Modulus) == 0x10, "MovieField::Modulus offset");
+static_assert(offsetof(MovieField, Pairs) == 0x1C, "MovieField::Pairs offset");
+static_assert(offsetof(MovieField, TraceBit) == 0x20, "MovieField::TraceBit offset");
+static_assert(offsetof(MovieField, ShiftXorModulus) == 0x24, "MovieField::ShiftXorModulus offset");
+static_assert(offsetof(MovieField, TopShift) == 0x124, "MovieField::TopShift offset");
+static_assert(offsetof(MovieField, TopMask) == 0x128, "MovieField::TopMask offset");
+static_assert(offsetof(MovieField, One) == 0x12C, "MovieField::One offset");
+static_assert(sizeof(MovieField) == 0x22C, "MovieField size");
 
 // The record Movie_CommitFieldPair fills. The fieldHolder / fieldBlock arguments point at one;
 // the helpers fetch the descriptor from its first dword.
@@ -66,11 +66,11 @@ struct MovieFieldRecord
 // from the six five-limb constants in MovieFieldOps.cpp.
 struct MovieFieldContext
 {
-    unsigned int ModulusLimbs[5];      // g_Limbs788; source of the modulus record
-    unsigned int PairLeft[5];          // g_Limbs7b0 reduced; left of Movie_CommitFieldPair
-    unsigned int PairRight[5];         // g_Limbs7c4 reduced; right of Movie_CommitFieldPair
-    unsigned int Element[10];          // g_Limbs7d8 and g_Limbs7ec reduced; checked by MultiplyByFieldFactors, expanded by CollectSquaredRows
-    unsigned int Divisor[5];           // g_Limbs79c; source of DivisorReciprocal
+    unsigned int ModulusLimbs[5];      // g_ModulusLimbs; source of the modulus record
+    unsigned int PairLeft[5];          // g_PairLeftLimbs reduced; left of Movie_CommitFieldPair
+    unsigned int PairRight[5];         // g_PairRightLimbs reduced; right of Movie_CommitFieldPair
+    unsigned int Element[10];          // g_ElementLowLimbs and g_ElementHighLimbs reduced; checked by MultiplyByFieldFactors, expanded by CollectSquaredRows
+    unsigned int Divisor[5];           // g_DivisorLimbs; source of DivisorReciprocal
     unsigned int Modulus[0x491];       // modulus record built by Movie_BuildModulusRecord
     unsigned int Scratch[0x8C7];       // Field.Scratch
     MovieFieldRecord Record;
@@ -583,11 +583,10 @@ void __stdcall Md4Transform(unsigned int* state, const unsigned int* block);
 //
 // Retail: movie.dll, the SHA-1 code.
 
-// Bytes +0x00..+0x17 are part of the object. Init, update, and final do not
-// read or write them.
+// Reserved is part of the object; init, update and final do not read or write it.
 struct Sha1Context
 {
-    unsigned char Field_0x00[0x18];
+    unsigned char Reserved[0x18];
     unsigned int State[5];
     unsigned int ByteCountHigh;
     unsigned int ByteCountLow;

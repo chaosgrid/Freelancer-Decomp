@@ -692,11 +692,11 @@ namespace
             return m_Database.LoadBuffer(buffer, size) ? GR_OK : GR_GENERIC;
         }
 
-        // Only flags == 3 is answered.
+        // Only flags == IProfileParser::OPEN_SECTION_FLAGS is answered.
         // Retail: 0x065b44b0
         void* DACOM_API OpenSection(const char* name, unsigned int flags) override
         {
-            if (flags != 3)
+            if (flags != IProfileParser::OPEN_SECTION_FLAGS)
                 return nullptr;
             return m_Database.FindSection(name);
         }

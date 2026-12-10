@@ -95,12 +95,15 @@ static const unsigned long BIND_KIND_JOINT = 0;
 static const unsigned long BIND_KIND_OBJECT = 1;
 static const unsigned long BIND_KIND_ROOT = 2;
 // CTypedChannel::LoopFlags (header[1]): bit 1 loop, bit 2 ping-pong; the mixer reads bits 3..5
-// as the axis of a pose blend that survives (MixerStack::Evaluate) and bit 7 on attach.
+// as the axis of a pose blend that survives (MixerStack::Evaluate) and bit 7 on attach. Bit 6
+// makes CPosQuatTypedChannel::BindHeader take its reference frame as for a play from time 0
+// (the play transform or the instance's current one) instead of from the sampled key.
 static const unsigned long LOOP_FLAG_LOOP = 0x2;
 static const unsigned long LOOP_FLAG_PING_PONG = 0x4;
 static const unsigned long LOOP_FLAG_POSE_AXIS_X = 0x8;
 static const unsigned long LOOP_FLAG_POSE_AXIS_Y = 0x10;
 static const unsigned long LOOP_FLAG_POSE_AXIS_Z = 0x20;
+static const unsigned long LOOP_FLAG_BIND_AS_AT_START = 0x40;
 static const unsigned long LOOP_FLAG_KEEP_OUTGOING = 0x80;
 // CTypedChannel::PlayState bit 0: the channel is playing (IChannel::Play sets it, StopGraph
 // and the mixer pass clear it).
@@ -112,7 +115,6 @@ static const unsigned long PLAY_FLAG_REVERSE = 0x1;
 static const unsigned long COLLECT_INCLUDE_START = 0x1;
 static const unsigned long COLLECT_INCLUDE_END = 0x2;
 static const float SHORT_TO_UNIT = 3.051851e-05f;
-static const unsigned long MIXER_TYPE_LEAF = 0;
 static const unsigned long MIXER_FLAG_KEEP = 0x1;
 static const unsigned long MIXER_FLAG_POSE = 0x2;
 static const unsigned long CHANNEL_PLAY_FLAG = 0x1;

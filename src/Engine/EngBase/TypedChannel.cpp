@@ -78,7 +78,7 @@ unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
     }
     const Transform* block = header->PlayTransform;
     EngineInstance* instance = BindOut.Instance;
-    if (header->StartTime == 0.0f || (header->LoopFlags & 0x40) != 0)
+    if (header->StartTime == 0.0f || (header->LoopFlags & LOOP_FLAG_BIND_AS_AT_START) != 0)
     {
         if (block != nullptr)
         {

@@ -725,7 +725,7 @@ unsigned long DACOM_API CAnimationChannelFacet::InMixer(unsigned long key)
     CMixerNode* node = entry->second.Head;
     while (node != nullptr)
     {
-        if (node->Type == MIXER_TYPE_LEAF && static_cast<CMixerLeaf*>(node)->Typed == typed)
+        if (node->Type == CMixerNode::LEAF_NODE && static_cast<CMixerLeaf*>(node)->Typed == typed)
             return 1;
         node = node->Next;
     }

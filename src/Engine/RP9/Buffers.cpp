@@ -247,7 +247,7 @@ Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset
     unsigned int start = 0;
     // SWAP_FLAG_USE_SYSLOCK in m_SwapFlags lets the lock take the system lock.
     const HRESULT hr = wrapper->LockRange(*inOutStart, count, &lockedBits, &start,
-                                   (unsigned char)((m_SwapFlags >> 1) & 1));
+                                   (unsigned char)((m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0));
     if (hr >= 0)
     {
         memcpy(lockedBits, srcData, count * 2);
@@ -281,7 +281,7 @@ Genresult DACOM_API CDirectX9::LockIB(void* handle, unsigned int* offset, void**
     if (offset != nullptr)
         start = *offset;
     const HRESULT hr = wrapper->LockRange(start, count, out, offset,
-                                   (unsigned char)((m_SwapFlags >> 1) & 1));
+                                   (unsigned char)((m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0));
     if (hr < 0)
         FdumpHr("ib_lock: %s", hr, 4442);
     return (Genresult)hr;
@@ -563,7 +563,7 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
     // The caller's offset is taken as a BYTE offset (it is not scaled); on success the vertex
     // index is written back.
     unsigned int startBytes = offset != nullptr ? *offset : 0;
-    const bool sysLock = ((m_SwapFlags >> 1) & 1) != 0;
+    const bool sysLock = (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0;
     if (wrapper->GPU == nullptr)
         hr = E_FAIL;
     else if (wrapper->Count < count)

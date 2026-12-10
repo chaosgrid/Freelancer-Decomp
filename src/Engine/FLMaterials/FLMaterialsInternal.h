@@ -500,7 +500,6 @@ protected:
     ~CHUDAnimMaterial() noexcept(false);
 
     IImaInstance* m_MatAnim;
-    // The order of the two members below is not verified.
     unsigned long m_HUDAnimFlag;
     IMaterialLibrary* m_MaterialLibrary; // borrowed from the outer container
 };

@@ -311,7 +311,7 @@ namespace
         if (AcquireStartupParser(dacom, held, &parser))
         {
             *out = defaultValue;
-            void* handle = parser->OpenSection(section, 3);
+            void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
             if (handle != nullptr)
             {
                 if (parser->GetString(handle, key, g_ProfileValueBuf, 0x400) != 0)
@@ -352,7 +352,7 @@ namespace
         if (AcquireStartupParser(dacom, held, &parser))
         {
             strncpy(out, defaultObject, 0x80);
-            void* handle = parser->OpenSection(section, 3);
+            void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
             if (handle != nullptr)
             {
                 if (parser->GetString(handle, key, g_ProfileStringBuf, 0x400) != 0)
@@ -997,7 +997,7 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
     if (MgsdbHasFlag(db, "NoParallelism"))
     {
         Rp9Fdump(FDUMP_NOTICE, 0x421, "NOTICE", "MGS: PARALLELISM DISABLED");
-        m_Ability[19] = 1;
+        m_Ability[Render::DEVICE_ABILITY_NO_PARALLELISM] = 1;
     }
     if (MgsdbHasFlag(db, "Disable1600x1200"))
     {
@@ -1102,9 +1102,10 @@ void CDirectX9::ApplyAbilityOverrides()
 void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
 {
     memset(m_Ability, 0, 0x14 * sizeof(unsigned long));
-    m_Ability[3] = m_VidMem;
-    m_Ability[1] = (caps->RasterCaps & D3DPRASTERCAPS_ANISOTROPY) != 0;
-    m_Ability[2] = (caps->RasterCaps & D3DPRASTERCAPS_WFOG) != 0;
+    m_Ability[Render::DEVICE_ABILITY_VIDEO_MEMORY] = m_VidMem;
+    // The gamma caps' bit values, tested in RasterCaps as in the original (see Render/Slots.h).
+    m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] = (caps->RasterCaps & D3DPRASTERCAPS_ANISOTROPY) != 0;
+    m_Ability[Render::DEVICE_ABILITY_CALIBRATE_GAMMA] = (caps->RasterCaps & D3DPRASTERCAPS_WFOG) != 0;
     m_Ability[Render::DEVICE_ABILITY_GEOMETRY] = ((caps->DevCaps & D3DDEVCAPS_HWTRANSFORMANDLIGHT) != 0 &&
                    (caps->DevCaps & D3DDEVCAPS_DRAWPRIMITIVES2EX) != 0) ? 1 : 0;
     m_Ability[Render::DEVICE_ABILITY_FOG_VERTEX] = (caps->RasterCaps & D3DPRASTERCAPS_FOGVERTEX) != 0;
@@ -1147,7 +1148,7 @@ void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
         {
             Rp9Identifier8 ident;
             ReadAdapterIdentifier8(m_AdapterIndex, &ident);
-            if (db->Load(m_MgsdbPath, &ident, caps, 0, m_Ability[3], 0))
+            if (db->Load(m_MgsdbPath, &ident, caps, 0, m_Ability[Render::DEVICE_ABILITY_VIDEO_MEMORY], 0))
                 ApplyMgsdbFlags(db);
             db->Destroy();
         }
@@ -1397,7 +1398,7 @@ void CDirectX9::PopulateFormatCatalog()
     IProfileParser* parser = nullptr;
     if (DACOM_Acquire()->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) >= 0)
     {
-        void* section = parser->OpenSection("TextureFormatClasses", 3);
+        void* section = parser->OpenSection("TextureFormatClasses", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
             // The extra zeroed byte keeps the unconditional step past the '=' search (below)
@@ -2002,7 +2003,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
         IProfileParser* parser = nullptr;
         if (AcquireStartupParser(dacom, m_Parser, &parser))
         {
-            void* handle = parser->OpenSection(m_LastSection, 3);
+            void* handle = parser->OpenSection(m_LastSection, IProfileParser::OPEN_SECTION_FLAGS);
             if (handle != nullptr)
             {
                 if (parser->GetString(handle, ability.Name, g_ProfileProbeBuf, 0x400) != 0)
@@ -2568,7 +2569,7 @@ Genresult DACOM_API CDirectX9::SwapBuffers()
     // D3DERR_DEVICELOST with HANDLE_SWAPLOSS -> TestCooperativeLevel; when that also answers
     // D3DERR_DEVICELOST (the original tests the same constant twice) -> CreateBuffers with the saved
     // mode blob. Returns hr of whichever call ran last.
-    if (hr == D3DERR_DEVICELOST && ((m_SwapFlags >> 2) & 1) != 0)
+    if (hr == D3DERR_DEVICELOST && (m_SwapFlags & SWAP_FLAG_HANDLE_SWAP_LOSS) != 0)
     {
         hr = m_Device->TestCooperativeLevel();
         if (hr == D3DERR_DEVICELOST)
@@ -2748,7 +2749,7 @@ Genresult DACOM_API CDirectX9::LockBuffer(void* out)
     if (hr >= 0)
     {
         // USE_SYSLOCK ? 0 : D3DLOCK_NOSYSLOCK, plus D3DLOCK_READONLY.
-        unsigned long lockFlags = ((m_SwapFlags >> 1) & 1) != 0 ? 0ul : D3DLOCK_NOSYSLOCK;
+        unsigned long lockFlags = (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0 ? 0ul : D3DLOCK_NOSYSLOCK;
         lockFlags |= D3DLOCK_READONLY;
         D3DLOCKED_RECT locked;
         hr = m_LockBufferSurf->LockRect(&locked, nullptr, lockFlags);
@@ -3514,7 +3515,7 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* 
     void* lockedBits = nullptr;
     unsigned int lockOffset = 0;
     const HRESULT lockHr = scratch->LockRange(0, indexCount, &lockedBits, &lockOffset,
-                                       (unsigned char)((m_SwapFlags >> 1) & 1));
+                                       (unsigned char)((m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0));
     if (lockHr >= 0)
     {
         memcpy(lockedBits, indices, indexCount * 2);
@@ -3658,18 +3659,20 @@ Genresult DACOM_API CDirectX9::UnsupportedManagerOperation()
 // Retail: 0x06d1535d
 Genresult DACOM_API CDirectX9::SetGammaEnable(unsigned char enable)
 {
-    if (m_Ability[1] == 0 || m_Ability[2] == 0)
+    if (m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] == 0 ||
+        m_Ability[Render::DEVICE_ABILITY_CALIBRATE_GAMMA] == 0)
         return GR_INTERFACE_UNSUPPORTED;
-    m_DeviceReady = (m_DeviceReady & ~(unsigned long)DEVICE_READY_GAMMA_ENABLE) | ((unsigned long)(enable & 1) << 1);
+    m_DeviceReady =(m_DeviceReady & ~(unsigned long)DEVICE_READY_GAMMA_ENABLE) | ((unsigned long)(enable & 1) << 1);
     return GR_OK;
 }
 
 // Retail: 0x06d153a4
 Genresult DACOM_API CDirectX9::GetGammaEnable()
 {
-    if (m_Ability[1] == 0 || m_Ability[2] == 0)
+    if (m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] == 0 ||
+        m_Ability[Render::DEVICE_ABILITY_CALIBRATE_GAMMA] == 0)
         return GR_INTERFACE_UNSUPPORTED;
-    if (((m_DeviceReady >> 1) & 1) == 0)
+    if ((m_DeviceReady & DEVICE_READY_GAMMA_ENABLE) == 0)
         return GR_GENERIC;
     return GR_OK;
 }
@@ -3684,7 +3687,7 @@ Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float 
                  "set_gamma_function() called outside of create_buffers/destroy_buffers");
         return GR_GENERIC;
     }
-    if (m_Ability[1] == 0)
+    if (m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] == 0)
         return GR_INTERFACE_UNSUPPORTED;
     D3DGAMMARAMP ramp;
     const float invGamma = (float)(1.0 / (double)(gamma));
@@ -3708,7 +3711,7 @@ Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float 
         if ((channelMask & RP_GAMMA_BLUE) != 0)
             ramp.blue[index] = (WORD)(word);
     }
-    const DWORD flags = ((m_DeviceReady >> 1) & 1) != 0 ? 1u : 0u;
+    const DWORD flags = (m_DeviceReady & DEVICE_READY_GAMMA_ENABLE) != 0 ? 1u : 0u;
     // D3D9 names the swap chain (0, the implicit one); D3DSGR_CALIBRATE is 1 in both.
     m_Device->SetGammaRamp(0, flags, &ramp);
     return GR_OK;
@@ -3724,7 +3727,7 @@ Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsi
                  "set_gamma_ramp() called outside of startup/shutdown");
         return GR_GENERIC;
     }
-    if (m_Ability[1] == 0)
+    if (m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] == 0)
         return GR_INTERFACE_UNSUPPORTED;
     D3DGAMMARAMP ramp;
     if (channelMask != (RP_GAMMA_RED | RP_GAMMA_GREEN | RP_GAMMA_BLUE))
@@ -3735,7 +3738,7 @@ Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsi
         memcpy(ramp.green, rampData, sizeof(ramp.green));
     if ((channelMask & RP_GAMMA_BLUE) != 0)
         memcpy(ramp.blue, rampData, sizeof(ramp.blue));
-    const DWORD flags = ((m_DeviceReady >> 1) & 1) != 0 ? 1u : 0u;
+    const DWORD flags = (m_DeviceReady & DEVICE_READY_GAMMA_ENABLE) != 0 ? 1u : 0u;
     m_Device->SetGammaRamp(0, flags, &ramp);
     return GR_OK;
 }
@@ -3749,7 +3752,7 @@ Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short
                  "get_gamma_ramp() called outside of startup/shutdown");
         return GR_GENERIC;
     }
-    if (m_Ability[1] == 0)
+    if (m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] == 0)
         return GR_INTERFACE_UNSUPPORTED;
     D3DGAMMARAMP ramp;
     m_Device->GetGammaRamp(0, &ramp);

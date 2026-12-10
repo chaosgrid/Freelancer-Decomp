@@ -58,6 +58,7 @@ CImeUiFont::~CImeUiFont()
         DeleteObject(m_HDC);
 }
 
+// The old DC goes to DeleteObject as well, as in the original.
 void CImeUiFont::UpdateFont()
 {
     if (!m_Dirty)

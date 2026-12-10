@@ -22,6 +22,14 @@
 using FatalErrorFnType = void(__cdecl*)(unsigned int, const char*);
 using CriticalWarningFnType = bool(__cdecl*)(unsigned int, const char*);
 
+// The resources.dll string ids DALib passes to g_CriticalWarningFn; the texts ask whether to go
+// on without the subsystem.
+enum CriticalWarningId : unsigned int
+{
+    CRITICAL_WARNING_SOUND_INIT_FAILED = 0xd3,      // "Freelancer failed to initialize sound. ..."
+    CRITICAL_WARNING_DIRECTPLAY_INIT_FAILED = 0xd4, // "Freelancer failed to initialize DirectPlay. ..."
+};
+
 DALIB_API extern FatalErrorFnType g_FatalErrorFn;  // retail: FatalErrorFn
 DALIB_API extern CriticalWarningFnType g_CriticalWarningFn;  // retail: CriticalWarningFn
 

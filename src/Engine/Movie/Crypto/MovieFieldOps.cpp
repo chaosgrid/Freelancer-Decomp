@@ -23,13 +23,14 @@ int g_MovieGraphCode = 0;
 // Helpers local to this file.
 namespace
 {
-    // The six five-limb constants of the field context.
-    const unsigned int g_Limbs788[5] = { 0x141424F7u, 0x31415926u, 0x27182818u, 0x01234567u, 0x89ABCDEF };
-    const unsigned int g_Limbs79c[5] = { 0x28C2A675u, 0xEC149044, 0x2716B26Eu, 0x01234567u, 0x89ABCDEF };
-    const unsigned int g_Limbs7b0[5] = { 0xEBE41497, 0x4780C009u, 0x7632FF3Du, 0xD277BCE8, 0x37A5ABCCu };
-    const unsigned int g_Limbs7c4[5] = { 0x9328239E, 0xD78FDEDF, 0x28E85F1Au, 0x725E2F32u, 0x0DD8DABFu };
-    const unsigned int g_Limbs7d8[5] = { 0x109FA120u, 0xBA38DAF0, 0x3510C07Du, 0xD6A3A1E5, 0x8723947F };
-    const unsigned int g_Limbs7ec[5] = { 0xA379936F, 0xD4ED7ACD, 0x8C3C5856, 0x1075522Du, 0x44574491u };
+    // The six five-limb constants of the field context: the modulus, the divisor, the left and
+    // right of the committed pair and the two halves of the element.
+    const unsigned int g_ModulusLimbs[5] = { 0x141424F7u, 0x31415926u, 0x27182818u, 0x01234567u, 0x89ABCDEF };
+    const unsigned int g_DivisorLimbs[5] = { 0x28C2A675u, 0xEC149044, 0x2716B26Eu, 0x01234567u, 0x89ABCDEF };
+    const unsigned int g_PairLeftLimbs[5] = { 0xEBE41497, 0x4780C009u, 0x7632FF3Du, 0xD277BCE8, 0x37A5ABCCu };
+    const unsigned int g_PairRightLimbs[5] = { 0x9328239E, 0xD78FDEDF, 0x28E85F1Au, 0x725E2F32u, 0x0DD8DABFu };
+    const unsigned int g_ElementLowLimbs[5] = { 0x109FA120u, 0xBA38DAF0, 0x3510C07Du, 0xD6A3A1E5, 0x8723947F };
+    const unsigned int g_ElementHighLimbs[5] = { 0xA379936F, 0xD4ED7ACD, 0x8C3C5856, 0x1075522Du, 0x44574491u };
 
     // Nonzero -> 0, zero -> E_FAIL.
     long Movie_CodeFromFlag(unsigned int flag)
@@ -230,7 +231,7 @@ void  MovieFieldHolder::AllocateFieldContext()
     if (object == 0)
         return;
 
-    long status = Movie_BuildFieldContext(object, (unsigned int*)g_Limbs788, (unsigned int*)g_Limbs79c, (unsigned int*)g_Limbs7b0, (unsigned int*)g_Limbs7c4, 0x06ada7d8, 0x06ada7ec);
+    long status = Movie_BuildFieldContext(object, (unsigned int*)g_ModulusLimbs, (unsigned int*)g_DivisorLimbs, (unsigned int*)g_PairLeftLimbs, (unsigned int*)g_PairRightLimbs, 0x06ada7d8, 0x06ada7ec);
     if (status != 0)
     {
         MovieOperatorDelete(m_Context);
@@ -265,8 +266,8 @@ long __stdcall Movie_BuildFieldContext(MovieFieldContext* object, unsigned int* 
             }
         }
     }
-    Movie_CopyAndReduceLimbs((unsigned int*)g_Limbs7d8, 5, object->Element, modulus);
-    Movie_CopyAndReduceLimbs((unsigned int*)g_Limbs7ec, 5, object->Element + 5, modulus);
+    Movie_CopyAndReduceLimbs((unsigned int*)g_ElementLowLimbs, 5, object->Element, modulus);
+    Movie_CopyAndReduceLimbs((unsigned int*)g_ElementHighLimbs, 5, object->Element + 5, modulus);
     if (ok == 0)
         return E_FAIL;
 
