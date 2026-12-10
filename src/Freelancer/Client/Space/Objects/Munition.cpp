@@ -13,57 +13,57 @@
 #include "GameObjInternal.h"
 
 #include "DALib/DALib.h"
-#include "Space/Effects/CliLauncher.h"   // GameobjEffectListStorage::Clear / fire-host ports
-#include "Common/CliArch.h"       // Archetype::CliShipBayDoorSound (CliShip +0x54 / +0x58, retail +0x58 / +0x5c)
-#include "Debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
-#include "Space/Effects/ClientEquipFX.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
-#include "Space/Effects/Action_Explode.h"    // Action_Explode (FUN_005361e0)
-#include "Space/Effects/ClientFuse.h"         // FuseBurnNode
-#include "ClientObjDB.h"        // GetClientObjDB (DAT_00678a2c)
-#include "Common/Csys.h"         // Transform (the launch camera's Csys)
-#include "Common/FLIDMaker.h"           // CreateID
-#include "Common/INIReader.h"          // INI_Reader (Solar ReadINI, FUN_005485c0)
+#include "Space/Effects/CliLauncher.h"
+#include "Common/CliArch.h"
+#include "Debris.h"
+#include "Space/Effects/ClientEquipFX.h"
+#include "Space/Effects/Action_Explode.h"
+#include "Space/Effects/ClientFuse.h"
+#include "ClientObjDB.h"
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
 #include "Common/NewCharDB.h"
 #include "Server/Pub.h"
-#include "Server/SpaceObjInfo.h"      // DestroyType
-#include "Common/CmnMisc.h"         // SinglePlayer, GetFileSysPath (Common exports)
+#include "Server/SpaceObjInfo.h"
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
-#include "Common/PhySys.h"       // Collision::CalcCollisionDamage
-#include "Space/Effects/EffectTypes.h"    // EffectTypeWithinPerf (FUN_004fd570)
+#include "Common/PhySys.h"
+#include "Space/Effects/EffectTypes.h"
 #include "EngBase/EngBase.h"
-#include "Common/Graphics/FadeToBlack.h"       // SetFadeImmediate (FUN_00412070)
-#include "Common/Graphics/EngineLight.h"        // m_EngineLight setters (FUN_00544230)
-#include "Core/GameOptions.h"        // GetGameOption (FUN_005792b0)
-#include "Common/Audio/ClientSoundArch.h"     // LookupClientSoundArch (FUN_0042ae40), Source3D factory
-#include "NeuroNet/NNMessaging.h"        // NNVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/NNModal.h"            // g_NNScreenUp (DAT_0067dcc8), NNArrivalTextShow (FUN_0045b310)
-#include "Interface/EventHandler.h" // HUDPostCommand (FUN_005763b0)
-#include "Space/HUD/HUD_DamageIndicator.h" // GetHUDDamageIndicator (DAT_00674a10), FUN_004d6d40 / 004d6cd0
-#include "Space/HUD/HUD_Status.h"     // GetHUDStatus (DAT_00674aa0)
-#include "Space/Effects/JumpEffect.h"         // JumpShipEffect (Ship +0x188, dtor FUN_00503a80)
-#include "Space/Effects/GateTunnel.h"         // CGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
-#include "Common/Graphics/PartCache.h"          // CopyTransform12 (FUN_00406880)
+#include "Common/Graphics/FadeToBlack.h"
+#include "Common/Graphics/EngineLight.h"
+#include "Core/GameOptions.h"
+#include "Common/Audio/ClientSoundArch.h"
+#include "NeuroNet/NNMessaging.h"
+#include "NeuroNet/NNModal.h"
+#include "Interface/EventHandler.h"
+#include "Space/HUD/HUD_DamageIndicator.h"
+#include "Space/HUD/HUD_Status.h"
+#include "Space/Effects/JumpEffect.h"
+#include "Space/Effects/GateTunnel.h"
+#include "Common/Graphics/PartCache.h"
 #include "Render/IFLAppearance.h"
-#include "Space/HUD/HUD_Waypoint.h"        // CHUD_Waypoint::GetInstance (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
-#include "Common/Mouse.h"       // GetClientMouseCursorDrawFlag (FUN_0041dd90)
-#include "Interface/Controls/UIPulse.h"         // g_NNPaletteViolet (DAT_00679b80)
-#include "Interface/Win3DEngineSubmit.h" // FUN_00433f40 / FUN_00434630 (Solar waypoint marker)
+#include "Space/HUD/HUD_Waypoint.h"
+#include "Common/Mouse.h"
+#include "Interface/Controls/UIPulse.h"
+#include "Interface/Win3DEngineSubmit.h"
 #include "Space/ActionLand.h"
-#include "Space/Effects/ParticleEffect.h"     // CParticleEffect, CParticleEffect::Kill / Release
+#include "Space/Effects/ParticleEffect.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
-#include "RendComp/RendComp.h"     // IRenderer2 (Guided slot 112's extents / centre)
+#include "RendComp/RendComp.h"
 #include "Network/ServerConnect.h"
 #include "SoundManager/SoundManager.h"
-#include "Space/Cameras/SpaceCamera.h"        // CSpaceApp::SetDockingCameraTransform / CSpaceApp::RequestCameraMode
-#include "Space/SceneObjDraw.h" // CClientGameobj::PickLOD (FUN_00539820)
-#include "Space/SpaceApp.h"         // SetPendingLandBase (FUN_00548ef0)
-#include "Space/Environment/StarSphere.h"         // CStarSphere (Solar +0xe4)
-#include "Space/Environment/StarSys.h"            // StarSysSuppressPlayerCollisions, GetAttitudeClass
-#include "Space/Environment/TexturePanels.h"      // TexturePanelsCreate / Load (Solar "ring", FUN_005485c0)
-#include "Space/Effects/TradeLaneRingRuntime.h"        // TradeLaneShipGoHandler (the LAB_00546e90 tail)
+#include "Space/Cameras/SpaceCamera.h"
+#include "Space/SceneObjDraw.h"
+#include "Space/SpaceApp.h"
+#include "Space/Environment/StarSphere.h"
+#include "Space/Environment/StarSys.h"
+#include "Space/Environment/TexturePanels.h"
+#include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Graphics/VisEffectArch.h"
-#include "Common/Graphics/GameLight.h"         // CGameLight::AttachLocalXform (ActivateEffects)
+#include "Common/Graphics/GameLight.h"
 
 #include <cmath>
 #include <cstdio>
@@ -75,7 +75,7 @@
 #include <windows.h>
 
 // ===========================================================================
-// Projectile
+// CClientProjectileGameobj
 // ===========================================================================
 
 // Retail: 0x00542550
@@ -89,10 +89,11 @@ CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
     m_OneShotCompanion.Light = nullptr;
 }
 
+// Retail: 0x005425f0
 CClientProjectileGameobj::~CClientProjectileGameobj()
 {
-    // FUN_005425f0: retail releases the companion in the destructor body and again in the
-    // member's own destructor.
+    // The companion is released in the destructor body and again in the member's own
+    // destructor, as in the original.
     m_OneShotCompanion.Clear();
     m_OneShotCompanion.Clear();
 }
@@ -151,10 +152,11 @@ void CClientProjectileGameobj::Update(float dt)
     StartConstEffect(Archetype::CliProjConstEffect(companion), engineIndex, xform);
 }
 
+// Retail: 0x0053d4f0
 void CClientProjectileGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b,
                                        CClientGameobj* other, void const* d)
 {
-    // FUN_0053d4f0: empty.
+    // Empty.
     (void)contact;
     (void)b;
     (void)other;
@@ -176,7 +178,7 @@ void CClientProjectileGameobj::GetConstEffectTransform(Transform* out)
 }
 
 // ===========================================================================
-// Munition
+// CClientMunitionGameobj
 // ===========================================================================
 
 // Retail: 0x0052e100
@@ -185,9 +187,10 @@ CClientMunitionGameobj::CClientMunitionGameobj(ClientGameobjKind kind)
 {
 }
 
+// Retail: 0x0053d470
 CClientMunitionGameobj::~CClientMunitionGameobj()
 {
-    // The thunk FUN_0053d470 -> FUN_005425f0: nothing of its own.
+    // Nothing of its own; the projectile's destructor runs.
 }
 
 // Retail: 0x0053ed80
@@ -199,13 +202,13 @@ void CClientMunitionGameobj::OnCollision(ClientCollisionRecord const* a, void co
 }
 
 // ===========================================================================
-// Beam
+// CClientBeamGameobj
 // ===========================================================================
 
 CClientBeamGameobj::CClientBeamGameobj()
     : CClientMunitionGameobj(ClientGameobjKind::BEAM)
 {
-    // Inlined in FUN_0052dde0. FUN_005154a0 with four nulls.
+    // The companion with four nulls.
     m_Companion.EffectArchetype = nullptr;
     m_Companion.Sound = nullptr;
     m_Companion.Effect = nullptr;
@@ -213,10 +216,11 @@ CClientBeamGameobj::CClientBeamGameobj()
     m_BeamAlloc = nullptr;
 }
 
+// Retail: 0x0053f1e0
 CClientBeamGameobj::~CClientBeamGameobj()
 {
-    // FUN_0053f1e0: the companion is released, then the beam effect, then the companion again
-    // by its member destructor.
+    // The companion is released, then the beam effect, then the companion again by its
+    // member destructor.
     m_Companion.Clear();
     if (m_BeamAlloc != nullptr)
     {
@@ -226,9 +230,10 @@ CClientBeamGameobj::~CClientBeamGameobj()
     m_Companion.Clear();
 }
 
+// Retail: 0x0053f2f0
 void CClientBeamGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // FUN_0053f2f0. No null test on the narrowed object.
+    // No null test on the narrowed object.
     CreateOfClass(CObject::CLASS_BEAM, arch);
     ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM)->Open(arch);
 }
@@ -263,7 +268,7 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* a, void const*
     other->OnMunitionHit(a, d, this);
     ReportCollisionToServer(a, b, other, d);
     bool const otherIsPlayer = static_cast<IObjRW*>(other) == GetPlayerObjRW();
-    // The CBeam's velocity (+0xf8) zeroed -- no null test.
+    // The CBeam's velocity zeroed -- no null test.
     CBeam* const beamObj = ObjectCast<CBeam>(m_Object, CObject::CLASS_BEAM);
     beamObj->SetVelocity({0.0f, 0.0f, 0.0f});
     if (m_BeamAlloc != nullptr)
@@ -276,21 +281,23 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* a, void const*
     CClientProjectileGameobj::Explode(&a->Point);
 }
 
+// Retail: 0x0053f780
 void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
-    // LAB_0053f780: empty.
+    // Empty.
     (void)a;
     (void)b;
     (void)munition;
 }
 
+// Retail: 0x0053f790
 void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
                                  void const* d)
 {
-    // LAB_0053f790. B is not read.
+    // b is not read.
     (void)b;
-    // In multiplayer only the player's own shots report (owner against DAT_00673378; no null
-    // test on the narrowed object).
+    // In multiplayer only the player's own shots report (owner against the player's character
+    // id; no null test on the narrowed object).
     if (!SinglePlayer())
     {
         CProjectile const* const shot = ObjectCast<CProjectile>(m_Object, CObject::CLASS_PROJECTILE);
@@ -303,13 +310,13 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* a,
     info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.ObjectID = other->GetID();
-    // The low word of D, the sub-object that was hit. Retail never writes +0x0e.
+    // The low word of d, the sub-object that was hit. The original never writes the pad.
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
     info.Pad_0x0e = 0;
     info.HitPosX = BitCast<unsigned>(hitPos->x);
     info.HitPosY = BitCast<unsigned>(hitPos->y);
     info.HitPosZ = BitCast<unsigned>(hitPos->z);
-    // IServer slot 53, no null test.
+    // No null test on the server interface.
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
 
@@ -322,8 +329,8 @@ unsigned CClientBeamGameobj::GetTypeBits() const
 // Helpers local to this file.
 namespace
 {
-    // Each retail translation unit keeps its own lazily filled CI3DMathEngine cache.
-    // CClientBeamGameobj::ActivateEffects reads IClientS.cpp's, DAT_00678a28 (no other reference).
+    // Each source file keeps its own lazily filled CI3DMathEngine cache.
+    // CClientBeamGameobj::ActivateEffects uses IClientS.cpp's (no other reference).
     CI3DMathEngine* g_BeamActivateMath = nullptr;
 
     void MatrixStore9(Matrix* dst, float a0, float a1, float a2, float a3, float a4, float a5,
@@ -347,16 +354,16 @@ namespace
 
     float OwnerVelocityLength(CObject* ownerObj)
     {
-        // Retail: vtable+0x54 GetVelocity.
         Vector vel = ownerObj->GetVelocity();
         return sqrtf(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
     }
 } // namespace
 
+// Retail: 0x0053f340
 void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char useLookDir)
 {
-    // FUN_0053f340 (on the Beam gameobj). The class & 7 object's archetype companion (no null
-    // test on the object); a null companion goes straight to Projectile's slot 92.
+    // The projectile object's archetype companion (no null test on the object); a null
+    // companion goes straight to CClientProjectileGameobj::PostCreateInit.
     Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion;
     if (companion != nullptr)
     {
@@ -367,7 +374,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
         }
         else
         {
-            // transpose(CBeam orientation, class & 0x67, no null test) x LookMatrix(*LookDir).
+            // transpose(CBeam orientation, no null test) x LookMatrix(*lookDir).
             Matrix const look = LookMatrix(*lookDir);
             Matrix ownerOri;
             CopyOwnerOrientation(&ownerOri, ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM));
@@ -384,7 +391,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
         }
         localXform.translation = {0.0f, 0.0f, 0.0f};
 
-        // The companion's +0x58 const_effect; empty -> slot 92 only.
+        // The companion's const_effect; empty -> PostCreateInit only.
         IDString const* const constEffect = Archetype::CliProjConstEffect(companion);
         if (!constEffect->IsEmpty())
         {
@@ -397,7 +404,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
                 if (mem != nullptr)
                     beam = ::new (mem) CBeamEffect(0);
                 m_BeamAlloc = beam;
-                // m_BeamFlags bit 3 = bUseLookDir; no null test on the allocation.
+                // The beam's use-look-direction flag; no null test on the allocation.
                 beam->SetUseLookDir(useLookDir);
                 this->m_Companion.Effect = m_BeamAlloc;
                 m_BeamAlloc->AddRef();
@@ -413,8 +420,8 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
             if (this->m_Companion.Light != nullptr)
                 this->m_Companion.Light->AttachLocalXform(engineIndex, &localXform);
 
-            // Start the beam; on success its progress from the CBeam's speed (class & 0x67, no
-            // null test); on failure release it and clear Companion.Effect.
+            // Start the beam; on success its progress from the CBeam's speed (no null test); on
+            // failure release it and clear m_Companion.Effect.
             if (this->m_Companion.Effect != nullptr)
             {
                 CBeamEffect* const startBeam = static_cast<CBeamEffect*>(this->m_Companion.Effect);
@@ -434,7 +441,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
         }
     }
 
-    // Projectile's slot 92 FUN_005426e0, called directly.
+    // CClientProjectileGameobj::PostCreateInit, called directly.
     CClientProjectileGameobj::PostCreateInit();
 }
 
@@ -445,15 +452,15 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
 // Helpers local to this file.
 namespace
 {
-    // .rdata:005df7e0 / 005df858 -- the FDUMP file arguments of Loot slot 92 and Guided slot
-    // 112.
+    // The FDUMP file arguments of the loot's PostCreateInit and the guided missile's
+    // GetConstEffectTransform.
     char const g_LootSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\Loot.cpp";
     char const g_MunitionSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\Munition.cpp";
 
-    // The object-update tail of Loot / Mine / Guided / CounterMeasure slot 93. This
-    // connection's own object runs UPDATE_DEFAULT; anyone else's runs UPDATE_DUMB, and only in
-    // multiplayer. A failed owner narrow counts as this connection's. The Mask-narrowed object
-    // is used with no null test.
+    // The object-update tail of the loot's, mine's, guided missile's and countermeasure's
+    // Update. This connection's own object runs UPDATE_DEFAULT; anyone else's runs
+    // UPDATE_DUMB, and only in multiplayer. A failed owner narrow counts as this connection's.
+    // The mask-narrowed object is used with no null test.
     void GameobjOwnerUpdate(CClientGameobj* self, CObject::Class mask, float dt)
     {
         CObject* const owned = ObjectCast<CObject>(self->GetObject(), CObject::CLASS_SIMPLE);
@@ -469,9 +476,8 @@ namespace
         ObjectCast<CObject>(self->GetObject(), mask)->Update(dt, CObject::UPDATE_DUMB);
     }
 
-    // Mine and Guided slot 105: only a munition whose object is a CBeam goes on
-    // to GameObject's slot 105.
-    // Retail: 0x0053eaa0
+    // The mine's and guided missile's OnMunitionHit: only a munition whose object is a CBeam
+    // goes on to CClientGameobj::OnMunitionHit.
     bool IsBeamMunition(CClientGameobj const* munition)
     {
         if (munition == nullptr)
@@ -480,8 +486,8 @@ namespace
     }
 } // namespace
 
-// FUN_0053ea60 (Dt unread) -- Mine, CounterMeasure and Guided slot 110. Only an
-// exactly-zero +0x34 goes on (NaN does not).
+// The body of the mine's, countermeasure's and guided missile's UpdateNebula (dt unread). Only
+// an exactly-zero m_NebulaUpdateTimer goes on (NaN does not).
 void CClientProjectileGameobj::ProjectileLazyNebula()
 {
     if (!(m_NebulaUpdateTimer == 0.0f))
@@ -491,22 +497,22 @@ void CClientProjectileGameobj::ProjectileLazyNebula()
     m_NebulaUpdateTimer = 1.0f;
 }
 
-// ---- Mine ------------------------------------------------------------------
+// ---- CClientMineGameobj ----------------------------------------------------
 
 CClientMineGameobj::CClientMineGameobj()
     : CClientProjectileGameobj(ClientGameobjKind::MINE)
 {
-    // Inlined in FUN_0053ca40.
 }
 
 CClientMineGameobj::~CClientMineGameobj()
 {
-    // FUN_0053d440: Projectile's body; nothing of Mine's own.
+    // The projectile's body; nothing of the mine's own.
 }
 
+// Retail: 0x0053eae0
 Vector CClientMineGameobj::GetVelocity() const
 {
-    // LAB_0053eae0: a destroyed mine (Flags bit 2) answers {0,0,0}.
+    // A destroyed mine (m_Flags bit 2) answers {0,0,0}.
     if ((m_Flags & 4) != 0)
     {
         Vector zero;
@@ -553,17 +559,16 @@ void CClientMineGameobj::UpdateNebula(float dt)
     ProjectileLazyNebula();
 }
 
-// ---- CounterMeasure ----------------------------------------------------------
+// ---- CClientCounterMeasureGameobj --------------------------------------------
 
 CClientCounterMeasureGameobj::CClientCounterMeasureGameobj()
     : CClientProjectileGameobj(ClientGameobjKind::COUNTER_MEASURE)
 {
-    // Inlined in FUN_0053cd70.
 }
 
 CClientCounterMeasureGameobj::~CClientCounterMeasureGameobj()
 {
-    // FUN_0053d440: Projectile's body.
+    // The projectile's body.
 }
 
 // Retail: 0x0052ff90
@@ -588,9 +593,10 @@ void CClientCounterMeasureGameobj::Update(float dt)
     GameobjOwnerUpdate(this, CObject::CLASS_COUNTER_MEASURE, dt);
 }
 
+// Retail: 0x0053f780
 void CClientCounterMeasureGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
-    // LAB_0053f780: empty.
+    // Empty.
     (void)a;
     (void)b;
     (void)munition;
@@ -603,18 +609,17 @@ void CClientCounterMeasureGameobj::UpdateNebula(float dt)
     ProjectileLazyNebula();
 }
 
-// ---- Guided ----------------------------------------------------------------
+// ---- CClientGuidedGameobj --------------------------------------------------
 
 CClientGuidedGameobj::CClientGuidedGameobj()
     : CClientMunitionGameobj(ClientGameobjKind::GUIDED)
 {
-    // Inlined in FUN_0053d080: Projectile's ctor; Munition's ctor FUN_0052e100 adds only its
-    // vtables, which Guided's overwrite at once.
+    // The projectile's constructor; the munition's adds nothing.
 }
 
 CClientGuidedGameobj::~CClientGuidedGameobj()
 {
-    // FUN_0053d440: Projectile's body.
+    // The projectile's body.
 }
 
 // Retail: 0x0053ec30
@@ -639,18 +644,20 @@ void CClientGuidedGameobj::Update(float dt)
     GameobjOwnerUpdate(this, CObject::CLASS_GUIDED, dt);
 }
 
+// Retail: 0x0053eaa0
 void CClientGuidedGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
-    // LAB_0053eaa0 -- Mine's slot 105.
+    // The mine's OnMunitionHit.
     if (!IsBeamMunition(munition))
         return;
     CClientGameobj::OnMunitionHit(a, b, munition);
 }
 
+// Retail: 0x0053ee00
 void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
                                    void const* d)
 {
-    // LAB_0053ee00. B is not read.
+    // b is not read.
     (void)b;
     // In multiplayer only a collision with an object this connection owns reports.
     if (!SinglePlayer())
@@ -670,18 +677,18 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
     info.ObjectID = other->GetID();
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
-    info.Pad_0x0e = 0; // retail never writes +0x0e
+    info.Pad_0x0e = 0; // the original never writes the pad
     info.HitPosX = BitCast<unsigned>(hitPos->x);
     info.HitPosY = BitCast<unsigned>(hitPos->y);
     info.HitPosZ = BitCast<unsigned>(hitPos->z);
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
 
+// Retail: 0x0053edc0
 void CClientGuidedGameobj::Explode(Vector const* pos)
 {
-    // FUN_0053edc0. The const_effect particle is let go (no owner, no part) at this gameobj's
-    // frame. Slot 4 (get_orientation) is ICF-folded with slot 3 (get_transform) in retail
-    // (both are Common 0x5F1F0), so the pointer it hands over is the object's whole Transform.
+    // The const_effect particle is let go (no owner, no part) at this game object's frame: the
+    // object's whole Transform, as the original's GetOrientation call hands over.
     CEffectBase* const particle = GetOneShotCompanion().Effect;
     if (particle != nullptr)
     {
@@ -711,8 +718,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
     local.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     local.translation = {0.0f, 0.0f, 0.0f};
 
-    // The CliMunition companion's HP_trail_parent (+0x60); no null test on the narrowed
-    // object.
+    // The CliMunition companion's HP_trail_parent; no null test on the narrowed object.
     char const* const trailParent =
         Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
     if (trailParent[0] != '\0')
@@ -755,18 +761,18 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
     *out = local;
 }
 
+// Retail: 0x0053eed0
 int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
-    // LAB_0053eed0 (`this` is the IObjAffect sub-object in retail). The narrowed object is
-    // used with no null test.
+    // The narrowed object is used with no null test.
     CGuided* const guided = ObjectCast<CGuided>(m_Object, CObject::CLASS_GUIDED);
-    // A munition with no seeker (+0x90) answers -3.
+    // A munition with no seeker answers -3.
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype());
     if (munArch->Seeker == 0)
         return -3;
 
-    // The watcher (+0xf0) holds the target's Watchable.
+    // The target watcher holds the target's Watchable.
     IObjRW const* const current = WatchedObject(guided->GetTargetWatch());
     if (current == target && guided->GetSubTarget() == subTarget)
         return 0;
@@ -785,8 +791,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->Seeker != 0)
         guided->StoreSubTarget(subTarget);
 
-    // This connection's request goes to the server (IServer slot 4). Retail never writes the
-    // pad words.
+    // This connection's request goes to the server. The original never writes the pad words.
     if (!ownRequest)
         return 0;
 
@@ -801,7 +806,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     return 0;
 }
 
-// ---- Loot ------------------------------------------------------------------
+// ---- CClientLootGameobj ----------------------------------------------------
 
 // Retail: 0x0053e470
 CClientLootGameobj::CClientLootGameobj()
@@ -810,9 +815,9 @@ CClientLootGameobj::CClientLootGameobj()
     m_TractoredExplosionArch = nullptr;
 }
 
+// Retail: 0x0053e4e0
 CClientLootGameobj::~CClientLootGameobj()
 {
-    // FUN_0053e4e0 (ESI = this + 0xc).
     if (m_TractoredExplosionArch != nullptr)
         ExplosionArchRelease(m_TractoredExplosionArch);
 }
@@ -836,7 +841,7 @@ bool CClientLootGameobj::Find(unsigned const& id)
 void CClientLootGameobj::PostCreateInit()
 {
     CClientGameobj::PostCreateInit();
-    // The crate's +0x68 tractored_explosion; no null test on the narrowed object.
+    // The crate's tractored_explosion; no null test on the narrowed object.
     Archetype::CEquipmentArchetype const* const crate =
         static_cast<Archetype::CEquipmentArchetype const*>(ObjectCast<CObject>(m_Object, CObject::CLASS_LOOT)->GetArchetype());
     IDString const* const explosionID = &crate->TractoredExplosion;
@@ -869,9 +874,10 @@ void CClientLootGameobj::Update(float dt)
     GameobjOwnerUpdate(this, CObject::CLASS_LOOT, dt);
 }
 
+// Retail: 0x0053e770
 void CClientLootGameobj::ApplyDamageList(DamageList const& damage)
 {
-    // FUN_0053e770: multiplayer only.
+    // Multiplayer only.
     if (SinglePlayer())
         return;
     for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
@@ -917,14 +923,11 @@ void CClientLootGameobj::Destroy(int destroyType)
 // Helpers local to this file.
 namespace
 {
-    // DAT_0066d33c / DAT_0066d340. The static initialiser LAB_0045a7e0 allocates the empty
-    // list head and registers LAB_0045a820 with atexit, which destroys every node's watcher
-    // (FUN_005154f0) and frees the head; a static std::list does both.
+    // The watched game objects; a static std::list destroys every node's watcher at exit.
     std::list<BaseWatcher> g_GameobjWatchList;
 
-    // FUN_0045aa10(out, first, last, &Obj): the first node from first up to last whose
-    // watched object equals Obj. Retail builds a temporary BaseWatcher on Obj for every node
-    // and compares the two targets minus eight; comparing against Obj itself is the same test.
+    // The first node whose watched object equals obj. Comparing against obj itself is the same
+    // test as the original's temporary watcher on obj for every node.
     std::list<BaseWatcher>::iterator FindWatchedGameobj(IObjRW const* obj)
     {
         std::list<BaseWatcher>::iterator it = g_GameobjWatchList.begin();
@@ -937,22 +940,23 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0045a890
 void GameobjWatchListAdd(IObjRW* obj)
 {
-    // FUN_0045a890: push_back unless already watched (FUN_0045aad0 is the node copy).
+    // push_back unless already watched.
     if (FindWatchedGameobj(obj) != g_GameobjWatchList.end())
         return;
     // BaseWatcher(IObjRW*) is not a Common export, so the node is default-constructed and then
-    // pointed at Obj's Watchable the way that constructor does it (set on an empty watcher is
-    // set_pointer).
+    // pointed at obj's Watchable the way that constructor does it (Set on an empty watcher is
+    // SetPointer).
     g_GameobjWatchList.emplace_back();
     if (obj != nullptr)
         g_GameobjWatchList.back().Set(static_cast<CWatchable const*>(obj));
 }
 
+// Retail: 0x0045a990
 void GameobjWatchListRemove(IObjRW* obj)
 {
-    // FUN_0045a990 (watcher release FUN_005154f0).
     std::list<BaseWatcher>::iterator const it = FindWatchedGameobj(obj);
     if (it == g_GameobjWatchList.end())
         return;

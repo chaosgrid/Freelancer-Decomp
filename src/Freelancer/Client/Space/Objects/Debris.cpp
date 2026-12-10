@@ -6,10 +6,10 @@
 
 #include "Debris.h"
 
-#include "Space/Effects/Action_Explode.h"   // Action_Explode (FUN_005361e0)
+#include "Space/Effects/Action_Explode.h"
 #include "ClientObjDB.h"
 #include "Common/Csys.h"
-#include "Common/INIReader.h"         // INI_Reader
+#include "Common/INIReader.h"
 #include "Common/PhySys.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
@@ -31,21 +31,21 @@ namespace
 {
     char const g_DebrisSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Debris.cpp";
 
-    // DAT_005caeec: 1/32768, the rand() scale.
+    // 1/32768, the rand() scale.
     constexpr float RAND_SCALE = 3.0517578125e-05f;
 
-    // DAT_006754f4 -- the [Debris] table, keyed by the nickname id (the static initialiser
-    // LAB_00530860 builds it, LAB_00530890 tears it down at exit).
+    // The [Debris] table, keyed by the nickname id (built and torn down with the program's
+    // statics).
     std::map<unsigned, DebrisArch> g_DebrisArchDB;
 
-    // DAT_006754d0 -- the record FUN_00530a10 hands out when a name is unknown (LAB_00530960).
+    // The record GetDefaultDebrisArch hands out when a name is unknown.
     DebrisArch g_DefaultDebrisArch;
 
-    // DAT_00675514 -- Debris.cpp's lazily acquired 3DMathEngine.
+    // Debris.cpp's lazily acquired 3D math engine.
     CI3DMathEngine* g_DebrisMathEngine = nullptr;
 
-    // The object narrowed by (ObjectClass & Mask) == Mask, null otherwise (inlined by
-    // FUN_005306e0).
+    // The object narrowed by (ObjectClass & mask) == mask, null otherwise (used by
+    // CreateDebrisGameobjFromArch).
     CObject* NarrowDebrisObject(CClientGameobj* gameobj, unsigned mask)
     {
         if (gameobj == nullptr)
@@ -106,7 +106,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
         }
         else if (reader->IsValue("death_method"))
         {
-            // Retail compares a 15-character copy; the cut cannot turn a longer value into
+            // The original compares a 15-character copy; the cut cannot turn a longer value into
             // either name, so comparing the value itself decides the same. Any other value
             // leaves the method as it was.
             char const* const method = reader->GetValueString();
@@ -132,7 +132,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
         }
     }
 
-    // An existing nickname keeps its first record (FUN_005310c0 does not replace), despite
+    // An existing nickname keeps its first record (the insert does not replace), despite
     // what the warning text says.
     if (nickname.IsEmpty())
         return false;
@@ -192,7 +192,7 @@ DebrisArch* GetDefaultDebrisArch()
 }
 
 // ===========================================================================
-// Debris
+// CClientDebrisGameobj
 // ===========================================================================
 
 CClientDebrisGameobj::CClientDebrisGameobj()
@@ -204,9 +204,10 @@ CClientDebrisGameobj::CClientDebrisGameobj()
     m_NeverCulled = 1;
 }
 
+// Retail: 0x00530160
 CClientDebrisGameobj::~CClientDebrisGameobj()
 {
-    // FUN_00530160, then GameObject's destructor FUN_005394b0.
+    // Then CClientGameobj's destructor.
     if (m_Explosion != nullptr)
         ExplosionArchRelease(m_Explosion);
 }
@@ -218,9 +219,10 @@ int CClientDebrisGameobj::GetType(Uint& outType) const
     return 0;
 }
 
+// Retail: 0x005304b0
 void CClientDebrisGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // FUN_005304b0: no narrowing, no null test on the new object.
+    // No narrowing, no null test on the new object.
     CreateOfClass(CObject::CLASS_OBJECT, arch);
     m_Object->Open(arch);
 }
@@ -251,8 +253,8 @@ void CClientDebrisGameobj::Update(float dt)
             m_Remaining = 0.0f;
     }
 
-    // At 0 or below (ordered): exploding (0) goes through slot 108 with no position,
-    // vanishing (1) finishes the Gameobj (slot 87).
+    // At 0 or below (ordered): exploding (0) goes through Explode with no position, vanishing
+    // (1) through MarkForRemoval.
     if (!(m_Remaining <= 0.0f))
         return;
 
@@ -265,10 +267,11 @@ void CClientDebrisGameobj::Update(float dt)
         MarkForRemoval(true);
 }
 
+// Retail: 0x005300f0
 unsigned* CClientDebrisGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera,
                                         unsigned const* cachedLOD)
 {
-    // FUN_005300f0: GameObject's pick FUN_00539820 into a local, its return value ignored.
+    // CClientGameobj's pick into a local, its return value ignored.
     unsigned lod = 0;
     CClientGameobj::PickLOD(&lod, camera, cachedLOD);
     // Unsigned low word, signed high word.
@@ -288,7 +291,7 @@ void CClientDebrisGameobj::Explode(Vector const* pos)
         CClientGameobj::Explode(pos);
         return;
     }
-    // Unlike GameObject's slot 108 the effect list is not cleared.
+    // Unlike CClientGameobj::Explode the effect list is not cleared.
     Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
     Vector const copy = *where;
     m_Actions.Add(CAction_Explode::Create(m_Explosion, this, &copy));
@@ -297,11 +300,11 @@ void CClientDebrisGameobj::Explode(Vector const* pos)
 // Retail: 0x005301d0
 void CClientDebrisGameobj::Init(DebrisArch const* arch)
 {
-    // GameObject's slot 92 FUN_00539740, called directly. It reads bWatchListed only after
-    // get_type, and Debris's get_type (0x80000000) has none of the bits it tests.
+    // CClientGameobj::PostCreateInit, called directly. It reads m_WatchListed only after
+    // GetType, and OBJ_DEBRIS has none of the bits it tests.
     CClientGameobj::PostCreateInit();
 
-    // The retail dword store at +0xa8 overwrites the bWatchListed byte too.
+    // The original's store of the death method overwrites the m_WatchListed byte too.
     m_DeathMethod = arch->DeathMethod;
     m_WatchListed = (unsigned char)(m_DeathMethod & 0xff);
     m_LifetimeMin = arch->LifetimeMin;
@@ -322,8 +325,8 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
     float const maximum = m_LifetimeMax;
     m_Remaining = (float)rand() * RAND_SCALE * (maximum - minimum) + minimum;
 
-    // The trail -- a one-shot on this Gameobj, pointing along the velocity at the centre of
-    // mass (get_position() without a body), expressed in the object's frame.
+    // The trail -- a one-shot on this game object, pointing along the velocity at the centre
+    // of mass (GetPosition() without a body), expressed in the object's frame.
     if (!arch->Trail.IsEmpty())
     {
         Vector where;
@@ -337,8 +340,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         world.rotation = look;
         world.translation = where;
 
-        // The inverse of the object's frame: rotation transposed (FUN_00447b60), translation
-        // -(M^T * P) (FUN_00447be0); FUN_00447bb0 packs the two.
+        // The inverse of the object's frame: rotation transposed, translation -(M^T * P).
         Transform const& objectFrame = GetTransform();
         Matrix const& rotation = objectFrame.rotation;
         Vector objectPos;
@@ -362,7 +364,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         Transform local;
         g_DebrisMathEngine->MulTransform(local, inverse, world);
 
-        // The trail id is tested again (retail).
+        // The trail id is tested again, as in the original.
         int const index = (int)GetIndex();
         if (!arch->Trail.IsEmpty())
             CliCreateEffectOneShot(FindEffectArch(&arch->Trail.ID), this, index, &local, nullptr);
@@ -389,7 +391,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         PhySys::SetDamping(m_Object, linear, angular);
     }
 
-    // The nebula at get_position() into +0x38, its fog factor into +0x3c (FUN_005553b0).
+    // The nebula at GetPosition() into m_CurrentNebula, its fog factor into m_NebulaFogFactor.
     CNebulaEffect* const nebula =
         StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
     m_CurrentNebula = nebula;
@@ -421,7 +423,7 @@ CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arc
     CObject* const simple = NarrowDebrisObject(debris, CObject::CLASS_OBJECT);
     simple->SetPosition(*pos);
 
-    // The current system (FUN_00554e90) is read last.
+    // The current system is read last.
     PhySys::CreateParms parms;
     parms.SystemID = StarSysGetActiveSystemID();
     PhySys::BuildIVPReal(simple, parms);

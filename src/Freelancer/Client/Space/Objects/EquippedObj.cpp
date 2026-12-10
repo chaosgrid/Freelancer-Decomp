@@ -15,11 +15,11 @@
 
 #include "Common/EShield.h"
 #include "Common/Loot.h"
-#include "Server/IServer.h"  // IServer (GetLocalServerInterface()->), SPUseItem, TractorObjectsInfo
-#include "Space/Effects/CliLauncher.h"  // CCliLauncherFX (FireWeapons) and CEGun through it
+#include "Server/IServer.h"
+#include "Space/Effects/CliLauncher.h"
 #include "Interface/EventHandler.h"
 #include "Debris.h"
-#include "Space/Effects/ClientEquipFX.h"  // CClientEquip, EquipFXListNode, CliShieldEquipFXCollisionHit / MunitionHit, RemoveAppearanceInstanceValue
+#include "Space/Effects/ClientEquipFX.h"
 #include "Space/Effects/Action_Explode.h"
 #include "Space/Effects/ClientFuse.h"
 #include "ClientObjDB.h"
@@ -43,19 +43,18 @@
 // Constants local to this file.
 namespace
 {
-    // .rdata:005de4c4 -- FUN_00533d10's FDUMP file argument.
+    // SpawnPartDebris's FDUMP file argument.
     char const g_EquippedObjSourceFile[] =
         "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp";
 } // namespace
 
 // ===========================================================================
-// EquippedObj
+// CClientEquippedObj
 // ===========================================================================
 
 EquippedFuseList::EquippedFuseList(unsigned char inAllocatorByte)
 {
-    // Inlined in FUN_00532bc0. Only the head's links are written; its ClientFuse payload stays
-    // raw memory.
+    // Only the head's links are written; its fuse payload stays raw memory.
     AllocatorByte = inAllocatorByte;
     FuseBurnNode* const newHead = static_cast<FuseBurnNode*>(::operator new(sizeof(FuseBurnNode)));
     newHead->Next = newHead;
@@ -64,10 +63,10 @@ EquippedFuseList::EquippedFuseList(unsigned char inAllocatorByte)
     Count = 0;
 }
 
+// Retail: 0x005359c0
 EquippedFuseList::~EquippedFuseList()
 {
-    // FUN_005359c0. Retail calls the fuse's destructor (vt+0 with 0) and frees the node;
-    // `delete Node` does the same two steps.
+    // `delete node` runs the fuse's destructor and frees the node.
     FuseBurnNode* const listHead = Head;
     FuseBurnNode* node = listHead->Next;
     while (node != listHead)
@@ -86,7 +85,6 @@ EquippedFuseList::~EquippedFuseList()
 
 EquipFXList::EquipFXList(unsigned char inAllocatorByte)
 {
-    // Inlined in FUN_00532bc0.
     AllocatorByte = inAllocatorByte;
     EquipFXListNode* const newHead = static_cast<EquipFXListNode*>(::operator new(sizeof(EquipFXListNode)));
     newHead->Next = newHead;
@@ -95,9 +93,10 @@ EquipFXList::EquipFXList(unsigned char inAllocatorByte)
     Count = 0;
 }
 
+// Retail: 0x004a2d30
 EquipFXList::~EquipFXList()
 {
-    // FUN_004a2d30, the shared pointer-list destructor: the wrappers are not touched.
+    // The wrappers are not touched.
     EquipFXListNode* const listHead = Head;
     EquipFXListNode* node = listHead->Next;
     while (node != listHead)
@@ -114,31 +113,30 @@ EquipFXList::~EquipFXList()
     Count = 0;
 }
 
+// Retail: 0x00532bc0
 CClientEquippedObj::CClientEquippedObj(ClientGameobjKind kind)
     : CClientSimpleGameobj(kind)
-    // EH state 0 -> 1 (unwind FUN_004a2d30).
     , EquipFX((unsigned char)(int)kind)
-    // EH state 1 -> 2 (unwind FUN_005359c0).
     , Fuses((unsigned char)(int)kind)
 {
-    // FUN_00532bc0. Retail's flag store sits before the two list builds; nobody reads the
-    // byte while they run.
+    // The original stores the flag before the two lists are built; nobody reads the byte while
+    // they are built.
     m_EquipFlags = (unsigned char)(m_EquipFlags & 0xfe);
 
-    // The sub-target map at +0xcc is m_SubTargets' own constructor in the port.
+    // m_SubTargets is built by its own constructor.
     m_CloakOverrideActive = 0;
 }
 
+// Retail: 0x00532d40
 CClientEquippedObj::~CClientEquippedObj()
 {
-    // FUN_00532d40 (this = the CBase sub-object). The equip-FX wrappers are deleted first
-    // (FUN_00533080's body, ClientEquipFX.cpp).
+    // The equip-FX wrappers are deleted first (ClearEquipFX, ClientEquipFX.cpp).
     ClearEquipFX();
 
     // No null test on the narrowed object.
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-    // Every fuse of the archetype's fuse list (arch +0x78; the port's Archetype::EqObj keeps a
-    // vector* there, null for an empty list) found in the fuse DB is UnLoad'ed.
+    // Every fuse of the archetype's fuse list (a vector pointer, null for an empty list) found
+    // in the fuse DB is unloaded.
     Archetype::CEqObjArchetype const* const eqArch = static_cast<Archetype::CEqObjArchetype const*>(eqObj->GetArchetype());
     if (eqArch->Fuses != nullptr)
     {
@@ -171,23 +169,22 @@ CClientEquippedObj::~CClientEquippedObj()
         group = eqObj->GetArchGroups().Traverse(groupCursor);
     }
 
-    // Emptied here (FUN_00535ad0), in retail's order; m_SubTargets' own destructor frees the
-    // rest after the body.
+    // Emptied here, in the original's order; m_SubTargets' own destructor frees the rest after
+    // the body.
     m_SubTargets.clear();
 
-    // Retail then inlines the fuse list's and the equip-FX list's destructors: here
-    // ~EquippedFuseList (+0xc0) and ~EquipFXList (+0xb4) run as members after ~m_SubTargets
-    // (+0xcc), in that order, then GameObject's destructor FUN_005394b0.
+    // ~EquippedFuseList and ~EquipFXList then run as members after m_SubTargets' destructor,
+    // in that order, then CClientGameobj's destructor.
 }
 
+// Retail: 0x00534730
 void CClientEquippedObj::Notify(Event code, void* param)
 {
-    // FUN_00534730 (INotify slot 0 on the +0xac sub-object).
     switch ((int)code)
     {
     case INotify::EQUIP_SEPARATED:
     {
-        // An attached part came off. Its debris object is taken over before the slot-85
+        // An attached part came off. Its debris object is taken over before the IsExploding
         // test; AttachedEquipArch is fetched for SeparationExplosion first.
         CAttachedEquip* const attached = static_cast<CAttachedEquip*>(param);
         CObject* const partObject = attached->RetrieveDebrisObject();
@@ -203,13 +200,13 @@ void CClientEquippedObj::Notify(Event code, void* param)
         break;
     }
     case INotify::EQUIP_DETACHED_IN_PLACE:
-        // The part's effects stop (FUN_004fd230, no new owner).
+        // The part's effects stop (no new owner).
         m_EffectList.DetachPart(
                                 static_cast<CAttachedEquip*>(param)->GetRootIndex(), nullptr);
         break;
     case INotify::ARCH_GROUP_SEPARATED:
     {
-        // A CArchGroup was destroyed; as EQUIP_SEPARATED (ExplosionTypeName is fetched first).
+        // An ArchGroup was destroyed; as EQUIP_SEPARATED (ExplosionTypeName is fetched first).
         ArchGroup* const group = static_cast<ArchGroup*>(param);
         CObject* const partObject = group->RetreiveDestroyedObj();
         if (IsExploding())
@@ -232,10 +229,11 @@ void CClientEquippedObj::Notify(Event code, void* param)
     }
 }
 
+// Retail: 0x00533d10
 void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* debrisType,
                                          IDString const* explosion)
 {
-    // FUN_00533d10. A missing [Debris] record warns and takes the default.
+    // A missing [Debris] record warns and takes the default.
     DebrisArch* debrisArch = FindDebrisArch(debrisType);
     if (debrisArch == nullptr)
     {
@@ -266,20 +264,22 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
           g_EquippedObjSourceFile, 0x202, explosion->GetString());
 }
 
+// Retail: 0x00533e10
 void CClientEquippedObj::PostCreateInit()
 {
-    // FUN_00533e10 -- ported as CClientGameobj::RebuildEquipFX (ClientEquipFX.cpp).
+    // The body is CClientGameobj::RebuildEquipFX (ClientEquipFX.cpp).
     RebuildEquipFX();
 }
 
+// Retail: 0x00534010
 void CClientEquippedObj::Update(float dt)
 {
-    // FUN_00534010. Also called directly by the ship and solar updates.
+    // Also called directly by the ship and solar updates.
     CClientGameobj::Update(dt);
 
     // The equip-FX list (EquipFXListNode, ClientEquipFX.h), the head re-read at every loop
     // test. A wrapper whose Update answers false is deleted and its node freed; the walk goes
-    // on from the old Next.
+    // on from the old next.
     EquipFXListNode* node = EquipFX.Head->Next;
     while (node != EquipFX.Head)
     {
@@ -302,9 +302,10 @@ void CClientEquippedObj::Update(float dt)
         node->Live.Burn(dt);
 }
 
+// Retail: 0x00533710
 unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
 {
-    // FUN_00533710. The narrowed CEqObj is read with no null test. A fully cloaked object
+    // The narrowed CEqObj is read with no null test. A fully cloaked object
     // (>= 1.0f; below and unordered draw) gets LOD {1, 0xffff}, i.e. not drawn.
     CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     if (eqObj->GetCloakPercentage() >= 1.0f)
@@ -318,7 +319,7 @@ unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, un
 // Helpers local to this file.
 namespace
 {
-    // The CEqObj fetch inlined twice in FUN_00533780.
+    // The CEqObj fetch SubmitDraw does twice.
     CEqObj* EquippedObjEqObj(CClientEquippedObj* self)
     {
         CObject* const obj = self->GetObject();
@@ -328,25 +329,23 @@ namespace
     }
 } // namespace
 
-// CClientEquippedObj::SubmitDraw (vtable +0x188).
 // Retail: 0x00533780
 unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
                                       Transform const* xform, void* extra)
 {
-    // FUN_00533780. Retail also tests `this` for null; a virtual call cannot arrive with a null
-    // `this`. The CEqObj's +0x140 is read with no test; not above 0 (NaN included) takes the
+    // The CEqObj's cloak percentage is read with no test; not above 0 (NaN included) takes the
     // else branch.
     CEqObj* const eqObj = EquippedObjEqObj(this);
     float const fade = eqObj->GetCloakPercentage();
     if (fade > 0.0f)
     {
-        // FUN_00533880 with the float's bits.
+        // The opacity goes to the appearance as the float's bits.
         float const opacity = (float)(1.0 - (double)fade);
         m_CloakOverrideActive = 1;
         long const inst = GetIndex();
         SetAppearanceInstanceValue((intptr_t)inst, AsOpaqueDword(opacity));
 
-        // A non-nomad archetype -> FUN_00533930(3, &Extra), the result ignored.
+        // A non-nomad archetype -> GetAppearanceOverrideMaterial(3, &extra), the result ignored.
         CEqObj* const again = EquippedObjEqObj(this);
         if (again != nullptr)
         {
@@ -363,19 +362,21 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
             RemoveAppearanceInstanceValue((int)inst);
     }
 
-    // FUN_00539980 called directly (not through the vtable), Extra as possibly rewritten above.
+    // The base SubmitDraw called directly, extra as possibly rewritten above.
     CClientGameobj::SubmitDraw(outLOD, camera, cachedLOD, xform, extra);
     return outLOD;
 }
 
+// Retail: 0x0051b480
 void CClientEquippedObj::PreSubmitDraw()
 {
-    // LAB_0051b480: a jump to the empty LAB_00401e90 -- the same body as GameObject's slot 96.
+    // Empty, as CClientGameobj::PreSubmitDraw.
 }
 
+// Retail: 0x005339e0
 void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
 {
-    // FUN_005339e0: multiplayer only. Each arm narrows the object by 0x103 again and uses it
+    // Multiplayer only. Each arm narrows the object by 0x103 again and uses it
     // with no null test.
     if (!SinglePlayer())
     {
@@ -400,8 +401,8 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
                     continue;
                 if (damage.Cause == DamageCause::SHIELD_BATTERY)
                 {
-                    // Cause 0x13 (shield battery). Retail casts to CEShield with no type test
-                    // (00533af1); the port skips an entry that names no shield.
+                    // The original casts to CEShield with no type test; here an entry that
+                    // names no shield is skipped.
                     CEShield* const shield = CEShield::Cast(equip);
                     if (shield == nullptr)
                         continue;
@@ -432,18 +433,19 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
     ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->GetEquipManager().CleanUp();
 }
 
+// Retail: 0x005340b0
 void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
                                  void const* d)
 {
-    // FUN_005340b0. B is the hit sub-object id (its low word).
+    // b is the hit sub-object id (its low word).
     unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(b);
     if (SubObjectID::IsShieldEquipID(subObj))
     {
         CClientEquip* const wrapper = FindEquipFX(subObj);
-        // A shield wrapper (equipment type 0x100; the equipment is not null-tested).
+        // A shield wrapper (EQUIP_TYPE_SHIELD; the equipment is not null-tested).
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
-            // Fetched and dropped -- leftovers of the inlined body.
+            // Fetched and dropped.
             (void)GetVelocity();
             (void)other->GetVelocity();
             (void)other->GetMass();
@@ -454,13 +456,14 @@ void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
     CClientGameobj::OnSurfaceCollisionHit(contact, b, other, d);
 }
 
+// Retail: 0x00534190
 void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
-    // FUN_00534190. B is the hit sub-object id (its low word).
+    // b is the hit sub-object id (its low word).
     unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(b);
     if (SubObjectID::IsShieldEquipID(subObj))
     {
-        // FUN_00533100 inlined, as in slot 104.
+        // As in OnSurfaceCollisionHit.
         CClientEquip* const wrapper = FindEquipFX(subObj);
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
@@ -471,17 +474,18 @@ void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* a, void cons
     CClientGameobj::OnMunitionHit(a, b, munition);
 }
 
+// Retail: 0x005356c0
 void CClientEquippedObj::SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj)
 {
-    // LAB_005356c0: the map's operator[] (insert FUN_00535dd0).
     EquipSubTarget& entry = m_SubTargets[subObj];
     entry.TargetID = targetID;
     entry.TargetSubObj = targetSubObj;
 }
 
+// Retail: 0x005357f0
 void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
 {
-    // FUN_005357f0. Insert without replace (FUN_00535b80).
+    // Insert without replace.
     std::pair<std::map<unsigned short, EquipSubTarget>::iterator, bool> const inserted =
         m_SubTargets.insert(std::make_pair(subObj, EquipSubTarget()));
     EquipSubTarget const& entry = inserted.first->second;
@@ -509,8 +513,8 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
     }
     else
     {
-        // The gun at SubObj (no null test on the narrowed object); unchanged when it already
-        // targets the Gameobj's object on the same sub-object.
+        // The gun at subObj (no null test on the narrowed object); unchanged when it already
+        // targets the game object's object on the same sub-object.
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
         CEquip* const equip = eqObj->GetEquipManager().FindByID(subObj);
         if (equip == nullptr)
@@ -529,16 +533,16 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         }
     }
 
-    // IObjAffect slot 17.
+    // Through the IObjAffect interface.
     static_cast<IObjAffect*>(this)->SetGunTarget(&subObj, static_cast<IObjRW*>(target),
                                             entry.TargetSubObj, 0);
 }
 
+// Retail: 0x00533be0
 void CClientEquippedObj::Explode(Vector const* pos)
 {
-    // FUN_00533be0 -- the explosion of an equipped object. Every attached piece that is not a
-    // shield (type 0x100) separates; every piece is then destroyed. No null test on the
-    // narrowed object.
+    // The explosion of an equipped object. Every attached piece that is not a shield
+    // separates; every piece is then destroyed. No null test on the narrowed object.
     EquipTraverser walk;
     for (;;)
     {
@@ -552,7 +556,7 @@ void CClientEquippedObj::Explode(Vector const* pos)
         equip->Destroy();
     }
 
-    // Every collision group not already destroyed (State 3) is killed.
+    // Every collision group not already destroyed (STATE_DESTROYED) is killed.
     ArchGrpTraverser groups;
     for (;;)
     {
@@ -597,15 +601,17 @@ bool CClientEquippedObj::IsDeathFuseBurning()
     return false;
 }
 
+// Retail: 0x00534860
 bool CClientEquippedObj::IsDying() const
 {
-    // LAB_00534860: a tail jump through this object's own vtable +0x1c8 (slot 114).
+    // A virtual call to this object's own IsDeathFuseBurning.
     return const_cast<CClientEquippedObj*>(this)->IsDeathFuseBurning();
 }
 
+// Retail: 0x00535650
 int CClientEquippedObj::ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) const
 {
-    // LAB_00535650. The base result is returned unchanged.
+    // The base result is returned unchanged.
     int const result = IObjInspectImpl::ScanCargo(scanned, outCargo);
     if (IsPlayerShipID(GetID()))
     {
@@ -619,7 +625,7 @@ int CClientEquippedObj::ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) co
 
 unsigned CClientEquippedObj::HostObjectID(CClientEquippedObj* host)
 {
-    // The host's IObjInspect get_id, nothing else.
+    // The host's IObjInspect GetID, nothing else.
     IObjInspect* inspect = host;
     return inspect->GetID();
 }
@@ -633,23 +639,24 @@ unsigned CClientEquippedObj::TargetObjectID(IObjRW* target)
 
 void CClientEquippedObj::InvokeServerSetTarget(SetTargetInfo const& info)
 {
-    // DAT_0067ecd0 vt+0x10 -- IServer::SetTarget(DAT_00673344, &info), no tests.
+    // IServer::SetTarget(the player's connection, info), no tests.
     GetLocalServerInterface()->SetTarget(GetPlayerConnectionID(), info);
 }
 
 // Variables local to this file.
 namespace
 {
-    // DAT_00675540 -- FireWeapons' 3DMathEngine, acquired on first use.
+    // FireWeapons' 3D math engine, acquired on first use.
     CI3DMathEngine* g_FireLeadMath = nullptr;
 } // namespace
 
+// Retail: 0x00534460
 unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
 {
-    // FUN_00534460. Neither `this` nor the command is tested at entry.
+    // Neither `this` nor the command is tested at entry.
     if (command->ID == USER_USE_ITEM)
     {
-        // The whole +0x10 dword is tested; the id pushed is its low word.
+        // The whole dword of EquipID and EquipIDHigh is tested; the id passed is its low word.
         unsigned short hp = command->EquipID;
         unsigned short const* ids = nullptr;
         unsigned count = 0;
@@ -737,14 +744,15 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     }
 }
 
+// Retail: 0x00534870
 int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned count,
                                     Vector const* targetPos, int sourceClient)
 {
-    // FUN_00534870 (on the IObjAffect sub-object). Every launcher that fired is remembered (at most ten, retail's
-    // stack array at +0x84); afterwards the ones sharing a one-shot sound play it once together.
+    // Every launcher that fired is remembered (at most ten); afterwards the ones sharing a
+    // one-shot sound play it once together.
     EquipFXListNode* const listHead = static_cast<EquipFXListNode*>(EquipFX.Head);
-    // Retail's inlined CEqObj cast of the host object (class & 0x103); a null result would
-    // fault at +0xe4 in CEquipManager::FindByID, and an equipped object's object always is one.
+    // The original narrows the host object to a CEqObj (class & 0x103); a null result would
+    // fault in EquipManager::FindByID, and an equipped object's object always is one.
     CEqObj* const ship = static_cast<CEqObj*>(m_Object);
 
     CCliLauncherFX* fired[10];
@@ -761,9 +769,9 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
 
         if (count != 0)
         {
-            // Each requested id -> its CEquip -> the equip-FX wrapper holding it (+0xb8 list); a
-            // launcher with a target and no force_gun_ori takes slot 3 and, when it fires, adds
-            // the id to the record; otherwise slot 4. No IsActive test on this path.
+            // Each requested id -> its CEquip -> the equip-FX wrapper holding it (EquipFX); a
+            // launcher with a target and no force_gun_ori takes TryFire and, when it fires, adds
+            // the id to the record; otherwise FireBarrelAim. No IsActive test on this path.
             for (unsigned i = 0; i < count; ++i)
             {
                 CEquip* const equip = ship->GetEquipManager().FindByID(equipIDs[i]);
@@ -776,9 +784,9 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 if (launcher == nullptr || launcher->GetEquip() == nullptr)
                     continue;
                 CELauncher* const launch = CELauncher::Cast(launcher->GetEquip());
-                // Retail reads the cast's result untested (005349b7, 005349cb) and calls slot 3 /
-                // 4 on any wrapper; a FIREWEAPON from the server takes this branch while the
-                // connection id is 0. The port fires launchers only.
+                // The original reads the cast's result untested and calls TryFire /
+                // FireBarrelAim on any wrapper; a FIREWEAPON from the server takes this branch
+                // while the connection id is 0. Here only launchers fire.
                 if (launch == nullptr)
                     continue;
                 unsigned char firedFlag = 0;
@@ -802,8 +810,8 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         }
         else
         {
-            // No ids: every wrapper whose equipment is an active launcher, the same slot 3 /
-            // slot 4 choice, the launcher's own id recorded.
+            // No ids: every wrapper whose equipment is an active launcher, the same TryFire /
+            // FireBarrelAim choice, the launcher's own id recorded.
             for (EquipFXListNode* node = listHead->Next; node != listHead; node = node->Next)
             {
                 CELauncher* const launch = CELauncher::Cast(node->Wrapper->GetEquip());
@@ -839,8 +847,8 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
     }
     else
     {
-        // Another player's shot. The target is copied without a test; each id's wrapper takes
-        // slot 5.
+        // Another player's shot. The target is copied without a test; each id's wrapper fires
+        // through FireDirect.
         Vector aim = *targetPos;
         bool leadAimed = false;
         for (unsigned i = 0; i < count; ++i)
@@ -854,8 +862,8 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
             if (launcher == nullptr || launcher->GetEquip() == nullptr)
                 continue;
-            // Retail calls slot 5 (FireDirect) on the wrapper of whatever equipment the id names
-            // (00534c9c..00534cd1); the port fires launchers only.
+            // The original calls FireDirect on the wrapper of whatever equipment the id names;
+            // here only launchers fire.
             if (CELauncher::Cast(launcher->GetEquip()) == nullptr)
                 continue;
             if (SinglePlayer())
@@ -865,7 +873,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             }
             else
             {
-                // FUN_005357f0: re-aim at the target the host's sub-target map holds.
+                // Re-aim at the target the host's sub-target map holds.
                 static_cast<CClientEquippedObj*>(launcher->GetHost())
                     ->ApplySubTarget(launcher->GetEquip()->GetID());
                 if (leadAimed)
@@ -875,7 +883,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 else
                 {
                     // An unguided gun turns the sent point into world space through its
-                    // target's transform (math engine DAT_00675540); every later launcher
+                    // target's transform (math engine g_FireLeadMath); every later launcher
                     // reuses it.
                     CEGun* const gun = CEGun::Cast(launcher->GetEquip());
                     if (gun != nullptr && gun->MunitionArch()->Seeker == 0)
@@ -913,7 +921,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
 
     // Every remembered launcher, in order, gathers the later ones that share its one-shot
     // sound: projectiles-per-fire and barrel-0 positions add up and they drop out; the summed
-    // position times 1.0 (DAT_005c75dc) / the summed count is where the sound plays once.
+    // position times 1.0 / the summed count is where the sound plays once.
     for (unsigned i = 0; i < firedCount; ++i)
     {
         CCliLauncherFX* const launcher = fired[i];
@@ -958,8 +966,8 @@ namespace
         return static_cast<CLoot*>(obj);
     }
 
-    // The IObjAffect slots' "local request" test: SourceClient -1, or the player's own
-    // connection (DAT_00673344).
+    // The IObjAffect functions' "local request" test: sourceClient -1, or the player's own
+    // connection.
     bool IsLocalRequest(int sourceClient)
     {
         return sourceClient == -1 ||
@@ -967,10 +975,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00535010
 int CClientEquippedObj::TractorAll(unsigned short const* equipID,
                                 std::vector<IObjRW*> const& targets, int sourceClient)
 {
-    // LAB_00535010 (on the IObjAffect sub-object).
     const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
         return -5;
@@ -981,9 +989,9 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     if (equip == nullptr)
         return -2;
 
-    // The targets are not null-tested; no destroyed test. Retail calls CETractor::AddTarget on
-    // whatever equipment the id names (005350e8); the port takes an id that names no tractor as
-    // a missing one.
+    // The targets are not null-tested; no destroyed test. The original calls
+    // CETractor::AddTarget on whatever equipment the id names; here an id that names no tractor
+    // counts as a missing one.
     CETractor* const tractor = CETractor::Cast(equip);
     if (tractor == nullptr)
         return -2;
@@ -999,7 +1007,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     if (!local)
         return 0;
 
-    // The server hears the id of EVERY target, accepted or not (IServer slot 5).
+    // The server hears the id of every target, accepted or not.
     TractorObjectsInfo info;
     info.ObjectID = GetID();
     info.TractorEquipID = *equipID;
@@ -1010,10 +1018,10 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     return 0;
 }
 
+// Retail: 0x00534e60
 int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient)
 {
-    // FUN_00534e60 (on the IObjAffect sub-object). The
-    // single-target form of slot 15.
+    // The single-target form of TractorAll.
     const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
         return -5;
@@ -1042,10 +1050,11 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
     return 0;
 }
 
+// Retail: 0x005351d0
 int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* target,
                                      unsigned short subTarget, int sourceClient)
 {
-    // FUN_005351d0 (on the IObjAffect sub-object). Neither `this` nor the hardpoint pointer is
+    // Neither `this` nor the hardpoint pointer is
     // tested; FindByID runs on the class & 0x103 narrowing's result untested.
     int const localID = (int)GetPlayerConnectionID();
     unsigned char local = 0;
@@ -1088,9 +1097,10 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
     return 0;
 }
 
+// Retail: 0x00535330
 int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
 {
-    // LAB_00535330 (on the IObjAffect sub-object). Every path returns 0.
+    // Every path returns 0.
     unsigned char local = 1;
     if (sourceClient != -1)
         local = ((unsigned)sourceClient == GetPlayerConnectionID()) ? 1 : 0;
@@ -1099,7 +1109,7 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
         return 0;
 
     // The object narrowed by 0x103, null when the narrow fails -- read through below with no
-    // test, as retail does.
+    // test, as in the original.
     CObject* const obj = m_Object;
     CEqObj* const eqObj = ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
 
@@ -1124,8 +1134,8 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
         return 0;
     equip->Activate(activate);
 
-    // A local request goes to the server (no null test). Retail never writes +7; the port
-    // zeroes it.
+    // A local request goes to the server (no null test). The original leaves Pad_0x07 unset;
+    // here it is zero.
     if (local == 0)
         return 0;
 
@@ -1139,9 +1149,10 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
     return 0;
 }
 
+// Retail: 0x00535470
 int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
 {
-    // LAB_00535470 (on the IObjAffect sub-object): use a repair kit / shield battery from the
+    // Use a repair kit / shield battery from the
     // cargo hold. There is no single-player test here.
     if (!IsLocalRequest(sourceClient))
         return -5;
@@ -1170,7 +1181,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
     else if (classType == Archetype::A_CLASS_SHIELD_BATTERY)
     {
         // A shield battery only while some shield is below full and has hit points at all.
-        // The object is re-narrowed on every step, as retail does.
+        // The object is re-narrowed on every step, as in the original.
         EquipTraverser walk((int)EQUIP_TYPE_SHIELD);
         for (;;)
         {
@@ -1189,7 +1200,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
         return 0;
     }
 
-    // IServer slot 56, no null test.
+    // No null test on the server interface.
     SPUseItem info;
     info.ObjectID = GetID();
     info.ItemID = equipID;
@@ -1197,10 +1208,3 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
     GetLocalServerInterface()->SPRequestUseItem(info, GetPlayerConnectionID());
     return 0;
 }
-
-// ===========================================================================
-// Solar
-// ===========================================================================
-
-// CClientSolarGameobj::notify (FUN_005478f0) is defined after the ship's, next to the
-// createeffect helpers both use.

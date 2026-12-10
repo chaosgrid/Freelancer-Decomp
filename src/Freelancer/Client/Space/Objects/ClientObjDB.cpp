@@ -39,16 +39,15 @@
 #include <windows.h>
 
 // ============================================================================
-// Client IObjDB — retail DAT_00678a2c (PTR_DAT_00613ed0), vtable .rdata:005df8ac.
+// The client IObjDB.
 //
-// Type-bucket heads (FUN_00540fc0 First pointers → Count at First-4):
-//   kind 1 ships  DAT_00678aa8   mask walk 0x7f0000
-//   kind 2 solars DAT_00678ab4   mask walk 0xfdff
-//   kind 3..10    DAT_00678a90 … (see FUN_00540fc0)
-// Link/unlink: FUN_00542350 / FUN_00542390. List advance: FUN_00542330.
-// GetBucket (+0x0c): DAT_00678ae0 — Common ISpatialPartition, freed by FUN_00540e90 and
-// (re)built with NewSpatial("BSP") by FUN_00540eb0 around every system INI load.
-// GetZoneDB (+0x08): DAT_00679954 = Universe::ISystem* (EnterStarSystem).
+// Type buckets (ClientObjDB_GetKindHead):
+//   kind 1 ships   mask walk OBJ_SHIP_MASK
+//   kind 2 solars  mask walk OBJ_SOLAR_NO_WAYPOINT_MASK
+//   kind 3..10     the other ClientGameobjKind values
+// GetBucket: a Common ISpatialPartition, freed by ClientObjDB_FreeSpatial and (re)built with
+// NewSpatial("BSP") by ClientObjDB_RebuildSpatial around every system INI load.
+// GetZoneDB: the current Universe::ISystem* (EnterStarSystem).
 // ============================================================================
 
 // Types and helpers local to this file.
@@ -69,16 +68,15 @@ namespace
         void UnlinkGameobj(CClientGameobj* go);
         CClientGameobj* AdvanceCursor(CClientGameobj** cursorInOut);
         void Update(float dt);
-        // FUN_00542410
         void ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag);
         void Reap();
     };
 
     struct CFIObjDB : public IObjDB
     {
-        // Lists[1..10] are the m_ManagerKind buckets (FUN_00540fc0). Lists[0] is DAT_00678a54,
-        // the eleventh list: nothing links into it, but its static initialiser (LAB_00540b00),
-        // FUN_00541210, FUN_00541380 and FUN_00541510 all walk it, so it is kept.
+        // Lists[1..10] are the m_ManagerKind buckets. Lists[0] is the eleventh list: nothing
+        // links into it, but ClientObjDB_ClearExcept, ClientObjDB_UpdateAll and
+        // ClientObjDB_Reap all walk it, so it is kept.
         GameobjList Lists[11];
         ISpatialPartition* Spatial;
 
@@ -88,7 +86,7 @@ namespace
         ISpatialPartition* __thiscall GetBucket(unsigned typeMask) override;
     };
 
-    // Append at the tail. A null Gameobj is a no-op.
+    // Append at the tail. A null game object is a no-op.
     // Retail: 0x00542350
     void GameobjList::LinkGameobj(CClientGameobj* go)
     {
@@ -110,7 +108,7 @@ namespace
         ++m_Count;
     }
 
-    // The three shapes are retail's own branches. A null Gameobj skips the unlink
+    // The three shapes are the original's own branches. A null game object skips the unlink
     // but still decrements the count; no caller passes one.
     // Retail: 0x00542390
     void GameobjList::UnlinkGameobj(CClientGameobj* go)
@@ -157,12 +155,12 @@ namespace
         return *cursorInOut;
     }
 
-    // One arm of LAB_00541d60, and the whole of FUN_005420a0 (its out-of-line copy, used for the
-    // last three arms; the ECX it is handed is never read). A walk already parked in another
-    // list yields nothing for this arm. Otherwise the saved cursor advances until a gameobj
-    // whose CSimple has a m_TypeBits bit in Mask; the narrowed pointer is dereferenced without a
-    // test. The list's end clears the iterator and yields nothing. The cursor's node is a
-    // CClientGameobj, its list a GameobjList.
+    // One arm of GetNext (the original has an out-of-line copy for the last three arms). A walk
+    // already parked in another list yields nothing for this arm. Otherwise the saved cursor
+    // advances until a game object whose CSimple has a m_TypeBits bit in mask; the narrowed
+    // pointer is dereferenced without a test. The list's end clears the iterator and yields
+    // nothing. The cursor's node is a CClientGameobj, its list a GameobjList.
+    // Retail: 0x005420a0
     CClientGameobj* WalkListArm(ObjDBCursor* iter, GameobjList* list, unsigned mask)
     {
         if (iter->List != nullptr && iter->List != list)
@@ -188,11 +186,11 @@ namespace
         }
     }
 
+    // Retail: 0x00541d60
     IObjRW* __thiscall CFIObjDB::GetNext(ObjDBCursor* iter)
     {
-        // LAB_00541d60 (IObjDB slot 0). The mask is re-read before every arm, and an arm runs
-        // only while nothing has been found. The first six arms are inline, the last three go
-        // through FUN_005420a0. No null test on the iterator.
+        // The mask is re-read before every arm, and an arm runs only while nothing has been
+        // found. No null test on the iterator.
         CClientGameobj* hit = nullptr;
 
         if ((iter->Mask & OBJ_SHIP_MASK) != 0)
@@ -217,63 +215,61 @@ namespace
         return hit;
     }
 
+    // Retail: 0x00542130
     IObjRW* __thiscall CFIObjDB::FindByID(unsigned const* objectID)
     {
-        // LAB_00542130: FUN_005416c0(*ObjectId, 0) inlined. The id is dereferenced
-        // unconditionally.
+        // ClientObjDB_FindObject(*objectID, 0). The id is dereferenced unconditionally.
         return ClientObjDB_FindObject(*objectID, 0);
     }
 
+    // Retail: 0x005422c0
     Universe::ISystem* __thiscall CFIObjDB::GetZoneDB()
     {
-        // LAB_005422c0 → FUN_005556a0: return DAT_00679954 (owned by StarSys.cpp).
+        // The current system (owned by StarSys.cpp).
         return const_cast<Universe::ISystem*>(StarSysGetSystem());
     }
 
+    // Retail: 0x005422d0
     ISpatialPartition* __thiscall CFIObjDB::GetBucket(unsigned typeMask)
     {
-        // LAB_005422d0: (TypeMask & 0xfdff) ? DAT_00678ae0 : nullptr. The partition is only
-        // created by FUN_00540eb0 (ClientObjDB_RebuildSpatial) at the end of a system load.
+        // The partition is only created by ClientObjDB_RebuildSpatial at the end of a system
+        // load.
         if ((typeMask & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
             return nullptr;
         return Spatial;
     }
 
-    // DAT_00678ae4 -- incremented by FUN_00540eb0 on every non-empty rebuild; retail never
-    // reads it.
+    // Incremented by ClientObjDB_RebuildSpatial on every non-empty rebuild; nothing reads it.
     unsigned g_ClientSpatialRebuildCount = 0;
 
-    // DAT_00613ec4: a solar whose radius is above it is a "large" solar.
+    // A solar whose radius is above it is a "large" solar.
     constexpr float LARGE_SOLAR_RADIUS_THRESHOLD = 200.0f;
-    // DAT_00613ecc: the radius of FUN_00541380's update sphere around the listener camera.
+    // The radius of ClientObjDB_UpdateAll's update sphere around the listener camera.
     constexpr float SPATIAL_UPDATE_RADIUS = 10000.0f;
 
-    // Large solars -- DAT_00678ac0. A kind-2 Gameobj goes in when its radius is above 200 and
-    // bit 7 of its get_type is clear. FUN_00541380 updates them every frame no matter where the
-    // camera is, and skips them in its sphere query; FUN_00541040 erases them.
+    // Large solars. A solar game object goes in when its radius is above 200 and its type is
+    // not OBJ_TRADELANE_RING. ClientObjDB_UpdateAll updates them every frame no matter where the
+    // camera is, and skips them in its sphere query; ClientObjDB_Unregister erases them.
     std::vector<CClientGameobj*> g_LargeSolars;
 
-    // The 0x2f8-byte block FUN_00540c30 allocates for a remote-physics Gameobj. FUN_00541200
-    // is its destructor (the simulation's); FUN_00541040 frees it.
+    // The block ClientObjDB_RegisterGameobj allocates for a remote-physics game object;
+    // ClientObjDB_Unregister frees it.
     struct RemotePhysBlock
     {
-        // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-        // FUN_00541580 adds Dt to it as a double every multiplayer frame and sends it as
-        // SSPObjUpdateInfo::Timestamp.
+        // ClientObjDB_UpdateRemotePhysics adds dt to it as a double every multiplayer frame and
+        // sends it as SPObjUpdateInfo::Timestamp.
         double ElapsedTime;
-        CShip* Ship;                           // +0x08  FUN_00541040 matches blocks on it
-        // The original has a dword here (+0x0c), alignment before the 8-aligned simulation, that
+        CShip* Ship;                           // ClientObjDB_Unregister matches blocks on it
+        // The original has an alignment dword here, before the 8-aligned simulation, that
         // nothing writes or reads.
         CRemotePhysicsSimulation Simulation;
     };
 
-    // DAT_00678a30: a VC6 std::list<block*> (static initialiser LAB_00540b30). FUN_00541040
-    // erases the first node whose block's Ship matches.
+    // ClientObjDB_Unregister erases the first node whose block's Ship matches.
     std::list<RemotePhysBlock*> g_RemotePhysBlocks;
 
-    // The CObject a Gameobj wraps, narrowed the way FUN_00540c30 / FUN_00541040 do it. The null
-    // tests on the Gameobj pointer itself in retail are only the compiler's this-adjustment;
-    // both functions dereference the Gameobj unconditionally afterwards.
+    // The CObject a game object wraps, narrowed the way ClientObjDB_RegisterGameobj /
+    // ClientObjDB_Unregister do it. Both dereference the game object unconditionally.
     CSimple* NarrowSimple(CClientGameobj* go)
     {
         CObject* const obj = go->GetObject();
@@ -290,13 +286,11 @@ namespace
         return static_cast<CShip*>(obj);
     }
 
-    // Retail builds each of the eleven lists with FUN_00542320 from its own XC entry and leaves
-    // DAT_00678ae0 zero in .bss; the value-initialized static object starts in exactly that
-    // state.
+    // Every list starts empty and the partition null; the value-initialized static object
+    // starts in exactly that state.
     static CFIObjDB g_ClientObjDB = {};
 
-    // The list FUN_00540c30 / FUN_00541040 switch m_ManagerKind into: 1 DAT_00678aa8, 2 ab4,
-    // 3 a90, 4 a9c, 5 a84, 6 a78, 7 a60, 8 a48, 9 a3c, 10 a6c.
+    // The list ClientObjDB_RegisterGameobj / ClientObjDB_Unregister switch m_ManagerKind into.
     GameobjList* KindList(int kind)
     {
         if ((unsigned)(kind - 1) > 9)
@@ -316,9 +310,10 @@ namespace
         }
     }
 
-    // FUN_00542410: unlink (and, with bDelete, delete) every Gameobj that is not in Keep (a null
-    // Keep keeps nothing). Unlike FUN_005424e0 it does not go through FUN_00541040: the
+    // Unlink (and, with deleteFlag, delete) every game object that is not in keep (a null keep
+    // keeps nothing). Unlike Reap it does not go through ClientObjDB_Unregister: the
     // remote-physics blocks and the large-solar vector are cleared by the caller.
+    // Retail: 0x00542410
     void GameobjList::ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag)
     {
         CClientGameobj* go = m_First;
@@ -379,7 +374,7 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     ClientGameobjKind const kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
     {
-        // get_type's result is not tested.
+        // GetType's result is not tested.
         if (go->Cobject()->GetRadius() > LARGE_SOLAR_RADIUS_THRESHOLD)
         {
             Uint type = 0;
@@ -391,8 +386,8 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
         g_ClientObjDB.Lists[2].LinkGameobj(go);
 
         // Nothing is created here: during a system load the partition was freed by
-        // FUN_00540e90 and FUN_00540eb0 bulk-adds every solar afterwards. Simple is not
-        // null-tested.
+        // ClientObjDB_FreeSpatial and ClientObjDB_RebuildSpatial bulk-adds every solar
+        // afterwards. simple is not null-tested.
         if (g_ClientObjDB.Spatial != nullptr && (simple->GetType() & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
             SpatialEntry entry;
@@ -418,9 +413,10 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     g_RemotePhysBlocks.push_back(block);
 }
 
+// Retail: 0x00541040
 void ClientObjDB_Unregister(CClientGameobj* go)
 {
-    // FUN_00541040. It only unlinks: both callers delete the Gameobj themselves afterwards.
+    // It only unlinks: both callers delete the game object themselves afterwards.
 
     // A non-ship (null CShip) matches a block whose Ship is null.
     CShip* const ship = NarrowShip(go);
@@ -449,7 +445,7 @@ void ClientObjDB_Unregister(CClientGameobj* go)
             }
         }
 
-        // Retail does not test the partition (DAT_00678ae0) for null here.
+        // The partition is not tested for null here.
         Uint type = 0;
         if (go->GetType(type) == 0 && (type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
@@ -463,9 +459,10 @@ void ClientObjDB_Unregister(CClientGameobj* go)
         list->UnlinkGameobj(go);
 }
 
+// Retail: 0x00541380
 void ClientObjDB_UpdateAll(float dt)
 {
-    // FUN_00541380 (called from the space frame).
+    // Called from the space frame.
     g_ClientObjDB.Lists[1].Update(dt);
     g_ClientObjDB.Lists[3].Update(dt);
     g_ClientObjDB.Lists[4].Update(dt);
@@ -476,13 +473,13 @@ void ClientObjDB_UpdateAll(float dt)
     ISpatialPartition* const spatial = g_ClientObjDB.Spatial;
     if (spatial != nullptr)
     {
-        // A sphere around the listener camera (FUN_0040f130).
+        // A sphere around the listener camera.
         ICamera* const camera = GetClientSoundListenerObject();
         const Vector* const cameraPos = camera->GetPosition();
         Geometry::Sphere query;
         query.center = *cameraPos;
         query.radius = SPATIAL_UPDATE_RADIUS;
-        // The result lives on the stack, as in retail's 0x201c-byte frame.
+        // The result lives on the stack, as in the original.
         SpatialQueryResult result;
         result.Capacity = 0x800;
         result.Count = 0;
@@ -499,7 +496,7 @@ void ClientObjDB_UpdateAll(float dt)
                 if ((type & OBJ_TRADELANE_RING) == 0)
                     continue;
             }
-            // Retail's __RTDynamicCast IObjRW -> GameObject.
+            // A dynamic cast IObjRW -> CClientGameobj.
             CClientGameobj* const go = dynamic_cast<CClientGameobj*>(item);
             if (go != nullptr)
                 go->Update(dt);
@@ -517,9 +514,10 @@ void ClientObjDB_UpdateAll(float dt)
     g_ClientObjDB.Lists[9].Update(dt);
 }
 
+// Retail: 0x00541510
 void ClientObjDB_Reap()
 {
-    // FUN_00541510: every list, in this order.
+    // Every list, in this order.
     g_ClientObjDB.Lists[1].Reap();
     g_ClientObjDB.Lists[3].Reap();
     g_ClientObjDB.Lists[4].Reap();
@@ -533,10 +531,10 @@ void ClientObjDB_Reap()
     g_ClientObjDB.Lists[9].Reap();
 }
 
+// Retail: 0x005419a0
 CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
 {
-    // FUN_005419a0. ObjectClass picks the bucket (retail: a byte table for classes 1..0xa7,
-    // compares above it). Any other class is no Gameobj.
+    // ObjectClass picks the bucket. Any other class is no game object.
     int kind = 0;
     switch ((int)obj->ObjectClass)
     {
@@ -562,10 +560,10 @@ CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
     return nullptr;
 }
 
+// Retail: 0x00540fc0
 CClientGameobj* ClientObjDB_GetKindHead(int const* kind)
 {
-    // FUN_00540fc0: each case returns one bucket's head dword (kind 1 DAT_00678aac, 2 ab8,
-    // 3 a94, 4 aa0, 5 a88, 6 a7c, 7 a64, 8 a4c, 9 a40, 10 a70).
+    // Each kind returns one bucket's head.
     int const index = *kind;
     if (index < 1 || index > 10)
         return nullptr;
@@ -590,9 +588,10 @@ CClientGameobj* ClientObjDB_LargeSolarNext(size_t* it)
     return g_LargeSolars[*it];
 }
 
+// Retail: 0x00540a40
 bool ClientObjDB_IsLargeSolar(CClientGameobj const* go)
 {
-    // FUN_00540a40: a null entry ends the walk with false.
+    // A null entry ends the walk with false.
     for (size_t index = 0; index < g_LargeSolars.size(); ++index)
     {
         CClientGameobj const* const entry = g_LargeSolars[index];
@@ -604,9 +603,10 @@ bool ClientObjDB_IsLargeSolar(CClientGameobj const* go)
     return false;
 }
 
+// Retail: 0x00540bd0
 void ClientObjDB_MoveBeams(float dt)
 {
-    // FUN_00540bd0 (called from the space frame): no null test on the narrowed CBeam.
+    // Called from the space frame; no null test on the narrowed CBeam.
     int kind = (int)ClientGameobjKind::BEAM;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
     {
@@ -621,12 +621,13 @@ void ClientObjDB_MoveBeams(float dt)
 // Helpers local to this file.
 namespace
 {
-    // DAT_006754bc -- the number of PhySys collision events FUN_0052fc20 has walked. Its only
+    // The number of PhySys collision events ClientObjDB_ProcessCollisions has walked. Its only
     // reader is that increment.
     int g_ClientCollisionEventCount = 0;
 
-    // FUN_0052fe60: one side of a PhySys collision -> the Gameobj of the part's root
-    // (FUN_005419a0) and the sub-object it was hit on.
+    // One side of a PhySys collision -> the game object of the part's root
+    // (ClientObjDB_FindByCObject) and the sub-object it was hit on.
+    // Retail: 0x0052fe60
     void ResolveCollisionSide(CObject* part, unsigned partID, CClientGameobj** outGo,
                               unsigned short* outSubObjID)
     {
@@ -643,7 +644,7 @@ namespace
             *outSubObjID = SUBOBJ_ID_ROOT;
             return;
         }
-        // CObject::part_to_inst inlined on the PART. No entry, or an entry of -1, falls back to
+        // CObject::PartToInst inlined on the part. No entry, or an entry of -1, falls back to
         // the part's own engine instance.
         long inst = part->GetIndex();
         if (part->SurfaceManager != nullptr)
@@ -676,15 +677,16 @@ namespace
 
     void const* SubObjArg(unsigned short subObjID)
     {
-        // Slot 101 takes the sub-object ids as dwords.
+        // OnCollision takes the sub-object ids as dwords.
         return reinterpret_cast<void const*>((uintptr_t)subObjID);
     }
 } // namespace
 
+// Retail: 0x0052fc20
 void ClientObjDB_ProcessCollisions()
 {
-    // FUN_0052fc20 (called from the space frame). Each beam's life is read with no null test
-    // on the narrowed CBeam; a life below 0 or NaN skips (0.0 is DAT_005c7474).
+    // Called from the space frame. Each beam's life is read with no null test on the narrowed
+    // CBeam; a life below 0 or NaN skips.
     int count = 0;
     int kind = (int)ClientGameobjKind::BEAM;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
@@ -707,7 +709,7 @@ void ClientObjDB_ProcessCollisions()
     PhySys::CollisionEvent const* end = nullptr;
     PhySys::GetCollisions(StarSysGetActiveSystemID(), begin, end);
 
-    // The next element (stride 0x34) is taken before the dispatch, the end compared after it.
+    // The next element is taken before the dispatch, the end compared after it.
     for (PhySys::CollisionEvent const* event = begin; event != end; ++event)
     {
         ++g_ClientCollisionEventCount;
@@ -743,13 +745,15 @@ void ClientObjDB_ProcessCollisions()
 // Variables local to this file.
 namespace
 {
-    // DAT_00678adc -- this file's lazily acquired 3DMathEngine; FUN_00541580 is its only user.
+    // This file's lazily acquired 3D math engine; ClientObjDB_UpdateRemotePhysics is its only
+    // user.
     CI3DMathEngine* g_RemotePhysMathEngine = nullptr;
 } // namespace
 
+// Retail: 0x00541580
 void ClientObjDB_UpdateRemotePhysics(float dt)
 {
-    // FUN_00541580 (called from the space frame).
+    // Called from the space frame.
     if (SinglePlayer())
         return;
 
@@ -774,8 +778,8 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
                                             orientation))
             continue;
 
-        // IServer slot 52. Port deviation: retail never writes +0x28 and the three bytes after
-        // +0x2c (stack contents); the port stores 0.
+        // The original never writes ThrottleBits and the three pad bytes after State (stack
+        // contents); here they are 0.
         SPObjUpdateInfo info;
         info.ObjectID = ship->GetID();
         info.Orientation = orientation;
@@ -797,7 +801,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
 // Helpers local to this file.
 namespace
 {
-    // The loop FUN_005416c0 repeats once per bucket.
+    // The loop ClientObjDB_FindObject repeats once per bucket.
     CClientGameobj* FindObjectInKind(int kind, unsigned objectID)
     {
         CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
@@ -809,8 +813,8 @@ namespace
         return nullptr;
     }
 
-    // The loop FUN_00541890 runs over buckets 1 and 2. Retail compares through a null narrow
-    // too; buckets 1 and 2 only ever hold ships and solars, both CEqObj.
+    // The loop ClientObjDB_FindEqObjByVibeID runs over buckets 1 and 2. The narrowed pointer
+    // is not null-tested; buckets 1 and 2 only ever hold ships and solars, both CEqObj.
     CClientGameobj* FindEqObjInKind(int kind, unsigned vibeID)
     {
         CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
@@ -847,9 +851,10 @@ CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind)
     return nullptr;
 }
 
+// Retail: 0x00541890
 CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, int kind)
 {
-    // FUN_00541890. Kind != 0 walks that bucket by get_id -- not by the vibe field.
+    // kind != 0 walks that bucket by GetID -- not by the vibe field.
     if ((vibeID & 0x3fffffff) == 0)
         return nullptr;
     if (kind != 0)
@@ -861,11 +866,12 @@ CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, int kind)
     return FindEqObjInKind((int)ClientGameobjKind::SOLAR, vibeID);
 }
 
+// Retail: 0x00541210
 void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
 {
-    // FUN_00541210 (the star-system unload). A remote-physics block survives only when its Ship
-    // is some keep-list value's CShip (a null value, or a non-ship, keeps a block whose Ship is
-    // null). A null Keep erases every block.
+    // The star-system unload. A remote-physics block survives only when its Ship is some
+    // keep-list value's CShip (a null value, or a non-ship, keeps a block whose Ship is null).
+    // A null keep erases every block.
     std::list<RemotePhysBlock*>::iterator it = g_RemotePhysBlocks.begin();
     while (it != g_RemotePhysBlocks.end())
     {
@@ -895,7 +901,8 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
         }
     }
 
-    // FUN_00542410 on every list in this order; the large-solar vector is emptied between.
+    // GameobjList::ClearExcept on every list in this order; the large-solar vector is emptied
+    // between.
     g_ClientObjDB.Lists[1].ClearExcept(keep, true);
     g_ClientObjDB.Lists[3].ClearExcept(keep, true);
     g_ClientObjDB.Lists[4].ClearExcept(keep, true);
@@ -909,7 +916,6 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
     g_ClientObjDB.Lists[8].ClearExcept(keep, true);
     g_ClientObjDB.Lists[9].ClearExcept(keep, true);
 
-    // FUN_00540e90's body.
     ClientObjDB_FreeSpatial();
 }
 
@@ -963,12 +969,11 @@ void ClientObjDB_RebuildSpatial()
 }
 
 // ===========================================================================
-// OwnerList<pub::SpaceObj::CargoDesc> -- template defined in src/include/Server/Pub.h.
-// Retail FreeLancer.exe exports its own copy of all six members (the same code as Common.dll's
-// and Server.dll's): ??0 (ord 2, .text:004c9770), copy ??0 (ord 1, .text:004c9790), ??1
-// (ord 14, .text:004ced60), ??4 (ord 15, .text:0041c1a0), ??_7 (ord 25, .rdata:005d711c) and
-// free (ord 58, .text:004cecf0). This explicit instantiation definition, with
-// SHARED_INLINE_API = dllexport under FREELANCER_EXPORTS, emits and exports them here.
+// COwnerList<pub::SpaceObj::CargoDesc> -- template defined in src/include/Server/Pub.h.
+// FreeLancer.exe exports its own copy of all six members (the same code as Common.dll's and
+// Server.dll's): the constructor, the copy constructor, the destructor, operator=, the vftable
+// and free. This explicit instantiation definition, with SHARED_INLINE_API = dllexport under
+// FREELANCER_EXPORTS, emits and exports them here.
 // ===========================================================================
 // Member-level export cannot emit ??_7, so the vftable is exported by name. The explicit
 // instantiation of the constructors above references the vftable, so this TU always defines

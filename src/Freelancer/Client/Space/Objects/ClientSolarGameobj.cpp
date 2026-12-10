@@ -19,7 +19,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "EngBase/EngBase.h"  // IEngine (DALib::g_Engine->GetInstanceExtent)
+#include "EngBase/EngBase.h"
 #include "Core/GameOptions.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Space/Effects/JumpEffect.h"
@@ -31,7 +31,7 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
-#include "Space/Environment/TexturePanels.h"  // TexturePanelsCreate (and CNebulaEffect through it)
+#include "Space/Environment/TexturePanels.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "CreateEffect.h"
@@ -48,14 +48,15 @@
 // Variables local to this file.
 namespace
 {
-    // DAT_00678b88 -- solar.cpp's 3DMathEngine, acquired on first use by the radius slot.
+    // solar.cpp's 3D math engine, acquired on first use by GetPhysicalRadiusAndCenter.
     CI3DMathEngine* g_SolarMath = nullptr;
 } // namespace
 
+// Retail: 0x005475b0
 CClientSolarGameobj::CClientSolarGameobj()
     : CClientEquippedObj(ClientGameobjKind::SOLAR)
 {
-    // FUN_005475b0. DockScript's buffer past the first char is not written.
+    // DockScript's buffer past the first char is not written.
     StarSphere = 0;
     DockScript.Length = 0;
     DockScript.Data[0] = '\0';
@@ -67,13 +68,13 @@ CClientSolarGameobj::CClientSolarGameobj()
     GateEffect = nullptr;
 }
 
+// Retail: 0x00547680
 CClientSolarGameobj::~CClientSolarGameobj()
 {
-    // FUN_00547680. The JumpGateEffect field (dtor FUN_00502e40) is not written back.
+    // GateEffect is not cleared after the delete.
     if (GateEffect != nullptr)
         delete GateEffect;
-    // Disconnect from the ObjDB (DAT_00678a2c) and from this INotify; no null test on the
-    // narrowed object.
+    // Disconnect from the ObjDB and from this INotify; no null test on the narrowed object.
     if (m_Object != nullptr)
     {
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
@@ -94,19 +95,21 @@ bool CClientSolarGameobj::Find(unsigned const& id)
     return FindAndConnect(this, CObject::CLASS_SOLAR, id);
 }
 
+// Retail: 0x00547850
 void CClientSolarGameobj::PostCreateInit()
 {
-    // FUN_00547850: then the nebula at the position into +0x38, its fog factor into +0x3c
-    // (FUN_005553b0).
+    // Then the nebula at the position into m_CurrentNebula, its fog factor into
+    // m_NebulaFogFactor.
     CClientEquippedObj::PostCreateInit();
     CNebulaEffect* const nebula =
         StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
     m_CurrentNebula = nebula;
 }
 
+// Retail: 0x00547880
 void CClientSolarGameobj::Update(float dt)
 {
-    // FUN_00547880. In multiplayer the CSolar (no null test) runs the dumb update.
+    // In multiplayer the CSolar (no null test) runs the dumb update.
     if (!SinglePlayer())
         ObjectCast<CObject>(m_Object, CObject::CLASS_SOLAR)->Update(dt, CObject::UPDATE_DUMB);
 
@@ -115,17 +118,17 @@ void CClientSolarGameobj::Update(float dt)
     if (GateEffect != nullptr)
         GateEffect->Update(dt);
 
-    // The star's slot 2 (LAB_00511690).
+    // The star's intensity update.
     if (StarSphere != nullptr)
     {
         StarSphere->UpdateIntensity(dt);
     }
 }
 
+// Retail: 0x00548110
 float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 {
-    // LAB_00548110 -- the solar's radius about Center. A star gives its owner's position and
-    // its glow extent.
+    // The solar's radius about center. A star gives its owner's position and its glow extent.
     if (StarSphere != nullptr)
     {
         Vector starPos;
@@ -134,8 +137,8 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
         return StarSphere->MaxGlowScale();
     }
 
-    // A planet / star / moon type (TypeBits & 7; no null test on the narrowed object) -> the
-    // engine instance's extent, Center taken to world space.
+    // A planet / star / moon type (no null test on the narrowed object) -> the engine
+    // instance's extent, center taken to world space.
     CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
     if ((simple->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
@@ -155,14 +158,15 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     return CClientGameobj::GetPhysicalRadiusAndCenter(center);
 }
 
+// Retail: 0x00548220
 unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
                                        Transform const* xform, void* extra)
 {
-    // LAB_00548220 -- the solar draw. Every path that draws nothing returns LOD {0, 0xffff}.
+    // The solar draw. Every path that draws nothing returns LOD {0, 0xffff}.
     unsigned lod = 0xffff0000;
     CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
 
-    // A star is drawn only with option 0x24 on, and gives {4, 0xffff}.
+    // A star is drawn only with GAME_OPT_SUN on, and gives {4, 0xffff}.
     if (StarSphere != nullptr)
     {
         if (GetGameOption(GAME_OPT_SUN) == 0)
@@ -179,7 +183,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     bool submit = false;
     if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
-        // Planet / star / moon -> drawn only with option 0x23 on.
+        // Planet / star / moon -> drawn only with GAME_OPT_PLANETS on.
         if (GetGameOption(GAME_OPT_PLANETS) == 0)
         {
             *outLOD = lod;
@@ -200,7 +204,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
 
     if (submit)
     {
-        // EquippedObj's draw FUN_00533780 into a temporary.
+        // CClientEquippedObj's draw into a temporary.
         unsigned temp = 0;
         unsigned* const result =
             CClientEquippedObj::SubmitDraw(&temp, camera, cachedLOD, xform, extra);
@@ -229,8 +233,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         return outLOD;
     }
 
-    // Size: distance beyond 2500 (DAT_005db7d8) * 0.0005 (DAT_005e04d8), capped at 99
-    // (DAT_005e04d4).
+    // Size: the distance beyond 2500 times 0.0005, capped at 99.
     unsigned long color = g_NNPaletteViolet;
     float size = 1.0f;
     IObjRW* const player = GetPlayerObjRW();
@@ -251,7 +254,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         }
     }
 
-    // FUN_00433f40's answer is the new LOD {answer, 0xffff}.
+    // SubmitWin3DMaterialEngineInstance's answer is the new LOD {answer, 0xffff}.
     unsigned char colorBytes[4];
     std::memcpy(colorBytes, &color, sizeof(colorBytes));
     colorBytes[3] = (unsigned char)(
@@ -270,7 +273,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         return outLOD;
     }
 
-    // The outline pass (FUN_00434630); 255.0f is DAT_005c75d8.
+    // The outline pass.
     unsigned char outline[4];
     outline[0] = 0xff;
     outline[1] = 0x80;
@@ -284,19 +287,20 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     return outLOD;
 }
 
+// Retail: 0x00548520
 void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
                                   void const* d)
 {
-    // LAB_00548520: a solar of type bits 0..3 ignores the hit (no null test on the narrowed
-    // object).
+    // A moon, planet, sun or black hole ignores the hit (no null test on the narrowed object).
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
     CClientEquippedObj::OnSurfaceCollisionHit(contact, b, other, d);
 }
 
+// Retail: 0x00548570
 void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
-    // LAB_00548570: the same test.
+    // The same test.
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
     CClientEquippedObj::OnMunitionHit(a, b, munition);
@@ -308,17 +312,17 @@ void CClientSolarGameobj::Explode(Vector const* pos)
     CClientEquippedObj::Explode(pos);
 }
 
+// Retail: 0x005485c0
 void CClientSolarGameobj::ReadINI(INIReader& reader)
 {
-    // FUN_005485c0. The EquippedObj body FUN_00533e10 is called directly (not the solar's own
-    // slot 92).
+    // CClientEquippedObj::PostCreateInit is called directly (not the solar's own).
     CClientEquippedObj::PostCreateInit();
 
     while (reader.ReadValue())
     {
         if (reader.IsValue("ring"))
         {
-            // A new TexturePanels (FUN_0050bfa0); nothing keeps the pointer but the panels'
+            // A new TexturePanels; nothing keeps the pointer but the panels'
             // global list.
             FixedString<0x20> zone;
             zone = reader.GetValueString(0);
@@ -328,8 +332,8 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
         }
         else if (reader.IsValue("burn_color"))
         {
-            // Retail tests "burn_color" a second time (always true) and reads value 1, value 0,
-            // value 2.
+            // The original tests "burn_color" a second time (always true); the values are read
+            // in the order 1, 0, 2.
             float const green = reader.GetValueFloat(1);
             float const red = reader.GetValueFloat(0);
             float const blue = reader.GetValueFloat(2);
@@ -355,7 +359,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
         }
         else if (reader.IsValue("star"))
         {
-            // FUN_0050c630 (a listed star).
+            // A listed star.
             StarSphere = StarSphereCreateListed(this);
             char path[0x104];
             GetFileSysPath(path, "solar\\stararch.ini", DALib::g_DataFileSystem);
@@ -363,7 +367,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
         }
     }
 
-    // The nebula into +0x38, its fog factor into +0x3c (FUN_005553b0).
+    // The nebula into m_CurrentNebula, its fog factor into m_NebulaFogFactor.
     CNebulaEffect* const nebula =
         StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
     m_CurrentNebula = nebula;
@@ -377,15 +381,14 @@ CClientGameobj* ClientGameobjCreateSolar()
 // Helpers local to this file.
 namespace
 {
-    // FUN_005478f0 codes 0 and 1: the solar's open_sound (CliSolar +0x54) or close_sound
-    // (+0x58) at the root, pose identity -- the same createeffect.h sequence as the ship's bay
-    // doors, with FUN_005480c0 doing the attach.
+    // Notify's door sounds: the solar's open_sound or close_sound at the root, pose identity --
+    // the same createeffect.h sequence as the ship's bay doors.
     void SolarDoorSound(CClientSolarGameobj* go, bool open)
     {
         // The archetype is read through the 0x303 narrowing without a null test.
         CObject* const obj = go->GetObject();
         CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
-        ScopedEffectArch scoped; // FUN_0040e250; FUN_0040e2a0 at scope exit
+        ScopedEffectArch scoped;
         EffectArch& arch = scoped.Arch;
         IDString const* const soundID =
             Archetype::CliSolarDoorSound(solar->GetArchetype()->Companion, open);
@@ -397,10 +400,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x005478f0
 void CClientSolarGameobj::Notify(Event code, void* param)
 {
-    // FUN_005478f0 (INotify slot 0 on the +0xac sub-object). Codes 0, 1 and 0x11; every path
-    // ends in EquippedObj's notify.
+    // Every path ends in CClientEquippedObj's Notify.
     int const kind = (int)code;
     if (kind == INotify::DOCK_ANIM_ENDED)
     {
@@ -414,12 +417,12 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     }
     else if (kind == INotify::SOLAR_GATE_STATE_CHANGED)
     {
-        // A sub-code in the first dword of Param -- 0, 2 and 3 (1 does nothing). The "has a
-        // jump gate effect" test calls GetTypeBits twice, as retail does.
+        // A sub-code in the first dword of param -- 0, 2 and 3 (1 does nothing). The "has a
+        // jump gate effect" test calls GetTypeBits twice, as in the original.
         int const sub = *static_cast<int const*>(param);
         if (sub == 0)
         {
-            // operator new(0xe0) + FUN_00502ba0; a failed allocation stores null.
+            // A failed allocation stores null.
             SolarDoorSound(this, true);
             if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
             {
@@ -429,7 +432,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         }
         else if (sub == 2)
         {
-            // FUN_00503380 sets the effect's +0x18 fire flag.
+            // Fire sets the effect's fire flag.
             SolarDoorSound(this, false);
             if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
             {
@@ -449,9 +452,8 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     }
     else if (kind == INotify::SHIELD_OFFLINE_STATE_CHANGED)
     {
-        // A trade lane ring (TypeBits bit 7) switches its lane (FUN_00516910) when its shield
-        // goes offline or back online. No null test on
-        // the narrowed object.
+        // A trade lane ring (OBJ_TRADELANE_RING) switches its lane when its shield goes offline
+        // or back online. No null test on the narrowed object.
         CObject* const obj = m_Object;
         CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SOLAR);
         if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
