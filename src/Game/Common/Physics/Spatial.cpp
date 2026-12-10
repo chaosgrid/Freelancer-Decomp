@@ -1,4 +1,4 @@
-// Spatial partitions: NewSpatial and FreeSpatial, BspPartition, LinearPartition and the pool
+// Spatial partitions: NewSpatial and FreeSpatial, CBspPartition, CLinearPartition and the pool
 // every BSP node is allocated from.
 //
 // The partitions answer sphere, frustum and ray queries over a set of objects. The classes are
@@ -21,16 +21,16 @@
 #include "Math/VectorX87.h"
 
 // Floating point: retail evaluates on the x87 stack with 53-bit precision control. A value that
-// stays on the stack is kept as double here; a value retail stores with FSTP float is rounded to
-// float at the same point. Summation orders follow each function's own instruction order.
+// stays on the stack is kept as double here; a value the original stores as a float is rounded
+// to float at the same point. Summation orders follow each function's own instruction order.
 
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_0640a748 / DAT_0640a74c: zeroed by every sphere / ray query, read nowhere.
+    // Zeroed by every sphere / ray query, read nowhere.
     unsigned g_SpatialQueryStatA = 0;
     unsigned g_SpatialQueryStatB = 0;
-    // DAT_0640a750: +1 per Add, -1 per Remove, over all partitions; read nowhere.
+    // +1 per Add, -1 per Remove, over all partitions; read nowhere.
     int g_SpatialObjectCount = 0;
 
     // Retail: 0x062c47a0
@@ -70,7 +70,7 @@ namespace
     }
 
     // Retail: 0x062887a0
-    void Accumulate(Vector& sum, Vector const& v) // This += v (v + this)
+    void Accumulate(Vector& sum, Vector const& v) // sum += v (v + sum)
     {
         sum.x = v.x + sum.x;
         sum.y = v.y + sum.y;
@@ -78,7 +78,7 @@ namespace
     }
 
     // Retail: 0x062e25c0
-    void ScaleInPlace(Vector& v, float s) // This *= s
+    void ScaleInPlace(Vector& v, float s) // v *= s
     {
         v.x = s * v.x;
         v.y = s * v.y;
@@ -86,7 +86,7 @@ namespace
     }
 
     // Retail: 0x062dc410
-    void DivideByLength(Vector& v, float len) // This *= 1 / len
+    void DivideByLength(Vector& v, float len) // v *= 1 / len
     {
         double const inv = 1.0 / (double)(len);
         v.x = (float)(inv * v.x);
@@ -95,7 +95,7 @@ namespace
     }
 
     // Out = in / s, through one reciprocal that x and y use rounded to
-    // float (FST) and z uses at full precision.
+    // float and z uses at full precision.
     // Retail: 0x06330960
     Vector DivideByScalar(Vector const& in, float s)
     {
@@ -128,8 +128,7 @@ namespace
         return (unsigned)((diff < 0 ? -diff : diff) + (int)counts[0] * 2);
     }
 
-    // The 0x10-byte plane at the start of every BSP node.
-    // Retail size 0x10.
+    // The split plane of a BSP node: unit normal and distance from the origin.
     struct SpatialPlane
     {
         Vector Normal;
@@ -165,7 +164,7 @@ namespace
         void ComputeCentroidSplit(SpatialEntry const* entries, int count);
     };
 
-    // The side test written out in FUN_06330020: ((p.y*n.y + p.x*n.x) + n.z*p.z) - d.
+    // The side test of SpatialSplit::ClassifyEntries: ((p.y*n.y + p.x*n.x) + n.z*p.z) - d.
     int ClassifyYXZ(SpatialPlane const& plane, SpatialEntry const& entry)
     {
         double const s = (((double)(entry.Position.y) * plane.Normal.y +
@@ -182,7 +181,7 @@ namespace
         return 0;
     }
 
-    // The plane through Point whose normal is Direction normalised. The
+    // The plane through point whose normal is direction normalised. The
     // normalised components stay on the x87 stack for the distance, so they are used unrounded.
     // Retail: 0x0632f8b0
     void SpatialPlane::Build(Vector const& point, Vector const& direction)
@@ -198,8 +197,8 @@ namespace
         Distance = (float)((z * point.z + y * point.y) + x * point.x);
     }
 
-    // The plane perpendicular to B - A through A's position pushed out along the
-    // current normal by A's radius + 0.1. Fails when the two positions are within 0.001^(1/2).
+    // The plane perpendicular to b - a through a's position pushed out along the
+    // current normal by a's radius + 0.1. Fails when the two positions are within 0.001^(1/2).
     // Retail: 0x0632fee0
     bool SpatialPlane::BuildFromEdge(SpatialEntry const& a, SpatialEntry const& b)
     {
@@ -235,14 +234,13 @@ namespace
         return true;
     }
 
-    // FUN_06330020 / FUN_06330d90 output: the per-side counts of a candidate plane and a copy of it.
-    // Retail size 0x1c.
+    // The per-side counts of a candidate plane and a copy of it.
     struct SpatialSplit
     {
-        unsigned Counts[3];  // +0x00 on, beyond, behind
+        unsigned Counts[3];  // on, beyond, behind
         SpatialPlane Plane;
 
-        // FUN_06330020 (thiscall, args plane, entries, count).
+        // Retail: 0x06330020
         void ClassifyEntries(SpatialPlane const& splitPlane, SpatialEntry const* entries, int count)
         {
             Plane = splitPlane;
@@ -255,8 +253,8 @@ namespace
             }
         }
 
-        // FUN_06330d90 (thiscall, args plane, vector). The vector's bounds are read again on
-        // every pass.
+        // The vector's bounds are read again on every pass.
+        // Retail: 0x06330d90
         void ClassifyVector(SpatialPlane const& splitPlane, std::vector<SpatialEntry> const& entries)
         {
             Plane = splitPlane;
@@ -270,8 +268,9 @@ namespace
         }
     };
 
-    // FUN_0632f480 (thiscall on the plane, args entries, count): start from the centroid plane
-    // of the entries, then try the plane of every ordered pair (i < j) and keep the best split.
+    // Start from the centroid plane of the entries, then try the plane of every ordered pair
+    // (i < j) and keep the best split.
+    // Retail: 0x0632f480
     void SpatialPlane::ComputeInitialSplit(SpatialEntry const* entries, int count)
     {
         Vector centroid;
@@ -376,8 +375,9 @@ namespace
         *this = best.Plane;
     }
 
-    // FUN_063300e0 (thiscall on the plane, args entries, count): the plane through the centroid
-    // whose normal is the mean direction from the centroid to the entries.
+    // The plane through the centroid whose normal is the mean direction from the centroid to
+    // the entries.
+    // Retail: 0x063300e0
     void SpatialPlane::ComputeCentroidSplit(SpatialEntry const* entries, int count)
     {
         // The three sums stay on the x87 stack for the whole loop.
@@ -444,15 +444,14 @@ namespace
         Distance = (float)(Dot(centroid, Normal));
     }
 
-    // The 0xbc-byte BSP node: a split plane, three children (0 = touching, 1 = beyond,
-    // 2 = behind) and an 8-entry leaf bucket. A node is a split node while its normal has
-    // unit length (|1 - |n|^2| < 0.05); a fresh node is all zero, so it starts as a leaf.
-    // Retail size 0xbc.
+    // A BSP node: a split plane, three children (0 = touching, 1 = beyond, 2 = behind) and an
+    // 8-entry leaf bucket. A node is a split node while its normal has unit length
+    // (|1 - |n|^2| < 0.05); a fresh node is all zero, so it starts as a leaf.
     struct SpatialNode
     {
         SpatialPlane Plane;
         SpatialNode* Children[3];
-        SpatialEntry Slots[8];      // +0x1c (Slots[7].Object at +0xa8 is the "full" test)
+        SpatialEntry Slots[8];      // a set Slots[7].Object means the leaf is full
 
         bool IsSplit() const
         {
@@ -484,7 +483,7 @@ namespace
             return true;
         }
 
-        // The node holding Object, searching this node's used slots and then the
+        // The node holding object, searching this node's used slots and then the
         // three children depth first.
         // Retail: 0x0632f140
         SpatialNode* FindObject(void* object)
@@ -512,9 +511,7 @@ namespace
         }
     };
 
-    // DAT_0658e740 (guard DAT_0658e738): the zeroed node every new node is copied from, built on
-    // first use (FUN_063300c0 zeroes 0x2f dwords; the AddObject / AddArray copies of the guard
-    // also run the no-op entry constructor over the 8 slots, which changes nothing).
+    // The zeroed node every new node is copied from, built on first use.
     SpatialNode const& SpatialNodeTemplate()
     {
         static SpatialNode const templateObject = []()
@@ -526,35 +523,33 @@ namespace
         return templateObject;
     }
 
-    // DAT_0640a728: the one list every BSP node of every partition lives in. Nodes are carved
-    // from 200-node malloc blocks (FUN_06332140) and go back onto a free chain when erased; the
-    // blocks are released only when the list is destroyed at exit.
+    // The one list every BSP node of every partition lives in. Nodes are carved from 200-node
+    // malloc blocks (BuyNode) and go back onto a free chain when erased; the blocks are
+    // released only when the list is destroyed at exit.
     class SpatialNodeList
     {
     public:
-        SpatialNodeList();  // FUN_0632e850 (static initializer LAB_0632e830)
-        ~SpatialNodeList(); // LAB_0632e950 (atexit) / FUN_06331950 (same body, ctor unwind)
+        SpatialNodeList();
+        ~SpatialNodeList();
 
-        // FUN_0632f9b0 and the inlined insert(end(), template) at the other allocation sites:
-        // append a copy of the template and return its value.
+        // Append a copy of the template and return its value.
         SpatialNode* PushBack();
 
-        // The search-and-erase inlined in LAB_0632eed0 / FUN_0632efa0 / FUN_06331890: unlink
-        // the list node whose value is Node, if any, and chain it onto the free nodes.
+        // Unlink the list node whose value is node, if any, and chain it onto the free nodes.
         void Erase(SpatialNode* node);
 
     private:
         struct FListNode
         {
-            FListNode* Next;    // +0x00 (also the free-chain link)
+            FListNode* Next;    // also the free-chain link
             FListNode* Prev;
             SpatialNode Value;
         };
 
-        // The payload of the +0x04 list: one malloc block (FUN_063323b0 frees it).
+        // One malloc block of m_Blocks.
         struct Block
         {
-            FListNode* Memory; // +0x00 200 nodes
+            FListNode* Memory; // 200 nodes
             unsigned Bytes;
         };
 
@@ -562,11 +557,12 @@ namespace
 
         std::list<Block> m_Blocks;
         FListNode* m_FreeNodes;
-        unsigned m_LiveNodes;       // +0x10 nodes handed out by BuyNode, the head included
+        unsigned m_LiveNodes;       // nodes handed out by BuyNode, the head included
         FListNode* m_Head;
         unsigned m_Size;
     };
 
+    // Retail: 0x0632e850
     SpatialNodeList::SpatialNodeList()
         : m_FreeNodes(nullptr), m_LiveNodes(0), m_Head(nullptr), m_Size(0)
     {
@@ -575,6 +571,7 @@ namespace
         m_Head->Prev = m_Head;
     }
 
+    // Retail: 0x06331950
     SpatialNodeList::~SpatialNodeList()
     {
         // Every node, then the head, goes onto the free chain; then the blocks are freed.
@@ -636,6 +633,7 @@ namespace
         return node;
     }
 
+    // Retail: 0x0632f9b0
     SpatialNode* SpatialNodeList::PushBack()
     {
         SpatialNode const& templateObject = SpatialNodeTemplate();
@@ -670,20 +668,19 @@ namespace
 } // namespace
 
 // ============================================================================
-// LinearPartition (RTTI .?AULinearPartition@@, vftable .rdata:063a48ec, 0x14 bytes):
-// every entry in one array, every query a full scan.
+// CLinearPartition: every entry in one array, every query a full scan.
 // ============================================================================
 struct CLinearPartition : public ISpatialPartition  // retail: LinearPartition
 {
 private:
-    // +0x04 allocator byte, +0x08 begin / +0x0c end / +0x10 capacity.
     std::vector<SpatialEntry> m_Entries;
 
 public:
-    // FUN_0632ee10 / body FUN_0632ee30: the array is released.
+    // The array is released.
+    // Retail: 0x0632ee30
     virtual ~CLinearPartition() override {}
 
-    // An ICF-shared `return 0`.
+    // Returns 0.
     // Retail: 0x06325390
     virtual int Slot04() override { return 0; }
 
@@ -709,7 +706,7 @@ public:
         ++g_SpatialObjectCount;
     }
 
-    // Add (vtbl+0x10) for each entry.
+    // Add for each entry.
     // Retail: 0x0632ed10
     virtual void AddArray(SpatialEntry const* array, unsigned count) override
     {
@@ -719,7 +716,7 @@ public:
         }
     }
 
-    // ICF-shared `return 0` (CShip::get_status).
+    // Returns 0.
     virtual int QueryFrustum(Geometry::Frustum const*, SpatialQueryResult*) override { return 0; }
 
     // Every entry whose sphere overlaps the query sphere (strictly), in array
@@ -746,7 +743,7 @@ public:
         return (int)result->Count;
     }
 
-    // ICF-shared `return 0` (CShip::get_status).
+    // Returns 0.
     virtual int QueryRay(SpatialRay const*, SpatialQueryResult*) override { return 0; }
 
     // Zero six dwords.
@@ -758,18 +755,19 @@ public:
 };
 
 // ============================================================================
-// BspPartition (RTTI .?AUBspPartition@@, vftable .rdata:063a4920, 0x0c bytes).
+// CBspPartition: a BSP tree of split planes with 8-entry leaves.
 // ============================================================================
 struct CBspPartition : public ISpatialPartition  // retail: BspPartition
 {
 private:
     SpatialNode* m_Root;
-    int m_EntryCount;     // +0x08 entries stored in the leaves
+    int m_EntryCount;     // entries stored in the leaves
 
 public:
     CBspPartition() : m_Root(nullptr), m_EntryCount(0) {}
 
-    // FUN_06331870 / body FUN_06331890: the same teardown as Clear.
+    // The same teardown as Clear.
+    // Retail: 0x06331890
     virtual ~CBspPartition() override
     {
         Release();
@@ -791,14 +789,15 @@ public:
     virtual int QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result) override;
     virtual int QueryRay(SpatialRay const* ray, SpatialQueryResult* result) override;
 
-    // FUN_0632edf0 (shared with LinearPartition).
+    // Shared with CLinearPartition.
+    // Retail: 0x0632edf0
     virtual void Slot24(unsigned long out[6]) override
     {
         memset(out, 0, 6 * sizeof(unsigned long));
     }
 
 private:
-    void Release();                                                                       // LAB_0632eed0 / FUN_06331890 body
+    void Release();
     void FreeNode(SpatialNode* node);
     void InsertWalk(SpatialNode* node, SpatialEntry const* entry);
     void InsertSplit(SpatialNode* node, SpatialEntry const* entry);
@@ -822,7 +821,7 @@ void SpatialQueryResult::Append(void* object)
 // Helpers local to this file.
 namespace
 {
-    // Where the ray crosses the plane. *OutSide is the side the origin is
+    // Where the ray crosses the plane. *outSide is the side the origin is
     // on (1 beyond, 2 otherwise) and is written before any failure.
     // Retail: 0x063310c0
     bool IntersectRayPlane(SpatialRay const* ray, SpatialPlane const* plane, Vector* outHit, int* outSide)
@@ -867,8 +866,8 @@ namespace
     }
 
     // The leaf test of both ray walks: the entry's sphere contains the origin, or it lies
-    // ahead of the origin and the ray passes closer than its radius. Dist is the float that
-    // retail stores and reuses; DistSphere is the value it compares against the radius first.
+    // ahead of the origin and the ray passes closer than its radius. dist is the float the
+    // original stores and reuses; distExact is the value it compares against the radius first.
     bool RayHitsEntry(SpatialRay const* ray, SpatialEntry const& entry, Vector delta, double distExact)
     {
         float const dist = (float)(distExact);
@@ -1185,8 +1184,8 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
     }
     Vector const centroid = DivideByScalar(sum, (float)(count));
 
-    // Retail leaves the best plane uninitialised until a candidate wins; the port starts it at
-    // zero (only reachable when every entry sits on the centroid).
+    // The original leaves the best plane uninitialised until a candidate wins; here it starts
+    // at zero (only reachable when every entry sits on the centroid).
     int bestScore = 9999;
     SpatialPlane best;
     memset(&best, 0, sizeof(best));
@@ -1213,7 +1212,7 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
             ++counts[candidate.Classify(entries[other].Position, entries[other].Radius)];
         }
         int const score = (int)ScoreCounts(counts);
-        if (score < bestScore) // signed (JGE)
+        if (score < bestScore) // signed comparison
         {
             bestScore = score;
             best = candidate;
@@ -1339,7 +1338,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
         SpatialSplit split;
         split.ClassifyVector(candidate, entries);
         int const score = (int)ScoreCounts(split.Counts);
-        if (score >= bestScore) // signed (JGE)
+        if (score >= bestScore) // signed comparison
             continue;
 
         best = candidate;
@@ -1403,7 +1402,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
 // Retail: 0x063314c0
 int CBspPartition::QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryResult* result)
 {
-    // The frustum's bounding sphere, then this object's own sphere query (vtbl+0x1c).
+    // The frustum's bounding sphere, then this object's own QuerySphere.
     // angleY unless it is (ordered) below angleX.
     float const angle = !(frustum->angleY < frustum->angleX) ? frustum->angleY : frustum->angleX;
     double const half = X87Tan((double)(angle) * 0.5) * frustum->distance;
@@ -1696,10 +1695,11 @@ void __cdecl FreeSpatial(ISpatialPartition* spatial)
     }
 }
 
+// "QuadTree" is compared but has no partition behind it: it returns null like an unknown
+// name, as in the original.
+// Retail: 0x0632e9f0
 ISpatialPartition* __cdecl NewSpatial(char const* type)
 {
-    // FUN_0632e9f0. "QuadTree" is compared but has no partition behind it: it returns 0 like
-    // an unknown name (retail).
     if (CallDacomStricmp(type, "BSP") == 0)
     {
         return new CBspPartition();

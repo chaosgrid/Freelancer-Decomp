@@ -1,7 +1,7 @@
-// SphereIntruderChecker: lists the objects inside a sphere by creating a temporary sphere
+// CSphereIntruderChecker: lists the objects inside a sphere by creating a temporary sphere
 // phantom and collecting the objects it reports.
 //
-// check_sphere is the entry point; added collects each intruder. The class is declared in
+// CheckSphere is the entry point; Added collects each intruder. The class is declared in
 // PhySys.h.
 //
 // Retail: Common.dll, class SphereIntruderChecker.
@@ -12,7 +12,7 @@
 using namespace CmnPhySys;
 
 // ============================================================================
-// SphereIntruderChecker
+// CSphereIntruderChecker
 // ============================================================================
 
 // Retail: 0x06332470
@@ -49,14 +49,14 @@ void CSphereIntruderChecker::Added(CObject* object)
     m_Intruders.push_back(object);
 }
 
-// Slot 1, an ICF-shared no-op.
+// A no-op.
 void CSphereIntruderChecker::Deleted(CObject* /*Object*/)
 {
 }
 
 // A ball phantom with this as its listener: switching its collision state on
-// reports each intruder through added(), then it is destroyed. Adjacent duplicates are removed
-// (list::unique) and the result copied to Out. The result of CreatePhantom is not tested.
+// reports each intruder through Added(), then it is destroyed. Adjacent duplicates are removed
+// (list::unique) and the result copied to out. The result of CreatePhantom is not tested.
 // Retail: 0x06332660
 void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center, float radius,
                                          std::list<CObject*>& out)
@@ -64,7 +64,8 @@ void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center
     m_Intruders.clear();
 
     PhySys::PhantomParms parms;
-    memset(&parms, 0, sizeof(parms));  // +0x07..+0x0f are uninitialised in retail; never read
+    // The original leaves some bytes after the flags uninitialised; nothing reads them.
+    memset(&parms, 0, sizeof(parms));
     parms.SystemID = systemID;
     parms.PhysicalUnmoveable = 0;
     parms.ResolveCompoundMindists = 0;

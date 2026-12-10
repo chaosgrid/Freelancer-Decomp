@@ -15,15 +15,14 @@ using namespace CmnPhySys;
 // Remote Correction (RC) -- CRemotePhysicsController
 // ============================================================================
 //
-// The class is declared in Common/RemotePhysics.h (public: Server.dll dynamic_casts to it);
-// its RTTI, both vftables and its layout are documented there.
+// The class is declared in Common/RemotePhysics.h (public: Server.dll dynamic_casts to it).
 //
-// All three controller methods begin or end by enqueueing this->Core for wakeup
-// (FUN_06348f50, IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation).
+// All three controller methods begin or end by enqueueing Core for wakeup
+// (IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation).
 
-// Inlined into PhySys::RCBegin: the golem base, the CRemotePhysicsSimulation base at +0xd0,
-// this class's RemoteUpdate called directly with time 0.0, then the velocity, the body and a
-// zero sample count. The count is reset after RemoteUpdate so the seed sample does not count.
+// The golem base, the CRemotePhysicsSimulation base, this class's RemoteUpdate called
+// directly with time 0.0, then the velocity, the body and a zero sample count. The count is
+// reset after RemoteUpdate so the seed sample does not count.
 CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* inBody,
                                                    FLControllerGolemParms const& parms,
                                                    Vector const& position,
@@ -34,19 +33,19 @@ CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* inBody,
 {
     RemoteUpdate(position, orientation, 0.0);
 
-    m_Velocity = velocity;                               // this+0x348
-    m_RealObject = inBody;                                 // this+0x3b8
-    m_SampleCount = 0;                                   // this+0x388
+    m_Velocity = velocity;
+    m_RealObject = inBody;
+    m_SampleCount = 0;
 }
 
-// FUN_06285aa0: the compiler's reverse-order base destruction, so the body is empty. FUN_06285a80
-// is the scalar deleting destructor, LAB_06285de0 the this-adjusting thunk.
+// The bases are destroyed in reverse order; the body is empty.
+// Retail: 0x06285aa0
 CRemotePhysicsController::~CRemotePhysicsController()
 {
 }
 
-// FUN_062923a0, slot 1 of the CRemotePhysicsSimulation-side table (.rdata:0639ba2c): the base
-// RemoteUpdate called directly, then the core wakeup.
+// The base RemoteUpdate called directly, then the core wakeup.
+// Retail: 0x062923a0
 void CRemotePhysicsController::RemoteUpdate(Vector const& position,
                                             Quaternion const& orientation,
                                             double timestamp)
@@ -55,10 +54,10 @@ void CRemotePhysicsController::RemoteUpdate(Vector const& position,
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 }
 
-// LAB_062923e0, slot 4 of .rdata:0639ba38, overriding the golem's PD servo. It does not servo:
-// it runs the dead reckoning one PSI forward, copies the result into the golem's target
-// fields, keeps the golem's error accumulator up to date, and then beams the body onto the
-// target every time.
+// Overrides the golem's PD servo. It does not servo: it runs the dead reckoning one PSI
+// forward, copies the result into the golem's target fields, keeps the golem's error
+// accumulator up to date, and then beams the body onto the target every time.
+// Retail: 0x062923e0
 void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
                                                         IVP_U_Vector<IVP_Core>* affectedCores)
 {
@@ -68,13 +67,14 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
 
     CRemotePhysicsSimulation::Doit((double)eventSim->delta_time);
 
-    // Retail copies all four dwords of a stack IVP_U_Point, so +0x10 (hesse) gets an
-    // unwritten stack slot; the port leaves +0x10 as it is.
+    // The original copies a stack IVP_U_Point as four floats, so CurrentTargetPosition's hesse
+    // gets an uninitialised stack value; here hesse is left as it is.
     CurrentTargetPosition.k[0] = m_ProjectedPosition.x;
     CurrentTargetPosition.k[1] = m_ProjectedPosition.y;
     CurrentTargetPosition.k[2] = m_ProjectedPosition.z;
 
-    // The same unwritten fourth dword goes into +0xb8 in retail; not reproduced.
+    // The original writes the same uninitialised fourth float into TargetSpeed's hesse; here
+    // it is left alone.
     TargetSpeed.k[0] = m_Velocity.x;
     TargetSpeed.k[1] = m_Velocity.y;
     TargetSpeed.k[2] = m_Velocity.z;
@@ -98,7 +98,7 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
         delta.subtract(&delta, &shiftWorld);
     }
 
-    // x87: the sum is never stored; decay factor 0.9f (DAT_0639c470).
+    // x87: the sum is never stored; decay factor 0.9f.
     double const deltaQuadLength =
         ((double)delta.k[1] * delta.k[1] + (double)delta.k[2] * delta.k[2]) + (double)delta.k[0] * delta.k[0];
     SmoothedPositionErrorSq = (float)(deltaQuadLength + (double)SmoothedPositionErrorSq * (double)0.9f);
@@ -106,7 +106,7 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
     beam_to_current_target(eventSim);
 }
 
-// Slot 7 (the golem base's pure slot). Wakes the core, then beams for Reason 0
+// Implements the golem base's pure beam_to_target. Wakes the core, then beams for reason 0
 // and 1, nothing for anything else; returns 0 on every path.
 // Retail: 0x06292570
 int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* eventSim, int reason)
@@ -136,8 +136,9 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
 
     FLControllerGolemParms parms;
 
-    // Retail copies a stack IVP_U_Point as four dwords, so parms+0x1c gets an unwritten slot.
-    // Nothing reads it; the port keeps the 0.0f default.
+    // The original copies a stack IVP_U_Point as four floats, so the word after
+    // MaxTranslationForce gets an uninitialised value. Nothing reads it; here it keeps the
+    // 0.0f default.
     parms.MaxTranslationForce[0] = 1.0e12f;
     parms.MaxTranslationForce[1] = 1.0e12f;
     parms.MaxTranslationForce[2] = 1.0e12f;
@@ -149,7 +150,7 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
     parms.AngularDampFactor = 1.0f;
     parms.MaxTorque = 1.0e12f;
 
-    // operator new(0x3c0) with retail's own null test: a failed allocation stores 0.
+    // The original tests the allocation for null: a failed allocation stores null.
     IVP_Real_Object* const body = object->BodyPtr;
     CRemotePhysicsController* const controller =
         new (std::nothrow) CRemotePhysicsController(body, parms, pos, orient, vel);
@@ -168,8 +169,8 @@ void __cdecl PhySys::RCSet(CSimple* object, Vector const& pos, Quaternion const&
     if (rc != nullptr)
     {
         CRemotePhysicsSimulation* const sim =
-            static_cast<CRemotePhysicsController*>(rc);            // this + 0xd0
-        sim->RemoteUpdate(pos, orient, time);                     // virtual slot 1
+            static_cast<CRemotePhysicsController*>(rc);
+        sim->RemoteUpdate(pos, orient, time);
     }
 }
 
@@ -191,36 +192,23 @@ void __cdecl PhySys::RCEnd(CSimple* object)
 
 // ============================================================================
 // CRemotePhysicsSimulation -- the seven members Common.dll exports and Server.dll
-// does not. Several take a hidden return / out pointer
-// in addition to their declared arguments.
-//
-// Helper leaves, expanded by hand below:
-//   FUN_0628b030  Vector(float X, float Y, float Z) -- Vec3Assign (INIReader.h).
-//   FUN_06288800  Out = A - B.
-//   FUN_06347e60  |*This|.
-//   FUN_06391cf0  Acquire3DMathEngine().
-//
-// Constants (from the data bytes): 0.5f DAT_0639c13c, 1e-5f DAT_0639b984, 1.0f DAT_0639a1d0;
-// doubles 1.0, 10.0, 0.002, 500.0, and the sync tolerances 2.0 / 0.5 below.
+// does not.
 // ============================================================================
 
 // Variables local to this file.
 namespace
 {
-    // .data:063eb390 / 063eb398, the sync tolerances CheckForSync scales by BlendScale. Retail has
-    // only one read of each and no writer; if a writer ever turns up, these must become settable
-    // globals.
+    // The sync tolerances CheckForSync scales by blendScale. The original reads each once and
+    // never writes them.
     double g_RemoteSyncPositionTolerance = 2.0;
     double g_RemoteSyncOrientTolerance   = 0.5;
 
-    // DAT_063fc104: the c:\flservertrace.txt handle tracef keeps open for the life of the
-    // process.
+    // The c:\flservertrace.txt handle Tracef keeps open for the life of the process.
     FILE* g_RemotePhysTraceFile = nullptr;
 } // namespace
 
-// FUN_06291bb0 (ordinal 3754). __cdecl varargs, so `this` is the first stack argument. Not
-// called anywhere in retail or the port; it exists only as an export.
-
+// Nothing calls it; it exists only as an export.
+// Retail: 0x06291bb0
 void CRemotePhysicsSimulation::Tracef(char const* format, ...)
 {
     if (!m_Logging)
@@ -248,25 +236,25 @@ void CRemotePhysicsSimulation::Tracef(char const* format, ...)
     fflush(g_RemotePhysTraceFile);
 }
 
-// FUN_06291c70 (ordinal 180). Retail inlines the three CDeadReckonedVector default
-// constructors and then an exact copy of Reset's body; expressed here as member construction
-// plus a call to Reset. Retail writes nothing at +0x29c (the quaternion Doit rebuilds),
-// +0x2bc, +0x2d0 or +0x2e0: m_Logging keeps whatever the allocation held until SetLogging.
+// Member construction plus Reset. As in the original, m_Orientation, m_Unread2D0 and m_Logging
+// are not written: m_Logging keeps whatever the allocation held until SetLogging.
+// Retail: 0x06291c70
 CRemotePhysicsSimulation::CRemotePhysicsSimulation()
 {
     Reset();
 }
 
-// The copy constructor (FUN_062835b0, ordinal 179) and operator= (FUN_06283b30, ordinal 742)
-// are inline in Common/RemotePhysics.h.
+// The copy constructor and operator= are inline in Common/RemotePhysics.h.
 
-// FUN_06291d50 (ordinal 571): only vptr stores; the class owns no heap memory.
+// The class owns no heap memory.
+// Retail: 0x06291d50
 CRemotePhysicsSimulation::~CRemotePhysicsSimulation()
 {
 }
 
-// FUN_06291d70 (ordinal 1936). Re-primes only the trailing scratch fields: not the three
-// sub-objects, not the +0x29c quaternion, not m_Logging.
+// Re-primes only the trailing scratch fields: not the three sub-objects, not m_Orientation,
+// not m_Logging.
+// Retail: 0x06291d70
 void CRemotePhysicsSimulation::Reset()
 {
     // The published velocity, its blend-from and blend-to values, and the mirror of the
@@ -277,14 +265,13 @@ void CRemotePhysicsSimulation::Reset()
     Vec3Assign(&m_ProjectedPosition, 0.0f, 0.0f, 0.0f);
 
     m_SampleCount = 0;
-    // +0x2d0 is left alone.
+    // m_Unread2D0 is left alone.
     m_ConvergeWindow = 0.0;
     m_SimulationTime = 0.0;
     m_SyncBackoff = 5.0;
 }
 
-// Vtable slot 1 (ordinal 1931). The only thing that feeds the three
-// dead-reckoners a network sample: the position verbatim, and the orientation as the first
+// The only thing that feeds the three dead-reckoners a network sample: the position verbatim, and the orientation as the first
 // two columns of its rotation matrix (two distinct axis vectors, neither a velocity).
 // Retail: 0x06291e10
 void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
@@ -330,7 +317,7 @@ void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
     float const scaledY = (float)(halfAccelY * windowD);
     float const scaledZ = (float)(halfAccelZ * windowD);
 
-    // x87: the y and z products by WindowF are rounded first; x is added unrounded.
+    // x87: the y and z products by windowF are rounded first; x is added unrounded.
     float const productY = scaledY * windowF;
     float const productZ = scaledZ * windowF;
     Vec3Assign(&m_BlendToVelocity,
@@ -343,10 +330,11 @@ void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
     m_SimulationTime = 0.0;
 }
 
-// FUN_06291fe0 (ordinal 1381). Advance the clock and the three dead-reckoners; renormalise
-// both orientation dead-reckoners' projected and tracked vectors (dead-reckoning a unit vector
-// does not keep it unit); rebuild an orthonormal basis from the two projected axes for
-// MatrixToQuaternion; publish a velocity.
+// Advance the clock and the three dead-reckoners; renormalise both orientation
+// dead-reckoners' projected and tracked vectors (dead-reckoning a unit vector does not keep it
+// unit); rebuild an orthonormal basis from the two projected axes for MatrixToQuaternion;
+// publish a velocity.
+// Retail: 0x06291fe0
 void CRemotePhysicsSimulation::Doit(double dt)
 {
     m_SimulationTime += dt;
@@ -354,8 +342,7 @@ void CRemotePhysicsSimulation::Doit(double dt)
     m_OrientAxisXDRV.Doit(dt);
     m_OrientAxisYDRV.Doit(dt);
 
-    // Retail inlines these four (normalise only when the length is strictly greater than
-    // 1e-5f); they are the same instructions as CDeadReckonedVector's Normalize members.
+    // Each normalises only when the length is strictly greater than 1e-5f.
     m_OrientAxisXDRV.NormalizeProjectedPosition();
     m_OrientAxisXDRV.NormalizeTrackedPosition();
     m_OrientAxisYDRV.NormalizeProjectedPosition();
@@ -374,8 +361,8 @@ void CRemotePhysicsSimulation::Doit(double dt)
     Vector perp;
     Vec3Assign(&perp, w.x - proj.x, w.y - proj.y, w.z - proj.z);
 
-    // Retail guards the four normalisations above with an epsilon but not this one. x87: the
-    // length and reciprocal stay unrounded.
+    // As in the original, this normalisation has no epsilon guard, unlike the four above.
+    // x87: the length and reciprocal stay unrounded.
     double const invPerpLen =
         1.0f / sqrt(((double)perp.x * perp.x + (double)perp.y * perp.y) + (double)perp.z * perp.z);
     Vector v;
@@ -404,8 +391,8 @@ void CRemotePhysicsSimulation::Doit(double dt)
     Vector published;
     if (m_SimulationTime < m_ConvergeWindow)
     {
-        // FUN_06292340: Out = (To - From) * t + From, t rounded to float though the divide is
-        // double; each component rounded once.
+        // The lerp (to - from) * t + from, t rounded to float though the divide is double;
+        // each component rounded once.
         float const t = (float)(m_SimulationTime / m_ConvergeWindow);
         Vector const& from = m_BlendFromVelocity;
         Vector const& to = m_BlendToVelocity;
@@ -416,19 +403,21 @@ void CRemotePhysicsSimulation::Doit(double dt)
     }
     else
     {
-        // The argument is m_SimulationTime, not Dt.
+        // The argument is m_SimulationTime, not dt.
         published = m_PositionDRV.ProjectVelocity(m_SimulationTime);
     }
     m_Velocity = published;
 }
 
-// FUN_062925c0 (ordinal 1263): should the caller force a resync? Four reasons, in order:
+// Should the caller force a resync? Four reasons, in order:
 //   1. the simulation clock has outgrown the backoff window;
-//   2. the position error exceeds 2.0 * BlendScale;
-//   3. the world-X basis error exceeds 0.5 * BlendScale;
-//   4. the world-Y basis error exceeds 0.5 * BlendScale.
-// Retail quirk kept: reason 1 doubles the backoff and returns without reseeding it; reasons
-// 2-4 reseed it to 5.0. Every test is strictly greater (equality and NaN do not resync).
+//   2. the position error exceeds 2.0 * blendScale;
+//   3. the world-X basis error exceeds 0.5 * blendScale;
+//   4. the world-Y basis error exceeds 0.5 * blendScale.
+// Kept as in the original: reason 1 doubles the backoff and returns without reseeding it;
+// reasons 2-4 reseed it to 5.0. Every test is strictly greater (equality and NaN do not
+// resync).
+// Retail: 0x062925c0
 bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
                                             Vector const& position,
                                             Quaternion const& orientation)
@@ -440,7 +429,8 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
     }
 
     // The tolerance scale: the further apart the two sampled positions already are, the
-    // looser every threshold. 1.0 up to 500, then |m_P1 - m_P2| * 0.002, clamped at 10.0.
+    // looser every threshold. 1.0 up to 500, then |observerPosition - position| * 0.002,
+    // clamped at 10.0.
     double blendScale = 1.0;
     {
         // Retail keeps these at x87 extended precision; double is the closest available.
