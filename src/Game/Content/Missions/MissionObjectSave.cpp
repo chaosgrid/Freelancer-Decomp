@@ -2,35 +2,22 @@
 // how it is read back.
 //
 // This is the snapshot and save part of the mission object class (the rest is MissionObject.cpp,
-// MissionObjectSpawn.cpp and MissionObjectLoad.cpp); the retail functions it holds are listed
-// below.
+// MissionObjectSpawn.cpp and MissionObjectLoad.cpp).
 //
 // Retail: Content.dll.
-
-//   FUN_06f130b0  SnapshotMissionObjects   (messages 4 and 0x37)
-//   FUN_06f11ff0  SnapshotVibeInfos        (the tail of FUN_06f130b0)
-//   FUN_06f12c10  ApplyVibeInfos           (message 0x36)
-//   FUN_06f0ff90  SaveMission              (message 4)
-//   FUN_06f11f70  SaveRandEncs             (message 4)
-//   FUN_06f106e0  LoadMissionSave          (message 5)
-//   FUN_06f11b90  LoadRandEncsSave         ([RandomEncounter] of the save)
-//   FUN_06f12e10  LoadVibeInfos            ([MsnVibeInfo] of the save)
-//   FUN_06f15790  FindMissionShipGroup
-//   FUN_06f22f50  IsShipBeforeInFormation  (FUN_06f22b00 = std::sort with it)
-//   FUN_06f68360  GetSpaceObjAttitude      (TU53, only TU38 callers)
 
 #include "MissionObject.h"
 
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentInternal.h"
 #include "Core/IDLists.h"
-#include "Encounters/Formations.h"         // Formation (NPC ship +0x150)
-#include "Guides/GuidesInternal.h"     // CFLineGuide: the save prints the guide's line (guide +0x18)
+#include "Encounters/Formations.h"
+#include "Guides/GuidesInternal.h"     // CFLineGuide: the save prints the guide's line
 #include "MissionObjList.h"
 #include "NPCs/ContentNpcShip.h"
 #include "ObjListDirective.h"
 #include "Encounters/RandomEncounters.h"
-#include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
+#include "Universe/SystemInfo.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
@@ -44,13 +31,13 @@
 // Helpers local to this file.
 namespace
 {
-    // The 9 dwords of a rotation copied as one block.
+    // The rotation copied as one block.
     void CopyRotation(Matrix* dest, Matrix const* source)
     {
         *dest = *source;
     }
 
-    // The inlined hit point read: the current value truncated.
+    // The hit point read: the current value truncated.
     int ReadHitPoints(CContentNpcShip const* npc)
     {
         float current = 0.0f;
@@ -60,7 +47,7 @@ namespace
         return (int)current;
     }
 
-    // FUN_06f11ff0's filter: the NPC's +0x1bc is exactly -1.0f (DAT_06fb8584), or it carries
+    // SnapshotVibeInfos's filter: the NPC's Longevity is exactly -1.0f, or it carries
     // "Mission_Random_Encounter".
     bool IsVibeParty(CContentNpcShip const* npc)
     {
@@ -69,8 +56,8 @@ namespace
         return npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER);
     }
 
-    // The ship takes the NPC's guide, then the guide's SetShip (slot 8, +0x20) with null. The
-    // result is not null-tested.
+    // The ship takes the NPC's guide, then the guide's SetShip with null. The result is not
+    // null-tested.
     void TakeGuide(CMissionShip* ship, CContentGuide* guide)
     {
         if (ship->Guide.Pointer != guide)
@@ -87,7 +74,7 @@ namespace
         ship->Guide.Pointer->SetShip(nullptr);
     }
 
-    // Target takes a copy of the NPC's directive list (CopyDirectives = FUN_06f14400).
+    // target takes a copy of the NPC's directive list.
     void TakeDirectives(MissionDirectiveList* target, CContentNpcShip const* npc)
     {
         MissionDirectiveList copied;
@@ -95,7 +82,7 @@ namespace
         *target = copied;
     }
 
-    // FUN_06eb70f0 / FUN_06eb7130.
+    // The NPC's position and orientation into out.
     void ReadPlacement(CContentNpcShip const* npc, Transform* out)
     {
         Vector position;
@@ -126,11 +113,10 @@ namespace
                      (double)rotation->e[2][2]);
     }
 
-    // A ship with a guide writes the guide's [MetaBehavior] line; retail passes the chars at
-    // guide +0x18 (CFLineGuide::Line, only the goto / dock guides a [MetaBehavior] gives have
-    // one) to fprintf as the format; the port prints it with "%s", so a '%' in the text is
-    // written as is. A ship without one writes its directives under
-    // [MObjective] (Save is slot 6, +0x18).
+    // A ship with a guide writes the guide's [MetaBehavior] line (CFLineGuide's line; only the
+    // goto / dock guides a [MetaBehavior] gives have one). The original passes the line to
+    // fprintf as the format; here it is printed with "%s", so a '%' in the text is written as
+    // is. A ship without one writes its directives under [MObjective].
     void SaveGuideOrDirectives(FILE* file, CContentGuide* guide, MissionDirectiveList const* directives)
     {
         if (guide != nullptr)
@@ -160,7 +146,7 @@ bool __cdecl GetSpaceObjAttitude(unsigned int fromID, unsigned int toID, float* 
     return pub::Reputation::GetAttitude(fromRep, toRep, *outAttitude) == 0;
 }
 
-// The template in FUN_06f130b0.
+// The template of SnapshotMissionObjects.
 MissionRandEncRespawn::MissionRandEncRespawn()
     : FormationRef(0xffffffff)
     , Count(0)
@@ -221,7 +207,7 @@ void CMissionObject::SnapshotMissionObjects()
         CContentNpcShip* npc = npcIt->second;
         if (!npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER))
         {
-            // Only NPCs whose +0x1bc is exactly -1.0f.
+            // Only NPCs whose Longevity is exactly -1.0f.
             if (!(npc->Longevity == -1.0f))
                 continue;
             unsigned int const formationRef = npc->GetFormationID();
@@ -358,7 +344,7 @@ void CMissionObject::SnapshotMissionObjects()
         RandEncRespawns.push_back(record);
     }
 
-    // One +0x128 record per formation group, in first-seen order.
+    // One RespawnShips record per formation group, in first-seen order.
     std::list<unsigned int>::iterator refIt = formationRefs.begin();
     for (; refIt != formationRefs.end(); ++refIt)
     {
@@ -424,8 +410,8 @@ void CMissionObject::SnapshotMissionObjects()
         }
         if (!abandon && group != nullptr)
             dest.Ships = ships;
-        // FUN_06f22b00 = std::sort by formation slot. The slots of one group's live ships are
-        // distinct, so the order does not depend on VC6's introsort.
+        // Sorted by formation slot. The slots of one group's live ships are distinct, so the
+        // order does not depend on the sort algorithm.
         std::sort(dest.Ships.begin(), dest.Ships.end(),
                   [this](CMissionShip const& a, CMissionShip const& b)
                   {
@@ -519,7 +505,7 @@ void CMissionObject::SnapshotVibeInfos()
             VibeInfos.push_back(row);
         }
 
-        // Both ways with every +0x174 reputation.
+        // Both ways with every SolarReps reputation.
         int npcRep = -1;
         pub::SpaceObj::GetRep(npcIt->first, npcRep);
         std::vector<int>::iterator repIt = SolarReps.begin();
@@ -603,7 +589,7 @@ void CMissionObject::SnapshotVibeInfos()
             VibeInfos.push_back(row);
         }
 
-        // Both ways with every +0x174 reputation.
+        // Both ways with every SolarReps reputation.
         int solarRep = -1;
         pub::SpaceObj::GetRep(solarIt->SpaceObjID, solarRep);
         std::vector<int>::iterator repIt = SolarReps.begin();
@@ -627,7 +613,7 @@ void CMissionObject::SnapshotVibeInfos()
         }
     }
 
-    // Every +0x174 reputation towards the player.
+    // Every SolarReps reputation towards the player.
     int playerRep = -1;
     pub::Player::GetRep(PlayerID, playerRep);
     std::vector<int>::iterator repIt = SolarReps.begin();
@@ -642,8 +628,8 @@ void CMissionObject::SnapshotVibeInfos()
     }
 }
 
-// A named party's reputation is GetRep of its label's object (GetLabelObjectID
-// inlined twice), an unnamed one is the row's own.
+// A named party's reputation is GetRep of its label's object (GetLabelObjectID), an
+// unnamed one is the row's own.
 // Retail: 0x06f12c10
 void CMissionObject::ApplyVibeInfos()
 {
@@ -832,8 +818,9 @@ namespace
     }
 } // namespace
 
-// FUN_06f106e0 (message 5). Retail never empties the [MetaBehavior] list inside the loop
-// (every later ship got the first entry's guide); the port empties it after each [MsnShipSave].
+// The original never empties the [MetaBehavior] list inside the loop, so every later ship gets
+// the first entry's guide; here it is emptied after each [MsnShipSave].
+// Retail: 0x06f106e0
 void CMissionObject::LoadMissionSave(INIReader* reader)
 {
     reader->Reset();
@@ -894,10 +881,10 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
                 ship.InitMetaBehavior.ID = ID_LOCAL_OBJECTIVE;
                 CreateGuide(metaList.Items.front(), &ship.Guide.Pointer);
             }
-            // The slot waits for its [MsnWingSave]; the directives are dropped. Retail clears
-            // only the objective list here, so every later ship got a guide from the first
-            // [MetaBehavior] of the file; the port also empties the meta list, which the save
-            // writer fills with the one section written before each ship.
+            // The slot waits for its [MsnWingSave]; the directives are dropped. The original
+            // clears only the objective list here, so every later ship gets a guide from the
+            // first [MetaBehavior] of the file; here the meta list is emptied as well, which the
+            // save writer fills with the one section written before each ship.
             pendingShips.push_back(ship);
             objectiveList.Clear();
             for (std::list<CMetaBehavior*>::iterator it = metaList.Items.begin();
@@ -907,7 +894,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
         }
         else if (reader->IsHeader("MsnRandEncSave"))
         {
-            // A +0x8c record.
+            // A RandEncRespawns record.
             MissionRandEncRespawn record;
             while (reader->ReadValue())
             {
@@ -970,7 +957,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
         }
         else if (reader->IsHeader("MsnWingSave"))
         {
-            // A +0x128 record that takes the pending ships.
+            // A RespawnShips record that takes the pending ships.
             MissionShipGroup group;
             while (reader->ReadValue())
             {
@@ -1025,7 +1012,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
         }
         else if (reader->IsHeader("Invulnerables"))
         {
-            // Values read in the order 2, 1, 0 (get_indexed_value for the name).
+            // Values read in the order 2, 1, 0 (GetIndexedValue for the name).
             while (reader->ReadValue())
             {
                 if (!reader->IsValue("invulnerable"))
@@ -1057,9 +1044,9 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
     }
 }
 
-// The values of one [RandomEncounter] section of the save. The nickname buffer is
-// garbage in retail until "nickname" strncpy's it (0x20, possibly unterminated); the port
-// zeroes it. "enabled" updates every +0x98 record of that name (not for
+// The values of one [RandomEncounter] section of the save. The original leaves the nickname
+// buffer unset until "nickname" strncpy's it (0x20, possibly unterminated); here it starts
+// zeroed. "enabled" updates every RandEncs record of that name (not for
 // "RandomMission"); "encounter_type" creates a new record only for the name "RandomMission".
 // Retail: 0x06f11b90
 void CMissionObject::LoadRandEncsSave(INIReader* reader)
@@ -1133,7 +1120,7 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
 }
 
 // One row per "vibe" value; a name "empty" (stricmp)
-// leaves the party unnamed and adds its reputation (value 2 / 3) to +0x174 once.
+// leaves the party unnamed and adds its reputation (value 2 / 3) to SolarReps once.
 // Retail: 0x06f12e10
 void CMissionObject::LoadVibeInfos(INIReader* reader)
 {

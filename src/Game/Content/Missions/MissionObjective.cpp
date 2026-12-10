@@ -8,23 +8,23 @@
 
 #include "MissionObject.h"
 
-#include "Core/ContentInternal.h"    // g_ContentNextUniqueID (DAT_06fce76c)
+#include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "Guides/Guides.h"             // CContentGuide (mission ship slot +0x68)
-#include "MissionDialogs.h"     // TU28 g_MissionDialogs / MissionDialog ([Dialog])
-#include "MissionObjList.h"     // LoadObjList (TU40 FUN_06f25260), CObjListDirective
-#include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
-#include "SpaceSupport/SpacePaths.h"         // BuildNNPath (TU53 FUN_06f5ea40)
-#include "SpaceSupport/DockQueues.h"         // PlaceFormationBlocks (TU53 FUN_06f66c80)
-#include "Encounters/Formations.h"         // FindFormation (TU31 FUN_06efd1a0)
-#include "NPCs/FactionProps.h"       // GetFactionProps (TU48 FUN_06f50650)
-#include "NPCs/NpcNames.h"           // TU42 NPC names (FUN_06f319b0 / 06f319d0 / 06f31910 / 06f31d40)
-#include "Encounters/RandomEncounters.h"   // TU31 CRandEncParams / CRandEncPopulator and their factories
+#include "Guides/Guides.h"
+#include "MissionDialogs.h"
+#include "MissionObjList.h"
+#include "NPCs/PilotPersonalities.h"
+#include "SpaceSupport/SpacePaths.h"
+#include "SpaceSupport/DockQueues.h"
+#include "Encounters/Formations.h"
+#include "NPCs/FactionProps.h"
+#include "NPCs/NpcNames.h"
+#include "Encounters/RandomEncounters.h"
 #include "Universe/SystemConnections.h"
-#include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
+#include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"        // SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
@@ -42,10 +42,10 @@
 
 
 // ---------------------------------------------------------------------------------------
-// CMissionObjective (base, vtable 06fb8ccc)
+// CMissionObjective (base)
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f19f90 (base part).
+// Retail: 0x06f19f90
 CMissionObjective::CMissionObjective(CMissionObject* inMission)
     : Hidden(0)
     , IDs(0)
@@ -54,13 +54,13 @@ CMissionObjective::CMissionObjective(CMissionObject* inMission)
     , PlayerState(nullptr)
 {
     Nickname.Clear();
-    // The inline MissionObjective ctor sets Type 1; after the vtable store Type = 4.
+    // pub::Player::MissionObjective starts with Type 1; the objective sets 4.
     Objective.Type = 4;
     if (Mission != nullptr)
         PlayerState = Mission->PlayerState;
 }
 
-// Base part of the slot 5 clones (inlined in all eight).
+// Base part of the Clone copies.
 CMissionObjective::CMissionObjective(CMissionObjective const& other)
     : Hidden(other.Hidden)
     , Nickname(other.Nickname)
@@ -86,7 +86,7 @@ bool CMissionObjective::IsSame(CMissionObjective* other)
     return Objective.Description == other->Objective.Description;
 }
 
-// Every objective parser inlines the same test on its TString copy.
+// Every objective parser does the same test on its FixedString copy.
 // Retail: 0x06f1d430
 bool __cdecl IsNumberText(char const* text)
 {
@@ -104,7 +104,7 @@ bool __cdecl IsNumberText(char const* text)
 namespace
 {
 
-    // FUN_06ea9f40 copy of value Index into a TString<0x40> (null -> empty), as the parsers do
+    // Copy of value valueIndex into a FixedString<0x40> (null -> empty), as the parsers do
     // before the number test.
     void CopyValue(FixedString<0x40>& out, INIReader* reader, unsigned int valueIndex)
     {
@@ -112,14 +112,14 @@ namespace
         out = reader->GetValueString(valueIndex);
     }
 
-    // FmtStr::destroy followed by zeroing its six dwords.
+    // FmtStr::Destroy followed by zeroing the whole FmtStr.
     void DestroyAndZero(FmtStr& text)
     {
         text.Destroy();
         std::memset(&text, 0, sizeof(text));
     }
 
-    // Slots 1 of navmarker / rep_inst: value 1 is a system id number or a system nickname.
+    // The Parse of navmarker / rep_inst: value 1 is a system id number or a system nickname.
     void ParseSystemValue(unsigned int& systemID, INIReader* reader)
     {
         FixedString<0x40> text;
@@ -148,9 +148,9 @@ namespace
     }
 } // namespace
 
-// Slot 1 of types 5 and 6 (LAB_06f1b030). Retail quirk: the position is stored +0x48 =
-// value 8, +0x4c = value 7, +0x50 = value 6, the reverse of the x, y, z order slot 2
-// writes, so retail reloads such a save swapped.
+// Parse of types 5 and 6. As in the original, the position is stored x = value 8,
+// y = value 7, z = value 6, the reverse of the x, y, z order Save writes, so such a save
+// reloads swapped.
 void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
                                    FmtStr::NavMarker& marker)
 {
@@ -167,7 +167,7 @@ void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigne
     std::memcpy(&marker.Position.z, &value6, sizeof(float));
 }
 
-// Slot 2 of types 5 and 6 (LAB_06f1b0d0).
+// Save of types 5 and 6.
 void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int systemID,
                                    FmtStr::NavMarker const& marker) const
 {
@@ -181,7 +181,7 @@ void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int sys
     fprintf(file, "END");
 }
 
-// Slot 3 of types 5 and 6 (LAB_06f1b150). The objective's cached player state is not
+// BuildDescription of types 5 and 6. The objective's cached player state is not
 // null-tested.
 void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& systemID,
                                     FmtStr::NavMarker const& marker)
@@ -199,10 +199,9 @@ void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& 
 }
 
 // ---------------------------------------------------------------------------------------
-// Type 1 "base" (vtable 06fb8d20)
+// Type 1 "base"
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f19cd0 case 1.
 CNNObjectiveBase::CNNObjectiveBase(CMissionObject* inMission)
     : CMissionObjective(inMission)
 {
@@ -228,7 +227,7 @@ void CNNObjectiveBase::Save(FILE* file)
     fprintf(file, "%d", IDs);
 }
 
-// Retail destroys the FmtStr twice.
+// The FmtStr is destroyed twice, as in the original.
 // Retail: 0x06f1aab0
 bool CNNObjectiveBase::BuildDescription()
 {
@@ -244,15 +243,13 @@ bool CNNObjectiveBase::BuildDescription()
 // Retail: 0x06ee9e10
 int CNNObjectiveBase::GetType() { return NNOBJ_BASE; }
 
-// new(0x3c).
 // Retail: 0x06f1a010
 CMissionObjective* CNNObjectiveBase::Clone() { return new CNNObjectiveBase(*this); }
 
 // ---------------------------------------------------------------------------------------
-// Type 2 "navmarker" (vtable 06fb8d04)
+// Type 2 "navmarker"
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f19cd0 case 2.
 CNNObjectiveNavMarker::CNNObjectiveNavMarker(CMissionObject* inMission)
     : CMissionObjective(inMission)
 {
@@ -291,15 +288,13 @@ bool CNNObjectiveNavMarker::BuildDescription()
 // Retail: 0x06ee9660
 int CNNObjectiveNavMarker::GetType() { return NNOBJ_NAVMARKER; }
 
-// new(0x4c).
 // Retail: 0x06f1a0a0
 CMissionObjective* CNNObjectiveNavMarker::Clone() { return new CNNObjectiveNavMarker(*this); }
 
 // ---------------------------------------------------------------------------------------
-// Type 3 "ids" (vtable 06fb8ce8)
+// Type 3 "ids"
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f19cd0 case 3.
 CNNObjectiveIDs::CNNObjectiveIDs(CMissionObject* inMission)
     : CMissionObjective(inMission)
 {
@@ -332,15 +327,13 @@ bool CNNObjectiveIDs::BuildDescription()
 // Retail: 0x06f5e540
 int CNNObjectiveIDs::GetType() { return NNOBJ_IDS; }
 
-// new(0x38).
 // Retail: 0x06f1a140
 CMissionObjective* CNNObjectiveIDs::Clone() { return new CNNObjectiveIDs(*this); }
 
 // ---------------------------------------------------------------------------------------
-// Type 4 "rep_inst" (vtable 06fb8cb0)
+// Type 4 "rep_inst"
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f19cd0 case 4 (base ctor inlined).
 CNNObjectiveRepInst::CNNObjectiveRepInst(CMissionObject* inMission)
     : CMissionObjective(inMission)
 {
@@ -367,8 +360,8 @@ void CNNObjectiveRepInst::Save(FILE* file)
     fprintf(file, "%s", m_Label.Data);
 }
 
-// LAB_06f1aee0 (GetLabelObjectID inlined). The reputation is -1 when there is no object or
-// GetRep fails.
+// The reputation is -1 when there is no object or GetRep fails.
+// Retail: 0x06f1aee0
 bool CNNObjectiveRepInst::BuildDescription()
 {
     unsigned int objID = Mission->GetLabelObjectID(&m_Label);
@@ -388,15 +381,13 @@ bool CNNObjectiveRepInst::BuildDescription()
 // Retail: 0x06f25080
 int CNNObjectiveRepInst::GetType() { return NNOBJ_REP_INST; }
 
-// new(0x80).
 // Retail: 0x06f1a1d0
 CMissionObjective* CNNObjectiveRepInst::Clone() { return new CNNObjectiveRepInst(*this); }
 
 // ---------------------------------------------------------------------------------------
-// Types 5 and 6 (vtables 06fb8c94 / 06fb8c78)
+// Types 5 and 6
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f19cd0 case 5.
 CNNObjectivePath::CNNObjectivePath(CMissionObject* inMission)
     : CMissionObjective(inMission)
     , m_RepInstance(-1)
@@ -412,11 +403,9 @@ void CNNObjectivePath::Save(FILE* file) { SaveType56(file, m_RepInstance, m_Syst
 bool CNNObjectivePath::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
 // Retail: 0x06ee99a0
 int CNNObjectivePath::GetType() { return NNOBJ_PATH; }
-// new(0x54).
 // Retail: 0x06f1a280
 CMissionObjective* CNNObjectivePath::Clone() { return new CNNObjectivePath(*this); }
 
-// FUN_06f19cd0 case 6.
 CNNObjectiveType6::CNNObjectiveType6(CMissionObject* inMission)
     : CMissionObjective(inMission)
     , m_RepInstance(-1)
@@ -432,21 +421,19 @@ void CNNObjectiveType6::Save(FILE* file) { SaveType56(file, m_RepInstance, m_Sys
 bool CNNObjectiveType6::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
 // Retail: 0x06f250c0
 int CNNObjectiveType6::GetType() { return NNOBJ_TYPE6; }
-// new(0x54).
 // Retail: 0x06f1a330
 CMissionObjective* CNNObjectiveType6::Clone() { return new CNNObjectiveType6(*this); }
 
 // ---------------------------------------------------------------------------------------
-// Type 7 (vtable 06fb8c5c)
+// Type 7
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f19cd0 case 7 (base ctor inlined).
 CNNObjectiveText::CNNObjectiveText(CMissionObject* inMission)
     : CMissionObjective(inMission)
 {
 }
 
-// FUN_06f1a560 (deleting form 06f1a540).
+// Retail: 0x06f1a560
 CNNObjectiveText::~CNNObjectiveText()
 {
 }
@@ -467,15 +454,13 @@ bool CNNObjectiveText::BuildDescription()
 // Retail: 0x06f250d0
 int CNNObjectiveText::GetType() { return NNOBJ_TEXT; }
 
-// new(0x50).
 // Retail: 0x06f1a3e0
 CMissionObjective* CNNObjectiveText::Clone() { return new CNNObjectiveText(*this); }
 
 // ---------------------------------------------------------------------------------------
-// Type 8 (vtable 06fb8c40)
+// Type 8
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f19cd0 case 8.
 CNNObjectiveCount::CNNObjectiveCount(CMissionObject* inMission)
     : CMissionObjective(inMission)
 {
@@ -500,7 +485,6 @@ bool CNNObjectiveCount::BuildDescription()
 // Retail: 0x06f1a480
 int CNNObjectiveCount::GetType() { return NNOBJ_COUNT; }
 
-// new(0x3c).
 // Retail: 0x06f1a490
 CMissionObjective* CNNObjectiveCount::Clone() { return new CNNObjectiveCount(*this); }
 
@@ -556,7 +540,7 @@ bool __cdecl DeleteMissionObjective(CMissionObjective** objective)
 }
 
 // The factory result of "type" is not tested: a type outside 1..8 before any
-// valid one calls Parse through null, as retail does.
+// valid one calls Parse through null, as in the original.
 // Retail: 0x06f1a630
 void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, MissionObjectiveList* list)
 {
@@ -564,8 +548,8 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
     nicknameID.Clear();
     unsigned char hiddenValue = 0;
     CMissionObjective* objective = nullptr;
-    // Retail never initialises this local; every [NNObjective] in the shipped DATA has a state
-    // key, so the port's 0 is never observed.
+    // The original leaves this unset; every [NNObjective] in the shipped data has a state
+    // key, so the 0 here is never observed.
     int state = 0;
 
     while (reader->ReadValue())
@@ -652,7 +636,7 @@ void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list)
 }
 
 // ---------------------------------------------------------------------------------------
-// MissionObjectiveList (vtables 06fb479c / 06fb478c)
+// MissionObjectiveList
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f1ca70
@@ -660,7 +644,6 @@ MissionObjectiveList::MissionObjectiveList()
 {
 }
 
-// Inlined in FUN_06f1cee0.
 MissionObjectiveList::MissionObjectiveList(MissionObjectiveList const& other)
 {
     *this = other;
@@ -672,7 +655,7 @@ MissionObjectiveList::~MissionObjectiveList()
     Clear();
 }
 
-// FUN_06f1cb40 (the erase is vslot 3 = 06eb7850).
+// Retail: 0x06f1cb40
 void MissionObjectiveList::Clear()
 {
     std::list<CMissionObjective*>::iterator it = m_Objectives.begin();
@@ -684,7 +667,7 @@ void MissionObjectiveList::Clear()
     }
 }
 
-// FUN_06f1caa0 (Clear inlined).
+// Retail: 0x06f1caa0
 MissionObjectiveList& MissionObjectiveList::operator=(MissionObjectiveList const& other)
 {
     Clear();

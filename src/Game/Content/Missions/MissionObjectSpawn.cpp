@@ -8,13 +8,13 @@
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "Guides/Guides.h"             // CGuideDescBase / CMetaBehavior (init_metabehavior)
+#include "Guides/Guides.h"
 #include "SpaceSupport/ShipFormations.h"
 #include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"
-#include "NPCs/NpcNames.h"           // TU42 NPC names (FUN_06f319b0 / 06f319d0 / 06f31910 / 06f31d40)
+#include "NPCs/NpcNames.h"
 #include "Comms/Voices.h"
-#include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
+#include "Universe/SystemInfo.h"
 #include "Common/NewCharDB.h"
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
@@ -29,7 +29,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The 9 dwords of a rotation copied as one block.
+    // The rotation copied as one block.
     void CopyRotation(Matrix* dest, Matrix const* source)
     {
         *dest = *source;
@@ -49,7 +49,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
     std::vector<CMissionShip>::iterator ship = group->Ships.begin();
     for (; ship != group->Ships.end(); ++ship)
     {
-        // A default block (FUN_06f33500).
+        // A default block.
         blocks.push_back(CContentNpcShipParams());
         CContentNpcShipParams* params = &blocks.back();
 
@@ -69,7 +69,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         if (ship->RandomName != 0)
         {
             // The gender from the [NPC] voice's roles (1, then 2), else from the faction
-            // (FUN_06f319b0).
+            // (PickNpcNameGender).
             if (npc->Voice == 0)
             {
                 PickNpcNameGender(npc->Affiliation, &name);
@@ -86,7 +86,6 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
                 else
                     PickNpcNameGender(npc->Affiliation, &name);
             }
-            // BuildNpcName = FUN_06f319d0, CreateNpcNameReputation = FUN_06f31910.
             NpcNameRequest request;
             BuildNpcName(npc->Affiliation, &request, &name, false);
             if (params->ReputationHandle != nullptr)
@@ -98,7 +97,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         }
         else
         {
-            // From the [NPC] block (FUN_06f31d40).
+            // From the [NPC] block.
             if (params->ReputationHandle != nullptr)
             {
                 params->ReputationHandle->Release();
@@ -109,8 +108,8 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
 
         params->Nickname = ship->Nickname.Data;
 
-        // The npc_ship_arch from the mission's own table (+0x198, FUN_06f32480 +
-        // FUN_06f348f0), else from npcships.ini (FUN_06f34a40).
+        // The npc_ship_arch from the mission's own table (NpcShipArchs), else from
+        // npcships.ini.
         NpcShipArch* arch = FindNpcShipArch(&npc->NpcShipArch.ID, &NpcShipArchs);
         if (arch != nullptr)
         {
@@ -132,8 +131,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         for (int index = 0; index < (int)params->CommCostume.AccessoryCount; ++index)
             params->CommCostume.AccessoryIDs[index] = npc->Appearance.AccessoryIDs[index];
 
-        // No head or no voice: the faction's picks (costume FUN_06f4f430, voice FUN_06f4f620)
-        // with the name's gender.
+        // No head or no voice: the faction's picks with the name's gender.
         if ((npc->Appearance.PartIDs[0] & ID_VALUE_MASK) == 0 || (npc->Voice & ID_VALUE_MASK) == 0)
         {
             CFactionProps* faction = GetFactionProps(&npc->Affiliation);
@@ -181,13 +179,12 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
 
             if (group->OrientationFlag == 0)
             {
-                // FUN_06f243d0: placed at the heading / range, facing away from the anchor.
+                // Placed at the heading / range, facing away from the anchor.
                 PlaceFacingAnchor(&anchor, &group->RelPosHeading, &group->RelPosRange, &local);
             }
             else
             {
-                // The position only (TransformXform is slot +0x28); the rotation stays
-                // identity.
+                // The position only; the rotation stays identity.
                 Vector offset;
                 offset.x = (float)(std::cos((double)group->RelPosHeading) *
                                               group->RelPosRange);
@@ -200,7 +197,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
             }
         }
 
-        // A ship with a positive radius (DAT_06fb444c) is moved to an empty spot when its
+        // A ship with a positive radius is moved to an empty spot when its
         // position is taken.
         if (FindContentPlayerState(PlayerID) != nullptr)
         {
@@ -235,7 +232,6 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         params->ControllerID = ControllerID;
         params->LabelIDs = ship->LabelIDs;
         params->DockIndex = group->ArrivalDockIndex;
-        // Retail assigns the vector inline (same 8-byte pairs).
         params->Cargo.clear();
         std::vector<MissionShipCargo>::iterator cargo = ship->Cargo.begin();
         for (; cargo != ship->Cargo.end(); ++cargo)
@@ -253,7 +249,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         if (named != nullptr)
             named->Jumper = ship->Jumper;
 
-        // "init_objectives": the [ObjList]'s directives (+0x100; FUN_06f20230 inlined).
+        // "init_objectives": the [ObjList]'s directives (ObjLists).
         std::map<unsigned int, MissionDirectiveList>::iterator objList =
             ObjLists.find(ship->InitObjectives.ID);
         if (objList != ObjLists.end())
@@ -282,8 +278,8 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
             desc->AddRef();
     }
 
-    // A named formation lays the blocks out around the placement (FUN_06f66c80; retail looks
-    // the formation up twice); an unknown one stops the creation.
+    // A named formation lays the blocks out around the placement (the formation is looked up
+    // twice, as in the original); an unknown one stops the creation.
     if (!group->Formation.IsEmpty())
     {
         if (FindFormation(&group->Formation.ID) != nullptr)
@@ -292,12 +288,12 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
             noFormation = true;
     }
 
-    // The dock target: the record's +0xdc, or the "arrival_obj" solar.
+    // The dock target: the record's ArrivalObjID, or the "arrival_obj" solar.
     unsigned int dockTarget = group->ArrivalObjID;
     if (group->ArrivalObj.Length != 0)
         dockTarget = GetSolarID(&group->ArrivalObj);
 
-    // CreateNpcShips (TU58 FUN_06f73810) in the record's system, else in the player's.
+    // CreateNpcShips in the record's system, else in the player's.
     if (group->System != nullptr)
     {
         if (!noFormation)
@@ -339,10 +335,10 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     info.SystemID = playerSystem != nullptr ? playerSystem->GetSystemID() : 0;
 
     // A solar with a positive radius whose record position is taken moves to an empty spot.
-    // Retail quirk: the gender slot below shares its stack dword with System, and the
-    // GetEmptyPos branch stores its PosSelectionType 3 there. PickGender (FUN_06f4f7c0)
-    // overwrites it only when the faction has voices, so otherwise PickSpaceCostume compares
-    // this leftover (a heap pointer or 3) with the costume genders (0/1/2) and never matches.
+    // As in the original, the gender starts as the system record pointer, or as
+    // POS_SEL_3D_VOLUME after the GetEmptyPos branch. PickGender overwrites it only when the
+    // faction has voices, so otherwise PickSpaceCostume compares this leftover (a heap pointer
+    // or 3) with the costume genders (0/1/2) and never matches.
     int genderSlot = (int)reinterpret_cast<uintptr_t>(system);
     Vector position = solar->Position;
     if (playerSystem != nullptr && solar->Radius > 0.0f)
@@ -383,7 +379,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     }
     pub::Reputation::SetAffiliation(info.VibeGroupID, solar->Faction);
 
-    // No head or no voice: the faction's picks, starting from GenderSlot (see above).
+    // No head or no voice: the faction's picks, starting from genderSlot (see above).
     if ((solar->SpaceCostume.PartIDs[0] & ID_VALUE_MASK) == 0 || (solar->VoiceID & ID_VALUE_MASK) == 0)
     {
         CFactionProps* faction = GetFactionProps(&solar->Faction);
@@ -393,8 +389,8 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
             faction->PickGender(&gender);
             if ((solar->SpaceCostume.PartIDs[0] & ID_VALUE_MASK) == 0)
             {
-                // Retail passes &Info+0x40, which is laid out as a Costume; the pick writes it
-                // only on success, so the copy round trip leaves Info as it was otherwise.
+                // The original passes info's costume fields as a Costume; the pick writes it
+                // only on success, so the copy round trip leaves info as it was otherwise.
                 Costume infoCostume;
                 infoCostume.PartIDs[0] = info.CostumeHead;
                 infoCostume.PartIDs[1] = info.CostumeBody;
@@ -468,7 +464,6 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     if (markIt != MarkObjNames.end())
         pub::Player::MarkObj(PlayerID, solar->SpaceObjID, 1);
 
-    // AddMissionObject = FUN_06f743e0.
     playerSystem->AddMissionObject(solar->SpaceObjID);
     return true;
 }
@@ -547,7 +542,8 @@ bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform 
     return result;
 }
 
-// FUN_06f171a0 (TU58 FUN_06f746f0). The cached player state is not null-tested.
+// The cached player state is not null-tested.
+// Retail: 0x06f171a0
 void CMissionObject::DestroyMissionObjects()
 {
     std::list<MissionSolar>::iterator it = MissionSolars.begin();
@@ -558,7 +554,7 @@ void CMissionObject::DestroyMissionObjects()
         system->DestroyMissionObjects();
 }
 
-// The prefix of FUN_06f14780.
+// The NPC goes into NpcObjects; its [Invulnerables] and [Decloaked] rows are applied.
 void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
 {
     CContentNpcShip* npc = *npcParms;

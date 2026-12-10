@@ -21,22 +21,20 @@ struct CContentPlayerState;
 class CMissionObject;
 
 // ---------------------------------------------------------------------------------------
-// Mission objective base (vtable 06fb8ccc, 7 slots; base ctor FUN_06f19f90, dtor FUN_06f1a5c0).
-// Slots 1-5 are purecall (LAB_06fa9030) in the base. Eight derived classes, one per type id
-// (slot 4), are built by the factory FUN_06f19cd0; the INI [NNObjective] loader
-// (FUN_06f1a630) names types 1-4 "base", "navmarker", "ids", "rep_inst". Retail has no RTTI for
-// them; the port names 1-4 after those keys, 5, 7 and 8 after what they hold, and 6 (the same
-// body as 5, created by nothing) by its type id.
+// Mission objective base. Eight derived classes, one per type id (GetType), are built by the
+// factory CreateMissionObjective; the [NNObjective] loader LoadNNObjective names types 1-4
+// "base", "navmarker", "ids", "rep_inst". Types 1-4 are named after those keys, 5, 7 and 8
+// after what they hold, and 6 (the same body as 5, created by nothing) by its type id.
 // ---------------------------------------------------------------------------------------
-// CMissionObjective::GetType ids = the cases of the factory FUN_06f19cd0 (CreateMissionObjective).
-// 1-4 are named after the [NNObjective] "type" keywords (FUN_06f1a630), 5-8 after their classes.
+// CMissionObjective::GetType ids = the cases of CreateMissionObjective.
+// 1-4 are named after the [NNObjective] "type" keywords, 5-8 after their classes.
 enum MissionObjectiveType
 {
     NNOBJ_BASE = 1,          // "base", CNNObjectiveBase
     NNOBJ_NAVMARKER = 2,     // "navmarker", CNNObjectiveNavMarker
     NNOBJ_IDS = 3,           // "ids", CNNObjectiveIDs
     NNOBJ_REP_INST = 4,      // "rep_inst", CNNObjectiveRepInst
-    NNOBJ_PATH = 5,         // CNNObjectivePath (the slot 11 path objectives)
+    NNOBJ_PATH = 5,         // CNNObjectivePath (the BuildPathObjectives path objectives)
     NNOBJ_TYPE6 = 6,         // CNNObjectiveType6
     NNOBJ_TEXT = 7,         // CNNObjectiveText (a ready FmtStr)
     NNOBJ_COUNT = 8,         // CNNObjectiveCount (one int)
@@ -45,30 +43,29 @@ enum MissionObjectiveType
 class CMissionObjective
 {
 public:
-    // FUN_06f19f90 (base part). Type is 4; +0x18 = mission +8 when the mission is non-null.
+    // Type is 4; PlayerState = the mission's PlayerState when the mission is non-null.
     explicit CMissionObjective(CMissionObject* inMission);
-    // The base part of every slot 5 clone.
+    // The base part of every Clone.
     CMissionObjective(CMissionObjective const& other);
-    // Slot 0, 06f1a520 -> FUN_06f1a5c0.
     virtual ~CMissionObjective();
-    // Slot 1 (+0x04): read the rest of the "type" key (values 1..).
+    // Read the rest of the "type" key (values 1..).
     virtual void Parse(INIReader* reader) = 0;
-    // Slot 2 (+0x08): write the "type" values after "type = %d, " (FUN_06f1a8e0).
+    // Write the "type" values after "type = %d, " (SaveNNObjectives).
     virtual void Save(FILE* file) = 0;
-    // Slot 3 (+0x0c): rebuild the FmtStr at +0x20 from the fields; every override returns 1.
+    // Rebuild Objective.Description from the fields; every override returns true.
     virtual bool BuildDescription() = 0;
-    // Slot 4 (+0x10): the type id 1..8.
+    // The type id 1..8.
     virtual int GetType() = 0;
-    // Slot 5 (+0x14): new copy (FUN_06f1d110 keeps it in the player's +0x28 list).
+    // New copy (CMissionPlayer::SendObjectives keeps it in the player's sent list).
     virtual CMissionObjective* Clone() = 0;
-    // Other->GetType() == GetType() and FmtStr +0x20 equal.
+    // other->GetType() == GetType() and the descriptions equal.
     virtual bool IsSame(CMissionObjective* other);
 
 protected:
-    // The type 5 and 6 slot 1 to 3 bodies, shared by both classes on their own fields.
-    // Retail quirk in the parse: the position is stored +0x48 = value 8, +0x4c = value 7,
-    // +0x50 = value 6, the reverse of the x, y, z order the save writes, so retail reloads such
-    // a save swapped.
+    // The type 5 and 6 Parse / Save / BuildDescription bodies, shared by both classes on their
+    // own fields. As in the original, the parse stores the position as x = value 8, y = value 7,
+    // z = value 6, the reverse of the x, y, z order the save writes, so such a save reloads
+    // swapped.
     void ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
                      FmtStr::NavMarker& marker);
     void SaveType56(FILE* file, int repInstance, unsigned int systemID,
@@ -78,23 +75,23 @@ protected:
                      FmtStr::NavMarker const& marker);
 
 public:
-    unsigned char Hidden;                                // +0x04 ("hidden"/"state = HIDDEN"; skipped by FUN_06f1d110)
-    IDString Nickname;                                   // +0x08 ("nickname", CreateID or number)
+    unsigned char Hidden;                                // "hidden" / "state = HIDDEN"; skipped by SendObjectives
+    IDString Nickname;                                   // "nickname", CreateID or number
 
-    int IDs;                                              // +0x0c mad-lib string id (1 -> Type = (Type & 0x80) | 9)
+    int IDs;                                              // mad-lib string id (1 -> Type = (Type & 0x80) | 9)
 
-    int Index;                                            // +0x10 index sent to the client, -1 = none
+    int Index;                                            // index sent to the client, -1 = none
     CMissionObject* Mission;
-    CContentPlayerState* PlayerState;                     // +0x18 (mission +8 at construction)
+    CContentPlayerState* PlayerState;                     // the mission's PlayerState at construction
 
-    pub::Player::MissionObjective Objective;              // +0x1c Type ("state"), +0x20 FmtStr
+    pub::Player::MissionObjective Objective;              // Type ("state"), Description
 };
 
-// Type 1, vtable 06fb8d20, 0x3c bytes: "base, <base nickname or id>, <ids>".
+// Type 1: "base, <base nickname or id>, <ids>".
 class CNNObjectiveBase : public CMissionObjective
 {
 public:
-    // FUN_06f19cd0 case 1: FUN_06f19f90 + vtable; +0x38 left unset.
+    // m_BaseID is left unset.
     explicit CNNObjectiveBase(CMissionObject* inMission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
@@ -106,11 +103,11 @@ private:
     unsigned int m_BaseID;
 };
 
-// Type 2, vtable 06fb8d04, 0x4c bytes: "navmarker, <system>, <ids>, <int>, x, y, z".
+// Type 2: "navmarker, <system>, <ids>, <int>, x, y, z".
 class CNNObjectiveNavMarker : public CMissionObjective
 {
 public:
-    // FUN_06f19cd0 case 2: FUN_06f19f90 + vtable; +0x38..+0x4b left unset.
+    // m_Marker is left unset.
     explicit CNNObjectiveNavMarker(CMissionObject* inMission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
@@ -118,7 +115,7 @@ public:
     int GetType() override;
     CMissionObjective* Clone() override;
 
-    // Stores the marker's system, its +0x04 int and its position, in that order.
+    // Stores the marker's system, its Field04 int and its position, in that order.
     void SetMarker(unsigned int systemID, int field04, Vector const& position)
     {
         m_Marker.SystemID = systemID;
@@ -127,14 +124,14 @@ public:
     }
 
 private:
-    FmtStr::NavMarker m_Marker;                             // +0x38 system, +0x3c int, +0x40 position
+    FmtStr::NavMarker m_Marker;
 };
 
-// Type 3, vtable 06fb8ce8, 0x38 bytes: "ids, <ids>".
+// Type 3: "ids, <ids>".
 class CNNObjectiveIDs : public CMissionObjective
 {
 public:
-    explicit CNNObjectiveIDs(CMissionObject* inMission);  // FUN_06f19cd0 case 3
+    explicit CNNObjectiveIDs(CMissionObject* inMission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
@@ -142,12 +139,10 @@ public:
     CMissionObjective* Clone() override;
 };
 
-// Type 4, vtable 06fb8cb0, 0x80 bytes:
-// "rep_inst, <system>, <ids>, <int>, x, y, z, <mission label>".
+// Type 4: "rep_inst, <system>, <ids>, <int>, x, y, z, <mission label>".
 class CNNObjectiveRepInst : public CMissionObjective
 {
 public:
-    // FUN_06f19cd0 case 4 (base ctor inlined).
     explicit CNNObjectiveRepInst(CMissionObject* inMission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
@@ -158,18 +153,15 @@ public:
     FixedString<0x30> const& GetLabel() const { return m_Label; }
 
 private:
-    FixedString<0x30> m_Label;                                  // +0x38 (len), +0x3c chars
-    FmtStr::NavMarker m_Marker;                             // +0x6c system, +0x70 int, +0x74 position
+    FixedString<0x30> m_Label;
+    FmtStr::NavMarker m_Marker;
 };
 
-// Types 5 and 6 (vtables 06fb8c94 / 06fb8c78, 0x54 bytes): same slot 1-3 bodies, created by
-// code (FUN_06f19cd0 with 5 from the slot 11 path builder LAB_06f1b9f0). Both derive straight
-// from the base: the type 6 clone FUN_06f1a330 stores 06fb8ccc then 06fb8c78 with no 06fb8c94
-// in between (retail keeps even the dead base vtable stores), so there is no 5 -> 6 base.
+// Types 5 and 6: the same Parse / Save / BuildDescription bodies, created by code (type 5 by
+// BuildPathObjectives). Both derive straight from the base.
 class CNNObjectivePath : public CMissionObjective
 {
 public:
-    // FUN_06f19cd0 case 5/6.
     explicit CNNObjectivePath(CMissionObject* inMission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
@@ -177,15 +169,15 @@ public:
     int GetType() override;
     CMissionObjective* Clone() override;
 
-    // The fields the slot 11 path builder writes: the reputation instance, the connection's
-    // system, then the marker's position, +0x04 = 1 and the current system.
+    // The fields BuildPathObjectives writes: the reputation instance, the connection's
+    // system, then the marker's position, Field04 = 1 and the current system.
     void FillPath(int repInstance, unsigned int gotoSystemID, unsigned int currentSystemID,
                   Vector const& point);
 
     FmtStr::NavMarker const& GetMarker() const { return m_Marker; }
 
 private:
-    int m_RepInstance;                                      // +0x38 (-1 = none)
+    int m_RepInstance;                                      // -1 = none
     unsigned int m_SystemID;
     FmtStr::NavMarker m_Marker;
 };
@@ -201,17 +193,15 @@ public:
     CMissionObjective* Clone() override;
 
 private:
-    int m_RepInstance;                                      // +0x38 (-1 = none)
+    int m_RepInstance;                                      // -1 = none
     unsigned int m_SystemID;
     FmtStr::NavMarker m_Marker;
 };
 
-// Type 7, vtable 06fb8c5c, 0x50 bytes: a ready FmtStr at +0x38; slots 1/2 are FUN_06ebf6f0
-// (no-ops). Destructor FUN_06f1a560 (deleting 06f1a540).
+// Type 7: a ready FmtStr; Parse and Save are no-ops.
 class CNNObjectiveText : public CMissionObjective
 {
 public:
-    // FUN_06f19cd0 case 7 (base ctor inlined), FmtStr inline ctor FUN_06eac680 at +0x38.
     explicit CNNObjectiveText(CMissionObject* inMission);
     ~CNNObjectiveText() override;
     void Parse(INIReader* reader) override;
@@ -226,11 +216,11 @@ private:
     FmtStr m_Text;
 };
 
-// Type 8, vtable 06fb8c40, 0x3c bytes: one int appended to the mad lib; slots 1/2 FUN_06ebf6f0.
+// Type 8: one int appended to the mad lib; Parse and Save are no-ops.
 class CNNObjectiveCount : public CMissionObjective
 {
 public:
-    explicit CNNObjectiveCount(CMissionObject* inMission); // FUN_06f19cd0 case 8
+    explicit CNNObjectiveCount(CMissionObject* inMission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
@@ -241,49 +231,46 @@ public:
     unsigned int Count;
 };
 
-// New objective of Type (1..8) into *Out, true when *Out is non-null.
-// Any other type leaves *Out untouched.
+// New objective of type (1..8) into *out, true when *out is non-null.
+// Any other type leaves *out untouched.
 bool __cdecl CreateMissionObjective(int type, CMissionObject* mission, CMissionObjective** out);
-// Text is non-null, non-empty and starts with a digit or '-'. The TU38
-// parsers inline the same test on their TString copies.
+// text is non-null, non-empty and starts with a digit or '-'. The objective
+// parsers inline the same test on their FixedString copies.
 bool __cdecl IsNumberText(char const* text);
-// Delete *Objective (vslot 0 with 1) when set, clear it, return 1.
+// Delete *objective when set, clear it, return true.
 bool __cdecl DeleteMissionObjective(CMissionObjective** objective);
 
 class MissionObjectiveList;
-// One [NNObjective] section -> a new objective appended to List.
+// One [NNObjective] section -> a new objective appended to list.
 void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, MissionObjectiveList* list);
-// An [NNObjective] section per objective of List.
+// An [NNObjective] section per objective of list.
 void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list);
 
-// Owning list of objectives, vtable 06fb479c (0x10 bytes: vtable, list +4). Slots: 06eb78e0
-// deleting dtor (dtor 06eb7900), 06ebf720 no-op, 06eb7890 erase range, 06eb7850 erase one.
-// Ctor FUN_06f1ca70. The derived class MissionOwnedObjectiveList (vtable 06fb478c) reuses
-// every slot body.
+// Owning list of objectives. The derived class MissionOwnedObjectiveList reuses every body.
 class MissionObjectiveList
 {
 public:
     MissionObjectiveList();
     ~MissionObjectiveList();
-    // Inlined in FUN_06f1cee0: FUN_06f1ca70, then FUN_06f1caa0(Other).
+    // The default constructor, then operator=(other).
     MissionObjectiveList(MissionObjectiveList const& other);
-    // FUN_06f1caa0: delete own elements, then append a slot 5 clone of each of Other's.
+    // Delete own elements, then append a Clone of each of other's.
     MissionObjectiveList& operator=(MissionObjectiveList const& other);
-    // FUN_06f1cb40: delete every element and erase its node (vslot 3 per node).
+    // Delete every element and erase its node.
     void Clear();
-    // Delete and erase [First, Last). Retail's null Last means the node
-    // after First; callers pass std::next(First) for that.
+    // Delete and erase [first, last). The original's null last means the node
+    // after first; callers pass std::next(first) for that.
     void EraseRange(std::list<CMissionObjective*>::iterator first,
                     std::list<CMissionObjective*>::iterator last);
-    // Insert before Where a clone of each of Source's objectives, each
-    // clone's mission (+0x14) set to InMission.
+    // Insert before where a clone of each of source's objectives, each
+    // clone's Mission set to inMission.
     void InsertClones(std::list<CMissionObjective*>::iterator where,
                       MissionObjectiveList const* source, CMissionObject* inMission);
-    // FUN_06f1cc40: factory FUN_06f19cd0, push_back when created; returns the object.
+    // CreateMissionObjective, push_back when created; returns the object.
     CMissionObjective* Add(int type, CMissionObject* inMission);
     // Delete and unlink the first element, if any.
     void PopFront();
-    // The first element's slot 4, 0 when empty.
+    // The first element's GetType, 0 when empty.
     int GetFrontType();
     // The first element, null when empty.
     CMissionObjective* GetFront();
@@ -295,20 +282,18 @@ public:
     void PushFront(CMissionObjective* objective) { m_Objectives.push_front(objective); }
 
 private:
-    std::list<CMissionObjective*> m_Objectives;            // +0x04 (alloc byte, head +0x08, size +0x0c)
+    std::list<CMissionObjective*> m_Objectives;
 };
 
 class CMissionPlayer;
 
-// The derived objective list, vtable 06fb478c (0x14 bytes): the base plus +0x10. Ctor
-// FUN_06eb7830; built inline by FUN_06f1b6d0 (player +8 and +0x28), the DestroyMission ctor
-// (+0x248) and FUN_06f1cee0. Copy construction and assignment are the implicit ones (base
-// part, then +0x10), as inlined in FUN_06f1cee0. No user destructor (slot 0 is the base's
-// 06eb78e0).
+// The derived objective list: the base plus Owner. Held by CMissionPlayer (its objectives and
+// its sent list) and by DestroyMission. Copy construction and assignment are the implicit ones
+// (base part, then Owner); no user destructor.
 class MissionOwnedObjectiveList : public MissionObjectiveList
 {
 public:
-    // +0x10: 0 from the ctor; the player ctor stores the player itself in its +8 list. Retail
-    // never reads it except to copy it (FUN_06f1cee0).
+    // Null at first; the player constructor stores the player itself in its objective list.
+    // Nothing reads it except to copy it.
     CMissionPlayer* Owner = nullptr;
 };

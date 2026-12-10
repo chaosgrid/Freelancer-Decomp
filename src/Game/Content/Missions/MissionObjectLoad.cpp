@@ -1,4 +1,4 @@
-// CMissionObject::LoadMission (slot 25) and the [Msn*] records it fills: the constructors and
+// CMissionObject::LoadMission and the [Msn*] records it fills: the constructors and
 // copies of MissionLoot, MissionSolar, MissionMetaBehaviorList, CMissionShip and MissionShipGroup,
 // with the value readers of each section.
 //
@@ -7,9 +7,9 @@
 #include "MissionObject.h"
 
 #include "Core/ContentInternal.h"
-#include "Guides/Guides.h"             // CContentGuide (mission ship slot +0x68), LoadMetaBehavior
-#include "MissionDialogs.h"     // TU28 g_MissionDialogs / MissionDialog ([Dialog])
-#include "MissionObjList.h"     // LoadObjList (TU40 FUN_06f25260), CObjListDirective
+#include "Guides/Guides.h"
+#include "MissionDialogs.h"
+#include "MissionObjList.h"
 #include "NPCs/PilotPersonalities.h"
 #include "Encounters/RandomEncounters.h"
 #include "Universe/SystemInfo.h"
@@ -23,17 +23,17 @@
 #include <string.h>
 
 // ---------------------------------------------------------------------------------------
-// LoadMission (slot 25, FUN_06f172f0) and its records
+// LoadMission and its records
 // ---------------------------------------------------------------------------------------
 
-// ContentMathEngine() (DAT_06fd070c) is defined in Core/Content.cpp (ContentInternal.h).
+// ContentMathEngine() is defined in Core/Content.cpp (ContentInternal.h).
 
 // Helpers local to this file.
 namespace
 {
-    // The orientation keys of FUN_06f172f0 and FUN_06f18eb0: values read in the order 2, 1,
-    // 0, 3 (W v0, X v1, Y v2, Z v3), scaled by 1 / FUN_06f18be0 (x87 sum W^2 + X^2 + Y^2 + Z^2)
-    // with each product stored as float.
+    // The [MsnLoot] orientation key: values read in the order 2, 1, 0, 3 (w value 0, x value 1,
+    // y value 2, z value 3), scaled by 1 / length (the x87 sum w^2 + x^2 + y^2 + z^2) with each
+    // product stored as float.
     void ReadMissionOrientation(INIReader* reader, Matrix* outMatrix)
     {
         float const y = reader->GetValueFloat(2);
@@ -125,7 +125,7 @@ namespace
         }
     }
 
-    // The [MsnSolar] orientation key inlines its own normalisation, which differs in x87
+    // The [MsnSolar] orientation key has its own normalisation, which differs in x87
     // order: the sum runs W^2 + Z^2 + Y^2 + X^2 and 1 / length is stored as float before the
     // products.
     void ReadMissionSolarOrientation(INIReader* reader, Matrix* outMatrix)
@@ -146,7 +146,7 @@ namespace
     }
 
     // [MsnSolar] values. The nickname, faction, archetype, loadout, base and label keys read the
-    // value with the no-index get_value_string (IAT 06fb3054).
+    // value with the no-index GetValueString.
     void LoadMissionSolarValues(INIReader* reader, MissionSolar* solar)
     {
         while (reader->ReadValue())
@@ -179,7 +179,7 @@ namespace
             }
             else if (reader->IsValue("pilot"))
             {
-                // Only when FUN_06f3e020 returns exactly 1.
+                // Only when GetPilotPersonality succeeds.
                 unsigned int pilotID = CreateID(reader->GetValueString(0));
                 if (GetPilotPersonality(&pilotID, &solar->PilotPersonality))
                     solar->Pilot = 1;
@@ -247,8 +247,7 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
         }
         else if (reader->IsValue("npc_ship_file"))
         {
-            // OpenContentDataINI (FUN_06f24280) is not tested; LoadNpcShipArchs =
-            // FUN_06f32510.
+            // The OpenContentDataINI result is not tested.
             INIReader npcShipReader;
             OpenContentDataINI(reader->GetValueString(0), &npcShipReader);
             LoadNpcShipArchs(&npcShipReader, &NpcShipArchs);
@@ -259,10 +258,10 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
 
 namespace
 {
-    // The values of one [MsnShip]/[MsnFormation] section into Group, the new last
-    // record of Groups (+0xb8). The template ship slot is appended first and Current is that
-    // slot; "formation" and "ship" drop it (Current = null). The keys that write through Current
-    // have no null test (retail neither).
+    // The values of one [MsnShip]/[MsnFormation] section into group, the new last
+    // record of groups. The template ship slot is appended first and current is that
+    // slot; "formation" and "ship" drop it (current = null). The keys that write through current
+    // have no null test, as in the original.
     // Retail: 0x06f18eb0
     void LoadMissionShipValues(INIReader* reader, MissionShipGroup* group,
                                std::list<MissionShipGroup>* groups)
@@ -292,13 +291,13 @@ namespace
             }
             else if (reader->IsValue("init_objectives"))
             {
-                // Only while +0x64 is empty.
+                // Only while InitMetaBehavior is empty.
                 if (current->InitMetaBehavior.IsEmpty())
                     current->InitObjectives.ID = CreateID(reader->GetValueString(0));
             }
             else if (reader->IsValue("init_metabehavior"))
             {
-                // Only while +0x54 is empty.
+                // Only while InitObjectives is empty.
                 if (current->InitObjectives.IsEmpty())
                     current->InitMetaBehavior.ID = CreateID(reader->GetValueString(0));
             }
@@ -351,7 +350,7 @@ namespace
             }
             else if (reader->IsValue("rel_pos"))
             {
-                // The heading is in degrees (DAT_06fb6060 = pi/180).
+                // The heading is in degrees.
                 group->RelPos = 1;
                 group->RelPosHeading = reader->GetValueFloat(0) * 0.0174532925f;
                 group->RelPosObj = reader->GetValueString(1);
@@ -394,7 +393,7 @@ namespace
                 }
                 FixedString<0x30> shipName;
                 shipName = reader->GetValueString(0);
-                // The first record of Groups with that name (strcmp) gives a copy of its first
+                // The first record of groups with that name (strcmp) gives a copy of its first
                 // slot, then leaves the list.
                 std::list<MissionShipGroup>::iterator it = groups->begin();
                 for (; it != groups->end(); ++it)
@@ -414,7 +413,7 @@ namespace
     }
 } // namespace
 
-// The stack template in FUN_06f172f0.
+// The template LoadMission appends.
 MissionLoot::MissionLoot()
     : SpaceObjID(0)
     , Spawned(0)
@@ -423,7 +422,7 @@ MissionLoot::MissionLoot()
     , CannotJettison(0)
 {
     Nickname.Clear();
-    // FUN_06f18c10. Retail does not write LootInfo +0x62/+0x63.
+    // The original leaves two bytes of LootInfo unwritten; the memset here zeroes them.
     std::memset(&Info, 0, sizeof(Info));
     Info.Orientation.e[0][0] = 1.0f;
     Info.Orientation.e[1][1] = 1.0f;
@@ -434,7 +433,7 @@ MissionLoot::MissionLoot()
     RelPosOffset = {0.0f, 0.0f, 0.0f};
 }
 
-// The stack template in FUN_06f172f0.
+// The template LoadMission appends.
 MissionSolar::MissionSolar()
     : SpaceObjID(0)
     , Spawned(0)
@@ -456,7 +455,7 @@ MissionSolar::MissionSolar()
     Orientation.e[1][1] = 1.0f;
     Orientation.e[2][2] = 1.0f;
     Position = {0.0f, 0.0f, 0.0f};
-    // FUN_06eac5b0 leaves the accessories as they are.
+    // The accessories are left as they are.
     SpaceCostume.PartIDs[0] = 0;
     SpaceCostume.PartIDs[1] = 0;
     SpaceCostume.PartIDs[2] = 0;
@@ -464,10 +463,10 @@ MissionSolar::MissionSolar()
     SpaceCostume.AccessoryCount = 0;
 }
 
-// MissionDirectiveList's bodies (FUN_06f20230 copy, FUN_06ed2a00 Clear) are in
-// ObjListDirective.h.
+// MissionDirectiveList's bodies are in ObjListDirective.h.
 
-// FUN_06f20230 (the same body as the directive list copy).
+// The same body as the directive list copy.
+// Retail: 0x06f20230
 MissionMetaBehaviorList::MissionMetaBehaviorList(MissionMetaBehaviorList const& other)
     : Items(other.Items)
 {
@@ -476,7 +475,6 @@ MissionMetaBehaviorList::MissionMetaBehaviorList(MissionMetaBehaviorList const& 
         (*it)->AddRef();
 }
 
-// Inlined in FUN_06f172f0 and the +0x114 node value dtor (FUN_06f1e120).
 MissionMetaBehaviorList::~MissionMetaBehaviorList()
 {
     std::list<CMetaBehavior*>::iterator it = Items.begin();
@@ -485,7 +483,7 @@ MissionMetaBehaviorList::~MissionMetaBehaviorList()
     Items.clear();
 }
 
-// The template in FUN_06f18eb0.
+// The template LoadMissionShipValues appends.
 CMissionShip::CMissionShip()
     : Jumper(0)
     , OriginalJumpFlag(0)
@@ -501,7 +499,6 @@ CMissionShip::CMissionShip()
     InitMetaBehavior.Clear();
 }
 
-// The unwind states follow the member order.
 // Retail: 0x06ed2a60
 CMissionShip::CMissionShip(CMissionShip const& other)
     : Nickname(other.Nickname)
@@ -615,7 +612,7 @@ void CMissionObject::LoadMission(INIReader* reader)
         }
         else if (reader->IsHeader("MsnRandEnc"))
         {
-            // A stack record, copied to the end of +0x98 when the section is done.
+            // A local record, copied to the end of RandEncs when the section is done.
             MissionRandEnc record;
             while (reader->ReadValue())
             {
@@ -627,7 +624,7 @@ void CMissionObject::LoadMission(INIReader* reader)
                 else if (reader->IsValue("encounter_type"))
                 {
                     // "TL_Attack" / "SP_Attack" replace both objects and the populator reads the
-                    // rest of the section into the parameters (slot 4 +0x10). Any other type
+                    // rest of the section into the parameters. Any other type
                     // keeps the objects.
                     char const* type = reader->GetValueString(0);
                     char const* paramsName = nullptr;
@@ -679,7 +676,7 @@ void CMissionObject::LoadMission(INIReader* reader)
         }
         else if (reader->IsHeader("MetaBehavior"))
         {
-            // LoadMetaBehavior = FUN_06f065e0. A duplicate id keeps the first list.
+            // A duplicate id keeps the first list.
             MissionMetaBehaviorList objects;
             IDString nickname;
             nickname.Clear();
