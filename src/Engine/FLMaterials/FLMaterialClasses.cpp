@@ -1024,10 +1024,10 @@ void* __thiscall CGenericPropertyMaterial::GetParameterAddress(unsigned long ind
     case GENERIC_PROPERTY_SPECULAR: result = &m_Material.Specular; break;
     case GENERIC_PROPERTY_SPECULAR_POWER: result = &m_Material.Power; break;
     case GENERIC_PROPERTY_OPACITY: result = &m_Material.Diffuse.a; break;
-    case GENERIC_PROPERTY_TEXTURE_NAME: result = m_TextureBlock; break;
-    case GENERIC_PROPERTY_TEXTURE_WRAP: result = (void*)((uintptr_t)(m_TextureBlock) + 0x1c); break;
-    case GENERIC_PROPERTY_TEXTURE_ADDRESS_U: result = (void*)((uintptr_t)(m_TextureBlock) + 0x20); break;
-    case GENERIC_PROPERTY_TEXTURE_ADDRESS_V: result = (void*)((uintptr_t)(m_TextureBlock) + 0x24); break;
+    case GENERIC_PROPERTY_TEXTURE_NAME: result = &m_TextureBlock[0].Name; break;
+    case GENERIC_PROPERTY_TEXTURE_WRAP: result = &m_TextureBlock[0].Wrap; break;
+    case GENERIC_PROPERTY_TEXTURE_ADDRESS_U: result = &m_TextureBlock[0].AddressU; break;
+    case GENERIC_PROPERTY_TEXTURE_ADDRESS_V: result = &m_TextureBlock[0].AddressV; break;
     default: result = nullptr; break;
     }
     return result;
@@ -1351,10 +1351,10 @@ void* __thiscall CColorizeMaterial::GetParameterAddress(unsigned long index)
     case COLORIZE_SPECULAR: result = &m_Material.Specular; break;
     case COLORIZE_SPECULAR_POWER: result = &m_Material.Power; break;
     case COLORIZE_OPACITY: result = &m_Material.Diffuse.a; break;
-    case COLORIZE_TEXTURE_NAME: result = m_TextureBlock; break;
-    case COLORIZE_TEXTURE_WRAP: result = (void*)((uintptr_t)(m_TextureBlock) + 0x1c); break;
-    case COLORIZE_TEXTURE_ADDRESS_U: result = (void*)((uintptr_t)(m_TextureBlock) + 0x20); break;
-    case COLORIZE_TEXTURE_ADDRESS_V: result = (void*)((uintptr_t)(m_TextureBlock) + 0x24); break;
+    case COLORIZE_TEXTURE_NAME: result = &m_TextureBlock[0].Name; break;
+    case COLORIZE_TEXTURE_WRAP: result = &m_TextureBlock[0].Wrap; break;
+    case COLORIZE_TEXTURE_ADDRESS_U: result = &m_TextureBlock[0].AddressU; break;
+    case COLORIZE_TEXTURE_ADDRESS_V: result = &m_TextureBlock[0].AddressV; break;
     case COLORIZE_OPTIONS: result = &m_ColorizeOptionsFlags; break;
     default: result = nullptr; break;
     }
@@ -1860,14 +1860,14 @@ void* __thiscall CNomadMaterial::GetParameterAddress(unsigned long index)
     switch (index)
     {
     case NOMAD_DIFFUSE: result = &m_NomadDiffuseColor[0]; break;
-    case NOMAD_DIFFUSE_TEXTURE_NAME: result = m_TextureBlock; break;
-    case NOMAD_DIFFUSE_TEXTURE_WRAP: result = (void*)((uintptr_t)(m_TextureBlock) + 0x1c); break;
-    case NOMAD_DIFFUSE_TEXTURE_ADDRESS_U: result = (void*)((uintptr_t)(m_TextureBlock) + 0x20); break;
-    case NOMAD_DIFFUSE_TEXTURE_ADDRESS_V: result = (void*)((uintptr_t)(m_TextureBlock) + 0x24); break;
-    case NOMAD_NOMAD_TEXTURE_NAME: result = (void*)((uintptr_t)(m_TextureBlock) + 0x2c); break;
-    case NOMAD_NOMAD_TEXTURE_WRAP: result = (void*)((uintptr_t)(m_TextureBlock) + 0x48); break;
-    case NOMAD_NOMAD_TEXTURE_ADDRESS_U: result = (void*)((uintptr_t)(m_TextureBlock) + 0x4c); break;
-    case NOMAD_NOMAD_TEXTURE_ADDRESS_V: result = (void*)((uintptr_t)(m_TextureBlock) + 0x50); break;
+    case NOMAD_DIFFUSE_TEXTURE_NAME: result = &m_TextureBlock[0].Name; break;
+    case NOMAD_DIFFUSE_TEXTURE_WRAP: result = &m_TextureBlock[0].Wrap; break;
+    case NOMAD_DIFFUSE_TEXTURE_ADDRESS_U: result = &m_TextureBlock[0].AddressU; break;
+    case NOMAD_DIFFUSE_TEXTURE_ADDRESS_V: result = &m_TextureBlock[0].AddressV; break;
+    case NOMAD_NOMAD_TEXTURE_NAME: result = &m_TextureBlock[1].Name; break;
+    case NOMAD_NOMAD_TEXTURE_WRAP: result = &m_TextureBlock[1].Wrap; break;
+    case NOMAD_NOMAD_TEXTURE_ADDRESS_U: result = &m_TextureBlock[1].AddressU; break;
+    case NOMAD_NOMAD_TEXTURE_ADDRESS_V: result = &m_TextureBlock[1].AddressV; break;
     default: result = nullptr; break;
     }
     return result;
@@ -1886,7 +1886,7 @@ Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext* /*Context*/)
     if (m_SecondTexture != 0)
     {
         // The second of Nomad's two allocated texture records.
-        const unsigned long* second = m_TextureBlock + (0x2C / 4);
+        const FlmTextureRecord* second = &m_TextureBlock[1];
         PipelineSetTextureStageTexture(m_Pipeline, m_StageCounter, TextureHandleAt(second));
         ApplyTssFromTextureBlock(m_StageCounter, second);
         PipelineSetTextureStageState(m_Pipeline, m_StageCounter, D3DTSS_COLOROP, D3DTOP_ADD);
@@ -2389,14 +2389,11 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
 {
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
-        unsigned char* entry = (unsigned char*)(m_TextureBlock) +
-                               index * FLM_TEXTURE_VERIFY_ENTRY_SIZE;
-        const int playbackGroupID = *(const int*)(entry + 4);
-        unsigned long* handle = (unsigned long*)(entry + 8);
-        if (playbackGroupID == -1)
-            *handle = 0;
-        else if (entry[0x28] == 0)
-            m_TextureLibrary->GetFrame(playbackGroupID, -1, handle);
+        FlmTextureRecord* record = &m_TextureBlock[index];
+        if (record->PlaybackGroupID == -1)
+            record->Handle = 0;
+        else if (record->SingleFrame == 0)
+            m_TextureLibrary->GetFrame(record->PlaybackGroupID, -1, &record->Handle);
     }
 
     if (m_MaterialLibrary != nullptr)

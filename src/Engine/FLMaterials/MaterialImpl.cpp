@@ -634,13 +634,11 @@ void CMaterialImpl::ReleaseMaterialResources()
 {
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
-        unsigned char* entry = (unsigned char*)(m_TextureBlock) +
-                               index * FLM_TEXTURE_VERIFY_ENTRY_SIZE;
-        int* playbackGroupID = (int*)(entry + 4);
-        if (*playbackGroupID != -1)
+        FlmTextureRecord* record = &m_TextureBlock[index];
+        if (record->PlaybackGroupID != -1)
         {
-            m_TextureLibrary->DecRefByID(*playbackGroupID);
-            *playbackGroupID = -1;
+            m_TextureLibrary->DecRefByID(record->PlaybackGroupID);
+            record->PlaybackGroupID = -1;
         }
     }
     // All groups are released before the elements are torn down in reverse order.
@@ -648,10 +646,9 @@ void CMaterialImpl::ReleaseMaterialResources()
     {
         for (unsigned long remaining = m_TextureVerifyCount; remaining != 0; --remaining)
         {
-            unsigned char* entry = (unsigned char*)(m_TextureBlock) +
-                                   (remaining - 1) * FLM_TEXTURE_VERIFY_ENTRY_SIZE;
-            std::free(*(void**)(entry));
-            *(void**)(entry) = nullptr;
+            FlmTextureRecord* record = &m_TextureBlock[remaining - 1];
+            std::free(record->Name);
+            record->Name = nullptr;
         }
     }
     delete[] m_TextureBlock;
@@ -755,20 +752,17 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     }
     if (m_TextureVerifyCount != 0)
     {
-        const size_t wordCount = (size_t)(m_TextureVerifyCount) *
-                                 (FLM_TEXTURE_VERIFY_ENTRY_SIZE / sizeof(unsigned long));
-        m_TextureBlock = new unsigned long[wordCount];
+        m_TextureBlock = new FlmTextureRecord[m_TextureVerifyCount];
         for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
         {
-            unsigned char* entry = (unsigned char*)(m_TextureBlock) +
-                                   index * FLM_TEXTURE_VERIFY_ENTRY_SIZE;
-            *(void**)(entry) = nullptr;
-            *(int*)(entry + 4) = -1;
-            *(unsigned long*)(entry + 8) = 0;
-            *(unsigned long*)(entry + 0x1C) = 4;
-            *(unsigned long*)(entry + 0x20) = 0;
-            *(unsigned long*)(entry + 0x24) = 0;
-            entry[0x28] = 0;
+            FlmTextureRecord* record = &m_TextureBlock[index];
+            record->Name = nullptr;
+            record->PlaybackGroupID = -1;
+            record->Handle = 0;
+            record->Wrap = 4;
+            record->AddressU = 0;
+            record->AddressV = 0;
+            record->SingleFrame = 0;
         }
     }
     for (unsigned long index = 0; index < paramCount; ++index)
@@ -854,14 +848,11 @@ Genresult DACOM_API CMaterialImpl::ResolveTextures(float /*Delta*/)
 {
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
-        unsigned char* entry = (unsigned char*)(m_TextureBlock) +
-                               index * FLM_TEXTURE_VERIFY_ENTRY_SIZE;
-        const int playbackGroupID = *(const int*)(entry + 4);
-        unsigned long* handle = (unsigned long*)(entry + 8);
-        if (playbackGroupID == -1)
-            *handle = 0;
-        else if (entry[0x28] == 0)
-            m_TextureLibrary->GetFrame(playbackGroupID, -1, handle);
+        FlmTextureRecord* record = &m_TextureBlock[index];
+        if (record->PlaybackGroupID == -1)
+            record->Handle = 0;
+        else if (record->SingleFrame == 0)
+            m_TextureLibrary->GetFrame(record->PlaybackGroupID, -1, &record->Handle);
     }
     return GR_OK;
 }
@@ -1059,17 +1050,13 @@ Genresult __thiscall CMaterialImpl::Setup()
     void* resolvedRecord; // Not cleared before FindTextureByCRC, as in the original.
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
-        unsigned char* entry = (unsigned char*)(m_TextureBlock) +
-                               index * FLM_TEXTURE_VERIFY_ENTRY_SIZE;
+        FlmTextureRecord* record = &m_TextureBlock[index];
         ITextureLibrary2* library = m_TextureLibrary;
-        const int oldPlaybackGroupID = *(int*)(entry + 4);
-        int* playbackGroupID = (int*)(entry + 4);
-        unsigned long* resolvedHandle = (unsigned long*)(entry + 8);
-        const char* name = *(const char* const*)(entry);
-        unsigned char* singleFrameFlag = entry + 0x28;
-        *resolvedHandle = 0;
-        *playbackGroupID = -1;
-        *singleFrameFlag = 1;
+        const int oldPlaybackGroupID = record->PlaybackGroupID;
+        const char* name = record->Name;
+        record->Handle = 0;
+        record->PlaybackGroupID = -1;
+        record->SingleFrame = 1;
         bool verified = true;
         if (name != nullptr)
         {
@@ -1078,15 +1065,15 @@ Genresult __thiscall CMaterialImpl::Setup()
             {
                 int frameCount;
                 library->GetFrameCount(resolvedRecord, &frameCount);
-                *singleFrameFlag = frameCount == 1 ? 1 : 0;
-                if (library->CreatePlaybackGroup(resolvedRecord, playbackGroupID) >= 0 &&
-                    *singleFrameFlag != 0)
-                    library->GetFrame(*playbackGroupID, 0, resolvedHandle);
+                record->SingleFrame = frameCount == 1 ? 1 : 0;
+                if (library->CreatePlaybackGroup(resolvedRecord, &record->PlaybackGroupID) >= 0 &&
+                    record->SingleFrame != 0)
+                    library->GetFrame(record->PlaybackGroupID, 0, &record->Handle);
                 library->ReleaseTextureRecord(resolvedRecord);
             }
             else
             {
-                name = *(const char* const*)(entry);
+                name = record->Name;
                 verified = std::strcmp(name, "(None)") == 0;
             }
         }
@@ -1096,9 +1083,7 @@ Genresult __thiscall CMaterialImpl::Setup()
             continue;
 
         char message[0x2000];
-        name = *(const char* const*)(
-            (const unsigned char*)(m_TextureBlock) +
-            index * FLM_TEXTURE_VERIFY_ENTRY_SIZE);
+        name = m_TextureBlock[index].Name;
         FormatFdumpText(message, "texture verify failed: %s: %s",
                      m_InstanceName, name);
         FlmFdump(FDUMP_NOTICE, g_ImplFile, 0x23F, "NOTICE", message);
@@ -1206,7 +1191,7 @@ void CMaterialImpl::RecomputeOpacityFlags()
     if (m_AlphaBlend != 0)
         return;
     int actualFormat = PixelFormatFromD3D(0);
-    const unsigned long handle = m_TextureBlock[2];
+    const unsigned long handle = m_TextureBlock->Handle;
     if (handle == 0)
         return;
     if (m_Pipeline->GetTextureFormat((void*)(handle), &actualFormat) < 0)
@@ -1236,19 +1221,19 @@ void* __thiscall CMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
 }
 
 // Apply this texture entry's coordinates and wrapping to the selected stage.
-void CMaterialImpl::ApplyTssFromTextureBlock(unsigned long stage, const unsigned long* block)
+void CMaterialImpl::ApplyTssFromTextureBlock(unsigned long stage, const FlmTextureRecord* record)
 {
-    unsigned long const coord = (block[7] >= 4) ? (block[7] - 4) : 0;
+    unsigned long const coord = (record->Wrap >= 4) ? (record->Wrap - 4) : 0;
     PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_TEXCOORDINDEX, coord);
-    PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSU, block[8] + 1);
-    PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSV, block[9] + 1);
+    PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSU, record->AddressU + 1);
+    PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSV, record->AddressV + 1);
 }
 
 // The texture handle of a texture entry; callers hand it to SetTextureStageTexture right
 // before the stage setup above.
-unsigned long CMaterialImpl::TextureHandleAt(const unsigned long* block) const
+unsigned long CMaterialImpl::TextureHandleAt(const FlmTextureRecord* record) const
 {
-    return block[2];
+    return record->Handle;
 }
 
 bool CMaterialImpl::ContextWantsColorVertex(MaterialSubmitContext* context) const

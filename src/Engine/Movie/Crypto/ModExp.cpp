@@ -208,38 +208,13 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
     return 1;
 }
 
-struct WindowPair
-{
-    int First;
-    int Second;
-};
-
-// Helpers local to this file.
-namespace
-{
-    // Slot records are 0x204 bytes apart, starting 0x140 bytes into the frame; the use count
-    // sits 0x200 bytes after a record's data.
-    unsigned int* WindowSlot(unsigned char* frame, int index)
-    {
-        return (unsigned int*)(frame + 0x140 + (index * 0x204));
-    }
-
-    unsigned int* WindowFlag(unsigned char* frame, int index)
-    {
-        return (unsigned int*)(frame + 0x340 + (index * 0x204));
-    }
-} // namespace
-
 // Signed sliding-window exponentiation. window is accepted only for 3..7.
-// state (frame + 0x2c) is the object Movie_QueueOrCommitFieldLimbs, Movie_RecordWindowSumDiff,
-// Movie_AdvanceFieldRecordStates and Movie_CommitFieldSlot index: state[0] success,
-// state[1] kind is 2 or 3, state[2] refill counter, state[3] window half, state[4] field holder.
-// frame + 0x11184 is the depth counter, state[0x4456].
+// state is the object Movie_QueueOrCommitFieldLimbs, Movie_RecordWindowSumDiff,
+// Movie_AdvanceFieldRecordStates and Movie_CommitFieldSlot work on.
 // Retail: 0x06ac5610
 long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void* exponent, int exponentCount, void* dest, void* fieldHolder)
 {
-    unsigned char frame[0x11578];
-    unsigned int* state = (unsigned int*)(frame + 0x2c);
+    MovieExponentState state;
     unsigned int* fieldObject = *(unsigned int**)fieldHolder;
     unsigned int* exponentLimbs = (unsigned int*)exponent;
     int* field = (int*)fieldHolder;
@@ -247,10 +222,10 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
     unsigned int limbCount = fieldObject[0];
     unsigned int kindFlag = 0;
     unsigned int bitLength = (unsigned int)LimbBitLength((int)exponent, exponentCount);
-    unsigned int* bufD = (unsigned int*)(frame + 0xd584);
-    unsigned int* bufDA = (unsigned int*)(frame + 0xda84);
-    unsigned int* bufDf = (unsigned int*)(frame + 0xdf84);
-    WindowPair* pairs = (WindowPair*)(frame + 0x40);
+    unsigned int* bufD = state.Accumulator;
+    unsigned int* bufDA = state.Product;
+    unsigned int* bufDf = state.Scratch;
+    MovieWindowPair* pairs = state.Pairs;
     int pairCount = 0;
     int windowBase;
     int accum;
@@ -258,19 +233,19 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
     unsigned char* cursor;
     unsigned int index;
 
-    *(unsigned int*)(frame + 0x11184) = 0;
+    state.Depth = 0;
     if (fieldObject[2] == 2 || fieldObject[2] == 3)
     {
         kindFlag = 1;
     }
-    state[1] = kindFlag;
-    state[2] = 0;
-    state[3] = half;
-    *(void**)(state + 4) = fieldHolder;
-    state[0] = 1;
+    state.BinaryField = (int)kindFlag;
+    state.RecordCount = 0;
+    state.Half = (int)half;
+    state.FieldHolder = static_cast<MovieFieldRecord*>(fieldHolder);
+    state.Success = 1;
     if ((unsigned int)window < 3 || (unsigned int)window > 7)
     {
-        state[0] = 0;
+        state.Success = 0;
     }
 
     if ((int)half >= 0)
@@ -279,26 +254,26 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
         index = 0;
         while (filled != 0)
         {
-            if (state[0] != 0 && StoreFieldUnit(WindowSlot(frame, (int)index), field) != 0)
+            if (state.Success != 0 && StoreFieldUnit(state.Slots[index].Limbs, field) != 0)
             {
-                state[0] = 1;
+                state.Success = 1;
             }
             else
             {
-                state[0] = 0;
+                state.Success = 0;
             }
-            *WindowFlag(frame, (int)index) = 0;
+            state.Slots[index].UseCount = 0;
             index = index + 1;
             filled = filled - 1;
         }
     }
 
-    if ((window - 3) != 0 && state[0] != 0)
+    if ((window - 3) != 0 && state.Success != 0)
     {
         int shift = window - 3;
         int step = 0;
         int limit = window - 3;
-        while (state[0] != 0 && step != limit)
+        while (state.Success != 0 && step != limit)
         {
             unsigned int power = 1u << shift;
             unsigned int spanCount = power - (unsigned int)(step & 1);
@@ -312,8 +287,8 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                 {
                     pairs[pairIndex].First = (int)triple;
                     pairs[pairIndex].Second = (int)k;
-                    *WindowFlag(frame, (int)triple) = *WindowFlag(frame, (int)triple) + 1;
-                    *WindowFlag(frame, (int)k) = *WindowFlag(frame, (int)k) + 1;
+                    state.Slots[triple].UseCount = state.Slots[triple].UseCount + 1;
+                    state.Slots[k].UseCount = state.Slots[k].UseCount + 1;
                     pairIndex = pairIndex + 1;
                     k = k + 1;
                 }
@@ -327,7 +302,7 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
     accum = 0;
     bitIndex = 0;
     cursor = (unsigned char*)base;
-    while ((bitIndex < bitLength || accum != 0) && state[0] != 0)
+    while ((bitIndex < bitLength || accum != 0) && state.Success != 0)
     {
         unsigned int threshold;
         unsigned int squareAt;
@@ -358,11 +333,11 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                     sign = 0xffffffff;
                     magnitude = (unsigned int)(-digit);
                 }
-                Movie_QueueOrCommitFieldLimbs(bufD, magnitude, state, sign);
+                Movie_QueueOrCommitFieldLimbs(bufD, magnitude, &state, sign);
             }
             if (accum < 0)
             {
-                state[0] = 0;
+                state.Success = 0;
             }
             else
             {
@@ -370,7 +345,7 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                 aligned = aligned << (window & 0x1f);
                 if (accum != aligned)
                 {
-                    state[0] = 0;
+                    state.Success = 0;
                 }
             }
             bound = (unsigned int)window * (unsigned int)span;
@@ -378,13 +353,13 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
             {
                 windowBase = (int)threshold;
                 accum = accum >> (window & 0x1f);
-                if (state[0] != 0 && SeedFieldWork((unsigned int*)cursor, bufD, field, bufDf) != 0)
+                if (state.Success != 0 && SeedFieldWork((unsigned int*)cursor, bufD, field, bufDf) != 0)
                 {
-                    state[0] = 1;
+                    state.Success = 1;
                 }
                 else
                 {
-                    state[0] = 0;
+                    state.Success = 0;
                 }
                 cursor = cursor + (limbCount * 8);
             }
@@ -396,7 +371,7 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
             {
                 break;
             }
-            if (state[0] == 0)
+            if (state.Success == 0)
             {
                 break;
             }
@@ -407,26 +382,26 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
             accum = accum / 2;
             if (MultiplyFieldLimbs(bufD, bufD, field, bufDf) == 0)
             {
-                state[0] = 0;
+                state.Success = 0;
             }
             else
             {
-                state[0] = 1;
+                state.Success = 1;
             }
             windowBase = windowBase + 1;
             squareAt = squareAt + 1;
         }
         if ((unsigned int)bitIndex < (unsigned int)windowBase || bitIndex > ((unsigned int)window + (unsigned int)windowBase))
         {
-            state[0] = 0;
+            state.Success = 0;
         }
         bitIndex = bitIndex + 1;
     }
 
-    if (state[0] != 0)
+    if (state.Success != 0)
     {
         unsigned int changed = 1;
-        while (state[0] != 0 && changed != 0)
+        while (state.Success != 0 && changed != 0)
         {
             int written = 0;
             int write = 0;
@@ -441,16 +416,16 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
                     int second = pairs[read].Second;
                     int sum = first + second;
                     int diff = first - second;
-                    if (*WindowFlag(frame, sum) == 0 && *WindowFlag(frame, diff) == 0)
+                    if (state.Slots[sum].UseCount == 0 && state.Slots[diff].UseCount == 0)
                     {
-                        Movie_RecordWindowSumDiff(WindowSlot(frame, sum), WindowSlot(frame, diff), first, second, (int*)state);
-                        if (state[0] == 0 || StoreFieldUnit(WindowSlot(frame, sum), field) == 0 || StoreFieldUnit(WindowSlot(frame, diff), field) == 0)
+                        Movie_RecordWindowSumDiff(state.Slots[sum].Limbs, state.Slots[diff].Limbs, first, second, &state);
+                        if (state.Success == 0 || StoreFieldUnit(state.Slots[sum].Limbs, field) == 0 || StoreFieldUnit(state.Slots[diff].Limbs, field) == 0)
                         {
-                            state[0] = 0;
+                            state.Success = 0;
                         }
                         else
                         {
-                            state[0] = 1;
+                            state.Success = 1;
                         }
                     }
                     else
@@ -466,10 +441,10 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
             }
             changed = (written != previous) ? 1u : 0u;
             pairCount = written;
-            if (changed == 0 && state[2] != 0)
+            if (changed == 0 && state.RecordCount != 0)
             {
                 changed = 1;
-                Movie_AdvanceFieldRecordStates((int*)state);
+                Movie_AdvanceFieldRecordStates(&state);
             }
         }
     }
@@ -480,89 +455,89 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
         index = 1;
         while (left != 0)
         {
-            if (*WindowFlag(frame, (int)index) != 0 && state[0] != 0)
+            if (state.Slots[index].UseCount != 0 && state.Success != 0)
             {
-                state[0] = 0;
+                state.Success = 0;
             }
             index = index + 1;
             left = left - 1;
         }
     }
-    if (state[0] != 0 && Movie_LoadFieldOne(bufDA, field, bufDf) != 0)
+    if (state.Success != 0 && Movie_LoadFieldOne(bufDA, field, bufDf) != 0)
     {
-        state[0] = 1;
+        state.Success = 1;
     }
     else
     {
-        state[0] = 0;
+        state.Success = 0;
     }
 
-    if (state[0] != 0)
+    if (state.Success != 0)
     {
         int powerShift = window - 3;
         unsigned int powerStep = 0;
         unsigned int powerLimit = (unsigned int)(window - 3);
-        while (state[0] != 0 && powerStep <= powerLimit)
+        while (state.Success != 0 && powerStep <= powerLimit)
         {
             unsigned int power = 1u << (powerShift & 0x1f);
-            unsigned int* slot = WindowSlot(frame, (int)(power * 3));
+            unsigned int* slot = state.Slots[power * 3].Limbs;
             if (MultiplyFieldLimbs(bufDA, bufDA, field, bufDf) == 0 || Movie_SeedAndMultiplyLimbs(bufDA, slot, bufDA, (unsigned int*)field, bufDf) == 0 || StoreFieldUnit(slot, field) == 0)
             {
-                state[0] = 0;
+                state.Success = 0;
             }
             else
             {
-                state[0] = 1;
+                state.Success = 1;
             }
             powerStep = powerStep + 1;
             powerShift = powerShift - 1;
         }
     }
-    if (state[0] != 0)
+    if (state.Success != 0)
     {
-        if (SeedFieldWork(WindowSlot(frame, 4), bufD, field, bufDf) != 0 && MultiplyFieldLimbs(bufD, bufD, field, bufDf) != 0 && Movie_SeedAndMultiplyLimbs(bufD, WindowSlot(frame, 2), bufD, (unsigned int*)field, bufDf) != 0 && Movie_MultiplyPairedLimbs(bufD, bufDA, bufD, (unsigned int*)field, bufDf) != 0 && Movie_SeedAndMultiplyLimbs(bufDA, WindowSlot(frame, 1), bufDA, (unsigned int*)field, bufDf) != 0)
+        if (SeedFieldWork(state.Slots[4].Limbs, bufD, field, bufDf) != 0 && MultiplyFieldLimbs(bufD, bufD, field, bufDf) != 0 && Movie_SeedAndMultiplyLimbs(bufD, state.Slots[2].Limbs, bufD, (unsigned int*)field, bufDf) != 0 && Movie_MultiplyPairedLimbs(bufD, bufDA, bufD, (unsigned int*)field, bufDf) != 0 && Movie_SeedAndMultiplyLimbs(bufDA, state.Slots[1].Limbs, bufDA, (unsigned int*)field, bufDf) != 0)
         {
-            state[0] = 1;
+            state.Success = 1;
         }
         else
         {
-            state[0] = 0;
+            state.Success = 0;
         }
     }
-    if (state[0] != 0)
+    if (state.Success != 0)
     {
         if (MultiplyFieldLimbs(bufD, bufD, field, bufDf) != 0 && Movie_MultiplyPairedLimbs(bufD, bufDA, bufDA, (unsigned int*)field, bufDf) != 0 && Movie_ScalePairByTail(bufDA, (unsigned int*)dest, field, bufDf) != 0)
         {
-            state[0] = 1;
+            state.Success = 1;
         }
         else
         {
-            state[0] = 0;
+            state.Success = 0;
         }
     }
 
     if ((int)half < 1)
-        return (long)state[0];
+        return (long)state.Success;
 
     int slot = 1;
     while (slot <= (int)half)
     {
-        if (state[0] == 0)
+        if (state.Success == 0)
         {
             return 0;
         }
-        if (*WindowFlag(frame, slot) != 0)
+        if (state.Slots[slot].UseCount != 0)
         {
-            state[0] = 0;
+            state.Success = 0;
         }
         if (slot > 4)
         {
-            if (Movie_FieldElementIsUnit((int)WindowSlot(frame, slot), field) == 0)
+            if (Movie_FieldElementIsUnit((int)state.Slots[slot].Limbs, field) == 0)
             {
-                state[0] = 0;
+                state.Success = 0;
             }
         }
         slot = slot + 1;
     }
-    return (long)state[0];
+    return (long)state.Success;
 }

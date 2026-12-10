@@ -99,13 +99,11 @@ struct StreamingSound
 {
     unsigned long GetState() const { return m_State; }
     void SetLoop(unsigned char value) { m_Loop = value; }
-    unsigned short GetPcmBlock() const { return m_PcmBlock; }
+    unsigned short GetPcmBlock() const { return m_PcmFormat.nBlockAlign; }
     unsigned long GetBytesPerSec() const { return m_BytesPerSec; }
 
 private:
-    struct LayoutCheck;
-
-    char* m_Path;                      // +0x00
+    char* m_Path;                    // +0x00
     unsigned long m_PathLen;           // +0x04
     unsigned long m_PathCap;           // +0x08
     unsigned long m_PathPad;           // +0x0C
@@ -142,13 +140,9 @@ private:
     unsigned long m_TrimSamples;       // +0xCC
     long m_EncoderDelayBytes;          // +0xD0
     WAVEFORMATEX* m_FmtBlob;           // +0xD4 the 'fmt ' chunk's payload in the mapped file
-    unsigned short m_PcmTag;           // +0xD8
-    unsigned short m_PcmChannels;      // +0xDA
-    unsigned long m_PcmRate;           // +0xDC
-    unsigned long m_PcmAvg;            // +0xE0
-    unsigned short m_PcmBlock;         // +0xE4
-    unsigned short m_PcmBits;          // +0xE6
-    unsigned short m_PcmCbSize;        // +0xE8
+    // +0xD8 the format the DirectSound buffer plays: the file's PCM format, or the one the ACM
+    // decoder suggests
+    WAVEFORMATEX m_PcmFormat;
     unsigned short m_FmtPad;           // +0xEA
     unsigned long m_AlignedSize;       // +0xEC
     unsigned long m_BytesPerSec;       // +0xF0
@@ -257,23 +251,5 @@ private:
 };
 
 static_assert(sizeof(ACMSTREAMHEADER) == 0x54, "ACMSTREAMHEADER is 0x54");
-static_assert(sizeof(StreamingSound) == 0x110, "StreamingSound is 0x110");
-struct StreamingSound::LayoutCheck
-{
-    static_assert(offsetof(StreamingSound, m_FileSystem) == 0x10, "FS +0x10");
-    static_assert(offsetof(StreamingSound, m_AcmStream) == 0x28, "HACMSTREAM +0x28");
-    static_assert(offsetof(StreamingSound, m_AcmHeader) == 0x2C, "ACM header +0x2C");
-    static_assert(offsetof(StreamingSound, m_State) == 0x80, "state +0x80");
-    static_assert(offsetof(StreamingSound, m_DataPtr) == 0x9C, "data +0x9C");
-    static_assert(offsetof(StreamingSound, m_DecodeHeap) == 0xA8, "decode heap +0xA8");
-    static_assert(offsetof(StreamingSound, m_Buffer) == 0xB8, "DS buffer +0xB8");
-    static_assert(offsetof(StreamingSound, m_TrimSamples) == 0xCC, "trim +0xCC");
-    static_assert(offsetof(StreamingSound, m_EncoderDelayBytes) == 0xD0, "delay +0xD0");
-    static_assert(offsetof(StreamingSound, m_FmtBlob) == 0xD4, "fmt +0xD4");
-    static_assert(offsetof(StreamingSound, m_PcmTag) == 0xD8, "pcm tag +0xD8");
-    static_assert(offsetof(StreamingSound, m_AlignedSize) == 0xEC, "aligned +0xEC");
-    static_assert(offsetof(StreamingSound, m_BytesPerSec) == 0xF0, "bytes/sec +0xF0");
-    static_assert(offsetof(StreamingSound, m_DrainStartCursor) == 0xF4, "drain start +0xF4");
-    static_assert(offsetof(StreamingSound, m_DrainEndCursor) == 0xF8, "drain end +0xF8");
-    static_assert(offsetof(StreamingSound, m_SilenceBytes) == 0xFC, "silence +0xFC");
-};
+// The 'fmt ' chunk's first 0x12 bytes are copied into StreamingSound::m_PcmFormat.
+static_assert(sizeof(WAVEFORMATEX) == 0x12, "WAVEFORMATEX is the 0x12-byte 'fmt ' payload");

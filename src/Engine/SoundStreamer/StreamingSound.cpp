@@ -117,8 +117,8 @@ void StreamingSound::Construct(const char* name, IDAComponent* fs)
 
 unsigned long StreamingSound::PcmFrameBytes()
 {
-    const unsigned long bits = (unsigned long)m_PcmBits;
-    const unsigned long channels = (unsigned long)m_PcmChannels;
+    const unsigned long bits = (unsigned long)m_PcmFormat.wBitsPerSample;
+    const unsigned long channels = (unsigned long)m_PcmFormat.nChannels;
     const long product = (long)(bits * channels);
     return (unsigned long)((product + (product >> 31 & 7)) >> 3);
 }
@@ -383,7 +383,7 @@ void StreamingSound::ReopenAcmStream()
     acmStreamClose(m_AcmStream, 0);
     m_AcmStream = nullptr;
     WAVEFORMATEX* src = m_FmtBlob;
-    WAVEFORMATEX* dst = reinterpret_cast<WAVEFORMATEX*>(&m_PcmTag);
+    WAVEFORMATEX* dst = &m_PcmFormat;
     if (acmStreamOpen(&m_AcmStream, g_FraunhoferDriver, src, dst, nullptr, 0, 0,
                       ACM_STREAMOPENF_NONREALTIME) != 0)
         Fdump(FDUMP_ERROR, 0x3FD, "StreamingSound: unable to re-open stream");
@@ -633,7 +633,7 @@ void StreamingSound::PrefillAndPlay()
         (double)(unsigned long long)buffered / (double)byteRate;
     if (seconds < (double)thresh)
     {
-        const unsigned long block = m_PcmBlock;
+        const unsigned long block = m_PcmFormat.nBlockAlign;
         unsigned long want = 0;
         if (block != 0)
         {
@@ -786,7 +786,7 @@ bool StreamingSound::OpenAcmStream()
     if (m_DataPtr == nullptr)
         return false;
     WAVEFORMATEX* src = m_FmtBlob;
-    WAVEFORMATEX* dst = reinterpret_cast<WAVEFORMATEX*>(&m_PcmTag);
+    WAVEFORMATEX* dst = &m_PcmFormat;
     dst->wFormatTag = WAVE_FORMAT_PCM;
     if (acmFormatSuggest(g_FraunhoferDriver, src, dst, 0x12, ACM_FORMATSUGGESTF_WFORMATTAG) != 0)
         return false;
@@ -917,9 +917,9 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     if (tag == WAVE_FORMAT_PCM)
     {
         // Low dword of the int64 truncation.
-        CopyBytes(&m_PcmTag, m_FmtBlob, 0x12);
-        m_BytesPerSec = m_PcmAvg;
-        const double scaled = (double)(unsigned long long)m_PcmAvg *
+        CopyBytes(&m_PcmFormat, m_FmtBlob, sizeof(WAVEFORMATEX));
+        m_BytesPerSec = m_PcmFormat.nAvgBytesPerSec;
+        const double scaled = (double)(unsigned long long)m_PcmFormat.nAvgBytesPerSec *
                               (double)m_Threshold;
         requestBytes = (unsigned long)(long long)scaled;
     }
@@ -934,7 +934,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
                                         name));
             return false;
         }
-        m_BytesPerSec = m_PcmAvg;
+        m_BytesPerSec = m_PcmFormat.nAvgBytesPerSec;
         requestBytes = m_AcmHeader.cbDstLength;
     }
 
@@ -948,7 +948,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     desc.dwSize = 0x14;
     desc.dwFlags = DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN;
     desc.dwBufferBytes = requestBytes;
-    desc.lpwfxFormat = reinterpret_cast<WAVEFORMATEX*>(&m_PcmTag);
+    desc.lpwfxFormat = &m_PcmFormat;
     const HRESULT createHr = directSound->CreateSoundBuffer(&desc, &m_Buffer, nullptr);
     if (createHr < 0)
     {
@@ -959,7 +959,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
         return false;
     }
     // No buffer checks.
-    m_Buffer->GetFormat(reinterpret_cast<WAVEFORMATEX*>(&m_PcmTag), 0x12, nullptr);
+    m_Buffer->GetFormat(&m_PcmFormat, sizeof(WAVEFORMATEX), nullptr);
     m_BufferBytes = desc.dwBufferBytes;
     m_WriteCursor = 0;
     m_EmittedPcm = 0;

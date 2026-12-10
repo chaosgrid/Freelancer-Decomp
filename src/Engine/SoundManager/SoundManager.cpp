@@ -3167,14 +3167,27 @@ unsigned long DACOM_API CSoundManager::GetTickCountSlot()
     return GetTickCount();
 }
 
+// The record GetDeviceSnapshot fills; ISoundManager passes it as void*.
+struct SoundDeviceSnapshot
+{
+    unsigned long Unwritten;              // GetDeviceSnapshot leaves it as it is
+    unsigned long CapsFlags;
+    unsigned long MaxChannels;
+    unsigned long FreeHw3DBuffers;        // the count saved at device startup
+    // The device's current DSCAPS counts and GUID; written only while there is a device.
+    unsigned long FreeHw3DAllBuffers;
+    unsigned long FreeHwMixingAllBuffers;
+    GUID DeviceGUID;
+};
+
 // Retail: 0x06ee4ad0
 Genresult CSoundManager::GetDeviceSnapshot(void* out)
 {
     // No memset. The caps copies are dwFree*, not dwMax*.
-    unsigned char* bytes = static_cast<unsigned char*>(out);
-    memcpy(bytes + 4, &m_CapsFlags, sizeof(m_CapsFlags));
-    memcpy(bytes + 8, &m_MaxChannels, sizeof(m_MaxChannels));
-    memcpy(bytes + 12, &m_FreeHw3DBuffers, sizeof(m_FreeHw3DBuffers));
+    SoundDeviceSnapshot* snapshot = static_cast<SoundDeviceSnapshot*>(out);
+    snapshot->CapsFlags = m_CapsFlags;
+    snapshot->MaxChannels = m_MaxChannels;
+    snapshot->FreeHw3DBuffers = m_FreeHw3DBuffers;
     if (m_DirectSound == nullptr)
         return GR_OK;
 
@@ -3182,9 +3195,9 @@ Genresult CSoundManager::GetDeviceSnapshot(void* out)
     DSCAPS caps;
     caps.dwSize = 0x60;
     m_DirectSound->GetCaps(&caps);
-    memcpy(bytes + 0x10, &caps.dwFreeHw3DAllBuffers, sizeof(caps.dwFreeHw3DAllBuffers));
-    memcpy(bytes + 0x14, &caps.dwFreeHwMixingAllBuffers, sizeof(caps.dwFreeHwMixingAllBuffers));
-    memcpy(bytes + 0x18, &m_DeviceGUID, sizeof(GUID));
+    snapshot->FreeHw3DAllBuffers = caps.dwFreeHw3DAllBuffers;
+    snapshot->FreeHwMixingAllBuffers = caps.dwFreeHwMixingAllBuffers;
+    snapshot->DeviceGUID = m_DeviceGUID;
     return GR_OK;
 }
 

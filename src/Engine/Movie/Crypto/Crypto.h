@@ -314,11 +314,13 @@ long __stdcall Movie_LoadFieldOne(unsigned int* work, int* fieldHolder, unsigned
 // halves are first * u^2 and first's second group * u^3, where u is the unary of the tail.
 long __stdcall Movie_ScalePairByTail(unsigned int* first, unsigned int* second, int* fieldHolder, unsigned int* scratch);
 
+struct MovieExponentState;
+
 // Decrements the two window counters, then assigns the pair with sign +1 and -1.
-void __stdcall Movie_RecordWindowSumDiff(unsigned int* sumSlot, unsigned int* diffSlot, int first, int second, int* state);
+void __stdcall Movie_RecordWindowSumDiff(unsigned int* sumSlot, unsigned int* diffSlot, int first, int second, MovieExponentState* state);
 
 // Binds (first, second) to a window slot. sign selects copy or negate.
-void __stdcall Movie_AssignWindowSlot(unsigned int* first, unsigned int* second, int slot, int* state, int sign);
+void __stdcall Movie_AssignWindowSlot(unsigned int* first, unsigned int* second, int slot, MovieExponentState* state, int sign);
 
 // Kind 1: both halves equal the limbs at the field's Modulus. Otherwise the 2*field[0] limbs
 // are zero. Movie_CommitFieldSlot takes a nonzero result as success and skips the slot write.
@@ -358,20 +360,74 @@ unsigned int __stdcall Movie_SubtractScaledLimbs(int source, unsigned int digit,
 //
 // Retail: movie.dll, the field-record and exponent code.
 
-// One step of the record state machine; records are 0x410 bytes apart.
-void __stdcall Movie_AdvanceFieldRecordStates(int* context);
+// One (First, Second) pair of ExponentiateSlidingWindow: the window slots First + Second and
+// First - Second are filled from it once neither of them is still waiting for queued records.
+struct MovieWindowPair
+{
+    int First;
+    int Second;
+};
 
-// The depth, context[0x4456], must be 0 or 1.
-// *context == 0 returns slot and writes nothing. Every other path returns 0 or 1.
-long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, unsigned int* context, int sign);
+// One window slot of ExponentiateSlidingWindow.
+struct MovieWindowSlot
+{
+    unsigned int Limbs[0x80]; // the slot's element pair (two groups of the field's LimbCount)
+    // Raised for each pair and queued record that still writes the slot, lowered as they do.
+    int UseCount;
+};
+
+// A product queued for a window slot by Movie_QueueOrCommitFieldLimbs (State 1, three groups)
+// or Movie_AssignWindowSlot (State 2, two pairs). Movie_AdvanceFieldRecordStates resolves the
+// queued records together and commits each to its slot.
+struct MovieFieldQueueRecord
+{
+    unsigned int Limbs[0x100];
+    int Sign;        // the sign the result is committed with
+    int State;       // 1 or 2 when queued; the first pass of Movie_AdvanceFieldRecordStates sets 1..4
+    int Slot;        // the window slot the result goes to
+    int InverseIndex; // the MovieExponentState::Inverses entry the first pass picked
+};
+
+// The most records MovieExponentState holds; a full queue is resolved first.
+const int MOVIE_QUEUE_RECORD_COUNT = 0x14;
+
+// The working state of ExponentiateSlidingWindow (one local of it); the slot and queue helpers
+// below take it.
+struct MovieExponentState
+{
+    int Success;                     // 1 until a step fails
+    int BinaryField;                 // the field's Kind is 2 or 3
+    int RecordCount;                 // Records in use
+    int Half;                        // the highest window slot, 2^(window - 1)
+    MovieFieldRecord* FieldHolder;   // the fieldHolder argument of ExponentiateSlidingWindow
+    MovieWindowPair Pairs[0x20];
+    MovieWindowSlot Slots[0x41];
+    MovieFieldQueueRecord Records[MOVIE_QUEUE_RECORD_COUNT];
+    unsigned int Accumulator[0x140]; // the running result, three groups
+    unsigned int Product[0x140];     // the second running value of the final combination
+    unsigned int Scratch[0x280];     // the scratch of the field products
+    // Movie_AdvanceFieldRecordStates: the distinct denominators of the queued records, then
+    // their running products, which the batch inversion turns into the inverses.
+    unsigned int Denominators[MOVIE_QUEUE_RECORD_COUNT][0x40];
+    unsigned int Inverses[MOVIE_QUEUE_RECORD_COUNT][0x40];
+    unsigned int Depth;              // Movie_CommitFieldSlot nesting; 0 or 1 is accepted
+    unsigned int Saved[2][0x80];     // Movie_CommitFieldSlot: the slot's previous pair per depth
+};
+
+// One step of the record state machine: resolves every queued record and commits it.
+void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state);
+
+// The depth must be 0 or 1.
+// state->Success == 0 returns slot and writes nothing. Every other path returns 0 or 1.
+long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, MovieExponentState* state, int sign);
 
 // A zero high half returns that test's result. A high half equal to the field's One commits
 // the slot. Otherwise queues a state-1 record.
-long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int slot, unsigned int* context, unsigned int sign);
+long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int slot, MovieExponentState* state, unsigned int sign);
 
-// Returns the record index, then increments context[2].
-// While that count is 0x14, flushes through Movie_AdvanceFieldRecordStates.
-int __stdcall Movie_AllocateFieldRecord(int* context);
+// Returns the record index, then increments RecordCount.
+// While the queue is full, flushes through Movie_AdvanceFieldRecordStates.
+int __stdcall Movie_AllocateFieldRecord(MovieExponentState* state);
 
 // Seeds scratch + 5*n from value, then multiplies left by that seed.
 long __stdcall Movie_SeedAndMultiplyLimbs(unsigned int* left, unsigned int* value, unsigned int* dest, unsigned int* fieldHolder, unsigned int* scratch);

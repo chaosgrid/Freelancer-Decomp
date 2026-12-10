@@ -246,19 +246,10 @@ namespace
             {
                 savedFpeCode = ptd->FpeCode;
                 ptd->FpeCode = _FPE_EXPLICITGEN;
-                int offset = g_MovieFpeFirst * 12;
-                int index = g_MovieFpeFirst;
-                int limit = g_MovieFpeFirst + g_MovieFpeSpan;
-                if (index < limit)
+                // The bounds are read again after every store.
+                for (int index = g_MovieFpeFirst; index < g_MovieFpeFirst + g_MovieFpeSpan; index = index + 1)
                 {
-                    uint8_t* table = (uint8_t*)ptd->XcptActTab;
-                    do
-                    {
-                        offset = offset + 0xC;
-                        *(uint32_t*)(table + offset - 4) = 0;
-                        index = index + 1;
-                        limit = g_MovieFpeFirst + g_MovieFpeSpan;
-                    } while (index < limit);
+                    ptd->XcptActTab[index].Handler = 0;
                 }
                 clearSlot = 0;
             }

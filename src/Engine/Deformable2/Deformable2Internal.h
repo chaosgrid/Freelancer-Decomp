@@ -220,6 +220,8 @@ private:
     float m_SphereRadius;         // +0x80
 
     struct LayoutCheck;
+    // GetMeshStats sums the vertex and per-draw counters.
+    friend struct CDeformable;
 
 public:
     void SetSkinned(unsigned char value) { m_Skinned = value; }

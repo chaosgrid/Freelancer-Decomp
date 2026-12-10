@@ -166,32 +166,31 @@ long __stdcall Movie_ScalePairByTail(unsigned int* first, unsigned int* second, 
     return 1;
 }
 
-// Counters live at state[index * 0x81 + 0xC5]; a counter that is not positive is rejected.
-// state[4] is the field holder passed to Movie_FieldElementIsUnit. state[2] > 0x12 (unsigned)
+// A use count that is not positive is rejected. More than 0x12 queued records (unsigned)
 // runs Movie_AdvanceFieldRecordStates.
 // Retail: 0x06ac7680
-void __stdcall Movie_RecordWindowSumDiff(unsigned int* sumSlot, unsigned int* diffSlot, int first, int second, int* state)
+void __stdcall Movie_RecordWindowSumDiff(unsigned int* sumSlot, unsigned int* diffSlot, int first, int second, MovieExponentState* state)
 {
-    int* fieldHolder = (int*)state[4];
-    if (state[0] == 0)
+    int* fieldHolder = (int*)state->FieldHolder;
+    if (state->Success == 0)
     {
         return;
     }
-    if (first <= 0 || second <= 0 || first > state[3] || second > state[3])
+    if (first <= 0 || second <= 0 || first > state->Half || second > state->Half)
     {
-        state[0] = 0;
+        state->Success = 0;
         return;
     }
-    int* firstCounter = state + (first * 0x81 + 0xC5);
+    int* firstCounter = &state->Slots[first].UseCount;
     if (*firstCounter <= 0)
     {
-        state[0] = 0;
+        state->Success = 0;
         return;
     }
-    int* secondCounter = state + (second * 0x81 + 0xC5);
+    int* secondCounter = &state->Slots[second].UseCount;
     if (*secondCounter <= 0)
     {
-        state[0] = 0;
+        state->Success = 0;
         return;
     }
     *firstCounter = *firstCounter - 1;
@@ -200,7 +199,7 @@ void __stdcall Movie_RecordWindowSumDiff(unsigned int* sumSlot, unsigned int* di
     {
         if (Movie_FieldElementIsUnit((int)diffSlot, fieldHolder) == 0)
         {
-            if ((unsigned int)state[2] > 0x12)
+            if ((unsigned int)state->RecordCount > 0x12)
             {
                 Movie_AdvanceFieldRecordStates(state);
             }
@@ -211,52 +210,50 @@ void __stdcall Movie_RecordWindowSumDiff(unsigned int* sumSlot, unsigned int* di
 }
 
 // The limb count is read before Movie_AllocateFieldRecord. A failed copy still writes the record
-// header and increments the slot counter. The saved state[0] is replaced by 0/1 only on the
-// record path. Early rejects leave state[0] unchanged.
+// header and increments the slot's use count. The saved Success is replaced by 0/1 only on the
+// record path. Early rejects leave Success unchanged.
 // Retail: 0x06ac7760
-void __stdcall Movie_AssignWindowSlot(unsigned int* first, unsigned int* second, int slot, int* state, int sign)
+void __stdcall Movie_AssignWindowSlot(unsigned int* first, unsigned int* second, int slot, MovieExponentState* state, int sign)
 {
-    int* fieldHolder = (int*)state[4];
+    int* fieldHolder = (int*)state->FieldHolder;
     int* field = (int*)fieldHolder[0];
     int limbCount = field[0];
-    int savedState = state[0];
-    if (slot < 0 || slot > state[3] || savedState == 0)
+    int savedState = state->Success;
+    if (slot < 0 || slot > state->Half || savedState == 0)
     {
         return;
     }
     if (Movie_FieldElementIsUnit((int)first, fieldHolder) != 0)
     {
-        Movie_CommitFieldSlot(second, slot, (unsigned int*)state, sign);
+        Movie_CommitFieldSlot(second, slot, state, sign);
     }
     else if (Movie_FieldElementIsUnit((int)second, fieldHolder) != 0)
     {
-        Movie_CommitFieldSlot(first, slot, (unsigned int*)state, 1);
+        Movie_CommitFieldSlot(first, slot, state, 1);
     }
     else
     {
         int recordIndex = Movie_AllocateFieldRecord(state);
-        unsigned char* record = (unsigned char*)state + (unsigned int)recordIndex * 0x410;
-        unsigned int* pair = (unsigned int*)(record + 0x8418);
+        MovieFieldQueueRecord* record = &state->Records[(unsigned int)recordIndex];
         int stored = 0;
         field = (int*)fieldHolder[0];
-        if (Movie_CopyFieldGroups(first, pair, 2, field) != 0 &&
-            Movie_CopyOrNegatePair(second, pair + (limbCount * 2), fieldHolder, sign) != 0)
+        if (Movie_CopyFieldGroups(first, record->Limbs, 2, field) != 0 &&
+            Movie_CopyOrNegatePair(second, record->Limbs + (limbCount * 2), fieldHolder, sign) != 0)
         {
             stored = 1;
         }
-        *(int*)(record + 0x8818) = 1;
-        *(int*)(record + 0x881c) = 2;
-        *(int*)(record + 0x8820) = slot;
-        int counterIndex = slot * 0x81 + 0xC5;
-        state[counterIndex] = (int)((unsigned int)state[counterIndex] + 1);
+        record->Sign = 1;
+        record->State = 2;
+        record->Slot = slot;
+        state->Slots[slot].UseCount = (int)((unsigned int)state->Slots[slot].UseCount + 1);
         savedState = stored;
     }
-    if (state[0] != 0 && savedState != 0)
+    if (state->Success != 0 && savedState != 0)
     {
-        state[0] = 1;
+        state->Success = 1;
         return;
     }
-    state[0] = 0;
+    state->Success = 0;
 }
 
 // Helpers local to this file.

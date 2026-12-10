@@ -1188,15 +1188,15 @@ Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
         CDeformMesh* mesh = part->Current;
         if (mesh != nullptr)
         {
-            // As in the original, the raw reads of CMeshArchetype members go past the end of a
-            // CVmeshWrapper.
             out[2] += (unsigned int)(mesh->GetVertexCapacity());
             out[3] += (unsigned int)(mesh->GetIndexCount());
-            const unsigned int* raw = (const unsigned int*)mesh;
-            out[4] += raw[0x24 / 4];
-            out[5] += raw[0x40 / 4];
-            out[7] += raw[0x44 / 4];
-            out[8] += raw[0x48 / 4];
+            // Every mesh is read as a CMeshArchetype; as in the original, for a CVmeshWrapper
+            // these reads go past its end.
+            const CMeshArchetype* archetype = static_cast<const CMeshArchetype*>(mesh);
+            out[4] += (unsigned int)archetype->m_VertexCount;
+            out[5] += archetype->m_SkinnedVertexCount;
+            out[7] += archetype->m_SkinnedBoneCount;
+            out[8] += (unsigned int)archetype->m_EyeUVTransformCount;
         }
         index += 1;
     }

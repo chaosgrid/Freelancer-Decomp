@@ -19,20 +19,19 @@ namespace
     }
 } // namespace
 
-// Walks context[2] records 0x410 bytes apart. A record's state dword is at byte
-// 0x881c and the 0x100-byte buffers start at byte 0xe958 of the context. A zero
-// flag at *context returns immediately. The second pass clears context[2], then for
-// each record applies the state formula and may call Movie_CommitFieldSlot.
+// Walks the RecordCount queued records. Success == 0 returns immediately. The first pass
+// works out each record's denominator and next state, and the batch inversion turns the
+// distinct denominators into Inverses. The second pass clears RecordCount, then for each
+// record applies the state formula and may call Movie_CommitFieldSlot.
 // Retail: 0x06ac61a0
-void __stdcall Movie_AdvanceFieldRecordStates(int* context)
+void __stdcall Movie_AdvanceFieldRecordStates(MovieExponentState* state)
 {
-    unsigned char* bytes = (unsigned char*)context;
-    unsigned int* outer = (unsigned int*)context[4];
-    int mode = context[1];
+    unsigned int* outer = (unsigned int*)state->FieldHolder;
+    int mode = state->BinaryField;
     int* field = (int*)outer[0];
     int limbCount = field[0];
-    int recordCount = context[2];
-    if (context[0] == 0)
+    int recordCount = state->RecordCount;
+    if (state->Success == 0)
     {
         return;
     }
@@ -45,37 +44,38 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
     int liveCount = 0;
     if (recordCount != 0)
     {
-        int recordByte = 0;
-        int bufferByte = 0;
+        int recordIndex = 0;
+        int bufferIndex = 0;
         int remaining = recordCount;
         while (remaining != 0)
         {
-            unsigned int* buffer = (unsigned int*)(bytes + bufferByte + 0xe958);
-            int state = *(int*)(bytes + recordByte + 0x881c);
-            unsigned int* record = (unsigned int*)(bytes + recordByte + 0x8418);
+            MovieFieldQueueRecord* queued = &state->Records[recordIndex];
+            unsigned int* buffer = state->Denominators[bufferIndex];
+            int recordState = queued->State;
+            unsigned int* record = queued->Limbs;
             unsigned int* atN = record + limbCount;
             unsigned int* at2N = atN + limbCount;
             unsigned int* at3N = at2N + limbCount;
             int stepOk = 0;
             // State 1 copies the second limb group. State 2 subtracts.
             // Any other state zeros the buffer; that call's result is ignored.
-            if (state == 1)
+            if (recordState == 1)
             {
-                if (context[0] != 0 && Movie_CopyFieldGroups(at2N, buffer, 1, field) != 0)
+                if (state->Success != 0 && Movie_CopyFieldGroups(at2N, buffer, 1, field) != 0)
                 {
                     stepOk = 1;
                 }
             }
-            else if (state == 2)
+            else if (recordState == 2)
             {
-                if (context[0] != 0 && Movie_SubtractFieldLimbs(record, at2N, buffer, field) != 0)
+                if (state->Success != 0 && Movie_SubtractFieldLimbs(record, at2N, buffer, field) != 0)
                 {
                     stepOk = 1;
                 }
                 if (Movie_FieldLimbsAreZero((int)buffer, field) != 0 &&
                     Movie_FieldLimbsEqual((int)atN, (int)at3N, field) != 0)
                 {
-                    state = 3;
+                    recordState = 3;
                     if (mode == 0)
                     {
                         if (stepOk != 0 && Movie_AddFieldLimbs(atN, atN, buffer, field) != 0)
@@ -108,15 +108,15 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
             // buffer reuses that slot. Otherwise the buffer is appended.
             if (Movie_FieldLimbsAreZero((int)buffer, field) != 0)
             {
-                state = 4;
+                recordState = 4;
                 storedIndex = 0;
             }
-            else if (bufferByte == 0 ||
-                Movie_FieldLimbsEqual((int)(bytes + bufferByte + 0xe858), (int)buffer, field) == 0)
+            else if (bufferIndex == 0 ||
+                Movie_FieldLimbsEqual((int)state->Denominators[bufferIndex - 1], (int)buffer, field) == 0)
             {
                 storedIndex = liveCount;
                 liveCount = liveCount + 1;
-                bufferByte = bufferByte + 0x100;
+                bufferIndex = bufferIndex + 1;
             }
             else
             {
@@ -124,122 +124,120 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
             }
 
             int combined = 0;
-            if (context[0] != 0 && stepOk != 0)
+            if (state->Success != 0 && stepOk != 0)
             {
                 combined = 1;
             }
-            context[0] = combined;
-            *(int*)(bytes + recordByte + 0x8824) = storedIndex;
-            *(int*)(bytes + recordByte + 0x881c) = state;
-            recordByte = recordByte + 0x410;
+            state->Success = combined;
+            queued->InverseIndex = storedIndex;
+            queued->State = recordState;
+            recordIndex = recordIndex + 1;
             remaining = remaining - 1;
         }
 
         if (liveCount != 0)
         {
             int copied = 0;
-            if (context[0] != 0 &&
-                Movie_CopyFieldGroups((unsigned int*)(bytes + 0xe958), (unsigned int*)(bytes + 0xfd58), 1, field) != 0)
+            if (state->Success != 0 &&
+                Movie_CopyFieldGroups(state->Denominators[0], state->Inverses[0], 1, field) != 0)
             {
                 copied = 1;
             }
-            context[0] = copied;
+            state->Success = copied;
             if (liveCount != 1)
             {
-                int byte = 0x100;
+                int up = 1;
                 int left = liveCount - 1;
                 while (left != 0)
                 {
                     int step = 0;
-                    if (context[0] != 0 &&
+                    if (state->Success != 0 &&
                         Movie_MultiplyFieldLimbs(
-                            (unsigned int*)(bytes + byte + 0xe958),
-                            (unsigned int*)(bytes + byte + 0xfc58),
-                            (unsigned int*)(bytes + byte + 0xfd58),
+                            state->Denominators[up],
+                            state->Inverses[up - 1],
+                            state->Inverses[up],
                             (unsigned int*)field) != 0)
                     {
                         step = 1;
                     }
-                    byte = byte + 0x100;
+                    up = up + 1;
                     left = left - 1;
-                    context[0] = step;
+                    state->Success = step;
                 }
             }
 
             int unary = 0;
-            if (context[0] != 0 &&
+            if (state->Success != 0 &&
                 Movie_FieldUnaryByKind(
-                    (unsigned int*)(bytes + ((unsigned int)liveCount << 8) + 0xfc58),
+                    state->Inverses[liveCount - 1],
                     local300,
                     (unsigned int*)field) != 0)
             {
                 unary = 1;
             }
-            context[0] = unary;
+            state->Success = unary;
 
             int down = liveCount - 1;
             if (down != 0)
             {
-                unsigned int byte = (unsigned int)down << 8;
                 while (down != 0)
                 {
                     int step = 0;
-                    if (context[0] != 0 &&
+                    if (state->Success != 0 &&
                         Movie_MultiplyFieldLimbs(
                             local300,
-                            (unsigned int*)(bytes + byte + 0xfc58),
-                            (unsigned int*)(bytes + byte + 0xfd58),
+                            state->Inverses[down - 1],
+                            state->Inverses[down],
                             (unsigned int*)field) != 0 &&
                         Movie_MultiplyFieldLimbs(
                             local300,
-                            (unsigned int*)(bytes + byte + 0xe958),
+                            state->Denominators[down],
                             local300,
                             (unsigned int*)field) != 0)
                     {
                         step = 1;
                     }
-                    byte = byte - 0x100;
                     down = down - 1;
-                    context[0] = step;
+                    state->Success = step;
                 }
             }
 
             int stored = 0;
-            if (context[0] != 0 &&
-                Movie_CopyFieldGroups(local300, (unsigned int*)(bytes + 0xfd58), 1, field) != 0)
+            if (state->Success != 0 &&
+                Movie_CopyFieldGroups(local300, state->Inverses[0], 1, field) != 0)
             {
                 stored = 1;
             }
-            context[0] = stored;
+            state->Success = stored;
         }
     }
 
     // The saved record count still bounds the second pass.
-    context[2] = 0;
+    state->RecordCount = 0;
     if (recordCount == 0)
     {
         return;
     }
 
-    int recordByte = 0;
     int index = 0;
     while (index != recordCount)
     {
-        int result = context[0];
+        int result = state->Success;
         if (result == 0)
         {
             return;
         }
-        int slot = *(int*)(bytes + recordByte + 0x8820);
-        int state = *(int*)(bytes + recordByte + 0x881c);
-        int sign = *(int*)(bytes + recordByte + 0x8818);
-        int savedIndex = *(int*)(bytes + recordByte + 0x8824);
-        unsigned int* record = (unsigned int*)(bytes + recordByte + 0x8418);
-        unsigned int* selected = (unsigned int*)(bytes + savedIndex * 0x100 + 0xfd58);
+        MovieFieldQueueRecord* queued = &state->Records[index];
+        int slot = queued->Slot;
+        int recordState = queued->State;
+        int sign = queued->Sign;
+        int savedIndex = queued->InverseIndex;
+        unsigned int* record = queued->Limbs;
+        unsigned int* selected = state->Inverses[savedIndex];
         unsigned int* atN = record + limbCount;
         unsigned int* at2N = atN + limbCount;
         unsigned int* at3N = at2N + limbCount;
-        unsigned int stateSlot = (unsigned int)(state - 1);
+        unsigned int stateSlot = (unsigned int)(recordState - 1);
         int enterSlot = 0;
         // States 1..4. State 0 and states above 4 fail the step.
         if (stateSlot > 3)
@@ -272,7 +270,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
         else
         {
             int mathOk = 0;
-            if (state == 2)
+            if (recordState == 2)
             {
                 if (result != 0 && Movie_SubtractFieldLimbs(atN, at3N, local400, field) != 0)
                 {
@@ -343,20 +341,17 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
             }
         }
 
-        // slot is the record's dword at byte 0x8820. Counters are 0x204 bytes apart.
         if (enterSlot != 0)
         {
-            if (slot > 0 && slot <= context[3])
+            if (slot > 0 && slot <= state->Half)
             {
-                unsigned int scaled = (unsigned int)slot;
-                scaled = (scaled << 7) + scaled;
-                int* counter = (int*)(bytes + scaled * 4 + 0x314u);
+                int* counter = &state->Slots[(unsigned int)slot].UseCount;
                 if (*counter > 0)
                 {
                     *counter = *counter - 1;
-                    if (result != 0 && state != 4)
+                    if (result != 0 && recordState != 4)
                     {
-                        Movie_CommitFieldSlot(local200, slot, (unsigned int*)context, sign);
+                        Movie_CommitFieldSlot(local200, slot, state, sign);
                     }
                 }
                 else
@@ -371,33 +366,30 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
         }
 
         int combined = 0;
-        if (context[0] != 0 && result != 0)
+        if (state->Success != 0 && result != 0)
         {
             combined = 1;
         }
-        context[0] = combined;
-        recordByte = recordByte + 0x410;
+        state->Success = combined;
         index = index + 1;
     }
 }
 
-// The depth is context[0x4456]. The slot limbs are at context[0x45 + slot * 0x81].
-// Returns slot when *context is 0. Every other path increments the depth, merges
-// the step into *context as 0 or 1, then decrements the depth.
+// Returns slot when Success is 0. Every other path increments the depth, merges
+// the step into Success as 0 or 1, then decrements the depth.
 // Retail: 0x06ac69a0
-long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, unsigned int* context, int sign)
+long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, MovieExponentState* state, int sign)
 {
-    unsigned int flag = context[0];
-    unsigned int* fieldHolder = (unsigned int*)context[4];
-    unsigned int slotIndex = (unsigned int)slot;
-    unsigned int* slotLimbs = context + slotIndex * 0x81 + 0x45u;
+    unsigned int flag = (unsigned int)state->Success;
+    unsigned int* fieldHolder = (unsigned int*)state->FieldHolder;
+    unsigned int* slotLimbs = state->Slots[(unsigned int)slot].Limbs;
     if (flag == 0)
     {
         return slot;
     }
 
-    unsigned int depth = context[0x4456];
-    context[0x4456] = depth + 1;
+    unsigned int depth = state->Depth;
+    state->Depth = depth + 1;
     unsigned int step = flag;
     // Depths other than 0 and 1 fail the step.
     if (depth != 0 && depth != 1)
@@ -422,7 +414,7 @@ long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, unsigned int
         else
         {
             int* field = (int*)fieldHolder[0];
-            unsigned int* saved = (unsigned int*)((unsigned char*)context + depth * 0x200 + 0x1115cu);
+            unsigned int* saved = state->Saved[depth];
             if (Movie_CopyFieldGroups(slotLimbs, saved, 2, field) != 0 &&
                 StoreFieldUnit(slotLimbs, (int*)fieldHolder) != 0)
             {
@@ -433,59 +425,58 @@ long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, unsigned int
                 step = 0;
             }
             // Movie_AssignWindowSlot runs after both the success and the failure side.
-            Movie_AssignWindowSlot(saved, limbs, slot, (int*)context, sign);
+            Movie_AssignWindowSlot(saved, limbs, slot, state, sign);
         }
     }
 
     unsigned int result = 0;
-    if (context[0] != 0 && step != 0)
+    if (state->Success != 0 && step != 0)
     {
         result = 1;
     }
-    context[0] = result;
-    context[0x4456] = context[0x4456] - 1;
+    state->Success = (int)result;
+    state->Depth = state->Depth - 1;
     return (long)result;
 }
 
-// Calls Movie_AdvanceFieldRecordStates while *context is live and context[2] is 0x14.
+// Calls Movie_AdvanceFieldRecordStates while Success is set and the queue is full.
 // Returns the count before the increment.
 // Retail: 0x06ac6b70
-int __stdcall Movie_AllocateFieldRecord(int* context)
+int __stdcall Movie_AllocateFieldRecord(MovieExponentState* state)
 {
-    if (context[0] == 0)
+    if (state->Success == 0)
     {
         return 0;
     }
-    while (context[2] == 0x14)
+    while (state->RecordCount == MOVIE_QUEUE_RECORD_COUNT)
     {
-        Movie_AdvanceFieldRecordStates(context);
-        if (context[0] == 0)
+        Movie_AdvanceFieldRecordStates(state);
+        if (state->Success == 0)
         {
             break;
         }
     }
-    if (context[0] == 0)
+    if (state->Success == 0)
     {
         return 0;
     }
-    int index = context[2];
-    context[2] = index + 1;
+    int index = state->RecordCount;
+    state->RecordCount = index + 1;
     return index;
 }
 
 // high is limbs + 2 * field[0].
 // A nonzero zero-test result is returned as is. Slot 0 returns 0.
-// A high half equal to the field's One goes to Movie_CommitFieldSlot. Otherwise the
-// record at index * 0x410 gets state 1, the slot, and the sign, and three
-// limb groups are copied to its byte 0x8418.
+// A high half equal to the field's One goes to Movie_CommitFieldSlot. Otherwise a new record
+// gets state 1, the slot and the sign, and the three limb groups are copied into it.
 // Retail: 0x06ac6a90
-long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int slot, unsigned int* context, unsigned int sign)
+long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int slot, MovieExponentState* state, unsigned int sign)
 {
-    unsigned int* fieldHolder = (unsigned int*)context[4];
+    unsigned int* fieldHolder = (unsigned int*)state->FieldHolder;
     int* field = (int*)fieldHolder[0];
     int limbCount = field[0];
     unsigned int* high = limbs + limbCount * 2;
-    if (context[0] == 0)
+    if (state->Success == 0)
     {
         return 0;
     }
@@ -501,24 +492,23 @@ long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int s
     unsigned int* constant = ((MovieField*)field)->One;
     if (Movie_FieldLimbsEqual((int)high, (int)constant, field) != 0)
     {
-        return Movie_CommitFieldSlot(limbs, (int)slot, context, (int)sign);
+        return Movie_CommitFieldSlot(limbs, (int)slot, state, (int)sign);
     }
 
-    int index = Movie_AllocateFieldRecord((int*)context);
-    unsigned char* record = (unsigned char*)context + (unsigned int)index * 0x410;
-    *reinterpret_cast<unsigned int*>(record + 0x881c) = 1;
-    *reinterpret_cast<unsigned int*>(record + 0x8820) = slot;
-    *reinterpret_cast<unsigned int*>(record + 0x8818) = sign;
-    unsigned int* counter = context + slot * 0x81 + 0xc5u;
-    *counter = *counter + 1;
+    int index = Movie_AllocateFieldRecord(state);
+    MovieFieldQueueRecord* record = &state->Records[(unsigned int)index];
+    record->State = 1;
+    record->Slot = (int)slot;
+    record->Sign = (int)sign;
+    state->Slots[slot].UseCount = state->Slots[slot].UseCount + 1;
     // A dead flag skips the copy. Both failure sides store 0.
-    if (context[0] != 0 &&
-        Movie_CopyFieldGroups(limbs, (unsigned int*)(record + 0x8418), 3, field) != 0)
+    if (state->Success != 0 &&
+        Movie_CopyFieldGroups(limbs, record->Limbs, 3, field) != 0)
     {
-        context[0] = 1;
+        state->Success = 1;
         return 1;
     }
-    context[0] = 0;
+    state->Success = 0;
     return 0;
 }
 

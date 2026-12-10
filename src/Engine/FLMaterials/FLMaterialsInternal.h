@@ -59,6 +59,24 @@ extern IEngine* g_FlmEngineOuter;
 // Look up the root-instance fade value; leave out untouched on a miss.
 bool FlmLookupIDValue(int id, void** out);
 
+// One texture of a material: CMaterialImpl::Initialize allocates one per texture-name
+// parameter, GetParameterAddress hands out its parameter fields, Setup resolves the name
+// through the texture library.
+struct FlmTextureRecord
+{
+    char* Name;                  // the texture-name parameter, malloc'ed; freed on release
+    int PlaybackGroupID;         // the texture library playback group, -1 when none
+    unsigned long Handle;        // the current frame's texture, 0 when none
+    // Nothing writes or reads these; new[] leaves them uninitialised.
+    unsigned long Unused[4];
+    // The wrap parameter: from 4 up it selects texture coordinate set Wrap - 4. Initially 4.
+    unsigned long Wrap;
+    unsigned long AddressU;      // D3DTSS_ADDRESSU minus 1; initially 0
+    unsigned long AddressV;      // D3DTSS_ADDRESSV minus 1; initially 0
+    // The texture has one frame: Setup fetches its handle once and ResolveTextures leaves it.
+    unsigned char SingleFrame;
+};
+
 
 // The part every flmaterials material shares, laid out like Shading's material base. The
 // fifteen material classes derive from it and CFlmMaterialObject<> appends the aggregation tail.
@@ -121,8 +139,8 @@ protected:
                                      unsigned long start, unsigned long count,
                                      unsigned long ibStart, unsigned long indexSpan,
                                      unsigned long flags);
-    void ApplyTssFromTextureBlock(unsigned long stage, const unsigned long* block);
-    unsigned long TextureHandleAt(const unsigned long* block) const;
+    void ApplyTssFromTextureBlock(unsigned long stage, const FlmTextureRecord* record);
+    unsigned long TextureHandleAt(const FlmTextureRecord* record) const;
     bool ContextWantsColorVertex(MaterialSubmitContext* context) const;
     float GetDiffuseAlpha() const;
 
@@ -131,7 +149,7 @@ protected:
     IVertexBufferManager* m_VertexBufferManager;
     IRPDraw* m_RpDraw;
     char* m_InstanceName;                         // owned, lowercase, at most 64 bytes
-    unsigned long* m_TextureBlock;                // texture records of FLM_TEXTURE_VERIFY_ENTRY_SIZE bytes
+    FlmTextureRecord* m_TextureBlock;             // owned array of m_TextureVerifyCount records
     unsigned long m_TextureVerifyCount;           // number of texture records
     D3DMATERIAL8 m_Material;
     // Alpha-blended draw (diffuse alpha below the threshold, or a texture with more than one
@@ -551,9 +569,6 @@ unsigned char FlmWireColorByte(float component);
 
 // Size of one declared property descriptor.
 const int FLM_PARAM_DESC_SIZE = 0x4C;
-
-// Size of one per-instance texture verification record.
-const unsigned long FLM_TEXTURE_VERIFY_ENTRY_SIZE = 0x2C;
 
 // Colorize declared property descriptor; some fields are type-dependent.
 struct FlmMaterialParamDesc
