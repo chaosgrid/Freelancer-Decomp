@@ -2,9 +2,9 @@
 // with Gauss elimination (IVP_Great_Matrix_Many_Zero) and an incremental L/U pair
 // (IVP_Incr_L_U_Matrix).
 //
-// The classes, their sizes and the retail address ranges are in the block below.
+// The classes are described in the block below.
 //
-// Retail: Common.dll (Ipion physics), IVP_Great_Matrix (06366070..063682f2).
+// Retail: Common.dll (Ipion physics), IVP_Great_Matrix.
 
 #pragma once
 
@@ -13,21 +13,21 @@
 #include "../ivp_utility/ivp_u_memory.h"
 
 // ============================================================================
-// IVP linear-constraint solver (retail 06366070-063682f2). The three classes
-// are all built by the friction solver FUN_06368560:
-//   - IVP_Great_Matrix_Many_Zero (0x18 bytes): a dense row-aligned matrix with
-//     a right-hand side and a result vector; Gauss elimination with partial
-//     pivoting (06366070-06366584).
-//   - IVP_Incr_L_U_Matrix (0x2c bytes): an incrementally maintained L/U pair
-//     (063678c0-063682f2), embedded in the solver at +0x6c.
-//   - IVP_Linear_Constraint_Solver (0xf8 bytes): the LCP solver
-//     (06366590-063678bc). Its ctor is inlined and only constructs the four
-//     IVP_Great_Matrix_Many_Zero members.
+// IVP linear-constraint solver. The three classes are all built by
+// IVP_Friction_Solver::SolveLinearEquationAndPush:
+//   - IVP_Great_Matrix_Many_Zero: a dense row-aligned matrix with a
+//     right-hand side and a result vector; Gauss elimination with partial
+//     pivoting.
+//   - IVP_Incr_L_U_Matrix: an incrementally maintained L/U pair, embedded in
+//     the solver as LuMatrix.
+//   - IVP_Linear_Constraint_Solver: the LCP solver. It has no constructor of
+//     its own; only its four IVP_Great_Matrix_Many_Zero members are
+//     constructed.
 //
 // x87 stack values are `double` here. All buffers come from an IVP_U_Memory
 // arena (32-byte aligned); several loops start at the 16-byte aligned-down
 // address of a row and process whole blocks of four floats, so they can touch
-// up to three elements outside the logical range, as retail does.
+// up to three elements outside the logical range, as in the original.
 //
 // Names follow the Ipion SDK where the role is certain.
 // ============================================================================
@@ -35,81 +35,67 @@
 class IVP_Great_Matrix_Many_Zero
 {
 public:
-    float  MatrixEps;      // +0x00 (ctor: 1e-9, 0x3089705f)
+    float  MatrixEps;      // 1e-9 from the ctor
     int    Columns;
-    int    AlignedRowLen;  // +0x08 row stride in floats (multiple of 4)
-    float* MatrixValues;   // +0x0C Columns rows of AlignedRowLen floats
-    float* DesiredVector;  // +0x10 right-hand side (overwritten by the solve)
+    int    AlignedRowLen;  // row stride in floats (multiple of 4)
+    float* MatrixValues;   // Columns rows of AlignedRowLen floats
+    float* DesiredVector;  // right-hand side (overwritten by the solve)
     float* ResultVector;
 
     IVP_Great_Matrix_Many_Zero();
 
-    // 06366070: 1 if Desired[Row] <= |Desired[Row] * 1e-5| + Row . Result.
+    // 1 if Desired[Row] <= |Desired[Row] * 1e-5| + Row . Result.
     int TestResultRow(int Row) const;
-    // 063660d0: row Second += Factor * row First (from the aligned block of
-    // element [First][First]); Desired[Second] += Factor * Desired[First].
+    // Row Second += Factor * row First (from the aligned block of element
+    // [First][First]); Desired[Second] += Factor * Desired[First].
     void AddMultipleLine(int First, int Second, float Factor);
-    // 06366180
     int SolveGreatMatrixManyZero();
-    // 063661a0
     void AlignMatrixValues();
-    // 063661b0
     void FindPivotInColumn(int Col);
-    // 06366220
     void ExchangeRows(int RowA, int RowB);
-    // 063662a0
     void TransformToLowerNullTriangle();
-    // 06366340
     int SolveLowerNullMatrix();
-    // 06366420: copy the Indices x Indices sub-matrix (and right-hand side)
-    // out of Big.
+    // Copy the Indices x Indices sub-matrix (and right-hand side) out of Big.
     void FillFromBiggerMatrix(IVP_Great_Matrix_Many_Zero const* Big, int const* Indices, int Count);
-    // 06366540: Result = Matrix * Desired.
+    // Result = Matrix * Desired.
     void MultAlignedMatrix();
 };
 
 class IVP_Incr_L_U_Matrix
 {
 public:
-    float  MatrixEps;      // +0x00 (solver init: SolverEps * 10)
-    float* LMatrix;        // +0x04 (solver +0x70)
-    float* UMatrix;        // +0x08 (solver +0x74)
-    int    Field_0x0C;     // +0x0C not read or written by this cluster
-    int    Field_0x10;     // +0x10 not read or written by this cluster
-    float* InputVec;       // +0x14 (solver +0x80)
-    float* OutVec;         // +0x18 (solver +0x84)
-    float* TempVec;        // +0x1C (solver +0x88)
-    float* MultVec;        // +0x20 (solver +0x8c)
-    int    AlignedRowLen;  // +0x24 (solver +0x90)
-    int    NSub;           // +0x28 (solver +0x94)
+    float  MatrixEps;      // SolverEps * 10, set by the solver's init
+    float* LMatrix;
+    float* UMatrix;
+    int    Field_0x0C;     // never read or written
+    int    Field_0x10;     // never read or written
+    float* InputVec;
+    float* OutVec;
+    float* TempVec;
+    float* MultVec;
+    int    AlignedRowLen;
+    int    NSub;
 
-    // 063678c0 / 06367960
     int NormalizeRowL(int Row);
     int NormalizeRowU(int Row);
-    // 06367a60
     void ExchangeRowsLU(int RowA, int RowB);
-    // 06367b40
     void PivotInColumnU(int Col);
-    // 06367bb0: row Dst -= Factor * row Src in U (right of Src) and L; U[Dst][Src] = 0.
+    // Row Dst -= Factor * row Src in U (right of Src) and L; U[Dst][Src] = 0.
     void SubtractRowLU(int Src, int Dst, float Factor);
-    // 06367d00: row Dst -= Factor * row Src in L; L[Dst][Src] = 0.
+    // Row Dst -= Factor * row Src in L; L[Dst][Src] = 0.
     void SubtractRowLZero(int Src, int Dst, float Factor);
-    // 06367db0
     int FactorFull();
-    // 06367e90
     int AddNewRowAndColumn();
-    // 06367f80
     int RemoveRowAndColumn(int Index);
-    // 063680e0 / 06368130
     void ExchangeColumnsL(int ColA, int ColB);
     void ExchangeColumnsU(int ColA, int ColB);
-    // 06368180: Temp = L * Mult.
+    // Temp = L * Mult.
     void MultVecWithL();
-    // 063681d0: back substitution through U, Out = Temp.
+    // Back substitution through U, Out = Temp.
     void SolveUpperTriangle();
-    // 06368230: Out = U^-1 L Input.
+    // Out = U^-1 L Input.
     void SolveLU();
-    // 06368260: row Dst -= Factor * row Src in L (no zeroing).
+    // Row Dst -= Factor * row Src in L (no zeroing).
     void SubtractRowL(int Src, int Dst, float Factor);
 };
 
@@ -118,77 +104,59 @@ class IVP_Linear_Constraint_Solver
 public:
     float  SolverEps;
     float  GaussEps;
-    float  TestEps;               // +0x08 SolverEps * 1000
+    float  TestEps;               // SolverEps * 1000
     float  MaxStepLen;
-    float* FullA;                 // +0x10 NVariables rows, AlignedSize stride
+    float* FullA;                 // NVariables rows, AlignedSize stride
     float* FullB;
-    float* Residual;              // +0x18 = LuMatrix.TempVec
+    float* Residual;              // = LuMatrix.TempVec
     float* FullX;
     float* DeltaF;
     float* Accel;
     float* DeltaAccel;
     float* ResetX;
     float* ResetAccel;
-    int*   ActivesInactivesIgnored; // +0x34 permutation: [0,RActives) actives, [RActives,IgnoredPos) inactives
-    int*   VariableIsFoundAt;     // +0x38 inverse permutation
+    int*   ActivesInactivesIgnored; // permutation: [0,RActives) actives, [RActives,IgnoredPos) inactives
+    int*   VariableIsFoundAt;     // inverse permutation
     int    NVariables;
     int    AlignedSize;
     int    RActives;
     int    AlignedSubSize;
     int    IgnoredPos;
-    int    Field_0x50;            // +0x50 zeroed by InitAndSolveLc, never read in this cluster
-    int    SubSolverCalls;        // +0x54 incremented each time the Gauss sub-solver is used
+    int    Field_0x50;            // zeroed by InitAndSolveLc, never read
+    int    SubSolverCalls;        // incremented each time the Gauss sub-solver is used
     int    FirstPermuteIndex;
     int    SecondPermuteIndex;
     int    FirstPermuteInactive;
     int    SecondPermuteInactive;
-    int    SubSolverStatus;       // +0x68 0 = LU valid, 1 = refactor pending, 2 = LU failed
+    int    SubSolverStatus;       // 0 = LU valid, 1 = refactor pending, 2 = LU failed
     IVP_Incr_L_U_Matrix        LuMatrix;
     IVP_Great_Matrix_Many_Zero LuSubSolver;
     IVP_Great_Matrix_Many_Zero FullAMatrix;
-    IVP_Great_Matrix_Many_Zero Field_0xC8;   // +0xC8 constructed (06368677) but unused by this cluster
-    IVP_Great_Matrix_Many_Zero SubSolverMat; // +0xE0 eps/buffers set by InitAndSolveLc, no reader in this cluster
+    IVP_Great_Matrix_Many_Zero Field_0xC8;   // constructed but unused
+    IVP_Great_Matrix_Many_Zero SubSolverMat; // eps/buffers set by InitAndSolveLc, never read
 
-    // 063669b0
     int InitAndSolveLc(float* A, float* B, float* X, int N, int NumActives, IVP_U_Memory* Mem);
 
-    // 06366590
     void UpdateDeltaAccelOfInactives();
-    // 06366610: Residual = A * X - B.
+    // Residual = A * X - B.
     void ComputeResidual();
-    // 06366670
     int SolutionIsCorrect();
-    // 063666f0
     void AllocateMemory(IVP_U_Memory* Mem);
-    // 06366b10 / 06366b50
     void RemoveVariableFromLU(int Index);
     void AddVariableToLU();
-    // 06366c00
     void DoALittleRandomPermutation();
-    // 06366cb0
     void MoveNotNecessaryActivesToInactives();
-    // 06366d10 (thiscall; `this` unused)
+    // `this` is not used.
     void IncreaseStepCount(int* StepCount);
-    // 06366d20
     int FullSolveLc();
-    // 06367130
     void ExchangeActivesInactives(int IndexA, int IndexB);
-    // 06367160
     void UpdateStepVectors(float StepLen);
-    // 06367210
     int GetFDelta();
-    // 063673a0
     int SetupLUFromActives();
-    // 06367410
     void SortActivesByX();
-    // 06367480
     void StartFromResetX();
-    // 06367520
     void StartWithActives(int NumActives);
-    // 06367660
     int Restart();
-    // 063677d0
     void MoveVariableToEnd(int Index);
-    // 06367800
     int RemoveInvalidActives();
 };

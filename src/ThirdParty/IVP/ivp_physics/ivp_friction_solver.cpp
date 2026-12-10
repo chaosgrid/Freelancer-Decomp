@@ -1,11 +1,12 @@
 // Implementation of the IVP friction pass: IVP_Friction_Solver (the stack object the pass builds)
 // and the friction system's own methods (IVP_ListManager is Ipion's IVP_Friction_System).
 //
-// Retail keeps intermediates on the FPU stack (53-bit precision under the VC6 runtime). Such
-// values are `double` here and cast to float where retail stores a float; comparisons are
-// written so NaN takes retail's branch. The linear algebra is in ivp_great_matrix.cpp.
+// The original keeps intermediates on the x87 stack (53-bit precision under the VC6 runtime).
+// Such values are `double` here and cast to float where the original stores a float;
+// comparisons are written so NaN takes the original's branch. The linear algebra is in
+// ivp_great_matrix.cpp.
 //
-// Retail: Common.dll (Ipion physics), IVP_Friction_Solver (06355380..0635558b, 06368300..063691e4).
+// Retail: Common.dll (Ipion physics), IVP_Friction_Solver.
 
 #include "ivp_friction_solver.h"
 #include "ivp_environment.h"
@@ -22,7 +23,7 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0658ab8c: incremented once per friction pass; never read.
+    // Incremented once per friction pass; never read.
     int32_t G_IVP_FrictionPassCount = 0;
 
     unsigned IVP_FrictionKey(const IVP_ListManager* FrictionSystem)
@@ -30,7 +31,8 @@ namespace
         return static_cast<unsigned>(reinterpret_cast<uintptr_t>(FrictionSystem));
     }
 
-    // FUN_0628be40 (this = A; B): (A.z*B.z + A.y*B.y) + A.x*B.x, left in ST0.
+    // (A.z*B.z + A.y*B.y) + A.x*B.x, returned unrounded.
+    // Retail: 0x0628be40
     double IVP_Dot(const Vector& A, const Vector& B)
     {
         const double Z = (double)(B.z) * (double)(A.z);
@@ -39,7 +41,8 @@ namespace
         return (Z + Y) + X;
     }
 
-    // FUN_0628be10 (this = Dst; Src, Scale): Dst = Src * Scale (Scale is a float argument).
+    // Dst = Src * Scale (Scale is a float argument).
+    // Retail: 0x0628be10
     void IVP_SetMultiple(Vector& Dst, const Vector& Src, float Scale)
     {
         const float Y = (float)((double)(Scale) * (double)(Src.y));
@@ -50,8 +53,8 @@ namespace
         Dst.z = Z;
     }
 
-    // FUN_0628be60 (this = Dst; A, B, Scale): Dst = A + B * Scale, all three
-    // components loaded before the first store.
+    // Dst = A + B * Scale, all three components loaded before the first store.
+    // Retail: 0x0628be60
     void IVP_AddMultiple(Vector& Dst, const Vector& A, const Vector& B, float Scale)
     {
         const float Y = (float)((double)(Scale) * (double)(B.y) + (double)(A.y));
@@ -62,7 +65,8 @@ namespace
         Dst.z = Z;
     }
 
-    // FUN_06368780 (this = Out; A, B, RET 8): Out = A (x) B componentwise.
+    // Out = A (x) B componentwise.
+    // Retail: 0x06368780
     void IVP_SetPairwiseMult(Vector& Out, const Vector& A, const Vector& B)
     {
         const float Y = (float)((double)(A.y) * (double)(B.y));
@@ -73,7 +77,8 @@ namespace
         Out.y = Y;
     }
 
-    // FUN_06348180 (this = Dst; V): Dst = -V, all loads before the stores.
+    // Dst = -V, all loads before the stores.
+    // Retail: 0x06348180
     void IVP_SetNegative(Vector& Dst, const Vector& V)
     {
         const float Y = -V.y;
@@ -84,9 +89,10 @@ namespace
         Dst.y = Y;
     }
 
-    // FUN_06368d30 (cdecl, 4 args): dot(LongTerm->CoordOSCrossNormal[Side], RotArm)
-    // + dot(LongTerm->ContactNormalWS, LinArm), in retail's association order:
+    // dot(LongTerm->CoordOSCrossNormal[Side], RotArm)
+    // + dot(LongTerm->ContactNormalWS, LinArm), in the original's association order:
     //   ((Cz*Rz + Cy*Ry) + Cx*Rx) + ((Nz*Lz + Ny*Ly) + Nx*Lx)
+    // Retail: 0x06368d30
     double IVP_CrossAndNormalDot(const IVP_Impact_Solver_Long_Term* LongTerm, int Side, const Vector& RotArm, const Vector& LinArm)
     {
         const Vector& Cross = LongTerm->CoordOSCrossNormal[Side];
@@ -105,8 +111,9 @@ namespace
 // IVP_Friction_Solver
 // ============================================================================
 
-// 06355380. DistChangeMat (06366400) and DistsOfSystem (inline buffer at
-// +0x2c, memsize 0x200) are member constructors.
+// DistChangeMat and DistsOfSystem (0x200 inline slots) are built by their
+// member constructors.
+// Retail: 0x06355380
 IVP_Friction_Solver::IVP_Friction_Solver(IVP_ListManager* FrictionSystem, const IVP_Event_Sim* EventSimIn)
 {
     Environment = FrictionSystem->Environment;
@@ -183,7 +190,7 @@ int IVP_Friction_Solver::CalcSolverPSI(IVP_ListManager* FrictionSystem, int* Act
             RelSpeed = (float)((double)(RelSpeed) - Part);
         }
 
-        // Factor 20.0f (DAT_063a543c) when the gap error is negative or NaN.
+        // Factor 20.0f when the gap error is negative or NaN.
         const double GapError = (double)(G_IVP_MindistSettings.friction_dist) -
                                 (double)(LongTerm->GapDistance);
         double Factor = (double)(1.0f);
@@ -311,13 +318,13 @@ void IVP_Friction_Solver::NormizeConstraintEqu()
             }
             Diag += Stride;
         }
-        // 1e-10f is DAT_063a53d8; not greater or unordered keeps 1.0.
+        // Not greater than 1e-10f, or unordered, keeps 1.0.
         if (MaxDiag > 1.000000013351432e-10f)
         {
             DiagScale = (double)(1.0f) / (double)(MaxDiag);
         }
     }
-    ImpulseScale = (float)(DiagScale); // overwritten below, but retail stores it
+    ImpulseScale = (float)(DiagScale); // overwritten below, but the original stores it
 
     // Largest |rhs|, each candidate rounded to float.
     float RhsScale = 1.0f;
@@ -426,7 +433,7 @@ void IVP_Friction_Solver::SolveLinearEquationAndPush(IVP_ListManager* FrictionSy
 
     IVP_Linear_Constraint_Solver LinearSolver;
 
-    // Diagonal += 1e-5f (DAT_063a5608).
+    // Diagonal += 1e-5f.
     for (int I = 0; I < DistChangeMat.Columns; ++I)
     {
         float* Diag = &DistChangeMat.MatrixValues[(DistChangeMat.AlignedRowLen + 1) * I];
@@ -593,7 +600,7 @@ void IVP_ListManager::RemoveDistFromSystem(IVP_Contact_Point* Dist)
         Unit->State = (Unit->State & 0xfffffdffu) | 0x100u;
     }
 
-    // Destructor FUN_06355200, then operator delete.
+    // Destructor, then operator delete.
     if (Dist != nullptr)
     {
         Dist->UnlinkFromObjects();
@@ -616,7 +623,9 @@ int IVP_ListManager::GetNumSupposedActiveFrDists() const
     return Count;
 }
 
-// 06368e20. First is always the earlier node (FUN_06368e60's argument order).
+// First is always the earlier node (ReorderMindistsForComplex's argument
+// order).
+// Retail: 0x06368e20
 void IVP_ListManager::ExchangeFrDists(IVP_Contact_Point* First, IVP_Contact_Point* Second)
 {
     if (CtxListHead == First)
@@ -676,8 +685,8 @@ void IVP_ListManager::RecheckFrDistsBeforeSolve()
         IVP_Contact_Point* Next = Dist->ListManagerListNext; // read first
 
         // Remove when the gap is not below max_distance_for_friction (ordered).
-        // Below it (or unordered), remove only when the owner's +0x54 dword has
-        // (bits & 0x300) == 0x100.
+        // Below it (or unordered), remove only when the owner's
+        // FrictionIsBroken bits are 1.
         bool bRemove = true;
         if (!(Dist->GapDistance >= G_IVP_MindistSettings.max_distance_for_friction))
         {
@@ -750,7 +759,7 @@ void IVP_ListManager::StaticFrOversizedMatrixPanic()
 void IVP_ListManager::DoPushesDistanceKeepers(const IVP_Event_Sim* EventSim)
 {
     IVP_U_Memory* Mem = Environment->short_term_mem;
-    ++Mem->State;                                         // transaction depth (word +0x10)
+    ++Mem->State;                                         // transaction depth
     ++G_IVP_FrictionPassCount;
 
     ReorderMindistsForComplex();
@@ -828,13 +837,14 @@ double IVP_ListManager::MaxEnergyGain() const
 }
 
 // ============================================================================
-// The friction system as a controller, and its two handles. Vtables and
-// layout: ivp_mindist.h, above IVP_ListManager.
+// The friction system as a controller, and its two handles, declared in
+// ivp_mindist.h above IVP_ListManager.
 // ============================================================================
 
-// FUN_06347d50: IVP_Core's member, defined here because it needs
-// IVP_Friction_Info_For_Core complete. Unregisters (FUN_06347d20), then, when
-// non-null, runs the FrDists destructor (FUN_063449d0) and operator delete.
+// IVP_Core's member, defined here because it needs IVP_Friction_Info_For_Core
+// complete. Unregisters, then, when non-null, runs the FrDists destructor and
+// operator delete.
+// Retail: 0x06347d50
 void IVP_Core::release_object_hash_entry(IVP_Friction_Info_For_Core* Candidate)
 {
     unregister_object_hash_entry(Candidate);
@@ -844,8 +854,8 @@ void IVP_Core::release_object_hash_entry(IVP_Friction_Info_For_Core* Candidate)
     }
 }
 
-// Slot 3: rebase every dist's IVP_Time stamp (+0x68 / +0x6c)
-// by Delta, pairs and dists both walked backward; pairs re-read every pass.
+// Rebase every dist's IVP_Time stamp by Delta, pairs and dists both walked
+// backward; pairs re-read every pass.
 // Retail: 0x06355bb0
 void IVP_ListManager::reset_time(IVP_Time Delta)
 {
@@ -860,9 +870,10 @@ void IVP_ListManager::reset_time(IVP_Time Delta)
     }
 }
 
-// FUN_0634b7d0. Per pair: sum += (old gap - new gap) * pressure over its
-// dists (FUN_0635a1e0 recomputes the gap), rounded to float per dist; only a
-// positive, ordered sum is added to the pair's +0x24 budget.
+// Per pair: sum += (old gap - new gap) * pressure over its dists
+// (UpdateContactFrame recomputes the gap), rounded to float per dist; only a
+// positive, ordered sum is added to the pair's IntegratedAntiEnergy budget.
+// Retail: 0x0634b7d0
 void IVP_ListManager::RecalcAllContactPoints()
 {
     for (int I = static_cast<int>(CorePairEntries.n_elems) - 1; I >= 0; --I)
@@ -885,11 +896,11 @@ void IVP_ListManager::RecalcAllContactPoints()
     }
 }
 
-// LAB_063568a0, the static handle's slot 0: a core is being deleted. Every
-// dist of a pair involving Core is removed (FUN_06355490); the system is
-// deleted once it holds no dist. Removing a pair's last (index-0) dist deletes
-// the pair (FUN_0634b850), after which the inner loop ends without touching
-// it again, as in retail.
+// A core is being deleted. Every dist of a pair involving Core is removed
+// (RemoveDistFromSystem); the system is deleted once it holds no dist.
+// Removing a pair's last (index-0) dist deletes the pair, after which the
+// inner loop ends without touching it again, as in the original.
+// Retail: 0x063568a0
 void IVP_Friction_Sys_Static::core_is_going_to_be_deleted_event(IVP_Core* Core)
 {
     for (int I = static_cast<int>(FrictionSystem->CorePairEntries.n_elems) - 1; I >= 0; --I)
@@ -911,13 +922,14 @@ void IVP_Friction_Sys_Static::core_is_going_to_be_deleted_event(IVP_Core* Core)
     }
 }
 
-// FUN_063565c0, the static handle's do_simulation_controller. At most one
-// dist (signed count): FUN_06356560; else DoPushesDistanceKeepers. An empty
-// system is deleted. Otherwise, when union_find_necessary is set, a core cut
-// off from the first one (FUN_063557e0) has its group split into a new system
-// (FUN_06355890). `this` is a member of Fs: nothing touches it after
+// At most one dist (signed count): DoSimulationSingleFriction; else
+// DoPushesDistanceKeepers. An empty system is deleted. Otherwise, when
+// union_find_necessary is set, a core cut off from the first one
+// (FindDisconnectedCore) has its group split into a new system
+// (SplitOffCoreGroup). `this` is a member of Fs: nothing touches it after
 // `delete Fs`, and the split may delete Fs too, after which only SplitCore is
-// used, as in retail.
+// used, as in the original.
+// Retail: 0x063565c0
 void IVP_Friction_Sys_Static::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* /*CoreList*/)
 {
     if (static_cast<int16_t>(FrictionSystem->CtxListCount) <= 1)
@@ -955,10 +967,10 @@ void IVP_Friction_Sys_Static::do_simulation_controller(IVP_Event_Sim* EventSim, 
     Unit->State = (Unit->State & 0xfffffdffu) | 0x100u;
 }
 
-// FUN_06356560: FUN_06353f10 on the single dist with friction_dist
-// (DAT_0658ab1c) and 1.0f. A gap >= max_distance_for_friction (ordered) is
-// removed outright; otherwise only when ([Owner+0x54] & 0x300) == 0x100, i.e.
-// the friction-broken bits of Owner+0x55 are 1.
+// SolveNormalImpulse on the single dist with friction_dist and 1.0f. A gap
+// >= max_distance_for_friction (ordered) is removed outright; otherwise only
+// when the owner's FrictionIsBroken bits are 1.
+// Retail: 0x06356560
 void IVP_Friction_Sys_Static::DoSimulationSingleFriction(IVP_Event_Sim* EventSim)
 {
     IVP_Contact_Point* Dist = FrictionSystem->CtxListHead;
@@ -974,12 +986,12 @@ void IVP_Friction_Sys_Static::DoSimulationSingleFriction(IVP_Event_Sim* EventSim
     FrictionSystem->RemoveDistFromSystem(Dist);
 }
 
-// FUN_06356510, the energy handle's do_simulation_controller. With at most one
-// dist: FUN_0635a1e0 on the head and return (a null head is not tested; the
-// static handle, priority 0, deletes an empty system before this one, priority
-// 2000, runs). Otherwise RecalcAllContactPoints, then FUN_06355ca0 (zero every
-// pair's budget) when State & 0x3000, and FUN_06355c80 (tick every budget)
-// when State & 0x0c00 is clear.
+// With at most one dist: UpdateContactFrame on the head and return (a null
+// head is not tested; the static handle, priority 0, deletes an empty system
+// before this one, priority 2000, runs). Otherwise RecalcAllContactPoints,
+// then ClearAllCorePairBudgets when State & 0x3000, and
+// TickAllCorePairBudgets when State & 0x0c00 is clear.
+// Retail: 0x06356510
 void IVP_Friction_Sys_Energy::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* /*CoreList*/)
 {
     IVP_ListManager* Fs = FrictionSystem;

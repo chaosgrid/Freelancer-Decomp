@@ -16,22 +16,20 @@ class IVP_Event_Sim;
 
 // ============================================================================
 // IVP_Friction_Solver: the stack object of the friction pass. Built only by
-// IVP_ListManager::DoPushesDistanceKeepers (FUN_06368f60) on its stack, whose
-// frame bounds the size: 0x2c + 0x200 * 4 = 0x82c bytes. Method names follow
+// IVP_ListManager::DoPushesDistanceKeepers on its stack. Method names follow
 // the Ipion SDK roles (setup_coords_mindists, calc_solver_PSI, ...).
 // ============================================================================
 class IVP_Friction_Solver
 {
 public:
-    IVP_Great_Matrix_Many_Zero DistChangeMat;               // +0x00; Columns = CtxListCount - ComplexNotNecessaryNumber, buffers from the env arena (+0xa0)
-    float ImpulseScale;                                     // +0x18; set by NormizeConstraintEqu, not by the ctor
+    IVP_Great_Matrix_Many_Zero DistChangeMat;               // Columns = CtxListCount - ComplexNotNecessaryNumber, buffers from the environment's short_term_mem
+    float ImpulseScale;                                     // set by NormizeConstraintEqu, not by the ctor
     IVP_Environment* Environment;
     const IVP_Event_Sim* EventSim;
-    // +0x24: every contact record (the contact point's +0x40 owner) in matrix
-    // order; 0x200 inline slots at +0x2c.
-    IVP_U_Vector_Fixed<IVP_Impact_Solver_Long_Term, 0x200> DistsOfSystem;   // +0x24 (inline slots +0x2c)
+    // Every contact record (each contact point's Owner) in matrix order;
+    // 0x200 inline slots.
+    IVP_U_Vector_Fixed<IVP_Impact_Solver_Long_Term, 0x200> DistsOfSystem;
 
-    // 06355380
     IVP_Friction_Solver(IVP_ListManager* FrictionSystem, const IVP_Event_Sim* EventSimIn);
 
     void SetupCoordsMindists(IVP_ListManager* FrictionSystem);
@@ -55,6 +53,6 @@ public:
     // ResultVector[i] *= ImpulseScale.
     void ScaleResultVector();
 
-    // 063687b0 (retail returns 0, discarded by its only caller).
+    // The original returns 0, which its only caller discards.
     void DoResultingPushes(IVP_ListManager* FrictionSystem);
 };

@@ -2,10 +2,9 @@
 // partial pivoting and the incrementally maintained L/U matrix.
 //
 // x87 compares keep their NaN side:
-// `!(a >= b)` is true for unordered operands, `a > b` false. Trailing `TEST AH,...` notes name the
-// retail test each comparison reproduces.
+// `!(a >= b)` is true for unordered operands, `a > b` false.
 //
-// Retail: Common.dll (Ipion physics), IVP_Great_Matrix (06366070..063682f2).
+// Retail: Common.dll (Ipion physics), IVP_Great_Matrix.
 
 #include "ivp_great_matrix.h"
 
@@ -15,22 +14,22 @@
 // Helpers local to this file.
 namespace
 {
-    // `AND reg,0xfffffff0` on a float pointer.
+    // Rounds a float pointer down to a 16-byte boundary.
     float* AlignDown16(float* Ptr)
     {
         return reinterpret_cast<float*>(reinterpret_cast<uintptr_t>(Ptr) & ~static_cast<uintptr_t>(0xF));
     }
 
-    // `(Ptr - AlignDown16(Ptr)) SAR 2`: floats between the aligned block start and Ptr.
+    // (Ptr - AlignDown16(Ptr)) / 4: floats between the aligned block start and Ptr.
     int FloatsAboveBlock(float const* Ptr)
     {
         return static_cast<int>(reinterpret_cast<uintptr_t>(Ptr) & 0xF) >> 2;
     }
 
     // The four-wide `Dst[k] = Factor * Src[k] + Dst[k]` loop shared by
-    // 063660d0 / 06367bb0 / 06367d00 / 06368260: `TEST cnt; JLE` then
-    // (cnt + 3) SHR 2 blocks. Product and sum stay on the FPU stack, each
-    // element is stored with FSTP float.
+    // AddMultipleLine, SubtractRowLU, SubtractRowLZero and SubtractRowL:
+    // nothing for Count <= 0, else (Count + 3) / 4 blocks. Product and sum
+    // stay on the x87 stack; each element is rounded to float on store.
     void AddScaledBlocks(float* Dst, float const* Src, int Count, float Factor)
     {
         if (Count <= 0)
@@ -46,7 +45,7 @@ namespace
         } while (Blocks != 0);
     }
 
-    // The four-wide `P[k] = Factor * P[k]` loop of 063678c0 / 06367960.
+    // The four-wide `P[k] = Factor * P[k]` loop of NormalizeRowL / NormalizeRowU.
     void ScaleBlocks(float* P, int Count, float Factor)
     {
         if (Count <= 0)
@@ -61,7 +60,7 @@ namespace
         } while (Blocks != 0);
     }
 
-    // The four-wide swap loop of 06366220 / 06367a60 (MOV + FLD/FSTP).
+    // The four-wide swap loop of ExchangeRows / ExchangeRowsLU.
     void SwapBlocks(float* A, float* B, int Count)
     {
         if (Count <= 0)
@@ -81,8 +80,7 @@ namespace
         } while (Blocks != 0);
     }
 
-    // `XOR EAX,EAX; REP STOSD` with ECX = (Count + 4) & 0x3ffffffc, guarded
-    // by `TEST Count; JL` (06367de6-06367dfe, 06367eff-06367f1c).
+    // Zeroes (Count + 4) & 0x3ffffffc floats; nothing for a negative Count.
     void ZeroBlocks(float* P, int Count)
     {
         if (Count < 0)
@@ -97,8 +95,8 @@ namespace
 // IVP_Great_Matrix_Many_Zero
 // ============================================================================
 
-// MatrixEps = 0x3089705f (1e-9); +0x0c/+0x10/+0x14 = 0; +0x04 = 0.
-// AlignedRowLen (+0x08) is not written.
+// MatrixEps = 1e-9; the three buffers and Columns = 0.
+// AlignedRowLen is not written.
 // Retail: 0x06366400
 IVP_Great_Matrix_Many_Zero::IVP_Great_Matrix_Many_Zero()
 {
@@ -109,7 +107,7 @@ IVP_Great_Matrix_Many_Zero::IVP_Great_Matrix_Many_Zero()
     Columns = 0;
 }
 
-// 06366070-063660cc (RET 4)
+// Retail: 0x06366070
 int IVP_Great_Matrix_Many_Zero::TestResultRow(int Row) const
 {
     double Sum = 0.0;
@@ -118,12 +116,12 @@ int IVP_Great_Matrix_Many_Zero::TestResultRow(int Row) const
         Sum = (double)(ResultVector[I]) * (double)(RowPtr[I]) + Sum;
 
     double Lhs = std::fabs((double)(DesiredVector[Row]) * (double)(1e-5f)) + Sum;
-    if (!(Lhs >= (double)(DesiredVector[Row]))) // FCOMP [d]; TEST AH,1; JNZ -> 0
+    if (!(Lhs >= (double)(DesiredVector[Row]))) // less or unordered -> 0
         return 0;
     return 1;
 }
 
-// 063660d0-06366175 (RET 0xc)
+// Retail: 0x063660d0
 void IVP_Great_Matrix_Many_Zero::AddMultipleLine(int First, int Second, float Factor)
 {
     float* Src = MatrixValues + (AlignedRowLen + 1) * First;
@@ -135,28 +133,28 @@ void IVP_Great_Matrix_Many_Zero::AddMultipleLine(int First, int Second, float Fa
                                                (double)(DesiredVector[Second]));
 }
 
-// 06366180-06366190
+// Retail: 0x06366180
 int IVP_Great_Matrix_Many_Zero::SolveGreatMatrixManyZero()
 {
     TransformToLowerNullTriangle();
     return SolveLowerNullMatrix();
 }
 
-// 063661a0-063661ac
+// Retail: 0x063661a0
 void IVP_Great_Matrix_Many_Zero::AlignMatrixValues()
 {
     MatrixValues = reinterpret_cast<float*>((reinterpret_cast<uintptr_t>(MatrixValues) + 0xc) & ~static_cast<uintptr_t>(0xF));
 }
 
-// 063661b0-06366216 (RET 4)
+// Retail: 0x063661b0
 void IVP_Great_Matrix_Many_Zero::FindPivotInColumn(int Col)
 {
-    float Best = std::fabs(MatrixValues[(AlignedRowLen + 1) * Col]); // FABS; FSTP float
+    float Best = std::fabs(MatrixValues[(AlignedRowLen + 1) * Col]);
     int Pivot = -1;
     for (int Row = Columns - 1; Row > Col; --Row)
     {
         float Value = std::fabs(MatrixValues[AlignedRowLen * Row + Col]);
-        if (Value > Best) // TEST AH,0x41; JNZ -> keep
+        if (Value > Best) // not greater or unordered keeps the old pivot
         {
             Best = Value;
             Pivot = Row;
@@ -166,7 +164,7 @@ void IVP_Great_Matrix_Many_Zero::FindPivotInColumn(int Col)
         ExchangeRows(Col, Pivot);
 }
 
-// 06366220-06366298 (RET 8)
+// Retail: 0x06366220
 void IVP_Great_Matrix_Many_Zero::ExchangeRows(int RowA, int RowB)
 {
     SwapBlocks(MatrixValues + AlignedRowLen * RowA, MatrixValues + AlignedRowLen * RowB, Columns);
@@ -175,26 +173,26 @@ void IVP_Great_Matrix_Many_Zero::ExchangeRows(int RowA, int RowB)
     DesiredVector[RowB] = Tmp;
 }
 
-// 063662a0-06366335
+// Retail: 0x063662a0
 void IVP_Great_Matrix_Many_Zero::TransformToLowerNullTriangle()
 {
     for (int Col = 0; Col < Columns; ++Col)
     {
         FindPivotInColumn(Col);
         float Pivot = MatrixValues[(AlignedRowLen + 1) * Col];
-        if (!(std::fabs(Pivot) >= MatrixEps)) // TEST AH,1; JNZ LAB_06366327
+        if (!(std::fabs(Pivot) >= MatrixEps)) // below eps or unordered: next column
             continue;
-        float Inv = (float)((double)(-1.0f) / (double)(Pivot)); // FDIV; FSTP float local_4
+        float Inv = (float)((double)(-1.0f) / (double)(Pivot));
         for (int Row = Col + 1; Row < Columns; ++Row)
         {
             float Value = MatrixValues[AlignedRowLen * Row + Col];
-            if (std::fabs(Value) > MatrixEps) // TEST AH,0x41; JNZ skip
+            if (std::fabs(Value) > MatrixEps) // not greater or unordered skips the row
                 AddMultipleLine(Col, Row, (float)((double)(Value) * (double)(Inv)));
         }
     }
 }
 
-// 06366340-063663f3
+// Retail: 0x06366340
 int IVP_Great_Matrix_Many_Zero::SolveLowerNullMatrix()
 {
     for (int Row = Columns - 1; Row >= 0; --Row)
@@ -205,12 +203,12 @@ int IVP_Great_Matrix_Many_Zero::SolveLowerNullMatrix()
             Sum = Sum - (double)(DesiredVector[K]) * (double)(RowPtr[K]);
 
         float Diag = RowPtr[Row];
-        if (std::fabs(Diag) >= MatrixEps) // TEST AH,1; JZ LAB_063663a8
+        if (std::fabs(Diag) >= MatrixEps)
         {
             DesiredVector[Row] = (float)(Sum / (double)(Diag));
             continue;
         }
-        if (!((double)(MatrixEps) * (double)(1000.0f) > std::fabs(Sum))) // TEST AH,0x41; JNZ fail
+        if (!((double)(MatrixEps) * (double)(1000.0f) > std::fabs(Sum))) // not greater or unordered fails
         {
             for (int I = Columns - 1; I >= 0; --I)
                 ResultVector[I] = 0.0f;
@@ -223,7 +221,7 @@ int IVP_Great_Matrix_Many_Zero::SolveLowerNullMatrix()
     return 1;
 }
 
-// 06366420-0636653b (RET 0xc)
+// Retail: 0x06366420
 void IVP_Great_Matrix_Many_Zero::FillFromBiggerMatrix(IVP_Great_Matrix_Many_Zero const* Big, int const* Indices, int Count)
 {
     if (Count == 0)
@@ -261,7 +259,7 @@ void IVP_Great_Matrix_Many_Zero::FillFromBiggerMatrix(IVP_Great_Matrix_Many_Zero
     }
 }
 
-// 06366540-06366584
+// Retail: 0x06366540
 void IVP_Great_Matrix_Many_Zero::MultAlignedMatrix()
 {
     for (int Row = 0; Row < Columns; ++Row)
@@ -278,7 +276,7 @@ void IVP_Great_Matrix_Many_Zero::MultAlignedMatrix()
 // IVP_Incr_L_U_Matrix
 // ============================================================================
 
-// 063678c0-06367955 (RET 4)
+// Retail: 0x063678c0
 int IVP_Incr_L_U_Matrix::NormalizeRowL(int Row)
 {
     float* RowPtr = LMatrix + AlignedRowLen * Row;
@@ -291,7 +289,7 @@ int IVP_Incr_L_U_Matrix::NormalizeRowL(int Row)
     return 1;
 }
 
-// 06367960-06367a51 (RET 4)
+// Retail: 0x06367960
 int IVP_Incr_L_U_Matrix::NormalizeRowU(int Row)
 {
     int DiagIndex = AlignedRowLen * Row + Row;
@@ -310,7 +308,7 @@ int IVP_Incr_L_U_Matrix::NormalizeRowU(int Row)
     return 1;
 }
 
-// 06367a60-06367b3c (RET 8)
+// Retail: 0x06367a60
 void IVP_Incr_L_U_Matrix::ExchangeRowsLU(int RowA, int RowB)
 {
     float* UA = UMatrix + AlignedRowLen * RowA + RowA;
@@ -320,7 +318,7 @@ void IVP_Incr_L_U_Matrix::ExchangeRowsLU(int RowA, int RowB)
     SwapBlocks(AlignDown16(LA), AlignDown16(LMatrix + AlignedRowLen * RowB), FloatsAboveBlock(LA) + NSub);
 }
 
-// 06367b40-06367ba5 (RET 4)
+// Retail: 0x06367b40
 void IVP_Incr_L_U_Matrix::PivotInColumnU(int Col)
 {
     float Best = std::fabs(UMatrix[(AlignedRowLen + 1) * Col]);
@@ -328,7 +326,7 @@ void IVP_Incr_L_U_Matrix::PivotInColumnU(int Col)
     for (int Row = NSub - 1; Row > Col; --Row)
     {
         float Value = std::fabs(UMatrix[AlignedRowLen * Row + Col]);
-        if (Value > Best) // TEST AH,0x41; JNZ -> keep
+        if (Value > Best) // not greater or unordered keeps the old pivot
         {
             Best = Value;
             Pivot = Row;
@@ -338,10 +336,10 @@ void IVP_Incr_L_U_Matrix::PivotInColumnU(int Col)
         ExchangeRowsLU(Col, Pivot);
 }
 
-// 06367bb0-06367cf4 (RET 0xc)
+// Retail: 0x06367bb0
 void IVP_Incr_L_U_Matrix::SubtractRowLU(int Src, int Dst, float Factor)
 {
-    float NegFactor = -Factor; // FCHS; FST float
+    float NegFactor = -Factor;
 
     float* USrc = UMatrix + AlignedRowLen * Src + Src + 1;
     AddScaledBlocks(AlignDown16(UMatrix + AlignedRowLen * Dst + Src + 1), AlignDown16(USrc),
@@ -353,7 +351,7 @@ void IVP_Incr_L_U_Matrix::SubtractRowLU(int Src, int Dst, float Factor)
     UMatrix[AlignedRowLen * Dst + Src] = 0.0f;
 }
 
-// 06367d00-06367da4 (RET 0xc)
+// Retail: 0x06367d00
 void IVP_Incr_L_U_Matrix::SubtractRowLZero(int Src, int Dst, float Factor)
 {
     float NegFactor = -Factor;
@@ -363,7 +361,7 @@ void IVP_Incr_L_U_Matrix::SubtractRowLZero(int Src, int Dst, float Factor)
     LDst[Src] = 0.0f;
 }
 
-// 06367db0-06367e8f
+// Retail: 0x06367db0
 int IVP_Incr_L_U_Matrix::FactorFull()
 {
     if (NSub == 0)
@@ -386,14 +384,14 @@ int IVP_Incr_L_U_Matrix::FactorFull()
         for (int Row = NSub - 1; Row >= Next; --Row)
         {
             float Value = UMatrix[AlignedRowLen * Row + Col];
-            if (Value < 0.0f || Value > 0.0f) // TEST AH,0x40; JNZ skip (equal or unordered)
+            if (Value < 0.0f || Value > 0.0f) // equal or unordered skips
                 SubtractRowLU(Col, Row, Value);
         }
     }
-    return NormalizeRowU(NSub - 1) != 0 ? 1 : 0; // NEG/SBB/NEG
+    return NormalizeRowU(NSub - 1) != 0 ? 1 : 0;
 }
 
-// 06367e90-06367f7a
+// Retail: 0x06367e90
 int IVP_Incr_L_U_Matrix::AddNewRowAndColumn()
 {
     for (int I = NSub - 1; I >= 0; --I)
@@ -411,12 +409,12 @@ int IVP_Incr_L_U_Matrix::AddNewRowAndColumn()
     int NewRowOffset = AlignedRowLen * NSub;
     NSub = NSub + 1;
     for (int I = 0; I < NSub - 1; ++I)
-        SubtractRowLU(I, NSub - 1, UMatrix[NewRowOffset + I]); // read fresh each pass (FLD [EBX+EDX])
+        SubtractRowLU(I, NSub - 1, UMatrix[NewRowOffset + I]); // read fresh each pass
 
     return NormalizeRowU(NSub - 1);
 }
 
-// 06367f80-063680d1 (RET 4)
+// Retail: 0x06367f80
 int IVP_Incr_L_U_Matrix::RemoveRowAndColumn(int Index)
 {
     ExchangeColumnsL(Index, NSub - 1);
@@ -460,7 +458,7 @@ int IVP_Incr_L_U_Matrix::RemoveRowAndColumn(int Index)
     return 1;
 }
 
-// 063680e0-06368128 (RET 8)
+// Retail: 0x063680e0
 void IVP_Incr_L_U_Matrix::ExchangeColumnsL(int ColA, int ColB)
 {
     for (int Row = 0; Row < NSub; ++Row)
@@ -471,7 +469,7 @@ void IVP_Incr_L_U_Matrix::ExchangeColumnsL(int ColA, int ColB)
     }
 }
 
-// 06368130-06368178 (RET 8)
+// Retail: 0x06368130
 void IVP_Incr_L_U_Matrix::ExchangeColumnsU(int ColA, int ColB)
 {
     for (int Row = 0; Row < NSub; ++Row)
@@ -482,7 +480,7 @@ void IVP_Incr_L_U_Matrix::ExchangeColumnsU(int ColA, int ColB)
     }
 }
 
-// 06368180-063681c5
+// Retail: 0x06368180
 void IVP_Incr_L_U_Matrix::MultVecWithL()
 {
     for (int Row = NSub - 1; Row >= 0; --Row)
@@ -495,7 +493,7 @@ void IVP_Incr_L_U_Matrix::MultVecWithL()
     }
 }
 
-// 063681d0-06368225
+// Retail: 0x063681d0
 void IVP_Incr_L_U_Matrix::SolveUpperTriangle()
 {
     for (int Row = NSub - 1; Row >= 0; --Row)
@@ -504,13 +502,13 @@ void IVP_Incr_L_U_Matrix::SolveUpperTriangle()
         float const* URow = UMatrix + AlignedRowLen * Row;
         for (int K = NSub - 1; K > Row; --K)
             Sum = (double)(TempVec[K]) * (double)(URow[K]) + Sum;
-        float Value = (float)((double)(TempVec[Row]) - Sum); // FSUBR; FST float; FSTP float
+        float Value = (float)((double)(TempVec[Row]) - Sum); // rounded once, stored twice
         TempVec[Row] = Value;
         OutVec[Row] = Value;
     }
 }
 
-// 06368230-06368259
+// Retail: 0x06368230
 void IVP_Incr_L_U_Matrix::SolveLU()
 {
     for (int I = NSub - 1; I >= 0; --I)
@@ -519,7 +517,7 @@ void IVP_Incr_L_U_Matrix::SolveLU()
     SolveUpperTriangle();
 }
 
-// 06368260-063682f2 (RET 0xc)
+// Retail: 0x06368260
 void IVP_Incr_L_U_Matrix::SubtractRowL(int Src, int Dst, float Factor)
 {
     float NegFactor = -Factor;
@@ -531,7 +529,7 @@ void IVP_Incr_L_U_Matrix::SubtractRowL(int Src, int Dst, float Factor)
 // IVP_Linear_Constraint_Solver
 // ============================================================================
 
-// 06366590-06366609
+// Retail: 0x06366590
 void IVP_Linear_Constraint_Solver::UpdateDeltaAccelOfInactives()
 {
     for (int I = RActives; I < NVariables; ++I)
@@ -548,7 +546,7 @@ void IVP_Linear_Constraint_Solver::UpdateDeltaAccelOfInactives()
     }
 }
 
-// 06366610-06366664
+// Retail: 0x06366610
 void IVP_Linear_Constraint_Solver::ComputeResidual()
 {
     for (int I = 0; I < NVariables; ++I)
@@ -561,13 +559,13 @@ void IVP_Linear_Constraint_Solver::ComputeResidual()
     }
 }
 
-// 06366670-063666e5
+// Retail: 0x06366670
 int IVP_Linear_Constraint_Solver::SolutionIsCorrect()
 {
     ComputeResidual();
     for (int I = 0; I < RActives; ++I)
     {
-        if (std::fabs(Residual[ActivesInactivesIgnored[I]]) > TestEps) // TEST AH,0x41; JZ -> 0
+        if (std::fabs(Residual[ActivesInactivesIgnored[I]]) > TestEps) // greater (ordered) -> 0
             return 0;
     }
     for (int I = RActives; I < NVariables; ++I)
@@ -579,8 +577,8 @@ int IVP_Linear_Constraint_Solver::SolutionIsCorrect()
     return 1;
 }
 
-// 063666f0-063669a5 (RET 4). The first twelve blocks are the GetMem sequence
-// inlined; the rest call FUN_06347380 itself. Order kept.
+// The allocation order is the original's.
+// Retail: 0x063666f0
 void IVP_Linear_Constraint_Solver::AllocateMemory(IVP_U_Memory* Mem)
 {
     ActivesInactivesIgnored = static_cast<int*>(Mem->GetMem(AlignedSize * 4));
@@ -604,8 +602,8 @@ void IVP_Linear_Constraint_Solver::AllocateMemory(IVP_U_Memory* Mem)
     SubSolverMat.ResultVector = static_cast<float*>(Mem->GetMem(AlignedSize * 4));
 }
 
-// 063669b0-06366b03 (RET 0x18). Returns FullSolveLc's EAX (the zeroing
-// stores after it use EDI).
+// Returns FullSolveLc's result.
+// Retail: 0x063669b0
 int IVP_Linear_Constraint_Solver::InitAndSolveLc(float* A, float* B, float* X, int N, int NumActives, IVP_U_Memory* Mem)
 {
     NVariables = N;
@@ -618,7 +616,7 @@ int IVP_Linear_Constraint_Solver::InitAndSolveLc(float* A, float* B, float* X, i
     GaussEps = 1e-7f;
     FullAMatrix.Columns = N;
     FullAMatrix.MatrixValues = A;
-    TestEps = SolverEps * 1000.0f; // FLD; FMUL 1000.0f; FSTP float
+    TestEps = SolverEps * 1000.0f;
     SubSolverStatus = 0;
     MaxStepLen = 10000.0f;
     LuMatrix.AlignedRowLen = AlignedSize;
@@ -632,8 +630,8 @@ int IVP_Linear_Constraint_Solver::InitAndSolveLc(float* A, float* B, float* X, i
     FullAMatrix.ResultVector = DeltaAccel;
     FullAMatrix.AlignedRowLen = AlignedSize;
 
-    // Runs to AlignedSize, not N (06366a3d / 06366a8f): the caller's B / X
-    // buffers are AlignedSize long.
+    // Runs to AlignedSize, not N: the caller's B / X buffers are AlignedSize
+    // long.
     for (int I = 0; I < AlignedSize; ++I)
     {
         ActivesInactivesIgnored[I] = I;
@@ -667,7 +665,7 @@ int IVP_Linear_Constraint_Solver::InitAndSolveLc(float* A, float* B, float* X, i
     return Result;
 }
 
-// 06366b10-06366b3e (RET 4)
+// Retail: 0x06366b10
 void IVP_Linear_Constraint_Solver::RemoveVariableFromLU(int Index)
 {
     if (SubSolverStatus == 0)
@@ -679,7 +677,7 @@ void IVP_Linear_Constraint_Solver::RemoveVariableFromLU(int Index)
     LuMatrix.NSub = LuMatrix.NSub - 1;
 }
 
-// 06366b50-06366bf1
+// Retail: 0x06366b50
 void IVP_Linear_Constraint_Solver::AddVariableToLU()
 {
     int NewVar = ActivesInactivesIgnored[RActives - 1];
@@ -696,7 +694,7 @@ void IVP_Linear_Constraint_Solver::AddVariableToLU()
         SubSolverStatus = 2;
 }
 
-// 06366c00-06366ca7
+// Retail: 0x06366c00
 void IVP_Linear_Constraint_Solver::DoALittleRandomPermutation()
 {
     if (RActives < 2)
@@ -722,13 +720,13 @@ void IVP_Linear_Constraint_Solver::DoALittleRandomPermutation()
     ExchangeActivesInactives(FirstPermuteInactive + Ignored + 1, SecondPermuteInactive + Ignored + 1);
 }
 
-// 06366cb0-06366d02
+// Retail: 0x06366cb0
 void IVP_Linear_Constraint_Solver::MoveNotNecessaryActivesToInactives()
 {
     for (int I = 0; I < RActives; ++I)
     {
         float* X = &FullX[ActivesInactivesIgnored[I]];
-        if (*X >= SolverEps) // TEST AH,1; JZ skip
+        if (*X >= SolverEps)
             continue;
         *X = 0.0f;
         ExchangeActivesInactives(I, RActives - 1);
@@ -738,13 +736,13 @@ void IVP_Linear_Constraint_Solver::MoveNotNecessaryActivesToInactives()
     }
 }
 
-// 06366d10-06366d16 (RET 4; ECX unused)
+// Retail: 0x06366d10
 void IVP_Linear_Constraint_Solver::IncreaseStepCount(int* StepCount)
 {
     *StepCount = *StepCount + 1;
 }
 
-// 06366d20-0636712e. Labels carry the retail LAB_ names.
+// Retail: 0x06366d20
 int IVP_Linear_Constraint_Solver::FullSolveLc()
 {
     float Eps = SolverEps;
@@ -789,14 +787,14 @@ NextVariable:
         }
     }
 
-    if (!(std::fabs(Accel[Var]) >= Eps)) // TEST AH,1; JZ LAB_06366e04
+    if (!(std::fabs(Accel[Var]) >= Eps))
     {
         Limit = IgnoredPos;
         if (!(std::fabs(FullX[Var]) >= Eps))
             goto MoveIgnoredToInactive;
         goto MoveIgnoredToActive;
     }
-    if (Accel[Var] >= 0.0f) // LAB_06366e04: TEST AH,1; JZ LAB_063670dd
+    if (Accel[Var] >= 0.0f)
         goto MoveIgnoredToInactive;
 
     if (GetFDelta() == 0)
@@ -817,9 +815,9 @@ NextVariable:
         StepLen = (float)(-((double)(Accel[Var]) / (double)(DeltaAccel[Var])));
     }
 
-    // LAB_06366e8a: actives that would reach zero force.
+    // Actives that would reach zero force.
     {
-        int NumActives = RActives; // ECX
+        int NumActives = RActives;
         if (NumActives > 0)
         {
             NegEps = -Eps;
@@ -827,7 +825,7 @@ NextVariable:
             {
                 int Active = ActivesInactivesIgnored[I];
                 float Df = DeltaF[Active];
-                if (Df >= NegEps) // FCOM; TEST AH,1; JZ LAB_06366ef5
+                if (Df >= NegEps)
                     continue;
                 double Step = -((double)(FullX[Active]) / (double)(Df));
                 if (!(std::fabs(Step) >= (double)(Eps)) && !(FullX[Active] >= Eps))
@@ -844,16 +842,16 @@ NextVariable:
             }
         }
 
-        // LAB_06366eff: inactives whose acceleration would reach zero.
-        int Ignored = IgnoredPos; // EBX
+        // Inactives whose acceleration would reach zero.
+        int Ignored = IgnoredPos;
         if (NumActives < Ignored)
         {
-            double NegSolverEps = -(double)(SolverEps); // FLD [ESI]; FCHS, kept on the stack
+            double NegSolverEps = -(double)(SolverEps); // kept unrounded
             for (int I = NumActives; I < Ignored; ++I)
             {
                 int Inactive = ActivesInactivesIgnored[I];
                 float Da = DeltaAccel[Inactive];
-                if ((double)(Da) >= NegSolverEps) // FCOM ST1; TEST AH,1; JZ LAB_06366f4c
+                if ((double)(Da) >= NegSolverEps)
                     continue;
                 double Step = -((double)(Accel[Inactive]) / (double)(Da));
                 if (!(Step >= (double)(StepLen) - (double)(Eps)))
@@ -871,9 +869,9 @@ NextVariable:
         return 0;
 
 StepChosen:
-    if (StepLen > MaxStepLen) // TEST AH,0x41; JZ LAB_06366fa9
+    if (StepLen > MaxStepLen)
         goto RestartSolve;
-    if (StepLen >= SolverEps) // TEST AH,1; JZ LAB_06366fe5
+    if (StepLen >= SolverEps)
     {
         SmallStepCount = 0;
     }
@@ -896,7 +894,7 @@ StepChosen:
     }
     if (Limit < IgnoredPos)
     {
-        if (StepLen > SolverEps) // TEST AH,0x41; JNZ skip
+        if (StepLen > SolverEps)
             MoveNotNecessaryActivesToInactives();
         Accel[ActivesInactivesIgnored[Limit]] = 0.0f;
         ExchangeActivesInactives(RActives, Limit);
@@ -946,7 +944,7 @@ ResetCountdown:
     goto NextVariable;
 }
 
-// 06367130-0636715c (RET 8)
+// Retail: 0x06367130
 void IVP_Linear_Constraint_Solver::ExchangeActivesInactives(int IndexA, int IndexB)
 {
     int VarB = ActivesInactivesIgnored[IndexB];
@@ -957,7 +955,7 @@ void IVP_Linear_Constraint_Solver::ExchangeActivesInactives(int IndexA, int Inde
     VariableIsFoundAt[VarA] = IndexB;
 }
 
-// 06367160-06367200 (RET 4)
+// Retail: 0x06367160
 void IVP_Linear_Constraint_Solver::UpdateStepVectors(float StepLen)
 {
     for (int I = 0; I < NVariables; ++I)
@@ -979,7 +977,7 @@ void IVP_Linear_Constraint_Solver::UpdateStepVectors(float StepLen)
     }
 }
 
-// 06367210-0636739f
+// Retail: 0x06367210
 int IVP_Linear_Constraint_Solver::GetFDelta()
 {
     for (int I = 0; I < AlignedSize; ++I)
@@ -1020,7 +1018,7 @@ int IVP_Linear_Constraint_Solver::GetFDelta()
     return Result;
 }
 
-// 063673a0-06367407 (tail JMP into FactorFull)
+// Retail: 0x063673a0
 int IVP_Linear_Constraint_Solver::SetupLUFromActives()
 {
     for (int I = 0; I < RActives; ++I)
@@ -1035,12 +1033,13 @@ int IVP_Linear_Constraint_Solver::SetupLUFromActives()
     return LuMatrix.FactorFull();
 }
 
-// 06367410-0636747f: insertion sort of the actives, largest X first.
+// Insertion sort of the actives, largest X first.
+// Retail: 0x06367410
 void IVP_Linear_Constraint_Solver::SortActivesByX()
 {
     for (int I = 0; I + 1 < RActives; ++I)
     {
-        if (FullX[ActivesInactivesIgnored[I]] >= FullX[ActivesInactivesIgnored[I + 1]]) // TEST AH,1; JZ next
+        if (FullX[ActivesInactivesIgnored[I]] >= FullX[ActivesInactivesIgnored[I + 1]])
             continue;
         ExchangeActivesInactives(I, I + 1);
         for (int K = I; K > 0; --K)
@@ -1052,7 +1051,7 @@ void IVP_Linear_Constraint_Solver::SortActivesByX()
     }
 }
 
-// 06367480-0636751b
+// Retail: 0x06367480
 void IVP_Linear_Constraint_Solver::StartFromResetX()
 {
     FullAMatrix.DesiredVector = ResetX;
@@ -1062,7 +1061,7 @@ void IVP_Linear_Constraint_Solver::StartFromResetX()
     FullAMatrix.ResultVector = DeltaAccel;
 
     for (int I = 0; I < NVariables; ++I)
-        ResetAccel[I] = ResetAccel[I] - FullB[I]; // FLD; FSUB float; FSTP float
+        ResetAccel[I] = ResetAccel[I] - FullB[I];
     for (int I = 0; I < RActives; ++I)
         ResetAccel[ActivesInactivesIgnored[I]] = 0.0f;
     for (int I = NVariables - 1; I >= 0; --I)
@@ -1072,7 +1071,7 @@ void IVP_Linear_Constraint_Solver::StartFromResetX()
     }
 }
 
-// 06367520-06367653 (RET 4)
+// Retail: 0x06367520
 void IVP_Linear_Constraint_Solver::StartWithActives(int NumActives)
 {
     AlignedSubSize = (NumActives + 3) & ~3;
@@ -1127,7 +1126,7 @@ void IVP_Linear_Constraint_Solver::StartWithActives(int NumActives)
     LuMatrix.NSub = 0;
 }
 
-// 06367660-063677c8
+// Retail: 0x06367660
 int IVP_Linear_Constraint_Solver::Restart()
 {
     for (;;)
@@ -1169,23 +1168,23 @@ int IVP_Linear_Constraint_Solver::Restart()
     }
 }
 
-// 063677d0-063677f9 (RET 4)
+// Retail: 0x063677d0
 void IVP_Linear_Constraint_Solver::MoveVariableToEnd(int Index)
 {
     for (int Next = Index + 1, Prev = Index; Next < NVariables; ++Next, ++Prev)
         ExchangeActivesInactives(Prev, Next);
 }
 
-// 06367800-063678bc
+// Retail: 0x06367800
 int IVP_Linear_Constraint_Solver::RemoveInvalidActives()
 {
     int Removed = 0;
     for (int I = 0; I < RActives; ++I)
     {
         float* X = &FullX[ActivesInactivesIgnored[I]];
-        if (*X >= SolverEps) // TEST AH,1; JZ LAB_06367876
+        if (*X >= SolverEps)
             continue;
-        if (-SolverEps >= *X) // FLD eps; FCHS; FCOMP [x]; TEST AH,1; JZ LAB_0636784a
+        if (-SolverEps >= *X)
         {
             MoveVariableToEnd(I);
             Removed = Removed + 1;

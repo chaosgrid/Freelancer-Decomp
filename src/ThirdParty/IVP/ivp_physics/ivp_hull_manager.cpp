@@ -3,7 +3,7 @@
 //
 // Both classes are declared in src/include/IVP/ivp_real_object.h.
 //
-// Retail: Common.dll (Ipion physics), IVP_Hull_Manager (06362ef0..06363280).
+// Retail: Common.dll (Ipion physics), IVP_Hull_Manager.
 
 #include "ivp_real_object.h"
 #include "ivp_real_object_internal.h"
@@ -21,17 +21,16 @@
 // ============================================================================
 
 // ----------------------------------------------------------------------------
-// The shared pool ctor, run on IVP_Hull_Manager+0x20 with
-// capacity 8 and on the standalone operator new(0x14) pool with capacity 0x10
-// (IVP_SimUnitManager_Construct).
+// The shared pool ctor, run on IVP_Hull_Manager::Pool with capacity 8 and on
+// the event pool of IVP_SimUnitManager_Construct with capacity 0x10.
 // ----------------------------------------------------------------------------
 // Retail: 0x06362ef0
 void IVP_Priority_Pool::Init(uint16_t InitialCapacity)
 {
     PoolCapacity = InitialCapacity;
     PoolEntries = static_cast<Entry*>(std::malloc(sizeof(Entry) * PoolCapacity));
-    PoolCount = 0;    // done before the alloc in retail
-    PoolFreeHead = 0; // set unconditionally, even for a zero-capacity pool, as in retail
+    PoolCount = 0;    // done before the alloc in the original
+    PoolFreeHead = 0; // set unconditionally, even for a zero-capacity pool, as in the original
     // Thread the free list through every slot (no null test on the
     // allocation), then terminate it at the last slot. Both callers pass a
     // non-zero capacity.
@@ -53,8 +52,8 @@ void IVP_Priority_Pool::Destroy()
     }
 }
 
-// The eight dwords +0x00..+0x1c are zeroed by the default member
-// initializers, then the pool is built with capacity 8.
+// The members before Pool are zeroed by the default member initializers,
+// then the pool is built with capacity 8.
 // Retail: 0x06352150
 IVP_Hull_Manager::IVP_Hull_Manager()
     : Pool(static_cast<uint16_t>(8))
@@ -67,7 +66,7 @@ IVP_Hull_Manager::~IVP_Hull_Manager()
 {
 }
 
-// No null test on the entries pointer, as in retail.
+// No null test on the entries pointer, as in the original.
 // Retail: 0x063521f0
 void IVP_Hull_Manager::WalkActiveEntries()
 {
@@ -88,11 +87,11 @@ void IVP_Hull_Manager::DrainAndShift()
     uint16_t Index = Pool.PoolLiveIndex;
     while (Index != 0xffff)
     {
-        // Retail's null test on &Entries[Index] follows the read of its +4, so
-        // it can never stop the loop; not reproduced.
+        // The original's null test on &Entries[Index] follows the read of its
+        // Payload, so it can never stop the loop; not reproduced.
         Entry& E = Pool.PoolEntries[Index];
         void* Payload = E.Payload;
-        const uint16_t NextIndex = E.Next; // read before E.Key changes, as in retail
+        const uint16_t NextIndex = E.Next; // read before E.Key changes, as in the original
 
         E.Key += NegDeltaA;
 
@@ -117,7 +116,7 @@ void IVP_Hull_Manager::DrainAndShift()
 // Retail: 0x06362f90
 uint16_t IVP_Priority_Pool::Insert(void* Payload, float Key)
 {
-    ++PoolCount; // bumped before retail knows whether it has to grow
+    ++PoolCount; // bumped before it is known whether the pool has to grow
 
     uint32_t NewIndex = 0;
     Entry* NewEntry = nullptr;
@@ -131,7 +130,7 @@ uint16_t IVP_Priority_Pool::Insert(void* Payload, float Key)
     }
     else
     {
-        // Grow. Retail allocates (Capacity+1)*2 entries but publishes a
+        // Grow. Allocates (Capacity+1)*2 entries but publishes a
         // capacity of Capacity*2+1, leaving one spare entry past the end.
         const uint16_t OldCapacity = PoolCapacity;
         Entry* NewEntries = static_cast<Entry*>(std::malloc(sizeof(Entry) * 2u * (static_cast<size_t>(OldCapacity) + 1u)));
@@ -154,8 +153,9 @@ uint16_t IVP_Priority_Pool::Insert(void* Payload, float Key)
         for (uint32_t I = static_cast<uint32_t>(OldCapacity) + 1u; I < static_cast<uint32_t>(PoolCapacity); ++I)
             NewEntries[I].Next = static_cast<uint16_t>(I + 1);
 
-        // The last declared slot terminates the free chain; unconditional in
-        // retail, even when OldCapacity == 0 and it is the entry just handed out.
+        // The last declared slot terminates the free chain; unconditional, as
+        // in the original, even when OldCapacity == 0 and it is the entry just
+        // handed out.
         NewEntries[PoolCapacity - 1].Next = 0xffff;
     }
 
@@ -164,7 +164,7 @@ uint16_t IVP_Priority_Pool::Insert(void* Payload, float Key)
     NewEntry->Payload = Payload;
     NewEntry->ExpressNext = 0xfffe;
 
-    // Key <= threshold (or NaN) makes the entry the new head.
+    // Key <= PoolMinKey (or NaN) makes the entry the new head.
     if (!(Key > PoolMinKey))
     {
         PoolMinKey = Key;
@@ -202,7 +202,7 @@ uint16_t IVP_Priority_Pool::Insert(void* Payload, float Key)
 
     while (Cur != 0xffff)
     {
-        ++Hops; // incremented before the comparison, as in retail
+        ++Hops; // incremented before the comparison, as in the original
         // Key <= Entries[cur].Key (or unordered) is the insertion point.
         if (!(Key > PoolEntries[Cur].Key))
         {
