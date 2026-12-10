@@ -85,7 +85,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     CreateStaticControl("PauseFrame", g_PauseFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
                         0, 1, 0, 0, 0, &zero);
 
-    // {-1.49e-8, 0.22, -1}, 0.35 x 0.03, 2.7.
+    // {-2^-26, 0.22, -1}, 0.35 x 0.03, 2.7.
     Vector const titlePosition = {-0.000000014901161f, 0.22000001f, -1.0f};
     m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr,
                               0.35f, 0.03f,

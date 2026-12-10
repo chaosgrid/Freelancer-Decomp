@@ -29,7 +29,7 @@ const int MIXER_FDUMP_FATAL = 0x100000;
 const char* const g_MixerFdumpFile =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
 
-// pi / 255.
+// 3.14159 / 255.
 const double MIXER_EASE_STEP = 0x1.93B352540C735p-7;
 
 // The ease table and its ready byte.

@@ -901,7 +901,7 @@ void IVP_Core::init_world_transform_from_local_csys(const IVP_U_Matrix* LocalCsy
 // the (1/Ixx - 1/Iyy) difference is rounded through a float local.
 //   S = ((A - Cf)^2 + d3f^2) + (B - A)^2,   d3f = (float)(Cf - B)
 //   M = (Cf^2 + B^2) + A^2
-// with A = 1/Izz, B = 1/Iyy, Cf = (float)(1/Ixx). M * 0.01f > S sets
+// with A = 1/Izz, B = 1/Iyy, Cf = (float)(1/Ixx). M * 0.010000001f > S sets
 // IVP_CORE_ROT_INERTIAS_ARE_EQUAL to 1; <= or unordered sets it to 0.
 // Retail: 0x06347410
 void IVP_Core::RecomputeInverseInertia()
