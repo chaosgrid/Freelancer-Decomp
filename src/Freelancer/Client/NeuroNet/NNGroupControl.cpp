@@ -3,14 +3,6 @@
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class NN_GroupControl.
 
-//   FUN_0045fd70 ctor            FUN_00460170 dtor (FUN_00460090 scalar deleting)
-//   FUN_00460520 SetChannelTable FUN_00460550 Create
-//   FUN_00462a30 ShowControl     FUN_00462a40 ProcessMessage
-//   LAB_00462ab0 UpdateInactive  FUN_00462ba0 Update
-//   LAB_00462bd0 SetProperty     FUN_00462e30 RefreshRequestDisplay
-//   FUN_004632f0 AddTradeRequest FUN_00463630 HandleInviteMessage
-//   DAT_0066d8f4 WINFACTORY<NN_GroupControl> (registrar FUN_0046bf90, create FUN_0046c000)
-
 #include "Interface/Controls/NNButtonControl.h"
 #include "NNGroupControl.h"
 
@@ -19,26 +11,25 @@
 #include "Space/HUD/HUD_Maneuvers.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Network/LoginMgr.h"
-#include "NNMainButton.h"    // NN_MainButton::SetGroupButtonAlert / SetGroupButtonMesh
+#include "NNMainButton.h"
 #include "NNModal.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"     // RichTextWireButtonControl
+#include "Interface/Controls/WireControls.h"
 
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
 #include "Server/Pub.h"
-#include "Server/GroupChat.h"   // BaseGroupMessage::Type (the group control messages)
+#include "Server/GroupChat.h"
 #include "Server/IServer.h"
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
 #include <ctime>
 
-// DAT_0066d8f4 -- the static initializer runs FUN_0046bf90(&DAT_0066d8f4, "NN_GroupControl").
 CWinfactory<CNNGroupControl> g_NNGroupControlFactory("NN_GroupControl");
 
 // Types and helpers local to this file.
@@ -46,19 +37,19 @@ namespace
 {
     const char g_NNChatCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Chat.cpp";
 
-    // The group channel's 8-byte record (FUN_00463630 reads [+0] and [+4]; LAB_00462bd0 builds
-    // one on the stack for SubmitChat).
+    // The group channel's record: HandleInviteMessage reads it, SetProperty and
+    // NNGroupSendWireMessage build it for SubmitChat.
     struct NNGroupWireMessage
     {
         unsigned Opcode;
-        unsigned Payload;   // +0x4 a player id (low word) or a connection id
+        unsigned Payload;   // a player id (low word) or a connection id
     };
 
-    // DAT_0066da5c -- m_BtnLeave's X. A .bss float nothing in the listing writes, so it is 0.0f;
-    // retail reads it from memory where the other button coordinates are .data constants.
+    // m_BtnLeave's X. The original keeps it in a variable nothing writes, so it is 0.0f, where the
+    // other button coordinates are constants.
     float g_GroupBtnLeaveX = 0.0f;
 
-    // The clock()/1000*1000 stamp (0x10624dd3 multiply, SAR 6, sign fix, IMUL 0x3e8).
+    // The clock()/1000*1000 stamp.
     int GroupNowMsRounded()
     {
         int const ticks = (int)clock();
@@ -70,8 +61,8 @@ namespace
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_NNChatCpp, line, message);
     }
 
-    // One text of FUN_00460550's table: an optional StyleNode clone pushed first, then the
-    // FUN_0057da40 / FUN_0057eb40 / JustifyNode(1) + TextNode(debug) idiom.
+    // One text of Create's table: an optional CStyleNode clone pushed first, then the IDS text
+    // through LoadIDsTextIntoRdl with the debug text.
     void LoadGroupText(RenderDisplayList& text, unsigned short style, unsigned ids,
                        wchar_t const* debugText)
     {
@@ -83,15 +74,15 @@ namespace
         LoadIDsTextIntoRdl(ids, text, debugText);
     }
 
-    // The discard every FUN_00463630 exit that built nothing takes, and FUN_004632f0's no-name
-    // exit.
+    // The discard every HandleInviteMessage exit that built nothing takes, and AddTradeRequest's
+    // no-name exit.
     void DiscardEntry(ChatMessageEntry* entry)
     {
         if (g_ChatMessageStore != nullptr)
             g_ChatMessageStore->Discard(entry);
     }
 
-    // RDLRef(Prefix) clone, then a clone of every node of Name (the FUN_0046c800 loop).
+    // A CRDLRefNode clone for prefix, then a clone of every node of name.
     void AppendPrefixAndName(ChatMessageEntry* entry, RenderDisplayList& prefix,
                              RenderDisplayList const* name)
     {
@@ -101,9 +92,9 @@ namespace
             RdlAppendCopy(entry->Body, *name);
     }
 
-    // The FUN_0046cd50 lookup on DAT_0066da7c used by every "name" case: key {Id & 0xffff, 0, 0},
-    // hit only when the node exists and its RDL pointer is non-null. Retail reads DAT_0066da7c
-    // without a null test at each of these sites.
+    // The g_ChatChannelTable lookup every "name" case uses: key {word & 0xffff, 0, 0}, a hit
+    // only when the node exists and its RDL pointer is non-null. As in the original,
+    // g_ChatChannelTable is read without a null test.
     RenderDisplayList* FindChatNameForWord(unsigned word)
     {
         return g_ChatChannelTable->FindName(ChatIDForPlayer(word & 0xffff));
@@ -125,6 +116,7 @@ void NNGroupSendWireMessage(unsigned opcode, ChatID player)
 
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x0045fd70
 CNNGroupControl::CNNGroupControl()
     : m_ChannelTable(nullptr)
     , m_ChannelTableGeneration(0)
@@ -137,15 +129,12 @@ CNNGroupControl::CNNGroupControl()
     , m_RequestDisplay(nullptr)
     , m_AttentionTitle(nullptr)
 {
-    // FUN_0045fd70: WinControl, +0x334 = {0}, the set (FUN_0046d100), the list (FUN_00489f40),
-    // 25 empty RDLs, the six control pointers 0, then +0x338/+0x330/+0x32c = 0 (and the unused
-    // +0x33c) and +0x334 = DAT_0066da48.
 }
 
+// Retail: 0x00460170
 CNNGroupControl::~CNNGroupControl()
 {
-    // FUN_00460170: DAT_0066da84 cleared when it is this; then the RDLs 0x480 .. 0x360, the list
-    // and the set go (member destruction order), then WinControl's dtor.
+    // g_ChatGroupControl is cleared when it is this; the members and CWinControl follow.
     if (g_ChatGroupControl == this)
         g_ChatGroupControl = nullptr;
 }
@@ -157,15 +146,16 @@ void CNNGroupControl::SetChannelTable(ChatChannelTable* table)
     RefreshRequestDisplay();
 }
 
+// Retail: 0x00462a30
 void CNNGroupControl::ShowControl(CWin3D* control)
 {
-    // FUN_00462a30: OR byte [ECX+0x6c],3.
     control->ShowAndActivate();
 }
 
+// Retail: 0x00460550
 bool CNNGroupControl::Create(CWin3D* newParent, void* data)
 {
-    // FUN_00460550 -- Win3D::Create FUN_004b5060(NewParent, 0); Data is not passed on.
+    // data is not passed on to CWin3D::Create.
     (void)data;
     if (!CWin3D::Create(newParent, nullptr))
         return false;
@@ -175,7 +165,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
     Offset.z = 0.0f;
     SetMesh("Interface\\intro\\objects\\MULTI_attentionreq'd.cmp", 0);
 
-    // The 25 texts, in retail's order.
+    // The 25 texts, in the original's order.
     LoadGroupText(m_Texts[NN_GROUP_TEXT_INVITE_FROM], 0, IDS_RECEIVED_GROUP_INVITATION,
                   L"DEBUG - You have received a group invitation from:");
     LoadGroupText(m_Texts[NN_GROUP_TEXT_TRADE_FROM], 0, IDS_RECEIVED_TRADE_REQUEST,
@@ -235,7 +225,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         m_RequestDisplay->SetToolTipEnabled(true);
     }
 
-    // m_BtnAccept, DAT_0061157c.. = {0.089, 0.021} / {-0.11, -0.03}.
+    // m_BtnAccept: half extents {0.089, 0.021} at {-0.11, -0.03}.
     {
         Vector const position = {-0.11f, -0.03f, 0.0f};
         Vector const half = {0.089f, 0.021f, 0.0f};
@@ -244,7 +234,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_ACCEPT]);
         (*m_BtnAccept->GetTextWinRef())->AppendNode(ref);
     }
-    // m_BtnDecline, DAT_0061158c.. = {0.089, 0.021} / {0.12, -0.03}.
+    // m_BtnDecline: half extents {0.089, 0.021} at {0.12, -0.03}.
     {
         Vector const position = {0.12f, -0.03f, 0.0f};
         Vector const half = {0.089f, 0.021f, 0.0f};
@@ -253,7 +243,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_DECLINE]);
         (*m_BtnDecline->GetTextWinRef())->AppendNode(ref);
     }
-    // m_BtnLeave, DAT_0061159c.. = {0.089, 0.021} / {DAT_0066da5c, -0.1}.
+    // m_BtnLeave: half extents {0.089, 0.021} at {g_GroupBtnLeaveX, -0.1}.
     {
         Vector const position = {g_GroupBtnLeaveX, -0.1f, 0.0f};
         Vector const half = {0.089f, 0.021f, 0.0f};
@@ -332,7 +322,7 @@ void CNNGroupControl::UpdateInactive()
             if ((unsigned)(nowMs - it->TimestampMs) <= 0x4e20)
                 break;
             if (it->From.ID != CHAT_ID_NONE.ID && it->ShipID != 0)
-                g_Server->StopTradeRequest(it->From.ID & 0xffff);    // IServer +0x158
+                g_Server->StopTradeRequest(it->From.ID & 0xffff);
             it = m_Requests.erase(it);
             changed = true;
         }
@@ -340,7 +330,7 @@ void CNNGroupControl::UpdateInactive()
         if (changed)
             RefreshRequestDisplay();
     }
-    // Win3D's child walk, inlined.
+    // CWin3D's child walk.
     CWin3D::UpdateInactive();
 }
 
@@ -352,7 +342,7 @@ void CNNGroupControl::Update()
         m_ChannelTableGeneration = m_ChannelTable->Generation;
         RefreshRequestDisplay();
     }
-    CWin3D::Update();    // tail jump FUN_005a17b0
+    CWin3D::Update();
 }
 
 // Retail: 0x00462bd0
@@ -368,7 +358,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
         if (m_ShownShipID == 0)
         {
-            // Accept the group invitation (opcode 2).
+            // Accept the group invitation.
             IChatServer* const chatServer = g_ChatServer;
             if (chatServer != nullptr)
             {
@@ -386,8 +376,8 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             CClientGameobj* const trader = ClientObjDB_FindObject(m_ShownShipID, 1);
             if (self != nullptr && trader != nullptr)
             {
-                // The ship bucket's gameobj (null otherwise, used
-                // anyway), its object via IObjInspect slot 84 (+0x150), narrowed by 0x503.
+                // The player's gameobj when it is a ship (null otherwise, used anyway), its
+                // object narrowed to CShip.
                 CClientGameobj* const shipGo = (self->GetManagerKind() == ClientGameobjKind::SHIP) ? self : nullptr;
                 CObject* const obj = const_cast<CObject*>(shipGo->Cobject());
                 CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
@@ -417,7 +407,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     if (clicked == m_BtnLeave)
     {
-        // Leave the group (opcode 1, own connection id).
+        // Leave the group (own connection id).
         IChatServer* const chatServer = g_ChatServer;
         if (chatServer == nullptr)
             return 0;
@@ -452,15 +442,15 @@ void CNNGroupControl::RefreshRequestDisplay()
         m_BtnAccept->Flags &= ~WIN3D_ACTIVE;
         m_BtnDecline->Flags &= ~WIN3D_ACTIVE;
         m_RequestDisplay->ClearContent();
-        CJustifyNode justify(TEXT_JUSTIFY_CENTER);    // JustifyNode(1)
+        CJustifyNode justify(TEXT_JUSTIFY_CENTER);
         m_RequestDisplay->AppendNode(justify);
         CStyleNode style(TEXT_STYLE_BODY);
         m_RequestDisplay->AppendNode(style);
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_NO_INVITATIONS]);
         m_RequestDisplay->AppendNode(ref);
 
-        // g_NNMainButton && !(Flags & 2) -> FUN_0045da10(0) and
-        // FUN_0045da50(0) on it (the plain request icon, no alert colour).
+        // While this window is hidden, the main button shows the plain request icon, no alert
+        // colour.
         if (g_NNMainButton != nullptr && !HasFlag(WIN3D_VISIBLE))
         {
             g_NNMainButton->SetGroupButtonAlert(false);
@@ -473,7 +463,7 @@ void CNNGroupControl::RefreshRequestDisplay()
         m_BtnDecline->Flags |= WIN3D_ACTIVE;
         m_RequestDisplay->ClearContent();
         {
-            CJustifyNode justify(TEXT_JUSTIFY_CENTER);    // JustifyNode(1)
+            CJustifyNode justify(TEXT_JUSTIFY_CENTER);
             m_RequestDisplay->AppendNode(justify);
             CStyleNode style(TEXT_STYLE_BODY);
             m_RequestDisplay->AppendNode(style);
@@ -509,13 +499,13 @@ void CNNGroupControl::RefreshRequestDisplay()
         {
             CParagraphNode para;
             m_RequestDisplay->AppendNode(para);
-            CJustifyNode justify(TEXT_JUSTIFY_CENTER);    // JustifyNode(1)
+            CJustifyNode justify(TEXT_JUSTIFY_CENTER);
             m_RequestDisplay->AppendNode(justify);
             CStyleNode style(0xd5ec);
             m_RequestDisplay->AppendNode(style);
         }
 
-        // A non-null name list from the channel table goes in through FUN_0057b3e0.
+        // A non-null name list from the channel table is appended.
         if (m_ChannelTable != nullptr)
         {
             RenderDisplayList* const name = m_ChannelTable->FindName(m_ShownFrom);
@@ -523,8 +513,8 @@ void CNNGroupControl::RefreshRequestDisplay()
                 m_RequestDisplay->AppendContent(*name);
         }
 
-        // g_NNMainButton && !(Flags & 2) -> FUN_0045da10(1) and
-        // FUN_0045da50(ShipId == 0 ? 2 : 1) -- the group or the trade request icon.
+        // While this window is hidden, the main button shows the alert colour and the group or
+        // the trade request icon.
         if (g_NNMainButton != nullptr && !HasFlag(WIN3D_VISIBLE))
         {
             g_NNMainButton->SetGroupButtonAlert(true);
@@ -539,17 +529,18 @@ void CNNGroupControl::RefreshRequestDisplay()
         m_BtnLeave->Flags &= ~WIN3D_ACTIVE;
 }
 
+// Retail: 0x004632f0
 void CNNGroupControl::AddTradeRequest(unsigned shipID)
 {
-    // FUN_004632f0. A pending request from this ship already exists.
+    // Nothing when a pending request from this ship already exists.
     for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end(); ++it)
     {
         if (it->ShipID != 0 && it->ShipID == shipID)
             return;
     }
 
-    // The sender is the ship's owning player when its object is a
-    // CSimple (class bits 3), else FUN_0054bb00 (DAT_00673344); no object -> {0}.
+    // The sender is the ship's owning player when its object is a CSimple, else the local
+    // player's connection id; no object leaves CHAT_ID_NONE.
     NNGroupRequest request;
     request.TimestampMs = 0;
     request.From = CHAT_ID_NONE;
@@ -618,8 +609,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
     unsigned const payload = message->Payload;
     ChatID const key = ChatIDForPlayer(payload & 0xffff);
 
-    // Each case either appends to Entry and commits (LAB_00464b5b: FUN_004686e0 inlined, then
-    // FUN_004684e0) or discards it (caseD_11 / caseD_13).
+    // Each case either appends to entry and commits it or discards it.
     RenderDisplayList* name = nullptr;
     switch (message->Opcode)
     {
@@ -670,7 +660,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
 
     case BaseGroupMessage::JOINED_GROUP:
     {
-        // Every pending invitation (ShipId 0, From set) is dropped.
+        // Every pending invitation (ShipID 0, From set) is dropped.
         bool erased = false;
         std::list<NNGroupRequest>::iterator it = m_Requests.begin();
         while (it != m_Requests.end())
@@ -728,8 +718,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         m_GroupMembers.clear();
         RefreshRequestDisplay();
 
-        // A player ship flying behaviour 10 (formation) is switched to
-        // maneuver 0x13.
+        // A player ship flying in formation is switched to free flight.
         CHUD_Maneuvers* const hud = GetHUDManeuvers();
         if (hud != nullptr)
         {
@@ -806,7 +795,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         return;
 
     case BaseGroupMessage::JOIN_FAILED_MISSION:
-        // The full payload dword against DAT_00673344.
+        // The full payload against the local player's connection id.
         if (payload == GetPlayerConnectionID())
         {
             AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_ABORT_MISSION], nullptr);

@@ -4,7 +4,8 @@
 // Retail: freelancer.exe, Client\nn\NN_Preferences.cpp, class NN_Preferences.
 
 #include "NNPreferences.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+// MsvcrtAtoi: the original's CRT wraps atoi mod 2^32, today's CRT saturates.
+#include "Port/MsvcrtCompat.h"
 
 #include "GameFlow/GF.h"
 #include "Core/Globals.h"
@@ -19,27 +20,27 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "NNModal.h"
 #include "Interface/Controls/CargoBarControl.h"
-#include "Common/Fonts/FontString.h"           // FontString::Construct (FUN_004144b0)
+#include "Common/Fonts/FontString.h"
 #include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/UIPulse.h"           // g_NNPaletteCyan / 679ba4 / 679b94
-#include "Core/PerfOptions.h"          // SavePerfOptions (FUN_005b3ec0), FindPerfOption*, ProbeMachineGraphicsLevel
-#include "Render/PixelFormat.h"          // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
+#include "Interface/Controls/UIPulse.h"
+#include "Core/PerfOptions.h"
+#include "Render/PixelFormat.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
-#include "Core/Widescreen.h"            // port-only (widescreen)
+#include "Core/Widescreen.h"
 #include "Interface/Win3D.h"
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
 #include "Common/Csys.h"
-#include "Common/INIReader.h"            // INI_Reader
+#include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"     // IServer::ReqDifficultyScale (slot 87)
+#include "Server/IServer.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
@@ -56,26 +57,21 @@
 #include <wchar.h>
 #include <windows.h>
 
-// The FDUMP at 0x004af4b5 names the file (Client\nn\NN_Preferences.cpp).
-
-// Retail DAT_006721d0 -- WINFACTORY<NN_Preferences> (LAB_004a9270 -> FUN_004b28e0; Create
-// FUN_004b2950; atexit LAB_004a9290 -> FUN_00579380).
 CWinfactory<CNNPreferences> g_NNPreferencesFactory("NN_Preferences");
 
 // Helpers local to this file.
 namespace
 {
-    // Retail DAT_006721c0 -- the empty key-row vector category 3 answers with (static init
-    // FUN_004addb0, atexit LAB_004adde0).
+    // The empty key-row vector category 3 answers with.
     std::vector<KeyRow> const g_NNPreferencesEmptyRows;
 
-    // DAT_00611e28 -- keys TryBindKey refuses (Shift, Ctrl, Alt, Esc, F1, -1, LWin, RWin).
+    // Keys TryBindKey refuses (Shift, Ctrl, Alt, Esc, F1, -1, LWin, RWin).
     int const g_ForbiddenKeys[8] = {0x10, 0x11, 0x12, 0x1b, 0x70, -1, 0x5b, 0x5c};
 
     char const g_KeyListPath[] = "../Data/interface/keylist.ini";
     char const g_PerfOptionsFile[] = "PerfOptions.ini";
 
-    // The ids text (FUN_004347e0, 0x40 chars) into the control.
+    // The ids text (0x40 chars) into the control.
     void SetTextIDs(CWinControl* text, unsigned ids)
     {
         wchar_t buffer[0x40];
@@ -92,8 +88,8 @@ namespace
 
 CNNPreferences::CNNPreferences()
 {
-    // Inlined into FUN_004b2950. Retail leaves every member but the nine vectors to Create, which
-    // writes them before they are read; the port zeroes the block here.
+    // The original leaves every member but the vectors to Create, which writes them before they
+    // are read; here they start at zero.
     m_Closed = 0; m_InGame = 0; m_SeedMode = 0; m_SelWidth = 0; m_SelHeight = 0; m_SelColor32 = 0;
     m_BigBox = nullptr; m_Title = nullptr; m_CloseButton = nullptr;
     for (int index = 0; index < 6; ++index) { m_PageButtons[index] = nullptr; m_PageTexts[index] = nullptr; }
@@ -131,9 +127,10 @@ CNNPreferences::CNNPreferences()
     m_ModeCount = 0; m_BigVram = 0;
 }
 
+// Retail: 0x004a9600
 CNNPreferences::~CNNPreferences()
 {
-    // FUN_004a9600; the std::vector members free themselves.
+    // The std::vector members free themselves.
 }
 
 // Retail: 0x004ada30
@@ -143,9 +140,10 @@ bool CNNPreferences::ProcessMessage(unsigned, unsigned, unsigned)
     return false;
 }
 
+// Retail: 0x004abdb0
 void CNNPreferences::Draw()
 {
-    // FUN_004abdb0: flush, then every visible child (Flags bit 1) draws; the set-key frame
+    // Flush, then every visible child draws; the set-key frame
     // flushes the overlay batch again before it draws.
     Win3DFlushBeforeOverlayDraw();
     CWin3D* child = m_ChildHead;
@@ -422,9 +420,7 @@ void CNNPreferences::ShowKeyDialog()
 
 void CNNPreferences::CloseKeyDialogRestoreRows()
 {
-    // Port-only helper, inlined in retail at 0x004ac3d0 / 0x004ac649 / 0x004ac85e / 0x004ac90b /
-    // 0x004ad834 / 0x004adb40 (the callers clear m_KeyCapture and release the capture first
-    // where retail does).
+    // The callers clear m_KeyCapture and release the capture first where the original does.
     m_DialogText[0]->HideAndDeactivate();
     m_DialogText[1]->HideAndDeactivate();
     m_DialogText[2]->HideAndDeactivate();
@@ -445,7 +441,6 @@ void CNNPreferences::CloseKeyDialogRestoreRows()
 
 void CNNPreferences::MarkKeyMapDirtyAndReload()
 {
-    // Port-only helper, inlined in retail at 0x004ac6e7 / 0x004ac801 / 0x004acc1d / 0x004ad7ac.
     m_Dirty = 1;
     m_CancelText->SetTextColour(g_NNPaletteCyan);
     m_CancelButton->SetUseColour(0);
@@ -766,11 +761,11 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 }
                 m_SelWidth = width;
                 m_SelHeight = height;
-                // When the default mode is not listed the original takes slider position 0
-                // (0x004acf02), which in its table is 800x600 at 16 bit when the device has that
-                // mode, else at 32 bit. The port's list starts with the smallest resolution of
-                // the desktop's shape, so it takes the first listed 800x600 entry in table order
-                // (the 16-bit entries come first), and position 0 only when there is none.
+                // When the default mode is not listed the original takes slider position 0,
+                // which in its table is 800x600 at 16 bit when the device has that mode, else at
+                // 32 bit. This list starts with the smallest resolution of the desktop's shape,
+                // so it takes the first listed 800x600 entry in table order (the 16-bit entries
+                // come first), and position 0 only when there is none.
                 int cycleValue = -1;
                 for (int pass = 0; pass < 2 && cycleValue == -1; ++pass)
                 {
@@ -1011,9 +1006,10 @@ bool CNNPreferences::KeyEvent(unsigned key, unsigned char* modifiers)
     return true;
 }
 
+// Retail: 0x004ade00
 std::vector<KeyRow> CNNPreferences::GetCategoryRows(int category) const
 {
-    // FUN_004ade00: a copy of the category's rows; anything but 0..2 -> DAT_006721c0 (empty).
+    // A copy of the category's rows; anything but 0..2 -> g_NNPreferencesEmptyRows.
     switch (category)
     {
     case 0: return m_KeyGroups[0];
@@ -1023,9 +1019,10 @@ std::vector<KeyRow> CNNPreferences::GetCategoryRows(int category) const
     }
 }
 
+// Retail: 0x004ae030
 std::vector<KeyRow> CNNPreferences::GetCurGroupRows() const
 {
-    // FUN_004ae030: the same switch on retail +0x838.
+    // The same switch on m_CurGroup.
     return GetCategoryRows(m_CurGroup);
 }
 
@@ -1115,7 +1112,8 @@ void CNNPreferences::EnterKeyMapPage()
 // Helpers local to this file.
 namespace
 {
-    // The "enter an option page" tail shared by FUN_004ae650 / 4ae770 / 4ae890.
+    // The "enter an option page" tail shared by EnterInterfacePage, EnterVideoPage and
+    // EnterAudioPage.
     void ResetCancelGrey(CNNTextControl* cancelText, CWireButtonControl* cancelButton)
     {
         cancelText->SetTextColour(g_NNPaletteGrey);
@@ -1257,7 +1255,7 @@ void CNNPreferences::LeaveKeyMapPage()
     m_PageTexts[0]->SetTextColour(g_NNPaletteCyan);
 }
 
-// The row hides shared by FUN_004aebb0 / 4aeca0 / 4aed70.
+// The row hides shared by LeaveInterfacePage, LeaveVideoPage and LeaveAudioPage.
 void CNNPreferences::HideOptionRow(int index)
 {
     m_OptTitleText[index]->HideAndDeactivate();
@@ -1336,8 +1334,6 @@ void CNNPreferences::LeaveAudioPage()
 
 void CNNPreferences::LeaveCreditsPage()
 {
-    // Port-only helper, inlined in retail at 0x004ac2f9 / 0x004ad3bf / 0x004ad4a6 / 0x004adcf1 /
-    // 0x004aefb9.
     m_CreditsText->HideAndDeactivate();
     m_PageTexts[4]->SetTextColour(g_NNPaletteCyan);
     SetTextIDs(m_DefaultsText, IDS_DEFAULT);
@@ -1348,8 +1344,7 @@ void CNNPreferences::LeaveCreditsPage()
 
 void CNNPreferences::LeaveCurrentPage()
 {
-    // Port-only helper for the five-entry jump tables retail repeats (0x004ad544 .. 0x004ad5e0,
-    // 0x004add98, 0x004af108); pages 5 and 6 leave nothing.
+    // PREF_PAGE_CLOSE and PREF_PAGE_ESCAPE leave nothing.
     switch (m_CurPage)
     {
     case PREF_PAGE_KEY_MAP: LeaveKeyMapPage(); break;
@@ -1411,8 +1406,7 @@ void CNNPreferences::GotoRequestedPage()
     CWin3D::DeleteTree(this);
 }
 
-// Inlined at 0x004ac3d0 / 0x004ac4c7: the eight dialog widgets hidden, rows back, every
-// option caption re-enabled.
+// The eight dialog widgets hidden, rows back, every option caption re-enabled.
 void CNNPreferences::HideVideoConfirmDialog()
 {
     m_DialogText[0]->HideAndDeactivate();
@@ -1428,17 +1422,18 @@ void CNNPreferences::HideVideoConfirmDialog()
         m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 }
 
+// Retail: 0x004af120
 bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int bpp) const
 {
-    // FUN_004af120 (RET 0x10; this unused): the first device mode matching the non-zero
-    // Width / Height and Bpp (Bpp <= 0: Out->ColorBpp) lands in Out->width / height.
+    // The first device mode matching the non-zero width / height and bpp (bpp <= 0:
+    // out->ColorBpp) lands in out->Width / Height.
     out->Width = 0;
     out->Height = 0;
     unsigned int count = 0;
     DALib::g_Pipeline->GetDisplayModeCount(&count);
     for (unsigned int index = 0; index < count; ++index)
     {
-        // +0x14 then +0x10 seeded with FUN_005b7010(0).
+        // Field14 then Format seeded with PixelFormatFromD3D(0).
         PipelineDisplayMode mode;
         mode.Field14 = PixelFormatFromD3D(0);
         mode.Format = PixelFormatFromD3D(0);
@@ -1450,13 +1445,13 @@ bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int b
             continue;
         if (height != 0 && height != mode.Height)
             continue;
-        // FUN_005b7030(format)+4; Bpp > 0 is a signed test.
+        // bpp > 0 is a signed test.
         int const modeBpp = (int)PixelFormatGetDesc(mode.Format)->Bpp;
         if (bpp > 0 ? bpp != modeBpp : out->ColorBpp != modeBpp)
             continue;
-        // The original accepts only 4:3 modes here (Mode.Width * 3 == Mode.Height * 4). The port
-        // accepts every shape: BuildWidescreenModeTable decides which resolutions are listed, and
-        // both callers pass an exact width and height from that list.
+        // The original accepts only 4:3 modes here (mode.Width * 3 == mode.Height * 4). Here
+        // every shape is accepted: BuildWidescreenModeTable decides which resolutions are listed,
+        // and both callers pass an exact width and height from that list.
         out->Width = mode.Width;
         out->Height = mode.Height;
         break;
@@ -1489,9 +1484,9 @@ void CNNPreferences::LoadKeyList(char const* path)
                     group = reader.GetValueInt(0);
                 else if (reader.IsValue("name"))
                 {
-                    // Retail stores without a bound: Group is -1 until group_num was read (the
-                    // store hits the dword at retail +0x828 before the array) and a group number above 2
-                    // writes past it. The port skips the store when Group is outside the array.
+                    // The original stores without a bound: group is -1 until group_num was read
+                    // (the store hits the member before the array) and a group number above 2
+                    // writes past it. Here the store is skipped when group is outside the array.
                     int const nameIDs = reader.GetValueInt(0);
                     if (group >= 0 && group < (int)(sizeof(m_GroupNameIDs) / sizeof(m_GroupNameIDs[0])))
                         m_GroupNameIDs[group] = nameIDs;
@@ -1637,7 +1632,7 @@ void CNNPreferences::FillKeyRows(int first)
         {
             KeyMapFormatBindingName(&row.Primary, name, 0x100);
             keyText->SetText(name);
-            altText->SetText(row.Editable != 0 ? L"" : name); // 0x005c8ce0 is L""
+            altText->SetText(row.Editable != 0 ? L"" : name);
         }
         else if (row.BindingKind == KEY_BINDING_PRIMARY_AND_ALT)
         {
@@ -1696,14 +1691,15 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
     }
 }
 
-// FUN_004afd80 (RET 8) -- one "option = id[, info, default, slider, byte15[, min, max]]"
-// line; a lone id is a header. With Seed the matching perf option (FUN_005b3770 by ids) takes
-// float(Default * 0.01) as its value (its vt[0], a no-op in every retail PerfOption, is not
-// modelled). The value is a percentage only for sliders: for a toggle or the difficulty row
-// (0x57f) it is meaningless, and ApplyPercent (the FUN_004b0370 cascade, same call as the
-// seed) overwrites it through the row's own setter before anything reads it or the file is
+// One "option = id[, info, default, slider, not_in_game[, min, max]]" line; a lone id is a
+// header. With seed the matching perf option (FindPerfOptionByIDs) takes
+// float(DefaultValue * 0.01) as its value (its value hook, a no-op in every PerfOption of the
+// original, is not modelled). The value is a percentage only for sliders: for a toggle or the
+// difficulty row (0x57f) it is meaningless, and ApplyPercent (the same call as the seed)
+// overwrites it through the row's own setter before anything reads it or the file is
 // written. Only rows 0x534 and 0x657 on a device lacking the matching ability keep the seed
 // (their setters return early).
+// Retail: 0x004afd80
 void PrefOption::ParseLine(INIReader& reader, bool seed)
 {
     unsigned const count = reader.GetNumParameters();
@@ -1770,9 +1766,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004afe30
 bool CNNPreferences::LoadOptList(char const* path)
 {
-    // FUN_004afe30 (RET 4). The vectors are appended to, never cleared.
+    // The vectors are appended to, never cleared.
     INIReader reader;
     bool const opened = reader.Open(path, false);
     if (!opened)
@@ -1796,11 +1793,12 @@ bool CNNPreferences::LoadOptList(char const* path)
     return opened;
 }
 
+// Retail: 0x004b0530
 void CNNPreferences::TakeSnapshot()
 {
-    // FUN_004b0530: the current value of each of the 14 rows (headers -1, sliders their scroll
-    // value, toggles 0/1), then the three preview sounds stop. The row copy is a local that is
-    // only overwritten on pages 1..3 -- retail seeds it once (Id -1, bytes 0).
+    // The current value of each of the 14 rows (headers -1, sliders their scroll value, toggles
+    // 0/1), then the three preview sounds stop. The row copy is a local that is only overwritten
+    // on the three option pages; it is seeded once (ID -1, bytes 0).
     if (m_SeedMode != 0)
         return;
     PrefOption row = BlankOption();
@@ -1856,7 +1854,7 @@ void CNNPreferences::ShowConfirmDialog(bool show)
         SetRowsHidden(false);
         return;
     }
-    // The original compares the width and the 32-bit flag; the port compares the height too.
+    // The original compares the width and the 32-bit flag; here the height is compared too.
     if (m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_CurColor32 != m_SelColor32)
     {
         if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_SelColor32))
@@ -1910,7 +1908,7 @@ void CNNPreferences::CancelChanges()
     m_CancelButton->SetUseColour(1);
     m_CancelButton->ClearButtonState(WIRE_BUTTON_ENABLED);
     ShowConfirmDialog(false);
-    LeaveCurrentPage(); // table 0x004b28c8
+    LeaveCurrentPage();
     if (m_Dirty == 0)
         GotoRequestedPage();
 }
@@ -1918,9 +1916,9 @@ void CNNPreferences::CancelChanges()
 // Helpers local to this file.
 namespace
 {
-    // The perf-option write every setter here inlines: +0x10 = Value, vt[0](Value) (a no-op for
-    // every retail option, not modelled -- see PerfOption), then when +0x14 differs from +0x10
-    // (equal skips, unordered applies) +0x14 = +0x10 and vt[1].
+    // The perf-option write every setter here uses: Value = value (the value hook, a no-op for
+    // every option of the original, is not modelled -- see PerfOption), then when Applied
+    // differs from Value (equal skips, unordered applies) Applied = Value and Apply.
     void SetPerfOptionValue(PerfOption* option, float value)
     {
         option->Value = value;
@@ -1934,9 +1932,9 @@ namespace
     char const g_OptListPath[] = "../Data/interface/optlist.ini";
 } // namespace
 
-// The widget the "m_OptToggleText[Row]" slot resolves to: retail indexes +0x61c + Row * 4
-// without a range check, so the Row -1 its seed / defaults / preset callers pass lands on
-// retail +0x618, the last toggle button (0x004b1df5).
+// The widget the "m_OptToggleText[row]" slot resolves to: the original indexes the array
+// without a range check, so the row -1 its seed / defaults / preset callers pass lands on the
+// member before it, the last toggle button.
 CWinControl* CNNPreferences::ToggleTextSlot(int row)
 {
     if (row >= 0)
@@ -1944,11 +1942,12 @@ CWinControl* CNNPreferences::ToggleTextSlot(int row)
     return m_OptToggle[14 + row];
 }
 
+// Retail: 0x004b0370
 void CNNPreferences::ApplyPercent(int percent)
 {
-    // FUN_004b0370 (RET 4): every row with a default (+0x08 != -1) of the three sections, in
-    // the order retail +0x504, +0x524, +0x544, gets it -- sliders through FUN_004b1450, toggles through
-    // FUN_004b1d20, both with row -1. The size is re-read every pass.
+    // Every row with a default (DefaultValue != -1) of the three sections, in the order
+    // interface, audio, video, gets it -- sliders through SetSliderOption, toggles through
+    // SetToggleOption, both with row -1. The size is re-read every pass.
     for (unsigned index = 0; index < m_InterfaceOptions.size(); ++index)
     {
         PrefOption const entry = m_InterfaceOptions[index];
@@ -1988,16 +1987,17 @@ void CNNPreferences::ApplyPercent(int percent)
     SetPerfOptionValue(FindPerfOption("advanced_graphics"), 0.0f);
 }
 
+// Retail: 0x004a9380
 bool CNNPreferences::SeedGraphicsDefaults()
 {
-    // FUN_004a9380 (cdecl): a bare NN_Preferences (no Create) in seed mode (+0x32e) reads
-    // optlist.ini, which stores every option's default; then the machine score (FUN_004a92a0).
+    // A bare CNNPreferences (no Create) in seed mode (m_SeedMode) reads optlist.ini, which
+    // stores every option's default; then the machine score.
     CNNPreferences* const dialog = new CNNPreferences();
     dialog->m_SeedMode = 1;
     dialog->LoadOptList(g_OptListPath);
     float const score = ProbeMachineGraphicsLevel();
 
-    // Only "less" returns (unordered goes on). Retail leaks the dialog on this path.
+    // Only "less" returns (unordered goes on). The dialog is not deleted on this path.
     if (score < 0.0f)
         return false;
 
@@ -2124,7 +2124,6 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     }
     else
     {
-        // Jump table 0x004b1b80 / 0x004b1b98 over 0x534..0x57f.
         switch (id)
         {
         case 0x534:
@@ -2153,7 +2152,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             if (m_BigVram != 0)
             {
                 m_SelColor32 = (unsigned char)(found.Bpp == 32);
-                // Retail formats the buffer into itself (0x004b1851); the port copies it first.
+                // The original formats the buffer into itself; here it is copied first.
                 wchar_t size[0x40];
                 wcscpy(size, text);
                 swprintf(text, 0x40, m_SelColor32 != 0 ? L"%ls x 32" : L"%ls x 16", size);
@@ -2179,26 +2178,27 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             if (!BindClientBackgroundMusic(&source))
                 PlayUISoundSlotLooped(0x20);
             else
-                source->Release(); // vt+8
+                source->Release();
             break;
         }
         case 0x57f:
         {
-            // DIFFICULTY_SCALE = Value * 0.5, only when it differs from the shared slot 6
-            // (FUN_005b3510); then the server hears of it. The option is not null-tested.
+            // DIFFICULTY_SCALE = value * 0.5, only when it differs from
+            // PERF_SLOT_DIFFICULTY_SCALE; then the server hears of it. The option is not
+            // null-tested.
             float const scale = (float)((double)value * 0.5);
             if (GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE) != scale)
             {
                 SetPerfOptionValue(option, scale);
                 unsigned const connection = GetPlayerConnectionID();
                 if (g_Server != nullptr && connection != 0)
-                    g_Server->ReqDifficultyScale(scale, connection); // slot 87 (+0x15c)
+                    g_Server->ReqDifficultyScale(scale, connection);
             }
             if (row < 0)
                 break;
 
-            // Deviation: retail leaves the buffer as it was for a value outside 0..3; the
-            // port blanks it.
+            // The original leaves the buffer as it was for a value outside 0..3; here it is
+            // blanked.
             text[0] = 0;
             if ((unsigned)value <= 3)
                 GetIDsStringWWithRawFallback(0x702 + (unsigned)value, text, 0x40);
@@ -2213,11 +2213,12 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     UpdateDirty(-1, -1.0f);
 }
 
+// Retail: 0x004b1c00
 bool CNNPreferences::TryApplyVideoMode(int width, int height, unsigned char b32)
 {
-    // FUN_004b1c00 (RET 8): a copy of the render mode of DAT_00679bc0 on the stack. The original
-    // takes the width and the 32-bit flag and switches to the listed mode of that width; the port
-    // also takes the height, since its list can hold two modes of one width.
+    // Works on a copy of g_Display. The original takes the width and the 32-bit flag and
+    // switches to the listed mode of that width; here the height is taken too, since the list
+    // can hold two modes of one width.
     RenderMode mode = g_Display;
     m_CurWidth = mode.Width;
     m_CurHeight = mode.Height;
@@ -2234,11 +2235,12 @@ bool CNNPreferences::TryApplyVideoMode(int width, int height, unsigned char b32)
             continue;
         FindVideoMode(&mode, m_Modes[index].Width, m_Modes[index].Height, -1);
         if (m_InGame == 0)
-            ResetGameflowRoomLetterbox(); // FUN_00558d60(Width, Height) reads neither
+            // The original passes the width and height, which it does not read.
+            ResetGameflowRoomLetterbox();
     }
     if (mode.Width == 0 || mode.Height == 0)
         return false;
-    SetRenderModeWithFallback(g_Client.Window, &mode); // FUN_00424ce0(DAT_0067eca0, &Mode)
+    SetRenderModeWithFallback(g_Client.Window, &mode);
     m_ConfirmCountdown = 10.0;
     return true;
 }
@@ -2270,7 +2272,7 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
 
     if (id == 0x57e)
     {
-        // 0x004b1e53: "apply video mode" -- ask to keep it, or redraw the rows.
+        // "Apply video mode" -- ask to keep it, or redraw the rows.
         if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_SelColor32))
         {
             m_VideoConfirm = 1;
@@ -2292,15 +2294,17 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
     UpdateDirty(id, (float)on);
 }
 
+// Retail: 0x004b1f30
 void CNNPreferences::UpdateDirty(int id, float value)
 {
-    // FUN_004b1f30 (RET 8): a pending video mode, or any row that no longer matches its
-    // snapshot, makes the page dirty.
+    // A pending video mode, or any row that no longer matches its snapshot, makes the page
+    // dirty.
     if (m_SeedMode != 0)
         return;
-    // The original compares the width and the 32-bit flag; the port compares the height too.
+    // The original compares the width and the 32-bit flag; here the height is compared too.
     bool found = m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_CurColor32 != m_SelColor32;
-    // The row copy: Id -1 and the three bytes 0 before the loop, overwritten only on pages 1..3.
+    // The row copy: ID -1 and the three bytes 0 before the loop, overwritten only on the three
+    // option pages.
     PrefOption row = BlankOption();
     for (int index = 0; index < 14 && !found; ++index)
     {
@@ -2327,8 +2331,8 @@ void CNNPreferences::UpdateDirty(int id, float value)
             continue;
         if (row.ID == id)
         {
-            // Retail: equal marks it, the reverse of the other toggles (0x004b204d: TEST AH,0x44;
-            // JP skips on unequal or unordered).
+            // Equal marks it, the reverse of the other toggles, as in the original (unequal or
+            // unordered skips).
             if (m_Snapshot[index] == value)
                 found = true;
             continue;
@@ -2349,10 +2353,10 @@ void CNNPreferences::UpdateDirty(int id, float value)
 // Helpers local to this file.
 namespace
 {
-    // FUN_004b2130's two inlined record blocks (0x004b21d7, 0x004b2338).
+    // The rollover record ShowRowTip shows in two places.
     void ShowRowTipRecord(int infoIDs)
     {
-        ToolTipHoverInfo record; // dtor FUN_00444ee0
+        ToolTipHoverInfo record;
         record.Reset();
         record.IDs = infoIDs;
         record.IDsAlt = infoIDs;
@@ -2360,13 +2364,14 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004b2130
 void CNNPreferences::ShowRowTip(int row)
 {
-    // FUN_004b2130 (RET 4): the row's info ids in the rollover.
+    // The row's info ids in the rollover.
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
         int const first = (int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0);
-        // Deviation: retail reads an uninitialised local for a group outside 0..2 (0x004b21cb);
+        // The original reads an uninitialised local for a group outside 0..2; here it is 0.
         // SelectGroup only ever stores 0..2.
         int infoIDs = 0;
         switch (m_CurGroup)
@@ -2394,9 +2399,10 @@ void CNNPreferences::ShowRowTip(int row)
     ShowRowTipRecord(entry.InfoIDs);
 }
 
+// Retail: 0x004b2440
 void CNNPreferences::ProbeModes(int)
 {
-    // FUN_004b2440 (RET 4; the argument is not read).
+    // The argument is not read.
     RenderMode mode = g_Display;
     mode.Width = 0;
     mode.Height = 0;
@@ -2423,10 +2429,11 @@ void CNNPreferences::ProbeModes(int)
     }
 }
 
+// Retail: 0x004b06a0
 void CNNPreferences::Revert(bool apply)
 {
-    // FUN_004b06a0 (RET 4): every row that moved away from its snapshot goes back; with bApply
-    // the widgets follow and the row index is passed on.
+    // Every row that moved away from its snapshot goes back; with apply the widgets follow and
+    // the row index is passed on.
     if (m_SeedMode != 0)
         return;
     PrefOption row = BlankOption();
@@ -2445,7 +2452,7 @@ void CNNPreferences::Revert(bool apply)
             if (row.ID == 0x536)
             {
                 // Back to the current video mode, every matching entry. The original matches the
-                // width and the 32-bit flag; the port matches the height too.
+                // width and the 32-bit flag; here the height is matched too.
                 if (m_CurWidth == m_SelWidth && m_CurHeight == m_SelHeight && m_CurColor32 == m_SelColor32)
                     continue;
                 for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
@@ -2497,7 +2504,7 @@ void CNNPreferences::Revert(bool apply)
     StopUISoundSlot(UI_SOUND_MUSIC_TEST);
 }
 
-// The colour / state block RefreshRows writes per row (0x004b0bae greyed, 0x004b0c58 live).
+// The colour / state block RefreshRows writes per row, greyed or live.
 void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
 {
     unsigned long const colour = greyed ? g_NNPaletteGrey : g_NNPaletteCyan;
@@ -2529,13 +2536,14 @@ void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
     m_ScrollTextLeft[index]->SetTextColour(colour);
     m_ScrollTextRight[index]->SetTextColour(colour);
     m_SmallText[index]->SetTextColour(colour);
-    m_OptScroll[index]->SetCustomColorField(greyed); // +0x32d
-    m_OptScroll[index]->SetActiveField(!greyed);     // +0x32c
+    m_OptScroll[index]->SetCustomColorField(greyed);
+    m_OptScroll[index]->SetActiveField(!greyed);
 }
 
+// Retail: 0x004b0920
 void CNNPreferences::RefreshRows(int id)
 {
-    // FUN_004b0920 (RET 4): lay the 14 rows of the current page out from its section; Id -1 does
+    // Lay the 14 rows of the current page out from its section; id -1 does
     // every row, anything else only the row(s) with that option id.
     if (m_SeedMode == 0)
     {
@@ -2573,7 +2581,7 @@ void CNNPreferences::RefreshRows(int id)
             }
             else if (row.ID == 0x67f)
             {
-                // Dithering is pointless in 32-bit colour (DAT_00679bc0 +0x10).
+                // Dithering is pointless in 32-bit colour.
                 disabled = g_Display.ColorBpp == 32;
             }
             else if (row.ID == 0x57f)
@@ -2614,7 +2622,7 @@ void CNNPreferences::RefreshRows(int id)
         if (disabled)
             continue;
 
-        // "Not in game" rows (disabledInGame) are greyed while the window is open in game.
+        // "Not in game" rows (DisabledInGame) are greyed while the window is open in game.
         SetOptionRowGreyed(index, row.DisabledInGame != 0 && m_InGame != 0);
         m_OptText[index]->ShowAndActivate();
         GetIDsStringWWithRawFallback((unsigned)rowID, text, 0x40);
@@ -2698,7 +2706,7 @@ void CNNPreferences::RefreshRows(int id)
             }
             if (m_BigVram != 0)
             {
-                // Retail formats the buffer into itself (0x004b1113); the port copies it first.
+                // The original formats the buffer into itself; here it is copied first.
                 wchar_t size[0x40];
                 wcscpy(size, modeText);
                 swprintf(modeText, 0x40, m_SelColor32 != 0 ? L"%ls x 32" : L"%ls x 16", size);
@@ -2739,8 +2747,8 @@ void CNNPreferences::RefreshRows(int id)
             int const level = static_cast<int>(static_cast<double>(applied) + static_cast<double>(applied));
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)level, 0);
             m_OptScroll[index]->ShowAndActivate();
-            // Jump table 0x004b143c: ids 0x702..0x705. Deviation: retail leaves the buffer as it
-            // was for any other level; the port blanks it.
+            // Ids 0x702..0x705. The original leaves the buffer as it was for any other level;
+            // here it is blanked.
             wchar_t levelText[0x40];
             levelText[0] = 0;
             if ((unsigned)level <= 3)
@@ -2852,7 +2860,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
                                      &boxPosition, nullptr, &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
     }
 
-    // The display mode is DAT_00679bc0; 32 bpp without the big-VRAM flag counts as 16.
+    // The display mode is g_Display; 32 bpp without the big-VRAM flag counts as 16.
     m_SelWidth = 0;
     m_SelHeight = 0;
     m_CurWidth = 0;
@@ -2930,7 +2938,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
         if (m_InGame == 0)
         {
-            // No SetMontageMode (FUN_0055bfc0) for this one.
+            // No SetMontageMode for this one.
             position.y = static_cast<float>(static_cast<double>(columnY) -
                                              static_cast<double>(step) * 4.0);
             m_PageButtons[4] = CreateButtonControl("CreditsButton", BUTTON_MESH, nullptr, "ui_select_item",
@@ -2989,7 +2997,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_PageTexts[5]->SetTextColour(g_NNPaletteCyan);
     }
 
-    // The option rows' origin, optlist.ini, and the scroll origin (RowY + 0.007f).
+    // The option rows' origin, optlist.ini, and the scroll origin (rowY + 0.007f).
     float rowY = 0.195f;
     if (m_InGame == 0)
         rowY = 0.205f;
@@ -2997,7 +3005,8 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     float const scrollRowY = static_cast<float>(static_cast<double>(rowY) +
                                                 static_cast<double>(0.007f));
 
-    // Fourteen option rows. F = float(i * 0.035f), TY = float(RowY - F).
+    // Fourteen option rows. offset = float(index * 0.035f); TY below is
+    // rowTextY = float(rowY - offset).
     char name[0x100];
     for (int index = 0; index < 14; ++index)
     {
@@ -3020,7 +3029,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
         m_OptText[index]->SetHoverPulse(0);
 
-        // {0.415, TY, 0}, half extents {0.015, 0.015, 0}; +0x370 = DAT_00679b94.
+        // {0.415, TY, 0}, half extents {0.015, 0.015, 0}; colour g_NNPaletteGrey.
         sprintf(name, "opt_toggle %d", index);
         Vector const togglePosition = {0.415f, rowTextY, 0.0f};
         Vector const toggleExtents = {0.015f, 0.015f, 0.0f};
@@ -3039,7 +3048,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_OptToggleText[index] = CreateTextControl(name, "SubHeader", &toggleTextRow, nullptr, 0.22f,
                                                  0.03f, 0.9f, 0, FONT_ALIGN_END, 0, 0);
 
-        // {0.19, float(ScrollRowY - F), -1}, 0.24 x 0.014.
+        // {0.19, float(scrollRowY - offset), -1}, 0.24 x 0.014.
         sprintf(name, "opt_scroll %d", index);
         Vector const scrollPosition = {
             0.19f,
@@ -3070,7 +3079,8 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_ScrollTextRight[index] = CreateTextControl(name, "ToolTip", &rightRow, nullptr, 0.11f,
                                                    0.02f, 0.8f, 0, FONT_ALIGN_END, 0, 0);
 
-        // {0.32, TY, 0}, half extents {0.09, 0.011, 0}; +0x378 = DAT_00679b94, +0x35d |= 1.
+        // {0.32, TY, 0}, half extents {0.09, 0.011, 0}; colour g_NNPaletteGrey, flushes the
+        // batchers.
         sprintf(name, "opt_smallBtn %d", index);
         Vector const smallButtonRow = {0.32f, rowTextY, 0.0f};
         Vector const smallButtonExtents = {0.09f, 0.011f, 0.0f};
@@ -3279,7 +3289,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_CreditsText->AppendContent(credits);
     }
 
-    // LeaveCreditsPage's body, inlined in retail.
+    // The same steps as LeaveCreditsPage.
     if (m_InGame == 0)
     {
         m_CreditsText->HideAndDeactivate();
@@ -3347,7 +3357,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     if (m_InGame != 0)
         EnterInterfacePage();
 
-    // On failure +0x32c (m_Closed) = 1.
+    // On failure m_Closed = 1.
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
     DrawLayer = 0x64;

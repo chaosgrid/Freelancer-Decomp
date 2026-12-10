@@ -10,8 +10,8 @@
 #include "Interface/EventHandler.h"
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Common/Mouse.h"         // MouseSetCursor, Get/SetClientMouseCursorDrawFlag
-#include "Interface/Controls/WireControls.h"          // WireButtonControl::m_FlushFlags (+0x35d)
+#include "Common/Mouse.h"
+#include "Interface/Controls/WireControls.h"
 #include "Interface/Pages/MenuNavState.h"
 #include "NNLoadSave.h"
 #include "GameFlow/LocationController.h"
@@ -33,8 +33,6 @@
 #include <stdio.h>
 #include <windows.h>
 
-// Retail DAT_00672144 -- WINFACTORY<NN_Pause> static (LAB_004a6ad0 -> FUN_004a76b0; Create
-// FUN_004a7720; atexit LAB_004a6af0 -> FUN_00579380).
 CWinfactory<CNNPause> g_NNPauseFactory("NN_Pause");
 
 // Constants local to this file.
@@ -49,8 +47,8 @@ CNNPause::CNNPause()
     , m_ClosePending(0)
     , m_Title(nullptr)
 {
-    // Inlined into FUN_004a7720 (0x004a7759). Retail leaves the other members to Create, which
-    // writes them before anything reads them; the port zeroes them here.
+    // The original leaves the other members to Create, which writes them before anything reads
+    // them; here they start at zero.
     for (int index = 0; index < 5; ++index)
     {
         m_ButtonBox[index] = nullptr;
@@ -68,7 +66,7 @@ CNNPause::~CNNPause()
 // Retail: 0x004a6ba0
 bool CNNPause::Create(CWin3D* newParent, void* data)
 {
-    // No DAT_0066d359 test before closing NN_MainButton's panel here, unlike NN_Exit.
+    // No g_NNKeepPanelOpen test before closing the main button's panel here, unlike NN_Exit.
     NNMainButtonOnModalOpen();
     CNavBar::CloseBarService(true);
     NNRolloverHideGlobal();
@@ -87,14 +85,14 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     CreateStaticControl("PauseFrame", g_PauseFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
                         0, 1, 0, 0, 0, &zero);
 
-    // {-1.49e-8 (0xb2800000), 0.22, -1}, 0.35 x 0.03, 2.7.
+    // {-1.49e-8, 0.22, -1}, 0.35 x 0.03, 2.7.
     Vector const titlePosition = {-0.000000014901161f, 0.22000001f, -1.0f};
     m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr,
                               0.35f, 0.03f,
                               2.7f, 0, FONT_ALIGN_CENTER, 0, 0);
 
-    // The button actions; the first is always 1 (resume). FUN_004568a0 (CanSkipAll) is asked
-    // before the docked byte is tested (0x004a6ce2).
+    // The button actions; the first is always PAUSE_ACTION_RESUME. CanSkipAll is asked whether
+    // docked or not.
     int count = 0;
     if (SinglePlayer())
     {
@@ -149,14 +147,14 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         Vector const boxExtents = {0.175f, 0.028f, 0.0f};
         m_ButtonBox[index] = CreateWireButtonControl(name, nullptr, &boxPosition, &boxExtents, 0, 0, 0,
                                                    0, 0);
-        // The last box flushes the line batchers after its Draw (+0x35d |= 1, no null test).
+        // The last box flushes the line batchers after its Draw (no null test).
         if (index == count - 1)
         {
             CWireButtonControl* const wire = m_ButtonBox[index];
             wire->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
         }
 
-        // The 0.005 is DAT_005d3e44.
+        // The caption sits 0.005 above its box.
         sprintf(name, "PauseButtonText%d", index);
         float const textY = (float)((double)rowY +
                                                (double)0.005f);
@@ -201,7 +199,6 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
 
     DrawLayer = 0x64;
     DrawSubLayer = 6;
-    // FUN_004a7670's body, inlined in retail.
     m_CursorDrawFlag = NNModalPauseGame();
     HUDPushInputFocus(this);
     RegisterEvent(USER_ENTER);
@@ -211,9 +208,10 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x004a70d0
 void CNNPause::Update()
 {
-    // LAB_004a70d0: the software cursor is forced on, then a pending close deletes the window.
+    // The software cursor is forced on, then a pending close deletes the window.
     CWinControl::Update();
     if (GetClientMouseCursorDrawFlag() == 0)
         SetClientMouseCursorDrawFlag(1);
@@ -226,20 +224,22 @@ void CNNPause::Update()
 void CNNPause::Draw()
 {
     Win3DFlushBeforeOverlayDraw();
-    CWinControl::Draw();            // tail call FUN_005a0760
+    CWinControl::Draw();
 }
 
+// Retail: 0x004a70a0
 bool CNNPause::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // LAB_004a70a0 (RET 0xc): NN_Confirm's answer (0x3006) goes on to slot 42.
+    // The confirm dialog's answer goes on to SetProperty.
     if (msg == WIN_MSG_CONFIRM_ANSWER)
         SetProperty(WIN_MSG_CONFIRM_ANSWER, a, b);
     return false;
 }
 
+// Retail: 0x004a7130
 intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_004a7130 (RET 0xc). Nothing reaches WinControl's switch: every path returns 0 here.
+    // Nothing reaches CWinControl's SetProperty: every path returns 0 here.
     (void)b;
     if (msg == WIN_NOTIFY_CLICK)
     {
@@ -252,7 +252,7 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (index == 5)
             return 0;
-        // Retail's -1 test (0x004a71f4) cannot hold here.
+        // The original also tests the index for -1, which cannot hold here.
         DoAction(m_ButtonAction[index]);
         return 0;
     }
@@ -266,7 +266,7 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (msg != WIN_MSG_CONFIRM_ANSWER || a != 1)
         return 0;
 
-    // NN_Confirm said yes: USER_EXIT_GAME (0xc5); the window goes at the next Update.
+    // The confirm dialog said yes: USER_EXIT_GAME; the window goes at the next Update.
     HUDPostCommand(USER_EXIT_GAME, 0);
     NNModalResumeGame(m_CursorDrawFlag);
     ReleaseMouse();
@@ -324,7 +324,7 @@ void CNNPause::DoAction(int action)
         return;
     }
     case PAUSE_ACTION_MAIN_MENU:
-        // "Quit?"; the answer comes back through slot 23 (0x3006).
+        // "Quit?"; the answer comes back through ProcessMessage (WIN_MSG_CONFIRM_ANSWER).
         GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text, 0x400);
         NNConfirmOpen(this, text, nullptr);
         return;

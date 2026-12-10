@@ -5,12 +5,12 @@
 
 #include "NNMainButton.h"
 
-#include "Common/Graphics/MeshHolder.h"    // CClientMeshHolder::ReleaseWithAnim (FUN_0059eee0), CClientMeshHolder::LoadFromPath (FUN_0059ec80)
+#include "Common/Graphics/MeshHolder.h"
 #include "Core/FrameTimer.h"
-#include "Interface/EventHandler.h" // HUDPostCommand (FUN_005763b0), Hud{Push,Remove}CancelHandler
+#include "Interface/EventHandler.h"
 #include "Space/HUD/HUDTarget.h"
 #include "GameFlow/LocationController.h"
-#include "Common/Mouse.h"       // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0), MouseSetCursor
+#include "Common/Mouse.h"
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
 #include "GameFlow/NavBar.h"
@@ -30,7 +30,7 @@
 #include "DALib/DALib.h"
 #include "Common/Csys.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"   // IServer
+#include "Server/IServer.h"
 #include "Common/CmnMisc.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
@@ -41,20 +41,18 @@
 
 unsigned char g_NNKeepPanelOpen = 0;
 
-// Retail DAT_0066d39c -- WINFACTORY<NN_MainButton> static (LAB_0045b6d0 -> FUN_0045dce0; Create
-// FUN_0045dd50; atexit LAB_0045b6f0 -> FUN_00579380).
 CWinfactory<CNNMainButton> g_NNMainButtonFactory("NN_MainButton");
 
 // Helpers local to this file.
 namespace
 {
-    // DAT_0066d3ec -- MakeScaledBackground's lazily acquired 3DMathEngine (FUN_005b73e0).
+    // MakeScaledBackground's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_NNMainButtonMath = nullptr;
 
-    // DAT_005cea10 -- 0.3f, the duration of every slide and scale.
+    // The duration of every slide and scale.
     float const ANIM_SECONDS = 0.3f;
 
-    // DAT_006114f8[7] -- the "m_ScaledBackground" mesh of each panel slot.
+    // The "m_ScaledBackground" mesh of each panel slot.
     char const* const g_ScaledBackgroundMeshes[7] = {
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\navmap_background.cmp",
         "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp",
@@ -64,7 +62,7 @@ namespace
         "Interface\\NeuroNet\\Chat\\CHAT_background.cmp",
         "Interface\\intro\\objects\\MULTI_attentionreq'd.cmp"};
 
-    // The panel id -> slot switch every method inlines (e.g. 0x0045c7a0, jump table 0x0045c800).
+    // The panel id -> slot map every per-panel table uses.
     int NNPanelSlot(int panelID)
     {
         switch (panelID)
@@ -86,8 +84,7 @@ namespace
         }
     }
 
-    // The window class each panel id opens (inlined at 0x0045cfb7 and 0x0045d358); null makes
-    // those paths return.
+    // The window class each panel id opens; null makes ClosePanel and OnScaleFinished return.
     char const* NNPanelWindowName(int panelID)
     {
         switch (panelID)
@@ -112,9 +109,9 @@ namespace
     }
 
     // A plain icon button and its "Root" twin, the pair Create builds five (seven in
-    // multiplayer) times (e.g. 0x0045b9da): the plain button is hidden, with no tooltip or
-    // command and its +0x2d4 rest offset at Position; the root carries the tooltip and the
-    // command id. Neither result is null-tested.
+    // multiplayer) times: the plain button is hidden, with no tooltip or command and its home
+    // offset at position; the root carries the tooltip and the command id. Neither result is
+    // null-tested.
     void NNMainButtonCreatePair(CNNMainButton* bar, char const* name, char const* rootName,
                                 char const* meshPath, float x, int toolTipIDs, int commandID,
                                 CWinControl** outButton, CWinControl** outRoot)
@@ -232,7 +229,7 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
         m_GroupRoot = nullptr;
     }
 
-    // FUN_005760d0 on the Event::Handler face.
+    // The commands OnEvent handles.
     unsigned const events[9] = {USER_NAV_MAP, USER_INVENTORY, USER_STORY_STAR, USER_PLAYER_STATS, USER_HELP,
                                   USER_CHAT_WINDOW, USER_GROUP_WINDOW, USER_DISPLAY_LAST_OBJECTIVE,
                                   USER_INVENTORY_CLOSE};
@@ -264,7 +261,7 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     NNSetVector(&m_OpenTarget[4], 0.0f, 0.08f, -1.25f);
     NNSetVector(&m_OpenTarget[5], 0.0f, 0.055f, -1.0f);
     NNSetVector(&m_OpenTarget[6], 0.0f, 0.05f, -1.0f);
-    // Where the open button sits while its panel shows (FUN_0045c7a0 overrides them).
+    // Where the open button sits while its panel shows (SetPanelOrigin overrides them).
     NNSetVector(&m_PanelOrigin[0], -0.62f, 0.3f, -1.25f);
     NNSetVector(&m_PanelOrigin[1], 0.0f, 0.076f, -1.288f);
     NNSetVector(&m_PanelOrigin[2], 0.0f, 0.076f, -1.288f);
@@ -295,8 +292,8 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
 // Retail: 0x0045c8c0
 void CNNMainButton::Update()
 {
-    // Multiplayer with +0x52f set: open the mission log, with DAT_0067dcc8 lowered around the
-    // call.
+    // Multiplayer with m_ForceMissionLog set: open the mission log, with g_NNScreenUp lowered
+    // around the call.
     if (!SinglePlayer() && m_ForceMissionLog != 0 && m_OpenButton == nullptr &&
         !IsClientServerTickPaused())
     {
@@ -340,7 +337,7 @@ void CNNMainButton::Update()
 void CNNMainButton::Draw()
 {
     // The HUD stopped picking (and no NeuroNet screen holds it): close the open panel unless
-    // the mover runs or DAT_0066d359 holds it, and draw nothing.
+    // the mover runs or g_NNKeepPanelOpen holds it, and draw nothing.
     if (HUDIsMousePickBlocked() && !g_NNScreenUp)
     {
         if (m_OpenButton != nullptr && !CButtonMover::IsActive() && g_NNKeepPanelOpen == 0)
@@ -360,7 +357,7 @@ void CNNMainButton::Draw()
     }
 
     // The closing button is skipped while the background shrinks; the open button, once it has
-    // arrived, draws only its children (FUN_0059e6e0, the panel window reparented under it).
+    // arrived, draws only its children (the panel window reparented under it).
     CWin3D* child = GetChildHead();
     while (child != nullptr)
     {
@@ -378,7 +375,7 @@ void CNNMainButton::Draw()
         child = child->GetNextSibling();
     }
 
-    NavMapPostPendingOpen(); // tail call FUN_004a2a80
+    NavMapPostPendingOpen();
 }
 
 // Retail: 0x0045d550
@@ -391,13 +388,13 @@ intptr_t CNNMainButton::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CWinControl::SetProperty(msg, a, b);
 }
 
+// Retail: 0x0045cae0
 bool CNNMainButton::OnEvent(unsigned msgID)
 {
-    // FUN_0045cae0 (RET 4; this = the +0x32c face).
     if (msgID == USER_STORY_STAR)
     {
         // The mission log is refused only by the screen/cursor/pause gates, not by the docked /
-        // no-ship half of FUN_0045a740.
+        // no-ship half of HUDIsMousePickBlocked.
         if (g_NNScreenUp || GetClientMouseCursorDrawFlag() == 0 || IsClientServerTickPaused() ||
             IsClientLocationInTransition())
         {
@@ -409,11 +406,10 @@ bool CNNMainButton::OnEvent(unsigned msgID)
         return false;
     }
 
-    // Byte-indexed switch over MsgId - 0x10 (0x0045cc6c).
     switch (msgID)
     {
     case USER_DISPLAY_LAST_OBJECTIVE:
-        // Queue the current mission objective (DAT_0067230c) on the story star's pending list.
+        // Queue the current mission objective on the story star's pending list.
         StoryStarRequeueLastObjective();
         return true;
 
@@ -472,9 +468,9 @@ bool CNNMainButton::OnEvent(unsigned msgID)
     }
 }
 
+// Retail: 0x0045d5a0
 void CNNMainButton::OnMoveFinished()
 {
-    // LAB_0045d5a0 (this = the +0x330 face).
     // A scale still running is finished first.
     if (CButtonScaler::IsActive())
     {
@@ -516,9 +512,9 @@ void CNNMainButton::OnMoveFinished()
     }
 }
 
+// Retail: 0x0045d210
 void CNNMainButton::OnScaleFinished()
 {
-    // LAB_0045d210 (this = the +0x350 face).
     if (m_ClosingButton != nullptr)
     {
         // The background has shrunk: slide the closing button home, with its tooltip back.
@@ -561,7 +557,7 @@ void CNNMainButton::OnScaleFinished()
         return;
     }
 
-    // A NeuroNet screen took over meanwhile (and +0x52f is clear): drop the open button without
+    // A NeuroNet screen took over meanwhile (and m_ForceMissionLog is clear): drop the open button without
     // a window.
     if (m_ForceMissionLog == 0 && g_NNScreenUp)
     {
@@ -621,7 +617,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
         return;
     }
 
-    // An open trade ends (IServer slot 80, +0x140).
+    // An open trade ends.
     if (g_NNTrade != nullptr)
     {
         g_Server->TerminateTrade(GetPlayerConnectionID(), 0);
@@ -681,7 +677,7 @@ void CNNMainButton::ResetPanel()
         CWin3D::DeleteTree(m_ScaledBackground);
         m_ScaledBackground = nullptr;
     }
-    CButtonMover::Finish(); // tail call FUN_0055e290
+    CButtonMover::Finish();
 }
 
 // Retail: 0x0045cf60
@@ -757,7 +753,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
                                                0, 0, 1, 0, 0, 1, 0, 0, 0, &zero338);
     }
 
-    // The rotation becomes identity scaled by Scale, the translation is kept. No null or -1
+    // The rotation becomes identity scaled by scale, the translation is kept. No null or -1
     // test on the instance.
     const InstanceIndex instance = m_ScaledBackground->GetMeshHolder().EngineInstance;
     Transform xform;
@@ -779,9 +775,10 @@ bool CNNMainButton::HasActivePanel() const
     return m_OpenButton != nullptr;
 }
 
+// Retail: 0x0045da10
 void CNNMainButton::SetGroupButtonAlert(bool alert)
 {
-    // FUN_0045da10 (RET 4). No null test (only the multiplayer group control calls it).
+    // No null test (only the multiplayer group control calls it).
     uintptr_t const flag = alert ? 1u : 0u;
     m_GroupButton->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), flag);
     m_GroupRoot->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), flag);
@@ -807,7 +804,7 @@ void CNNMainButton::SetGroupButtonMesh(int mode)
     }
 
     // One transform buffer for both controls: identity with zero translation, overwritten by a
-    // bound instance's current transform (12 dwords) before the mesh is swapped and put back
+    // bound instance's current transform before the mesh is swapped and put back
     // after. The root reuses whatever the button left in it.
     Transform saved;
     TransformSetIdentity(saved);

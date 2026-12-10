@@ -1,22 +1,22 @@
 // The NeuroNet system glue: NNSystemInit and NNSystemShutdown, the modal pause and resume, and the
-// NN_MainButton and mission-message helpers. The arrival caption window is in NNArrivalText.cpp.
+// CNNMainButton and mission-message helpers. The arrival caption window is in NNArrivalText.cpp.
 // Declared in NNModal.h.
 //
 // Retail: freelancer.exe, the NeuroNet system functions.
 
 #include "NNModal.h"
 
-#include "Core/Player.h" // GetPlayerBaseID (DAT_00673358), GetPlayerStarSystemID
+#include "Core/Player.h"
 #include "NeuroNet/Economy/BaseMarket.h"
-#include "Core/FrameTimer.h"    // SetClientServerTickPause (FUN_0042d6f0), GetClientFrameTimeCapped
-#include "Space/HUD/HUDComm.h"      // HUDCommIsWindowOpen (FUN_004cc8d0)
-#include "Common/Fonts/IDsStrings.h"   // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Common/Mouse.h" // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
-#include "GameFlow/LocationController.h" // GetClientCurrentBaseStridName (FUN_0043bbe0)
+#include "Core/FrameTimer.h"
+#include "Space/HUD/HUDComm.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "Common/Mouse.h"
+#include "GameFlow/LocationController.h"
 #include "NeuroNet/Economy/InfocardMap.h"
 #include "NeuroNet/Missions/KnowledgeMap.h"
 #include "Interface/Controls/CargoBarControl.h"
-#include "Common/Fonts/FontString.h"   // FontString::Construct (FUN_004144b0)
+#include "Common/Fonts/FontString.h"
 #include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
 #include "GameFlow/NavBar.h"
@@ -24,13 +24,13 @@
 #include "NNMainButton.h"
 #include "NNMessaging.h"
 #include "NeuroNet/Economy/NNTrade.h"
-#include "NeuroNet/Missions/NNStoryStar.h" // g_MissionObjectiveWindow (DAT_00672400), StoryStarReset
+#include "NeuroNet/Missions/NNStoryStar.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h" // g_NNTextScratchA/B, g_NNTextScratchCapacity
-#include "Interface/Controls/UIPulse.h"   // g_NNPalettePaleGreen (DAT_00679b90)
+#include "Interface/Controls/TextScratch.h"
+#include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
-#include "GameFlow/RoomControl.h"  // CRoomRuntime::GetRoomID (runtime +0x38)
-#include "Space/Letterbox.h" // IsLetterboxVisible (FUN_0041a3e0)
+#include "GameFlow/RoomControl.h"
+#include "Space/Letterbox.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 
@@ -48,8 +48,7 @@ CNNMainButton* g_NNMainButton = nullptr;
 // Constants local to this file.
 namespace
 {
-    // DAT_0066d344 -- set by the static initializer LAB_0045a0e0 to
-    // CreateID("click_on_characters_and_buttons"); only reader FUN_0045a270 (0x0045a37e).
+    // The voice line NNMainButtonOnUnclaimedMouse queues.
     unsigned const NN_VOICE_CLICK_ON_CHARACTERS_ID = CreateID("click_on_characters_and_buttons");
 } // namespace
 
@@ -87,9 +86,10 @@ bool NNMainButtonHasActivePanel()
 
 CWinControl* g_NNMissionMessage = nullptr;
 
+// Retail: 0x0048a130
 void NNMissionMessageDestroy()
 {
-    // FUN_0048a130. The pointer is not cleared here; the window's dtor (0x0048a46c) does that.
+    // The pointer is not cleared here; the window's destructor does that.
     CWinControl* const window = g_NNMissionMessage;
     if (window == nullptr)
         return;
@@ -99,14 +99,15 @@ void NNMissionMessageDestroy()
 
 unsigned char g_NNStoryStarKeepPending = 0;
 
+// Retail: 0x0045a100
 void NNSystemInit(bool createMainButton)
 {
-    // FUN_0045a100 (cdecl). Nothing when NN_MainButton already exists.
+    // Nothing when CNNMainButton already exists.
     if (g_NNMainButton != nullptr)
         return;
     g_NNStoryStarKeepPending = 0;
-    KnowledgeMapCreate(); // DAT_0066d334, interface\KnowledgeMap.ini
-    InfocardMapCreate();  // DAT_0066d320, interface\InfocardMap.ini
+    KnowledgeMapCreate(); // interface\KnowledgeMap.ini
+    InfocardMapCreate();  // interface\InfocardMap.ini
     if (createMainButton)
         WinFactoryCreate("NN_MainButton", "NN_MainButton", nullptr, nullptr);
     NNVoiceInit();
@@ -127,15 +128,15 @@ void NNSystemShutdown()
     KnowledgeMapDestroy();
     InfocardMapDestroy();
     NNArrivalTextDestroy();
-    // FUN_004b9bb0: the DAT_00672328 pending list unless DAT_0066d35a, then the DAT_00672400
+    // The story star's pending list unless g_NNStoryStarKeepPending, then the mission-objective
     // banner.
     StoryStarReset();
     NNMissionMessageDestroy();
 }
 
+// Retail: 0x0045a270
 void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam)
 {
-    // FUN_0045a270 (cdecl, 3 args).
     (void)wParam;
     (void)lParam;
 
@@ -144,7 +145,7 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
     if (g_NNScreenUp)
         return;
 
-    // FUN_004c4810 inlined. In space the message goes to FUN_004c80f0 (0x0045a424).
+    // In space the message goes to the mouse-flight hook.
     if ((GetPlayerBaseID() & 0x3fffffff) == 0)
     {
         OnMouseFlightRawMessage(msg);
@@ -162,7 +163,7 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
     record.Reset();
     record.IDs = 0x45e;
     record.IDsAlt = 0x45e;
-    // In the base's "Cityscape" room (runtime +0x38) the ids are 0x3a0 instead.
+    // In the base's "Cityscape" room the ids are 0x3a0 instead.
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
     BaseData* const base = GetClientCurrentLocationBaseData();
     if (runtime != nullptr && base != nullptr &&

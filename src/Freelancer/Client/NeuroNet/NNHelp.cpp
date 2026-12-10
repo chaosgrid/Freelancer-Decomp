@@ -7,35 +7,25 @@
 
 #include "NeuroNet/Chat/ChatInit.h"
 #include "NeuroNet/Missions/BestPath.h"
-#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830),
-                                    // GetPlayerBaseID (*FUN_004c4900),
-                                    // GetPlayerVisitFlags (FUN_004c4da0)
-#include "NeuroNet/Economy/BaseMarket.h"     // ClientMarketFill (FUN_00437de0),
-                                    // ClientMarketCollectCategory (FUN_00437f70),
-                                    // ClientMarketGetPrice (FUN_00438060)
+#include "Core/Player.h"
+#include "NeuroNet/Economy/BaseMarket.h"
 #include "Space/Objects/GameObj.h"
 #include "Common/Loot.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Space/HUD/HUD_Core.h"
-#include "Space/HUD/HUDTarget.h"             // HUDObjectVisitFlags (FUN_004d4d00), HUDObjectTypeIDs
-                                    // (FUN_004d4d50), GetObjectIDsName (FUN_005472a0),
-                                    // GetShipPilotName (FUN_005472d0), NavMapSectorName
-                                    // (FUN_0048dc10), HUDWideText
-#include "Space/HUD/HUD_Waypoint.h"           // CHUD_Waypoint::GetInstance (DAT_00674bc8), GetWaypointEntry
-                                    // (FUN_004f42a0)
-#include "Common/Fonts/IDsRdl.h"                // AppendTextMaybeXMLRdl (FUN_0057e2c0), LoadIDsIntoRdl
-                                    // (FUN_0057da40), RdlAppendNode
+#include "Space/HUD/HUDTarget.h"
+#include "Space/HUD/HUD_Waypoint.h"
+#include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "NeuroNet/Economy/InfocardMap.h"
 #include "GameFlow/LocationController.h"
-#include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0),
-                                    // FmtStr::Sprintf (FUN_0041c970)
+#include "Common/MiscUtil.h"
 #include "Space/Environment/MissionCreatedSolars.h"
 #include "NNModal.h"
 #include "NeuroNet/NavMap/NNNavMap.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"        // g_NNTextScratchA / B, g_NNTextScratchCapacity
+#include "Interface/Controls/TextScratch.h"
 #include "Space/PlayerBehavior.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Space/Environment/StarSys.h"
@@ -47,9 +37,8 @@
 #include "Common/GoodList.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/FLIDMaker.h"
-#include "Common/Reputation.h"      // Reputation::Vibe::GetAffiliation / GetInfocard,
-                                    // Reputation::get_info_card
-#include "Common/Universe.h"        // Universe::get_system, ISystem, IZone, SystemObject
+#include "Common/Reputation.h"
+#include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 
 #include <list>
@@ -60,8 +49,6 @@
 #include <wchar.h>
 #include <windows.h>
 
-// Retail DAT_0066dc18 -- WINFACTORY<NN_Help> static (LAB_00474b60 -> FUN_00477070; Create
-// FUN_004770e0; atexit LAB_00474b80 -> FUN_00579380).
 CWinfactory<CNNHelp> g_NNHelpFactory("NN_Help");
 
 // Types and helpers local to this file.
@@ -77,13 +64,12 @@ namespace
     wchar_t const g_ItemTail[] = L"\n     ";
     wchar_t const g_PriceLead[] = L" ";
 
-    // DAT_0066dc54 / DAT_0066dc58 -- the id of the ship's target, kept by Create between its
-    // head and its text; nothing else reads or writes them.
+    // The id of the ship's target, kept by Create between its head and its text; nothing else
+    // reads or writes them.
     unsigned g_NNHelpPendingTargetID = 0;
     unsigned char g_NNHelpPendingTarget = 0;
 
-    // Not a retail function: the append every text builder here spells out -- a string into
-    // the second scratch buffer (wcscpy), then FUN_0057e2c0 with its wcslen and no text pointer.
+    // Appends the second scratch buffer to card as text.
     void AppendScratchB(RenderDisplayList& card)
     {
         AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
@@ -98,15 +84,13 @@ namespace
 
     void AppendStyle(RenderDisplayList& card, unsigned short styleID)
     {
-        // StyleNode ctor, clone (vt+0x1c), the clone into the list (FUN_0046c800 or the same
-        // push_back inline), the StyleNode dtor.
+        // A clone of the style node goes into the card.
         CStyleNode style(styleID);
         RdlAppendNode(card, style.Clone());
     }
 
-    // Not a retail function: the header FUN_00476080 writes before each of its four lists
-    // -- style 0xf64, a line break, the title ids, the title tail
-    // and style 0x9ca4.
+    // The header NNHelpAppendBaseGoods writes before each of its four lists: TEXT_STYLE_CARD_TITLE,
+    // a line break, the title ids, the title tail and TEXT_STYLE_BODY.
     void AppendSectionTitle(RenderDisplayList& card, unsigned titleIDs)
     {
         AppendStyle(card, TEXT_STYLE_CARD_TITLE);
@@ -116,39 +100,39 @@ namespace
         AppendStyle(card, TEXT_STYLE_BODY);
     }
 
-    // Not a retail function: one priced line (inlined twice) -- the name, then " " + the grouped price (ids 0x2140 prefix) + the item tail.
+    // One priced line: the name, then " " + the grouped price + the item tail.
     void AppendPricedItem(RenderDisplayList& card, unsigned nameIDs, float price)
     {
         LoadIDsIntoRdl(nameIDs, card);
-        FormatGroupedNumber(g_NNTextScratchA, (int)price, -1); // ftol
+        FormatGroupedNumber(g_NNTextScratchA, (int)price, -1);
         wcscpy(g_NNTextScratchB, g_PriceLead);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
         wcscat(g_NNTextScratchB, g_ItemTail);
         AppendScratchB(card);
     }
 
-    // The ids string of Ids into Out (Chars wide characters), Out emptied when there is none
-    // (FUN_004347e0; a zero result empties Out).
+    // The ids string of ids into out (chars wide characters); out is emptied when there is
+    // none.
     void IDsIntoOrEmpty(unsigned ids, wchar_t* out, int chars)
     {
         if (GetIDsStringWWithRawFallback(ids, out, chars) == 0)
             out[0] = L'\0';
     }
 
-    // The "%d%\n" lines (u"%d%\n" at 0x005d0a48, MSVCRT swprintf): the legacy printf state
-    // machine drops a '%' followed by a character that is no conversion and writes that
-    // character, so retail prints the number and a line break -- no percent sign. The port's
-    // CRT rejects "%\n" as an invalid conversion, so the same output is spelled "%d\n".
+    // The original formats these lines with "%d%\n". Its CRT drops a '%' followed by a
+    // character that is no conversion and writes that character, so it prints the number and a
+    // line break, no percent sign. Today's CRT rejects "%\n" as an invalid conversion, so the
+    // same output is spelled "%d\n".
     void FormatPercentLine(wchar_t* out, int value)
     {
         _swprintf(out, L"%d\n", value);
     }
 
-    // FUN_00475dd0's 8-byte record: the entry and its index into the name buffer.
+    // NNHelpSortGoodsByName's record: the entry and its index into the name buffer.
     struct NNHelpNameSortRecord
     {
-        ClientMarketGood const* Entry; // +0
-        int NameIndex;                  // +4
+        ClientMarketGood const* Entry;
+        int NameIndex;
     };
 } // namespace
 
@@ -212,9 +196,9 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
     AppendStyle(*card, TEXT_STYLE_BODY);
 
     // A market of the base's goods, priced with its variance (the
-    // BaseData is used untested, as in retail).
+    // BaseData is used untested, as in the original).
     BaseData* const base = BaseDataListGet()->GetBaseData(baseID);
-    ClientMarket market; // FUN_0042abc0; FUN_00437b70 at 0x00476bd0
+    ClientMarket market;
     ClientMarketFill(&market, base->PriceVariance, base);
 
     // Ships for sale (category 3) -- the package's hull good's ship.
@@ -227,8 +211,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end();
              ++it)
         {
-            // GoodList::find_by_id(good)->hullGoodID (+0x90) ->
-            // find_by_id -> ShipArchId (+0x54) -> GetShip -> ids_name (+0x14); no null tests.
+            // The package good's hull good, its ship archetype and its ids_name; no null tests.
             CGoodInfo const* const package = GoodList::FindByID((*it)->Info.GoodID);
             CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
             Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->ShipArchID);
@@ -243,7 +226,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
     if (commoditiesFlag != 0)
     {
         // The base's stocked commodities (category 0), by name, that sell
-        // here at or below their good_buy price (GoodInfo +0x5c).
+        // here at or below their good_buy price.
         AppendSectionTitle(*card, IDS_COMMODITIES_SELLING);
         std::list<ClientMarketGood const*> commodities;
         ClientMarketCollectCategory(&market, &commodities, 0);
@@ -253,12 +236,12 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
              it != commodities.end(); ++it)
         {
             ClientMarketGood const* const entry = *it;
-            if (entry->Stock <= 0) // +0x1c, JLE
+            if (entry->Stock <= 0)
                 continue;
             unsigned const arch = Good2Arch(entry->Info.GoodID);
             Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(arch);
             CGoodInfo const* const info = GoodList::FindByArchetype(arch);
-            float const price = ClientMarketGetPrice(&market, info->ID); // +0x48
+            float const price = ClientMarketGetPrice(&market, info->ID);
             // x87: skipped when the price is greater or unordered; listed when less or equal.
             if (!(price <= info->GoodBuyPrice))
                 continue;
@@ -268,9 +251,8 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         if (listed == 0)
             LoadIDsIntoRdl(IDS_NONE_DASHED, *card);
 
-        // Every good of GoodList (a copy of its list, FUN_0053e430 /
-        // FUN_0041d630) with an archetype whose price here is at or above its good_sell price
-        // (GoodInfo +0x64).
+        // Every good of GoodList (a copy of its list) with an archetype whose price here is at
+        // or above its good_sell price.
         AppendSectionTitle(*card, IDS_COMMODITIES_BUYING);
         std::list<CGoodInfo*> const* const allGoods = GoodListGet()->GetList();
         std::list<CGoodInfo*> candidates(allGoods->begin(), allGoods->end());
@@ -278,7 +260,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         for (std::list<CGoodInfo*>::iterator it = candidates.begin(); it != candidates.end(); ++it)
         {
             CGoodInfo const* const good = *it;
-            if (good->ArchID == 0) // +0x50, JBE
+            if (good->ArchID == 0)
                 continue;
             Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(good->ArchID);
             CGoodInfo const* const info = GoodList::FindByArchetype(good->ArchID);
@@ -294,7 +276,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
     }
 
     // The base's stocked equipment (category 1), by name, without
-    // ammunition (Equipment vt+0x18 get_hp_type 3).
+    // ammunition (GetHPType HP_TYPE_MUNITION).
     if (equipment == 0)
         return;
 
@@ -321,10 +303,10 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
         LoadIDsIntoRdl(IDS_NONE_DASHED, *card);
 }
 
+// Retail: 0x00474b90
 bool CNNHelp::Create(CWin3D* newParent, void* data)
 {
-    // FUN_00474b90. In space, the id of the ship's target is
-    // kept for the text below (the player's gameobj -> +0xc CBase -> +4 CObject, a CShip).
+    // In space, the id of the player ship's target is kept for the text below.
     if (g_NNHelpPendingTarget == 0 && !IsPlayerDocked())
     {
         CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
@@ -340,7 +322,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                     IObjRW* const target = static_cast<CShip*>(playerObject)->GetTarget();
                     if (target != nullptr)
                     {
-                        g_NNHelpPendingTargetID = target->GetID(); // vt+0x20
+                        g_NNHelpPendingTargetID = target->GetID();
                         g_NNHelpPendingTarget = 1;
                     }
                 }
@@ -348,7 +330,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
         }
     }
 
-    // The window mesh (slot 38) and the hit box from it.
+    // The window mesh and the hit box from it.
     SetMesh(g_InfoWindowMesh, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
@@ -380,13 +362,13 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
     }
     else
     {
-        // The strid_name of the player's system (ISystem slot 3).
-        int systemName = 0; // [ESP+0x24]
+        // The strid_name of the player's system.
+        int systemName = 0;
         Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
         if (system != nullptr)
             systemName = system->GetStridName();
 
-        RenderDisplayList card; // [ESP+0x18]
+        RenderDisplayList card;
         AppendStyle(card, TEXT_STYLE_BODY);
 
         if (IsPlayerDocked())
@@ -398,7 +380,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
             {
                 // ids 0x55c formatted with the base name and the system
                 // name, each loaded into one half of the first scratch buffer.
-                wchar_t format[0x80]; // [ESP+0x158]
+                wchar_t format[0x80];
                 GetIDsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, format, 0x80);
                 int const half = g_NNTextScratchCapacity / 2;
                 wchar_t* const secondHalf = &g_NNTextScratchA[half];
@@ -409,29 +391,29 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 AppendScratchB(card);
 
                 // The system object that is the player's base.
-                unsigned char visitFlags = 0; // [ESP+0x12]
-                unsigned const baseID = GetPlayerBaseID(); // [ESP+0x24], *FUN_004c4900
-                int idsInfo = 0;                                 // ESI
+                unsigned char visitFlags = 0;
+                unsigned const baseID = GetPlayerBaseID();
+                int idsInfo = 0;
                 bool show = false;
-                Universe::SystemObject object; // [ESP+0x40], shared by both passes
+                // Shared by both passes.
+                Universe::SystemObject object;
                 unsigned const count = (unsigned)system->GetObjectCount();
 
                 // The visit bits of a matching object: its "visit" byte OR the visit-map flags of
-                // its nickname (FUN_004c4da0(id, &flags, 0, 0)). Retail ORs the stack byte
-                // [ESP+0x13] whatever the call did; when the nickname has no visit-map entry
-                // nothing is written there and retail ORs a stale stack byte -- the port ORs 0.
+                // its nickname. When the nickname has no visit-map entry the original ORs in an
+                // uninitialized byte; here it ORs 0.
                 // Returns whether the object carries an ids_info (the show path).
                 auto takeMatch = [&visitFlags, &idsInfo](Universe::SystemObject const& match)
                 {
-                    visitFlags = match.Visit; // +0x114
-                    idsInfo = match.IDsInfo;  // +0x58
+                    visitFlags = match.Visit;
+                    idsInfo = match.IDsInfo;
                     unsigned char mapFlags = 0;
                     GetPlayerVisitFlags(CreateID(match.Nickname.Data), &mapFlags, 0, 0);
                     visitFlags = (unsigned char)(visitFlags | mapFlags);
                     return idsInfo != 0;
                 };
 
-                // First pass, an object whose "base" is BaseId (+0x88).
+                // First pass, an object whose "base" is baseID.
                 // A match without an ids_info ends the pass and falls into the second one.
                 for (unsigned index = 0; index < count; ++index)
                 {
@@ -441,7 +423,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                         break;
                     }
                 }
-                // Second pass, an object that docks with BaseId (+0x80).
+                // Second pass, an object that docks with baseID.
                 if (!show)
                 {
                     for (unsigned index = 0; index < count; ++index)
@@ -476,10 +458,10 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                     // map's entry of it.
                     AppendText(card, g_DoubleLineBreak);
                     LoadIDsIntoRdl((unsigned)idsInfo, card);
-                    InfocardMapEntry const* entry = nullptr; // [ESP+0x14]
-                    unsigned char commodities = 0;           // [ESP+0x28]
-                    unsigned char equipment = 0;             // [ESP+0x2c]
-                    unsigned char ships = 0;                 // [ESP+0x38]
+                    InfocardMapEntry const* entry = nullptr;
+                    unsigned char commodities = 0;
+                    unsigned char equipment = 0;
+                    unsigned char ships = 0;
                     if (InfocardMapFind((unsigned)idsInfo, &entry))
                     {
                         // A section only when the visit bit and the
@@ -505,7 +487,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
         }
         else
         {
-            // In space -- the system's name, ids 0x561 and the sector,
+            // In space -- the system's name, IDS_SYSTEM_COMMA and the sector,
             // then the zone the player is in (named, any visit state).
             IObjRW* const player = GetPlayerObjRW();
             if (player != nullptr)
@@ -516,19 +498,19 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 wcscpy(g_NNTextScratchB, g_NNTextScratchA);
                 GetIDsStringWWithRawFallback(IDS_SYSTEM_COMMA, g_NNTextScratchA, capacity);
                 wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                // Retail also pushes the capacity as a third argument;
-                // FUN_0048dc10 reads only the first two.
+                // The original also passes the capacity as a third argument, which
+                // NavMapSectorName does not read.
                 NavMapSectorName(&player->GetPosition(), g_NNTextScratchA);
                 wcscat(g_NNTextScratchB, g_NNTextScratchA);
                 AppendScratchB(card);
 
-                // The zone (FUN_004a1b50(system, pos, 1, 0, 0)).
+                // The zone the player is in.
                 Universe::IZone const* const zone = NavMapZoneAt(
                     system, &player->GetPosition(), 1, 0, 0);
                 if (zone != nullptr)
                 {
-                    // Its name (vt+0x84) after two line breaks, then its
-                    // ids_info (vt+0x88) after an empty paragraph.
+                    // Its name after two line breaks, then its ids_info after an empty
+                    // paragraph.
                     AppendText(card, g_DoubleLineBreak);
                     LoadIDsIntoRdl((unsigned)zone->GetName(), card);
                     AppendText(card, g_EmptyParagraph);
@@ -553,7 +535,7 @@ bool CNNHelp::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg != WIN_MSG_HIDE)
         return CWinControl::ProcessMessage(msg, a, b);
 
-    // Out of the parent (no parent test), then the whole subtree deleted (FUN_0043d2a0).
+    // Out of the parent (no parent test), then the whole subtree deleted.
     CWin3D::Reparent(this, nullptr);
     CWin3D::DeleteTree(this);
     return true;
@@ -571,26 +553,27 @@ intptr_t CNNHelp::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Retail: 0x004754a0
 void CNNHelp::ShowObjectInfo(IObjRW* object)
 {
-    // FUN_004754a0. A CSimple ((class & 3) == 3) or nothing.
+    // A CSimple or nothing.
     if (object == nullptr)
         return;
-    CObject const* const target = object->Cobject(); // vt+0x150
+    CObject const* const target = object->Cobject();
     if (target == nullptr)
         return;
     if (!IsObjectClass(target, CObject::CLASS_SIMPLE))
         return;
     CSimple const* const simple = static_cast<CSimple const*>(target);
 
-    unsigned const typeBits = simple->GetType(); // +0xe0
+    unsigned const typeBits = simple->GetType();
     unsigned infoIDs = 0;
     RenderDisplayList card;
     AppendStyle(card, TEXT_STYLE_BODY);
 
-    unsigned char const visit = HUDObjectVisitFlags(target); // [ESP+0x17]
+    unsigned char const visit = HUDObjectVisitFlags(target);
     g_NNTextScratchB[0] = L'\0';
-    wchar_t name[0x80]; // [ESP+0x48]
+    wchar_t name[0x80];
 
     if ((visit & VISIT_SHOWN) == 0)
     {
@@ -614,9 +597,9 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
         g_NNTextScratchB[0] = L'\0';
 
-        // The pilot (ids 0x454).
-        IObjRW* const player = GetPlayerObjRW(); // EBP
-        HUDWideText pilot = {nullptr, 0};                             // [ESP+0x38]
+        // The pilot (IDS_PILOT).
+        IObjRW* const player = GetPlayerObjRW();
+        HUDWideText pilot = {nullptr, 0};
         GetShipPilotName(target, &pilot);
         if (pilot.Text != nullptr && pilot.Text[0] != L'\0')
         {
@@ -626,7 +609,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             wcscat(g_NNTextScratchB, g_LineBreak);
         }
 
-        // The attitude towards the player (ids 0x455, then 0x466
+        // The attitude towards the player (IDS_ATTITUDE, then 0x466
         // hostile / 0x467 neutral / 0x468 friendly).
         if (player != nullptr && (typeBits & (OBJ_SHIP_MASK | OBJ_STATION)) != 0)
         {
@@ -650,8 +633,8 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
 
         if ((typeBits & OBJ_SHIP_MASK) != 0)
         {
-            // The hull (ids 0x457): ftol(hit / max * 100). The x87 divide and multiply are
-            // carried in double here; only max is rounded to float.
+            // The hull (IDS_HEALTH): hit / max * 100, truncated. The x87 divide and multiply
+            // are carried in double; only max is rounded to float.
             float const maxHitPts = simple->GetMaxHitPts();
             int const hull = (int)((double)simple->GetHitPts() /
                                               (double)maxHitPts * 100.0);
@@ -660,7 +643,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             FormatPercentLine(g_NNTextScratchA, hull);
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
 
-            // A CEqObj's shield (ids 0x464) when its capacity is above 0.
+            // A CEqObj's shield (IDS_SHIELD) when its capacity is above 0.
             if (IsObjectClass(target, CObject::CLASS_EQ_OBJ))
             {
                 float shieldMax = 0.0f;
@@ -680,7 +663,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                 }
             }
 
-            // A ship's group (ids 0x456 + CShip::get_group_name), and the
+            // A ship's group (IDS_FACTION + CShip::GetGroupName), and the
             // affiliation's infocard kept for the text.
             if (IsObjectClass(target, CObject::CLASS_SHIP))
             {
@@ -690,13 +673,13 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                 {
                     GetIDsStringWWithRawFallback(IDS_FACTION, g_NNTextScratchA, capacity);
                     wcscat(g_NNTextScratchB, g_NNTextScratchA);
-                    wchar_t groupName[0x80]; // [ESP+0x148]
+                    wchar_t groupName[0x80];
                     IDsIntoOrEmpty(group, groupName, 0x80);
                     wcscat(g_NNTextScratchB, groupName);
                     wcscat(g_NNTextScratchB, g_LineBreak);
 
-                    int const vibe = (int)ship->GetVibe(); // [ESP+0x50], +0x104
-                    unsigned affiliation = 0;                        // [ESP+0x44]
+                    int const vibe = (int)ship->GetVibe();
+                    unsigned affiliation = 0;
                     Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
                     unsigned const affiliationCard = Reputation::GetInfoCard(affiliation);
                     if (affiliationCard != 0)
@@ -708,13 +691,13 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             }
         }
 
-        // A waypoint -- the player's own is numbered (ids 0x465), a
+        // A waypoint -- the player's own is numbered (IDS_PLAYER_WAYPOINT), a
         // route's shows its marker.
         if ((typeBits & OBJ_WAYPOINT) != 0)
         {
-            unsigned char userWaypoint = 0; // [ESP+0x1f]
-            int waypointIndex = 0;           // [ESP+0x18]
-            // ECX = DAT_00674bc8, used untested as in retail.
+            unsigned char userWaypoint = 0;
+            int waypointIndex = 0;
+            // The waypoint HUD instance is used untested, as in the original.
             if (CHUD_Waypoint::GetInstance()->GetWaypointEntry(&userWaypoint, &waypointIndex))
             {
                 if (userWaypoint != 0)
@@ -738,7 +721,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         }
 
         // Loot -- the text so far becomes the title, and the infocard
-        // is the contents' good's (+0x8c), or the contents archetype's ids_info (+0x18).
+        // is the contents' good's, or else the contents archetype's ids_info.
         if ((typeBits & OBJ_LOOT) != 0)
         {
             m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
@@ -746,7 +729,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             if (loot != nullptr && IsObjectClass(loot, CObject::CLASS_LOOT))
             {
                 Archetype::CEquipmentArchetype const* const contents =
-                    static_cast<CLoot const*>(loot)->ContentsArch(); // +0xec
+                    static_cast<CLoot const*>(loot)->ContentsArch();
                 if (contents != nullptr)
                 {
                     CGoodInfo const* const good = GoodList::FindByArchetype(contents->Nickname.ID);
@@ -770,21 +753,21 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         if (owner != nullptr && IsObjectClass(owner, CObject::CLASS_EQ_OBJ))
         {
             CEqObj const* const eqObj = static_cast<CEqObj const*>(owner);
-            int const vibe = (int)eqObj->GetVibe(); // [ESP+0x34]
-            unsigned infocard = 0;                            // [ESP+0x10]
+            int const vibe = (int)eqObj->GetVibe();
+            unsigned infocard = 0;
             Reputation::Vibe::GetInfocard(vibe, infocard);
             if (infocard != 0)
             {
                 LoadIDsIntoRdl(infocard, card);
                 AppendText(card, g_LineBreak);
-                unsigned const dockBase = eqObj->GetBase(); // ESI, +0x160
-                InfocardMapEntry const* entry = nullptr;      // [ESP+0x34]
+                unsigned const dockBase = eqObj->GetBase();
+                InfocardMapEntry const* entry = nullptr;
                 if (InfocardMapFind(infocard, &entry) && dockBase != 0)
                 {
                     // The visit bits alone pick the sections here.
-                    unsigned char const commodities = (visit & VISIT_COMMODITIES) != 0 ? 1 : 0; // [ESP+0x20]
-                    unsigned char const equipment = (visit & VISIT_EQUIPMENT) != 0 ? 1 : 0;   // [ESP+0x24]
-                    unsigned char const ships = (visit & VISIT_SHIPS) != 0 ? 1 : 0;    // [ESP+0x18]
+                    unsigned char const commodities = (visit & VISIT_COMMODITIES) != 0 ? 1 : 0;
+                    unsigned char const equipment = (visit & VISIT_EQUIPMENT) != 0 ? 1 : 0;
+                    unsigned char const ships = (visit & VISIT_SHIPS) != 0 ? 1 : 0;
                     NNHelpAppendBaseGoods(&card, dockBase, commodities, equipment, ships);
                     AppendText(card, g_LineBreak);
                     if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)

@@ -1,30 +1,12 @@
 // The multiplayer group and trade request window: it lists the incoming group and trade requests
 // with their accept and decline buttons.
 //
-// One instance: ChatInit (FUN_004690c0) builds it through WINFACTORY<NN_GroupControl> DAT_0066d8f4
-// ("NN_GroupControl", create FUN_0046c000, operator_new(0x4a4)) and keeps it in DAT_0066da84
-// (g_ChatGroupControl).
+// One instance: ChatInit builds it through the "NN_GroupControl" window factory and keeps it in
+// g_ChatGroupControl.
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class NN_GroupControl.
 
 #pragma once
-
-// vftable 0x005cf124 (45 slots), scalar deleting dtor FUN_00460090; slot 10 LAB_00460540 only
-// jumps to WinControl::Destroy. The IDataViewOwner face at +0x7c keeps WinControl's two entries.
-//
-// Layout (ctor FUN_0045fd70):
-//   +0x000 WinControl (0x32c)
-//   +0x32c ChatChannelTable* (FUN_00460520; the chat's DAT_0066da7c)
-//   +0x330 the table generation last shown
-//   +0x334 CHAT_ID of the request on show (CHAT_ID_NONE when none)
-//   +0x338 its ship id (0: a group invitation, else a trade request)
-//   +0x33c dword, ctor 0, no other access in the listing
-//   +0x340 set<CHAT_ID> -- the local player's group (0x14 VC6 tree; ctor FUN_0046d100)
-//   +0x354 list<NNGroupRequest> -- pending requests, oldest first (FUN_00489f40 sentinel)
-//   +0x360 .. +0x480  25 RenderDisplayList texts (NNGroupText)
-//   +0x48c m_BtnClose, +0x490 m_BtnLeave, +0x494 m_BtnAccept, +0x498 m_BtnDecline,
-//   +0x49c RichTextWin "m_RequestDisplay", +0x4a0 RichTextWin "m_AttentionTitle"
-//   size 0x4a4
 
 #include "NeuroNet/Chat/ChatInit.h"
 #include "Interface/WinControl.h"
@@ -35,69 +17,67 @@
 class CRichTextWin;
 class CRichTextWireButtonControl;
 
-// One pending request -- the VC6 list node's value (+0x08 .. +0x10).
+// One pending request.
 struct NNGroupRequest
 {
-    int TimestampMs;    // +0x08 clock()/1000*1000 when it arrived
+    int TimestampMs;    // clock()/1000*1000 when it arrived
     ChatID From;
-    unsigned ShipID;    // +0x10 0 = group invitation, else the trading ship's object id
+    unsigned ShipID;    // 0 = group invitation, else the trading ship's object id
 };
 
-// The 25 texts at +0x360 + 0xc * index, in address order. FUN_00460550 loads them.
+// The 25 texts of CNNGroupControl::m_Texts, in the original's order. Create loads each with its
+// style and IDS.
 enum NNGroupText
 {
-    NN_GROUP_TEXT_LEAVE_GROUP = 0,         // +0x360 style 0x828b, IDS 0x60020
-    NN_GROUP_TEXT_INVITE_FROM,             // +0x36c IDS 0x60064
-    NN_GROUP_TEXT_TRADE_FROM,              // +0x378 IDS 0x6006f
-    NN_GROUP_TEXT_ACCEPT,                 // +0x384 style 0x828b, IDS 0x60013
-    NN_GROUP_TEXT_DECLINE,                // +0x390 style 0x828b, IDS 0x6001a
-    NN_GROUP_TEXT_ACCEPT_TRADE,            // +0x39c style 0x828b, IDS 0x60014
-    NN_GROUP_TEXT_DECLINE_TRADE,           // +0x3a8 style 0x828b, IDS 0x6001b
-    NN_GROUP_TEXT_NO_INVITATIONS,          // +0x3b4 style 0x9ca4, IDS 0x6006d
-    NN_GROUP_TEXT_INVITE_SENT,             // +0x3c0 style 0x3ea8, IDS 0x60065
-    NN_GROUP_TEXT_JOINED_GROUP,            // +0x3cc style 0x3ea8, IDS 0x60067
-    NN_GROUP_TEXT_NEW_MEMBER,              // +0x3d8 style 0x3ea8, IDS 0x60066
-    NN_GROUP_TEXT_LEFT_GROUP,              // +0x3e4 style 0x3ea8, IDS 0x60069
-    NN_GROUP_TEXT_MEMBER_LEFT,             // +0x3f0 style 0x3ea8, IDS 0x60068
-    NN_GROUP_TEXT_ABORT_MISSION,           // +0x3fc style 0x3ea8, IDS 0x60060
-    NN_GROUP_TEXT_JOIN_FAILED_MISSION,      // +0x408 style 0x3ea8, IDS 0x60061
-    NN_GROUP_TEXT_CANNOT_INVITE_SELF,       // +0x414 style 0x3ea8, IDS 0x6005b
-    NN_GROUP_TEXT_GROUP_FULL,              // +0x420 style 0x3ea8, IDS 0x60059
-    NN_GROUP_TEXT_ALREADY_IN_YOUR_GROUP,     // +0x42c style 0x3ea8, IDS 0x6005a
-    NN_GROUP_TEXT_CANNOT_JOIN_OWN_GROUP,     // +0x438 style 0x3ea8, IDS 0x6005e
-    NN_GROUP_TEXT_NOT_INVITED,             // +0x444 style 0x3ea8, IDS 0x60062
-    NN_GROUP_TEXT_ALREADY_MEMBER,          // +0x450 style 0x3ea8, IDS 0x6005d
-    NN_GROUP_TEXT_GROUP_NOW_FULL,           // +0x45c style 0x3ea8, IDS 0x6005c
-    NN_GROUP_TEXT_NOT_IN_GROUP,             // +0x468 style 0x3ea8, IDS 0x6005f
-    NN_GROUP_TEXT_PLAYER_DIED,             // +0x474 style 0x3ea8, IDS 0x60051
-    NN_GROUP_TEXT_ATTENTION_REQUIRED,      // +0x480 IDS 0x60012
+    NN_GROUP_TEXT_LEAVE_GROUP = 0,
+    NN_GROUP_TEXT_INVITE_FROM,
+    NN_GROUP_TEXT_TRADE_FROM,
+    NN_GROUP_TEXT_ACCEPT,
+    NN_GROUP_TEXT_DECLINE,
+    NN_GROUP_TEXT_ACCEPT_TRADE,
+    NN_GROUP_TEXT_DECLINE_TRADE,
+    NN_GROUP_TEXT_NO_INVITATIONS,
+    NN_GROUP_TEXT_INVITE_SENT,
+    NN_GROUP_TEXT_JOINED_GROUP,
+    NN_GROUP_TEXT_NEW_MEMBER,
+    NN_GROUP_TEXT_LEFT_GROUP,
+    NN_GROUP_TEXT_MEMBER_LEFT,
+    NN_GROUP_TEXT_ABORT_MISSION,
+    NN_GROUP_TEXT_JOIN_FAILED_MISSION,
+    NN_GROUP_TEXT_CANNOT_INVITE_SELF,
+    NN_GROUP_TEXT_GROUP_FULL,
+    NN_GROUP_TEXT_ALREADY_IN_YOUR_GROUP,
+    NN_GROUP_TEXT_CANNOT_JOIN_OWN_GROUP,
+    NN_GROUP_TEXT_NOT_INVITED,
+    NN_GROUP_TEXT_ALREADY_MEMBER,
+    NN_GROUP_TEXT_GROUP_NOW_FULL,
+    NN_GROUP_TEXT_NOT_IN_GROUP,
+    NN_GROUP_TEXT_PLAYER_DIED,
+    NN_GROUP_TEXT_ATTENTION_REQUIRED,
     NN_GROUP_TEXT_COUNT
 };
 
 class CNNGroupControl : public CWinControl
 {
 public:
-    // FUN_0045fd70
     CNNGroupControl();
-    // FUN_00460170
     ~CNNGroupControl() override;
 
-    // slot 9 FUN_00460550 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void UpdateInactive() override;
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // 0x26, a child button clicked
+    // WIN_NOTIFY_CLICK: a child button clicked
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // FUN_00460520 (RET 4) -- +0x32c = Table, then FUN_00462e30.
+    // Stores the table, then RefreshRequestDisplay.
     void SetChannelTable(ChatChannelTable* table);
-    // FUN_00462a30 (thiscall on a control) -- Flags |= 3. Create calls it on m_BtnDecline.
+    // Shows and activates control. Create calls it on m_BtnDecline.
     static void ShowControl(CWin3D* control);
     // Show the oldest request (or "no invitations") and the buttons that go
     // with it.
     void RefreshRequestDisplay();
-    // A trade request from the ship ShipId (ChatGroupTradeRequestReceived).
+    // A trade request from the ship shipID (ChatGroupTradeRequestReceived).
     void AddTradeRequest(unsigned shipID);
     // The group wire message (ChatDispatchIncoming, channel {4, 1}).
     void HandleInviteMessage(void const* buffer, unsigned sizeBytes);
@@ -110,13 +90,18 @@ public:
     void RemoveTradeRequest(unsigned shipID);
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The chat's channel table.
     ChatChannelTable* m_ChannelTable;
+    // The table generation last shown.
     int m_ChannelTableGeneration;
+    // The ChatID of the request on show (CHAT_ID_NONE when none).
     ChatID m_ShownFrom;
+    // Its ship id (0: a group invitation, else a trade request).
     unsigned m_ShownShipID;
-    // The original has an int here (+0x33c) that the constructor zeroes; nothing reads it.
-    std::set<unsigned> m_GroupMembers;            // +0x340 keyed by CHAT_ID::Id
+    // The original has an int here that the constructor zeroes; nothing reads it.
+    // The local player's group, keyed by ChatID::ID.
+    std::set<unsigned> m_GroupMembers;
+    // Pending requests, oldest first.
     std::list<NNGroupRequest> m_Requests;
     RenderDisplayList m_Texts[NN_GROUP_TEXT_COUNT];
     CWinControl* m_BtnClose;
@@ -131,7 +116,8 @@ private:
     CNNGroupControl& operator=(CNNGroupControl const&) = delete;
 };
 
-// FUN_0045e360 (cdecl) -- one 8-byte group-channel record {Opcode, Player's low word} from this
-// player (g_ChatServer SubmitChat to CHAT_ID_GROUP_INVITE, system id -1); nothing without a chat
-// server. Caller: HUD_Target's invite command 0xc9 (opcode 0 with the target's owner). LAB_00462bd0 builds the same record inline for opcodes 1 and 2.
+// Sends one group-channel record {opcode, player's low word} from this player (SubmitChat to
+// CHAT_ID_GROUP_INVITE, system id -1); nothing without a chat server. Caller: the target HUD's
+// invite command (BaseGroupMessage::INVITE with the target's owner). CNNGroupControl::SetProperty
+// builds the same record for BaseGroupMessage::LEAVE and BaseGroupMessage::JOIN.
 void NNGroupSendWireMessage(unsigned opcode, ChatID player);

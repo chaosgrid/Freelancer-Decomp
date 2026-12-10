@@ -6,9 +6,7 @@
 #include "NNPlayerInfo.h"
 #include "Common/EqObjArchetype.h"
 
-#include "Core/Player.h" // GetPlayerRepVibe (FUN_004c4670, the player's
-                                    // vibe DAT_0061226c), GetPlayerVisitFlags
-                                    // (FUN_004c4da0), SetPlayerVisitFlags (FUN_004c4e00)
+#include "Core/Player.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
 #include "Space/HUD/HUDTarget.h"
@@ -19,17 +17,14 @@
 #include "NeuroNet/Economy/NNDealer.h"
 #include "NNModal.h"
 #include "Interface/Controls/TextScratch.h"
-#include "Interface/Controls/UIPulse.h"            // g_HUDChromeColorRGBA (DAT_00679bb4),
-                                    // NNReputationColorARGB (FUN_0045a650),
-                                    // NNUIPulseBlendFromARGB (FUN_00561f20)
+#include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
-#include "Interface/Win3D.h"                  // CWin3D::Reparent (FUN_0059dd00), CWin3D::DeleteTree
-                                    // (FUN_0043d2a0), Win3DGetCamera (DAT_0067dbf8)
+#include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -39,10 +34,9 @@
 #include "RendComp/RendComp.h"
 
 #include "Common/Archetype.h"
-#include "Common/Reputation.h"      // Reputation::get_id / get_name / get_info_card /
-                                    // IsStoryFaction, Reputation::Vibe::GetAffiliation
+#include "Common/Reputation.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"      // IServer::RequestPlayerStats
+#include "Server/IServer.h"
 #include "Common/CmnMisc.h"
 #include "Common/FixedString.h"
 #include "Resources/StringIDs.h"
@@ -51,14 +45,12 @@
 #include <string.h>
 #include <wchar.h>
 
-// Retail DAT_00672180 -- WINFACTORY<NN_PlayerInfo> static (LAB_004a7820 -> FUN_004a9090; Create
-// FUN_004a9100; atexit LAB_004a7840 -> FUN_00579380).
 CNNPlayerInfoFactory g_NNPlayerInfoFactory("NN_PlayerInfo");
 
 CNNPlayerInfo* g_NNPlayerInfo = nullptr;
 
-// DAT_006721b0 / DAT_006721ac (-0.6f / 0.6f, static inits LAB_004a7800 / LAB_004a7810) are this
-// TU's copies of a header float constant that nothing reads; the port has no counterpart.
+// The original also keeps this file's own copies of a header float constant (-0.6f / 0.6f)
+// that nothing reads; they are left out.
 
 // Helpers local to this file.
 namespace
@@ -73,12 +65,12 @@ namespace
     wchar_t const g_IntFormat[] = L"%d";
     wchar_t const g_TimeFormat[] = L"%.02d:%.02d:%.02d";
 
-    // Create's heading table (a stack array at 0x004a7e5a): the ids of each statistic, 1 for a
+    // Create's heading table: the ids of each statistic, 1 for a
     // gap of 0.015, 0 ends it.
     unsigned const g_HeadingIDs[16] = {0x61d, 0x61e, 0x61f, 1,     0x64b, 0x641, 0x646, 0x647,
                                       0x648, 0x649, 1,     0x64a, 0x64c, 0x64d, 0x64e, 0};
 
-    // Port-only helpers for the "%d" line every statistic of FUN_004a8820 spells out.
+    // The "%d" line every statistic of OnPlayerStats writes.
     void SetScratchText(CWinControl* control)
     {
         control->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
@@ -90,9 +82,9 @@ namespace
         SetScratchText(control);
     }
 
-    // The player's affiliation as FUN_004a8750 (0x004a8758) and the Draw (0x004a821f) read it:
-    // -1 in single player, else Vibe::GetAffiliation of the player's vibe (its result is not
-    // tested; Out stays -1 when it writes nothing).
+    // The player's affiliation as SortFactions and Draw read it: NO_AFFILIATION in single
+    // player, else Vibe::GetAffiliation of the player's vibe (its result is not tested; the
+    // value stays NO_AFFILIATION when it writes nothing).
     unsigned PlayerAffiliation()
     {
         unsigned affiliation = NO_AFFILIATION;
@@ -104,8 +96,8 @@ namespace
         return affiliation;
     }
 
-    // The head of the quad block Draw inlines twice (0x004a83cc and 0x004a852d): Bar's frame
-    // (Win3D +0x3c orientation, +0xa8 + +0x60 position); the caller then gives the four corners.
+    // The head of the quad block Draw uses twice: bar's frame (its orientation, offset plus
+    // position); the caller then gives the four corners.
     void BindBarFrame(CWinControl const* bar)
     {
         Transform frame;
@@ -113,7 +105,7 @@ namespace
         frame.translation.x = bar->Offset.x + bar->Placement.translation.x;
         frame.translation.y = bar->Offset.y + bar->Placement.translation.y;
         frame.translation.z = bar->Offset.z + bar->Placement.translation.z;
-        Win3DBindModelview(nullptr, &frame); // FUN_00422690(0, &Transform)
+        Win3DBindModelview(nullptr, &frame);
         Win3DDisable(WIN3D_TEXTURE2D);
         Win3DEnable(WIN3D_BLEND);
         Win3DSetBlendFunc(2, 4);
@@ -122,9 +114,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004a9100
 CWin3D* CNNPlayerInfoFactory::Create(CWin3D* parent, void* payload)
 {
-    // FUN_004a9100: operator_new(0x428), the ctor inlined.
     CNNPlayerInfo* const window =
         new CNNPlayerInfo((unsigned char)reinterpret_cast<uintptr_t>(payload));
     window->ClassName = ClassName;
@@ -148,8 +140,8 @@ CNNPlayerInfo::CNNPlayerInfo(unsigned char payloadByte)
     , m_FirstRow(0)
     , m_StatsRequestTimer(0.0f)
 {
-    // Inlined into FUN_004a9100 (0x004a9143). Retail leaves the control pointers, +0x41c and
-    // +0x424 unwritten until Create; the port zeroes them.
+    // The original leaves the control pointers, m_FactionCount and m_StatsRequestTimer unwritten
+    // until Create; here they start at zero.
     for (int row = 0; row < 6; ++row)
     {
         m_FactionFrames[row] = nullptr;
@@ -235,7 +227,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     char controlName[0x80];
     for (int row = 0; row < 6; ++row)
     {
-        // The row's base Y (DAT_005d4958 / DAT_005d4954), kept extended for the frame and stored
+        // The row's base Y, kept extended for the frame and stored
         // as a float for the rest.
         double const rowY = (double)(-0.01f) -
                             (double)row * (double)0.068f;
@@ -261,7 +253,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
                                                   0.04f, 1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
         }
 
-        // Shared by both bars (0.134f is 0x005d4918).
+        // Shared by both bars.
         float const barY =
             (float)((double)rowYf + (double)0.134f);
         Vector const half = {0.061f, 0.014f, 0.0f};
@@ -273,7 +265,8 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
             m_UnfriendlyBars[row] = CreateStaticControl(controlName,g_UnfriendlyBarMesh, &position, nullptr,
                                                       &half, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, &zero);
         }
-        // The HUD chrome colour with a third of its alpha, as both of property 0x18's arguments.
+        // The HUD chrome colour with a third of its alpha, as both of STATIC_PROP_COLOURS's
+        // arguments.
         unsigned char colour[4];
         memcpy(colour, g_HUDChromeColorRGBA, sizeof(colour));
         colour[3] = (unsigned char)(colour[3] / 3);
@@ -309,7 +302,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
         }
         else
         {
-            // DAT_005d4248 / DAT_005d011c, stored once as a float.
+            // Stored once as a float.
             float const pairY = (float)(
                 (double)0.19f - (double)y - (double)0.03f);
 
@@ -397,9 +390,10 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Retail: 0x00475430
 bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // LAB_00475430 (RET 0xc) -- the body NN_Help's slot 23 (NNHelp.cpp) is folded with.
+    // The original shares this body with CNNHelp::ProcessMessage.
     if (msg != WIN_MSG_HIDE)
         return CWinControl::ProcessMessage(msg, a, b);
 
@@ -470,7 +464,7 @@ void CNNPlayerInfo::Draw()
             continue;
         NNPlayerInfoFaction const& faction = m_Factions.data()[index];
 
-        // The unfriendly bar only when the attitude is below 0.0f (DAT_005c7474); unordered
+        // The unfriendly bar only when the attitude is below 0.0f; unordered
         // takes the friendly one.
         CWinControl* bar = nullptr;
         if (faction.Attitude < 0.0f)
@@ -514,11 +508,11 @@ void CNNPlayerInfo::Draw()
 
         pipe->SetRenderState(D3DRS_ZFUNC, 4);
         DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().EngineInstance, 1.0f, 0,
-                               nullptr, nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
+                               nullptr, nullptr);
     }
 
     // The sum is stored as a float but the compare uses the extended sum; once a second the
-    // server is asked for the stats (IServer slot 73 with a zero dword).
+    // server is asked for the stats (RequestPlayerStats with a zero dword).
     double const timer =
         GetClientFrameTimeCapped() + (double)m_StatsRequestTimer;
     m_StatsRequestTimer = (float)timer;
@@ -536,8 +530,7 @@ void CNNPlayerInfo::SortFactions()
 {
     unsigned const affiliation = PlayerAffiliation();
 
-    // Bubble sort; the affiliation's key is 10.0f (DAT_005d49b0) higher, compared on the x87
-    // stack. A pair swaps only when the first is greater (not when equal or unordered).
+    // Bubble sort; the affiliation's key is 10.0f higher, compared in x87 extended precision. A pair swaps only when the first is greater (not when equal or unordered).
     bool sorted = false;
     while (!sorted)
     {
@@ -568,9 +561,9 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
                                  NNPlayerStatsShipKills const* shipKills,
                                  PlayerStatsRepEntry const* reputations)
 {
-    SetIntText(m_StatValues[6], stats->SystemsVisited);  // +0x3b0
-    SetIntText(m_StatValues[7], stats->BasesVisited);    // +0x3b4
-    SetIntText(m_StatValues[8], stats->JumpHolesFound);  // +0x3b8
+    SetIntText(m_StatValues[6], stats->SystemsVisited);
+    SetIntText(m_StatValues[7], stats->BasesVisited);
+    SetIntText(m_StatValues[8], stats->JumpHolesFound);
 
     {
         int const totalSeconds = (int)stats->TotalTimeSeconds;
@@ -579,10 +572,10 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
         int const minutes = totalMinutes % 60;
         int const hours = totalMinutes / 60;
         _swprintf(g_NNTextScratchB, g_TimeFormat, hours, minutes, seconds);
-        SetScratchText(m_StatValues[5]); // +0x3ac
+        SetScratchText(m_StatValues[5]);
     }
 
-    // Kills by the ship's type bits (Archetype +0x10); a ship archetype that does not resolve
+    // Kills by the ship's type bits; a ship archetype that does not resolve
     // counts nowhere.
     int freighters = 0;
     int transports = 0;
@@ -605,16 +598,16 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
             fighters += kills.Count;
     }
 
-    SetIntText(m_StatValues[9], fighters);     // +0x3bc
-    SetIntText(m_StatValues[10], freighters);  // +0x3c0
-    SetIntText(m_StatValues[11], transports);  // +0x3c4
-    SetIntText(m_StatValues[12], battleships); // +0x3c8
-    SetIntText(m_StatValues[4], battleships + transports + freighters + fighters); // +0x3a8
+    SetIntText(m_StatValues[9], fighters);
+    SetIntText(m_StatValues[10], freighters);
+    SetIntText(m_StatValues[11], transports);
+    SetIntText(m_StatValues[12], battleships);
+    SetIntText(m_StatValues[4], battleships + transports + freighters + fighters);
 
-    SetIntText(m_StatValues[3], stats->TotalMissions); // +0x3a4
-    SetIntText(m_StatValues[0], stats->Level);         // +0x398
+    SetIntText(m_StatValues[3], stats->TotalMissions);
+    SetIntText(m_StatValues[0], stats->Level);
     FormatGroupedNumber(g_NNTextScratchB, stats->Worth, -1);
-    SetScratchText(m_StatValues[1]);                   // +0x39c
+    SetScratchText(m_StatValues[1]);
 
     // ids 0x3e4 "Max Level" / 0x620 "Mission".
     int const requirement = stats->NextLevelRequirement;
@@ -624,7 +617,7 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
         FormatGroupedNumber(g_NNTextScratchB, requirement, -1);
     else
         GetIDsStringWWithRawFallback(IDS_PLAYER_INFO_MISSION, g_NNTextScratchB, g_NNTextScratchCapacity);
-    SetScratchText(m_StatValues[2]); // +0x3a0
+    SetScratchText(m_StatValues[2]);
 
     // The faction list: each visited group (visit flags bit 0) that is no story faction.
     m_Factions.clear();
@@ -655,7 +648,7 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
 {
     if (m_Factions.empty())
         return;
-    // Row is not tested against the count (0x004a8ec1).
+    // row is not tested against the count.
     unsigned const groupID = m_Factions.data()[row].GroupID;
     unsigned const infoCard = Reputation::GetInfoCard(groupID);
     if (infoCard == 0)
@@ -675,7 +668,7 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
     RenderDisplayList card;
     {
         CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(card, style.Clone()); // vt+0x1c, FUN_0046ea00
+        RdlAppendNode(card, style.Clone());
     }
     LoadIDsIntoRdl(infoCard, card);
     m_FactionInfoCard->ClearContent();
@@ -698,6 +691,6 @@ void NNPlayerInfoOnPlayerStats(unsigned char const* stats, void const* shipKills
                                       repTable);
         return;
     }
-    // FUN_00483f30 with [Stats+0x30] and the reputation table.
+    // No open window: the dealer takes the reputation count and table.
     CNNDealer::ApplyPlayerStatsFeeling(block->ReputationCount, repTable);
 }

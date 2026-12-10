@@ -20,7 +20,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // One queue entry: the 12-byte payload of a list node (node +0x08..+0x13).
+    // One queue entry: the voice line, its play-key flag and the playing source.
     struct NNVoiceMessage
     {
         unsigned MsgID;
@@ -32,8 +32,7 @@ namespace
         {
         }
 
-        // FUN_00489a50 / FUN_00489f70 (flag 0) / FUN_00489dc0: stop (vt+0x60) and release
-        // (vt+8) the playing source.
+        // Stop and release the playing source.
         ~NNVoiceMessage()
         {
             if (Source != nullptr)
@@ -50,14 +49,13 @@ namespace
         void Play();
     };
 
-    // DAT_00671f50: constructed by the XC entry LAB_00489c70 (FUN_00489c90), destroyed at exit
-    // through LAB_00489cc0 -> FUN_00489cd0. std::list keeps the same FIFO order and size count.
+    // The voice queue, in FIFO order.
     std::list<NNVoiceMessage> g_NNVoiceQueue;
 
     unsigned g_NNVoiceID = 0;
     CVoiceProfile* g_NNVoiceProfile = nullptr;
 
-    // NN_Messaging.cpp's overflow limit (0x00489b70).
+    // Queue length at which further lines are dropped with a warning.
     int const NN_VOICE_QUEUE_CAPACITY = 4;
 
     // Start the entry's line through the NNVoice profile.
@@ -80,18 +78,18 @@ namespace
                 StarSysPreloadVoiceMessage(g_NNVoiceID, MsgID);
             }
         }
-        CVoiceMsg* const msg = g_NNVoiceProfile->FindMessage(MsgID); // profile vt+0x14
+        CVoiceMsg* const msg = g_NNVoiceProfile->FindMessage(MsgID);
         if (msg == nullptr)
         {
             return;
         }
-        // The play key: the flags take the entry's flag in bit 2. Deviation: retail leaves bits
-        // 3..31 of the flags as stack garbage; the port has 0. The other fields are 0.
+        // The play key: the flags take the entry's flag in bit 2. The original leaves bits 3..31
+        // of the flags uninitialized; here they are 0. The other fields are 0.
         SoundPlayKey playKey = {};
         playKey.Flags = (unsigned)((KeyBit2 << 2) & 4);
         ISoundSource* handle = nullptr;
         PlayClientSoundArchIfIdle(msg, &playKey, &handle);
-        // FUN_004285f0 writes the out pointer only when it starts a source.
+        // PlayClientSoundArchIfIdle writes the out pointer only when it starts a source.
         if (handle != nullptr)
         {
             Source = handle;
@@ -103,7 +101,9 @@ namespace
         }
     }
 
-    // FUN_00489b50 (thiscall on DAT_00671f50, RET 8).
+    // Append a line unless the queue is full or already holds it; into an empty queue it starts
+    // at once.
+    // Retail: 0x00489b50
     void NNVoiceQueuePush(unsigned msgID, unsigned char keyBit2)
     {
         int const countBefore = (int)g_NNVoiceQueue.size();
@@ -146,7 +146,6 @@ void NNVoiceTick(float unused)
     {
         return;
     }
-    // IsFinished is vt+0x74.
     ISoundSource* const headSource = g_NNVoiceQueue.front().Source;
     if (headSource != nullptr && headSource->IsFinished() == 0)
     {

@@ -3,23 +3,12 @@
 // has met on the left, each with its reputation bar; a click on a row replaces the statistics
 // with that faction's infocard.
 //
-// Opened by the NeuroNet main button (panel 0x65, NNMainButton.cpp) through the "NN_PlayerInfo"
-// factory. It shares NN_Help's CHAR_infowindow.cmp mesh.
+// Opened by the NeuroNet main button (panel USER_PLAYER_STATS, NNMainButton.cpp) through the
+// "NN_PlayerInfo" factory. It shares CNNHelp's CHAR_infowindow.cmp mesh.
 //
-// Retail: freelancer.exe, class NN_PlayerInfo (004a7800..004a9230).
+// Retail: freelancer.exe, class NN_PlayerInfo.
 
 #pragma once
-
-// RTTI .?AVNN_PlayerInfo@@ : WinControl. operator_new(0x428) in the factory's Create
-// FUN_004a9100, which inlines the ctor. IDataViewOwner face +0x7c: its own copy (0x005d4788) of
-// WinControl's two slots.
-// WINFACTORY<NN_PlayerInfo> DAT_00672180 "NN_PlayerInfo": static init LAB_004a7820 (ctor
-// FUN_004a9090, vftable 0x005d49dc; atexit LAB_004a7840 -> FUN_00579380).
-//
-// vftable 0x005d4794 -- WinControl's (0x005e5e44) with these overrides:
-//   0 FUN_004a7850 scalar deleting dtor (dtor FUN_004a7870), 9 FUN_004a78c0 Create,
-//   13 LAB_004a8200 Draw, 23 LAB_00475430 ProcessMessage (the body NN_Help's slot 23 shares by ICF),
-//   42 LAB_004a80e0 SetProperty.
 
 #include "Interface/WinFactory.h"
 #include "Interface/WinControl.h"
@@ -31,16 +20,16 @@
 class CRichTextWin;
 class CUIScroll;
 
-// The REQUEST_PLAYER_STATS block (IClient slot 94, LAB_0053c3d0): this 0x34-byte head, then
-// shipKillCount NNPlayerStatsShipKills, then reputationCount PlayerStatsRepEntry (NNDealer.h).
-// The field names are the headings NN_PlayerInfo shows each value under (resources.dll ids).
+// The REQUEST_PLAYER_STATS block: this 0x34-byte head, then ShipKillCount
+// NNPlayerStatsShipKills, then ReputationCount PlayerStatsRepEntry (NNDealer.h).
+// The field names are the headings CNNPlayerInfo shows each value under (resources.dll ids).
 struct NNPlayerStatsBlock
 {
     int TotalMissions;          // +0x00 -- ids 0x64b "Total Missions:"
-    int RandomMissionsAborted;  // +0x04 -- random missions aborted (save key rm_aborted); not shown by NN_PlayerInfo
-    int RandomMissionsFailed;   // +0x08 -- random missions failed (save key rm_failed); not shown by NN_PlayerInfo
-    float TotalCashEarned;      // +0x0c -- total cash earned (save key total_cash_earned); not shown by
-                                // NN_PlayerInfo
+    int RandomMissionsAborted;  // +0x04 -- random missions aborted (save key rm_aborted); not shown by CNNPlayerInfo
+    int RandomMissionsFailed;   // +0x08 -- random missions failed (save key rm_failed); not shown by CNNPlayerInfo
+    // +0x0c -- total cash earned (save key total_cash_earned); not shown by CNNPlayerInfo
+    float TotalCashEarned;
     float TotalTimeSeconds;     // +0x10 -- ids 0x646 "Total Time:"
     int SystemsVisited;         // +0x14 -- ids 0x647
     int BasesVisited;           // +0x18 -- ids 0x648
@@ -63,7 +52,7 @@ static_assert(sizeof(NNPlayerStatsShipKills) == 8, "ship-kill entry is 8 bytes")
 
 struct PlayerStatsRepEntry; // NNDealer.h
 
-// One faction row (the 8-byte element of the vector at +0x410).
+// One faction row (an element of CNNPlayerInfo::m_Factions).
 struct NNPlayerInfoFaction
 {
     unsigned GroupID;
@@ -73,59 +62,59 @@ struct NNPlayerInfoFaction
 class CNNPlayerInfo : public CWinControl
 {
 public:
-    // The ctor FUN_004a9100 inlines (0x004a9143): also the visit flags 0x41 of the "li_p_grp"
-    // group (FUN_004c4e00, told to the server) and DAT_006721bc = this. PayloadByte is the
-    // factory payload's low byte.
+    // Also gives the "li_p_grp" group the visit flags 0x41 (told to the server) and sets
+    // g_NNPlayerInfo. payloadByte is the factory payload's low byte.
     explicit CNNPlayerInfo(unsigned char payloadByte);
-    // FUN_004a7870 -- DAT_006721bc = 0 (no test that it is this one).
+    // Clears g_NNPlayerInfo (no test that it is this one).
     ~CNNPlayerInfo() override;
 
     // The controls (the infocard and its close pair hidden; Worth
-    // and the next-level line hidden outside single player), then Win3D's Create.
+    // and the next-level line hidden outside single player), then CWin3D's Create.
     bool Create(CWin3D* newParent, void* data) override;
     // With the HUD option on: fill the six rows from m_FirstRow, join the
-    // frame column, WinControl's Draw, a darkening quad over each visible row's reputation bar,
-    // then once a second (+0x424) ask the server for fresh stats (IServer slot 73).
+    // frame column, CWinControl's Draw, a darkening quad over each visible row's reputation bar,
+    // then once a second (m_StatsRequestTimer) ask the server for fresh stats.
     void Draw() override;
-    // 0xef02 removes the window from its parent and deletes it
-    // (every child first); anything else is WinControl's ProcessMessage.
+    // WIN_MSG_HIDE removes the window from its parent and deletes it
+    // (every child first); anything else is CWinControl's ProcessMessage.
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // 0x3e from the scroll: m_FirstRow = B. 0x26: the close
-    // button closes the NeuroNet screen; the infocard's close button restores the statistics;
-    // a faction frame opens that faction's infocard. Everything else returns 0.
+    // WIN_NOTIFY_SCROLL_VALUE from the scroll: m_FirstRow = b. WIN_NOTIFY_CLICK: the close
+    // button closes the main button's panel; the infocard's close button restores the
+    // statistics; a faction frame opens that faction's infocard. Everything else returns 0.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // FUN_004a8820 (thiscall, RET 0xc) -- the statistics texts from Stats and ShipKills, then the
-    // faction list rebuilt from Reputations: every group the player has visit bit 0 for (the
-    // visit map, FUN_004c4da0) that is not a story faction; sorted, and the scroll's range set.
+    // The statistics texts from stats and shipKills, then the faction list rebuilt from
+    // reputations: every group the player has visit bit 0 for (the visit map) that is not a
+    // story faction; sorted, and the scroll's range set.
     void OnPlayerStats(NNPlayerStatsBlock const* stats, NNPlayerStatsShipKills const* shipKills,
                        PlayerStatsRepEntry const* reputations);
     // Bubble passes over the faction rows until one swaps nothing,
     // ascending by attitude, the player's own affiliation (multiplayer) counted 10 higher.
     void SortFactions();
-    // The infocard of the faction in Row (not tested against
+    // The infocard of the faction in row (not tested against
     // the count): the title becomes its name, the statistics are hidden, the card and its close
     // button shown. Nothing without rows or without an infocard.
     void ShowFactionInfocard(int row);
 
 private:
-    CWinControl* m_CloseButton;                 // +0x32c "PlayerInfoCloseButton"
-    CWinControl* m_PlayerStatsTitle;            // +0x330 "m_PlayerStatsTitle"
-    CWinControl* m_FactionFrames[6];            // +0x334 "PlayerInfoFactionFrame%d"
-    CWinControl* m_FactionNames[6];             // +0x34c "PlayerInfoFactionName%d"
-    CWinControl* m_UnfriendlyBars[6];           // +0x364 "PlayerInfoUnfriendlyBar%d"
-    CWinControl* m_FriendlyBars[6];             // +0x37c "PlayerInfofriendlyBar%d"
-    CUIScroll* m_Scroll;                        // +0x394 "PlayerInfoScroll"
-    CWinControl* m_StatValues[13];              // +0x398 "PlayerInfoStat%d"
-    CWinControl* m_StatHeadings[13];            // +0x3cc "PlayerInfoHeading%d"
-    CRichTextWin* m_FactionInfoCard;            // +0x400 "m_FactionInfoCard"
-    CWinControl* m_CloseInfocardButton;         // +0x404 "NavMapCloseInfocardButton"
-    CWinControl* m_CloseInfocardText;           // +0x408 "NavMapCloseInfocardText"
-    unsigned char m_FactionsAllocator;         // +0x40c the VC6 std::vector allocator byte of Factions (retail
-                                             // +0x40c..+0x41b); never read
-    std::vector<NNPlayerInfoFaction> m_Factions; // +0x410 (retail begin / end / capacity)
-    int m_FactionCount;                        // +0x41c -- kept next to the vector, as retail does
-    int m_FirstRow;                            // +0x420 -- the scroll's value
+    CWinControl* m_CloseButton;                 // "PlayerInfoCloseButton"
+    CWinControl* m_PlayerStatsTitle;            // "m_PlayerStatsTitle"
+    CWinControl* m_FactionFrames[6];            // "PlayerInfoFactionFrame%d"
+    CWinControl* m_FactionNames[6];             // "PlayerInfoFactionName%d"
+    CWinControl* m_UnfriendlyBars[6];           // "PlayerInfoUnfriendlyBar%d"
+    CWinControl* m_FriendlyBars[6];             // "PlayerInfofriendlyBar%d"
+    CUIScroll* m_Scroll;                        // "PlayerInfoScroll"
+    CWinControl* m_StatValues[13];              // "PlayerInfoStat%d"
+    CWinControl* m_StatHeadings[13];            // "PlayerInfoHeading%d"
+    CRichTextWin* m_FactionInfoCard;            // "m_FactionInfoCard"
+    CWinControl* m_CloseInfocardButton;         // "NavMapCloseInfocardButton"
+    CWinControl* m_CloseInfocardText;           // "NavMapCloseInfocardText"
+    // The factory payload's low byte, kept in the original's std::vector allocator byte; never
+    // read.
+    unsigned char m_FactionsAllocator;
+    std::vector<NNPlayerInfoFaction> m_Factions;
+    int m_FactionCount;                        // kept next to the vector, as in the original
+    int m_FirstRow;                            // the scroll's value
     float m_StatsRequestTimer;
 
 private:
@@ -133,8 +122,8 @@ private:
     CNNPlayerInfo& operator=(CNNPlayerInfo const&) = delete;
 };
 
-// WINFACTORY<NN_PlayerInfo> (DAT_00672180). Its one slot FUN_004a9100 is not the generic
-// WINFACTORY<T>::Create: the ctor takes the payload's low byte.
+// The "NN_PlayerInfo" window factory. Its Create is not the generic CWinfactory<T>::Create: the
+// constructor takes the payload's low byte.
 class CNNPlayerInfoFactory : public CWinFactory
 {
 public:
@@ -146,13 +135,12 @@ public:
     CWin3D* Create(CWin3D* parent, void* payload) override;
 };
 
-// DAT_006721bc -- the open NN_PlayerInfo, or null. Written by its ctor (0x004a91d6) and dtor
-// (0x004a7883); read only by FUN_004a8e40.
+// The open CNNPlayerInfo, or null. Written by its constructor and destructor; read only by
+// NNPlayerInfoOnPlayerStats.
 extern CNNPlayerInfo* g_NNPlayerInfo;
 
-// FUN_004a8e40 (cdecl, 3 args) -- REQUEST_PLAYER_STATS arrived (IClient slot 94, LAB_0053c3d0,
-// with the block, its ship-kill table and its reputation table): an open NN_PlayerInfo takes
-// all three (FUN_004a8820); otherwise NN_Dealer's FUN_00483f30 gets ([Stats+0x30], the
-// reputation table).
+// REQUEST_PLAYER_STATS arrived (with the block, its ship-kill table and its reputation table):
+// an open CNNPlayerInfo takes all three (OnPlayerStats); otherwise
+// CNNDealer::ApplyPlayerStatsFeeling gets the reputation count and table.
 void NNPlayerInfoOnPlayerStats(unsigned char const* stats, void const* shipKills,
                                void const* reputations);

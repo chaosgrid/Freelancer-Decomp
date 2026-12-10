@@ -9,20 +9,6 @@
 
 #pragma once
 
-// WINFACTORY<NN_ArrivalText> DAT_0066d35c: static init LAB_0045ab60, Create FUN_0045b530
-// (operator_new(0x33c)).
-//
-// vftable 0x005ce85c (45 slots), scalar deleting dtor FUN_0045ab90. IDataViewOwner face at +0x7c:
-// WinControl's.
-//
-// Layout:
-//   +0x000 WinControl (0x32c)
-//   +0x32c "ArrivalText" TextControl (Create)
-//   +0x330 float hold time once the caption is fully typed (Create: 2.0f)
-//   +0x334 float delay before the caption shows (Create: 4.0f; the Show* methods reset it)
-//   +0x338 byte: the caption waits for the letterbox to go away (ctor 0; FUN_0045aff0 sets it)
-//   size 0x33c
-
 #include "Interface/WinControl.h"
 
 #include <stddef.h>
@@ -32,7 +18,7 @@ class CNNTextControl;
 class CNNArrivalText : public CWinControl
 {
 public:
-    // Inlined into FUN_0045b530. +0x32c..+0x334 are left to Create.
+    // m_Caption, m_HoldTime and Delay are left to Create.
     CNNArrivalText();
     ~CNNArrivalText() override;
 
@@ -40,29 +26,33 @@ public:
     void Update() override;
 
     // Docked only: "<base>, <system>" (ids 0x55c) with the
-    // delay set so the caption finishes typing m_HoldTime before ArrivalTime runs out.
+    // delay set so the caption finishes typing m_HoldTime before arrivalTime runs out.
     void ShowBaseArrival(float arrivalTime);
     // The system caption: ids 0x55e with the region the
     // system's strid_name falls in, or ids 0x55d alone; waits for the letterbox.
     void ShowSystemArrival(bool resetDelay);
-    // "<NameIds>, <system>" (ids 0x55c), delay 2.0f.
+    // "<nameIDs>, <system>" (ids 0x55c), delay 2.0f.
     void ShowNamedArrival(unsigned nameIDs);
-    // Bit 1 of the caption's Win3D flags (it is showing).
+    // Whether the caption has WIN3D_VISIBLE set (it is showing).
     bool IsCaptionVisible() const;
 
     CNNTextControl* GetCaption() const { return m_Caption; }
     void SetWaitForLetterbox(unsigned char value) { m_WaitForLetterbox = value; }
 
 private:
+    // The "ArrivalText" text control.
     CNNTextControl* m_Caption;
+    // Hold time once the caption is fully typed (Create: 2.0f).
     float m_HoldTime;
 public:
+    // Delay before the caption shows (Create: 4.0f; the Show* methods reset it).
     float Delay;
 private:
+    // The caption waits for the letterbox to go away (ShowSystemArrival sets it).
     unsigned char m_WaitForLetterbox;
 
-    // The teardown retail inlines in Update and in FUN_0045b380 / FUN_0045b3c0: FUN_0043d2a0 on
-    // every child, slot 10 Destroy, then delete. `this` is gone afterwards.
+    // The teardown used by Update, NNArrivalTextDestroy and NNArrivalTextHurry: the window's
+    // subtree is destroyed and deleted. `this` is gone afterwards.
 public:
     void DestroySelf();
 
@@ -71,20 +61,18 @@ private:
     CNNArrivalText& operator=(CNNArrivalText const&) = delete;
 };
 
-// The cdecl entry points. Each "ensure" makes the window through the WinFactory
-// (FUN_0059db20("NN_ArrivalText", "NN_ArrivalText", 0, 0)) when DAT_0066d398 is null and gives up
-// when it still is.
-// FUN_0045b2d0 -- ensure, then ShowBaseArrival(ArrivalTime).
+// The entry points. Each "ensure" makes the window through the WinFactory when
+// g_NNArrivalText is null and gives up when it still is.
+// Ensure, then ShowBaseArrival(arrivalTime).
 void NNArrivalTextShowBase(float arrivalTime);
-// FUN_0045b340 -- ensure, then ShowNamedArrival(NameIds). Caller FUN_00514bf0.
+// Ensure, then ShowNamedArrival(nameIDs).
 void NNArrivalTextShowNamed(unsigned nameIDs);
 // Tear the window down when there is one.
 void NNArrivalTextDestroy();
 // A pending caption (delay above 0) has its delay cut to at most 1.0f; one whose
 // delay has run out is torn down.
 void NNArrivalTextHurry();
-// Ensure, then Delay = DelayBits (copied as a dword), no letterbox wait, and the
-// caption's property 0x1e with Arg.
+// Ensure, then Delay = delay, no letterbox wait, and the caption's TEXT_PROP_SET_IDS with arg.
 void NNArrivalTextShowRaw(float delay, uintptr_t arg);
 // Ensure, then ShowSystemArrival(true). Caller: the space init.
 void NNArrivalTextShowSystemNow();

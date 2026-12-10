@@ -9,34 +9,34 @@
 #include "NNArrivalText.h"
 #include "NNModal.h"
 
-#include "Core/Player.h" // GetPlayerBaseID (DAT_00673358), GetPlayerStarSystemID
-#include "NeuroNet/Economy/BaseMarket.h" // GetClientCurrentLocationBaseData (FUN_0043b630)
-#include "Core/FrameTimer.h"    // SetClientServerTickPause (FUN_0042d6f0), GetClientFrameTimeCapped
+#include "Core/Player.h"
+#include "NeuroNet/Economy/BaseMarket.h"
+#include "Core/FrameTimer.h"
 #include "Space/HUD/HUDComm.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Common/Mouse.h" // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
+#include "Common/Mouse.h"
 #include "GameFlow/LocationController.h"
-#include "NeuroNet/Economy/InfocardMap.h"  // InfocardMapCreate / InfocardMapDestroy (FUN_00458790 / FUN_00458860)
-#include "NeuroNet/Missions/KnowledgeMap.h" // KnowledgeMapCreate / KnowledgeMapDestroy (FUN_00459830 / FUN_00459900)
+#include "NeuroNet/Economy/InfocardMap.h"
+#include "NeuroNet/Missions/KnowledgeMap.h"
 #include "Interface/Controls/CargoBarControl.h"
-#include "Common/Fonts/FontString.h"   // FontString::Construct (FUN_004144b0)
-#include "Interface/Controls/NNRolloverControl.h"   // NNRolloverShowHoverGlobal (FUN_004b62d0)
-#include "Interface/Controls/ToolTipHoverInfo.h" // ToolTipHoverInfo, ToolTipHoverInfo::Reset (FUN_004963a0)
-#include "GameFlow/NavBar.h"       // CNavBar::HasServiceWindow (FUN_00442720)
+#include "Common/Fonts/FontString.h"
+#include "Interface/Controls/NNRolloverControl.h"
+#include "Interface/Controls/ToolTipHoverInfo.h"
+#include "GameFlow/NavBar.h"
 #include "NNMainButton.h"
-#include "NNMessaging.h"  // NNVoiceInit (FUN_00489de0)
-#include "NeuroNet/Economy/NNTrade.h"      // g_NNTrade (DAT_006724b4)
-#include "NeuroNet/Missions/NNStoryStar.h" // g_MissionObjectiveWindow (DAT_00672400), StoryStarReset
+#include "NNMessaging.h"
+#include "NeuroNet/Economy/NNTrade.h"
+#include "NeuroNet/Missions/NNStoryStar.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h" // g_NNTextScratchA/B, g_NNTextScratchCapacity
+#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Space/PlayerBehavior.h" // OnMouseFlightRawMessage (FUN_004c80f0)
-#include "GameFlow/RoomControl.h"  // CRoomRuntime::GetRoomID (runtime +0x38)
+#include "Space/PlayerBehavior.h"
+#include "GameFlow/RoomControl.h"
 #include "Space/Letterbox.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 
-#include "Common/FLIDMaker.h"     // CreateID, MakeLocationID
+#include "Common/FLIDMaker.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 
@@ -46,16 +46,13 @@
 
 CNNArrivalText* g_NNArrivalText = nullptr;
 
-// Retail DAT_0066d35c -- WINFACTORY<NN_ArrivalText> static (LAB_0045ab60 -> FUN_0045b4c0; Create
-// FUN_0045b530; atexit LAB_0045ab80 -> FUN_00579380).
 CWinfactory<CNNArrivalText> g_NNArrivalTextFactory("NN_ArrivalText");
 
 // Helpers local to this file.
 namespace
 {
-    // Port-only helper for the head every cdecl entry point spells out (0x0045b2d0, 0x0045b310,
-    // 0x0045b340, 0x0045b430, 0x0045b490): create the window when DAT_0066d398 is null, then
-    // re-read the pointer.
+    // The head every entry point starts with: create the window when g_NNArrivalText is null,
+    // then re-read the pointer.
     CNNArrivalText* EnsureNNArrivalText()
     {
         if (g_NNArrivalText == nullptr)
@@ -63,8 +60,7 @@ namespace
         return g_NNArrivalText;
     }
 
-    // The strid_name of the player's system, or 0 (inlined at 0x0045aebd, 0x0045b004 and
-    // 0x0045b1d4).
+    // The strid_name of the player's system, or 0.
     int PlayerSystemStridName()
     {
         Universe::ISystem const* const system =
@@ -74,17 +70,16 @@ namespace
         return system->GetStridName();
     }
 
-    // .rdata 0x005ce928: the typing time per character ShowBaseArrival reserves.
+    // The typing time per character ShowBaseArrival reserves.
     constexpr float ARRIVAL_SECONDS_PER_CHAR = 0.06f;
-    // Deviation: each Show* reads its format (ids 0x55c / 0x55d / 0x55e) with a count of 0x80
-    // into a stack buffer of 0x80 BYTES (0x40 wchars), a retail overrun for a format of 64
-    // characters or more. The port's buffer holds the 0x80 wchars the count allows.
+    // Each Show* reads its format (ids 0x55c / 0x55d / 0x55e) with a count of 0x80. The original
+    // reads it into a buffer of only 0x40 wchars and overruns it for a format of 64 characters or
+    // more; here the buffer holds the 0x80 wchars the count allows.
     constexpr int ARRIVAL_FORMAT_CHARS = 0x80;
 } // namespace
 
 CNNArrivalText::CNNArrivalText()
 {
-    // Inlined in FUN_0045b530 (0x0045b569).
     g_NNArrivalText = this;
     m_WaitForLetterbox = 0;
 }
@@ -116,7 +111,7 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
     m_HoldTime = 2.0f;
     Delay = 4.0f;
 
-    // FUN_004b5060 with the window's current parent (+0x04), not NewParent.
+    // CWin3D::Create with the window's current parent, not newParent.
     return CWin3D::Create(GetParent(), data);
 }
 
@@ -148,7 +143,7 @@ void CNNArrivalText::Update()
     }
 
     // The visible bit is sampled here. A caption showing with its delay spent goes away as soon
-    // as the mission-objective banner (DAT_00672400) or HUD_Comm's window is up.
+    // as the mission-objective banner or the comm HUD's window is up.
     bool const wasVisible = m_Caption->HasFlag(WIN3D_VISIBLE);
     if (Delay <= 0.0f && wasVisible)
     {
@@ -174,7 +169,7 @@ void CNNArrivalText::Update()
     }
     else if (!m_Caption->IsTypewriter())
     {
-        // Showing and fully typed (+0x362 clear): the hold time runs down the same way.
+        // Showing and fully typed: the hold time runs down the same way.
         m_HoldTime = (float)((double)m_HoldTime - GetClientFrameTimeCapped());
         if (m_HoldTime < 0.0f)
         {
@@ -213,7 +208,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
     m_Caption->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     int const length = (int)wcslen(g_NNTextScratchB);
 
-    // Only a positive ArrivalTime (NaN not) sets the delay so typing plus the hold ends with it;
+    // Only a positive arrivalTime (NaN not) sets the delay so typing plus the hold ends with it;
     // a negative result is clamped to 0.
     if (!(arrivalTime > 0.0f))
         return;
@@ -229,8 +224,7 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 
     int const systemIDs = PlayerSystemStridName();
 
-    // The region caption by the strid_name's place in 0x30001..0x30018 (byte table 0x0045b1a0
-    // over the jump table 0x0045b190).
+    // The region caption by the strid_name's place in 0x30001..0x30018.
     unsigned const index = (unsigned)systemIDs - 0x30001;
     unsigned regionIDs = 0;
     if (index <= 4)
@@ -335,9 +329,10 @@ void NNArrivalTextDestroy()
     self->DestroySelf();
 }
 
+// Retail: 0x0045b3c0
 void NNArrivalTextHurry()
 {
-    // FUN_0045b3c0 (cdecl). A NaN delay also takes the teardown.
+    // A NaN delay also takes the teardown.
     CNNArrivalText* const self = g_NNArrivalText;
     if (self == nullptr)
         return;

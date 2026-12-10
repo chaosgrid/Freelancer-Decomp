@@ -14,14 +14,12 @@
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 
-// Retail WINFACTORY<NN_Scanner> DAT_00672294 "NN_Scanner" (static init LAB_004b6b30 -> ctor
-// FUN_004b7200; atexit LAB_004b6b50 -> FUN_00579380; Create FUN_004b7270).
 CWinfactory<CNNScanner> g_NNScannerFactory("NN_Scanner");
 
 // Helpers local to this file.
 namespace
 {
-    // Port-only helper for the gate FUN_004b6b60 (0x004b6b69) and Update (0x004b6e36) inline.
+    // Whether the scan window may open or stay open; OpenNNScanner and Update both test it.
     bool NNScannerMayStand()
     {
         if (GetPlayerObjRW() == nullptr)
@@ -45,13 +43,13 @@ namespace
 CNNScanner::CNNScanner()
     : CNNInventory()
 {
-    // Inlined into FUN_004b7270 (0x004b72af).
     m_ScannedCargo.Clear();
 }
 
+// Retail: 0x004b6c80
 CNNScanner::~CNNScanner()
 {
-    // FUN_004b6c80; the member and base destructors do all of it.
+    // The member and base destructors do all of it.
 }
 
 // Retail: 0x004b6d40
@@ -80,17 +78,18 @@ bool CNNScanner::Create(CWin3D* newParent, void* data)
             m_FullCargoBar = nullptr;
         }
 
-        SetMode(NN_FILTER_COMMODITY, true); // FUN_0047f240, the commodity filter
+        SetMode(NN_FILTER_COMMODITY, true);
     }
 
-    // FUN_005760d0 on the +0x974 face, whatever Create returned.
+    // Register the cancel key on the event handler, whatever Create returned.
     RegisterEvent(USER_CANCEL);
     return ok;
 }
 
+// Retail: 0x004b6e30
 void CNNScanner::Update()
 {
-    // LAB_004b6e30. ProcessMessage(0xef02) deletes this.
+    // ProcessMessage(WIN_MSG_HIDE) deletes this.
     if (!NNScannerMayStand())
     {
         ProcessMessage(WIN_MSG_HIDE, 0, 0);
@@ -108,7 +107,7 @@ void CNNScanner::Update()
         child = next;
     }
 
-    // One FUN_0047c740 row per scanned item; the first that answers true is the selection.
+    // One FillItemRow per scanned item; the first that answers true is the selection.
     int counter = 0;
     EquipDesc const* selected = nullptr;
     for (std::list<EquipDesc>::const_iterator it = m_ScannedCargo.begin();
@@ -121,7 +120,7 @@ void CNNScanner::Update()
             selected = &desc;
     }
 
-    // FUN_0047ba90: the scanned ship, else the selected item's archetype, or 0.
+    // The info card: the scanned ship, else the selected item's archetype, or 0.
     unsigned infoArchID = 0;
     if (m_ShowShipInfoCard != 0)
         infoArchID = m_Ship.ShipArchID;
@@ -131,8 +130,7 @@ void CNNScanner::Update()
 
     UpdateRowVisibility(counter);
 
-    // Not ported: retail then calls 0x0053e4a0 on +0x330, a bare `RET 4` (ICF-named
-    // IDPMsgHandler::OnAddHost).
+    // The original then calls an empty function on a member; it is left out.
 
     if (counter != m_LastRowCount)
     {
@@ -153,7 +151,7 @@ void CNNScanner::Update()
         }
 
         m_LastRowCount = counter;
-        Update(); // slot 11 again, recursively
+        Update(); // recursively
     }
 
     // The damage bars hidden (no null test).
@@ -226,7 +224,7 @@ bool CNNScanner::OnEvent(unsigned msgID)
 // Retail: 0x004b6b60
 void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID)
 {
-    NNMainButtonOnModalOpen(); // FUN_0045a460, before any test
+    NNMainButtonOnModalOpen(); // before any test
 
     if (!NNScannerMayStand())
         return;
