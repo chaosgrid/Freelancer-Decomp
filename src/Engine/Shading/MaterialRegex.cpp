@@ -49,7 +49,8 @@ namespace
         int m_GroupNumber = 1;
 
     public:
-        // 06ed0400 / 06ed0440: pass one counts without constructing links.
+        // The first pass only counts and builds no links.
+        // Retail: 0x06ed0400
         int EmitNode(unsigned char opcode)
         {
             if (m_Program == nullptr)
@@ -64,6 +65,7 @@ namespace
             return node;
         }
 
+        // Retail: 0x06ed0440
         void EmitByte(unsigned char character)
         {
             if (m_Program == nullptr)

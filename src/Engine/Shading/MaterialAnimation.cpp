@@ -1,7 +1,7 @@
 // The material animation service: loads UV animation data from the MaterialAnim nodes of a
 // file, creates instances and advances them on the tick. Declared in MaterialAnimation.h.
 //
-// Retail: Shading.dll, g_MaterialAnimation.
+// Retail: Shading.dll, MaterialAnimation.
 
 #include "MaterialAnimation.h"
 
@@ -53,10 +53,11 @@ void CImaInstance::UnlinkInstance()
 // Helpers local to this file.
 namespace
 {
+    // Retail: 0x06ec6a60
     void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
     {
-        // FUN_06ec6a60: scalar reads commit only on success with four bytes;
-        // array reads retain their published allocation regardless of read result/size.
+        // A scalar read is stored only when it succeeds with four bytes; an array keeps its
+        // allocation in the block whatever the read result or size.
         FileSystemDesc desc;
         unsigned long bytesRead;
         unsigned long scalar;
@@ -242,7 +243,7 @@ void DACOM_API CImaInstance::ResetTime()
 
 void DACOM_API CImaInstance::Tick(float dt)
 {
-    // A NaN Dt returns too.
+    // A NaN dt returns too.
     if (m_Data == nullptr || !(dt > 0.0f))
         return;
     MaKeyBlock* block = GetKeyBlock();
@@ -261,9 +262,10 @@ void DACOM_API CImaInstance::Tick(float dt)
     }
 }
 
+// Retail: 0x06ec7330
 unsigned char DACOM_API CImaInstance::FillUVMatrix(float* out)
 {
-    // LAB_06ec7330: only Out==null has an early return.
+    // Only a null out returns early.
     if (out == nullptr)
         return 0;
     std::memset(out, 0, 16 * sizeof(float));
@@ -273,7 +275,7 @@ unsigned char DACOM_API CImaInstance::FillUVMatrix(float* out)
     out[15] = 1.0f;
     MaKeyBlock* block = m_Data->KeyBlock();
 
-    // DAT_06ed1284 = float 0: Frame==0 initializes all four key values to 0.
+    // Frame 0 starts all four key values at zero.
     float keyA = 0.0f;
     float keyB = 0.0f;
     float keyC = 0.0f;
@@ -294,7 +296,7 @@ unsigned char DACOM_API CImaInstance::FillUVMatrix(float* out)
     const double valueAProduct = (double)delta.UOffsetRate * m_Time;
     out[6] = valueB;
     out[2] = (float)(valueAProduct + keyA);
-    out[0] = (float)(valueC + 1.0); // DAT_06ed2bd8 = double 1
+    out[0] = (float)(valueC + 1.0);
     out[5] = (float)((double)valueD + 1.0);
     return 1;
 }
@@ -326,9 +328,9 @@ CMaterialAnimationController::CMaterialAnimationController(CMaterialAnimation* i
 {
 }
 
+// Retail: 0x06ec8020
 Genresult DACOM_API CMaterialAnimationController::QueryInterface(const char* iid, void** out)
 {
-    // LAB_06ec8020: interface table DAT_06ed2c00 (IMatAnimLibrary +0, IAggregateComponent +4).
     IDAComponent* face;
     if (std::strcmp(iid, Iids::g_MatAnimLibrary) == 0)
         face = static_cast<IMatAnimLibrary*>(m_Owner);
@@ -349,6 +351,7 @@ unsigned long DACOM_API CMaterialAnimationController::AddRef()
     return ++m_Owner->m_RefCount;
 }
 
+// Retail: 0x06ec80e0
 unsigned long DACOM_API CMaterialAnimationController::Release()
 {
     if (m_Owner->m_RefCount != 0)
@@ -358,7 +361,7 @@ unsigned long DACOM_API CMaterialAnimationController::Release()
     {
         CMaterialAnimation* deleteOwner = m_Owner;
         deleteOwner->m_RefCount = 1;
-        // LAB_06ec80e0 keeps its owning-object pointer live during teardown.
+        // The owner pointer is held in a local through the teardown.
         delete deleteOwner;
     }
     return next;
@@ -383,7 +386,7 @@ CMaterialAnimation::~CMaterialAnimation()
         if (m_CRCMap[index].Data != nullptr)
         {
             m_CRCMap[index].Data->Release();
-            m_CRCMap[index].Data = nullptr; // FUN_06ec8240 clears after Release.
+            m_CRCMap[index].Data = nullptr;
         }
     }
     m_CRCMap.clear();
@@ -431,9 +434,10 @@ void CMaterialAnimation::StoreData(unsigned long crc, CImaData* data)
         data->AddRef();
 }
 
+// Retail: 0x06ec6e40
 void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
 {
-    // LAB_06ec6e40: each subdirectory is read through a child filesystem.
+    // Each subdirectory is read through a child filesystem.
     IFileSystem* fs = fileSystem;
     if (fs->OpenNode("MaterialAnim") == 0)
         return nullptr;
@@ -468,10 +472,10 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
                 MatAnimLoadEntry entry;
                 entry.CRC = data->NameCRC;
                 entry.Data = data;
-                data->AddRef(); // Temporary smart-pointer source (06ec7010).
+                data->AddRef(); // temporary smart-pointer copy
                 group->Entries.push_back(entry);
-                data->AddRef(); // Copied group payload (FUN_06ec7460).
-                data->Release(); // Temporary source (06ec7035).
+                data->AddRef(); // the copy stored in the group
+                data->Release(); // the temporary copy
             }
             data->Release();
             if (childFs != nullptr)
@@ -483,13 +487,14 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
     return group;
 }
 
+// Retail: 0x06ec70c0
 Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* arg)
 {
     if (arg == nullptr || arg == (void*)(uintptr_t)-1)
         return GR_OK;
 
     MatAnimLoadGroup* group = static_cast<MatAnimLoadGroup*>(arg);
-    // LAB_06ec70c0: remove every live CRC before releasing any group reference.
+    // Remove every live CRC before releasing any group reference.
     for (size_t entryIndex = 0; entryIndex < group->Entries.size(); ++entryIndex)
     {
         unsigned long crc;
@@ -508,7 +513,7 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* arg)
                 data->Release();
         }
     }
-    // FUN_06ec75d0 unlinks each group node before releasing its payload.
+    // Each group node is unlinked before its payload is released.
     while (!group->Entries.empty())
     {
         CImaData* data = group->Entries.front().Data;
@@ -520,9 +525,10 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* arg)
     return GR_OK;
 }
 
+// Retail: 0x06ec7190
 Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*Unused*/, const NameKey* query, IImaInstance** outInstance)
 {
-    // LAB_06ec7190: lookup miss leaves the caller's output untouched.
+    // A lookup miss leaves *outInstance untouched.
     const unsigned long crc = query->CRC;
     size_t mapIndex = 0;
     while (mapIndex < m_CRCMap.size() && m_CRCMap[mapIndex].CRC != crc)
@@ -536,6 +542,7 @@ Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*Unused*/, 
     return GR_OK;
 }
 
+// Retail: 0x06ec7430
 Genresult DACOM_API CMaterialAnimation::TickAnimationInstances(int filter, float dt)
 {
     if (filter != -1)

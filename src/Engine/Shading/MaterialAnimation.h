@@ -1,7 +1,7 @@
 // Declarations of the material animation service: animation data (CImaData), playing
 // instances (CImaInstance) and the IMatAnimLibrary component that owns them.
 //
-// Retail: Shading.dll, g_MaterialAnimation.
+// Retail: Shading.dll, MaterialAnimation.
 
 #pragma once
 
@@ -22,10 +22,10 @@ public:
     void DACOM_API CRCOut(unsigned long* out) override;
 
 
-    unsigned long NameCRC; // +4
+    unsigned long NameCRC;
 private:
-    MaKeyBlock m_Keys;      // +8
-    unsigned long m_RefCount; // +18
+    MaKeyBlock m_Keys;
+    unsigned long m_RefCount;
 };
 
 class CImaInstance final : public IImaInstance
@@ -50,18 +50,19 @@ public:
     void UnlinkInstance();
 
 private:
-    CImaData* m_Data;        // +4
-    float m_Time;            // +8
-    unsigned long m_Frame;   // +C
-    CImaInstance* m_Next;    // +10 DAT_06ed57e4 walk
-    CImaInstance* m_Prev;    // +14
-    unsigned long m_RefCount; // +18
+    CImaData* m_Data;
+    float m_Time;
+    unsigned long m_Frame;
+    // Links of the tick list.
+    CImaInstance* m_Next;
+    CImaInstance* m_Prev;
+    unsigned long m_RefCount;
 };
 
 class CMaterialAnimation;
 
-// Retail non-delegating IUnknown at g_MaterialAnimation+0x20 (LAB_06ec8020 / PTR_LAB_06ed2b68).
-// Factory writes this to AggregatedComponentDesc innerOut when Outer is set — not the Aggregate face at +4.
+// The non-delegating unknown of CMaterialAnimation. The factory writes it to
+// AggregatedComponentDesc::InnerOut when Outer is set; the aggregate face is not handed out there.
 class CMaterialAnimationController final : public IDAComponent
 {
 public:
@@ -119,10 +120,10 @@ private:
     friend class CMatAnimAggregate;
     friend class CMaterialAnimationController;
 
-    CMatAnimAggregate m_Aggregate; // +4
+    CMatAnimAggregate m_Aggregate;
     unsigned long m_RefCount;
-    IDAComponent* m_Outer; // retail controlling unknown at +0x1C
-    CMaterialAnimationController m_Controller; // retail non-delegating unknown @ +0x20
+    IDAComponent* m_Outer; // controlling unknown
+    CMaterialAnimationController m_Controller; // non-delegating unknown
     std::vector<CRCAnimSlot> m_CRCMap;
 
 public:

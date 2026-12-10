@@ -15,18 +15,13 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The part every Shading component factory shares: retail's 0xC-byte object {vtable,
-    // reference count, registered name}. QueryInterface (LAB_06eb1050), AddRef (06ecb930) and
-    // Release (FUN_06eb1090) are one body for all 21 factory classes; each class adds only its
-    // CreateInstance.
+    // The part every Shading component factory shares: the reference count and the registered
+    // name. QueryInterface, AddRef and Release are one body for all 21 factory classes; each
+    // class adds only its CreateInstance.
     using CComponentFactory = CDacomComponentFactory;
 
-    // The sixteen material factory classes, one per material class. Each retail CreateInstance is
-    // this body with the class's constructor inlined: Atmosphere 06eb10c0, BtDetailMap 06eb4840,
-    // BtDetailMapTwo 06eb5430, g_DcDtEt 06eb5c70, DetailMap2Pass 06eb6670, DetailMap 06eb7b90,
-    // g_EcEt 06eb8630, g_EcEtTwo 06eb8c40, IllumDetailMap 06eb9260, g_LightMap 06eba400,
-    // Masked2DetailMap 06ebaca0, Nebula 06ebc2b0, g_NebulaTwo 06ebc800, Null 06ebce10,
-    // SinglePass (the four g_DcDt names) 06ebd2d0, SinglePassTwo (the four g_DcDt*Two names) 06ebde50.
+    // The factory of one material class. The four SinglePass names ("DcDt" ...) share one
+    // factory class, as do the four SinglePassTwo names ("DcDtTwo" ...).
     template <class MaterialType>
     class CMaterialFactory final : public CComponentFactory
     {
@@ -63,15 +58,16 @@ namespace
         }
     };
 
-    // "g_BatchedMaterial" (factory vtable 06ed1310).
+    // Factory of "BatchedMaterial".
     class CBatchedMaterialFactory final : public CComponentFactory
     {
     public:
         using CComponentFactory::CComponentFactory;
 
+        // Retail: 0x06eb4530
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
-            // 06eb4530: FUN_06eb3e80 runs after the controller is published.
+            // InitializeFromDescriptor runs after ConfigureAggregation has published the controller.
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(desc->InterfaceName, Name) != 0)
             {
@@ -100,15 +96,16 @@ namespace
         }
     };
 
-    // "g_TextureLibrary" (factory vtable 06ed29ec).
+    // Factory of "TextureLibrary".
     class CTextureLibraryFactory final : public CComponentFactory
     {
     public:
         using CComponentFactory::CComponentFactory;
 
+        // Retail: 0x06ec6760
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
-            // FUN_06ec6760: descriptor initialization is distinct from aggregate Initialize.
+            // InitializeFromDescriptor is separate from the aggregate Initialize.
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(desc->InterfaceName, Name) != 0)
             {
@@ -137,7 +134,7 @@ namespace
         }
     };
 
-    // "g_MaterialAnimation" (factory vtable 06ed2b2c).
+    // Factory of "MaterialAnimation".
     class CMaterialAnimationFactory final : public CComponentFactory
     {
     public:
@@ -165,15 +162,16 @@ namespace
         }
     };
 
-    // "g_MaterialBatcher" (factory vtable 06ed2c1c).
+    // Factory of "MaterialBatcher".
     class CMaterialBatcherFactory final : public CComponentFactory
     {
     public:
         using CComponentFactory::CComponentFactory;
 
+        // Retail: 0x06ecb940
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
-            // FUN_06ecb940: controller publication precedes descriptor init.
+            // The controller is published before InitializeFromDescriptor runs.
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(desc->InterfaceName, Name) != 0)
             {
@@ -202,16 +200,17 @@ namespace
         }
     };
 
-    // "MaterialLibrary" (factory vtable 06ed2e60).
+    // Factory of "MaterialLibrary".
     class CMaterialLibraryFactory final : public CComponentFactory
     {
     public:
         using CComponentFactory::CComponentFactory;
 
+        // Retail: 0x06eceff0
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
-            // 06eceff0: the nondelegating face is published only when aggregated;
-            // descriptor initialization runs either way.
+            // The nondelegating face is published only when aggregated;
+            // InitializeFromDescriptor runs either way.
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(desc->InterfaceName, Name) != 0)
             {
@@ -255,8 +254,8 @@ namespace
         factory->Release();
     }
 
-    // Each of the 26 registration callees of FUN_06ecf440 is this body with its own factory
-    // class and name; they allocate before acquiring the manager.
+    // Each of the 26 registrations in RegisterMaterialComponents() is this body with its own
+    // factory class and name; they allocate before acquiring the manager.
     template <class FactoryType>
     bool RegisterComponent(const char* name)
     {
@@ -276,9 +275,10 @@ namespace
         return RegisterComponent<CMaterialFactory<MaterialType>>(name);
     }
 
+    // Retail: 0x06ecf440
     void RegisterMaterialComponents()
     {
-        // FUN_06ecf440, in retail order; each line's address is its registration function.
+        // In the original registration order.
         RegisterComponent<CMaterialLibraryFactory>("MaterialLibrary");
         RegisterComponent<CMaterialBatcherFactory>("MaterialBatcher");
         RegisterComponent<CMaterialAnimationFactory>("MaterialAnimation");

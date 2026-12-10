@@ -1,6 +1,6 @@
 // Declarations of the material classes: CMaterial, the base every Shading material shares, the
-// sixteen material types derived from it (g_DcDt, g_EcEt, Atmosphere, detail maps, Nebula, light
-// map, null and others), the aggregation wrapper CMaterialObject, and g_BatchedMaterial.
+// sixteen material types derived from it (DcDt, EcEt, Atmosphere, detail maps, Nebula, light
+// map, null and others), the aggregation wrapper CMaterialObject, and CBatchedMaterial.
 //
 // Retail: Shading.dll, Src\Shading\Materials and include\IMaterialImpl.h.
 
@@ -16,8 +16,8 @@ ShadingPropertyRecord* GetSinglePassPropertySchema();
 ShadingPropertyRecord* GetEcEtPropertySchema();
 ShadingPropertyRecord* GetDcDtEtPropertySchema();
 
-// The nondelegating controller at the end of every material object: {vptr, RefCount, Owner}.
-// Retail size 0xc.
+// The nondelegating controller at the end of every material object: the reference count and
+// the owner.
 class CMaterialInner final : public IDAComponent
 {
 public:
@@ -28,13 +28,13 @@ public:
     unsigned long DACOM_API Release() override;
 
 private:
-    unsigned long m_RefCount; // +4
-    CMaterial* m_Owner;       // +8
+    unsigned long m_RefCount;
+    CMaterial* m_Owner;
 };
 
-// The part every Shading material shares (retail 0x68 bytes). The sixteen material classes
-// derive from it, add their own members from +0x68, and CMaterialObject<> appends the
-// aggregation tail. A virtual a class does not override is the body retail's vtables share.
+// The part every Shading material shares (0x68 bytes). The sixteen material classes derive
+// from it and add their own members after it; CMaterialObject<> appends the aggregation tail.
+// A virtual that a class does not override is a body the original classes share.
 class CMaterial : public IMaterial
 {
 public:
@@ -119,7 +119,7 @@ enum SinglePassParam
     SINGLE_PASS_TEXTURE_ADDRESS_V = 9,
 };
 
-// "SinglePassMaterial": g_DcDt, g_DcDtEc, g_DcDtOcOt, g_DcDtEcOcOt (object vtable 06ed27f0).
+// Class name "SinglePassMaterial", registered as "DcDt", "DcDtEc", "DcDtOcOt" and "DcDtEcOcOt".
 class CSinglePassMaterial : public CMaterial
 {
 public:
@@ -134,14 +134,14 @@ public:
     void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
-    IImaInstance* m_MatAnim; // +68
+    IImaInstance* m_MatAnim;
 
 protected:
     CSinglePassMaterial();
     ~CSinglePassMaterial() noexcept(false);
 };
 
-// "SinglePassTwoMaterial": the four *Two names (object vtable 06ed2870).
+// Class name "SinglePassTwoMaterial", registered under the four "...Two" names.
 class CSinglePassTwoMaterial : public CSinglePassMaterial
 {
 public:
@@ -170,7 +170,7 @@ enum DcDtEtParam
     DC_DT_ET_EMISSIVE_TEXTURE_ADDRESS_V = 8,
 };
 
-// "g_DcDtEt" (object vtable 06ed17b8).
+// Class name "DcDtEt".
 class CDcDtEtMaterial : public CMaterial
 {
 public:
@@ -180,10 +180,10 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // 06eb60b0
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
-    bool m_SecondaryTextureEnabled; // +68
+    bool m_SecondaryTextureEnabled;
 
 protected:
     CDcDtEtMaterial();
@@ -199,7 +199,7 @@ enum EcEtParam
     EC_ET_EMISSIVE_TEXTURE_ADDRESS_V = 4,
 };
 
-// "g_EcEt" (object vtable 06ed1d28).
+// Class name "EcEt".
 class CEcEtMaterial : public CMaterial
 {
 public:
@@ -209,7 +209,7 @@ public:
     void* __thiscall GetParameterAddress(unsigned long index) override;
 };
 
-// "g_EcEtTwo" (object vtable 06ed1da8).
+// Class name "EcEtTwo".
 class CEcEtTwoMaterial : public CEcEtMaterial
 {
 public:
@@ -234,7 +234,7 @@ enum AtmosphereParam
     ATMOSPHERE_SCALE = 8,
 };
 
-// "g_AtmosphereMaterial" (object vtable 06ed11f0).
+// Class name "AtmosphereMaterial".
 class CAtmosphereMaterial : public CMaterial
 {
 public:
@@ -247,14 +247,14 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     Genresult __thiscall InitializeFromDescriptor(void* arg) override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // LAB_06eb25c0
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
     void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
-    float m_FadeOff;                  // +68  property 6, default 1.0 (DAT_06ed11c4)
-    float m_Alpha;                    // +6C  property 7, default 0.75 (DAT_06ed11c8)
-    float m_Scale;                    // +70  property 8, default DAT_06ed11cc (about 1.025)
-    unsigned char m_AtmosphereReady; // +74
+    float m_FadeOff;                  // ATMOSPHERE_FADE_OFF, default 1.0
+    float m_Alpha;                    // ATMOSPHERE_ALPHA, default 0.75
+    float m_Scale;                    // ATMOSPHERE_SCALE, default about 1.025
+    unsigned char m_AtmosphereReady;
 
 protected:
     CAtmosphereMaterial();
@@ -281,7 +281,7 @@ enum BtDetailParam
     BT_DETAIL_DETAIL_TEXTURE_ADDRESS_V = 13,
 };
 
-// "g_BtDetailMapMaterial" (object vtable 06ed1598).
+// Class name "BtDetailMapMaterial".
 class CBtDetailMapMaterial : public CMaterial
 {
 public:
@@ -294,14 +294,14 @@ public:
     void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
-    bool m_SecondaryTextureEnabled;  // +68
-    bool m_SecondaryTextureVerified; // +69
+    bool m_SecondaryTextureEnabled;
+    bool m_SecondaryTextureVerified;
 
 protected:
     CBtDetailMapMaterial();
 };
 
-// "g_BtDetailMapTwoMaterial" (object vtable 06ed1618).
+// Class name "BtDetailMapTwoMaterial".
 class CBtDetailMapTwoMaterial : public CBtDetailMapMaterial
 {
 public:
@@ -312,7 +312,8 @@ public:
     const char* __thiscall ClassName() override;
 };
 
-// Parameter ids shared by CDetailMap2PassMaterial and CDetailMapMaterial (retail shares LAB_06eb6b80 / FUN_06eb6c40).
+// Parameter ids shared by CDetailMap2PassMaterial and CDetailMapMaterial (the original shares
+// their GetParameterAddress and StoreParameterValue).
 enum DetailMapParam
 {
     DETAIL_MAP_AMBIENT = 0,
@@ -330,7 +331,7 @@ enum DetailMapParam
     DETAIL_MAP_TILE_RATE = 12,
 };
 
-// "g_DetailMap2Dm1Msk2PassMaterial" (object vtable 06ed19c8).
+// Class name "DetailMap2Dm1Msk2PassMaterial".
 class CDetailMap2PassMaterial : public CMaterial
 {
 public:
@@ -347,19 +348,19 @@ public:
     void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
-    unsigned long m_DetailFlipU;        // +68
-    unsigned long m_DetailFlipV;        // +6C
-    float m_DetailTileRate0;            // +70
-    unsigned long m_DetailPassCount;    // +74  1 or 2
-    bool m_DetailMultiPassEnabled;     // +78  global record 0 gate
-    bool m_DetailSecondStageVerified;  // +79
+    unsigned long m_DetailFlipU;
+    unsigned long m_DetailFlipV;
+    float m_DetailTileRate0;
+    unsigned long m_DetailPassCount;    // 1 or 2
+    bool m_DetailMultiPassEnabled;     // gated by global record 0
+    bool m_DetailSecondStageVerified;
 
 protected:
     CDetailMap2PassMaterial();
     bool ApplyDetailPassState(unsigned long pass);
 };
 
-// "g_DetailMapMaterial" (object vtable 06ed1ba0).
+// Class name "DetailMapMaterial".
 class CDetailMapMaterial : public CMaterial
 {
 public:
@@ -372,11 +373,11 @@ public:
     void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
-    unsigned long m_DetailFlipU;        // +68
-    unsigned long m_DetailFlipV;        // +6C
-    float m_DetailTileRate0;            // +70
-    bool m_DetailMultiPassEnabled;     // +74
-    bool m_DetailSecondStageVerified;  // +75
+    unsigned long m_DetailFlipU;
+    unsigned long m_DetailFlipV;
+    float m_DetailTileRate0;
+    bool m_DetailMultiPassEnabled;
+    bool m_DetailSecondStageVerified;
 
 protected:
     CDetailMapMaterial();
@@ -405,8 +406,8 @@ enum TwoDetailMapParam
     TWO_DETAIL_MAP_TILE_RATE1 = 17,
 };
 
-// What g_IllumDetailMapMaterial and g_Masked2DetailMapMaterial have in common: retail shares
-// GetPassCount, GetRenderFlags, StoreParameterValue and GetParameterAddress between the two.
+// What CIllumDetailMapMaterial and CMasked2DetailMapMaterial have in common: the original
+// shares GetPassCount, GetRenderFlags, StoreParameterValue and GetParameterAddress between them.
 class CTwoDetailMapMaterial : public CMaterial
 {
 public:
@@ -416,20 +417,20 @@ public:
     void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
-    unsigned long m_DetailFlipU;        // +68
-    unsigned long m_DetailFlipV;        // +6C
+    unsigned long m_DetailFlipU;
+    unsigned long m_DetailFlipV;
 
 protected:
-    float m_DetailTileRate0;            // +70
-    float m_DetailTileRate1;            // +74
-    unsigned long m_DetailPassCount;    // +78  1 or 2
-    bool m_DetailMultiPassEnabled;     // +7C  global record 0 gate
-    bool m_DetailSecondStageVerified;  // +7D
+    float m_DetailTileRate0;
+    float m_DetailTileRate1;
+    unsigned long m_DetailPassCount;    // 1 or 2
+    bool m_DetailMultiPassEnabled;     // gated by global record 0
+    bool m_DetailSecondStageVerified;
 
     CTwoDetailMapMaterial();
 };
 
-// "g_IllumDetailMapMaterial" (object vtable 06ed1fd8).
+// Class name "IllumDetailMapMaterial".
 class CIllumDetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
@@ -445,7 +446,7 @@ protected:
     bool ApplyIllumDetailPassState(unsigned long pass);
 };
 
-// "g_Masked2DetailMapMaterial" (object vtable 06ed2338).
+// Class name "Masked2DetailMapMaterial".
 class CMasked2DetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
@@ -461,7 +462,8 @@ protected:
     bool ApplyMaskedDetailPassState(unsigned long pass);
 };
 
-// Parameter ids shared by CNebulaMaterial and CFLightMapMaterial (one texture; retail shares LAB_06ebc5a0).
+// Parameter ids shared by CNebulaMaterial and CFLightMapMaterial (one texture; the original
+// shares their GetParameterAddress).
 enum NebulaParam
 {
     NEBULA_TEXTURE_NAME = 0,
@@ -470,7 +472,7 @@ enum NebulaParam
     NEBULA_TEXTURE_ADDRESS_V = 3,
 };
 
-// "g_LightMap" (object vtable 06ed2138).
+// Class name "LightMap".
 class CFLightMapMaterial : public CMaterial
 {
 public:
@@ -484,7 +486,7 @@ public:
     void* __thiscall GetParameterAddress(unsigned long index) override;
 };
 
-// "Nebula" (object vtable 06ed24a0).
+// Class name "Nebula".
 class CNebulaMaterial : public CMaterial
 {
 public:
@@ -495,7 +497,7 @@ public:
     void* __thiscall GetParameterAddress(unsigned long index) override;
 };
 
-// "g_NebulaTwo" (object vtable 06ed2520).
+// Class name "NebulaTwo".
 class CNebulaTwoMaterial : public CNebulaMaterial
 {
 public:
@@ -506,7 +508,7 @@ public:
     const char* __thiscall ClassName() override;
 };
 
-// "g_NullMaterial" (object vtable 06ed25d8).
+// Class name "NullMaterial".
 class CNullMaterial : public CMaterial
 {
 public:
@@ -521,23 +523,16 @@ public:
     void* __thiscall GetParameterAddress(unsigned long index) override;
 };
 
-// The complete object retail allocates: the material class, then the aggregation tail
-// {Outer, Inner}. The tail sits at a different offset per class, which is why retail has one
-// QueryInterface / AddRef / Release triple per object size.
-// Retail sizes, the operator_new arguments of the sixteen retail CreateInstance bodies:
-// CSinglePassMaterial 0x7c, CSinglePassTwoMaterial 0x7c, CDcDtEtMaterial 0x7c, CEcEtMaterial 0x78,
-// CEcEtTwoMaterial 0x78, CAtmosphereMaterial 0x88, CBtDetailMapMaterial 0x7c,
-// CBtDetailMapTwoMaterial 0x7c, CDetailMap2PassMaterial 0x8c, CDetailMapMaterial 0x88,
-// CIllumDetailMapMaterial 0x90, CMasked2DetailMapMaterial 0x90, CFLightMapMaterial 0x78,
-// CNebulaMaterial 0x78, CNebulaTwoMaterial 0x78, CNullMaterial 0x78.
+// The complete material object: the material class, then the aggregation tail (the
+// controlling outer and the inner unknown). The tail sits at a different place per class, which
+// is why the original has one QueryInterface / AddRef / Release triple per object size.
 template <class ImplType>
 class CMaterialObject final : public ImplType
 {
 public:
     CMaterialObject() : m_Outer(&m_Inner), m_Inner(this) {}
 
-    // The public face always delegates to the controlling outer (06eb91e0 / 06eb91f0 / 06eb9200
-    // for the 0x78-byte objects).
+    // The public face always delegates to the controlling outer.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
         return m_Outer->QueryInterface(iid, out);
@@ -551,7 +546,7 @@ public:
     unsigned long DACOM_API InnerAddRef() override { return m_Inner.AddRef(); }
     unsigned long DACOM_API InnerRelease() override { return m_Inner.Release(); }
 
-    // Inlined into every retail CreateInstance (06ebced5 in g_NullMaterial's).
+    // Inline in every material factory's CreateInstance in the original.
     void ConfigureAggregation(AggregatedComponentDesc* desc)
     {
         m_Outer = desc->Outer;
@@ -647,11 +642,11 @@ private:
     friend class CBatchedFace;
     friend class CBatchedController;
 
-    CBatchedFace m_Batched; // QI 1.11_IBatchedMaterial
-    unsigned long m_BatchBin; // LAB_06eb4480 / FUN_06eb40f0 default -1
+    CBatchedFace m_Batched; // the IBatchedMaterial face
+    unsigned long m_BatchBin; // -1 until set or cached by ApplyVerify
     IDAComponent* m_InnerController; // retained nondelegating factory controller
     IMaterial* m_Inner;
-    IMaterialBatcher2* m_Batcher; // Initialize QI IMaterialBatcher
+    IMaterialBatcher2* m_Batcher; // queried in Initialize, borrowed
     unsigned long m_RefCount;
     IDAComponent* m_Outer;
 

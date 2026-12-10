@@ -7,15 +7,16 @@
 #include "MaterialBatcher.h"
 #include "Port/BitCast.h"
 #include "Render/Slots.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
+// Retail: 0x06eca5d0
 void CMaterialBatcher::ResetScratch()
 {
-    // FUN_06eca5d0: release the owner stream arena and reset its cursors.
+    // Release the scratch arena and reset its cursors.
     delete[] m_ScratchBuffer;
     m_ScratchBuffer = nullptr;
     m_BufferSize = 0;
@@ -23,9 +24,10 @@ void CMaterialBatcher::ResetScratch()
     m_PendingFrameValue = 0;
 }
 
+// Retail: 0x06eca560
 void CMaterialBatcher::InitializeScratch(unsigned long size)
 {
-    // FUN_06eca560: queue nodes use native containers; this arena owns stream copies.
+    // Queue nodes live in standard containers; this arena owns the stream copies.
     ResetScratch();
     if (size != 0)
     {
@@ -36,17 +38,19 @@ void CMaterialBatcher::InitializeScratch(unsigned long size)
     m_PendingFrameValue = 0;
 }
 
+// Retail: 0x06eca620
 void* CMaterialBatcher::AllocateScratch(unsigned long size)
 {
-    // FUN_06eca620: integer pointer arithmetic and wrapping DWORD cursor.
+    // Integer pointer arithmetic; the cursor wraps at 32 bits.
     const uintptr_t address = (uintptr_t)m_ScratchBuffer + m_FrameValue;
     m_FrameValue += size;
     return (void*)address;
 }
 
+// Retail: 0x06eca3d0
 unsigned short* CMaterialBatcher::CloneIndices(const unsigned short* source, unsigned long count)
 {
-    // FUN_06eca3d0: wrap the byte count in a DWORD, then copy every byte.
+    // The byte count wraps at 32 bits; every byte is copied.
     const unsigned long bytes = count * 2;
     unsigned short* dest = (unsigned short*)AllocateScratch(bytes);
     // A zero-byte copy touches neither pointer.
@@ -55,10 +59,11 @@ unsigned short* CMaterialBatcher::CloneIndices(const unsigned short* source, uns
     return dest;
 }
 
+// Retail: 0x06eca400
 void CMaterialBatcher::CloneVertexStream(const RpVertexStream& source, RpVertexStream& dest,
                                          unsigned long indexCount)
 {
-    // FUN_06eca400: test pointers alone; zero-length nonnull arrays stay nonnull.
+    // Only the pointers are tested; a non-null array of length zero stays non-null.
     dest.ByteSize = source.ByteSize;
     dest.Stride = source.Stride;
     dest.Count = source.Count;
@@ -82,9 +87,10 @@ void CMaterialBatcher::CloneVertexStream(const RpVertexStream& source, RpVertexS
         dest.IndexArray = nullptr;
 }
 
+// Retail: 0x06eca4a0
 void CMaterialBatcher::CopyVertexSource(const RpVertexSrcDesc& source, RpVertexSrcDesc& dest)
 {
-    // FUN_06eca4a0: header then Position, Normal, Diffuse, Tex0, Tex1.
+    // The header, then Position, Normal, Diffuse, Tex[0], Tex[1].
     dest.Flags = source.Flags;
     dest.SrcFvf = source.SrcFvf;
     dest.SrcCount = source.SrcCount;
@@ -115,7 +121,8 @@ BatchRecord::BatchRecord()
 
 BatchBin::BatchBin() : OrderKey(0), SortKind(0), RecordCount(0) {}
 
-// Dispatch layout consumed by FUN_06ec9f10; the face is borrowed after flattening.
+// One entry per queued record, as ProcessQueuedBin() consumes them; Batched is borrowed once
+// BuildBatchDispatch() has released its reference.
 struct BatchDispatch
 {
     unsigned long MaterialFlags;
@@ -199,9 +206,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06ec9da0
 void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch)
 {
-    // FUN_06ec9da0: query once per ordered material group, release after its list.
+    // Query once per material group, in map order; release after the group's records.
     for (std::map<IMaterial*, std::list<BatchQueuedRecord>>::iterator group = bin->Queue.begin();
          group != bin->Queue.end(); ++group)
     {
@@ -233,9 +241,9 @@ CMaterialBatcherController::CMaterialBatcherController(CMaterialBatcher* inOwner
 {
 }
 
+// Retail: 0x06ecba70
 Genresult DACOM_API CMaterialBatcherController::QueryInterface(const char* iid, void** out)
 {
-    // LAB_06ecba70: interface table DAT_06ed2e34 (batcher/batcher2 +0, library +4, aggregate +8).
     IDAComponent* face;
     if (std::strcmp(iid, Iids::g_MaterialBatcher) == 0 || std::strcmp(iid, Iids::g_MaterialBatcher2) == 0)
         face = m_Owner;
@@ -259,9 +267,10 @@ unsigned long DACOM_API CMaterialBatcherController::AddRef()
     return ++m_Owner->m_RefCount;
 }
 
+// Retail: 0x06ecbb30
 unsigned long DACOM_API CMaterialBatcherController::Release()
 {
-    // LAB_06ecbb30: saturate at zero, restore one before owner destruction.
+    // Saturates at zero; the count is set back to one before the owner is destroyed.
     if (m_Owner->m_RefCount != 0)
         --m_Owner->m_RefCount;
     const unsigned long next = m_Owner->m_RefCount;
@@ -324,7 +333,7 @@ CMaterialBatcher::~CMaterialBatcher()
 
 Genresult DACOM_API CMaterialBatcher::QueryInterface(const char* iid, void** out)
 {
-    // m_ControllingUnknown (+0x90) is set by the factory before descriptor initialization.
+    // The factory sets m_ControllingUnknown before InitializeFromDescriptor runs.
     return m_ControllingUnknown->QueryInterface(iid, out);
 }
 
@@ -338,9 +347,10 @@ unsigned long DACOM_API CMaterialBatcher::Release()
     return m_ControllingUnknown->Release();
 }
 
+// Retail: 0x06ec85a0
 Genresult CMaterialBatcher::InitializeFromDescriptor(const AggregatedComponentDesc* desc)
 {
-    // FUN_06ec85a0: initialize the embedded library before the batcher outer.
+    // The embedded library is initialized before m_Outer is set.
     if (m_Library.InitializeFromDescriptor(desc) < 0)
         return GR_GENERIC;
     m_Outer = desc->Outer;
@@ -350,7 +360,7 @@ Genresult CMaterialBatcher::InitializeFromDescriptor(const AggregatedComponentDe
 // Helpers local to this file.
 namespace
 {
-    // The two inlined keyed readers in LAB_06ec85d0 share retail DAT_06ed5860.
+    // The two keyed reads in StartupFromOuter() share this buffer.
     char g_BatcherProfileValue[0x400];
 
     unsigned long ReadBatcherProfileUnsigned(ICOManager* manager, IProfileParser* initialParser,
@@ -395,6 +405,8 @@ namespace
                 {
                     // Retail calls strspn("0123456789+-") but ignores its result.
                     std::strspn(g_BatcherProfileValue, "0123456789+-");
+                    // MsvcrtAtoi wraps out-of-range values mod 2^32 like the original runtime;
+                    // the UCRT atoi saturates.
                     value = (unsigned long)MsvcrtAtoi(g_BatcherProfileValue);
                 }
             }
@@ -405,6 +417,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06ec85d0
 Genresult CMaterialBatcher::StartupFromOuter()
 {
     IProfileParser* parser = nullptr;
@@ -464,8 +477,8 @@ Genresult CMaterialBatcher::StartupFromOuter()
     m_Bin1SortOrder = ReadBatcherProfileUnsigned(manager, parser, "Bin1SortOrder", BATCH_SORT_ASCENDING);
     m_BinOrder[0] = 0;
     BatchBin* firstBin = new BatchBin();
-    // LAB_06ec8b3c overwrites the old bin pointer without destroying it; the leak on a
-    // repeated Startup is kept.
+    // The old bin pointer is overwritten without destroying it; the leak on a repeated
+    // startup is kept.
     m_Bins[0].release();
     m_Bins[0].reset(firstBin);
     m_Bins[0]->RecordCount = 0;
@@ -545,24 +558,27 @@ void CMaterialBatcher::ClearBin(BatchBin* bin)
 // Helpers local to this file.
 namespace
 {
+    // The bin is not processed.
+    // Retail: 0x06eca370
     void WarnUnsupportedBatchSort()
     {
-        // FUN_06eca370: the bin is not processed.
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
             "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp", 0x5d2, "IMB_SO_PRIM_BACK_TO_FRONT/FRONT_TO_BACK sort order unimplemented, contact pbleisch\n");
     }
 
+    // Retail: 0x06eca3a0
     void WarnMalformedBatchSort()
     {
-        // FUN_06eca3a0: the typo is retail's.
+        // The typo is in the original message.
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
             "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp", 0x5d9, "MaterialBatcher: sort statte not well implemented, contact stravis\n");
     }
 } // namespace
 
+// Retail: 0x06ec9d20
 void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
 {
-    // FUN_06ec9d20: both callbacks execute even for an empty bin.
+    // Both callbacks run even for an empty bin.
     if (m_CachedInterface != nullptr)
         m_CachedInterface->BeginFlush(clear);
     switch (bin->SortKind)
@@ -588,6 +604,7 @@ void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
         m_CachedInterface->EndFlush(clear);
 }
 
+// Retail: 0x06ec9f10
 void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
 {
     BatchDispatch* dispatch = static_cast<BatchDispatch*>(AllocateScratch(bin->RecordCount * sizeof(BatchDispatch)));
@@ -683,12 +700,14 @@ void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
         active->Teardown(previousContext);
 }
 
+// Retail: 0x06ec8f20
 Genresult DACOM_API CMaterialBatcher::ClearRules()
 {
     m_RuleList.clear();
     return GR_OK;
 }
 
+// Retail: 0x06ec8fa0
 Genresult DACOM_API CMaterialBatcher::AddRule(unsigned long kind, const char* pattern)
 {
     BatchRule rule;
@@ -699,6 +718,7 @@ Genresult DACOM_API CMaterialBatcher::AddRule(unsigned long kind, const char* pa
     return GR_OK;
 }
 
+// Retail: 0x06ec9080
 Genresult DACOM_API CMaterialBatcher::RemoveRule(unsigned long kind, const char* pattern)
 {
     // Only the first exact match is removed; duplicates stay.
@@ -713,6 +733,7 @@ Genresult DACOM_API CMaterialBatcher::RemoveRule(unsigned long kind, const char*
     return (Genresult)-1;
 }
 
+// Retail: 0x06ec9140
 Genresult DACOM_API CMaterialBatcher::SelectBin(unsigned long index)
 {
     if (index >= 2)
@@ -721,6 +742,7 @@ Genresult DACOM_API CMaterialBatcher::SelectBin(unsigned long index)
     return GR_OK;
 }
 
+// Retail: 0x06ec9160
 Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, void* value)
 {
     if (index >= 2)
@@ -729,6 +751,7 @@ Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, void* 
     return GR_OK;
 }
 
+// Retail: 0x06ec9190
 Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
 {
     if (index >= 2)
@@ -738,9 +761,9 @@ Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
     m_BinOrder[0] = (unsigned long)-1;
     m_BinOrder[1] = (unsigned long)-1;
 
-    // FUN_06ec9190. Retail compares every candidate with the key of the bin just
-    // set (Bins[Index]), and an insert moves m_BinOrder[Slot + 1] down into the slot
-    // named by the entry it displaces without counting the inserted bin.
+    // As in the original, every candidate is compared with the key of the bin just set
+    // (m_Bins[index]), and an insert moves m_BinOrder[slot + 1] down into the slot named by
+    // the entry it displaces without counting the inserted bin.
     unsigned long count = 0;
     for (unsigned long candidate = 0; candidate < 2; ++candidate)
     {
@@ -766,6 +789,7 @@ Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
     return GR_OK;
 }
 
+// Retail: 0x06ec9270
 Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, unsigned char clear)
 {
     if (index >= 2)
@@ -783,9 +807,10 @@ Genresult DACOM_API CMaterialBatcher::FlushBin(unsigned long index, unsigned cha
     return GR_OK;
 }
 
+// Retail: 0x06ec9350
 Genresult DACOM_API CMaterialBatcher::FlushAll(unsigned char clear)
 {
-    // LAB_06ec9350: order slots carry descriptor indices, including disabled -1.
+    // The order slots hold bin indices; -1 marks an unused slot.
     for (unsigned long position = 0; position < 2; ++position)
     {
         const unsigned long index = m_BinOrder[position];
@@ -803,12 +828,13 @@ Genresult DACOM_API CMaterialBatcher::FlushAll(unsigned char clear)
     return GR_OK;
 }
 
+// Retail: 0x06ec9570
 Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmitContext* context, unsigned long primType,
                                               unsigned long start, unsigned long count,
                                               unsigned long ibStart, unsigned long indexSpan,
                                               void* sortDepth, unsigned long flags)
 {
-    // LAB_06ec9570: mandatory selected descriptor, material and queued context.
+    // m_SelectedBin, material and context are not tested for null.
     if (m_SelectedBin->OrderKey < 0)
     {
         IBatchedMaterial* batched = nullptr;
@@ -885,6 +911,7 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     return GR_OK;
 }
 
+// Retail: 0x06ec9480
 Genresult DACOM_API CMaterialBatcher::ClearBins()
 {
     for (unsigned long index = 0; index < 2; ++index)
@@ -893,14 +920,16 @@ Genresult DACOM_API CMaterialBatcher::ClearBins()
     return GR_OK;
 }
 
+// Retail: 0x06ec9560
 Genresult DACOM_API CMaterialBatcher::NoOp(void* /*Arg*/)
 {
     return GR_OK;
 }
 
+// Retail: 0x06ec99f0
 Genresult DACOM_API CMaterialBatcher::SetEvents(void* newValue)
 {
-    // LAB_06ec99f0: AddRef the new value, swap into this+0x74, Release the old.
+    // AddRef the new value, store it, Release the old one.
     IMaterialBatcherEvents* newRef = static_cast<IMaterialBatcherEvents*>(newValue);
     IMaterialBatcherEvents* old = m_CachedInterface;
     m_CachedInterface = newRef;
@@ -911,9 +940,10 @@ Genresult DACOM_API CMaterialBatcher::SetEvents(void* newValue)
     return GR_OK;
 }
 
+// Retail: 0x06ec9a20
 Genresult DACOM_API CMaterialBatcher::GetEvents(void* arg)
 {
-    // LAB_06ec9a20: publish the initial reference, then reload it for AddRef.
+    // Hand out the current pointer, then read the member again for AddRef.
     IMaterialBatcherEvents* initial = m_CachedInterface;
     *static_cast<IMaterialBatcherEvents**>(arg) = initial;
     if (initial != nullptr)
@@ -921,9 +951,10 @@ Genresult DACOM_API CMaterialBatcher::GetEvents(void* arg)
     return GR_OK;
 }
 
+// Retail: 0x06ec9a40
 Genresult DACOM_API CMaterialBatcher::SetRecordTag(void* value)
 {
-    // LAB_06ec9a40: not reference counted.
+    // Not reference counted.
     m_RecordTag = value;
     return GR_OK;
 }
@@ -937,9 +968,10 @@ Genresult DACOM_API CMaterialBatcher::GetRecordTag(void* arg)
     return GR_OK;
 }
 
+// Retail: 0x06ec9a70
 Genresult DACOM_API CMaterialBatcher::SetRecordTagContext(void* value)
 {
-    // LAB_06ec9a70: not reference counted.
+    // Not reference counted.
     m_RecordTagContext = value;
     return GR_OK;
 }

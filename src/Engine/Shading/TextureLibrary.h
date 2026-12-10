@@ -9,8 +9,8 @@
 
 #include <map>
 
-// ID values (+0x68) are owned independently of canonical texture records.
-// The active-playback tree (+0x7c) borrows these stable map values.
+// The playback state of one id, owned by m_PlaybackRecords independently of the canonical
+// texture records. m_ActivePlayback borrows these stable map values.
 struct TexturePlayback
 {
     TextureEntry* Source;
@@ -61,8 +61,8 @@ struct TextureGroup
 
 class CTextureLibrary;
 
-// Retail non-delegating IUnknown at g_TextureLibrary+0x98 (LAB_06ec6880 / PTR_LAB_06ed2ac8).
-// SystemContainer stores this face in Node->Inner; public QI thunks through Outer/controlling.
+// The non-delegating unknown of CTextureLibrary. The system container stores this face as the
+// node's inner component; the public QueryInterface goes through m_Outer.
 class CTextureLibraryController final : public IDAComponent
 {
 public:
@@ -157,23 +157,23 @@ private:
     friend class CTexLibAggregate;
     friend class CTextureLibraryController;
 
-    CTexLibAggregate m_Aggregate; // +4
+    CTexLibAggregate m_Aggregate;
     unsigned long m_RefCount;
-    IDAComponent* m_AggregateOwner; // borrowed descriptor +8, retail object +0x0c
-    IDAComponent* m_Outer; // retail controlling unknown at +0x94 (Outer or &Controller)
-    CTextureLibraryController m_Controller; // retail non-delegating unknown @ +0x98
+    IDAComponent* m_AggregateOwner; // the descriptor's Outer, borrowed
+    IDAComponent* m_Outer; // controlling unknown: the outer, else &m_Controller
+    CTextureLibraryController m_Controller; // non-delegating unknown
     IRenderPipeline* m_Pipeline;
     bool m_CapabilitiesCached;
-    unsigned long m_SquareTexturesOnly; // QueryDeviceAbility(5), retail +0x30
-    unsigned long m_MaxTextureWidth; // QueryDeviceAbility(6), retail +0x34
-    unsigned long m_MaxTextureHeight; // QueryDeviceAbility(7), retail +0x38
-    std::map<int, TextureGroup> m_GroupRecords; // retail signed-key tree +0x3c
-    std::map<unsigned long, TextureEntry*> m_CanonicalRecords; // retail name tree +0x54
+    unsigned long m_SquareTexturesOnly; // QueryDeviceAbility(5)
+    unsigned long m_MaxTextureWidth; // QueryDeviceAbility(6)
+    unsigned long m_MaxTextureHeight; // QueryDeviceAbility(7)
+    std::map<int, TextureGroup> m_GroupRecords; // keyed by signed group id
+    std::map<unsigned long, TextureEntry*> m_CanonicalRecords; // keyed by name CRC
     std::map<int, TexturePlayback> m_PlaybackRecords;
     std::map<int, TexturePlayback*> m_ActivePlayback;
-    int m_NextPlaybackID; // retail +0x90, independent of group counter +0x50
+    int m_NextPlaybackID; // separate from the group id counter
     int m_NextID;
-    unsigned long m_GenericSlots[7]; // this+0x10, indexed by TextureLibrarySlot
+    unsigned long m_GenericSlots[7]; // indexed by TextureLibrarySlot
 
 public:
     Genresult RefreshDeviceAbilities();

@@ -101,7 +101,7 @@ private:
     friend class CFLibraryAggregate;
     friend class CMaterialLibraryController;
 
-    CFLibraryAggregate m_Aggregate; // +4
+    CFLibraryAggregate m_Aggregate;
     unsigned long m_RefCount;
     IDAComponent* m_Outer;
     class CMaterialBatcher* m_OwnerBatcher;
@@ -111,7 +111,7 @@ private:
     unsigned long m_NextGroupID;
     char m_RemapScratch[64];
     CMaterialLibraryController m_Controller;
-    IDAComponent* m_ControllingUnknown; // standalone +44, distinct from base Outer+40
+    IDAComponent* m_ControllingUnknown; // the outer or the owning batcher, else m_Controller; separate from m_Outer
 
 public:
     Genresult ClearRuntime();

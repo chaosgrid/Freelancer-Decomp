@@ -19,9 +19,9 @@ CMaterialLibraryController::CMaterialLibraryController(CMaterialLibrary* inOwner
 {
 }
 
+// Retail: 0x06ecf100
 Genresult DACOM_API CMaterialLibraryController::QueryInterface(const char* iid, void** out)
 {
-    // LAB_06ecf100: interface table DAT_06ed2fe0 (IMaterialLibrary +0, IAggregateComponent +4).
     IDAComponent* face;
     if (std::strcmp(iid, Iids::g_MaterialLibrary) == 0)
         face = m_Owner;
@@ -37,15 +37,16 @@ Genresult DACOM_API CMaterialLibraryController::QueryInterface(const char* iid, 
     return GR_OK;
 }
 
+// Retail: 0x06ecb930
 unsigned long DACOM_API CMaterialLibraryController::AddRef()
 {
-    // FUN_06ecb930 (identical-code-folded, shared).
     return ++m_Owner->m_RefCount;
 }
 
+// Retail: 0x06ecf1c0
 unsigned long DACOM_API CMaterialLibraryController::Release()
 {
-    // LAB_06ecf1c0: the count saturates at 0; the destructor sees 1.
+    // The count saturates at 0; the destructor sees 1.
     if (m_Owner->m_RefCount > 0)
         --m_Owner->m_RefCount;
     const unsigned long result = m_Owner->m_RefCount;
@@ -82,16 +83,18 @@ Genresult DACOM_API CFLibraryAggregate::Initialize()
     return m_Owner->InitializeBase(m_Owner->m_Outer);
 }
 
+// Retail: 0x06ecbfb0
 Genresult CMaterialLibrary::InitializeFromDescriptor(const AggregatedComponentDesc* desc)
 {
-    // FUN_06ecbfb0: mandatory descriptor, copy +8 outer into library +40.
+    // desc is not tested for null; its Outer becomes m_Outer.
     m_Outer = desc->Outer;
     return GR_OK;
 }
 
+// Retail: 0x06ecc1f0
 Genresult CMaterialLibrary::InitializeBase(IDAComponent* inOuter)
 {
-    // FUN_06ecc1f0: the base initialization path is distinct from batcher startup.
+    // This path is separate from the batcher startup.
     m_Outer = inOuter;
     IProfileParser* parser = nullptr;
     const Genresult result = DACOM_Acquire()->QueryInterface(
@@ -123,17 +126,19 @@ CMaterialLibrary::CMaterialLibrary()
     m_RemapScratch[0] = '\0';
 }
 
+// Retail: 0x06ecc270
 Genresult CMaterialLibrary::ClearRuntime()
 {
-    // 06ecc270: clear map rules and group payloads; retain the master map.
+    // Clears the map rules and the groups; m_CRCMap stays.
     m_MapRules.clear();
     m_Groups.clear();
     return (Genresult)-1;
 }
 
+// Retail: 0x06ecbe70
 CMaterialLibrary::~CMaterialLibrary()
 {
-    // 06ecbe70: container cleanup only; material payloads have no Release here.
+    // Container cleanup only; the materials in m_CRCMap are not released here.
     m_MapRules.clear();
     m_Groups.clear();
     m_CRCMap.clear();
@@ -141,7 +146,7 @@ CMaterialLibrary::~CMaterialLibrary()
 
 Genresult DACOM_API CMaterialLibrary::QueryInterface(const char* iid, void** out)
 {
-    // m_ControllingUnknown (+0x44) is the own controller, or the batcher when embedded in one.
+    // m_ControllingUnknown is m_Controller, or the batcher when the library is embedded in one.
     return m_ControllingUnknown->QueryInterface(iid, out);
 }
 
@@ -155,9 +160,10 @@ unsigned long DACOM_API CMaterialLibrary::Release()
     return m_ControllingUnknown->Release();
 }
 
+// Retail: 0x06ecd1d0
 Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, const char* typeName)
 {
-    // LAB_06ecd1d0 and LAB_06ecd3e0: 0 is a name rule; 1 is a type rule.
+    // MAP_RULE_NAME matches the material name, MAP_RULE_TYPE the type name.
     char message[0x2000];
     _snprintf(message, sizeof(message), "Adding material map: %s:%s:%s",
               key == MAP_RULE_TYPE ? "Type" : "Name", pattern, typeName);
@@ -177,6 +183,7 @@ Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, c
     return GR_OK;
 }
 
+// Retail: 0x06ecd360
 Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*Unused*/,
                                                   char* outType)
 {
@@ -209,6 +216,7 @@ Genresult DACOM_API CMaterialLibrary::RemapType(const char* name, const char* ty
     return (Genresult)-1;
 }
 
+// Retail: 0x06ecd480
 Genresult DACOM_API CMaterialLibrary::RemoveMapRule(int key, const char* pattern)
 {
     for (size_t index = 0; index < m_MapRules.size(); ++index)
@@ -354,11 +362,13 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
     return GR_OK;
 }
 
+// Retail: 0x06eccce0
 Genresult DACOM_API CMaterialLibrary::UnsupportedOperation(void* /*Arg1*/, void* /*Arg2*/)
 {
     return (Genresult)0xFFFFFFF9;
 }
 
+// Retail: 0x06ecccf0
 Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
 {
     if (groupID == -1)
@@ -458,6 +468,7 @@ Genresult DACOM_API CMaterialLibrary::ResolveTexturesGroup(int groupID, float de
     return GR_OK;
 }
 
+// Retail: 0x06ecd080
 Genresult DACOM_API CMaterialLibrary::SetGroupName(int groupID, const char* name)
 {
     if (groupID == -1 || groupID == 0)
@@ -475,6 +486,7 @@ Genresult DACOM_API CMaterialLibrary::SetGroupName(int groupID, const char* name
     return GR_OK;
 }
 
+// Retail: 0x06ecd130
 Genresult DACOM_API CMaterialLibrary::GetGroupName(int groupID, char* buffer, unsigned long size)
 {
     if (groupID == -1 || groupID == 0)
@@ -533,9 +545,10 @@ Genresult DACOM_API CMaterialLibrary::FindOrCreate(const char* name, const char*
     return GR_OK;
 }
 
+// Retail: 0x06ecd5c0
 Genresult DACOM_API CMaterialLibrary::FindMaterialByCRC(const NameKey* query, IMaterial** out)
 {
-    // LAB_06ecd5c0: a miss leaves the caller's output untouched.
+    // A miss leaves *out untouched.
     const unsigned long crc = query->CRC;
     CRCSlot* slot = FindByCRC(crc);
     if (slot == nullptr)
@@ -615,17 +628,17 @@ Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, cons
         slot->Material->Release();
         slot->Material = nullptr;
     }
-    // Retail (06ecd7c7) reads the slot's count also when the CRC is not registered; the port
-    // tests the slot first (erasing an absent key would change nothing).
+    // The original reads the slot's count also when the CRC is not registered; here the slot
+    // is tested first (erasing an absent key would change nothing).
     if (slot != nullptr && (int)slot->RefCount <= 1)
         m_CRCMap.erase(crc);
     return result;
 }
 
+// Retail: 0x06ecd830
 Genresult DACOM_API CMaterialLibrary::GetGroupCount(unsigned long* outCount)
 {
-    // LAB_06ecd830 reads the RB-tree node count at this+0x38 and includes the
-    // reserved all-materials group at ordinal zero.
+    // Includes the reserved all-materials group at ordinal zero.
     *outCount = (unsigned long)m_Groups.size() + 1;
     return GR_OK;
 }
@@ -647,6 +660,7 @@ Genresult DACOM_API CMaterialLibrary::EnumGroup(unsigned long index, unsigned lo
     return GR_OK;
 }
 
+// Retail: 0x06ecd8f0
 Genresult DACOM_API CMaterialLibrary::GetGroupMaterialCount(unsigned long groupID, int* outCount)
 {
     if (groupID == (unsigned long)-1)
@@ -663,6 +677,7 @@ Genresult DACOM_API CMaterialLibrary::GetGroupMaterialCount(unsigned long groupI
     return GR_OK;
 }
 
+// Retail: 0x06ecd990
 Genresult DACOM_API CMaterialLibrary::EnumGroupMaterial(unsigned long groupID, unsigned long index,
                                                          IMaterial** out)
 {
@@ -699,8 +714,8 @@ struct GlobalMaterialRecord
 
 static_assert(sizeof(GlobalMaterialRecord) == 8, "global material record stride");
 
-// Private game record storage, independent of the compiler's vector layout.
-// Byte counts preserve 32-bit shifts/wrap; each record includes uninitialized padding.
+// Storage of the global material records, independent of the standard vector layout.
+// Byte counts keep the 32-bit shifts and wrap; each record includes uninitialized padding.
 struct GlobalMaterialRecordBuffer
 {
 private:
@@ -724,7 +739,7 @@ public:
         return reinterpret_cast<GlobalMaterialRecord*>(((uintptr_t)m_Data + index * 8UL));
     }
 
-    // The vector members retail calls on the record vector (thiscall).
+    // The vector operations the original calls on the record buffer.
     void Reserve(unsigned long capacity);
     // The insert retail only calls at the end.
     void Append(unsigned long count, const GlobalMaterialRecord& value);
@@ -764,15 +779,17 @@ namespace
     GlobalMaterialRecordBuffer g_GlobalMaterialRecords = {};
     unsigned char g_GlobalMaterialRecordsInitialized = 0;
 
+    // Retail: 0x06ecf780
     void DestroyGlobalMaterialRecords()
     {
-        // FUN_06ecf780: release storage and clear it; the lazy guard stays set.
+        // Release the storage and clear it; the lazy guard stays set.
         g_GlobalMaterialRecords.Free();
     }
 
+    // Retail: 0x06ecf670
     GlobalMaterialRecordBuffer& GlobalMaterialRecords()
     {
-        // FUN_06ecf670: set the guard BEFORE allocation, also on failure/reentry.
+        // The guard is set before the allocation, so it stays set on failure and reentry.
         // Register teardown only after the five records have been published.
         if ((g_GlobalMaterialRecordsInitialized & 1) == 0)
         {
@@ -835,9 +852,10 @@ void GlobalMaterialRecordBuffer::Reserve(unsigned long capacity)
     m_Data = data;
 }
 
+// Retail: 0x06ecdf00
 void GlobalMaterialRecordBuffer::Append(unsigned long count, const GlobalMaterialRecord& value)
 {
-    // Retail's insert (06ecdf00) is only ever called at the end.
+    // The original insert is only ever called at the end.
     const unsigned long available = (unsigned long)((long)(m_CapacityBytes - m_SizeBytes) >> 3);
     if (available >= count)
     {
@@ -870,14 +888,15 @@ void GlobalMaterialRecordBuffer::Resize(unsigned long size)
     }
     else if (m_Data != nullptr && size < oldSize)
     {
-        // Retail's erase (06ece150) always runs to the end, so only the size changes.
+        // The original erase always runs to the end, so only the size changes.
         m_SizeBytes = size * 8UL;
     }
 }
 
 void ActivateMaterialGlobalRecord(unsigned long index)
 {
-    // FUN_06ecf440; the buffer is reacquired on every call.
+    // Inline in RegisterMaterialComponents() in the original; the buffer is fetched again on
+    // every call.
     GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
     if (records.Size() <= index)
     {
@@ -895,6 +914,7 @@ unsigned long GetMaterialGlobalRecordValue(unsigned long index)
     return GlobalMaterialRecords().Record(index)->Value;
 }
 
+// Retail: 0x06ecdaa0
 Genresult DACOM_API CMaterialLibrary::SetGlobalRecord(unsigned long index,
                                                        const unsigned long* value)
 {
@@ -912,37 +932,40 @@ Genresult DACOM_API CMaterialLibrary::SetGlobalRecord(unsigned long index,
     return GR_OK;
 }
 
+// Retail: 0x06ecdc10
 Genresult DACOM_API CMaterialLibrary::SetGlobalRecordValue(unsigned long index,
                                                             const unsigned long* value)
 {
     GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
     unsigned long* recordValue = (unsigned long*)((uintptr_t)records.GetData() +
         index * sizeof(GlobalMaterialRecord) + offsetof(GlobalMaterialRecord, Value));
-    // Retail tests only the computed address; Index is not range-checked.
+    // Only the computed address is tested; index is not range-checked.
     if (recordValue == nullptr)
         return (Genresult)-1;
     *recordValue = *value;
     return GR_OK;
 }
 
+// Retail: 0x06ecdc40
 Genresult DACOM_API CMaterialLibrary::GetGlobalRecordValue(unsigned long index,
                                                             unsigned long* outValue)
 {
     GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
     const unsigned long* recordValue = (const unsigned long*)((uintptr_t)records.GetData() +
         index * sizeof(GlobalMaterialRecord) + offsetof(GlobalMaterialRecord, Value));
-    // As above; OutValue is not null-checked.
+    // As above; outValue is not null-checked.
     if (recordValue == nullptr)
         return (Genresult)-1;
     *outValue = *recordValue;
     return GR_OK;
 }
 
+// Retail: 0x06ecc2d0
 MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, const char* type,
                                                                unsigned char remap,
                                                                IDAComponent* aggregateOuter)
 {
-    // 06ecc2d0: CRC is computed before truncating/lowercasing the name.
+    // The CRC is taken before the name is truncated and lowercased.
     const unsigned long crc = DACOM_CRC::GetCRC32(name);
     char nameCopy[0x40];
     std::strncpy(nameCopy, name, sizeof(nameCopy));
@@ -993,6 +1016,7 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
     return record;
 }
 
+// Retail: 0x06ec9aa0
 MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* name, const char* type,
                                                                 unsigned char remap,
                                                                 IDAComponent* aggregateOuter)
@@ -1000,7 +1024,7 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     if (m_OwnerBatcher == nullptr)
         return CreateGenericRecord(name, type, remap, aggregateOuter);
 
-    // 06ec9aa0: override selects a wrapper after ordinary material remapping.
+    // A batch rule selects the BatchedMaterial wrapper after the ordinary type remapping.
     const unsigned long crc = DACOM_CRC::GetCRC32(name);
     char nameCopy[0x40];
     std::strncpy(nameCopy, name, sizeof(nameCopy));
@@ -1081,9 +1105,10 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     return record;
 }
 
+// Retail: 0x06ecbfe0
 Genresult CMaterialLibrary::ParseMaterialMap()
 {
-    // FUN_06ecbfe0: acquires its own ProfileParser.
+    // Acquires its own profile parser.
     IProfileParser* parser = nullptr;
     const Genresult result = DACOM_Acquire()->QueryInterface(
         Iids::g_ProfileParser, (void**)&parser);

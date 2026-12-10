@@ -33,11 +33,11 @@ static const unsigned long TSS_TEX_COORD_INDEX = D3DTSS_TEXCOORDINDEX;
 static const unsigned long TSS_ADDRESS_U = D3DTSS_ADDRESSU;
 static const unsigned long TSS_ADDRESS_V = D3DTSS_ADDRESSV;
 
-// DAT_06ed4848 dword[4]: NONE stays, CW↔CCW. Indexed by D3DRS_CULLMODE (0x16).
+// Indexed by a D3DRS_CULLMODE value: NONE stays, CW and CCW swap.
 static const unsigned long g_CullFlip[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
 
-// ShadingPropertyValue / ShadingPropertyRecord (FUN_06eb28f0, stride 0x4C) live in
-// Shading/Shading.h because freelancer.exe's SwappedMaterial reads them.
+// ShadingPropertyValue and ShadingPropertyRecord live in Shading/Shading.h because
+// freelancer.exe's SwappedMaterial reads them.
 
 inline void PipeSetRs(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, unsigned long value)
 {
@@ -45,7 +45,6 @@ inline void PipeSetRs(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, unsig
         pipeline->SetRenderState(state, (int)value);
 }
 
-// IRenderPipeline +0xC8 slot 50 — get_texture_format (FUN_06d0e3d9).
 inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, unsigned long handle,
                                       int* outFormat)
 {
@@ -88,8 +87,8 @@ inline void PipeSetTexture(IRenderPipeline* pipeline, unsigned long stage, unsig
 }
 
 
-// RS/TSS table walk:
-// first dword = start state/type; [+4]=value; [+8]=next; stride 8; stop at next==0.
+// Walks a render-state or texture-stage-state table: the first word is the first state, then
+// pairs of value and next state follow; a next state of zero ends the table.
 inline void ApplyStateTable(IRenderPipeline* pipeline, const unsigned long* table,
                             bool textureStage,
                             unsigned long stage)
@@ -128,8 +127,7 @@ inline bool ReadNamedBytes(IFileSystem* fileSystem, const char* name, void* buff
     const int readOk =
         fileSystem->Read((unsigned long)handle, buffer, size, &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)handle);
-    // FUN_06eb3450 treats a zero Read result as failure even when the requested
-    // byte count is reported.
+    // A zero Read result counts as failure even when the requested byte count is reported.
     return readOk != 0 && bytesRead == size;
 }
 
@@ -156,7 +154,7 @@ struct TexBlock
 {
     const char* Name;           // +0
     int TextureID;              // +4
-    unsigned long Handle;       // +8  m_TexLib +0x70 writes 5 dwords from here
+    unsigned long Handle;       // +8  ITextureLibrary2::GetFrame writes 5 words from here
     float UV0;                  // +C
     float UV1;                  // +10
     float UV2;                  // +14
@@ -189,11 +187,11 @@ static_assert(sizeof(TextureFrame) == 0x14, "Texture frame file payload");
 struct TextureEntry
 {
     int RefCount;
-    unsigned long GPUHandle; // retail canonical record+8
+    unsigned long GPUHandle;
     unsigned long CRC;
-    bool HasName; // Distinguish retail null name from an allocated empty string.
+    bool HasName; // tells a null name from an empty one
     std::string FullName;
-    char Name[128]; // Compatibility name mirror, identity uses fullName.
+    char Name[128]; // truncated copy of FullName; identity uses FullName
     std::vector<TextureFrame> Frames;
     std::vector<TextureEntry*> Children;
     float TileRate;
@@ -240,7 +238,7 @@ struct MaterialMapRule
     std::string Type;
 
     MaterialMapRule() = default;
-    // 06ecde20 / 06ece1c0: release program, pattern, then replacement type.
+    // Release the program, the pattern, then the replacement type.
     ~MaterialMapRule()
     {
         Expression.reset();
@@ -289,7 +287,7 @@ struct BatchRule
 {
     unsigned long Kind = 0;
     std::string Pattern;
-    // Destruction is compiled program before original pattern, as in 8f20/9080.
+    // Expression is destroyed before Pattern, as in the original.
     std::unique_ptr<MaterialRegex> Expression;
 
     BatchRule() = default;

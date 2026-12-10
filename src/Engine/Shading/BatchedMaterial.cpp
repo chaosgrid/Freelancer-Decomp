@@ -1,4 +1,4 @@
-// g_BatchedMaterial: the material wrapper that forwards to a queued inner material and records its
+// "BatchedMaterial": the material wrapper that forwards to a queued inner material and records its
 // batch bin. CBatchedFace is the IBatchedMaterial face, CBatchedController the controlling
 // unknown and CBatchedMaterial the material itself.
 //
@@ -41,9 +41,10 @@ unsigned long DACOM_API CBatchedFace::Release()
     return owner->Release();
 }
 
+// Retail: 0x06eb4380
 Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
 {
-    // LAB_06eb4380: retained controller and borrowed public material are distinct.
+    // m_InnerController holds a reference; m_Inner is borrowed from it.
     CBatchedMaterial* owner = m_Owner;
     if (owner->m_InnerController != nullptr)
     {
@@ -129,9 +130,10 @@ CBatchedMaterial::CBatchedMaterial()
 {
 }
 
+// Retail: 0x06eb3e50
 CBatchedMaterial::~CBatchedMaterial() noexcept(false)
 {
-    // FUN_06eb3e50: release the factory controller, then clear the borrowed face.
+    // Release the inner controller, then clear the borrowed face.
     if (m_InnerController != nullptr)
     {
         m_InnerController->Release();
@@ -145,9 +147,9 @@ IMaterial* CBatchedMaterial::InnerMaterial() const
     return m_Inner;
 }
 
+// Retail: 0x06eb4640
 Genresult DACOM_API CBatchedController::QueryInterface(const char* iid, void** out)
 {
-    // LAB_06eb4640: interface table DAT_06ed1320 (IMaterial +0, IBatchedMaterial +4).
     CBatchedMaterial* owner = m_Owner;
     IDAComponent* face;
     if (std::strcmp(iid, Iids::g_Material) == 0)
@@ -186,9 +188,10 @@ unsigned long DACOM_API CBatchedController::Release()
     return remaining;
 }
 
+// The factory calls it after ConfigureAggregation has published the controller.
+// Retail: 0x06eb3e80
 Genresult CBatchedMaterial::InitializeFromDescriptor(AggregatedComponentDesc* desc)
 {
-    // FUN_06eb3e80; the factory (06eb4530) calls it after publishing the controller.
     m_InnerController = nullptr;
     m_Inner = nullptr;
     m_BatchBin = 0xFFFFFFFF;
@@ -230,9 +233,10 @@ unsigned long DACOM_API CBatchedMaterial::InnerRelease()
     return m_Controller.Release();
 }
 
+// Retail: 0x06eb3ea0
 Genresult DACOM_API CBatchedMaterial::Initialize(IDAComponent* component)
 {
-    // FUN_06eb3ea0: direct out-parameter writes persist even on failed QI.
+    // m_Batcher keeps whatever QueryInterface wrote, also when the query fails.
     if (component->QueryInterface(Iids::g_MaterialBatcher, (void**)&m_Batcher) < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -264,12 +268,13 @@ Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
     return m_Inner->SaveProperties(fileSystem);
 }
 
+// Retail: 0x06eb40f0
 Genresult DACOM_API CBatchedMaterial::ApplyVerify(void* context, void* extra)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
     const Genresult result = m_Inner->ApplyVerify(context, extra);
-    // FUN_06eb40f0 caches bit 1 of the low render-flags byte after the first
+    // Caches bit 1 of the low render-flags byte after the first
     // successful verification; m_BatchBin == -1 means not yet cached.
     if (m_BatchBin == 0xFFFFFFFF && result >= 0)
     {
@@ -301,9 +306,10 @@ Genresult DACOM_API CBatchedMaterial::Teardown(MaterialSubmitContext* context)
     return m_Inner->Teardown(context);
 }
 
+// Retail: 0x06eb4180
 Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count, unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
 {
-    // LAB_06eb4180: only the inner material is optional; the batcher is initialized.
+    // Only the inner material is tested; m_Batcher is assumed set by Initialize.
     if (m_Inner == nullptr)
         return GR_GENERIC;
 

@@ -47,7 +47,7 @@ struct BatchQueuedRecord
 struct BatchBin
 {
     long OrderKey;
-    unsigned long SortKind; // +4
+    unsigned long SortKind;
     std::map<IMaterial*, std::list<BatchQueuedRecord>> Queue;
     unsigned long RecordCount;
 
@@ -110,26 +110,26 @@ private:
     // The non-delegating unknown works on the batcher's own state.
     friend class CMaterialBatcherController;
 
-    CMaterialLibrary m_Library; // +4  QI 1.11_IMaterialLibrary
-    std::vector<BatchRule> m_RuleList; // retail this+0x58/+0x5C, slots 3/4/5
+    CMaterialLibrary m_Library; // the IMaterialLibrary face
+    std::vector<BatchRule> m_RuleList; // ClearRules, AddRule, RemoveRule
     unsigned long m_RefCount;
     IDAComponent* m_Outer;
     IRenderPipeline* m_Pipeline;
     IRPVertexBuffer* m_RpVertexBuffer;
     IRPIndexBuffer* m_RpIndexBuffer;
     unsigned char* m_ScratchBuffer; // Owned byte arena for copied streams.
-    unsigned long m_BufferSize;      // retail owner +0x84 capacity
+    unsigned long m_BufferSize;      // capacity of m_ScratchBuffer
     unsigned long m_Bin1SortOrder;
     std::unique_ptr<BatchBin> m_Bins[2];
-    unsigned long m_BinOrder[2];     // retail this+0x60/+0x64
-    BatchBin* m_SelectedBin;        // retail this+0x70, slots 6/7
-    IMaterialBatcherEvents* m_CachedInterface; // retail this+0x74, slots 14/15 (AddRef/Release-managed)
-    void* m_RecordTag;                 // retail this+0x78, slots 16/17 (plain)
-    void* m_RecordTagContext;                 // retail this+0x7C, slots 18/19 (plain)
-    unsigned long m_FrameValue;      // retail this+0x88
-    unsigned long m_PendingFrameValue; // retail this+0x8C
-    CMaterialBatcherController m_Controller; // retail nondelegating unknown @ +0x94
-    IDAComponent* m_ControllingUnknown; // retail +90, distinct from initialized Outer+50
+    unsigned long m_BinOrder[2];
+    BatchBin* m_SelectedBin;
+    IMaterialBatcherEvents* m_CachedInterface; // SetEvents, GetEvents; reference counted
+    void* m_RecordTag;                 // not reference counted
+    void* m_RecordTagContext;                 // not reference counted
+    unsigned long m_FrameValue;
+    unsigned long m_PendingFrameValue;
+    CMaterialBatcherController m_Controller; // non-delegating unknown
+    IDAComponent* m_ControllingUnknown; // the outer, else m_Controller; separate from m_Outer
 
 public:
     Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);

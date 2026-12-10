@@ -21,8 +21,8 @@
 // Helpers local to this file.
 namespace
 {
-    // Retail Shading.dll state tables: 0-terminated {state, value} pairs (render-state or
-    // texture-stage-state); the name suffix is the DAT_ address.
+    // State tables: zero-terminated {state, value} pairs (render-state or
+    // texture-stage-state).
     const unsigned long g_DetailTable_06ed188c[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
     const unsigned long g_DetailTable_06ed18ac[] = {
@@ -212,9 +212,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06eb71f0
 bool CDetailMap2PassMaterial::ApplyDetailPassState(unsigned long pass)
 {
-    // FUN_06eb71f0: +0x74 is the pass count, +0x79 is stage-1 verification.
+    // m_DetailPassCount is the pass count, m_DetailSecondStageVerified the stage-1 check.
     if (m_DetailPassCount == 1)
     {
         m_Pipeline->SetMaterial(&m_Material);
@@ -251,9 +252,10 @@ bool CDetailMap2PassMaterial::ApplyDetailPassState(unsigned long pass)
     return true;
 }
 
+// Retail: 0x06eb9b10
 bool CIllumDetailMapMaterial::ApplyIllumDetailPassState(unsigned long pass)
 {
-    // FUN_06eb9b10: no pass-count test; pass 1 always uses the third block.
+    // No pass-count test; pass 1 always uses the third block.
     if (pass == 0)
     {
         m_Pipeline->SetMaterial(&m_Material);
@@ -285,9 +287,10 @@ bool CIllumDetailMapMaterial::ApplyIllumDetailPassState(unsigned long pass)
     return true;
 }
 
+// Retail: 0x06ebb890
 bool CMasked2DetailMapMaterial::ApplyMaskedDetailPassState(unsigned long pass)
 {
-    // FUN_06ebb890: mode 1 ignores the requested pass.
+    // A pass count of 1 ignores the requested pass.
     if (m_DetailPassCount == 1)
     {
         m_Pipeline->SetMaterial(&m_Material);
@@ -326,7 +329,8 @@ bool CMasked2DetailMapMaterial::ApplyMaskedDetailPassState(unsigned long pass)
 // Constants local to this file.
 namespace
 {
-    // Raw retail tables at 06ed1140/1178 and 06ed23fc/2434 are identical.
+    // The original has an identical copy of each texture-stage table for Atmosphere and for
+    // Nebula.
     const unsigned long g_AtmosphereNebulaTss0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
@@ -335,7 +339,7 @@ namespace
         D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-    // Raw retail RS tables 06ed1100 and 06ed23cc.
+    // The render-state tables of Atmosphere and Nebula.
     const unsigned long g_AtmosphereRs[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
@@ -344,7 +348,8 @@ namespace
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_ONE, 0, 0};
 } // namespace
 
-// FUN_06eb2a60 clears only metadata, tags and first payload words.
+// Clears only the metadata, the tags and the first payload words.
+// Retail: 0x06eb2a60
 ShadingPropertyRecord* ShadingPropertyRecord::Construct()
 {
     Current.Type = MATERIAL_PARAM_NONE;
@@ -475,7 +480,7 @@ void SetSinglePassPropertyRecord(ShadingPropertyRecord& record, unsigned long fl
     record.Flags = flags;
     record.Name = name;
     record.Description = description;
-    // Retail stores the address 06ed56c4 itself, not its contents.
+    // The address of the metadata block is stored, not its contents.
     record.Callback = g_PropertyMetadata_06ed56c4;
     record.Current.Assign(currentType, current);
     record.Minimum.Assign(minimumType, minimum);
@@ -684,7 +689,7 @@ void InitializeIllumDetailPropertySchema()
         ConstructPropertyRecords(g_IllumDetailPropertySchema, 18);
         std::atexit(DestroyIllumDetailPropertySchema);
     }
-    // Retail's second guard tests record 0's Current.Type on its own.
+    // The second guard tests only record 0's Current.Type.
     if (g_IllumDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
     InitializeDetailPropertyRecords(g_IllumDetailPropertySchema);
@@ -703,7 +708,7 @@ void InitializeMaskedDetailPropertySchema()
         ConstructPropertyRecords(g_MaskedDetailPropertySchema, 18);
         std::atexit(DestroyMaskedDetailPropertySchema);
     }
-    // Retail's second guard tests record 0's Current.Type on its own.
+    // The second guard tests only record 0's Current.Type.
     if (g_MaskedDetailPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
     InitializeDetailPropertyRecords(g_MaskedDetailPropertySchema);
@@ -767,7 +772,7 @@ void InitializeDetail2PassPropertySchema()
         ConstructPropertyRecords(g_Detail2PassPropertySchema, 13);
         std::atexit(DestroyDetail2PassPropertySchema);
     }
-    // Retail's second guard tests record 0's Current.Type on its own.
+    // The second guard tests only record 0's Current.Type.
     if (g_Detail2PassPropertySchema[0].Current.Type != MATERIAL_PARAM_NONE)
         return;
     InitializeDetail2PassPropertyRecords(g_Detail2PassPropertySchema);
@@ -940,13 +945,13 @@ void InitializeBtDetailPropertySchema()
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr,
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
 
-    // Retail (06eb4d94/06eb4d99) also writes a fourteenth descriptor, "DetailTexture V Address
-    // Mode" (Bt_flags, addressV), one record past this 13-record table: over the Atmosphere
-    // schema's construction guard and its first record, which the next Atmosphere access then
-    // rebuilds. No reader sees it (GetParameterTable lists 13); the port does not write it.
+    // The original also writes a fourteenth descriptor, "DetailTexture V Address Mode"
+    // (Bt_flags, address V), one record past this 13-record table: over the Atmosphere schema's
+    // construction guard and its first record, which the next Atmosphere access then rebuilds.
+    // No reader sees it (GetParameterTable lists 13), so it is not written here.
 }
 
-// LAB_06ebc3f0 / LAB_06eba540.
+// The one-texture records shared by the Nebula and light-map schemas.
 void InitializeTexturePropertyRecords(ShadingPropertyRecord* records)
 {
     SetSinglePassPropertyRecord(records[NEBULA_TEXTURE_NAME], 0, "Dt_name", "Texture Name",
@@ -967,9 +972,10 @@ void InitializeTexturePropertyRecords(ShadingPropertyRecord* records)
                                 MATERIAL_PARAM_ADDRESS_MODE, nullptr);
 }
 
+// Retail: 0x06ebc720
 void DestroyNebulaPropertySchema()
 {
-    // FUN_06ebc720: four records in reverse Saved/Default/Current order.
+    // Four records, each in Maximum, Minimum, Current order.
     DestroyPropertyRecords(g_NebulaPropertySchema, 4);
 }
 
@@ -986,9 +992,10 @@ void InitializeNebulaPropertySchema()
     InitializeTexturePropertyRecords(g_NebulaPropertySchema);
 }
 
+// Retail: 0x06ebaab0
 void DestroyLightMapPropertySchema()
 {
-    // FUN_06ebaab0: separate four-record table and registration.
+    // The light map has its own four-record table and exit registration.
     DestroyPropertyRecords(g_LightMapPropertySchema, 4);
 }
 
@@ -1120,9 +1127,10 @@ ShadingPropertyRecord* GetDcDtEtPropertySchema()
 
 CMaterialInner::CMaterialInner(CMaterial* inOwner) : m_RefCount(1), m_Owner(inOwner) {}
 
+// Answers IMaterial only.
+// Retail: 0x06ebe3a0
 Genresult DACOM_API CMaterialInner::QueryInterface(const char* iid, void** out)
 {
-    // LAB_06ebe3a0; raw PE table 06ed28f0 = {IMaterial, 0, nullptr, 0}.
     if (std::strcmp(iid, Iids::g_Material) == 0)
     {
         m_Owner->AddRef();
@@ -1138,9 +1146,10 @@ unsigned long DACOM_API CMaterialInner::AddRef()
     return ++m_RefCount;
 }
 
+// Retail: 0x06eb65f0
 unsigned long DACOM_API CMaterialInner::Release()
 {
-    // LAB_06eb65f0: the inner count never delegates to the aggregate outer.
+    // The inner count never delegates to the aggregate outer.
     if (m_RefCount != 0)
         --m_RefCount;
     const unsigned long remaining = m_RefCount;
@@ -1169,9 +1178,10 @@ CMaterial::CMaterial()
 
 CSinglePassMaterial::CSinglePassMaterial() : m_MatAnim(nullptr) {}
 
+// Retail: 0x06ebe490
 CSinglePassMaterial::~CSinglePassMaterial() noexcept(false)
 {
-    // FUN_06ebe490: the held animation is released before any texture group.
+    // The held animation is released before any texture group.
     if (m_MatAnim != nullptr)
     {
         m_MatAnim->Release();
@@ -1221,9 +1231,10 @@ CTwoDetailMapMaterial::CTwoDetailMapMaterial()
 {
 }
 
+// Retail: 0x06ebc150
 CMaterial::~CMaterial() noexcept(false)
 {
-    // FUN_06ebc150: forward group release uses the live count.
+    // The forward group release uses the live count.
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
         if (m_TexBlocks[index].TextureID != -1)
@@ -1264,9 +1275,10 @@ struct CMaterial::LayoutCheck
     static_assert(offsetof(CMaterial, m_Alphatest) == 0x65, "alphatest +65");
 };
 
+// Retail: 0x06eb1200
 Genresult DACOM_API CMaterial::Initialize(IDAComponent* component)
 {
-    // FUN_06eb1200: these are borrowed component pointers after immediate Release.
+    // The interfaces are borrowed: each is released right after its query.
     if (component == nullptr)
         return GR_GENERIC;
     if (component->QueryInterface(Iids::g_TextureLibraryA, (void**)&m_TexLib) < 0)
@@ -1321,7 +1333,8 @@ Genresult CMaterial::InitializeOwnedSchema()
 // Helpers local to this file.
 namespace
 {
-    // FUN_06eb3450 / FUN_06eb3510: scalar output is committed only on full success.
+    // Reads one word or float; the output is written only when the whole read succeeds.
+    // Retail: 0x06eb3450
     Genresult ReadSinglePassWord(IFileSystem* fileSystem, const char* name, unsigned long* output,
                                  bool floatFlag = false)
     {
@@ -1336,8 +1349,7 @@ namespace
         const bool success = readResult != 0 && bytesRead == sizeof(readValue);
         if (success)
         {
-            // Retail moves a float word through FLD/FSTP (docs/deviations.md, "Float copies
-            // through the x87 stack are plain assignments").
+            // The float case copies the word as a float.
             if (floatFlag)
                 *reinterpret_cast<float*>(output) = *reinterpret_cast<const float*>(&readValue);
             else
@@ -1380,7 +1392,8 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // FUN_06eb36b0 publishes allocation before Read, including on a failed read.
+    // Hands out the allocation before the read, also when the read fails.
+    // Retail: 0x06eb36b0
     Genresult ReadSinglePassString(IFileSystem* fileSystem, const char* name,
                                    unsigned long size, char** out)
     {
@@ -1405,9 +1418,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06eb1370
 Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
 {
-    // LAB_06eb1370: walk the actual schema in order; no aliases or early texture resolve.
+    // Walks the actual schema in order; no aliases and no early texture resolve.
     void* table;
     const unsigned long count = GetParameterTable(&table);
     ShadingPropertyRecord* records = static_cast<ShadingPropertyRecord*>(table);
@@ -1442,7 +1456,7 @@ Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
                 value.Assign(value.Type, rawString);
                 delete[] rawString;
             }
-            // Retail's failed read does not transfer RawString into Value.
+            // A failed read does not move rawString into value.
             break;
         }
         case MATERIAL_PARAM_WRAP_MODE:
@@ -1464,7 +1478,7 @@ Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
             break;
         }
         default:
-            // Retail type6 and unknown tags fall through to the property store.
+            // Type 6 and unknown types go to the property store unchanged.
             break;
         }
         if (result >= 0)
@@ -1476,14 +1490,16 @@ Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
 
 Genresult DACOM_API CMaterial::LoadFromFileSystem(IFileSystem* fileSystem)
 {
-    // LAB_06eb1370: every family walks its actual table, including Null's zero count.
+    // Every material walks its actual table, including the null material's empty one.
     return LoadDeclaredSchema(fileSystem);
 }
 
 // Helpers local to this file.
 namespace
 {
-    // FUN_06eb3780 (word), 3840 (float elements), 3900 (bytes).
+    // Writes one property file; serves the word, float-element and byte writers of the
+    // original alike.
+    // Retail: 0x06eb3900
     Genresult WriteMaterialPropertyBytes(IFileSystem* fileSystem, const char* name,
                                          const void* buffer, unsigned long size)
     {
@@ -1504,9 +1520,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06eb1720
 Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
 {
-    // FUN_06eb1720: table-driven snapshot, then write, then typed cleanup.
+    // Per record: copy the value from the table, write it, then clean up by type.
     void* table;
     const unsigned long count = GetParameterTable(&table);
     ShadingPropertyRecord* records = static_cast<ShadingPropertyRecord*>(table);
@@ -1577,14 +1594,15 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
                                 (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0;
                 if (!v)
                     packed = (packed & ~3UL) | (value.Payload0 & 3UL);
-                // Retail quirk (06eb196c): U also writes the V bits.
+                // As in the original, U also writes the V bits.
                 packed = (packed & ~0xCUL) | ((value.Payload0 << 2) & 0xCUL);
             }
             writeResult = WriteMaterialPropertyBytes(files, record.Name, &packed, 4);
             break;
         }
         default:
-            // Interface/tag0/10/future values are snapshotted and cleaned but not written.
+            // Component values, types 0 and 10 and unknown types are copied and cleaned up
+            // but not written.
             break;
         }
         if (writeResult < 0)
@@ -1594,9 +1612,10 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
     return result;
 }
 
+// Retail: 0x06ebd810
 Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // LAB_06ebd810..d8ac: retain the QI output across the whole verification.
+    // The animation library stays held across the whole verification.
     IMatAnimLibrary* animationLibrary = nullptr;
     const Genresult queryResult = m_Pipeline->QueryInterface(Iids::g_MatAnimLibrary, (void**)&animationLibrary);
     if (queryResult >= 0)
@@ -1621,9 +1640,10 @@ Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*Context*/, void* /*
 }
 
 
+// Retail: 0x06eb6ef0
 Genresult DACOM_API CDetailMap2PassMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // LAB_06eb6ef0: two verifies, then single-pass fallback.
+    // Two verifies, then the single-pass fallback.
     m_DetailPassCount = 2;
     m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(0) >= 1;
     Setup();
@@ -1651,9 +1671,10 @@ Genresult DACOM_API CDetailMap2PassMaterial::ApplyVerify(void* /*Context*/, void
     return result;
 }
 
+// Retail: 0x06ebb680
 Genresult DACOM_API CMasked2DetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // LAB_06ebb680: two verifies, then single-pass fallback.
+    // Two verifies, then the single-pass fallback.
     m_DetailPassCount = 2;
     m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(0) >= 1;
     Setup();
@@ -1681,9 +1702,10 @@ Genresult DACOM_API CMasked2DetailMapMaterial::ApplyVerify(void* /*Context*/, vo
     return result;
 }
 
+// Retail: 0x06eb9920
 Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // LAB_06eb9920 returns zero on accepted pass configurations, not Verify's value.
+    // Returns zero for an accepted pass setup, not the verify result.
     m_DetailPassCount = 2;
     m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(0) >= 1;
     Setup();
@@ -1727,9 +1749,10 @@ Genresult DACOM_API CNullMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*
     return GR_OK;
 }
 
+// Retail: 0x06eb52b0
 Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // LAB_06eb52b0: global base+4 is record 0.Value.
+    // Global record 0 enables the secondary texture.
     m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(0) >= 1;
     Setup();
     m_SecondaryTextureVerified = true;
@@ -1744,7 +1767,7 @@ Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /
             m_TexLib->DecRefByID(secondary.TextureID);
             secondary.TextureID = -1;
         }
-        // Retail rebinds before clearing both readiness flags.
+        // Rebinds before clearing both readiness flags.
         Bind(nullptr);
         m_SecondaryTextureVerified = false;
         m_SecondaryTextureEnabled = false;
@@ -1754,9 +1777,10 @@ Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /
     return result;
 }
 
+// Retail: 0x06eb63b0
 Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // LAB_06eb63b0: global base+14 is record 2.Value.
+    // Global record 2 enables the secondary texture.
     m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(2) >= 1;
     Setup();
     Bind(nullptr);
@@ -1779,9 +1803,10 @@ Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void* /*Context*/, void* /*Extr
     return result;
 }
 
+// Retail: 0x06eb80d0
 Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // LAB_06eb80d0: two distinct flags.
+    // The enable flag and the verify flag are kept apart.
     m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(0) >= 1;
     Setup();
     m_DetailSecondStageVerified = true;
@@ -1805,9 +1830,10 @@ Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*E
     return result;
 }
 
+// Retail: 0x06eb2cb0
 Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // LAB_06eb2cb0 verifies once, preserving the resolved readiness byte.
+    // Verifies once and keeps the resolved readiness byte.
     Setup();
     const unsigned char savedReady = m_AtmosphereReady;
     m_AtmosphereReady = 1;
@@ -1826,9 +1852,10 @@ Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*Context*/, void* /*
     return result;
 }
 
+// Retail: 0x06eb3aa0
 Genresult DACOM_API CMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // LAB_06eb3aa0: the strict shared lifecycle.
+    // The plain shared sequence: setup, bind, verify, teardown.
     Setup();
     Bind(nullptr);
     const Genresult result = m_Pipeline->VerifyState();
@@ -1836,9 +1863,10 @@ Genresult DACOM_API CMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
     return result;
 }
 
+// Retail: 0x06eb2c40
 Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*Delta*/)
 {
-    // LAB_06eb2c40: unsigned count, mandatory block/library on lookup.
+    // Unsigned count; the blocks and the texture library must exist for the lookup.
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
         TexBlock& entry = m_TexBlocks[index];
@@ -1847,14 +1875,15 @@ Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*Delta*/)
         else if (entry.SkipResolve == 0)
             m_TexLib->GetFrame(entry.TextureID, -1, &entry.Handle);
     }
-    // +0xC from the record base is record 1.Value, not Active.
+    // The readiness comes from global record 1's value, not its active flag.
     m_AtmosphereReady = GetMaterialGlobalRecordValue(1) >= 1 ? 1 : 0;
     return GR_OK;
 }
 
+// Retail: 0x06eb3ae0
 Genresult DACOM_API CMaterial::ResolveTextures(float /*Delta*/)
 {
-    // LAB_06eb3ae0: TexBlock stride 0x2C; GetFrame is m_TexLib +0x70.
+    // Fetches the current frame handle of every texture block.
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
         TexBlock* entry = &m_TexBlocks[index];
@@ -1870,17 +1899,19 @@ Genresult DACOM_API CMaterial::ResolveTextures(float /*Delta*/)
     return GR_OK;
 }
 
+// Retail: 0x06eb6170
 Genresult DACOM_API CDcDtEtMaterial::ResolveTextures(float delta)
 {
-    // 06eb6170: the shared walk, then the secondary-texture gate from global record 2.
+    // The shared walk, then the secondary-texture gate from global record 2.
     CMaterial::ResolveTextures(delta);
     m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(2) >= 1;
     return GR_OK;
 }
 
+// Retail: 0x06ebd8b0
 Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext* context)
 {
-    // FUN_06ebd8b0: all SinglePass variants share this body.
+    // All SinglePass variants share this body.
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed26dc, true, 0);
@@ -1900,9 +1931,10 @@ Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06eba720
 Genresult DACOM_API CFLightMapMaterial::Bind(MaterialSubmitContext* context)
 {
-    // FUN_06eba720: unconditional stage tables.
+    // The stage tables are applied unconditionally.
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed209c, false, 0);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
@@ -1912,9 +1944,10 @@ Genresult DACOM_API CFLightMapMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06ebc600
 Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext* context)
 {
-    // FUN_06ebc600: material first, then the optional mesh COLORVERTEX write.
+    // The material first, then the COLORVERTEX write for meshes with vertex colours.
     m_Pipeline->SetMaterial(&m_Material);
     if (context != nullptr)
     {
@@ -1933,9 +1966,10 @@ Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06eb2b40
 Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
-    // FUN_06eb2b40: nothing is bound until the textures are resolved.
+    // Nothing is bound until the textures are resolved.
     if (m_AtmosphereReady == 0)
         return GR_OK;
     m_Pipeline->SetMaterial(&m_Material);
@@ -1950,9 +1984,10 @@ Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*Context*/
     return GR_OK;
 }
 
+// Retail: 0x06eb61e0
 Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext* context)
 {
-    // FUN_06eb61e0: enabled flag and the SECOND block's id control stage 1.
+    // The enabled flag and the second block's id control stage 1.
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed16cc, false, 0);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
@@ -1969,9 +2004,10 @@ Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06eb8a40
 Genresult DACOM_API CEcEtMaterial::Bind(MaterialSubmitContext* context)
 {
-    // FUN_06eb8a40: mandatory material, optional marker, block0, fixed tables.
+    // The material, the optional vertex-colour state, block 0, then the fixed tables.
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed1c84, true, 0);
@@ -1980,9 +2016,10 @@ Genresult DACOM_API CEcEtMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06eb81e0
 Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext* context)
 {
-    // LAB_06eb81e0: mandatory material first, then optional mesh marker.
+    // The material first, then the optional vertex-colour state.
     m_Pipeline->SetMaterial(&m_Material);
     if (context != nullptr)
     {
@@ -2010,9 +2047,10 @@ Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06eb5100
 Genresult DACOM_API CBtDetailMapMaterial::Bind(MaterialSubmitContext* context)
 {
-    // FUN_06eb5100: +69 alone selects the optional second-stage body.
+    // m_SecondaryTextureVerified alone selects the optional second stage.
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed1484, false, 0);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
@@ -2028,15 +2066,17 @@ Genresult DACOM_API CBtDetailMapMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06ec9560
 Genresult DACOM_API CMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
-    // LAB_06ec9560: Null and the two-pass detail classes bind nothing here.
+    // The null material and the two-pass detail classes bind nothing here.
     return GR_OK;
 }
 
+// Retail: 0x06eb1a10
 Genresult DACOM_API CMaterial::Teardown(MaterialSubmitContext* context)
 {
-    // LAB_06eb1a10: only the conditional COLORVERTEX reset.
+    // Only the conditional COLORVERTEX reset.
     if (context != nullptr)
     {
         const RpVertexSrcDesc* source = (context)->SourceVertices;
@@ -2052,24 +2092,27 @@ Genresult DACOM_API CNullMaterial::Teardown(MaterialSubmitContext* /*Context*/)
     return GR_OK;
 }
 
+// Retail: 0x06ebda30
 Genresult DACOM_API CSinglePassMaterial::Teardown(MaterialSubmitContext* context)
 {
-    // FUN_06ebda30: the animated texture-stage reset comes before Context is read.
+    // The animated texture-stage reset comes before context is read.
     if (m_MatAnim != nullptr)
         m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     return CMaterial::Teardown(context);
 }
 
+// Retail: 0x06eb50a0
 Genresult DACOM_API CBtDetailMapMaterial::Teardown(MaterialSubmitContext* context)
 {
-    // FUN_06eb50a0: all six stage-1 states are reset before Context is inspected.
+    // All six stage-1 states are reset before context is inspected.
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed1514, true, 1);
     return CMaterial::Teardown(context);
 }
 
+// Retail: 0x06eb6e80
 Genresult DACOM_API CDetailMap2PassMaterial::Teardown(MaterialSubmitContext* /*Context*/)
 {
-    // FUN_06eb6e80: the stage-1 table, then three texture-stage resets; Context is ignored.
+    // The stage-1 table, then three texture-stage resets; the context is ignored.
     ApplyDetailTable(m_Pipeline, g_DetailTable_06ed194c, true, 1);
     m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
@@ -2077,9 +2120,10 @@ Genresult DACOM_API CDetailMap2PassMaterial::Teardown(MaterialSubmitContext* /*C
     return GR_OK;
 }
 
+// Retail: 0x06eb98b0
 Genresult DACOM_API CIllumDetailMapMaterial::Teardown(MaterialSubmitContext* /*Context*/)
 {
-    // FUN_06eb98b0: the stage-1 table, then three texture-stage resets; Context is ignored.
+    // The stage-1 table, then three texture-stage resets; the context is ignored.
     ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1f74, true, 1);
     m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
@@ -2087,9 +2131,10 @@ Genresult DACOM_API CIllumDetailMapMaterial::Teardown(MaterialSubmitContext* /*C
     return GR_OK;
 }
 
+// Retail: 0x06ebb610
 Genresult DACOM_API CMasked2DetailMapMaterial::Teardown(MaterialSubmitContext* /*Context*/)
 {
-    // FUN_06ebb610: the stage-1 table, then three texture-stage resets; Context is ignored.
+    // The stage-1 table, then three texture-stage resets; the context is ignored.
     ApplyDetailTable(m_Pipeline, g_DetailTable_06ed22cc, true, 1);
     m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
@@ -2097,9 +2142,10 @@ Genresult DACOM_API CMasked2DetailMapMaterial::Teardown(MaterialSubmitContext* /
     return GR_OK;
 }
 
+// Retail: 0x06eb8170
 Genresult DACOM_API CDetailMapMaterial::Teardown(MaterialSubmitContext* /*Context*/)
 {
-    // FUN_06eb8170: the stage-1 table, then three texture-stage resets; Context is ignored.
+    // The stage-1 table, then three texture-stage resets; the context is ignored.
     ApplyDetailTable(m_Pipeline, g_DetailMapTable_06ed1b2c, true, 1);
     m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     m_Pipeline->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
@@ -2119,7 +2165,7 @@ namespace
                               unsigned long count, void* vertices, unsigned long destStride,
                               unsigned long destPosSize)
     {
-        // LAB_06ebe1ff: read original source normals, not the copied destination.
+        // Reads the source normals, not the copied destination.
         uintptr_t destination = (uintptr_t)vertices + destPosSize;
         if ((source->Flags & RP_VERTEX_SRC_INDEXED) != 0)
         {
@@ -2155,7 +2201,7 @@ namespace
 Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submitContext, unsigned long primType, unsigned long start,
                                             unsigned long count, unsigned long ibStart, unsigned long indexSpan)
 {
-    // LAB_06ebe0d2..06ebe38d: the caller has already tested first result and source presence.
+    // The caller has already tested the first result and that a source exists.
     const RpVertexSrcDesc* source = submitContext->SourceVertices;
     IVertexBufferManager* manager = m_VBMgr;
     VertexMemoryLock lock;
@@ -2174,7 +2220,7 @@ Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submit
     manager->UnlockVertexMemory(&lock);
     int savedCull;
     m_Pipeline->GetRenderState(D3DRS_CULLMODE, &savedCull);
-    // g_CullFlip is DAT_06ed4848 {0,1,3,2}.
+    // g_CullFlip swaps the clockwise and counter-clockwise cull modes.
     m_Pipeline->SetRenderState(D3DRS_CULLMODE, g_CullFlip[savedCull]);
     const Genresult result = m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer,
         lock.Listing.BaseVertex, count,
@@ -2188,8 +2234,8 @@ Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submit
 namespace
 {
     // Each two-sided class has its own {-, 1, 3, 2} cull lookup indexed by D3DCULL (1..3). Word
-    // zero is whatever precedes the table in .rdata: DAT_06ed44cc aliases the "Ec" string,
-    // DAT_06ed46a8 the tail of another name, DAT_06ed4824 a zero.
+    // zero is never read; it holds what precedes the table in the original: the "Ec" string,
+    // the tail of another name, or a zero.
     const unsigned long g_BtDetailTwoCullFlip[4] = {0x00006345, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
     const unsigned long g_EcEtTwoCullFlip[4] = {0x00656d61, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
     const unsigned long g_NebulaTwoCullFlip[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
@@ -2199,8 +2245,8 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
                                        unsigned long count, unsigned long ibStart,
                                        unsigned long indexSpan, const unsigned long* cullFlip)
 {
-    // LAB_06eb5655..593a (BtDetailMapTwo), and the same code in g_EcEtTwo 06eb8d90 and
-    // g_NebulaTwo 06ebc970: no alpha-state scope surrounds this second pass.
+    // The second pass of BtDetailMapTwo, EcEtTwo and NebulaTwo; no alpha-state scope surrounds
+    // it.
     const RpVertexSrcDesc* source = submitContext->SourceVertices;
     VertexMemoryLock lock;
     const Genresult locked = m_VBMgr->LockVertexMemory(
@@ -2220,7 +2266,7 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
         count);
     if (hasNormals)
     {
-        // Retail re-reads the descriptor after CopyVertexData.
+        // The descriptor is read again after CopyVertexData.
         source = submitContext->SourceVertices;
         NegateTwoPassNormals(source, start, count, lock.Vertices, destStride, destPosSize);
     }
@@ -2239,7 +2285,7 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
 Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                           unsigned long count, unsigned long ibStart, unsigned long indexSpan)
 {
-    // LAB_06eb2d40: readiness is the only early success branch.
+    // Readiness is the only early success branch.
     if (m_AtmosphereReady == 0)
         return GR_OK;
     MaterialSubmitContext* submitContext = context;
@@ -2316,7 +2362,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         (float)((double)(camera.z) * inverseLength)};
     const float threshold = (float)(inverseLength * radius);
     double shell = ((double)m_Scale - 1.0) * radiusOverScale;
-    // Same ordered <= 0 clamp; Shell stays double.
+    // Same ordered <= 0 clamp; shell stays double.
     if (shell <= 0.0)
         shell = AtmosphereEps();
     const double distance = (double)length - radius;
@@ -2339,7 +2385,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
             float* out = (float*)destUV;
             out[1] = (float)fade;
             const float* normal = (const float*)normalAddress;
-            // Retail sums Z, then Y, then X, in double precision.
+            // Sums Z, then Y, then X, in double precision.
             const double dotZY = (double)(direction.z) * normal[2] +
                                  (double)(direction.y) * normal[1];
             const double dot = dotZY + (double)(direction.x) * normal[0];
@@ -2366,17 +2412,18 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         indexSpan, 0);
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
     m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
-    // DAT_06ed1130 {COLORVERTEX, 0}, whether or not the mesh has diffuse colours.
+    // COLORVERTEX is reset whether or not the mesh has diffuse colours.
     m_Pipeline->SetRenderState(D3DRS_COLORVERTEX, FALSE);
     return GR_OK;
 }
 
+// Retail: 0x06eb59a0
 Genresult CMaterial::SubmitIndexedListing(MaterialSubmitContext* context,
                                          unsigned long primType, unsigned long start,
                                          unsigned long count, unsigned long ibStart,
                                          unsigned long indexSpan)
 {
-    // FUN_06eb59a0: only the listing pointer is optional.
+    // Only the listing pointer is optional.
     if (context->VertexListing == nullptr)
         return -1;
     return m_Pipeline->DrawIndexedPrimitiveVB(primType, context->VertexListing->VertexBuffer,
@@ -2385,12 +2432,13 @@ Genresult CMaterial::SubmitIndexedListing(MaterialSubmitContext* context,
         indexSpan, 0);
 }
 
+// Retail: 0x06eb59f0
 Genresult CMaterial::SubmitCopiedVertices(MaterialSubmitContext* context,
                                          unsigned long primType, unsigned long start,
                                          unsigned long count, unsigned long ibStart,
                                          unsigned long indexSpan)
 {
-    // FUN_06eb59f0: all dependencies are mandatory; only lock failure exits early.
+    // All dependencies must exist; only a failed lock exits early.
     const RpVertexSrcDesc* source = context->SourceVertices;
     IVertexBufferManager* manager = m_VBMgr;
     VertexMemoryLock lock;
@@ -2414,7 +2462,7 @@ Genresult CMaterial::SubmitKernel(MaterialSubmitContext* context, unsigned long 
                                   unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                   unsigned long flags)
 {
-    // FUN_06eb3b90: direct draw, indexed listing, then vertex-copy fallback.
+    // Direct draw, then the indexed listing, then the vertex-copy fallback.
     MaterialSubmitContext* submitContext = context;
     Genresult result = -1;
     if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
@@ -2430,11 +2478,12 @@ Genresult CMaterial::SubmitKernel(MaterialSubmitContext* context, unsigned long 
     return result;
 }
 
+// Retail: 0x06ebda80
 Genresult DACOM_API CSinglePassMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                 unsigned long flags)
 {
-    // LAB_06ebda80: alpha scope surrounds the complete FUN_06eb3b90 draw route.
+    // The alpha-test scope surrounds the whole SubmitKernel draw.
     const bool setAlphaTest = m_Alphatest != 0 && (flags & MATERIAL_SUBMIT_NO_ALPHA_TEST) == 0;
     int saved18;
     int saved19;
@@ -2482,11 +2531,12 @@ Genresult DACOM_API CAtmosphereMaterial::Submit(MaterialSubmitContext* context, 
     return SubmitAtmosphereLock(context, primType, start, count, ibStart, indexSpan);
 }
 
+// Retail: 0x06eba860
 Genresult DACOM_API CFLightMapMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                               unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                               unsigned long flags)
 {
-    // LAB_06eba860: temporary ZFUNC=4; all draw/lock results are discarded.
+    // ZFUNC is LESSEQUAL for the draw; all draw and lock results are discarded.
     int saved17;
     m_Pipeline->GetRenderState(D3DRS_ZFUNC, &saved17);
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
@@ -2495,11 +2545,12 @@ Genresult DACOM_API CFLightMapMaterial::Submit(MaterialSubmitContext* context, u
     return GR_OK;
 }
 
+// Retail: 0x06eb9e40
 Genresult DACOM_API CIllumDetailMapMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                     unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                     unsigned long flags)
 {
-    // LAB_06eb9e40: first pass ALPHATEST=0 in either mode.
+    // The first pass disables the alpha test for either pass count.
     int saved0F;
     m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &saved0F);
     m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
@@ -2535,11 +2586,12 @@ Genresult DACOM_API CIllumDetailMapMaterial::Submit(MaterialSubmitContext* conte
     return GR_OK;
 }
 
+// Retail: 0x06ebbc40
 Genresult DACOM_API CMasked2DetailMapMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                       unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                       unsigned long flags)
 {
-    // LAB_06ebbc40: one-pass fallback, or two unconditional kernel draws.
+    // The one-pass fallback, or two unconditional kernel draws.
     int saved0F;
     m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &saved0F);
     m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, m_DetailPassCount == 1 ? 0 : 1);
@@ -2574,11 +2626,12 @@ Genresult DACOM_API CMasked2DetailMapMaterial::Submit(MaterialSubmitContext* con
     return GR_OK;
 }
 
+// Retail: 0x06eb7560
 Genresult DACOM_API CDetailMap2PassMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                     unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                     unsigned long flags)
 {
-    // LAB_06eb7560: mode 1 draws once; mode 2 always draws both passes.
+    // A pass count of 1 draws once; 2 always draws both passes.
     int saved0F;
     m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &saved0F);
     m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, m_DetailPassCount == 1 ? 0 : 1);
@@ -2605,7 +2658,7 @@ Genresult DACOM_API CDetailMap2PassMaterial::Submit(MaterialSubmitContext* conte
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     ApplyDetailPassState(1);
     SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-    // Scope destructors +28/+34/+10/+1C: ZFUNC, DESTBLEND, SRCBLEND, ALPHATEST.
+    // The saved states are restored in reverse order.
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, saved17);
     m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, saved19);
     m_Pipeline->SetRenderState(D3DRS_ALPHAREF, saved18);
@@ -2614,11 +2667,12 @@ Genresult DACOM_API CDetailMap2PassMaterial::Submit(MaterialSubmitContext* conte
     return GR_OK;
 }
 
+// Retail: 0x06eb55b0
 Genresult DACOM_API CBtDetailMapTwoMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                     unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                     unsigned long flags)
 {
-    // LAB_06eb55b0: a successful first pass and a source descriptor enable the back-face pass.
+    // A successful first pass and a source descriptor enable the back-face pass.
     const Genresult result = SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     MaterialSubmitContext* submitContext = context;
     if (result < 0 || submitContext->SourceVertices == nullptr)
@@ -2626,11 +2680,12 @@ Genresult DACOM_API CBtDetailMapTwoMaterial::Submit(MaterialSubmitContext* conte
     return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, g_BtDetailTwoCullFlip);
 }
 
+// Retail: 0x06eb8d90
 Genresult DACOM_API CEcEtTwoMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                              unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                              unsigned long flags)
 {
-    // 06eb8d90: a successful first pass and a source descriptor enable the back-face pass.
+    // A successful first pass and a source descriptor enable the back-face pass.
     const Genresult result = SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     MaterialSubmitContext* submitContext = context;
     if (result < 0 || submitContext->SourceVertices == nullptr)
@@ -2638,11 +2693,12 @@ Genresult DACOM_API CEcEtTwoMaterial::Submit(MaterialSubmitContext* context, uns
     return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, g_EcEtTwoCullFlip);
 }
 
+// Retail: 0x06ebc970
 Genresult DACOM_API CNebulaTwoMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                unsigned long flags)
 {
-    // 06ebc970: a successful first pass and a source descriptor enable the back-face pass.
+    // A successful first pass and a source descriptor enable the back-face pass.
     const Genresult result = SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     MaterialSubmitContext* submitContext = context;
     if (result < 0 || submitContext->SourceVertices == nullptr)
@@ -2650,11 +2706,12 @@ Genresult DACOM_API CNebulaTwoMaterial::Submit(MaterialSubmitContext* context, u
     return SubmitBackFacePass(submitContext, primType, start, count, ibStart, indexSpan, g_NebulaTwoCullFlip);
 }
 
+// Retail: 0x06ebdfc0
 Genresult DACOM_API CSinglePassTwoMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                    unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                    unsigned long flags)
 {
-    // LAB_06ebdfc0: the first pass restores its alpha scope before the result and mesh tests.
+    // The first pass restores its alpha scope before the result and mesh tests.
     const Genresult result =
         CSinglePassMaterial::Submit(context, primType, start, count, ibStart, indexSpan, flags);
     MaterialSubmitContext* submitContext = context;
@@ -2663,9 +2720,10 @@ Genresult DACOM_API CSinglePassTwoMaterial::Submit(MaterialSubmitContext* contex
     return SubmitSecondPass(submitContext, primType, start, count, ibStart, indexSpan);
 }
 
+// Retail: 0x06eb1a50
 Genresult DACOM_API CMaterial::SetName(const char* name)
 {
-    // LAB_06eb1a50: release first, then copy at most 0x40 bytes including NUL.
+    // Releases first, then copies at most 0x40 bytes including the terminator.
     delete[] m_InstanceName;
     m_InstanceName = nullptr;
     if (name == nullptr)
@@ -2707,16 +2765,18 @@ Genresult DACOM_API CMaterial::GetPassCount(int* out)
     return GR_OK;
 }
 
+// Retail: 0x06eb6e60
 Genresult DACOM_API CDetailMap2PassMaterial::GetPassCount(int* out)
 {
-    // LAB_06eb6e60 reads the live +0x74.
+    // Reads the live pass count.
     *out = (int)m_DetailPassCount;
     return GR_OK;
 }
 
+// Retail: 0x06ec9a50
 Genresult DACOM_API CTwoDetailMapMaterial::GetPassCount(int* out)
 {
-    // 06ec9a50 reads the live +0x78.
+    // Reads the live pass count.
     *out = (int)m_DetailPassCount;
     return GR_OK;
 }
@@ -2724,7 +2784,7 @@ Genresult DACOM_API CTwoDetailMapMaterial::GetPassCount(int* out)
 // Retail: 0x06eb80b0
 Genresult DACOM_API CMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_Alphablend ? 0xA : 8; // LAB_06eb80b0: SinglePass, g_EcEt, DetailMap
+    *out = m_Alphablend ? 0xA : 8; // SinglePass, EcEt and DetailMap
     return GR_OK;
 }
 
@@ -2787,14 +2847,14 @@ Genresult DACOM_API CTwoDetailMapMaterial::GetRenderFlags(unsigned long* out)
 // Retail: 0x06eba700
 Genresult DACOM_API CFLightMapMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xA; // 06eba700: the alpha flag is ignored
+    *out = 0xA; // the alpha flag is ignored
     return GR_OK;
 }
 
 // Retail: 0x06eba700
 Genresult DACOM_API CNebulaMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xA; // 06eba700: the alpha flag is ignored
+    *out = 0xA; // the alpha flag is ignored
     return GR_OK;
 }
 
@@ -2819,9 +2879,10 @@ Genresult DACOM_API CMaterial::GetParameterCount(unsigned long* outCount)
     return GR_OK;
 }
 
+// Retail: 0x06eb1d40
 void ShadingPropertyValue::CopyFrom(const ShadingPropertyValue* source)
 {
-    // FUN_06eb1d40: capture the tag, then release before reading the live source payload.
+    // Captures the type, then releases before reading the live source payload.
     const unsigned long sourceType = source->Type;
     SetType(sourceType);
     switch (sourceType)
@@ -2865,9 +2926,10 @@ void ShadingPropertyValue::CopyFrom(const ShadingPropertyValue* source)
     }
 }
 
+// Retail: 0x06eb1b70
 Genresult DACOM_API CMaterial::GetParameterDescriptor(unsigned long index, void* outDesc)
 {
-    // LAB_06eb1b70: index is checked before the mandatory schema/output is used.
+    // The index is checked before the schema and the output are used.
     ShadingPropertyRecord* destination = static_cast<ShadingPropertyRecord*>(outDesc);
     void* base;
     const unsigned long count = GetParameterTable(&base);
@@ -2948,7 +3010,7 @@ Genresult DACOM_API CMaterial::GetParameterValue(unsigned long index, void* inOu
         break;
     }
     default:
-        // Retail copies the first dword for unknown types too.
+        // Unknown types also copy the first word.
         result->Payload0 = *(unsigned long*)target;
         break;
     }
@@ -2966,12 +3028,12 @@ Genresult DACOM_API CMaterial::SetParameterValue(unsigned long index, void* valu
     if (!ValueWithinDeclaredRange(index, entryRecord, value))
         return GR_GENERIC;
 
-    // Retail re-reads the table entry after the virtual range check.
+    // The table entry is read again after the virtual range check.
     StoreParameterValue(index, static_cast<ShadingPropertyRecord*>(base) + index, value);
     return GR_OK;
 }
 
-// Slot 20: each class answers with its own name.
+// Each class answers with its own name.
 const char* __thiscall CSinglePassMaterial::ClassName() { return "SinglePassMaterial"; }
 const char* __thiscall CSinglePassTwoMaterial::ClassName() { return "SinglePassTwoMaterial"; }
 const char* __thiscall CDcDtEtMaterial::ClassName() { return "DcDtEt"; }
@@ -3007,10 +3069,11 @@ Genresult __thiscall CMaterial::ApplyInitialRenderStates(void* arg)
     return GR_OK;
 }
 
+// Retail: 0x06eb2090
 Genresult __thiscall CMaterial::Setup()
 {
-    // LAB_06eb2090: texture lookup and alpha-mode detection.
-    void* record; // Retail does not clear this before the lookup.
+    // Texture lookup and alpha-mode detection.
+    void* record; // not cleared before the lookup
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
         TexBlock* block = &m_TexBlocks[index];
@@ -3039,7 +3102,7 @@ Genresult __thiscall CMaterial::Setup()
             }
             else
             {
-                // Retail compares exactly seven bytes, including the terminating NUL.
+                // Compares exactly seven bytes, including the terminator.
                 suppressNotice = std::strncmp(block->Name, "(None)", 7) == 0;
             }
         }
@@ -3054,7 +3117,7 @@ Genresult __thiscall CMaterial::Setup()
     m_Alphatest = 0;
     if (m_Alphablend != 0)
         return GR_OK;
-    int formatIndex = 0; // FUN_06ed0b60(0), fixed DAT_06ed51d8 first entry.
+    int formatIndex = 0; // the first entry of the format table
     const unsigned long handle = m_TexBlocks[0].Handle;
     if (handle == 0)
         return GR_OK;
@@ -3117,9 +3180,10 @@ bool __thiscall CMaterial::ValueWithinDeclaredRange(unsigned long index, void* e
     return true;
 }
 
+// Retail: 0x06eb23c0
 Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
 {
-    // FUN_06eb23c0: the target guard covers typed copy only.
+    // The target guard covers only the typed copy.
     const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
     const ShadingPropertyRecord* record = static_cast<const ShadingPropertyRecord*>(entry);
     void* target = GetParameterAddress(index);
@@ -3155,7 +3219,7 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
             const size_t size = std::strlen(source) + 1;
             char* copy = new char[size];
             *textTarget = copy;
-            // Retail re-reads the source after storing the allocation.
+            // The source is read again after the allocation is stored.
             std::strcpy(copy, (const char*)(typed->Payload0));
             break;
         }
@@ -3185,9 +3249,10 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
     return GR_OK;
 }
 
+// Retail: 0x06eb6c40
 Genresult __thiscall CDetailMap2PassMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
 {
-    // FUN_06eb6c40: the shared store, then the flip flags are normalised to 0 / 1.
+    // The shared store, then the flip flags are normalised to 0 / 1.
     CMaterial::StoreParameterValue(index, entry, value);
     if (index == DETAIL_MAP_FLIP_U)
         m_DetailFlipU = (int)m_DetailFlipU > 0 ? 1UL : 0UL;
@@ -3196,9 +3261,10 @@ Genresult __thiscall CDetailMap2PassMaterial::StoreParameterValue(unsigned long 
     return GR_OK;
 }
 
+// Retail: 0x06eb6c40
 Genresult __thiscall CDetailMapMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
 {
-    // FUN_06eb6c40: the shared store, then the flip flags are normalised to 0 / 1.
+    // The shared store, then the flip flags are normalised to 0 / 1.
     CMaterial::StoreParameterValue(index, entry, value);
     if (index == DETAIL_MAP_FLIP_U)
         m_DetailFlipU = (int)m_DetailFlipU > 0 ? 1UL : 0UL;
@@ -3207,9 +3273,10 @@ Genresult __thiscall CDetailMapMaterial::StoreParameterValue(unsigned long index
     return GR_OK;
 }
 
+// Retail: 0x06ebb3f0
 Genresult __thiscall CTwoDetailMapMaterial::StoreParameterValue(unsigned long index, void* entry, void* value)
 {
-    // FUN_06ebb3f0: the shared store, then the flip flags are normalised to 0 / 1.
+    // The shared store, then the flip flags are normalised to 0 / 1.
     CMaterial::StoreParameterValue(index, entry, value);
     if (index == TWO_DETAIL_MAP_FLIP_U)
         m_DetailFlipU = (int)m_DetailFlipU > 0 ? 1UL : 0UL;
@@ -3236,9 +3303,10 @@ unsigned long __thiscall CFLightMapMaterial::GetParameterTable(void** outBase)
     return 4;
 }
 
+// Retail: 0x06eb25c0
 unsigned long __thiscall CAtmosphereMaterial::GetParameterTable(void** outBase)
 {
-    // LAB_06eb25c0 / 06eb28ce; retail schema at DAT_06ed7ca0.
+    // The schema is built on first use.
     ShadingPropertyRecord* schema = GetAtmospherePropertySchema();
     if (outBase != nullptr)
         *outBase = schema;
@@ -3317,9 +3385,10 @@ unsigned long __thiscall CMasked2DetailMapMaterial::GetParameterTable(void** out
     return 18;
 }
 
+// Retail: 0x06eb3da0
 unsigned long __thiscall CNullMaterial::GetParameterTable(void** outBase)
 {
-    // LAB_06eb3da0: g_NullMaterial has no properties.
+    // The null material has no properties.
     if (outBase != nullptr)
         *outBase = nullptr;
     return 0;
@@ -3331,9 +3400,10 @@ void* __thiscall CNullMaterial::GetParameterAddress(unsigned long /*Index*/)
     return nullptr;
 }
 
+// Retail: 0x06ebc5a0
 void* __thiscall CNebulaMaterial::GetParameterAddress(unsigned long index)
 {
-    // LAB_06ebc5a0: actual texture block, not fields of the material itself.
+    // The fields of the texture block, not of the material itself.
     switch (index)
     {
     case NEBULA_TEXTURE_NAME: return &m_TexBlocks[0].Name;
@@ -3344,9 +3414,10 @@ void* __thiscall CNebulaMaterial::GetParameterAddress(unsigned long index)
     }
 }
 
+// Retail: 0x06ebc5a0
 void* __thiscall CFLightMapMaterial::GetParameterAddress(unsigned long index)
 {
-    // LAB_06ebc5a0: actual texture block, not fields of the material itself.
+    // The fields of the texture block, not of the material itself.
     switch (index)
     {
     case NEBULA_TEXTURE_NAME: return &m_TexBlocks[0].Name;
@@ -3385,10 +3456,10 @@ void* __thiscall CAtmosphereMaterial::GetParameterAddress(unsigned long index)
     }
 }
 
+// Retail: 0x06eb89e0
 void* __thiscall CEcEtMaterial::GetParameterAddress(unsigned long index)
 {
-    // LAB_06eb89e0: g_EcEt's five-record table addresses Emissive at
-    // +0x50 and the single Et texture block at +0x18/+1C/+20/+24.
+    // The five records address the emissive colour and the single Et texture block.
     switch (index)
     {
     case EC_ET_EMISSIVE:
@@ -3406,9 +3477,10 @@ void* __thiscall CEcEtMaterial::GetParameterAddress(unsigned long index)
     }
 }
 
+// Retail: 0x06eb5dd0
 void* __thiscall CDcDtEtMaterial::GetParameterAddress(unsigned long index)
 {
-    // LAB_06eb5dd0: Dc, then the diffuse and emissive texture blocks.
+    // Dc, then the diffuse and emissive texture blocks.
     switch (index)
     {
     case DC_DT_ET_DIFFUSE:
@@ -3457,9 +3529,10 @@ void* __thiscall CBtDetailMapMaterial::GetParameterAddress(unsigned long index)
     }
 }
 
+// Retail: 0x06eb6b80
 void* __thiscall CDetailMap2PassMaterial::GetParameterAddress(unsigned long index)
 {
-    // LAB_06eb6b80, shared with g_DetailMapMaterial.
+    // The same body as CDetailMapMaterial's.
     switch (index)
     {
     case DETAIL_MAP_AMBIENT: return &m_Material.Ambient;
@@ -3479,9 +3552,10 @@ void* __thiscall CDetailMap2PassMaterial::GetParameterAddress(unsigned long inde
     }
 }
 
+// Retail: 0x06eb6b80
 void* __thiscall CDetailMapMaterial::GetParameterAddress(unsigned long index)
 {
-    // LAB_06eb6b80, shared with g_DetailMap2Dm1Msk2PassMaterial.
+    // The same body as CDetailMap2PassMaterial's.
     switch (index)
     {
     case DETAIL_MAP_AMBIENT: return &m_Material.Ambient;
@@ -3501,9 +3575,10 @@ void* __thiscall CDetailMapMaterial::GetParameterAddress(unsigned long index)
     }
 }
 
+// Retail: 0x06ebb2e0
 void* __thiscall CTwoDetailMapMaterial::GetParameterAddress(unsigned long index)
 {
-    // LAB_06ebb2e0: all 18 targets, including the distinct third texture block.
+    // All 18 targets, including the distinct third texture block.
     switch (index)
     {
     case TWO_DETAIL_MAP_AMBIENT:
@@ -3547,9 +3622,10 @@ void* __thiscall CTwoDetailMapMaterial::GetParameterAddress(unsigned long index)
     }
 }
 
+// Retail: 0x06ebd770
 void* __thiscall CSinglePassMaterial::GetParameterAddress(unsigned long index)
 {
-    // LAB_06ebd770: ten SinglePass targets; unsigned out-of-range returns null.
+    // Ten SinglePass targets; an out-of-range index returns null.
     switch (index)
     {
     case SINGLE_PASS_AMBIENT:
@@ -3579,7 +3655,7 @@ void* __thiscall CSinglePassMaterial::GetParameterAddress(unsigned long index)
 
 void CMaterial::ApplyOcFlag()
 {
-    // Run by FUN_06eb6c40 / FUN_06eb23c0 after a store to "Oc".
+    // Run by StoreParameterValue after a store to "Oc".
     const bool opacityBlend = (m_Material.Diffuse.a < 1.0f);
     m_Alphablend = opacityBlend ? 1 : 0;
     m_Alphatest = 0;
@@ -3588,7 +3664,7 @@ void CMaterial::ApplyOcFlag()
     const unsigned long handle = m_TexBlocks[0].Handle;
     if (handle == 0)
         return;
-    // FUN_06ed0b60(0) = 0; GetTextureFormat (pipeline +0xC8) overwrites it.
+    // Starts at the first format table entry; GetTextureFormat overwrites it.
     int formatIndex = 0;
     const Genresult result = m_Pipeline->GetTextureFormat((void*)handle, &formatIndex);
     if (result < 0)
