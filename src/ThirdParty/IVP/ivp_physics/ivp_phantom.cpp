@@ -66,50 +66,50 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
         core_store = nullptr;
     }
 
-    // An owner whose low flags byte is exactly 0x10 becomes 9 and is
-    // re-checked by the mindist manager, unless the template forbids it.
-    if (Template->dont_check_for_unmoveables == 0 && static_cast<uint8_t>(object->flags) == 0x10)
+    // A static owner becomes IVP_MT_STATIC_PHANTOM and is re-checked by the
+    // mindist manager, unless the template forbids it.
+    if (Template->dont_check_for_unmoveables == 0 && static_cast<uint8_t>(object->flags) == IVP_MT_STATIC)
     {
-        object->flags = (object->flags & 0xffffff09u) | 0x9u;
+        object->flags = IVP_Real_Object::WithMovementState(object->flags, IVP_MT_STATIC_PHANTOM);
         object->environment->mindist_manager->RecheckOvElement(object);
     }
 
     exit_policy_extra_radius = Template->exit_policy_extra_radius;
     client_data = Template->client_data;
 
-    // Every invalid mindist of the owner enters: 0x1000 set / 0x2000
-    // cleared before the call, 0x400 set / 0x800 cleared after it (re-read).
+    // Every invalid mindist of the owner enters: mindist_function set to
+    // FUNCTION_PHANTOM before the call, is_in_phantom_set after it (re-read).
     // The next link is read after the call.
     for (IVP_Synapse_Real* Synapse = object->invalid_synapse_list_head; Synapse != nullptr; Synapse = Synapse->next)
     {
         IVP_Ledge_Mindist* const Mindist = Synapse->get_mindist();
-        Mindist->StateFlags = (Mindist->StateFlags & 0xffffdfffu) | 0x1000u;
+        Mindist->StateFlags = (Mindist->StateFlags & ~IVP_Mindist_Base::FUNCTION_MASK) | IVP_Mindist_Base::FUNCTION_PHANTOM;
         mindist_entered_volume(Mindist);
-        Mindist->StateFlags = (Mindist->StateFlags & 0xfffff7ffu) | 0x400u;
+        Mindist->StateFlags = (Mindist->StateFlags & ~IVP_Mindist_Base::PHANTOM_SET_MASK) | IVP_Mindist_Base::PHANTOM_SET_TRUE;
     }
 
     // Every exact mindist of the owner: a gap below 0 (or NaN) enters;
-    // otherwise the precomputed flags are stored with 0xc00 cleared, without
-    // re-reading.
+    // otherwise the precomputed flags are stored with is_in_phantom_set
+    // cleared, without re-reading.
     for (IVP_Synapse_Real* Synapse = object->synapse_list_head; Synapse != nullptr; Synapse = Synapse->next)
     {
         IVP_Ledge_Mindist* const Mindist = Synapse->get_mindist();
-        const uint32_t Flags = (Mindist->StateFlags & 0xffffdfffu) | 0x1000u;
+        const uint32_t Flags = (Mindist->StateFlags & ~IVP_Mindist_Base::FUNCTION_MASK) | IVP_Mindist_Base::FUNCTION_PHANTOM;
         Mindist->StateFlags = Flags;
         if (!(Mindist->SeparationGap >= 0.0f))
         {
             mindist_entered_volume(Mindist);
-            Mindist->StateFlags = (Mindist->StateFlags & 0xfffff7ffu) | 0x400u;
+            Mindist->StateFlags = (Mindist->StateFlags & ~IVP_Mindist_Base::PHANTOM_SET_MASK) | IVP_Mindist_Base::PHANTOM_SET_TRUE;
         }
         else
         {
-            Mindist->StateFlags = Flags & 0xfffff3ffu;
+            Mindist->StateFlags = Flags & ~IVP_Mindist_Base::PHANTOM_SET_MASK;
         }
     }
 
     // Walk the owner's hull-manager pool from PoolLiveIndex. A null
     // payload ends the walk; a listener with get_type() == 0 is a synapse, and
-    // its mindist gets 0x1000 / ~0x2000 unless 0x3000 is already set.
+    // its mindist gets FUNCTION_PHANTOM unless it already has a mindist_function.
     IVP_Priority_Pool& Pool = object->hull_manager.Pool;
     uint32_t Index = Pool.PoolLiveIndex;
     while (Index != 0xffffu)
@@ -126,11 +126,11 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
             continue;
         }
         IVP_Ledge_Mindist* const Mindist = static_cast<IVP_Synapse_Real*>(Listener)->get_mindist();
-        if ((Mindist->StateFlags & 0x3000u) != 0)
+        if ((Mindist->StateFlags & IVP_Mindist_Base::FUNCTION_MASK) != 0)
         {
             continue;
         }
-        Mindist->StateFlags = (Mindist->StateFlags & 0xffffdfffu) | 0x1000u;
+        Mindist->StateFlags = (Mindist->StateFlags & ~IVP_Mindist_Base::FUNCTION_MASK) | IVP_Mindist_Base::FUNCTION_PHANTOM;
     }
 
     // Field_0x38 / Field_0x3c are not written (left as allocated).

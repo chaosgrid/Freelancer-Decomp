@@ -588,7 +588,7 @@ void IVP_ListManager::RemoveDistFromSystem(IVP_Contact_Point* Dist)
         Core1->release_object_hash_entry(Info1);
         UnregisterCore(Core1);
         IVP_Simulation_Unit* Unit = Core1->OwningSimUnit;
-        Unit->State = (Unit->State & 0xfffffdffu) | 0x100u;
+        Unit->mark_topology_changed();
     }
 
     Info2->FrDists.RemoveElement(Dist);
@@ -597,7 +597,7 @@ void IVP_ListManager::RemoveDistFromSystem(IVP_Contact_Point* Dist)
         Core2->release_object_hash_entry(Info2);
         UnregisterCore(Core2);
         IVP_Simulation_Unit* Unit = Core2->OwningSimUnit;
-        Unit->State = (Unit->State & 0xfffffdffu) | 0x100u;
+        Unit->mark_topology_changed();
     }
 
     // Destructor, then operator delete.
@@ -728,7 +728,7 @@ int IVP_ListManager::CoreIsInAtMostOneDynamicPair(IVP_Core* Core) const
         if (Pair->CoreA != Core && Pair->CoreB != Core)
             continue;
 
-        if (((Pair->CoreB->Flags | Pair->CoreA->Flags) & 0xc) == 0)
+        if (((Pair->CoreB->Flags | Pair->CoreA->Flags) & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0)
         {
             ++Count;
         }
@@ -947,7 +947,7 @@ void IVP_Friction_Sys_Static::do_simulation_controller(IVP_Event_Sim* EventSim, 
         FrictionSystem = nullptr;
         delete Fs;
         IVP_Simulation_Unit* Unit = EventSim->sim_unit;
-        Unit->State = (Unit->State & 0xfffffdffu) | 0x100u;
+        Unit->mark_topology_changed();
         return;
     }
 
@@ -964,7 +964,7 @@ void IVP_Friction_Sys_Static::do_simulation_controller(IVP_Event_Sim* EventSim, 
     }
     FrictionSystem->SplitOffCoreGroup(SplitCore);
     IVP_Simulation_Unit* Unit = SplitCore->OwningSimUnit;
-    Unit->State = (Unit->State & 0xfffffdffu) | 0x100u;
+    Unit->mark_topology_changed();
 }
 
 // SolveNormalImpulse on the single dist with friction_dist and 1.0f. A gap
@@ -989,8 +989,8 @@ void IVP_Friction_Sys_Static::DoSimulationSingleFriction(IVP_Event_Sim* EventSim
 // With at most one dist: UpdateContactFrame on the head and return (a null
 // head is not tested; the static handle, priority 0, deletes an empty system
 // before this one, priority 2000, runs). Otherwise RecalcAllContactPoints,
-// then ClearAllCorePairBudgets when State & 0x3000, and
-// TickAllCorePairBudgets when State & 0x0c00 is clear.
+// then ClearAllCorePairBudgets when the unit has just slowed down, and
+// TickAllCorePairBudgets when it had no fast core this step.
 // Retail: 0x06356510
 void IVP_Friction_Sys_Energy::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* /*CoreList*/)
 {
@@ -1002,11 +1002,11 @@ void IVP_Friction_Sys_Energy::do_simulation_controller(IVP_Event_Sim* EventSim, 
     }
 
     Fs->RecalcAllContactPoints();
-    if ((EventSim->sim_unit->State & 0x3000u) != 0)
+    if ((EventSim->sim_unit->State & IVP_Simulation_Unit::JUST_SLOWED_DOWN_MASK) != 0)
     {
         FrictionSystem->ClearAllCorePairBudgets();
     }
-    if ((EventSim->sim_unit->State & 0x0c00u) == 0)
+    if ((EventSim->sim_unit->State & IVP_Simulation_Unit::FAST_CORE_MASK) == 0)
     {
         FrictionSystem->TickAllCorePairBudgets();
     }

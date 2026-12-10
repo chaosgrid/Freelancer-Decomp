@@ -70,11 +70,11 @@ void IVP_Contact_Point::UnlinkFromObjects()
 
     Environment->notify_friction_deleted(&Event);
 
-    if ((Object1->flags & 0x2000u) != 0)
+    if ((Object1->flags & IVP_Real_Object::COLLISION_LISTENER_EXISTS) != 0)
     {
         Environment->cluster_manager->fire_event_friction_deleted(Object1, &Event);
     }
-    if ((Object2->flags & 0x2000u) != 0)
+    if ((Object2->flags & IVP_Real_Object::COLLISION_LISTENER_EXISTS) != 0)
     {
         Environment->cluster_manager->fire_event_friction_deleted(Object2, &Event);
     }
@@ -670,7 +670,7 @@ namespace
         }
     }
 
-    // Tries BOTH orientations of Record against Mindist (a record's sides follow the StateFlags bit 0x100 active at
+    // Tries BOTH orientations of Record against Mindist (a record's sides follow the SYNAPSE_SORT_FLAG active at
     // construction); object identity and both side features must agree.
     // Retail: 0x06356810
     inline bool IVP_ConfirmPairRecordMatch(const IVP_Contact_Point* Record, const IVP_Ledge_Mindist* Mindist)

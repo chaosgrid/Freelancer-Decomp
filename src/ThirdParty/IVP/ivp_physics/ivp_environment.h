@@ -181,7 +181,7 @@ public:
     // Does not free the manager itself.
     void DestroyContents();
 };
-static_assert(sizeof(IVP_Sim_Unit_Manager) == 0x1c, "IVP_Sim_Unit_Manager is 0x1c bytes (FUN_063608a0 zeroes 7 dwords)");
+static_assert(sizeof(IVP_Sim_Unit_Manager) == 0x1c, "IVP_Sim_Unit_Manager is 0x1c bytes (its constructor zeroes 7 dwords)");
 static_assert(offsetof(IVP_Sim_Unit_Manager, EventManager) == 0x04, "IVP_Sim_Unit_Manager+0x04");
 static_assert(offsetof(IVP_Sim_Unit_Manager, EventPool) == 0x08, "IVP_Sim_Unit_Manager+0x08");
 static_assert(offsetof(IVP_Sim_Unit_Manager, PsiEvent) == 0x0c, "IVP_Sim_Unit_Manager+0x0c");
@@ -283,7 +283,7 @@ public:
     FCounter Counters[17];     // +0x18..+0x9f
     IVP_Time TimeOfLastReset;  // +0xa0: reset_and_print_performance_counters's argument
 };
-static_assert(sizeof(IVP_PerformanceCounter_Simple) == 0xa8, "retail operator new(0xa8), FUN_0634bf50");
+static_assert(sizeof(IVP_PerformanceCounter_Simple) == 0xa8, "IVP_PerformanceCounter_Simple is retail's 0xa8-byte allocation");
 
 // A node of IVP_Environment::buffer_node_list. Only the members the teardown
 // reads are known. No code allocates or links a node, so its size is unknown.
@@ -445,7 +445,14 @@ public:
     // Nothing links a node in, so it is empty in practice.
     IVP_Env_Buffer_Node*  buffer_node_list;      // +0x13C
     float                 field_140;             // +0x140: zeroed by the ctor's block clear; never accessed
-    int32_t               state_magic;           // +0x144 (0x1E240 = 123456)
+    int32_t               state_magic;           // +0x144: STATE_MAGIC_CONSTRUCTED once constructed
+
+    // state_magic: set by the constructor; destroy() runs the full teardown
+    // only when it holds this value.
+    enum : int32_t
+    {
+        STATE_MAGIC_CONSTRUCTED = 123456,
+    };
 
     // Drains the whole wake/event queue (ivp_environment.cpp).
     void process_wake_queue();

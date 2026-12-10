@@ -57,13 +57,20 @@ struct IVP_NarrowPhaseCacheSlot;
 
 struct IVP_Sweep_Frame_Cache
 {
+    // The grid times of one sweep interval, 1/200 s apart.
+    enum : int
+    {
+        SLOT_COUNT = 21,
+        LAST_SLOT = SLOT_COUNT - 1,
+    };
+
     IVP_Real_Object *Object;
     IVP_Core *Core;
     int Field_0x08;                     // Never written by Init nor read by the solvers.
     int Field_0x0c;                     // Never written by Init nor read by the solvers.
     int32_t LastRefreshTick;            // Init: `= Source->LastRefreshTick`.
-    IVP_U_Matrix *FrameAtSlot[21];
-    IVP_U_Matrix FrameStorage[21];
+    IVP_U_Matrix *FrameAtSlot[SLOT_COUNT];
+    IVP_U_Matrix FrameStorage[SLOT_COUNT];
 
     // Never reads the old contents, so the drivers hand it uninitialized stack
     // memory. Source is non-const because the cache stores
@@ -144,9 +151,29 @@ struct FIVP_Sweep_Ledge_Side
 //     ClosingBound  -> most evaluators' MaxRelativeSpeed
 //     Now*          -> interval start
 //     Next*         -> interval end
-//     OutCode       -> event code on a hit (0x10..0x42)
+//     OutCode       -> event code on a hit (EIVP_CollType)
 //     OutEvent      -> the drivers' OutTime
 // ----------------------------------------------------------------------------
+
+// IVP_Sweep_Estimator_Context::OutCode, Ipion's IVP_COLL_TYPE: the high nibble names the
+// feature pair (P point, F face, K edge), the low nibble the event; 0 in the low nibble is
+// a collision, anything else a change of the closest features. RescheduleCollisionEvent
+// stores it in the mindist's coll_type.
+enum EIVP_CollType : int32_t
+{
+    IVP_COLL_NONE = 0x00,
+    IVP_COLL_PP_COLL = 0x10,
+    IVP_COLL_PP_PK = 0x11,
+    IVP_COLL_PF_COLL = 0x20,
+    IVP_COLL_PF_NPF = 0x21,
+    IVP_COLL_PK_COLL = 0x30,
+    IVP_COLL_PK_PF = 0x31,
+    IVP_COLL_PK_KK = 0x32,
+    IVP_COLL_KK_COLL = 0x40,
+    IVP_COLL_KK_PARALLEL = 0x41,
+    IVP_COLL_KK_PF = 0x42,
+};
+
 struct IVP_Sweep_Estimator_Context
 {
     float SurfaceRotSpeedSum;   // Both cores' MaxSurfaceRotSpeed.

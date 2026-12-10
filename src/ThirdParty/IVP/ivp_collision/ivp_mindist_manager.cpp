@@ -111,8 +111,7 @@ namespace
 // Retail: 0x0634e9f0
 void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
 {
-    // Clear bits 20/21, set bits 18/19.
-    Mindist->StateFlags = (Mindist->StateFlags & 0xffcfffffu) | 0xc0000u;
+    Mindist->StateFlags = (Mindist->StateFlags & ~IVP_Mindist_Base::STATUS_MASK) | IVP_Mindist_Base::STATUS_EXACT;
 
     Mindist->ManagerNext = ActiveMindistHead;
     Mindist->ManagerPrev = nullptr;
@@ -129,7 +128,7 @@ void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
     if (Mindist->synapse[0].l_obj->core->AxisLock != nullptr || Mindist->synapse[1].l_obj->core->AxisLock != nullptr)
         ActiveMindists.Add(Mindist);
 
-    if ((Mindist->StateFlags & 0xc000u) != 0)
+    if ((Mindist->StateFlags & IVP_Mindist_Base::RECALC_RESULT_MASK) != 0)
     {
         Mindist->exact_mindist_went_invalid(this);
         return;
@@ -143,7 +142,7 @@ void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
 
 // ---------------------------------------------------------------------------
 // IVP_Mindist_Manager::insert_lazy_mindist
-//   recalc_mindist (result unused); unless invalid (flags & 0xc000), a
+//   recalc_mindist (result unused); unless invalid (any recalc_result), a
 //   strictly positive SeparationGap goes straight to the exact list
 //   (leaving the phantoms first) and reschedules with (1, 2). Otherwise
 //   slack = -SeparationGap (or CombinedRadius when invalid), widened by the
@@ -158,11 +157,11 @@ void IVP_Mindist_Manager::insert_lazy_mindist(IVP_Ledge_Mindist* Mindist)
     Mindist->recalc_mindist();
 
     float Slack;
-    if ((Mindist->StateFlags & 0xc000u) == 0)
+    if ((Mindist->StateFlags & IVP_Mindist_Base::RECALC_RESULT_MASK) == 0)
     {
         if (Mindist->SeparationGap > 0.0f) // not-greater or unordered falls through
         {
-            if ((Mindist->StateFlags & 0xc00u) != 0)
+            if ((Mindist->StateFlags & IVP_Mindist_Base::PHANTOM_SET_MASK) != 0)
                 IVP_RemoveMindistFromPhantoms(Mindist);
             insert_exact_mindist_no_recalc(Mindist);
             Mindist->RescheduleCollisionEvent(1, 2);
@@ -195,7 +194,7 @@ void IVP_Mindist_Manager::insert_lazy_mindist(IVP_Ledge_Mindist* Mindist)
             return;
         }
     }
-    else if ((Mindist->StateFlags & 0xc00u) != 0)
+    else if ((Mindist->StateFlags & IVP_Mindist_Base::PHANTOM_SET_MASK) != 0)
     {
         return;
     }
@@ -208,8 +207,7 @@ void IVP_Mindist_Manager::insert_lazy_mindist(IVP_Ledge_Mindist* Mindist)
 // Retail: 0x0634e960
 void IVP_Mindist_Manager::insert_invalid_mindist(IVP_Ledge_Mindist* Mindist)
 {
-    // Clear bits 18/20/21, set bit 19.
-    Mindist->StateFlags = (Mindist->StateFlags & 0xffcbffffu) | 0x80000u;
+    Mindist->StateFlags = (Mindist->StateFlags & ~IVP_Mindist_Base::STATUS_MASK) | IVP_Mindist_Base::STATUS_INVALID;
 
     // The invalid list.
     Mindist->ManagerNext = InvalidMindistHead;
@@ -230,7 +228,7 @@ void IVP_Mindist_Manager::insert_invalid_mindist(IVP_Ledge_Mindist* Mindist)
 // Retail: 0x0634e8a0
 void IVP_Mindist_Manager::insert_exact_mindist_no_recalc(IVP_Ledge_Mindist* Mindist)
 {
-    Mindist->StateFlags = (Mindist->StateFlags & 0xffcfffffu) | 0xc0000u;
+    Mindist->StateFlags = (Mindist->StateFlags & ~IVP_Mindist_Base::STATUS_MASK) | IVP_Mindist_Base::STATUS_EXACT;
 
     // The head is written before the synapses here (insert_exact_mindist
     // writes it after).
@@ -286,7 +284,8 @@ void IVP_Mindist_Manager::remove_hull_mindist(IVP_Ledge_Mindist* Mindist)
 
 // ---------------------------------------------------------------------------
 // The library's recalc_exact_mindist.
-//   After the narrow phase: no 0x3000 state -> invalidate when 0xc000, done.
+//   After the narrow phase: no mindist_function -> invalidate on a
+//   recalc_result, done.
 //   Otherwise value = CombinedRadius when invalid, else a strictly positive
 //   SeparationGap leaves the phantoms and returns, else value = -Gap.
 //   Phantom: object 0's; if both objects have one, return; when object 0's is
@@ -304,21 +303,21 @@ void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
     Mindist->DispatchNarrowPhaseSolve();
 
     const uint32_t Flags = Mindist->StateFlags; // read once
-    if ((Flags & 0x3000u) == 0)
+    if ((Flags & IVP_Mindist_Base::FUNCTION_MASK) == 0)
     {
-        if ((Flags & 0xc000u) != 0)
+        if ((Flags & IVP_Mindist_Base::RECALC_RESULT_MASK) != 0)
             Mindist->exact_mindist_went_invalid(this);
         return;
     }
 
     float Value;
-    if ((Flags & 0xc000u) != 0)
+    if ((Flags & IVP_Mindist_Base::RECALC_RESULT_MASK) != 0)
     {
         Value = Mindist->CombinedRadius;
     }
     else if (Mindist->SeparationGap > 0.0f)
     {
-        if ((Flags & 0xc00u) != 0)
+        if ((Flags & IVP_Mindist_Base::PHANTOM_SET_MASK) != 0)
             IVP_RemoveMindistFromPhantoms(Mindist);
         return;
     }
@@ -352,7 +351,7 @@ void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
         return;
     }
 
-    if ((Mindist->StateFlags & 0xc00u) != 0) // re-read
+    if ((Mindist->StateFlags & IVP_Mindist_Base::PHANTOM_SET_MASK) != 0) // re-read
         return;
     IVP_AddMindistToPhantoms(Mindist);
     DetachMindist(Mindist);

@@ -59,6 +59,15 @@ enum EIVP_RayBoxOutCode
     IVP_RAY_OUT_ABOVE_Z = 0x20,
 };
 
+// IVP_Ray_Solver::ray_flags: which objects check_ray_against_object skips.
+// Static means the movement state IVP_MT_STATIC.
+enum EIVP_RaySolverFlag
+{
+    IVP_RAY_SOLVER_IGNORE_PHANTOMS = 0x1, // objects with a controller_phantom
+    IVP_RAY_SOLVER_IGNORE_MOVEABLES = 0x2, // objects that are not static
+    IVP_RAY_SOLVER_IGNORE_STATICS = 0x4,   // static objects
+};
+
 // Casts one ray in world space against the objects of an environment.
 class IVP_Ray_Solver : public IVP_Ray_Hit_Listener
 {
@@ -68,10 +77,7 @@ public:
     IVP_U_Point ray_center_point;       // start + (length * 0.5) * direction
     IVP_U_Point ray_normized_direction;
     float       ray_length;
-    // Filter bits tested by check_ray_against_object:
-    //   0x1 skip objects whose controller_phantom is set,
-    //   0x2 skip objects whose flags lack bit 0x10,
-    //   0x4 skip objects whose flags have bit 0x10.
+    // Filter bits tested by check_ray_against_object (EIVP_RaySolverFlag).
     int32_t     ray_flags;
 
     explicit IVP_Ray_Solver(const IVP_Ray_Solver_Template* Template);

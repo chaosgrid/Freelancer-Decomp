@@ -92,19 +92,19 @@ void IVP_Environment::dequeue_core(IVP_Core* core)
 }
 
 // ============================================================================
-// IVP_Environment::add_revive_core. (Flags & 0x30) == 0x10 means
+// IVP_Environment::add_revive_core. IVP_CORE_IS_IN_WAKEUP_VEC_TRUE means
 // already queued. No null test on either pointer.
 // ============================================================================
 // Retail: 0x0634bb90
 void IVP_Environment::add_revive_core(IVP_Core* core)
 {
-    if ((core->Flags & IVP_CORE_IS_IN_WAKEUP_VEC) == 0x10u)
+    if ((core->Flags & IVP_CORE_IS_IN_WAKEUP_VEC) == IVP_CORE_IS_IN_WAKEUP_VEC_TRUE)
     {
         return;
     }
 
     event_queue.Add(core);
-    core->Flags = (core->Flags & ~0x20u) | 0x10u;
+    core->Flags = (core->Flags & ~IVP_CORE_IS_IN_WAKEUP_VEC) | IVP_CORE_IS_IN_WAKEUP_VEC_TRUE;
 }
 
 // ============================================================================
@@ -357,7 +357,7 @@ void IVP_Env_Interval_Gate::set_time(float Time)
 // Retail: 0x0634c6f0
 void IVP_Environment::destroy()
 {
-    if (state_magic == 0x1e240)
+    if (state_magic == STATE_MAGIC_CONSTRUCTED)
     {
         // PSI listeners, last to first.
         for (int i = static_cast<int>(psi_listeners.n_elems) - 1; i >= 0; --i)
@@ -1616,7 +1616,7 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
         // The template's destructor runs at scope exit.
     }
 
-    state_magic = 0x1E240;                                    // 123456
+    state_magic = STATE_MAGIC_CONSTRUCTED;
     return this;
 }
 

@@ -283,11 +283,12 @@ void IVP_Ray_Solver::check_ray_against_object(IVP_Real_Object* Object)
         return;
 
     const int32_t Flags = ray_flags;
-    if ((Flags & 0x1) != 0 && Object->controller_phantom != nullptr)
+    // A static object is the only one whose movement state has the IVP_MT_STATIC bit.
+    if ((Flags & IVP_RAY_SOLVER_IGNORE_PHANTOMS) != 0 && Object->controller_phantom != nullptr)
         return;
-    if ((Flags & 0x2) != 0 && (Object->flags & 0x10) == 0)
+    if ((Flags & IVP_RAY_SOLVER_IGNORE_MOVEABLES) != 0 && (Object->flags & IVP_MT_STATIC) == 0)
         return;
-    if ((Flags & 0x4) != 0 && (Object->flags & 0x10) != 0)
+    if ((Flags & IVP_RAY_SOLVER_IGNORE_STATICS) != 0 && (Object->flags & IVP_MT_STATIC) != 0)
         return;
 
     switch (Object->object_type)

@@ -18,9 +18,9 @@
 
 // Detaches the controller from every associated core (backward), tracking the
 // last core's OwningSimUnit (detach does not change it). If there was one:
-// State clears 0x200 and sets 0x100 (the meaning of both bits is not known),
-// then -- unless the second argument is nonzero -- update last-motion times if
-// awake, else revive.
+// TOPOLOGY_CHANGED is set, so the unit's next PSI step rebalances it
+// (rebalance_and_clear_topology_flag), then -- unless the second argument is
+// nonzero -- update last-motion times if awake, else revive.
 // Retail: 0x06348f60
 void IVP_Controller_Detach_From_All_Cores(IVP_Controller* Controller, int SkipFinalWakeCheck)
 {
@@ -39,7 +39,7 @@ void IVP_Controller_Detach_From_All_Cores(IVP_Controller* Controller, int SkipFi
         return;
     }
 
-    SimUnit->State = (SimUnit->State & 0xFFFFFDFFu) | 0x100u;
+    SimUnit->mark_topology_changed();
 
     if (SkipFinalWakeCheck != 0)
     {
@@ -83,8 +83,11 @@ void IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(IVP_Controller* Controll
 }
 
 // EnvironmentPtrHolder is read once at the end and dereferenced for the
-// IVP_Environment* handed to revive_if_sleeping. Where its only caller gets
-// that pointer from is not known.
+// IVP_Environment* handed to revive_if_sleeping. The only caller,
+// PhySys::CController::Register, passes the address of the core's
+// controller_manager->environment, so the function matches Ipion's
+// IVP_Controller_Manager::announce_controller_to_environment with the
+// manager as the first argument.
 //
 // Walks every core associated with Controller (backward). Cores with
 // (Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0 are skipped entirely (no register_controller call
@@ -241,12 +244,14 @@ void IVP_Controller_Motion::core_is_going_to_be_deleted_event(IVP_Core* DeletedC
     delete this;
 }
 
-// Returns 500. PhySys::Controller's get_controller_priority returns 1500. No
-// IVP_CONTROLLER_PRIORITY enumerator is confirmed for 500, so the literal is used.
+// IVP_Controller_Motion's priority, below PhySys::Controller's IVP_CP_MOTION (1500).
+// No IVP_CONTROLLER_PRIORITY enumerator is confirmed for 500.
+constexpr IVP_CONTROLLER_PRIORITY MOTION_CONTROLLER_PRIORITY = (IVP_CONTROLLER_PRIORITY)500;
+
 // Retail: 0x06285a70
 IVP_CONTROLLER_PRIORITY IVP_Controller_Motion::get_controller_priority()
 {
-    return (IVP_CONTROLLER_PRIORITY)500;
+    return MOTION_CONTROLLER_PRIORITY;
 }
 
 // The same PD servo as IVP_Controller_Golem::do_simulation_controller (FLControllerGolem.cpp)

@@ -216,20 +216,20 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_B_POLY(IVP_Mindist_Minimize_S
     return Result;
 }
 
-// CORE first, then flags ^= 0x100 and minimize_B_POLY.
+// CORE first, then SYNAPSE_SORT_FLAG flipped and minimize_B_POLY.
 // Retail: 0x06353680
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_swapped_B_POLY(IVP_Mindist_Minimize_Solver* Solver)
 {
     IVP_CoreTrap();
-    Solver->mindist->StateFlags ^= 0x100u;
+    Solver->mindist->StateFlags ^= IVP_Mindist_Base::SYNAPSE_SORT_FLAG;
     return minimize_B_POLY(Solver);
 }
 
-// Flags ^= 0x100, then minimize_default_poly_poly.
+// SYNAPSE_SORT_FLAG flipped, then minimize_default_poly_poly.
 // Retail: 0x063536b0
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_swapped_poly_poly(IVP_Mindist_Minimize_Solver* Solver)
 {
-    Solver->mindist->StateFlags ^= 0x100u;
+    Solver->mindist->StateFlags ^= IVP_Mindist_Base::SYNAPSE_SORT_FLAG;
     return minimize_default_poly_poly(Solver);
 }
 
@@ -496,7 +496,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PK(IVP_Compact_Edge* P, IVP
 //   projects onto most positively (value = p / |w|, largest wins).
 //   No such edge, or s1 <= 0 on it: settle on both points, OK. s0 < 0 (or
 //   unordered): recurse PP with the neighbour; else Leave_PK. In both cases
-//   StateFlags bit 0x100 is flipped so the sorted synapse 0 is the first
+//   SYNAPSE_SORT_FLAG is flipped so the sorted synapse 0 is the first
 //   argument's side.
 // ---------------------------------------------------------------------------
 // Retail: 0x06364890
@@ -606,11 +606,11 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
             if (!(S.Checks[0] >= 0.0f))
             {
                 if (BestCache->synapse != Mindist->get_sorted_synapse(0))
-                    Mindist->StateFlags ^= 0x100u;
+                    Mindist->StateFlags ^= IVP_Mindist_Base::SYNAPSE_SORT_FLAG;
                 return p_minimize_PP(BestEdge, BestOtherEdge, BestCache, BestOtherCache);
             }
             if (BestOtherCache->synapse != Mindist->get_sorted_synapse(0))
-                Mindist->StateFlags ^= 0x100u;
+                Mindist->StateFlags ^= IVP_Mindist_Base::SYNAPSE_SORT_FLAG;
             return p_minimize_Leave_PK(BestOtherEdge, BestEdge, BestOtherCache, BestCache);
         }
     }
@@ -741,6 +741,8 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
     else
     {
         Mindist->SeparationGap = -Mindist->CombinedRadius;
+        // The fallback normal stays in K's slot space; the original does not
+        // rotate it to world space either.
         IVP_U_Point Fallback;
         Fallback.set_arbitrary_perpendicular_to(&EdgeVec);
         Fallback.normize();
@@ -821,8 +823,8 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
 //   K inside: PK with L's start or end (sorted synapse 0 made L's side).
 //   Both out: the nearer endpoint of each edge is tested against the other
 //   edge (PK when it projects inside), then the PP combinations by the sign
-//   of s0 * r. Whenever L's side becomes the first argument, StateFlags bit
-//   0x100 is flipped so it is the sorted synapse 0.
+//   of s0 * r. Whenever L's side becomes the first argument,
+//   SYNAPSE_SORT_FLAG is flipped so it is the sorted synapse 0.
 // ---------------------------------------------------------------------------
 // Retail: 0x06363ab0
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_KK(IVP_Compact_Edge* K, IVP_Compact_Edge* L,
@@ -845,7 +847,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_KK(IVP_Compact_Edge* K, IVP
     if (((IVP_MinimizeFloatBits(Result.checks_K[1]) | IVP_MinimizeFloatBits(Result.checks_K[0])) & 0x80000000u) == 0)
     {
         if (CacheL->synapse != Mindist->get_sorted_synapse(0))
-            Mindist->StateFlags ^= 0x100u;
+            Mindist->StateFlags ^= IVP_Mindist_Base::SYNAPSE_SORT_FLAG;
         if (!(Result.checks_L[0] >= 0.0f))
             return p_minimize_PK(L, K, CacheL, CacheK);
         return p_minimize_PK(L->GetNextEdge(), K, CacheL, CacheK);
@@ -890,7 +892,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_KK(IVP_Compact_Edge* K, IVP
     if (((IVP_MinimizeFloatBits(SL.Checks[1]) | IVP_MinimizeFloatBits(SL.Checks[0])) & 0x80000000u) == 0)
     {
         if (CacheL->synapse != Mindist->get_sorted_synapse(0))
-            Mindist->StateFlags ^= 0x100u;
+            Mindist->StateFlags ^= IVP_Mindist_Base::SYNAPSE_SORT_FLAG;
         return p_minimize_PK(PointL, K, CacheL, CacheK);
     }
 
@@ -899,7 +901,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_KK(IVP_Compact_Edge* K, IVP
     if (!((double)(SL.Checks[0]) * Result.checks_K[0] >= 0.0))
     {
         if (CacheL->synapse != Mindist->get_sorted_synapse(0))
-            Mindist->StateFlags ^= 0x100u;
+            Mindist->StateFlags ^= IVP_Mindist_Base::SYNAPSE_SORT_FLAG;
         return p_minimize_PP(PointL, OtherPointK, CacheL, CacheK);
     }
     return p_minimize_PP(PointK, PointL, CacheK, CacheL);
@@ -1091,7 +1093,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
     }
 
     if (BestCachePoint->synapse != Mindist->get_sorted_synapse(0))
-        Mindist->StateFlags ^= 0x100u;
+        Mindist->StateFlags ^= IVP_Mindist_Base::SYNAPSE_SORT_FLAG;
 
     if (((IVP_MinimizeFloatBits(BestQR.Checks[1]) | IVP_MinimizeFloatBits(BestQR.Checks[2]) |
           IVP_MinimizeFloatBits(BestQR.Checks[0])) & 0x80000000u) == 0)
@@ -1273,7 +1275,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_FF(IVP_Compact_Edge* F0, IV
 
     IVP_Ledge_Mindist* const Mindist = mindist;
     if (FirstCache->synapse != Mindist->get_sorted_synapse(0))
-        Mindist->StateFlags ^= 0x100u;
+        Mindist->StateFlags ^= IVP_Mindist_Base::SYNAPSE_SORT_FLAG;
 
     IVP_Compact_Edge* const FirstEdge = FirstSynapse->edge;
     IVP_Compact_Edge* const SecondEdge = SecondSynapse->edge;

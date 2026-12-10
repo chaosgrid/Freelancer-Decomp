@@ -6,7 +6,7 @@
 // call mms_function_table[status0][status1] with it, status0 / status1 being the sorted
 // synapses' EIVP_Synapse_Type.
 //
-// Return codes (IVP_MRC_TYPE): the callers clear StateFlags 0x4000 / 0x8000 on OK, call
+// Return codes (IVP_MRC_TYPE): the callers clear the mindist's recalc_result on OK, call
 // proove_polypoly on BACKSIDE, and hit the library's CORE trap on anything other than
 // OK / ENDLESS_LOOP / BACKSIDE.
 //
@@ -31,7 +31,7 @@ struct IVP_Unscaled_KK_Result;   // ivp_compact_ledge_solver.h
 enum IVP_MRC_TYPE : int32_t
 {
     IVP_MRC_UNINITIALIZED = 0,
-    IVP_MRC_OK = 1,                 // the caller clears StateFlags 0x4000 / 0x8000
+    IVP_MRC_OK = 1,                 // the caller clears recalc_result
     IVP_MRC_ENDLESS_LOOP = 2,       // check_loop_hash hit
     IVP_MRC_BACKSIDE = 3,           // caller runs proove_polypoly
     IVP_MRC_ALREADY_CALCULATED = 4, // same sim step

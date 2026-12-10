@@ -1048,10 +1048,10 @@ void IVP_Mindist_Manager::RecheckOvElement(IVP_Real_Object* Object)
     const float Bound = (float)(CollRange + Core->UpperLimitRadius);
 
     // The universe manager's ensure_objects_in_environment: "about to be
-    // re-filed here", only for movable objects ((flags & 7) != 0) and guarded
-    // against re-entry.
+    // re-filed here", only for movable objects (MOVEMENT_MOVING_MASK) and
+    // guarded against re-entry.
     IVP_Universe_Manager* const UniverseManager = environment->universe_manager;
-    if (UniverseManager != nullptr && (Object->flags & 0x7u) != 0)
+    if (UniverseManager != nullptr && (Object->flags & IVP_Real_Object::MOVEMENT_MOVING_MASK) != 0)
     {
         InListenerCallback = 1;
         UniverseManager->ensure_objects_in_environment(Object, &Element->CenterX, Bound);
@@ -1140,7 +1140,8 @@ void IVP_Mindist_Manager::RecheckOvElement(IVP_Real_Object* Object)
         IVP_Real_Object* OtherObj = Other->real_object;
 
         // At least one of the two has to be movable.
-        if ((Object->flags & 0x7u) == 0 && (OtherObj->flags & 0x7u) == 0)
+        if ((Object->flags & IVP_Real_Object::MOVEMENT_MOVING_MASK) == 0 &&
+            (OtherObj->flags & IVP_Real_Object::MOVEMENT_MOVING_MASK) == 0)
             continue;
 
         // Objects sharing an original core never collide.

@@ -157,12 +157,20 @@ public:
             uint8_t    FrictionIsBroken;
             uint8_t    _pad56[0x02];       // +0x56..0x57: unconfirmed
         };
-        // +0x54 as one dword: the constructor body (ivp_core.cpp) clears its
-        // low 10 bits, the contact-frame leaves read-modify-write it (0x200
-        // cleared, 0x100 set) and
+        // +0x54 as one dword: the constructor body (ivp_core.cpp) clears
+        // PACKED_STATE_RESET_MASK, the contact-frame leaves read-modify-write it
+        // (FrictionIsBroken = 1) and
         // IVP_ListManager_CorePairEntry::RefreshAttachedCtxAndCountLive tests
-        // (dword & 0x300) == 0x100.
+        // FrictionIsBroken == 1.
         uint32_t       PackedState;
+    };
+
+    // PackedState bits.
+    enum : uint32_t
+    {
+        PACKED_STATE_RESET_MASK = 0x3ffu,   // StateProcessed and FrictionIsBroken
+        FRICTION_IS_BROKEN_MASK = 0x300u,
+        FRICTION_IS_BROKEN_TRUE = 0x100u,
     };
     union
     {
@@ -211,7 +219,7 @@ public:
     // Ipion's IVP_Impact_Solver_Long_Term::do_impact_long_term.
     void DoImpactLongTerm(IVP_Core* PushedCores[2], float RescueSpeedVal, IVP_Contact_Point* Cp);
 };
-static_assert(sizeof(IVP_Impact_Solver_Long_Term) >= 0xD8, "IVP_Impact_Solver_Long_Term covers retail's 0xd8-byte allocation (FUN_0635a1e0)");
+static_assert(sizeof(IVP_Impact_Solver_Long_Term) >= 0xD8, "IVP_Impact_Solver_Long_Term covers retail's 0xd8-byte allocation");
 static_assert(offsetof(IVP_Impact_Solver_Long_Term, SolverContactPointWS) == 0x20, "IVP_Impact_Solver_Long_Term+0x20");
 static_assert(offsetof(IVP_Impact_Solver_Long_Term, Feature0) == 0x38, "IVP_Impact_Solver_Long_Term+0x38");
 static_assert(offsetof(IVP_Impact_Solver_Long_Term, Feature1) == 0x3C, "IVP_Impact_Solver_Long_Term+0x3C");
@@ -539,7 +547,7 @@ struct IVP_Contact_Point
                               IVP_Impact_Solver_Long_Term* LongTerm, Vector* OutScratch);
 };
 #pragma pack(pop)
-static_assert(sizeof(IVP_Contact_Point) == 0x74, "retail operator_new(0x74), FUN_0635a950/FUN_063539d0");
+static_assert(sizeof(IVP_Contact_Point) == 0x74, "IVP_Contact_Point is retail's 0x74-byte allocation");
 static_assert(offsetof(IVP_Contact_Point, Synapse1) == 0x08, "IVP_Contact_Point+0x08");
 static_assert(offsetof(IVP_Contact_Point, MassFactor) == 0x30, "IVP_Contact_Point+0x30");
 static_assert(offsetof(IVP_Contact_Point, Synapse2) == 0x1C, "IVP_Contact_Point+0x1C");
@@ -868,16 +876,53 @@ class IVP_Mindist_Manager; // src/ThirdParty/IVP/ivp_physics/ivp_ov_element.h
 class IVP_Mindist_Base : public IVP_Collision
 {
 public:
-    uint32_t StateFlags;                 // packed bitfield (kind bits 0xc000/0xc00, winner-recalc bits 0x100000/0x1000)
-    // The two synapses, indexed by physical slot. StateFlags bits 8-9 pick the
+    // StateFlags: Ipion's packed bitfields, low bits first.
+    enum : uint32_t
+    {
+        // Bits 0-7: the IVP_COLL_TYPE of the scheduled collision event; a nonzero low
+        // nibble marks an event that is not a plain collision.
+        COLL_TYPE_MASK = 0xffu,
+        COLL_TYPE_SUBTYPE_MASK = 0x0fu,
+        // Bits 8-9: synapse_sort_flag; set, the sorted order swaps the two synapses.
+        SYNAPSE_SORT_SHIFT = 8,
+        SYNAPSE_SORT_FLAG = 0x100u,
+        // Bits 10-11: is_in_phantom_set, the mindist is in its objects' phantoms.
+        PHANTOM_SET_MASK = 0xc00u,
+        PHANTOM_SET_TRUE = 0x400u,
+        // Bits 12-13: mindist_function; PHANTOM tracks a phantom overlap instead of
+        // scheduling collisions.
+        FUNCTION_MASK = 0x3000u,
+        FUNCTION_PHANTOM = 0x1000u,
+        // Bits 14-15: recalc_result of the last narrow-phase solve; INTRUSION means the
+        // solve failed (the objects interpenetrate).
+        RECALC_RESULT_MASK = 0xc000u,
+        RECALC_RESULT_INTRUSION = 0x4000u,
+        // Bits 16-17: set together with is_in_phantom_set; while set, the hull-limit event
+        // skips the half-space gap update.
+        HALFSPACE_DISABLED_MASK = 0x30000u,
+        HALFSPACE_DISABLED_TRUE = 0x10000u,
+        // Bits 18-21: mindist_status, the manager list the mindist is filed in.
+        STATUS_SHIFT = 18,
+        STATUS_MASK = 0x3c0000u,
+        STATUS_INVALID = 0x80000u,          // 2
+        STATUS_EXACT = 0xc0000u,            // 3
+        STATUS_HULL_RECURSIVE = 0x100000u,  // 4: an IVP_Complex_Mindist with children
+        STATUS_HULL = 0x140000u,            // 5
+        // Bits 22-29: coll_dist_selector, the index into the collision distance ramp.
+        COLL_DIST_SELECTOR_SHIFT = 22,
+        COLL_DIST_SELECTOR_MASK = 0x3fc00000u,
+    };
+
+    uint32_t StateFlags;                 // the bitfields above
+    // The two synapses, indexed by physical slot. SYNAPSE_SORT_FLAG picks the
     // sorted order (get_sorted_synapse).
     IVP_Synapse_Real synapse[2];
 
-    // synapse[((flags >> 8) & 3) ^ Index]. Other
-    // callers inline the same arithmetic, the other side with flags ^ 0x100.
+    // synapse[((flags >> 8) & 3) ^ Index]. Other callers inline the same
+    // arithmetic, the other side with flags ^ SYNAPSE_SORT_FLAG.
     IVP_Synapse_Real* get_sorted_synapse(int32_t Index)
     {
-        return &synapse[((StateFlags >> 8) & 3u) ^ static_cast<uint32_t>(Index)];
+        return &synapse[((StateFlags >> SYNAPSE_SORT_SHIFT) & 3u) ^ static_cast<uint32_t>(Index)];
     }
 
     float CombinedRadius;                 // sum of both objects' extra radii (init_mindist)

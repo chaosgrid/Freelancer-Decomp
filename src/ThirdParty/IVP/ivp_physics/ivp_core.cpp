@@ -50,13 +50,13 @@ namespace
         return Value;
     }
 
-    // The long-term impact info's constructor body: Status = 0 and the low ten
-    // bits of PackedState cleared. recalc_contact_points_of_fixed_core() does the
-    // same two stores inline.
+    // The long-term impact info's constructor body: Status = 0 and
+    // PACKED_STATE_RESET_MASK cleared. recalc_contact_points_of_fixed_core() does
+    // the same two stores inline.
     // Retail: 0x06346770
     void IVP_Mindist_Reset_Long_Term_State(IVP_Impact_Solver_Long_Term* Info)
     {
-        Info->PackedState &= 0xfffffc00u;
+        Info->PackedState &= ~IVP_Impact_Solver_Long_Term::PACKED_STATE_RESET_MASK;
         Info->Status = 0;
     }
 } // namespace
@@ -174,7 +174,7 @@ void IVP_Core::refresh_contact_points()
     if ((static_cast<uint8_t>(Flags) & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0)
     {
         MovementState = (MovementState & 0xffffff08u) | IVP_MT_NOT_SIM;
-        ObjectMovement = 0x10;
+        ObjectMovement = IVP_MT_STATIC;
     }
     else
     {
@@ -320,7 +320,9 @@ void IVP_Core::remove_object(IVP_Real_Object* Object)
 }
 
 // ============================================================================
-// IVP_Core's full constructor (steps in the header).
+// IVP_Core's full constructor (steps in the header). The original splits it in
+// two: callers reach the outer function, which calls the inner one (steps 1-4)
+// first; nothing else calls the inner one.
 // ============================================================================
 // Retail: 0x06347660
 IVP_Core::IVP_Core(IVP_Real_Object* Owner, const IVP_U_Quat* InitialOrientation,
@@ -461,7 +463,7 @@ void IVP_Core::mark_active_and_sync_objects()
     for (int32_t Index = static_cast<int32_t>(Objects.n_elems) - 1; Index >= 0; --Index)
     {
         IVP_Real_Object* const Obj = Objects.elems[Index];
-        Obj->flags = (Obj->flags & 0xFFFFFF01u) | IVP_MT_MOVING;
+        Obj->flags = IVP_Real_Object::WithMovementState(Obj->flags, IVP_MT_MOVING);
         Obj->recheck_ov_element_as_moving();
     }
 }
@@ -665,12 +667,12 @@ void IVP_Core::recalc_interpolated_frame()
 //   Result = 0; objects from n_elems - 1 (read once).
 //   per object, Syn = synapse_list_head; per synapse, Mdist = Syn->get_mindist()
 //     and Next = Syn->next, read before anything else.
-//   StateFlags & 0x3000 -> next synapse.
+//   any mindist_function (a phantom mindist) -> next synapse.
 //   Other = synapse[0].l_obj->core; when that is this core, synapse[1]'s.
 //   Other fixed (IVP_CORE_PHYSICAL_UNMOVEABLE): if this core is fixed too, delete
 //     Mdist; otherwise nothing.
 //   Other movable: Other->ObjectHashMap non-null -> skip;
-//     DispatchNarrowPhaseSolve; StateFlags & 0xc000 -> skip; go on
+//     DispatchNarrowPhaseSolve; any recalc_result -> skip; go on
 //     only when SeparationGap is below max_distance_for_friction or unordered.
 //   ++sim_unit_mem->State;
 //     try_to_generate_managed_friction(&FrictionSystem, &HavingNew, OwningSimUnit, 1);
@@ -687,7 +689,7 @@ int IVP_Core::grow_friction_system()
         {
             IVP_Ledge_Mindist* const Mdist = Syn->get_mindist();
             IVP_Synapse_Real* const Next = Syn->next;
-            if ((Mdist->StateFlags & 0x3000u) == 0)
+            if ((Mdist->StateFlags & IVP_Mindist_Base::FUNCTION_MASK) == 0)
             {
                 IVP_Core* Other = Mdist->synapse[0].l_obj->core;
                 if (Other == this)
@@ -705,7 +707,7 @@ int IVP_Core::grow_friction_system()
                 else if (Other->ObjectHashMap == nullptr)
                 {
                     Mdist->DispatchNarrowPhaseSolve();
-                    if ((Mdist->StateFlags & 0xc000u) == 0 &&
+                    if ((Mdist->StateFlags & IVP_Mindist_Base::RECALC_RESULT_MASK) == 0 &&
                         !(Mdist->SeparationGap >= G_IVP_MindistSettings.max_distance_for_friction))
                     {
                         ++Environment->sim_unit_mem->State;
@@ -748,7 +750,7 @@ int IVP_Core::revive_pass()
     for (int32_t ObjIndex = static_cast<int32_t>(Objects.n_elems) - 1; ObjIndex >= 0; --ObjIndex)
     {
         IVP_Real_Object* const Obj = Objects.elems[ObjIndex];
-        Obj->flags = (Obj->flags & 0xFFFFFF01u) | IVP_MT_MOVING;
+        Obj->flags = IVP_Real_Object::WithMovementState(Obj->flags, IVP_MT_MOVING);
     }
 
     mark_active_and_sync_objects();
@@ -865,7 +867,7 @@ void IVP_Core::unregister_object_hash_entry(IVP_Friction_Info_For_Core* Candidat
 {
     if ((this->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == IVP_CORE_PHYSICAL_UNMOVEABLE_TRUE)
     {
-        unsigned CandidateKey = *reinterpret_cast<unsigned*>(reinterpret_cast<uintptr_t>(Candidate) + 0x8);
+        unsigned CandidateKey = static_cast<unsigned>(reinterpret_cast<uintptr_t>(Candidate->FrictionSystem));
         static_cast<IVP_VHash_Store*>(this->ObjectHashMap)->RemoveElem(reinterpret_cast<void*>(CandidateKey));
     }
     else
@@ -1391,7 +1393,7 @@ void IVP_Core::freeze_simulation_core()
         IVP_Real_Object* Object = Objects.elems[Index];
 
         // Movement byte = 8.
-        Object->flags = (Object->flags & 0xFFFFFF08u) | IVP_MT_NOT_SIM;
+        Object->flags = IVP_Real_Object::WithMovementState(Object->flags, IVP_MT_NOT_SIM);
 
         Environment->mindist_manager->RecheckOvElement(Object);
 

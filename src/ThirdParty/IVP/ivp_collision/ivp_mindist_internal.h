@@ -13,14 +13,15 @@
 
 namespace
 {
-    // Unless StateFlags & 0xc00 already, set
-    // flags = (flags & 0xfffdf7ff) | 0x10400 and hand the mindist to each
-    // object's phantom that exists, object 0 first.
+    // Unless already in the phantom set, set is_in_phantom_set and
+    // HALFSPACE_DISABLED_TRUE and hand the mindist to each object's phantom
+    // that exists, object 0 first.
     void IVP_AddMindistToPhantoms(IVP_Ledge_Mindist* M)
     {
-        if ((M->StateFlags & 0xc00u) != 0)
+        if ((M->StateFlags & IVP_Mindist_Base::PHANTOM_SET_MASK) != 0)
             return;
-        M->StateFlags = (M->StateFlags & 0xfffdf7ffu) | 0x10400u;
+        M->StateFlags = (M->StateFlags & ~(IVP_Mindist_Base::PHANTOM_SET_MASK | IVP_Mindist_Base::HALFSPACE_DISABLED_MASK))
+                        | IVP_Mindist_Base::PHANTOM_SET_TRUE | IVP_Mindist_Base::HALFSPACE_DISABLED_TRUE;
         for (int32_t I = 0; I < 2; ++I)
         {
             IVP_Controller_Phantom* const Phantom = M->synapse[I].l_obj->controller_phantom;
@@ -29,13 +30,13 @@ namespace
         }
     }
 
-    // If StateFlags & 0xc00, clear 0x30c00 and take the
-    // mindist out of each object's phantom that exists.
+    // If in the phantom set, clear is_in_phantom_set and the half-space bits
+    // and take the mindist out of each object's phantom that exists.
     void IVP_RemoveMindistFromPhantoms(IVP_Ledge_Mindist* M)
     {
-        if ((M->StateFlags & 0xc00u) == 0)
+        if ((M->StateFlags & IVP_Mindist_Base::PHANTOM_SET_MASK) == 0)
             return;
-        M->StateFlags &= 0xfffcf3ffu;
+        M->StateFlags &= ~(IVP_Mindist_Base::PHANTOM_SET_MASK | IVP_Mindist_Base::HALFSPACE_DISABLED_MASK);
         for (int32_t I = 0; I < 2; ++I)
         {
             IVP_Controller_Phantom* const Phantom = M->synapse[I].l_obj->controller_phantom;
@@ -53,7 +54,7 @@ namespace
 // ---------------------------------------------------------------------------
 inline void IVP_InsertHullMindistKeys(IVP_Ledge_Mindist* M, float SlackA, float SlackB)
 {
-    M->StateFlags = (M->StateFlags & 0xffd7ffffu) | 0x140000u;
+    M->StateFlags = (M->StateFlags & ~IVP_Mindist_Base::STATUS_MASK) | IVP_Mindist_Base::STATUS_HULL;
     for (int32_t I = 0; I < 2; ++I)
     {
         IVP_Synapse_Real* const Syn = &M->synapse[I];
@@ -75,12 +76,12 @@ inline void IVP_InsertHullMindist(IVP_Ledge_Mindist* M, float Slack)
     IVP_Real_Object* const ObjA = M->synapse[0].l_obj;
     IVP_Real_Object* const ObjB = M->synapse[1].l_obj;
 
-    if ((ObjA->flags & 7u) == 0)
+    if ((ObjA->flags & IVP_Real_Object::MOVEMENT_MOVING_MASK) == 0)
     {
         IVP_InsertHullMindistKeys(M, 1.0e-10f, Slack);
         return;
     }
-    if ((ObjB->flags & 7u) == 0)
+    if ((ObjB->flags & IVP_Real_Object::MOVEMENT_MOVING_MASK) == 0)
     {
         IVP_InsertHullMindistKeys(M, Slack, 1.0e-10f);
         return;

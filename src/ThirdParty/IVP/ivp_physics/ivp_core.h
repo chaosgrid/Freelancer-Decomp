@@ -80,6 +80,7 @@ enum : uint32_t
     IVP_CORE_PHYSICAL_UNMOVEABLE      = 0x00Cu, // ctor step 5 (FlagsHi); nonzero: static / kinematic
     IVP_CORE_PHYSICAL_UNMOVEABLE_TRUE = 0x004u, // the field == 1: ObjectHashMap is a hash
     IVP_CORE_IS_IN_WAKEUP_VEC         = 0x030u,
+    IVP_CORE_IS_IN_WAKEUP_VEC_TRUE    = 0x010u, // the field == 1: queued for revival
     IVP_CORE_ROT_INERTIAS_ARE_EQUAL   = 0x0C0u,
     IVP_CORE_PINNED                   = 0x300u,
 };
@@ -89,12 +90,16 @@ enum : uint32_t
 // retail's, names IVP's. classify_motion_state returns MOVING / SLOW / CALM and a unit
 // sleeps only when every core reports CALM; mark_active_and_sync_objects sets MOVING;
 // the constructor and the sleep path set NOT_SIM, which revive_sleeping_core undoes.
+// An object starts STATIC when its core is unmoveable; a phantom turns a STATIC object
+// into STATIC_PHANTOM and back.
 enum EIVP_MovementState
 {
     IVP_MT_MOVING = 1,
     IVP_MT_SLOW = 2,
     IVP_MT_CALM = 3,
     IVP_MT_NOT_SIM = 8,
+    IVP_MT_STATIC_PHANTOM = 9,
+    IVP_MT_STATIC = 0x10,
 };
 
 // The physical state of one rigid body (or of several welded together): mass and

@@ -10,16 +10,10 @@
 #include "../ivp_physics/ivp_environment.h"
 #include "../ivp_physics/ivp_ov_element.h" // IVP_Mindist_Manager
 #include "../ivp_physics/ivp_material.h"
-#include "ivp_listmanager_topology.h"
 #include "../ivp_utility/ivp_core_trap.h"
-#include "../ivp_utility/ivp_signed_byte.h"
 #include "Common/PhySys.h"
-#include "ivp_ledge_sweep_solver.h"
-#include "ivp_mindist_create.h"
-#include "IVP/ivp_phantom.h"
 #include "ivp_mindist_minimize.h" // IVP_Cache_Ledge_Point
 #include "ivp_compact_ledge_solver.h"
-#include "../ivp_physics/ivp_impact.h"
 #include "ivp_compact_surface.h"
 #include <cmath>
 #include <cstdlib>
@@ -93,7 +87,7 @@ namespace
     // UpdateContactFrame's allocation: the temporary contact frame comes from
     // the environment's sim_unit_mem arena, which the callers reset after the
     // impact pass. The reused block is not cleared: only Status = 0 and
-    // PackedState &= 0xfffffc00; then Owner is published and
+    // PACKED_STATE_RESET_MASK cleared; then Owner is published and
     // long_term_solver_count incremented.
     inline IVP_Impact_Solver_Long_Term* IVP_AllocatePairRecordOwner(IVP_Contact_Point* Candidate)
     {
@@ -110,7 +104,7 @@ namespace
         IVP_Impact_Solver_Long_Term* const Owner = ::new (Storage) IVP_Impact_Solver_Long_Term;
         uint32_t PackedState = Owner->PackedState;
         Owner->Status = 0;
-        PackedState &= 0xfffffc00u;
+        PackedState &= ~IVP_Impact_Solver_Long_Term::PACKED_STATE_RESET_MASK;
         Owner->PackedState = PackedState;
         Candidate->Owner = Owner;
         ++Environment->long_term_solver_count;
@@ -128,12 +122,13 @@ namespace
 
     // A FULL DWORD read/modify/write of PackedState, which overlays the byte
     // `StateProcessed` (the impact code in ivp_impact.cpp reads the same packed
-    // dword). Bit 0x200 cleared, 0x100 set when the closest point
+    // dword). FrictionIsBroken = 1 when the closest point
     // falls OUTSIDE the matched feature (outside the triangle, or outside the
     // segment's [0,1] range).
     inline void IVP_FlagOwnerContactOutsideFeature(IVP_Impact_Solver_Long_Term* Owner)
     {
-        Owner->PackedState = (Owner->PackedState & 0xFFFFFDFFu) | 0x00000100u;
+        Owner->PackedState = (Owner->PackedState & ~IVP_Impact_Solver_Long_Term::FRICTION_IS_BROKEN_MASK)
+                             | IVP_Impact_Solver_Long_Term::FRICTION_IS_BROKEN_TRUE;
     }
 
     // The owner's ContactNormalWS and TangentAxis0 are 16-byte slots handed to
@@ -460,7 +455,7 @@ void IVP_Contact_Point::UpdateContactFrame()
 
     // ---- side 1, object1's core ----
     IVP_Core* const Core0 = Synapse1.l_obj->core;
-    if ((*reinterpret_cast<const uint8_t*>(Core0) & 0x0Cu) != 0)
+    if ((Core0->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0)
     {
         RelativeSpeed.x = 0.0f;
         RelativeSpeed.y = 0.0f;
@@ -513,7 +508,7 @@ void IVP_Contact_Point::UpdateContactFrame()
 
     // ---- side 2, object2's core: the same with its own operand order ----
     IVP_Core* const Core1 = Synapse2.l_obj->core;
-    if ((*reinterpret_cast<const uint8_t*>(Core1) & 0x0Cu) != 0)
+    if ((Core1->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0)
     {
         NewOwner->CoordOS[1].x = 0.0f;
         NewOwner->CoordOS[1].y = 0.0f;
@@ -591,7 +586,7 @@ void IVP_Contact_Point::UpdateContactFrame()
 // The caller passes its friction system as Manager.
 // The live count starts at n_elems and each element is re-read per iteration;
 // Record->Owner is read AFTER UpdateContactFrame (which replaces it). A record
-// whose owner's PackedState is 0x100 under mask 0x300 is removed
+// whose owner's FrictionIsBroken is 1 is removed
 // (RemoveDistFromSystem) and not counted.
 // Retail: 0x06355c10
 int IVP_ListManager_CorePairEntry::RefreshAttachedCtxAndCountLive(IVP_ListManager* Manager)
@@ -607,7 +602,7 @@ int IVP_ListManager_CorePairEntry::RefreshAttachedCtxAndCountLive(IVP_ListManage
         Record->PopulateOwner(Owner);
 
         const uint32_t PackedState = Owner->PackedState;
-        if ((PackedState & 0x300) == 0x100)
+        if ((PackedState & IVP_Impact_Solver_Long_Term::FRICTION_IS_BROKEN_MASK) == IVP_Impact_Solver_Long_Term::FRICTION_IS_BROKEN_TRUE)
         {
             --LiveCount;
             Manager->RemoveDistFromSystem(Record);

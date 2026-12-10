@@ -382,6 +382,10 @@ namespace
         return Value;
     }
 
+    // The smallest Det*Det the friction row solve accepts: the float one ulp
+    // above 1e-20f, by its bits.
+    constexpr uint32_t FRICTION_ROW_MIN_DET_SQUARED_BITS = 0x1e3ce509u;
+
     // The 2x2 solve both paths of IVP_ApplyContactReactionPair inline, from the
     // context's A00 = A[0][0], A01 = A[0][1], A11 = A[1][1]:
     // Det = A00*A11 - A01*A01 kept; Det*Det below 1e-20 (the float one ulp
@@ -394,7 +398,7 @@ namespace
         const double A01 = Ctx.A[0][1];
         const double A11 = Ctx.A[1][1];
         const double Det = A00 * A11 - A01 * A01;
-        if (!(Det * Det >= (double)(IVP_Contact_Float_From_Bits(0x1e3ce509u))))
+        if (!(Det * Det >= (double)(IVP_Contact_Float_From_Bits(FRICTION_ROW_MIN_DET_SQUARED_BITS))))
         {
             return false;
         }
@@ -1139,8 +1143,10 @@ namespace
     // lenSq below 1e-10f or unordered leaves V untouched and returns 0;
     // otherwise each component becomes float(c * 1/sqrt(lenSq)) and
     // lenSq * (1/sqrt(lenSq)) is returned unrounded. Serves both of the
-    // original's normalize functions: the one that returns a success flag and
-    // the one that returns the length.
+    // original's normalize functions, the one that returns a success flag and
+    // the one that returns the length: both do the same arithmetic on V and
+    // differ only in the return value, which the callers of the flag version
+    // ignore.
     // Retail: 0x06347e90
     double IVP_NormalizeX87(Vector* V)
     {
@@ -1491,8 +1497,8 @@ namespace
     };
 } // namespace
 
-//   Obj0 = synapse[(StateFlags >> 8) & 3].l_obj, Obj1 = synapse[((StateFlags
-//     ^ 0x100) >> 8) & 3].l_obj; Core0/Core1 = their friction_core. When
+//   Obj0 / Obj1 = the sorted synapses' objects (as get_sorted_synapse);
+//     Core0/Core1 = their friction_core. When
 //     Core0 has IVP_CORE_PHYSICAL_UNMOVEABLE the two cores swap (the objects
 //     do not).
 //   Info0 = Core0->ObjectHashMap; cp = IVP_FindOrCreatePairRecord(this, &Tag).
@@ -1501,7 +1507,7 @@ namespace
 //     cp->PopulateOwner(cp->Owner); return cp.
 //   New cp -> the same two calls under bCallRecalcSvals; event
 //     {Obj0->environment, cp->Owner, cp}; notify_friction_created on that
-//     environment; for Obj0 then Obj1 with flags bit 0x2000 ->
+//     environment; for Obj0 then Obj1 with COLLISION_LISTENER_EXISTS ->
 //     fire_event_friction_created (Obj0's environment for both);
 //     *OutHavingNew = 1.
 //   Friction system dispatch (see the branches below).
@@ -1517,8 +1523,8 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
                                                                        IVP_Simulation_Unit* SimUnitNotDestroy,
                                                                        int32_t bCallRecalcSvals)
 {
-    IVP_Real_Object* const Obj0 = synapse[(StateFlags >> 8) & 3u].l_obj;
-    IVP_Real_Object* const Obj1 = synapse[((StateFlags ^ 0x100u) >> 8) & 3u].l_obj;
+    IVP_Real_Object* const Obj0 = synapse[(StateFlags >> SYNAPSE_SORT_SHIFT) & 3u].l_obj;
+    IVP_Real_Object* const Obj1 = synapse[((StateFlags ^ SYNAPSE_SORT_FLAG) >> SYNAPSE_SORT_SHIFT) & 3u].l_obj;
     IVP_Core* Core0 = Obj0->friction_core;
     IVP_Core* Core1 = Obj1->friction_core;
     if ((Core0->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0)
@@ -1557,11 +1563,11 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
     Event.ContactSituation = Cp->Owner;
     Event.FrictionHandle = Cp;
     ObjEnvironment->notify_friction_created(&Event);
-    if ((Obj0->flags & 0x2000u) != 0)
+    if ((Obj0->flags & IVP_Real_Object::COLLISION_LISTENER_EXISTS) != 0)
     {
         ObjEnvironment->cluster_manager->fire_event_friction_created(Obj0, &Event);
     }
-    if ((Obj1->flags & 0x2000u) != 0)
+    if ((Obj1->flags & IVP_Real_Object::COLLISION_LISTENER_EXISTS) != 0)
     {
         ObjEnvironment->cluster_manager->fire_event_friction_created(Obj1, &Event);
     }

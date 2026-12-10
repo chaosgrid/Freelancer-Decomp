@@ -14,9 +14,10 @@ class IVP_Event_Sim; // ivp_controller.h
 // ============================================================================
 // IVP_Simulation_Unit: a group of cores simulated together, created by
 // IVP_Core's constructor.
-//   State             only the low byte is read (signed < 8: active, else
-//                     sleeping); it selects which of the manager's two lists
-//                     (sim_units_head / still_units_head) holds the unit.
+//   State             the low byte (signed < 8: active, else sleeping)
+//                     selects which of the manager's two lists
+//                     (sim_units_head / still_units_head) holds the unit; the
+//                     flag fields above it are listed with the class.
 //   Prev / Next       links within that list.
 //   Cores             inline buffer of 2.
 //   ControllerBuckets no inline buffer (always heap-grown).
@@ -33,6 +34,22 @@ struct IVP_Sim_Unit_Controller_Bucket
 class IVP_Simulation_Unit
 {
 public:
+    // State: the movement state (EIVP_MovementState) in the low byte, then flag fields.
+    enum : uint32_t
+    {
+        MOVEMENT_STATE_MASK = 0xffu,
+        // Bits 8-9: the unit's cores or controllers changed; the next PSI step
+        // rebalances the unit (rebalance_and_clear_topology_flag).
+        TOPOLOGY_CHANGED_MASK = 0x300u,
+        TOPOLOGY_CHANGED_TRUE = 0x100u,
+        // Bits 10-11: a core of the unit moved faster than 1 in this PSI step.
+        FAST_CORE_MASK = 0xc00u,
+        FAST_CORE_TRUE = 0x400u,
+        // Bits 12-13: after a step without a fast core, the previous step's
+        // FAST_CORE field (the unit has just slowed down).
+        JUST_SLOWED_DOWN_MASK = 0x3000u,
+    };
+
     uint32_t State;
     IVP_Simulation_Unit* Prev;
     IVP_Simulation_Unit* Next;
@@ -84,8 +101,15 @@ public:
     int update_motion_and_maybe_sleep(IVP_Environment* Environment);
 
     // Clear and rebuild the controller buckets, rebalance (split off
-    // disconnected core groups), then clear State bits 0x300.
+    // disconnected core groups), then clear TOPOLOGY_CHANGED_MASK.
     void rebalance_and_clear_topology_flag();
+
+    // Sets the TOPOLOGY_CHANGED field to TOPOLOGY_CHANGED_TRUE. The mask keeps
+    // the bit being set, as the original does.
+    void mark_topology_changed()
+    {
+        State = (State & ~(TOPOLOGY_CHANGED_MASK & ~TOPOLOGY_CHANGED_TRUE)) | TOPOLOGY_CHANGED_TRUE;
+    }
 
     // Does a bucket keyed by Controller exist? (The original keeps this and
     // find_controller_bucket_index as separate functions.)

@@ -173,6 +173,8 @@ void IVP_Sphere_Object_Query::collect_objects_in_node(IVP_OV_Node* Node, const I
         }
         else if (Type == IVP_BALL)
         {
+            // Local is in slot space, the core centre in world space; the
+            // original compares the two as they are.
             if (IVP_SphereTouchesSphere(&Local, Radius, &Core->MWorldFCore.vv, Core->UpperLimitRadius) != 0)
             {
                 Found.Add(Object);

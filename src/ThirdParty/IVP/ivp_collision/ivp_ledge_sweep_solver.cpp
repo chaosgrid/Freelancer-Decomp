@@ -167,7 +167,7 @@ void IVP_Ledge_Sweep_Evaluator::RefineContactTime(IVP_Time *OutTime,
 // Returns 1 and writes *OutTime when a contact time at or before the end of
 // the interval was found, 0 otherwise.
 //
-// CACHE-SLOT BOUND. The only guard, as in the original, is an exact `== 20`
+// CACHE-SLOT BOUND. The only guard, as in the original, is an exact `== LAST_SLOT`
 // test made AFTER the slot has been indexed. Safe only because a step never
 // exceeds the remaining interval; a caller passing an interval longer than
 // 21/200 s would walk off FrameAtSlot[] into FrameStorage[]. Kept unclamped.
@@ -315,8 +315,8 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
             return 1;
         }
 
-        // Exact equality with 20 -- see CACHE-SLOT BOUND above.
-        if (Slot == 0x14)
+        // Exact equality with the last slot -- see CACHE-SLOT BOUND above.
+        if (Slot == IVP_Sweep_Frame_Cache::LAST_SLOT)
         {
             return 0;
         }
@@ -438,8 +438,8 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact(float Threshold, flo
         const float WorkTimeBase = (float)(WorkTimeBaseExt);
         const float WorkTimeOffset = (float)(WorkTimeOffsetExt);
 
-        // No `Slot == 20` guard in this function; the bound rests on Advance
-        // never exceeding the remaining interval.
+        // No `Slot == LAST_SLOT` guard in this function, as in the original;
+        // the bound rests on Advance never exceeding the remaining interval.
         Slot = Slot + StepCount;
 
         IVP_Time SlotTime;
@@ -530,9 +530,9 @@ void IVP_Sweep_Frame_Cache::Init(IVP_NarrowPhaseCacheSlot *Source)
 
     IVP_U_Matrix *const PreparedFrame = &Source->WorldTransform;
 
-    if (MovementByte < 8)
+    if (MovementByte < IVP_MT_NOT_SIM)
     {
-        for (int SlotIndex = 20; SlotIndex >= 1; --SlotIndex)
+        for (int SlotIndex = LAST_SLOT; SlotIndex >= 1; --SlotIndex)
         {
             this->FrameAtSlot[SlotIndex] = 0;
         }
@@ -540,7 +540,7 @@ void IVP_Sweep_Frame_Cache::Init(IVP_NarrowPhaseCacheSlot *Source)
     }
     else
     {
-        for (int SlotIndex = 20; SlotIndex >= 0; --SlotIndex)
+        for (int SlotIndex = LAST_SLOT; SlotIndex >= 0; --SlotIndex)
         {
             this->FrameAtSlot[SlotIndex] = PreparedFrame;
         }
@@ -1032,7 +1032,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
 
     // Same ramp index as IVP_Ledge_Mindist::RescheduleCollisionEvent
     // (ivp_mindist.cpp).
-    const uint32_t RampIndex = (LedgeMindist->StateFlags >> 22) & 0xff;
+    const uint32_t RampIndex = (LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff;
     const float Ramp = SweepToleranceRamp(RampIndex);
 
     const float InnerThreshold = CombinedRadius * 0.5f + SweepToleranceBase();
@@ -1053,7 +1053,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
     // The dispatcher zeroed OutCode before calling.
     if (Hit != 0)
     {
-        this->OutCode = 0x20;
+        this->OutCode = IVP_COLL_PF_COLL;
     }
 }
 
@@ -1122,7 +1122,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
     // The same scalar block as EstimateBallVsLedgeFaceContact.
     const IVP_Ledge_Mindist *const LedgeMindist = this->Mindist;
     const float CombinedRadius = LedgeMindist->CombinedRadius;
-    const uint32_t RampIndex = (LedgeMindist->StateFlags >> 22) & 0xff;
+    const uint32_t RampIndex = (LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff;
     const float Ramp = SweepToleranceRamp(RampIndex);
     const float InnerThreshold = CombinedRadius * 0.5f + SweepToleranceBase();
     float KnownDistance = CombinedRadius + LedgeMindist->SeparationGap;
@@ -1136,7 +1136,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
             &CacheA, &CacheB, &KnownDistance,
             &this->OutEvent) != 0)
     {
-        this->OutCode = 0x20;
+        this->OutCode = IVP_COLL_PF_COLL;
     }
 
     // ---- Pass 2: the edge fan around that same vertex of A -------------------
@@ -1223,7 +1223,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
                     &CacheA, &CacheB, &Alignment,
                     &this->OutEvent) != 0)
             {
-                this->OutCode = 0x21;
+                this->OutCode = IVP_COLL_PF_NPF;
             }
         }
 
@@ -1346,7 +1346,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
     }
 
     // The same ramp index, used on its own as the outer threshold.
-    const uint32_t RampIndex = (LedgeMindist->StateFlags >> 22) & 0xff;
+    const uint32_t RampIndex = (LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff;
     const float Ramp = SweepToleranceRamp(RampIndex);
 
     if (EdgeEdge.SearchContactTimeFromContact(
@@ -1356,7 +1356,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
             &CacheA, &CacheB, 0,
             &this->OutEvent) != 0)
     {
-        this->OutCode = 0x40;
+        this->OutCode = IVP_COLL_KK_COLL;
     }
 
     // ---- Test 2: the parallel-edge degeneracy guard --------------------------
@@ -1377,7 +1377,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
             &CacheA, &CacheB, 0,
             &this->OutEvent) != 0)
     {
-        this->OutCode = 0x41;
+        this->OutCode = IVP_COLL_KK_PARALLEL;
     }
 
     // ---- Test 3: the four edge-direction-versus-face tests -------------------
@@ -1441,7 +1441,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
                 FanFirstCache[FanIndex], FanSecondCache[FanIndex], 0,
                 &this->OutEvent) != 0)
         {
-            this->OutCode = 0x42;
+            this->OutCode = IVP_COLL_KK_PF;
         }
     }
 }
@@ -1520,7 +1520,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
 
     const IVP_Ledge_Mindist *const LedgeMindist = this->Mindist;
     const float CombinedRadius = LedgeMindist->CombinedRadius;
-    const uint32_t RampIndex = (LedgeMindist->StateFlags >> 22) & 0xff;
+    const uint32_t RampIndex = (LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff;
     const float Ramp = SweepToleranceRamp(RampIndex);
 
     Moment.Bias = (Ramp + CombinedRadius) * 0.5f;
@@ -1556,7 +1556,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
             &CacheA, &CacheB, 0,
             &this->OutEvent) != 0)
     {
-        this->OutCode = 0x30;
+        this->OutCode = IVP_COLL_PK_COLL;
     }
 
     // ---- Pass 2: the vertex against B's two edge-side planes -----------------
@@ -1615,7 +1615,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
                 &CacheA, &CacheB, 0,
                 &this->OutEvent) != 0)
         {
-            this->OutCode = 0x31;
+            this->OutCode = IVP_COLL_PK_PF;
         }
     }
 
@@ -1656,7 +1656,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
 
     // min(Gap, Ramp) with RAMP winning ties -- the opposite tie-break from
     // EstimateLedgeVertexVsLedgeFaceContact's min. Both as in the original.
-    const float FanRamp = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
+    const float FanRamp = SweepToleranceRamp((LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff);
     const float GapOrRamp = (SeparationGap >= FanRamp) ? FanRamp : SeparationGap;
 
     // Rounded once; the threshold is NEGATIVE (note 1).
@@ -1686,7 +1686,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
                 &CacheA, &CacheB, 0,
                 &this->OutEvent) != 0)
         {
-            this->OutCode = 0x32;
+            this->OutCode = IVP_COLL_PK_KK;
         }
 
         if (Cursor == EdgeA)
@@ -1743,7 +1743,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsBallContact(
 
     const IVP_Ledge_Mindist *const LedgeMindist = this->Mindist;
     const float CombinedRadius = LedgeMindist->CombinedRadius;
-    const float Ramp = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
+    const float Ramp = SweepToleranceRamp((LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff);
 
     if (CenterDistance.SearchContactTimeFromContact(
             Ramp + CombinedRadius,
@@ -1753,9 +1753,8 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsBallContact(
             &CacheA, &CacheB, 0,
             &this->OutEvent) != 0)
     {
-        // The lowest event code in the family (0x2x ledge-face, 0x3x
-        // vertex-edge, 0x4x edge-edge).
-        this->OutCode = 0x10;
+        // Ball against ball is a point-point pair.
+        this->OutCode = IVP_COLL_PP_COLL;
     }
 }
 
@@ -1825,7 +1824,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
 
     // The shared scalar block, with a NULL known distance.
     const float CombinedRadius = LedgeMindist->CombinedRadius;
-    const uint32_t RampIndex = (LedgeMindist->StateFlags >> 22) & 0xff;
+    const uint32_t RampIndex = (LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff;
     const float Ramp = SweepToleranceRamp(RampIndex);
 
     if (VertexVertex.SearchContactTimeFromContact(
@@ -1836,7 +1835,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
             &CacheA, &CacheB, 0,
             &this->OutEvent) != 0)
     {
-        this->OutCode = 0x10;
+        this->OutCode = IVP_COLL_PP_COLL;
     }
 
     // ---- The two pass-2 speed bounds ---------------------------------------
@@ -1869,7 +1868,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
 
     // The ramp index is recomputed, as in the original; the square stays
     // unrounded.
-    const float RampAgain = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
+    const float RampAgain = SweepToleranceRamp((LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff);
     const double RampSquared = (double)(RampAgain) * RampAgain;
 
     // min(Span^2, Ramp^2), Ramp^2 winning ties; the compare uses the unrounded
@@ -1950,7 +1949,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
                     CacheOther, CacheSelf, 0,
                     &this->OutEvent) != 0)
             {
-                this->OutCode = 0x11;
+                this->OutCode = IVP_COLL_PP_PK;
             }
 
             if (Cursor == EdgeSelf)
@@ -2018,7 +2017,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact(
 
     // The shared scalar block, NULL known distance.
     const float CombinedRadius = LedgeMindist->CombinedRadius;
-    const float Ramp = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
+    const float Ramp = SweepToleranceRamp((LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff);
 
     if (OriginVertex.SearchContactTimeFromContact(
             Ramp + CombinedRadius,
@@ -2028,7 +2027,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact(
             &CacheA, &CacheB, 0,
             &this->OutEvent) != 0)
     {
-        this->OutCode = 0x10;
+        this->OutCode = IVP_COLL_PP_COLL;
     }
 
     // ---- The pass-2 speed bound --------------------------------------------
@@ -2047,7 +2046,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact(
     // Same min(Span^2, Ramp^2) as EstimateLedgeVertexVsLedgeVertexContact,
     // then scaled by CoreB's
     // DAngularLimitFactor and negated.
-    const float RampAgain = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
+    const float RampAgain = SweepToleranceRamp((LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff);
     const double RampSquared = (double)(RampAgain) * RampAgain;
     const double SpanSquaredExt = (double)(Span) * Span;
     const float SpanSquared = (float)(SpanSquaredExt);
@@ -2103,7 +2102,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact(
                 &CacheA, &CacheB, 0,
                 &this->OutEvent) != 0)
         {
-            this->OutCode = 0x11;
+            this->OutCode = IVP_COLL_PP_PK;
         }
 
         if (Cursor == EdgeB)
@@ -2179,7 +2178,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
     // The moment evaluator adds the bias to its moment dot product before the min
     // against the moment's own length.
     const float CombinedRadius = LedgeMindist->CombinedRadius;
-    const float Ramp = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
+    const float Ramp = SweepToleranceRamp((LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff);
     EdgeMoment.Bias = (Ramp + CombinedRadius) * 0.5f;
 
     IVP_U_Point WorldVertexB;
@@ -2202,7 +2201,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
     EdgeMoment.MeasureB.normize();
 
     // The ramp index is recomputed here, as in the original.
-    const float RampAgain = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
+    const float RampAgain = SweepToleranceRamp((LedgeMindist->StateFlags >> IVP_Mindist_Base::COLL_DIST_SELECTOR_SHIFT) & 0xff);
 
     if (EdgeMoment.SearchContactTimeFromContact(
             RampAgain + CombinedRadius,
@@ -2212,7 +2211,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
             &CacheA, &CacheB, 0,
             &this->OutEvent) != 0)
     {
-        this->OutCode = 0x30;
+        this->OutCode = IVP_COLL_PK_COLL;
     }
 
     // ---- Pass 2: the two side planes through this edge ----------------------
@@ -2272,7 +2271,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
                 &CacheA, &CacheB, 0,
                 &this->OutEvent) != 0)
         {
-            this->OutCode = 0x31;
+            this->OutCode = IVP_COLL_PK_PF;
         }
     }
 }
@@ -2340,7 +2339,7 @@ void IVP_SweepEstimate_BallVsLedge(IVP_Sweep_Estimator_Context *Ctx)
     SideB.Object = ObjectB;
 
     // Cleared before dispatch; the drivers only write nonzero codes.
-    Ctx->OutCode = 0;
+    Ctx->OutCode = IVP_COLL_NONE;
 
     // All arms receive the UNMASKED feature edge.
     switch (Mindist->synapse[1].status)
@@ -2382,7 +2381,7 @@ void IVP_SweepEstimate_BallVsBall(IVP_Sweep_Estimator_Context *Ctx)
     IVP_NarrowPhaseCacheSlot *const SourceB =
         ObjectB->ResolveNarrowPhaseCacheSlot();
 
-    Ctx->OutCode = 0;
+    Ctx->OutCode = IVP_COLL_NONE;
 
     Ctx->EstimateBallVsBallContact(SourceA, SourceB);
 
@@ -2395,7 +2394,7 @@ void IVP_SweepEstimate_BallVsBall(IVP_Sweep_Estimator_Context *Ctx)
 // ============================================================================
 // IVP_SweepEstimate_LedgeVsLedge
 // Both sides are ledges; which synapse is "A" is chosen at run time by
-// StateFlags bit 8 (TagB is TagA with bit 0 toggled). The `& 3` is kept
+// SYNAPSE_SORT_FLAG (TagB is TagA with bit 0 toggled). The `& 3` is kept
 // rather than `& 1` because it is what the original computes, so a StateFlags
 // with bit 9 set indexes the same place as in the original.
 // ============================================================================
@@ -2404,8 +2403,8 @@ void IVP_SweepEstimate_LedgeVsLedge(IVP_Sweep_Estimator_Context *Ctx)
 {
     IVP_Ledge_Mindist *const Mindist = Ctx->Mindist;
 
-    const uint32_t TagA = (Mindist->StateFlags >> 8) & 3;
-    const uint32_t TagB = ((Mindist->StateFlags ^ 0x100) >> 8) & 3;
+    const uint32_t TagA = (Mindist->StateFlags >> IVP_Mindist_Base::SYNAPSE_SORT_SHIFT) & 3;
+    const uint32_t TagB = ((Mindist->StateFlags ^ IVP_Mindist_Base::SYNAPSE_SORT_FLAG) >> IVP_Mindist_Base::SYNAPSE_SORT_SHIFT) & 3;
 
     IVP_Synapse_Real *const SynapseA = &Mindist->synapse[TagA];
     IVP_Synapse_Real *const SynapseB = &Mindist->synapse[TagB];
@@ -2433,7 +2432,7 @@ void IVP_SweepEstimate_LedgeVsLedge(IVP_Sweep_Estimator_Context *Ctx)
         ObjectB->ResolveNarrowPhaseCacheSlot();
     SideB.Object = ObjectB;
 
-    Ctx->OutCode = 0;
+    Ctx->OutCode = IVP_COLL_NONE;
 
     // Unhandled combinations are null-store traps: IVP_SYNAPSE_EDGE on side A
     // accepts only IVP_SYNAPSE_EDGE on B; IVP_SYNAPSE_POLY and

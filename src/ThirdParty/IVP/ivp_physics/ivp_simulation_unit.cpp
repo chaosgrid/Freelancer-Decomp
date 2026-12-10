@@ -592,7 +592,7 @@ void IVP_Simulation_Unit::rebalance_and_clear_topology_flag()
     clear_controller_buckets();
     rebuild_controller_buckets();
     rebalance();
-    State &= 0xFFFFFCFFu; // clears bits 0x300
+    State &= ~TOPOLOGY_CHANGED_MASK;
 }
 
 // Helpers local to this file.
@@ -639,7 +639,7 @@ namespace
 //   - Every controller bucket, last first: do_simulation_controller.
 //   - Every core appended to OutputCoreList, last first.
 //   - Cooldown expired -> update_motion_and_maybe_sleep. Every object of every
-//     core, last first: recalc_invalid_mindists. State & 0x300 ->
+//     core, last first: recalc_invalid_mindists. TOPOLOGY_CHANGED_MASK ->
 //     rebalance_and_clear_topology_flag.
 //   - The busy word is decremented and the arena rewound (reset_chunks).
 // Retail: 0x063496a0
@@ -672,7 +672,7 @@ void IVP_Simulation_Unit::simulate_single_sim_unit_psi(IVP_Event_Sim* EventSim, 
     bool CooldownExpired;
     if (static_cast<int32_t>(Verdict) < 0)
     {
-        State = (State & 0xFFFFF7FFu) | 0x400u;
+        State = (State & ~FAST_CORE_MASK) | FAST_CORE_TRUE;
         --(*CooldownTimer);
         if (*CooldownTimer == 0)
         {
@@ -689,15 +689,16 @@ void IVP_Simulation_Unit::simulate_single_sim_unit_psi(IVP_Event_Sim* EventSim, 
     }
     else
     {
+        // JUST_SLOWED_DOWN takes the FAST_CORE field (sign-extended), which is then cleared.
         uint32_t StateVerdict = State;
         const uint32_t Shifted = static_cast<uint32_t>(static_cast<int32_t>(StateVerdict << 0x14) >> 0x12);
-        StateVerdict = ((Shifted ^ StateVerdict) & 0x3000u) ^ StateVerdict;
+        StateVerdict = ((Shifted ^ StateVerdict) & JUST_SLOWED_DOWN_MASK) ^ StateVerdict;
         State = StateVerdict;
-        if ((StateVerdict & 0x3000u) != 0)
+        if ((StateVerdict & JUST_SLOWED_DOWN_MASK) != 0)
         {
             update_cores_last_motion_time();
         }
-        State &= 0xFFFFF3FFu;
+        State &= ~FAST_CORE_MASK;
 
         --(*CooldownTimer);
         if (*CooldownTimer == 0)
@@ -739,7 +740,7 @@ void IVP_Simulation_Unit::simulate_single_sim_unit_psi(IVP_Event_Sim* EventSim, 
         }
     }
 
-    if ((State & 0x300u) != 0)
+    if ((State & TOPOLOGY_CHANGED_MASK) != 0)
     {
         rebalance_and_clear_topology_flag();
     }

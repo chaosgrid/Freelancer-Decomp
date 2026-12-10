@@ -11,16 +11,11 @@
 #include "../ivp_physics/ivp_environment.h"
 #include "../ivp_physics/ivp_ov_element.h" // IVP_Mindist_Manager
 #include "../ivp_physics/ivp_material.h"
-#include "ivp_listmanager_topology.h"
 #include "../ivp_utility/ivp_core_trap.h"
-#include "../ivp_utility/ivp_signed_byte.h"
 #include "Common/PhySys.h"
-#include "ivp_ledge_sweep_solver.h"
 #include "ivp_mindist_create.h" // IVP_Create_Exact_Mindists (SpawnOrDeferChild)
-#include "IVP/ivp_phantom.h"
 #include "ivp_mindist_minimize.h"
 #include "ivp_compact_ledge_solver.h"
-#include "../ivp_physics/ivp_impact.h"
 #include "ivp_compact_surface.h"
 #include <cmath>
 #include <cstdlib>
@@ -97,7 +92,7 @@ IVP_Complex_Mindist::~IVP_Complex_Mindist()
 
 // The caller insert_lazy_mindist passes the manager; it is not read. Over the
 // spawn cap -> return; else WinnerFlag, the intra-object collision range
-// (get_coll_range_intra_objects), StateFlags = (x & 0xffd3ffff) | 0x100000,
+// (get_coll_range_intra_objects), status STATUS_HULL_RECURSIVE,
 // SpawnOrDeferChild(R0 + R1). No DetachMindist and no insert_hull_mindist here
 // (unlike do_impact / exact_mindist_went_invalid).
 // Retail: 0x06362840
@@ -113,7 +108,7 @@ void IVP_Complex_Mindist::RecalcWinnerLedgePair(IVP_Mindist_Manager* /*Manager*/
     float Range0;
     float Range1;
     Object0->environment->range_manager->get_coll_range_intra_objects(Object0, synapse[1].l_obj, &Range0, &Range1);
-    StateFlags = (StateFlags & 0xffd3ffffu) | 0x100000u;
+    StateFlags = (StateFlags & ~STATUS_MASK) | STATUS_HULL_RECURSIVE;
     SpawnOrDeferChild((float)((double)(Range0) + Range1));
 }
 
@@ -137,8 +132,8 @@ void IVP_Complex_Mindist::RecalcWinnerLedgePair(IVP_Mindist_Manager* /*Manager*/
 //     Any other B -> null-store trap -> epilogue.
 //   A = IVP_SYNAPSE_POLY: FeatureA's triangle bit 31: set -> 0, clear -> hand-off.
 //   Epilogue: DetachMindist (env's manager), the intra-object
-//     range, insert_hull_mindist(R0 + R1), StateFlags = (x & 0xffd3ffff) |
-//     0x100000, SpawnOrDeferChild(R0 + R1).
+//     range, insert_hull_mindist(R0 + R1), status STATUS_HULL_RECURSIVE,
+//     SpawnOrDeferChild(R0 + R1).
 // Retail: 0x06362650
 void IVP_Complex_Mindist::do_impact()
 {
@@ -225,7 +220,7 @@ void IVP_Complex_Mindist::do_impact()
     float Range1;
     Env->range_manager->get_coll_range_intra_objects(Object0, synapse[1].l_obj, &Range0, &Range1);
     IVP_InsertHullMindist(this, (float)((double)(Range0) + Range1));
-    StateFlags = (StateFlags & 0xffd3ffffu) | 0x100000u;
+    StateFlags = (StateFlags & ~STATUS_MASK) | STATUS_HULL_RECURSIVE;
     SpawnOrDeferChild((float)((double)(Range0) + Range1));
 }
 
@@ -250,7 +245,7 @@ void IVP_Complex_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manage
     float Range1;
     Object0->environment->range_manager->get_coll_range_intra_objects(Object0, synapse[1].l_obj, &Range0, &Range1);
     IVP_InsertHullMindist(this, (float)((double)(Range0) + Range1));
-    StateFlags = (StateFlags & 0xffd3ffffu) | 0x100000u;
+    StateFlags = (StateFlags & ~STATUS_MASK) | STATUS_HULL_RECURSIVE;
     SpawnOrDeferChild((float)((double)(Range0) + Range1));
 }
 
@@ -279,8 +274,8 @@ void IVP_Complex_Mindist::SpawnOrDeferChild(float Radius)
     change_spawned_mindist_count(static_cast<int32_t>(Children.n_elems) - OldCount);
 }
 
-// Drop back out of complex/recursive tracking, then clear bits
-// 12/13 of StateFlags.
+// Drop back out of complex/recursive tracking, then clear the
+// mindist_function field.
 // Retail: 0x06362d60
 void IVP_Complex_Mindist::DeactivateToSimple()
 {
@@ -288,12 +283,12 @@ void IVP_Complex_Mindist::DeactivateToSimple()
     IVP_Mindist_Manager* const Manager = synapse[0].l_obj->environment->mindist_manager;
     Manager->remove_hull_mindist(this);
     Manager->insert_exact_mindist_no_recalc(this);
-    StateFlags &= 0xffffcfffu;
+    StateFlags &= ~FUNCTION_MASK;
 }
 
 // The library's rec_hull_limit_exceeded_event, reached from
 // IVP_Ledge_Mindist::hull_limit_exceeded_event when
-// (StateFlags & 0x3c0000) == 0x100000. A valid mindist whose SeparationGap
+// the status is STATUS_HULL_RECURSIVE. A valid mindist whose SeparationGap
 // exceeds G_IVP_MindistSettings.friction_dist (<= or unordered skips) drops back to
 // simple tracking; otherwise ++env->range_intra_exceeded, respawn the
 // children, and re-key both hull pool entries by the intra-object ranges
@@ -303,7 +298,7 @@ void IVP_Complex_Mindist::RecalcAndMaybeDeactivate()
 {
     recalc_mindist(); // result unused
 
-    if (((StateFlags & 0xc000u) == 0) && (SeparationGap > G_IVP_MindistSettings.friction_dist))
+    if (((StateFlags & RECALC_RESULT_MASK) == 0) &&(SeparationGap > G_IVP_MindistSettings.friction_dist))
     {
         DeactivateToSimple();
         return;
@@ -336,8 +331,10 @@ void IVP_Complex_Mindist::RecalcAndMaybeDeactivate()
 
 // Delete every child from the top down (null entries skipped,
 // elems re-read), report -n (n = the count on entry) through
-// change_spawned_mindist_count, then clear the vector (elems is freed unless
-// it is the vector's inline storage).
+// change_spawned_mindist_count, then clear the vector. IVP_U_Vector::Clear
+// keeps elems when it points right after the vector, where a fixed-size
+// vector has its inline buffer; Children has none (SpawnedMindistCount follows
+// it), so its heap block is always freed.
 // Retail: 0x06362a30
 void IVP_Complex_Mindist::ClearChildren()
 {

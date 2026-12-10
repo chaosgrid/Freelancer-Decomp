@@ -46,7 +46,8 @@ namespace
                 std::free(List.Elems);
         }
 
-        // Grow when full, then store.
+        // Grow when full, then store. The original has a function for the grow
+        // check only; its callers store and count inline.
         void Add(const IVP_Compact_Ledge* Ledge)
         {
             if (List.Count >= List.Capacity)

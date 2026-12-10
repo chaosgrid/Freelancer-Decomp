@@ -617,7 +617,7 @@ int IVP_Linear_Constraint_Solver::InitAndSolveLc(float* A, float* B, float* X, i
     FullAMatrix.Columns = N;
     FullAMatrix.MatrixValues = A;
     TestEps = SolverEps * 1000.0f;
-    SubSolverStatus = 0;
+    SubSolverStatus = SUB_SOLVER_LU_VALID;
     MaxStepLen = 10000.0f;
     LuMatrix.AlignedRowLen = AlignedSize;
     LuMatrix.NSub = 0;
@@ -668,10 +668,10 @@ int IVP_Linear_Constraint_Solver::InitAndSolveLc(float* A, float* B, float* X, i
 // Retail: 0x06366b10
 void IVP_Linear_Constraint_Solver::RemoveVariableFromLU(int Index)
 {
-    if (SubSolverStatus == 0)
+    if (SubSolverStatus == SUB_SOLVER_LU_VALID)
     {
         if (LuMatrix.RemoveRowAndColumn(Index) != 1)
-            SubSolverStatus = 2;
+            SubSolverStatus = SUB_SOLVER_LU_FAILED;
         return;
     }
     LuMatrix.NSub = LuMatrix.NSub - 1;
@@ -681,7 +681,7 @@ void IVP_Linear_Constraint_Solver::RemoveVariableFromLU(int Index)
 void IVP_Linear_Constraint_Solver::AddVariableToLU()
 {
     int NewVar = ActivesInactivesIgnored[RActives - 1];
-    if (SubSolverStatus != 0)
+    if (SubSolverStatus != SUB_SOLVER_LU_VALID)
     {
         LuMatrix.NSub = LuMatrix.NSub + 1;
         return;
@@ -691,7 +691,7 @@ void IVP_Linear_Constraint_Solver::AddVariableToLU()
     for (int I = 0; I < RActives - 1; ++I)
         LuMatrix.InputVec[I] = FullA[ActivesInactivesIgnored[I] * AlignedSize + NewVar];
     if (LuMatrix.AddNewRowAndColumn() != 1)
-        SubSolverStatus = 2;
+        SubSolverStatus = SUB_SOLVER_LU_FAILED;
 }
 
 // Retail: 0x06366c00
@@ -773,17 +773,17 @@ NextVariable:
         return 1;
     Var = ActivesInactivesIgnored[IgnoredPos];
 
-    if (SubSolverStatus > 0)
+    if (SubSolverStatus > SUB_SOLVER_LU_VALID)
     {
-        if (SubSolverStatus == 1 && DidRealStep != 0)
+        if (SubSolverStatus == SUB_SOLVER_REFACTOR_PENDING && DidRealStep != 0)
         {
             DoALittleRandomPermutation();
             if (SetupLUFromActives() == 1)
-                SubSolverStatus = 0;
+                SubSolverStatus = SUB_SOLVER_LU_VALID;
         }
         else
         {
-            SubSolverStatus = 1;
+            SubSolverStatus = SUB_SOLVER_REFACTOR_PENDING;
         }
     }
 
@@ -986,7 +986,7 @@ int IVP_Linear_Constraint_Solver::GetFDelta()
         return 1;
 
     int Result;
-    if (SubSolverStatus == 0)
+    if (SubSolverStatus == SUB_SOLVER_LU_VALID)
     {
         int Col = ActivesInactivesIgnored[IgnoredPos];
         for (int I = 0; I < RActives; ++I)
@@ -1083,7 +1083,7 @@ void IVP_Linear_Constraint_Solver::StartWithActives(int NumActives)
 
     if (SetupLUFromActives() == 1)
     {
-        SubSolverStatus = 0;
+        SubSolverStatus = SUB_SOLVER_LU_VALID;
         for (;;)
         {
             LuMatrix.SolveLU();
@@ -1108,7 +1108,7 @@ void IVP_Linear_Constraint_Solver::StartWithActives(int NumActives)
             IgnoredPos = IgnoredPos - 1;
             ExchangeActivesInactives(RActives, Index);
             RemoveVariableFromLU(Index);
-            if (SubSolverStatus > 0)
+            if (SubSolverStatus > SUB_SOLVER_LU_VALID)
             {
                 for (int I = 0; I < NVariables; ++I)
                 {
@@ -1137,14 +1137,14 @@ int IVP_Linear_Constraint_Solver::Restart()
         DoALittleRandomPermutation();
         if (SetupLUFromActives() == 1)
         {
-            SubSolverStatus = 0;
+            SubSolverStatus = SUB_SOLVER_LU_VALID;
             LuMatrix.SolveLU();
             for (int I = 0; I < RActives; ++I)
                 ResetX[ActivesInactivesIgnored[I]] = LuMatrix.OutVec[I];
         }
         else
         {
-            SubSolverStatus = 2;
+            SubSolverStatus = SUB_SOLVER_LU_FAILED;
             SortActivesByX();
             DoALittleRandomPermutation();
             LuSubSolver.Columns = RActives;
@@ -1198,7 +1198,7 @@ int IVP_Linear_Constraint_Solver::RemoveInvalidActives()
         RActives = RActives - 1;
         LuMatrix.NSub = LuMatrix.NSub - 1;
         --I;
-        SubSolverStatus = 1;
+        SubSolverStatus = SUB_SOLVER_REFACTOR_PENDING;
     }
     for (int I = RActives; I < IgnoredPos; ++I)
     {

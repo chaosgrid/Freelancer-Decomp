@@ -136,4 +136,4 @@ private:
     // Regrow to NewSize entries and re-insert every occupied one.
     void Rehash(int NewSize);
 };
-static_assert(sizeof(IVP_VHash_Store) == 0x14, "IVP_VHash_Store is 0x14 bytes (operator new(0x14), FUN_06344710)");
+static_assert(sizeof(IVP_VHash_Store) == 0x14, "IVP_VHash_Store is retail's 0x14-byte allocation");

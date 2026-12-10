@@ -192,11 +192,11 @@ void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IV
     LongTerm->Speed = SavedSpeed;
 
     Env->fire_event_pre_collision(&Event);
-    if ((ObjA->flags & 0x2000u) != 0)
+    if ((ObjA->flags & IVP_Real_Object::COLLISION_LISTENER_EXISTS) != 0)
     {
         Env->cluster_manager->fire_event_pre_collision(ObjA, &Event);
     }
-    if ((ObjB->flags & 0x2000u) != 0)
+    if ((ObjB->flags & IVP_Real_Object::COLLISION_LISTENER_EXISTS) != 0)
     {
         Env->cluster_manager->fire_event_pre_collision(ObjB, &Event);
     }

@@ -476,7 +476,34 @@ public:
 
     ~IVP_Real_Object() override;
 
-    uint32_t            flags;            // IVP_OBJECT_LOCATION / IVP_MOVEMENT_STATE flags
+    // flags: Ipion's packed bitfields, low bits first.
+    enum : uint32_t
+    {
+        // Bits 0-7: object_movement_state (EIVP_MovementState). Bits under
+        // MOVEMENT_MOVING_MASK are set only for IVP_MT_MOVING, SLOW and CALM.
+        MOVEMENT_STATE_MASK = 0xffu,
+        MOVEMENT_MOVING_MASK = 0x7u,
+        // Bits 8-9: collision_detection_enabled (enable_collision_detection).
+        COLLISION_DETECTION_MASK = 0x300u,
+        COLLISION_DETECTION_TRUE = 0x100u,
+        // Bits 10-11: shift_core_f_object_is_zero (ApplyLocalCsys).
+        SHIFT_CORE_IS_ZERO_MASK = 0xc00u,
+        SHIFT_CORE_IS_ZERO_TRUE = 0x400u,
+        // object_listener_exists / collision_listener_exists: when set, the cluster
+        // manager is sent the object's events. Nothing in the tree sets them.
+        OBJECT_LISTENER_EXISTS = 0x1000u,
+        COLLISION_LISTENER_EXISTS = 0x2000u,
+    };
+
+    // Flags with the movement state set to State (an EIVP_MovementState). Only
+    // the bits State leaves clear are cleared before it is or-ed in, the same
+    // result as clearing the whole byte.
+    static uint32_t WithMovementState(uint32_t Flags, uint32_t State)
+    {
+        return (Flags & ~(MOVEMENT_STATE_MASK & ~State)) | State;
+    }
+
+    uint32_t            flags;            // the bitfields above
     IVP_Anchor*         anchors;          // this object's anchor list
     IVP_SurfaceManager* surface_manager;
     char                name[8];          // 8-byte fixed string
@@ -530,8 +557,9 @@ public:
     void unlink_contact_points(bool bSilently);
 
     // The SDK's enable_collision_detection: builds the OV element
-    // (IVP_Mindist_Manager::RebuildOvElement) and sets flag 0x100, or deletes
-    // it, clears 0x300 and unlinks the contact points silently.
+    // (IVP_Mindist_Manager::RebuildOvElement) and sets COLLISION_DETECTION_TRUE,
+    // or deletes it, clears COLLISION_DETECTION_MASK and unlinks the contact
+    // points silently.
     void enable_collision_detection(bool bEnable);
 
     // The SDK's convert_to_phantom: replaces any phantom in controller_phantom
@@ -539,8 +567,9 @@ public:
     IVP_Controller_Phantom* convert_to_phantom(const IVP_Template_Phantom* Template);
 
     // Turns a phantom back into an ordinary object and returns 1 -- collision
-    // detection off, the phantom deleted, movement byte 9 -> 0x10, collision
-    // detection back on when it was enabled (flags bits 8-9 == 01) before. Port
+    // detection off, the phantom deleted, movement state IVP_MT_STATIC_PHANTOM ->
+    // IVP_MT_STATIC, collision detection back on when it was enabled
+    // (COLLISION_DETECTION_TRUE) before. Port
     // name; the SDK name is not known.
     int32_t convert_phantom_to_object();
 
@@ -550,7 +579,7 @@ public:
     void recalc_exact_mindists();
 
     // For every synapse in invalid_synapse_list_head, the mindist is re-solved
-    // (recalc_mindist) and, unless StateFlags & 0xc000 == 0x4000, moved from the
+    // (recalc_mindist) and, unless its recalc_result is INTRUSION, moved from the
     // invalid to the exact list (remove_invalid_mindist, then
     // insert_exact_mindist_no_recalc).
     void recalc_invalid_mindists();
@@ -564,7 +593,7 @@ public:
 
     // For every synapse in synapse_list_head whose two objects' cores carry
     // different MindistEventStamp values, re-runs the mindist's
-    // DispatchNarrowPhaseSolve and, unless StateFlags & 0xc000, reschedules it
+    // DispatchNarrowPhaseSolve and, unless it has a recalc_result, reschedules it
     // (RescheduleCollisionEvent(0, 2)). Port name. Callers include
     // IVP_Split_Object_From_Core.
     void recheck_mindists_of_other_cores();

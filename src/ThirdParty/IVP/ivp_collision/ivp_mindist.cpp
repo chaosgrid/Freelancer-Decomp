@@ -94,13 +94,13 @@ void IVP_Ledge_Mindist::do_impact()
 // Once per sim step (sim_step_count vs LastDispatchTick), runs
 // IVP_Mindist_Minimize_Solver (P_Finish_Counter = 0x14) through the 16-entry
 // mms_function_table, indexed by the sorted synapses' statuses.
-//   IVP_MRC_OK           -> StateFlags &= 0xffff3fff, return (no rescue push).
-//   otherwise               StateFlags = (StateFlags & 0xffff7fff) | 0x4000;
+//   IVP_MRC_OK           -> recalc_result cleared, return (no rescue push).
+//   otherwise               recalc_result = RECALC_RESULT_INTRUSION;
 //   IVP_MRC_ENDLESS_LOOP -> tail;
 //   IVP_MRC_BACKSIDE     -> proove_polypoly, up to two retries;
 //   anything else        -> CORE trap, dispatch again (no retry consumed).
-// Tail: mindist_rescue_push unless (StateFlags & 0x3000) == 0x1000
-// or (StateFlags & 0x3c0000) == 0x100000.
+// Tail: mindist_rescue_push unless the function is FUNCTION_PHANTOM or the
+// status is STATUS_HULL_RECURSIVE.
 // Retail: 0x06352cf0
 int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
 {
@@ -126,11 +126,11 @@ int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
 
         if (Result == IVP_MRC_OK)
         {
-            StateFlags &= 0xffff3fffu;
+            StateFlags &= ~RECALC_RESULT_MASK;
             return IVP_MRC_OK;
         }
 
-        StateFlags = (StateFlags & 0xffff7fffu) | 0x4000u;
+        StateFlags = (StateFlags & ~RECALC_RESULT_MASK) | RECALC_RESULT_INTRUSION;
         if (Result == IVP_MRC_ENDLESS_LOOP)
             break;
         if (Result == IVP_MRC_BACKSIDE)
@@ -144,7 +144,7 @@ int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
         IVP_CoreTrap();
     }
 
-    if ((StateFlags & 0x3000u) != 0x1000u && (StateFlags & 0x3c0000u) != 0x100000u)
+    if ((StateFlags & FUNCTION_MASK) != FUNCTION_PHANTOM && (StateFlags & STATUS_MASK) != STATUS_HULL_RECURSIVE)
         mindist_rescue_push();
 
     return Result;
@@ -178,11 +178,11 @@ int32_t IVP_Ledge_Mindist::recalc_mindist()
 
         if (Result == IVP_MRC_OK)
         {
-            StateFlags &= 0xffff3fffu;
+            StateFlags &= ~RECALC_RESULT_MASK;
             return IVP_MRC_OK;
         }
 
-        StateFlags = (StateFlags & 0xffff7fffu) | 0x4000u;
+        StateFlags = (StateFlags & ~RECALC_RESULT_MASK) | RECALC_RESULT_INTRUSION;
         if (Result == IVP_MRC_ENDLESS_LOOP)
             break;
         if (Result == IVP_MRC_BACKSIDE)
@@ -194,7 +194,7 @@ int32_t IVP_Ledge_Mindist::recalc_mindist()
         IVP_CoreTrap();
     }
 
-    if ((StateFlags & 0x3000u) != 0x1000u && (StateFlags & 0x3c0000u) != 0x100000u)
+    if ((StateFlags & FUNCTION_MASK) != FUNCTION_PHANTOM && (StateFlags & STATUS_MASK) != STATUS_HULL_RECURSIVE)
         mindist_rescue_push();
 
     return Result;
@@ -242,10 +242,10 @@ void IVP_Ledge_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 // Points that are easy to misread:
 //   a. RescheduleCollisionEvent's final horizon test (against 0.0) RETURNS on
 //      >= 0: the event is enqueued only when it lands BEFORE the next PSI.
-//   b. The StateFlags bits 22-29 update is a DECREMENT:
+//   b. The coll_dist_selector update is a DECREMENT:
 //      (S & 0xffc00000) - 1 borrows up through the zero low bits.
 //   c. IVP_DistributeHullSlack takes the first IVP_RefreshHullKeysAndSpread
-//      call when (ObjectA->flags & 7) == 0, likewise for B.
+//      call when object A is not moving (MOVEMENT_MOVING_MASK clear), likewise for B.
 // ===========================================================================
 
 // Helpers local to this file.
@@ -274,7 +274,7 @@ namespace
     // Retail: 0x06350050
     void IVP_RefreshHullKeysAndSpread(IVP_Ledge_Mindist* M, float SlackA, float SlackB)
     {
-        M->StateFlags = (M->StateFlags & 0xffd7ffffu) | 0x140000u;
+        M->StateFlags = (M->StateFlags & ~IVP_Mindist_Base::STATUS_MASK) | IVP_Mindist_Base::STATUS_HULL;
 
         // Per side, with the time read through the side object's environment:
         //   Elapsed = ((now.base - hull.LastEditTimeHi) + now.offset) - hull.LastEditTimeLo
@@ -319,12 +319,12 @@ namespace
         IVP_Real_Object* const ObjB = M->synapse[1].l_obj;
 
         // Taken when the masked flags are ZERO (see (c) above).
-        if ((ObjA->flags & 7u) == 0)
+        if ((ObjA->flags & IVP_Real_Object::MOVEMENT_MOVING_MASK) == 0)
         {
             IVP_RefreshHullKeysAndSpread(M, 0.0f, Slack);
             return;
         }
-        if ((ObjB->flags & 7u) == 0)
+        if ((ObjB->flags & IVP_Real_Object::MOVEMENT_MOVING_MASK) == 0)
         {
             IVP_RefreshHullKeysAndSpread(M, Slack, 0.0f);
             return;
@@ -360,11 +360,11 @@ namespace
 // Retail: 0x0634f320
 void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t EventMode)
 {
-    // 1. The XOR with 0x100 flips bit 8 only, so the indices are always i and
-    //    i^1. No null tests.
+    // 1. The XOR with SYNAPSE_SORT_FLAG flips bit 8 only, so the indices are
+    //    always i and i^1. No null tests.
     const uint32_t FlagsAtEntry = StateFlags;
-    const int32_t SideI = static_cast<int32_t>((FlagsAtEntry >> 8) & 3u);
-    const int32_t SideJ = static_cast<int32_t>(((FlagsAtEntry ^ 0x100u) >> 8) & 3u);
+    const int32_t SideI = static_cast<int32_t>((FlagsAtEntry >> SYNAPSE_SORT_SHIFT) & 3u);
+    const int32_t SideJ = static_cast<int32_t>(((FlagsAtEntry ^ SYNAPSE_SORT_FLAG) >> SYNAPSE_SORT_SHIFT) & 3u);
 
     IVP_Real_Object* const ObjectI = synapse[SideI].l_obj;
     IVP_Real_Object* const ObjectJ = synapse[SideJ].l_obj;
@@ -388,7 +388,7 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     // 4. COARSE GATE: threshold < gap, or unordered, is the FAR case. The ramp
     //    value is reused below.
     const uint32_t FlagsAfterDequeue = StateFlags; // re-read
-    const uint32_t ToleranceIndex = (FlagsAfterDequeue >> 22) & 0xffu;
+    const uint32_t ToleranceIndex = (FlagsAfterDequeue >> COLL_DIST_SELECTOR_SHIFT) & 0xffu;
     const float ToleranceValue = IVP_ToleranceRamp(ToleranceIndex);
     const double CoarseThreshold = (((double)(Env->delta_time) * MaxSpeedSum) * 2.1f) + ToleranceValue;
     const float Gap = SeparationGap;
@@ -438,22 +438,22 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
         return;
 
     // 8.
-    if ((FlagsAfterDequeue & 0x3000u) == 0x1000u)
+    if ((FlagsAfterDequeue & FUNCTION_MASK) == FUNCTION_PHANTOM)
         return;
 
-    if ((FlagsAfterDequeue & 0x3fc00000u) != 0)
+    if ((FlagsAfterDequeue & COLL_DIST_SELECTOR_MASK) != 0)
     {
         int32_t& Counter = IVP_ToleranceRecomputeCounter();
         const int32_t Previous = Counter;
         Counter = Previous + 1;
         if (Previous > 2)
         {
-            // In-place DECREMENT of the 8-bit tolerance index in bits 22-29
+            // In-place DECREMENT of the 8-bit coll_dist_selector
             // (fresh read of StateFlags); wraps at zero, as in the original.
             const uint32_t S = StateFlags;
             uint32_t Updated = (S & 0xffc00000u) - 1u;
             Updated ^= S;
-            Updated &= 0x3fc00000u;
+            Updated &= COLL_DIST_SELECTOR_MASK;
             Updated ^= S;
             StateFlags = Updated;
             Counter = 0;
@@ -463,8 +463,8 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     // 9. THE DISPATCH. StateFlags re-read (step 8 may have changed it);
     //    index = ShapeType[j] + ShapeType[i]*4.
     const uint32_t FlagsAtDispatch = StateFlags;
-    const int32_t DispatchJ = static_cast<int32_t>(((FlagsAtDispatch ^ 0x100u) >> 8) & 3u);
-    const int32_t DispatchI = static_cast<int32_t>((FlagsAtDispatch >> 8) & 3u);
+    const int32_t DispatchJ = static_cast<int32_t>(((FlagsAtDispatch ^ SYNAPSE_SORT_FLAG) >> SYNAPSE_SORT_SHIFT) & 3u);
+    const int32_t DispatchI = static_cast<int32_t>((FlagsAtDispatch >> SYNAPSE_SORT_SHIFT) & 3u);
     const int32_t ShapeJ = synapse[DispatchJ].status;
     const int32_t ShapeI = synapse[DispatchI].status;
 
@@ -515,7 +515,7 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
 
         // Two epsilon ladders; the second test is the low nibble of the
         // estimator's out-code.
-        const bool CoarseLadder = (EventMode == 2) || ((Ctx.OutCode & 0x0f) != 0);
+        const bool CoarseLadder = (EventMode == 2) || ((Ctx.OutCode & COLL_TYPE_SUBTYPE_MASK) != 0);
 
         const float NudgeEpsilon = CoarseLadder
                                        ? (Slack >= 1.0e-6f ? 1.0e-4f : 1.0e-3f)
@@ -553,18 +553,18 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     }
 
     // 12. ENQUEUE (the sim unit manager's event pool, key rounded once), then
-    //     fold the out-code into StateFlags' low byte.
+    //     store the out-code as the coll_type.
     EventQueueHandle = static_cast<int32_t>(
         Env->sim_unit_manager->EnqueueEvent(this, EventHi, EventLo));
     const uint32_t S = StateFlags;
-    StateFlags = S ^ ((S ^ static_cast<uint32_t>(Ctx.OutCode)) & 0xffu);
+    StateFlags = S ^ ((S ^ static_cast<uint32_t>(Ctx.OutCode)) & COLL_TYPE_MASK);
 }
 
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::UpdatePerTick
 // ---------------------------------------------------------------------------
-//   Narrow phase; invalid (0xc000) -> return; a pending out-code in the low
-//   nibble -> reschedule (0, 1); otherwise ramp[(flags >> 22) & 0xff] +
+//   Narrow phase; any recalc_result -> return; a coll_type that is not a plain
+//   collision -> reschedule (0, 1); otherwise ramp[coll_dist_selector] +
 //   mindist_change_force_dist (unrounded) > SeparationGap -> virtual
 //   do_impact, else (<= or unordered) reschedule (0, 2).
 // Retail: 0x0634fe60
@@ -572,16 +572,16 @@ void IVP_Ledge_Mindist::UpdatePerTick()
 {
     DispatchNarrowPhaseSolve();
 
-    if ((StateFlags & 0xc000u) != 0)
+    if ((StateFlags & RECALC_RESULT_MASK) != 0)
         return;
 
-    if ((StateFlags & 0x0Fu) != 0)
+    if ((StateFlags & COLL_TYPE_SUBTYPE_MASK) != 0)
     {
         RescheduleCollisionEvent(0, 1);
         return;
     }
 
-    const uint32_t Index = (StateFlags >> 22) & 0xffu;
+    const uint32_t Index = (StateFlags >> COLL_DIST_SELECTOR_SHIFT) & 0xffu;
     const double Threshold = (double)(IVP_ToleranceRamp(Index)) + IVP_ToleranceBias();
     if (Threshold > (double)(SeparationGap))
         do_impact(); // virtual
@@ -591,10 +591,10 @@ void IVP_Ledge_Mindist::UpdatePerTick()
 
 // ---------------------------------------------------------------------------
 // IVP_Mindist_Base::IVP_Mindist_Base(Delegator)
-// IVP_Collision's ctor, the synapse ctors, StateFlags = (x & 0xcfc00000) |
-// 0x0fc00000, CombinedHullSpread = 0, EventQueueHandle = 0xffff.
+// IVP_Collision's ctor, the synapse ctors, every StateFlags field zero except
+// coll_dist_selector = 0x3f, CombinedHullSpread = 0, EventQueueHandle = 0xffff.
 // Port-only, for determinism: the original's StateFlags store keeps bits
-// 31/30 and 29..22 of uninitialised heap memory, and it leaves the synapse
+// 31/30 of uninitialised heap memory, and it leaves the synapse
 // fields, CombinedRadius..SecondaryNormalDot, SeparatingNormal and _pad6c
 // unwritten until init_mindist / the solver; here they are zeroed first.
 // ---------------------------------------------------------------------------
@@ -618,7 +618,7 @@ IVP_Mindist_Base::IVP_Mindist_Base(IVP_Collision_Delegator* Delegator)
         synapse[I].mindist_offset = 0;
         synapse[I].status = 0;
     }
-    StateFlags = (StateFlags & 0xcfc00000u) | 0x0fc00000u;
+    StateFlags = (StateFlags & ~(COLL_DIST_SELECTOR_MASK | 0x3fffffu)) | (0x3fu << COLL_DIST_SELECTOR_SHIFT);
     CombinedHullSpread = 0.0f;
     EventQueueHandle = 0xffff;
 }
@@ -645,9 +645,9 @@ IVP_Ledge_Mindist::IVP_Ledge_Mindist(IVP_Environment* Environment, IVP_Collision
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::~IVP_Ledge_Mindist (also run after IVP_Complex_Mindist's
 // dtor).
-//   Leaves the phantoms if in them, then by the signed 4-bit field at bits
-//   18..21: 2 -> remove_invalid_mindist, 3 -> DetachMindist, 4/5 ->
-//   remove_hull_mindist, else nothing. Releases both ledges
+//   Leaves the phantoms if in them, then by mindist_status (read signed):
+//   INVALID -> remove_invalid_mindist, EXACT -> DetachMindist, HULL_RECURSIVE /
+//   HULL -> remove_hull_mindist, else nothing. Releases both ledges
 //   (remove_reference_to_ledge) and notifies the delegator
 //   (collision_is_going_to_be_deleted_event).
 // ---------------------------------------------------------------------------
@@ -659,19 +659,19 @@ IVP_Ledge_Mindist::~IVP_Ledge_Mindist()
     ++Env->mindists_deleted;
     IVP_Mindist_Manager* const Manager = Env->mindist_manager;
 
-    if ((StateFlags & 0xc00u) != 0)
+    if ((StateFlags & PHANTOM_SET_MASK) != 0)
         IVP_RemoveMindistFromPhantoms(this);
 
     switch (static_cast<int32_t>(StateFlags << 10) >> 28)
     {
-    case 2:
+    case STATUS_INVALID >> STATUS_SHIFT:
         Manager->remove_invalid_mindist(this);
         break;
-    case 3:
+    case STATUS_EXACT >> STATUS_SHIFT:
         Manager->DetachMindist(this);
         break;
-    case 4:
-    case 5:
+    case STATUS_HULL_RECURSIVE >> STATUS_SHIFT:
+    case STATUS_HULL >> STATUS_SHIFT:
         Manager->remove_hull_mindist(this);
         break;
     default:
@@ -741,17 +741,17 @@ namespace
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::hull_limit_exceeded_event, the library's
 // mindist_hull_limit_exceeded_event.
-//   A recursive mindist in hull state (0x3c0000 == 0x100000) goes to
+//   A mindist with status STATUS_HULL_RECURSIVE goes to
 //   IVP_Complex_Mindist::RecalcAndMaybeDeactivate.
 //   Otherwise both cores' positions are extrapolated to now (time of Syn0's
-//   environment), and unless StateFlags & 0x30000 the gap is advanced by the
+//   environment), and unless HALFSPACE_DISABLED_MASK is set the gap is advanced by the
 //   hull spread and the change in normal projection:
 //     NewGap = (Gap - (S - CombinedHullSpread)) - (SecondaryNormalDot - dot)
 //              + HullIntrusionValue.
 //   If NewGap > delta_time * SumR * 6.0f, the cached values
 //   are updated and both hull pool entries re-keyed by NewGap / SumR * r_i;
 //   otherwise (<= or unordered) the mindist is re-filed: remove_hull_mindist,
-//   then insert_lazy_mindist when (StateFlags & 0x3000) == 0x1000, else
+//   then insert_lazy_mindist when the function is FUNCTION_PHANTOM, else
 //   insert_exact_mindist.
 //   r_i = (MaxSurfaceRotSpeed + CurrentSpeed) + 1e-10f; r0 rounded, r1 rounded but
 //   summed extended.
@@ -759,7 +759,7 @@ namespace
 // Retail: 0x0634fa40
 void IVP_Ledge_Mindist::hull_limit_exceeded_event(float HullIntrusionValue)
 {
-    if ((StateFlags & 0x3c0000u) == 0x100000u)
+    if ((StateFlags & STATUS_MASK) == STATUS_HULL_RECURSIVE)
     {
         static_cast<IVP_Complex_Mindist*>(this)->RecalcAndMaybeDeactivate();
         return;
@@ -793,7 +793,7 @@ void IVP_Ledge_Mindist::hull_limit_exceeded_event(float HullIntrusionValue)
     const float R1 = (float)(R1Ext);
     const float SumR = (float)(R1Ext + R0);
 
-    if ((StateFlags & 0x30000u) == 0)
+    if ((StateFlags & HALFSPACE_DISABLED_MASK) == 0)
     {
         const double Dot = (Dy * SeparatingNormal.y + Dz * SeparatingNormal.z) + Dx * SeparatingNormal.x;
 
@@ -835,7 +835,7 @@ void IVP_Ledge_Mindist::hull_limit_exceeded_event(float HullIntrusionValue)
 
     IVP_Mindist_Manager* const Manager = Obj0->environment->mindist_manager;
     Manager->remove_hull_mindist(this);
-    if ((StateFlags & 0x3000u) == 0x1000u)
+    if ((StateFlags & FUNCTION_MASK) == FUNCTION_PHANTOM)
         Manager->insert_lazy_mindist(this);
     else
         Manager->insert_exact_mindist(this);
@@ -917,15 +917,16 @@ void IVP_Ledge_Mindist::init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* 
         Manager->insert_exact_mindist(this);
         return;
     }
-    StateFlags = (StateFlags & 0xffffdfffu) | 0x1000u;
+    StateFlags = (StateFlags & ~FUNCTION_MASK) | FUNCTION_PHANTOM;
     Manager->insert_lazy_mindist(this);
 }
 
 // ---------------------------------------------------------------------------
-// IVP_Compact_Triangle_Init (port name): zeroes a 4-float structure. The
-// original first masks floats 1..3 down to their sign bits and then stores 0
-// to all four, so the masking has no effect and is omitted. It has a single
-// caller; the owning type (possibly a 4-float Hesse plane) is not known.
+// IVP_Compact_Triangle_Init (port name): the IVP_Compact_Triangle constructor,
+// which zeroes the triangle's 16 bytes. The original first masks dwords 1..3
+// (the three edges) down to their top bits and then stores 0 to all four, so
+// the masking has no effect and is omitted. Its single caller is the compact
+// ledge generator, on a fresh IVP_Compact_Triangle allocation.
 extern "C" void* IVP_Compact_Triangle_Init(void* Memory)
 {
     float* fields = static_cast<float*>(Memory);

@@ -70,7 +70,7 @@ private:
         BuildNode* Child1;      // +0x24: second child.
     };
     static_assert(sizeof(BuildNode) == 0x28,
-                  "must match retail size -- FUN_0636a350/FUN_0636a860 both operator_new(0x28) + REP STOSD (ECX=0xa dwords) this struct");
+                  "BuildNode is retail's 0x28-byte allocation, zeroed as 10 dwords");
 
     // CompileNode() writes one IVP_Compact_Ledgetree_Node
     // (ivp_collision/ivp_compact_surface.h) per compiled BuildNode,

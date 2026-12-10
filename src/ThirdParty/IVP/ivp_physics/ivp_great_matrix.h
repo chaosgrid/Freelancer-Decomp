@@ -128,7 +128,15 @@ public:
     int    SecondPermuteIndex;
     int    FirstPermuteInactive;
     int    SecondPermuteInactive;
-    int    SubSolverStatus;       // 0 = LU valid, 1 = refactor pending, 2 = LU failed
+    // SubSolverStatus values.
+    enum : int
+    {
+        SUB_SOLVER_LU_VALID = 0,
+        SUB_SOLVER_REFACTOR_PENDING = 1,
+        SUB_SOLVER_LU_FAILED = 2,
+    };
+
+    int    SubSolverStatus;       // SUB_SOLVER_*
     IVP_Incr_L_U_Matrix        LuMatrix;
     IVP_Great_Matrix_Many_Zero LuSubSolver;
     IVP_Great_Matrix_Many_Zero FullAMatrix;

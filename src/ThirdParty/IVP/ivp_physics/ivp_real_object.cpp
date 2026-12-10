@@ -207,11 +207,11 @@ IVP_Real_Object::IVP_Real_Object(IVP_Cluster* Father, IVP_SurfaceManager* Surfac
     // Applied to whatever flags holds after the core ctor.
     if (Parms->FlagsHi != 0)
     {
-        flags = (flags & 0xffffff10u) | 0x10u;
+        flags = WithMovementState(flags, IVP_MT_STATIC);
     }
     else
     {
-        flags = (flags & 0xffffff08u) | IVP_MT_NOT_SIM;
+        flags = WithMovementState(flags, IVP_MT_NOT_SIM);
     }
 
     material = Parms->Material;
@@ -236,7 +236,7 @@ IVP_Real_Object::IVP_Real_Object(IVP_Cluster* Father, IVP_SurfaceManager* Surfac
 // position; otherwise the quaternion is interpolated with Alpha =
 // float(DTime * IDeltaTime) and the position extrapolated with the unrounded
 // DTime. Both WorldTransform.vv and Secondary get the position.
-// Tails: (a) unless Owner->flags & 0xc00, vv = M * shift_core_f_object + vv
+// Tails: (a) unless shift_core_f_object is zero, vv = M * shift_core_f_object + vv
 // (Secondary keeps the core position); (b) with q_core_f_object, Quat =
 // Quat * q_core_f_object inlined in retail's summation order, then the rows
 // are rebuilt.
@@ -276,7 +276,7 @@ void IVP_NarrowPhaseCacheSlot::refresh()
 
     Quat.set_matrix(&WorldTransform);
 
-    if ((Owner->flags & 0xc00u) == 0) // (a)
+    if ((Owner->flags & IVP_Real_Object::SHIFT_CORE_IS_ZERO_MASK) == 0) // (a)
         WorldTransform.vmult4(&Owner->shift_core_f_object, &WorldTransform.vv);
 
     if (Owner->q_core_f_object == nullptr) // (b)
@@ -465,18 +465,18 @@ void IVP_Real_Object::enable_collision_detection(bool bEnable)
 {
     if (bEnable)
     {
-        if ((flags & 0x300u) != 0)
+        if ((flags & COLLISION_DETECTION_MASK) != 0)
         {
             return;
         }
         environment->mindist_manager->RebuildOvElement(this);
-        flags = (flags & 0xfffffdffu) | 0x100u;                // re-read after the call
+        flags = (flags & ~COLLISION_DETECTION_MASK) | COLLISION_DETECTION_TRUE; // re-read after the call
         return;
     }
 
-    // Off: the OV element goes, bits 8-9 are cleared, the pointer is
-    // nulled and the contact points are unlinked silently.
-    if ((flags & 0x300u) == 0)
+    // Off: the OV element goes, collision_detection_enabled is cleared, the
+    // pointer is nulled and the contact points are unlinked silently.
+    if ((flags & COLLISION_DETECTION_MASK) == 0)
     {
         return;
     }
@@ -484,7 +484,7 @@ void IVP_Real_Object::enable_collision_detection(bool bEnable)
     {
         delete ov_element;
     }
-    flags &= 0xfffffcffu;
+    flags &= ~COLLISION_DETECTION_MASK;
     ov_element = nullptr;
     unlink_contact_points(true);
 }
@@ -504,7 +504,7 @@ IVP_Controller_Phantom* IVP_Real_Object::convert_to_phantom(const IVP_Template_P
 // Retail: 0x06345eb0
 int32_t IVP_Real_Object::convert_phantom_to_object()
 {
-    // Flags bits 8-9 taken first, sign-extended: 0x100 -> 1, 0x200 -> -2, 0x300 -> -1.
+    // collision_detection_enabled taken first, sign-extended: 0x100 -> 1, 0x200 -> -2, 0x300 -> -1.
     const int32_t CollisionBits = static_cast<int32_t>(flags << 22) >> 30;
 
     enable_collision_detection(false);
@@ -512,9 +512,9 @@ int32_t IVP_Real_Object::convert_phantom_to_object()
     delete controller_phantom;
     controller_phantom = nullptr;
 
-    if (static_cast<uint8_t>(flags) == 0x9)
+    if (static_cast<uint8_t>(flags) == IVP_MT_STATIC_PHANTOM)
     {
-        flags = (flags & 0xffffff10u) | 0x10u;
+        flags = WithMovementState(flags, IVP_MT_STATIC);
     }
 
     // Only the exact value 1 re-enables.
@@ -551,7 +551,7 @@ void IVP_Real_Object::recalc_invalid_mindists()
         IVP_Synapse_Real* const Next = Synapse->next;
         IVP_Ledge_Mindist* const Mindist = Synapse->get_mindist();
         Mindist->recalc_mindist(); // result unused
-        if ((Mindist->StateFlags & 0xc000u) != 0x4000u)
+        if ((Mindist->StateFlags & IVP_Mindist_Base::RECALC_RESULT_MASK) != IVP_Mindist_Base::RECALC_RESULT_INTRUSION)
         {
             IVP_Mindist_Manager* const MindistManager = environment->mindist_manager;
             MindistManager->remove_invalid_mindist(Mindist);
@@ -628,13 +628,13 @@ IVP_Real_Object::~IVP_Real_Object()
         environment->fire_event_object_deleted(&Event);
     }
 
-    if ((flags & 0x2000u) != 0)
+    if ((flags & COLLISION_LISTENER_EXISTS) != 0)
     {
         environment->cluster_manager->fire_event_collision_object_deleted(this);
     }
 
     // A fresh stack {environment, this}.
-    if ((flags & 0x1000u) != 0)
+    if ((flags & OBJECT_LISTENER_EXISTS) != 0)
     {
         IVP_Environment_Object_Notify_Event Event;
         Event.Env = environment;
@@ -691,7 +691,7 @@ void IVP_Real_Object::get_m_world_f_object_at_transform(IVP_Time Time, IVP_U_Mat
 
     InterpQuat.set_matrix(OutMatrix);
 
-    if ((flags & 0x0C00) == 0)
+    if ((flags & SHIFT_CORE_IS_ZERO_MASK) == 0)
     {
         OutMatrix->vmult4(&shift_core_f_object, &OutMatrix->vv);
     }
@@ -758,7 +758,7 @@ void IVP_Real_Object::calc_at_time(IVP_Time Time, IVP_U_Quat* OutQuat, IVP_U_Poi
 
     // A stack matrix (rows from OutQuat, vv = the position just written) maps
     // shift_core_f_object into OutPosition.
-    if ((flags & 0x0C00) == 0)
+    if ((flags & SHIFT_CORE_IS_ZERO_MASK) == 0)
     {
         IVP_U_Matrix TempMatrix;
         OutQuat->set_matrix(&TempMatrix);
@@ -942,15 +942,15 @@ void IVP_Real_Object::ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys)
         CoreFObject.vmult4(&Anchor->object_pos, &Anchor->core_pos);
     }
 
-    // shift_core_f_object = CoreFObject.vv, or exactly zero (plus flags bit
-    // 0x400) when its squared length is below 9e-6f or NaN.
+    // shift_core_f_object = CoreFObject.vv, or exactly zero (plus
+    // SHIFT_CORE_IS_ZERO_TRUE) when its squared length is below 9e-6f or NaN.
     const float ShiftEpsilon = BitsToFloat(0x3716feb5);
     const double ShiftQuadLen = ((double)CoreFObject.vv.k[2] * CoreFObject.vv.k[2]
                                + (double)CoreFObject.vv.k[1] * CoreFObject.vv.k[1])
                               + (double)CoreFObject.vv.k[0] * CoreFObject.vv.k[0];
     if (!(ShiftQuadLen >= ShiftEpsilon))
     {
-        flags = (flags & ~0x800u) | 0x400u;
+        flags = (flags & ~SHIFT_CORE_IS_ZERO_MASK) | SHIFT_CORE_IS_ZERO_TRUE;
         shift_core_f_object.x = 0.0f;
         shift_core_f_object.y = 0.0f;
         shift_core_f_object.z = 0.0f;
@@ -960,7 +960,7 @@ void IVP_Real_Object::ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys)
         shift_core_f_object.x = CoreFObject.vv.k[0];
         shift_core_f_object.y = CoreFObject.vv.k[1];
         shift_core_f_object.z = CoreFObject.vv.k[2];
-        flags &= ~0xc00u;
+        flags &= ~SHIFT_CORE_IS_ZERO_MASK;
     }
 
     // q_core_f_object is freed when the diagonal is exactly 1.0f (each test
@@ -1031,7 +1031,8 @@ IVP_SurfaceManager::~IVP_SurfaceManager()
 }
 
 // add_reference_to_ledge and remove_reference_to_ledge: empty base defaults
-// the derived class inherits; in the original both share one body.
+// the derived class inherits. The original's linker folds both, with every
+// other empty one-argument member function, into one bare "ret 4".
 // Retail: 0x062ed730
 void IVP_SurfaceManager::add_reference_to_ledge(IVP_Compact_Ledge* /*Param1*/)
 {
@@ -1062,6 +1063,8 @@ IVP_SurfaceManager_Default::~IVP_SurfaceManager_Default()
     }
 }
 
+// Returns the dword at this+4; the original's linker folds it with every
+// other getter of that shape.
 // Retail: 0x062d1ad0
 IVP_Compact_Ledge* IVP_SurfaceManager_Default::get_single_convex()
 {
@@ -1500,14 +1503,14 @@ void IVP_Real_Object::recheck_mindists_of_other_cores()
         if (Mindist->synapse[0].l_obj->core->MindistEventStamp != Mindist->synapse[1].l_obj->core->MindistEventStamp)
         {
             Mindist->DispatchNarrowPhaseSolve();
-            if ((Mindist->StateFlags & 0xc000u) == 0)
+            if ((Mindist->StateFlags & IVP_Mindist_Base::RECALC_RESULT_MASK) == 0)
                 Mindist->RescheduleCollisionEvent(0, 2);
         }
         Synapse = Next;
     }
 }
 
-// The core's pose from the object's: unless flags & 0xc00,
+// The core's pose from the object's: unless shift_core_f_object is zero,
 // PosWorldFCore = M(RotationWs, PositionWs) * -shift_core_f_object; with
 // q_core_f_object, QWorldFCore = RotationWs * inverse(q_core_f_object)
 // (set_mult_inv_quat, in the original's term order). Then
@@ -1519,7 +1522,7 @@ void IVP_Real_Object::beam_object_to_new_position(const IVP_U_Quat* RotationWs, 
     IVP_U_Quat QWorldFCore = *RotationWs;
     IVP_U_Point PosWorldFCore = *PositionWs;
 
-    if ((flags & 0xc00u) == 0)
+    if ((flags & SHIFT_CORE_IS_ZERO_MASK) == 0)
     {
         IVP_U_Matrix MWorldFObject;
         RotationWs->set_matrix(&MWorldFObject);
@@ -1653,7 +1656,7 @@ void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectCon
     else if (OldCore != nullptr)
         OldCore->refresh_contact_points();
 
-    Object->flags = (Object->flags & 0xffffff08u) | IVP_MT_NOT_SIM;
+    Object->flags = IVP_Real_Object::WithMovementState(Object->flags, IVP_MT_NOT_SIM);
     IVP_Core* NewCore = new IVP_Core(Object, &Quat, &Position, 0, Template->FlagsLo);
     Object->core = NewCore;
     Object->friction_core = NewCore;
