@@ -231,10 +231,8 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
             int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->HardpointID, EQUIP_VAL_MUNITION_KIND, 0.0f);
             if (result == 0)
             {
-                int classify;
-                std::memcpy(&classify, &val, sizeof(classify));
                 int newKind = -1;
-                switch (classify)
+                switch (val.IntValue)
                 {
                 case MUNITION_KIND_PLAIN: newKind = GunGroupSlot::KIND_PLAIN; break;
                 case MUNITION_KIND_SEEKER: newKind = GunGroupSlot::KIND_SEEKER; break;
@@ -248,21 +246,17 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
         }
 
         {
-            // Only the low byte is tested.
             EquipmentVal val{};
             int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->HardpointID, EQUIP_VAL_AUTO_TURRET, 0.0f);
-            unsigned char lowByte;
-            std::memcpy(&lowByte, &val, sizeof(lowByte));
-            if (result == 0 && lowByte != 0)
+            if (result == 0 && val.Flag != 0)
                 slot->AutoTurret = 1;
         }
 
         {
-            // Its low byte is stored.
             EquipmentVal val{};
             int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->HardpointID, EQUIP_VAL_SEEKER, 0.0f);
             if (result == 0)
-                std::memcpy(&slot->SeekerMunition, &val, sizeof(slot->SeekerMunition));
+                slot->SeekerMunition = val.Flag;
         }
 
         // A non-player ship whose Status bit 0 is clear toggles the item on.

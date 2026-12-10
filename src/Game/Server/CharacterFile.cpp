@@ -1464,24 +1464,23 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 
 // ===========================================================================
 // PlayerData::SendVisitedState.
-// Block: dword count, then {dword system id, byte flags} per visit (5-byte stride).
-// Sent through IClient::SendCommonSetVisitedState; rpclocal's sender keeps and frees the
-// block.
+// Block: VisitedStateHeader, then one VisitedStateEntry per visit. Sent through
+// IClient::SendCommonSetVisitedState; rpclocal's sender keeps and frees the block.
 // ===========================================================================
 // Retail: 0x06d4b520
 void PlayerData::SendVisitedState(unsigned int sessionID) {
     unsigned int const count = (unsigned int)VisitMap.size();
-    unsigned int const size = count * 5 + 4;
-    unsigned char* const block = static_cast<unsigned char*>(::operator new(size));
-    memcpy(block, &count, sizeof(count));
-    unsigned char* cursor = block + 4;
+    unsigned int const size = count * sizeof(VisitedStateEntry) + sizeof(VisitedStateHeader);
+    void* const block = ::operator new(size);
+    VisitedStateHeader* const header = static_cast<VisitedStateHeader*>(block);
+    header->Count = (int)count;
+    VisitedStateEntry* entry = reinterpret_cast<VisitedStateEntry*>(header + 1);
     for (std::map<unsigned int, unsigned char>::const_iterator it = VisitMap.begin();
-         it != VisitMap.end(); ++it) {
-        memcpy(cursor, &it->first, sizeof(it->first));
-        cursor[4] = it->second;
-        cursor += 5;
+         it != VisitMap.end(); ++it, ++entry) {
+        entry->ID = it->first;
+        entry->VisitFlags = it->second;
     }
-    g_ClientInterface->SendCommonSetVisitedState(sessionID, block, size);
+    g_ClientInterface->SendCommonSetVisitedState(sessionID, static_cast<unsigned char*>(block), size);
 }
 
 // The serialized size of one log entry.
@@ -1503,13 +1502,13 @@ int FmtStr::MissionLogEntrySize() const {
 // op does nothing. The caller has checked the block.
 // Retail: 0x06d505a0
 void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen) {
-    int* const ops = reinterpret_cast<int*>(data);
-    if (ops[0] == 0) {
+    MissionLogDataHeader const* const header = reinterpret_cast<MissionLogDataHeader const*>(data);
+    if (header->Type == 0) {
         MissionLog.clear();
-    } else if (ops[0] == 1) {
-        dataLen -= 8;
-        int count = ops[1];
-        unsigned char* cursor = data + 8;
+    } else if (header->Type == 1) {
+        dataLen -= (int)sizeof(MissionLogDataHeader);
+        int count = header->Count;
+        unsigned char* cursor = data + sizeof(MissionLogDataHeader);
         for (; count > 0; --count) {
             FmtStr entry;
             ExtractMissionLogData(&entry, cursor, dataLen);
@@ -1520,21 +1519,22 @@ void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen) {
 
 // ===========================================================================
 // PlayerData::SendMissionLog.
-// Header {1, entry count}, then the entries. IClient::SendCommonSetMissionLog gets the
-// running offset, not `size`; rpclocal keeps and frees the block.
+// MissionLogDataHeader {1, entry count}, then the entries. IClient::SendCommonSetMissionLog
+// gets the running offset, not `size`; rpclocal keeps and frees the block.
 // ===========================================================================
 // Retail: 0x06d50740
 void PlayerData::SendMissionLog(unsigned int sessionID) {
-    int size = 8;
+    int size = (int)sizeof(MissionLogDataHeader);
     for (std::list<FmtStr>::const_iterator it = MissionLog.begin();
          it != MissionLog.end(); ++it)
         size += it->MissionLogEntrySize();
 
     unsigned char* const block = static_cast<unsigned char*>(::operator new((size_t)size));
-    unsigned int const header[2] = { 1u, (unsigned int)MissionLog.size() };
-    memcpy(block, header, sizeof(header));
-    unsigned char* cursor = block + 8;
-    int offset = 8;
+    MissionLogDataHeader* const header = reinterpret_cast<MissionLogDataHeader*>(block);
+    header->Type = 1;
+    header->Count = (int)MissionLog.size();
+    unsigned char* cursor = block + sizeof(MissionLogDataHeader);
+    int offset = (int)sizeof(MissionLogDataHeader);
     for (std::list<FmtStr>::const_iterator it = MissionLog.begin();
          it != MissionLog.end(); ++it)
         AppendMissionLogData(&*it, cursor, offset, size);

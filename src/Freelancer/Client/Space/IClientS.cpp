@@ -1627,22 +1627,23 @@ void IClientImpl::SendCommonSetWeaponGroup(unsigned int /*clientID*/, const unsi
     g_WeaponGroups.ReadFromServer(reinterpret_cast<char const*>(data), (int)size);
 }
 
-// SET_VISITED_STATE, data = {int count, then count VisitedStateEntry records}:
+// SET_VISITED_STATE, data = {VisitedStateHeader, then Count VisitedStateEntry records}:
 // SetPlayerVisitFlags(id, flags, false) for each. The original does not read size; here a block
 // that does not hold its count and records is ignored.
 // Retail: 0x0053c330
 void IClientImpl::SendCommonSetVisitedState(unsigned int /*clientID*/, unsigned char* data, unsigned int size)
 {
-    if (size < 4)
+    if (size < sizeof(VisitedStateHeader))
     {
         return;
     }
-    int const count = *reinterpret_cast<int const*>(data);
-    if ((unsigned int)count > (size - 4) / sizeof(VisitedStateEntry))
+    VisitedStateHeader const* const header = reinterpret_cast<VisitedStateHeader const*>(data);
+    int const count = header->Count;
+    if ((unsigned int)count > (size - sizeof(VisitedStateHeader)) / sizeof(VisitedStateEntry))
     {
         return;
     }
-    VisitedStateEntry const* entry = reinterpret_cast<VisitedStateEntry const*>(data + 4);
+    VisitedStateEntry const* entry = reinterpret_cast<VisitedStateEntry const*>(header + 1);
     for (int index = 0; index < count; ++index, ++entry)
     {
         SetPlayerVisitFlags(entry->ID, entry->VisitFlags, false);
@@ -1691,23 +1692,26 @@ void IClientImpl::SendCommonRequestBestPath(unsigned int /*clientID*/, const uns
 void IClientImpl::SendCommonRequestPlayerStats(unsigned int /*clientID*/, const unsigned char* data,
                                                unsigned int size)
 {
-    if (size < sizeof(NNPlayerStatsBlock))
+    if (size < sizeof(PlayerStatsHeader))
     {
         return;
     }
-    NNPlayerStatsBlock const* const block = reinterpret_cast<NNPlayerStatsBlock const*>(data);
+    PlayerStatsHeader const* const block = reinterpret_cast<PlayerStatsHeader const*>(data);
     unsigned int const killEntries = (unsigned int)block->ShipKillCount;
     unsigned int const repEntries = (unsigned int)block->ReputationCount;
     // Both tables hold 8-byte entries.
+    static_assert(sizeof(PlayerStatsShipKills) == sizeof(Reputation::Relation),
+                  "both player-stats tables have the same entry size");
     unsigned int const tableEntries =
-        (size - sizeof(NNPlayerStatsBlock)) / sizeof(NNPlayerStatsShipKills);
+        (size - sizeof(PlayerStatsHeader)) / sizeof(PlayerStatsShipKills);
     if (killEntries > tableEntries || repEntries > tableEntries - killEntries)
     {
         return;
     }
-    NNPlayerStatsShipKills const* const shipKills =
-        reinterpret_cast<NNPlayerStatsShipKills const*>(data + sizeof(NNPlayerStatsBlock));
-    NNPlayerInfoOnPlayerStats(data, shipKills, shipKills + killEntries);
+    PlayerStatsShipKills const* const shipKills =
+        reinterpret_cast<PlayerStatsShipKills const*>(block + 1);
+    NNPlayerInfoOnPlayerStats(block, shipKills,
+                              reinterpret_cast<Reputation::Relation const*>(shipKills + killEntries));
 }
 
 // POP_UP_DIALOG.

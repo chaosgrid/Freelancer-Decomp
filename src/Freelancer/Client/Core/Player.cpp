@@ -34,6 +34,16 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The visited-state block SetPlayerVisitFlags sends: the header and one visit.
+#pragma pack(push, 1)
+    struct OneVisitBlock
+    {
+        VisitedStateHeader Header;  // +0x00 Count 1
+        VisitedStateEntry Visit;    // +0x04
+    };
+#pragma pack(pop)
+    static_assert(sizeof(OneVisitBlock) == 9, "one-visit visited-state block is 9 bytes");
+
     // Client EquipDescList singleton (a std::list<EquipDesc>, as in the original).
     EquipDescList g_PlayerEquipDescList;
 
@@ -621,13 +631,13 @@ void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 
     if (!notifyServer)
         return;
-    // One {count, id, flags} record for IServer::SetVisitedState.
-    unsigned char record[9];
-    int const count = 1;
-    memcpy(record, &count, sizeof(count));
-    memcpy(record + 4, &id, sizeof(id));
-    record[8] = flags;
-    g_Server->SetVisitedState(GetPlayerConnectionID(), record, 9);
+    // A visited-state block of one visit for IServer::SetVisitedState.
+    OneVisitBlock block;
+    block.Header.Count = 1;
+    block.Visit.ID = id;
+    block.Visit.VisitFlags = flags;
+    g_Server->SetVisitedState(GetPlayerConnectionID(), reinterpret_cast<unsigned char*>(&block),
+                              sizeof(block));
 }
 
 void ClearPlayerVisitMap()

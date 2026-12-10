@@ -277,8 +277,8 @@ CThornLight::CThornLight(Csys const& scriptFrame, GFScript* inOwner, ThornEntity
       m_RegistryIndex(-1)
 {
     ThornLightProps const* const props = &desc->Light;
-    // The snap's Pos and Orient are read as one Csys.
-    m_Wrapper = GFLightWrapperCreate(reinterpret_cast<Csys const*>(&desc->Pos),
+    Csys const frame = CsysInit(desc->Pos, desc->Orient);
+    m_Wrapper = GFLightWrapperCreate(&frame,
                                    ThornLightPropsD3d(props), ThornLightPropsTarget(props),
                                    desc->LtGrp);
     m_Orient = desc->Orient;

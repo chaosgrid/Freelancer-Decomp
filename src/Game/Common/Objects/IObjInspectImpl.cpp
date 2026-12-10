@@ -824,9 +824,8 @@ int IObjInspectImpl::GetEquipmentStatus(EquipStatus& outStatus,
 int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const& id,
                                         EquipmentValType type, float param) const
 {
-    // Writes one dword (one byte for EQUIP_VAL_AUTO_TURRET and EQUIP_VAL_SEEKER) at &outVal,
+    // Writes one member of outVal's union (Flag for EQUIP_VAL_AUTO_TURRET and EQUIP_VAL_SEEKER),
     // nothing else.
-    unsigned char* const out = reinterpret_cast<unsigned char*>(&outVal);
     int const kind = (int)type;
 
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_EQ_OBJ))
@@ -850,7 +849,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
             floatVal = found->IsDestroyed() ? 0.0f : arch->Capacity;
         else
             return -3;
-        std::memcpy(out, &floatVal, sizeof(floatVal));
+        outVal.Value = floatVal;
         return 0;
     }
     case EQUIP_TYPE_ENGINE:                                                      // CEEngine
@@ -868,14 +867,14 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
         if (!(throttle == param))
             return -4;
         floatVal = static_cast<CEEngine*>(found)->GetPowerDraw(throttle);
-        std::memcpy(out, &floatVal, sizeof(floatVal));
+        outVal.Value = floatVal;
         return 0;
     }
     case EQUIP_TYPE_THRUSTER:                                                    // CEThruster
         if (kind != EQUIP_VAL_POWER_DRAW)
             return -3;
         floatVal = static_cast<CEThruster*>(found)->GetPowerDraw();
-        std::memcpy(out, &floatVal, sizeof(floatVal));
+        outVal.Value = floatVal;
         return 0;
     case EQUIP_TYPE_GUN:                                                         // CEGun
     {
@@ -887,26 +886,26 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
         {
         case EQUIP_VAL_POWER_DRAW:
             floatVal = (float)gun->GetPowerDrawPerFire();
-            std::memcpy(out, &floatVal, sizeof(floatVal));
+            outVal.Value = floatVal;
             return 0;
         case EQUIP_VAL_HULL_DAMAGE_PER_FIRE:
         {
             // Unsigned widening.
             unsigned const perFire = gun->GetProjectilesPerFire();
             floatVal = (float)((double)perFire * ammo->HullDamage);
-            std::memcpy(out, &floatVal, sizeof(floatVal));
+            outVal.Value = floatVal;
             return 0;
         }
         case EQUIP_VAL_REFIRE_DELAY:
-            std::memcpy(out, &gunArch->RefireDelay, sizeof(float));
+            outVal.Value = gunArch->RefireDelay;
             return 0;
         case EQUIP_VAL_AMMO_COUNT:
             intVal = gun->GetAmmoCount();
-            std::memcpy(out, &intVal, sizeof(intVal));
+            outVal.IntValue = intVal;
             return 0;
         case EQUIP_VAL_RANGE:
             floatVal = gun->GetMunitionRange();
-            std::memcpy(out, &floatVal, sizeof(floatVal));
+            outVal.Value = floatVal;
             return 0;
         case EQUIP_VAL_MUNITION_KIND:
             // The CruiseDisruptor byte 1 -> cruise disruptor; HP_TYPE_TORPEDO -> torpedo; else
@@ -917,16 +916,16 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
                 intVal = MUNITION_KIND_TORPEDO;
             else
                 intVal = ammo->Seeker != 0 ? MUNITION_KIND_SEEKER : MUNITION_KIND_PLAIN;
-            std::memcpy(out, &intVal, sizeof(intVal));
+            outVal.IntValue = intVal;
             return 0;
         case EQUIP_VAL_MUZZLE_VELOCITY:
-            std::memcpy(out, &gunArch->MuzzleVelocity, sizeof(float));
+            outVal.Value = gunArch->MuzzleVelocity;
             return 0;
         case EQUIP_VAL_AUTO_TURRET:
-            out[0] = (unsigned char)gunArch->AutoTurret;   // byte
+            outVal.Flag = (unsigned char)gunArch->AutoTurret;
             return 0;
         case EQUIP_VAL_SEEKER:
-            out[0] = ammo->Seeker != 0 ? 1 : 0;                                // byte
+            outVal.Flag = ammo->Seeker != 0 ? 1 : 0;
             return 0;
         case EQUIP_VAL_TARGET_ID:
         {
@@ -935,7 +934,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
             unsigned short subID = 0;
             gun->GetTarget(target, subID);
             intVal = target != nullptr ? (int)target->GetID() : 0;
-            std::memcpy(out, &intVal, sizeof(intVal));
+            outVal.IntValue = intVal;
             return 0;
         }
         default:
@@ -946,12 +945,12 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
         if (kind == EQUIP_VAL_RANGE)
         {
             floatVal = static_cast<CEScanner*>(found)->GetRadarRange();
-            std::memcpy(out, &floatVal, sizeof(floatVal));
+            outVal.Value = floatVal;
             return 0;
         }
         if (kind == EQUIP_VAL_CARGO_SCAN_RANGE)
         {
-            std::memcpy(out, &static_cast<Archetype::CScannerArchetype const*>(found->EquipArch())->CargoScanRange, sizeof(float));
+            outVal.Value = static_cast<Archetype::CScannerArchetype const*>(found->EquipArch())->CargoScanRange;
             return 0;
         }
         return -3;
@@ -959,7 +958,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
         if (kind != EQUIP_VAL_RANGE)
             return -3;
         floatVal = static_cast<CETractor*>(found)->GetRange();
-        std::memcpy(out, &floatVal, sizeof(floatVal));
+        outVal.Value = floatVal;
         return 0;
     default:
         return -3;

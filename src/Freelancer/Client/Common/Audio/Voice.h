@@ -55,6 +55,7 @@ public:
     Archetype::ISound* GetLinked() override { return this; }
     unsigned char IsPitchBendable() override { return 0; }
     int GetPriority() override { return m_Priority; }
+    unsigned GetID() override { return m_ID.ID; }
 };
 
 // A voice profile: a named set of spoken lines, each a CVoiceMsg. Callers reach every method

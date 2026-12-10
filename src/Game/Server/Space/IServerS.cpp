@@ -658,8 +658,8 @@ void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, in
     p->SetWeaponGroupName(reinterpret_cast<const char*>(data));
 }
 
-// A signed count, then VisitedStateEntry records merged into the visit map. No `data` null
-// test.
+// A VisitedStateHeader, then VisitedStateEntry records merged into the visit map. No `data`
+// null test.
 // Retail: 0x06cf0e90
 void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, int dataLen) {
     if (!g_Players.IsValid(sessionID)) return;
@@ -667,10 +667,13 @@ void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, i
 
     // The original reads the count and its records without looking at dataLen; here a block
     // shorter than its count says is refused.
-    if (dataLen < 4) return;
-    int count = *(int*)data;
-    if (count < 0 || count > (dataLen - 4) / (int)sizeof(VisitedStateEntry)) return;
-    const VisitedStateEntry* entry = reinterpret_cast<const VisitedStateEntry*>(data + 4);
+    if (dataLen < (int)sizeof(VisitedStateHeader)) return;
+    const VisitedStateHeader* const header = reinterpret_cast<const VisitedStateHeader*>(data);
+    int count = header->Count;
+    if (count < 0 ||
+        count > (dataLen - (int)sizeof(VisitedStateHeader)) / (int)sizeof(VisitedStateEntry))
+        return;
+    const VisitedStateEntry* entry = reinterpret_cast<const VisitedStateEntry*>(header + 1);
     for (int i = 0; i < count; i++, ++entry) {
         // OR the flags into the visited MAP (PlayerData::VisitMap), not the pending queue
         // (see PlayerData.h).

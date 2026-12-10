@@ -134,9 +134,9 @@ private:
     ShapeMap::value_type* m_LastFound;
 };
 
-// Owners whose layout is still a raw byte image (nebula, TexturePanels, asteroid field) keep the
-// DB in the 0x18 bytes the original gives it and construct / destroy it in place, where the
-// original's own constructor and destructor do.
+// The asteroid field (CliAsteroid), whose layout is still a raw byte image with an explicit
+// Destruct, keeps the DB in the 0x18 bytes the original gives it and constructs / destroys it in
+// place, where the original's own constructor and destructor do.
 int const SHAPE_DB_STORAGE_BYTES = 0x18;
 ShapeDB* ShapeDBConstructAt(void* storage);
 void ShapeDBDestructAt(void* storage);

@@ -50,6 +50,9 @@ namespace Archetype
         virtual unsigned char IsPitchBendable() = 0;
         // CClientSoundArch: 0; CVoiceMsg: its signed `priority =`.
         virtual int GetPriority() = 0;
+        // CClientSoundArch: CreateID of its nickname; CVoiceMsg: CreateID of its message name.
+        // Two archetypes with the same id are the same sound.
+        virtual unsigned GetID() = 0;
     };
 
     // The voice-line archetype interface; it adds nothing to ISound.

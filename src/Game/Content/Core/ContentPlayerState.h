@@ -21,6 +21,7 @@
 
 struct IDString;   // FLIDMaker.h
 class INIReader;
+struct PlayerStatsShipKills;   // Server/IServerTypes.h
 
 // VnpcRecord::MissionState: the outcome of the mission a bar character gave
 // (JoinMissionAsGroup sets VNPC_MISSION_ACTIVE; EndLiveMission turns it into the callers'
@@ -257,8 +258,8 @@ public:
     int GetTotalTimePlayed() const;
     // Number of ship types killed.
     unsigned int GetShipTypesKilledCount() const;
-    // {ship type, count} pairs in key order.
-    void CopyShipTypesKilled(unsigned int* out) const;
+    // The player-stats ship-kill table: one entry per ship type, in key order.
+    void CopyShipTypesKilled(PlayerStatsShipKills* out) const;
     // Count of the first m_Rumors record whose RumorID is id, 0 when none.
     unsigned int FindRumor(unsigned int id) const;
     // ++Count of the first m_Rumors record for id, else a new record {id, 1} at the end.

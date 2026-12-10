@@ -20,37 +20,10 @@
 class CRichTextWin;
 class CUIScroll;
 
-// The REQUEST_PLAYER_STATS block: this 0x34-byte head, then ShipKillCount
-// NNPlayerStatsShipKills, then ReputationCount PlayerStatsRepEntry (NNDealer.h).
-// The field names are the headings CNNPlayerInfo shows each value under (resources.dll ids).
-struct NNPlayerStatsBlock
-{
-    int TotalMissions;          // +0x00 -- ids 0x64b "Total Missions:"
-    int RandomMissionsAborted;  // +0x04 -- random missions aborted (save key rm_aborted); not shown by CNNPlayerInfo
-    int RandomMissionsFailed;   // +0x08 -- random missions failed (save key rm_failed); not shown by CNNPlayerInfo
-    // +0x0c -- total cash earned (save key total_cash_earned); not shown by CNNPlayerInfo
-    float TotalCashEarned;
-    float TotalTimeSeconds;     // +0x10 -- ids 0x646 "Total Time:"
-    int SystemsVisited;         // +0x14 -- ids 0x647
-    int BasesVisited;           // +0x18 -- ids 0x648
-    int JumpHolesFound;         // +0x1c -- ids 0x649
-    int ShipKillCount;          // +0x20 -- entries of the first table
-    int Level;                  // +0x24 -- ids 0x61d "Current Level:"
-    int Worth;                  // +0x28 -- ids 0x61e "Current Worth:"
-    int NextLevelRequirement;   // +0x2c -- ids 0x61f; 0x7fffffff = max level, <= 0 = mission
-    int ReputationCount;        // +0x30 -- entries of the second table
-};
-static_assert(sizeof(NNPlayerStatsBlock) == 0x34, "player-stats block head is 0x34 bytes");
-
-// One entry of the block's first table: kills per ship archetype.
-struct NNPlayerStatsShipKills
-{
-    unsigned ShipArchID; // +0x00 -- Archetype::GetShip
-    int Count;           // +0x04
-};
-static_assert(sizeof(NNPlayerStatsShipKills) == 8, "ship-kill entry is 8 bytes");
-
-struct PlayerStatsRepEntry; // NNDealer.h
+// The REQUEST_PLAYER_STATS block's header and its two tables.
+struct PlayerStatsHeader;                   // Server/IServerTypes.h
+struct PlayerStatsShipKills;                // Server/IServerTypes.h
+namespace Reputation { struct Relation; }   // Common/Reputation.h
 
 // One faction row (an element of CNNPlayerInfo::m_Factions).
 struct NNPlayerInfoFaction
@@ -86,8 +59,8 @@ public:
     // The statistics texts from stats and shipKills, then the faction list rebuilt from
     // reputations: every group the player has visit bit 0 for (the visit map) that is not a
     // story faction; sorted, and the scroll's range set.
-    void OnPlayerStats(NNPlayerStatsBlock const* stats, NNPlayerStatsShipKills const* shipKills,
-                       PlayerStatsRepEntry const* reputations);
+    void OnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
+                       Reputation::Relation const* reputations);
     // Bubble passes over the faction rows until one swaps nothing,
     // ascending by attitude, the player's own affiliation (multiplayer) counted 10 higher.
     void SortFactions();
@@ -142,5 +115,5 @@ extern CNNPlayerInfo* g_NNPlayerInfo;
 // REQUEST_PLAYER_STATS arrived (with the block, its ship-kill table and its reputation table):
 // an open CNNPlayerInfo takes all three (OnPlayerStats); otherwise
 // CNNDealer::ApplyPlayerStatsFeeling gets the reputation count and table.
-void NNPlayerInfoOnPlayerStats(unsigned char const* stats, void const* shipKills,
-                               void const* reputations);
+void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
+                               Reputation::Relation const* reputations);

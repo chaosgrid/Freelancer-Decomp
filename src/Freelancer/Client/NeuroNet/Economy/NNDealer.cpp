@@ -1998,7 +1998,7 @@ float CNNDealer::GetBaseFactionFeeling()
 }
 
 // Retail: 0x00483f30
-void CNNDealer::ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* table)
+void CNNDealer::ApplyPlayerStatsFeeling(int count, Reputation::Relation const* table)
 {
     CNNDealer* const dealer = static_cast<CNNDealer*>(Win3DFindByName("NN_Dealer"));
     if (dealer == nullptr)

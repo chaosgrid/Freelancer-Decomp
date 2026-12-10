@@ -19,6 +19,7 @@
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
+#include "Server/IServerTypes.h"
 
 #include <algorithm>
 #include <memory>
@@ -358,14 +359,13 @@ unsigned int CContentPlayerState::GetShipTypesKilledCount() const
 }
 
 // Retail: 0x06f493c0
-void CContentPlayerState::CopyShipTypesKilled(unsigned int* out) const
+void CContentPlayerState::CopyShipTypesKilled(PlayerStatsShipKills* out) const
 {
     for (std::map<unsigned int, int>::const_iterator it = Stats.ShipTypesKilled.begin();
-         it != Stats.ShipTypesKilled.end(); ++it)
+         it != Stats.ShipTypesKilled.end(); ++it, ++out)
     {
-        out[0] = it->first;
-        out[1] = (unsigned int)it->second;
-        out += 2;
+        out->ShipArchID = it->first;
+        out->Count = it->second;
     }
 }
 

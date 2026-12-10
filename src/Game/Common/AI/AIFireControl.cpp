@@ -94,8 +94,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         int const status = m_Owner->OwnerObject()->GetEquipmentVal(val, slot.HardpointID, EQUIP_VAL_TARGET_ID, 0.0f);
         if (status != 0)
             continue;
-        unsigned targetID;
-        std::memcpy(&targetID, &val, sizeof(targetID));
+        unsigned targetID = (unsigned)val.IntValue;
         if ((targetID & FLIDMaker::ID_VALUE_MASK) == 0)
             continue;
 
@@ -865,10 +864,8 @@ bool SystemManagerGunGroupManager::HasReadyWeaponSlot()
         EquipmentVal val{};
         int const callResult = m_Owner->OwnerObject()->GetEquipmentVal(val, slotID, EQUIP_VAL_MUNITION_KIND, 0.0f);
 
-        // Signed range test on the returned dword.
-        int classify;
-        std::memcpy(&classify, &val, sizeof(classify));
-        if (callResult == 0 && classify >= 0 && classify <= MUNITION_KIND_TORPEDO)
+        // Signed range test on the munition kind.
+        if (callResult == 0 && val.IntValue >= 0 && val.IntValue <= MUNITION_KIND_TORPEDO)
         {
             // Retail clears only some EquipStatus bits; zero-init is the defined
             // superset. The call's result is not tested.

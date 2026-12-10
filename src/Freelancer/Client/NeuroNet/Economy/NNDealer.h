@@ -16,16 +16,7 @@
 class CUIScroll;
 class CWireButtonControl;
 struct ClientMarketGood;
-
-// One reputation entry of the REQUEST_PLAYER_STATS block: the entries follow the block's first
-// table, at +0x34 + [+0x20] * 8, and number [+0x30]. CNNDealer::ApplyPlayerStatsFeeling compares
-// GroupID with a Reputation::GetID result and copies Feeling into m_BaseFeeling.
-struct PlayerStatsRepEntry
-{
-    unsigned GroupID; // +0x00
-    float Feeling;    // +0x04
-};
-static_assert(sizeof(PlayerStatsRepEntry) == 8, "player-stats reputation entry is 8 bytes");
+namespace Reputation { struct Relation; }   // Common/Reputation.h
 
 // Why the buy limit of GetMaxBuyCount / CNNDealer::Update is 0 (the *outReason value).
 enum BuyLimitReason
@@ -129,8 +120,9 @@ public:
     // The server's player-stats reply reached a client with no
     // NN_PlayerInfo open: when an NN_Dealer window is open and the
     // player's base has a docking object in the current system, the reputation entry of that
-    // object's group is copied into m_BaseFeeling. table holds count entries.
-    static void ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* table);
+    // object's group is copied into m_BaseFeeling. table is the player-stats block's reputation
+    // table (IServerTypes.h, PlayerStatsHeader) and holds count entries.
+    static void ApplyPlayerStatsFeeling(int count, Reputation::Relation const* table);
 
     bool IsPreviewingShip() const { return m_PreviewingShip != 0; }
     CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }

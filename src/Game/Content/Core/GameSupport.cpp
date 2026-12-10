@@ -64,27 +64,6 @@ namespace
         return 1;
     }
 
-    // Block handed to pub::Player::ReturnPlayerStats by Message::REQUEST_PLAYER_STATS: this
-    // 0x34-byte header, then ShipTypesKilledCount {ship type, count} pairs, then GroupCount
-    // {group, feeling} pairs.
-    struct PlayerStatsBlock
-    {
-        int RandomMissionsCompleted;                          // +0x00 type 7 + types 0..5
-        int RandomMissionsAborted;                            // +0x04 types 0..5
-        int RandomMissionsFailed;                             // +0x08 types 0..5
-        float TotalCashEarned;                                // +0x0c (float)(int)
-        float TotalTimePlayed;                                // +0x10 (float)(int)
-        int SystemsVisited;                                   // +0x14
-        int BasesVisited;                                     // +0x18
-        int HolesVisited;                                     // +0x1c
-        unsigned int ShipTypesKilledCount;                    // +0x20
-        int Rank;                                             // +0x24
-        int Worth;                                            // +0x28 cash + (int)asset value
-        int MoneyNeededToNextRank;                            // +0x2c
-        int GroupCount;                                       // +0x30
-    };
-    static_assert(sizeof(PlayerStatsBlock) == 0x34, "retail stats header is 0x34 bytes");
-
     // The reply block of Message::REQUEST_BEST_PATH for pub::Player::ReturnBestPath is a
     // BestPathHeader, then Count BestPathPoint (IServerTypes.h). NoPath: same system -- set
     // when BuildBestPathLegs found no lane path; across systems -- the failure flag (no route,
@@ -405,12 +384,14 @@ namespace
         int groupCount = (int)groups.Feelings.size();
 
         unsigned int shipTypeCount = state->GetShipTypesKilledCount();
-        int groupsOffset = (int)(shipTypeCount * 8 + 0x34);
-        int blockSize = groupsOffset + groupCount * 8;
+        int groupsOffset =
+            (int)(shipTypeCount * sizeof(PlayerStatsShipKills) + sizeof(PlayerStatsHeader));
+        int blockSize = groupsOffset + groupCount * (int)sizeof(Reputation::Relation);
         unsigned char* data = static_cast<unsigned char*>(operator new(blockSize));
-        PlayerStatsBlock* block = reinterpret_cast<PlayerStatsBlock*>(data);
+        PlayerStatsHeader* block = reinterpret_cast<PlayerStatsHeader*>(data);
+        PlayerStatsShipKills* const shipKills = reinterpret_cast<PlayerStatsShipKills*>(block + 1);
 
-        state->CopyShipTypesKilled(reinterpret_cast<unsigned int*>(data + 0x34));
+        state->CopyShipTypesKilled(shipKills);
         block->RandomMissionsCompleted = 0;
         block->RandomMissionsAborted = 0;
         block->RandomMissionsFailed = 0;
@@ -426,7 +407,7 @@ namespace
         block->SystemsVisited = state->GetSystemsVisitedCount();
         block->TotalCashEarned = (float)state->GetTotalCashEarned();
         block->TotalTimePlayed = (float)state->GetTotalTimePlayed();
-        block->ShipTypesKilledCount = shipTypeCount;
+        block->ShipKillCount = (int)shipTypeCount;
 
         if (pub::SinglePlayer())
         {
@@ -446,8 +427,8 @@ namespace
         block->Worth = cash + (int)assetValue;
         pub::Player::GetMoneyNeededToNextRank(*playerID, block->MoneyNeededToNextRank);
 
-        block->GroupCount = groupCount;
-        Reputation::Relation* groupOut = reinterpret_cast<Reputation::Relation*>(data + groupsOffset);
+        block->ReputationCount = groupCount;
+        Reputation::Relation* groupOut = reinterpret_cast<Reputation::Relation*>(shipKills + shipTypeCount);
         for (int index = 0; index < groupCount; ++index)
             groupOut[index] = groups.Feelings[index];
 

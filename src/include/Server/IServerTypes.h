@@ -1,8 +1,10 @@
 // Parameter structures and enums of the IServer interface: login info, fire-weapon, activate,
 // set-target, trade-lane, cargo and goods records, object and collision updates, the
-// visited-state and best-path blocks, CharacterID, ChatID, ServerStats and the result codes.
+// visited-state, best-path and player-stats blocks, CharacterID, ChatID, ServerStats and the
+// result codes.
 //
-// Shared by Server.dll, rpclocal.dll and freelancer.exe; Content.dll builds the best-path reply.
+// Shared by Server.dll, rpclocal.dll and freelancer.exe; Content.dll builds the best-path reply
+// and the player-stats block.
 // RetailVector is the VC6 vector layout that some records use.
 //
 // Retail: Server.dll, the IServer interface.
@@ -246,10 +248,15 @@ struct SPBadLandsObjCollisionInfo {  // retail: SSPBadLandsObjCollisionInfo
     unsigned short Pad_0x0a;
 };
 
-// One visit of the visited-state block that IServer::SetVisitedState and
-// IClient::SendCommonSetVisitedState carry: a signed dword count, then count of these at a
-// 5-byte stride. The client sends one visit (SetPlayerVisitFlags), PlayerData::SendVisitedState
-// the whole visit map.
+// The visited-state block that IServer::SetVisitedState and IClient::SendCommonSetVisitedState
+// carry: this header, then Count VisitedStateEntry records at a 5-byte stride. The client sends
+// one visit (SetPlayerVisitFlags), PlayerData::SendVisitedState the whole visit map.
+struct VisitedStateHeader {
+    int Count;                  // +0x00 signed; the readers refuse a negative count
+};
+static_assert(sizeof(VisitedStateHeader) == 4, "visited-state header is 4 bytes");
+
+// One visit of the visited-state block.
 #pragma pack(push, 1)
 struct VisitedStateEntry {
     unsigned int ID;            // +0x00 the key of the visit map (PlayerData::VisitMap)
@@ -291,6 +298,40 @@ struct BestPathRequest {
 static_assert(offsetof(BestPathRequest, From) == 0x0c, "BestPathRequest::From offset");
 static_assert(offsetof(BestPathRequest, To) == 0x20, "BestPathRequest::To offset");
 static_assert(sizeof(BestPathRequest) == 0x34, "best-path request is 0x34 bytes");
+
+// The player-stats block: Content's GameSupport builds it for Message::REQUEST_PLAYER_STATS and
+// sends it with pub::Player::ReturnPlayerStats; the client (IClient::SendCommonRequestPlayerStats)
+// shows it in the player information sheet. This header, then ShipKillCount PlayerStatsShipKills,
+// then ReputationCount Reputation::Relation {group, feeling of the player's vibe towards it}.
+// The ids are the resources.dll headings the client shows the values under.
+struct PlayerStatsHeader {
+    // +0x00 random missions completed, mission type 7 and types 0..5; ids 0x64b "Total
+    // Missions:"
+    int RandomMissionsCompleted;
+    int RandomMissionsAborted;   // +0x04 mission types 0..5; not shown
+    int RandomMissionsFailed;    // +0x08 mission types 0..5; not shown
+    float TotalCashEarned;       // +0x0c (float) of the int total; not shown
+    float TotalTimePlayed;       // +0x10 seconds; ids 0x646 "Total Time:"
+    int SystemsVisited;          // +0x14 ids 0x647
+    int BasesVisited;            // +0x18 ids 0x648
+    int HolesVisited;            // +0x1c jump holes found; ids 0x649
+    int ShipKillCount;           // +0x20 entries of the first table
+    int Rank;                    // +0x24 ids 0x61d "Current Level:"
+    int Worth;                   // +0x28 cash + (int) asset value; ids 0x61e "Current Worth:"
+    // +0x2c ids 0x61f; 0x7fffffff at the maximum level, <= 0 when a mission is needed
+    int MoneyNeededToNextRank;
+    int ReputationCount;         // +0x30 entries of the second table
+};
+static_assert(offsetof(PlayerStatsHeader, ShipKillCount) == 0x20, "player-stats ShipKillCount offset");
+static_assert(offsetof(PlayerStatsHeader, ReputationCount) == 0x30, "player-stats ReputationCount offset");
+static_assert(sizeof(PlayerStatsHeader) == 0x34, "player-stats header is 0x34 bytes");
+
+// One entry of the player-stats block's first table: kills per ship archetype, in id order.
+struct PlayerStatsShipKills {
+    unsigned int ShipArchID;     // +0x00 Archetype::GetShip
+    int Count;                   // +0x04
+};
+static_assert(sizeof(PlayerStatsShipKills) == 8, "player-stats ship-kill entry is 8 bytes");
 
 // CollisionGroupDesc: ReqCollisionGroups takes a std::list of them. Defined once, in
 // Archetype.h.

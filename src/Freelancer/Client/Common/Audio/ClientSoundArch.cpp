@@ -97,13 +97,13 @@ namespace
         unsigned char IsPitchBendable() override;
         // Retail: 0x004b5010
         int GetPriority() override { return 0; }
+        unsigned GetID() override { return m_NicknameID; }
 
         void ResolveLOD(int lod);
         bool Redefine(CClientSoundArch* src, bool force);
         bool ParseValue(INIReader& reader);
         static CClientSoundArch* Register(CClientSoundArch* arch, bool force);
 
-        unsigned GetNicknameID() const { return m_NicknameID; }
         char* GetFile() const { return m_File; }
         // The stored range ends (the non-virtual reads of m_RangeMin / m_RangeMax).
         float GetStoredRangeMin() const { return m_RangeMin; }
@@ -130,8 +130,6 @@ namespace
         // The `type =` table walk of ParseValue.
         bool ParseType(char const* value);
 
-        struct LayoutCheck;
-
         unsigned m_NicknameID;
         char* m_File;
         int m_SmArchID;
@@ -146,13 +144,6 @@ namespace
         unsigned short m_UseCount;
         unsigned m_RefCount;
         char m_Nickname[64];
-    };
-
-    // ArchIdentity reads the nickname id as the dword right after the vptr, so it has to stay
-    // there.
-    struct CClientSoundArch::LayoutCheck
-    {
-        static_assert(offsetof(CClientSoundArch, m_NicknameID) == 4, "nickname id right after the vptr");
     };
 
     struct CSoundSource;
@@ -1544,22 +1535,15 @@ namespace
         StopLinked();
     }
 
-    // The dword right after the vptr of an Archetype::ISound: CClientSoundArch::m_NicknameID and
-    // CVoiceMsg::m_ID (Voice.h) both sit there. Start compares the two archetypes by this dword,
-    // not by pointer.
-    unsigned ArchIdentity(Archetype::ISound* arch)
-    {
-        return *reinterpret_cast<unsigned const*>(reinterpret_cast<char const*>(arch) + 4);
-    }
-
     // Retail: 0x004291c0
     unsigned char __thiscall CSoundSource::Start(void* archArg, int extra)
     {
         Archetype::ISound* const arch = static_cast<Archetype::ISound*>(archArg);
         if (IsActive() != 0)
         {
-            // Same archetype already playing: only move the start offset.
-            if (ArchIdentity(arch) == ArchIdentity(this->m_Arch))
+            // Same archetype already playing (compared by id, not by pointer): only move the
+            // start offset.
+            if (arch->GetID() == this->m_Arch->GetID())
             {
                 SetStartOffset(extra);
                 return 1;
@@ -2497,7 +2481,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
             }
 
             IDString id;
-            id.ID = scratch.GetNicknameID();
+            id.ID = scratch.GetID();
             if (id.IsEmpty())
             {
                 reader.LogLink("Sound has no nickname!");
@@ -3235,8 +3219,8 @@ float GetClientSoundArchRandomPitch(Archetype::ISound* arch)
 
 unsigned GetClientSoundArchID(Archetype::ISound* arch)
 {
-    // The nickname id. No null test.
-    return static_cast<CClientSoundArch*>(arch)->GetNicknameID();
+    // No null test.
+    return arch->GetID();
 }
 
 // The `sound_level_of_detail` option callback: store the new level, then re-resolve the lod

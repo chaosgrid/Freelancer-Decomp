@@ -97,12 +97,12 @@ enum EquipmentValType
     EQUIP_VAL_AMMO_COUNT = 3,
     EQUIP_VAL_CAPACITY = 4,           // power plant Capacity
     EQUIP_VAL_RANGE = 5,              // munition / radar / tractor range
-    EQUIP_VAL_MUNITION_KIND = 6,       // int: an EquipMunitionKind
+    EQUIP_VAL_MUNITION_KIND = 6,       // IntValue: an EquipMunitionKind
     EQUIP_VAL_CARGO_SCAN_RANGE = 7,
     EQUIP_VAL_MUZZLE_VELOCITY = 8,
-    EQUIP_VAL_AUTO_TURRET = 9,         // byte: gun archetype auto-turret flag
-    EQUIP_VAL_SEEKER = 0xA,           // byte: munition seeker != 0
-    EQUIP_VAL_TARGET_ID = 0xB          // int: CEGun::GetTarget's object id, or 0
+    EQUIP_VAL_AUTO_TURRET = 9,         // Flag: gun archetype auto-turret flag
+    EQUIP_VAL_SEEKER = 0xA,           // Flag: munition seeker != 0
+    EQUIP_VAL_TARGET_ID = 0xB          // IntValue: CEGun::GetTarget's object id, or 0
 };
 
 // The answer of GetEquipmentVal(EQUIP_VAL_MUNITION_KIND).
@@ -114,9 +114,15 @@ enum EquipMunitionKind
     MUNITION_KIND_CRUISE_DISRUPTOR = 3,
 };
 
+// The answer of GetEquipmentVal: the selector decides which member of the union is written.
 struct EquipmentVal
 {
-    float Value;
+    union
+    {
+        float Value;         // power draw, hull damage, refire delay, capacity, ranges, velocity
+        int IntValue;        // EQUIP_VAL_AMMO_COUNT, EQUIP_VAL_MUNITION_KIND, EQUIP_VAL_TARGET_ID
+        unsigned char Flag;  // EQUIP_VAL_AUTO_TURRET, EQUIP_VAL_SEEKER: only this byte is written
+    };
     unsigned short EquipID;
 };
 

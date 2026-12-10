@@ -37,6 +37,7 @@
 #include "Common/Reputation.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
+#include "Server/IServerTypes.h"
 #include "Common/CmnMisc.h"
 #include "Common/FixedString.h"
 #include "Resources/StringIDs.h"
@@ -557,16 +558,16 @@ void CNNPlayerInfo::SortFactions()
 }
 
 // Retail: 0x004a8820
-void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
-                                 NNPlayerStatsShipKills const* shipKills,
-                                 PlayerStatsRepEntry const* reputations)
+void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
+                                 PlayerStatsShipKills const* shipKills,
+                                 Reputation::Relation const* reputations)
 {
     SetIntText(m_StatValues[6], stats->SystemsVisited);
     SetIntText(m_StatValues[7], stats->BasesVisited);
-    SetIntText(m_StatValues[8], stats->JumpHolesFound);
+    SetIntText(m_StatValues[8], stats->HolesVisited);
 
     {
-        int const totalSeconds = (int)stats->TotalTimeSeconds;
+        int const totalSeconds = (int)stats->TotalTimePlayed;
         int const seconds = totalSeconds % 60;
         int const totalMinutes = totalSeconds / 60;
         int const minutes = totalMinutes % 60;
@@ -583,7 +584,7 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
     int fighters = 0;
     for (int entry = 0; entry < stats->ShipKillCount; ++entry)
     {
-        NNPlayerStatsShipKills const& kills = shipKills[entry];
+        PlayerStatsShipKills const& kills = shipKills[entry];
         Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(kills.ShipArchID);
         if (shipArch == nullptr)
             continue;
@@ -604,13 +605,13 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
     SetIntText(m_StatValues[12], battleships);
     SetIntText(m_StatValues[4], battleships + transports + freighters + fighters);
 
-    SetIntText(m_StatValues[3], stats->TotalMissions);
-    SetIntText(m_StatValues[0], stats->Level);
+    SetIntText(m_StatValues[3], stats->RandomMissionsCompleted);
+    SetIntText(m_StatValues[0], stats->Rank);
     FormatGroupedNumber(g_NNTextScratchB, stats->Worth, -1);
     SetScratchText(m_StatValues[1]);
 
     // ids 0x3e4 "Max Level" / 0x620 "Mission".
-    int const requirement = stats->NextLevelRequirement;
+    int const requirement = stats->MoneyNeededToNextRank;
     if (requirement == 0x7fffffff)
         GetIDsStringWWithRawFallback(IDS_MAX_LEVEL, g_NNTextScratchB, g_NNTextScratchCapacity);
     else if (requirement > 0)
@@ -624,7 +625,7 @@ void CNNPlayerInfo::OnPlayerStats(NNPlayerStatsBlock const* stats,
     m_FactionCount = 0;
     for (int entry = 0; entry < stats->ReputationCount; ++entry)
     {
-        PlayerStatsRepEntry const& rep = reputations[entry];
+        Reputation::Relation const& rep = reputations[entry];
         unsigned char visitFlags = 0;
         if (!GetPlayerVisitFlags(rep.GroupID, &visitFlags, 0, 1))
             continue;
@@ -677,20 +678,14 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
 }
 
 // Retail: 0x004a8e40
-void NNPlayerInfoOnPlayerStats(unsigned char const* stats, void const* shipKills,
-                               void const* reputations)
+void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
+                               Reputation::Relation const* reputations)
 {
-    NNPlayerStatsBlock const* const block = reinterpret_cast<NNPlayerStatsBlock const*>(stats);
-    PlayerStatsRepEntry const* const repTable =
-        static_cast<PlayerStatsRepEntry const*>(reputations);
-
     if (g_NNPlayerInfo != nullptr)
     {
-        g_NNPlayerInfo->OnPlayerStats(block,
-                                      static_cast<NNPlayerStatsShipKills const*>(shipKills),
-                                      repTable);
+        g_NNPlayerInfo->OnPlayerStats(stats, shipKills, reputations);
         return;
     }
     // No open window: the dealer takes the reputation count and table.
-    CNNDealer::ApplyPlayerStatsFeeling(block->ReputationCount, repTable);
+    CNNDealer::ApplyPlayerStatsFeeling(stats->ReputationCount, reputations);
 }
