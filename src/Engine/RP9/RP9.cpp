@@ -1202,23 +1202,24 @@ bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3D
                  "check_texture_format() called outside of device lifetime");
         return true;
     }
-    if (format == 0)
+    if (format == TEXTURE_FORMAT_UNKNOWN)
         return false;
     // TEXTURE_ALLOW_8BIT (default disabled) blocks D3DFMT_P8.
-    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW8_BIT].Value == 0 && format == 1)
+    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW8_BIT].Value == 0 && format == TEXTURE_FORMAT_P8)
         return false;
     // Unconditional check, not gated by any capability flag.
-    if (format != 1 && PixelFormatBitsPerPixel(format) < 0x10 && FormatClassKeyFromPfID(format) == 0)
+    if (format != TEXTURE_FORMAT_P8 && PixelFormatBitsPerPixel(format) < 0x10 &&
+        FormatClassKeyFromPfID(format) == 0)
         return false;
     // TEXTURE_ALLOW_32BIT (default enabled)
     // blocks any format whose bpp is >= 32 once hardware is flagged "Bad8888".
     if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT].Value == 0 &&
         PixelFormatBitsPerPixel(format) > 0x1F)
         return false;
-    // TEXTURE_ALLOW_DXT (default enabled) blocks the
-    // compressed pfenum range [10..14] (DXT1..DXT5) once hardware is flagged "FL_BAD_DXTN".
-    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT].Value == 0 && (int)(format) >= 10 &&
-        (int)(format) <= 14)
+    // TEXTURE_ALLOW_DXT (default enabled) blocks the compressed formats DXT1..DXT5 once hardware
+    // is flagged "FL_BAD_DXTN".
+    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT].Value == 0 &&
+        (int)format >= TEXTURE_FORMAT_DXT1 && (int)format <= TEXTURE_FORMAT_DXT5)
         return false;
     // CheckDeviceFormat against the adapter format (m_DisplayPfIndex); true only for hr == 0.
     const unsigned int adapterFormat = PfToD3d(m_DisplayPfIndex);

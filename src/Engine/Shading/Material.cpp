@@ -1613,7 +1613,7 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
 }
 
 // Retail: 0x06ebd810
-Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
 {
     // The animation library stays held across the whole verification.
     IMatAnimLibrary* animationLibrary = nullptr;
@@ -1641,7 +1641,7 @@ Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*Context*/, void* /*
 
 
 // Retail: 0x06eb6ef0
-Genresult DACOM_API CDetailMap2PassMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CDetailMap2PassMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
 {
     // Two verifies, then the single-pass fallback.
     m_DetailPassCount = 2;
@@ -1672,7 +1672,7 @@ Genresult DACOM_API CDetailMap2PassMaterial::ApplyVerify(void* /*Context*/, void
 }
 
 // Retail: 0x06ebb680
-Genresult DACOM_API CMasked2DetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CMasked2DetailMapMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
 {
     // Two verifies, then the single-pass fallback.
     m_DetailPassCount = 2;
@@ -1703,7 +1703,7 @@ Genresult DACOM_API CMasked2DetailMapMaterial::ApplyVerify(void* /*Context*/, vo
 }
 
 // Retail: 0x06eb9920
-Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
 {
     // Returns zero for an accepted pass setup, not the verify result.
     m_DetailPassCount = 2;
@@ -1744,13 +1744,13 @@ Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*Context*/, void
 }
 
 // Retail: 0x06ebcf70
-Genresult DACOM_API CNullMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CNullMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
 {
     return GR_OK;
 }
 
 // Retail: 0x06eb52b0
-Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
 {
     // Global record 0 enables the secondary texture.
     m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(0) >= 1;
@@ -1778,7 +1778,7 @@ Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /
 }
 
 // Retail: 0x06eb63b0
-Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
 {
     // Global record 2 enables the secondary texture.
     m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(2) >= 1;
@@ -1804,7 +1804,7 @@ Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void* /*Context*/, void* /*Extr
 }
 
 // Retail: 0x06eb80d0
-Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
 {
     // The enable flag and the verify flag are kept apart.
     m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(0) >= 1;
@@ -1831,7 +1831,7 @@ Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*Context*/, void* /*E
 }
 
 // Retail: 0x06eb2cb0
-Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
 {
     // Verifies once and keeps the resolved readiness byte.
     Setup();
@@ -1853,7 +1853,7 @@ Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*Context*/, void* /*
 }
 
 // Retail: 0x06eb3aa0
-Genresult DACOM_API CMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
 {
     // The plain shared sequence: setup, bind, verify, teardown.
     Setup();
@@ -1864,7 +1864,7 @@ Genresult DACOM_API CMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 }
 
 // Retail: 0x06eb2c40
-Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*Delta*/)
+Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*delta*/)
 {
     // Unsigned count; the blocks and the texture library must exist for the lookup.
     for (unsigned long index = 0; index < m_TexCount; ++index)
@@ -1881,7 +1881,7 @@ Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*Delta*/)
 }
 
 // Retail: 0x06eb3ae0
-Genresult DACOM_API CMaterial::ResolveTextures(float /*Delta*/)
+Genresult DACOM_API CMaterial::ResolveTextures(float /*delta*/)
 {
     // Fetches the current frame handle of every texture block.
     for (unsigned long index = 0; index < m_TexCount; ++index)
@@ -1967,7 +1967,7 @@ Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext* context)
 }
 
 // Retail: 0x06eb2b40
-Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*Context*/)
+Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*context*/)
 {
     // Nothing is bound until the textures are resolved.
     if (m_AtmosphereReady == 0)
@@ -2067,7 +2067,7 @@ Genresult DACOM_API CBtDetailMapMaterial::Bind(MaterialSubmitContext* context)
 }
 
 // Retail: 0x06ec9560
-Genresult DACOM_API CMaterial::Bind(MaterialSubmitContext* /*Context*/)
+Genresult DACOM_API CMaterial::Bind(MaterialSubmitContext* /*context*/)
 {
     // The null material and the two-pass detail classes bind nothing here.
     return GR_OK;
@@ -2087,7 +2087,7 @@ Genresult DACOM_API CMaterial::Teardown(MaterialSubmitContext* context)
 }
 
 // Retail: 0x06ec9560
-Genresult DACOM_API CNullMaterial::Teardown(MaterialSubmitContext* /*Context*/)
+Genresult DACOM_API CNullMaterial::Teardown(MaterialSubmitContext* /*context*/)
 {
     return GR_OK;
 }
@@ -2110,7 +2110,7 @@ Genresult DACOM_API CBtDetailMapMaterial::Teardown(MaterialSubmitContext* contex
 }
 
 // Retail: 0x06eb6e80
-Genresult DACOM_API CDetailMap2PassMaterial::Teardown(MaterialSubmitContext* /*Context*/)
+Genresult DACOM_API CDetailMap2PassMaterial::Teardown(MaterialSubmitContext* /*context*/)
 {
     // The stage-1 table, then three texture-stage resets; the context is ignored.
     ApplyDetailTable(m_Pipeline, g_DetailTable_06ed194c, true, 1);
@@ -2121,7 +2121,7 @@ Genresult DACOM_API CDetailMap2PassMaterial::Teardown(MaterialSubmitContext* /*C
 }
 
 // Retail: 0x06eb98b0
-Genresult DACOM_API CIllumDetailMapMaterial::Teardown(MaterialSubmitContext* /*Context*/)
+Genresult DACOM_API CIllumDetailMapMaterial::Teardown(MaterialSubmitContext* /*context*/)
 {
     // The stage-1 table, then three texture-stage resets; the context is ignored.
     ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1f74, true, 1);
@@ -2132,7 +2132,7 @@ Genresult DACOM_API CIllumDetailMapMaterial::Teardown(MaterialSubmitContext* /*C
 }
 
 // Retail: 0x06ebb610
-Genresult DACOM_API CMasked2DetailMapMaterial::Teardown(MaterialSubmitContext* /*Context*/)
+Genresult DACOM_API CMasked2DetailMapMaterial::Teardown(MaterialSubmitContext* /*context*/)
 {
     // The stage-1 table, then three texture-stage resets; the context is ignored.
     ApplyDetailTable(m_Pipeline, g_DetailTable_06ed22cc, true, 1);
@@ -2143,7 +2143,7 @@ Genresult DACOM_API CMasked2DetailMapMaterial::Teardown(MaterialSubmitContext* /
 }
 
 // Retail: 0x06eb8170
-Genresult DACOM_API CDetailMapMaterial::Teardown(MaterialSubmitContext* /*Context*/)
+Genresult DACOM_API CDetailMapMaterial::Teardown(MaterialSubmitContext* /*context*/)
 {
     // The stage-1 table, then three texture-stage resets; the context is ignored.
     ApplyDetailTable(m_Pipeline, g_DetailMapTable_06ed1b2c, true, 1);
@@ -2485,24 +2485,24 @@ Genresult DACOM_API CSinglePassMaterial::Submit(MaterialSubmitContext* context, 
 {
     // The alpha-test scope surrounds the whole SubmitKernel draw.
     const bool setAlphaTest = m_Alphatest != 0 && (flags & MATERIAL_SUBMIT_NO_ALPHA_TEST) == 0;
-    int saved18;
-    int saved19;
-    int saved0F;
+    int savedAlphaRef;
+    int savedAlphaFunc;
+    int savedAlphaTest;
     if (setAlphaTest)
     {
-        m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &saved18);
+        m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
         m_Pipeline->SetRenderState(D3DRS_ALPHAREF, 0x80);
-        m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &saved19);
+        m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &savedAlphaFunc);
         m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-        m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &saved0F);
+        m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &savedAlphaTest);
         m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
     }
     const Genresult result = SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     if (setAlphaTest)
     {
-        m_Pipeline->SetRenderState(D3DRS_ALPHAREF, saved18);
-        m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, saved19);
-        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, saved0F);
+        m_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
+        m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, savedAlphaFunc);
+        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
     }
     return result;
 }
@@ -2516,9 +2516,9 @@ Genresult DACOM_API CMaterial::Submit(MaterialSubmitContext* context, unsigned l
 }
 
 // Retail: 0x06ebcf80
-Genresult DACOM_API CNullMaterial::Submit(MaterialSubmitContext* /*Context*/, unsigned long /*PrimType*/, unsigned long /*Start*/,
-                                          unsigned long /*Count*/, unsigned long /*IbStart*/, unsigned long /*IndexSpan*/,
-                                          unsigned long /*Flags*/)
+Genresult DACOM_API CNullMaterial::Submit(MaterialSubmitContext* /*context*/, unsigned long /*primType*/, unsigned long /*start*/,
+                                          unsigned long /*count*/, unsigned long /*ibStart*/, unsigned long /*indexSpan*/,
+                                          unsigned long /*flags*/)
 {
     return GR_OK;
 }
@@ -2526,7 +2526,7 @@ Genresult DACOM_API CNullMaterial::Submit(MaterialSubmitContext* /*Context*/, un
 // Retail: 0x06eb2d40
 Genresult DACOM_API CAtmosphereMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                                                unsigned long /*Flags*/)
+                                                unsigned long /*flags*/)
 {
     return SubmitAtmosphereLock(context, primType, start, count, ibStart, indexSpan);
 }
@@ -2537,11 +2537,11 @@ Genresult DACOM_API CFLightMapMaterial::Submit(MaterialSubmitContext* context, u
                                               unsigned long flags)
 {
     // ZFUNC is LESSEQUAL for the draw; all draw and lock results are discarded.
-    int saved17;
-    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &saved17);
+    int savedZFunc;
+    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, saved17);
+    m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
     return GR_OK;
 }
 
@@ -2551,37 +2551,37 @@ Genresult DACOM_API CIllumDetailMapMaterial::Submit(MaterialSubmitContext* conte
                                                     unsigned long flags)
 {
     // The first pass disables the alpha test for either pass count.
-    int saved0F;
-    m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &saved0F);
+    int savedAlphaTest;
+    m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &savedAlphaTest);
     m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
     ApplyIllumDetailPassState(0);
     SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     if (m_DetailPassCount == 1)
     {
-        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, saved0F);
+        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
         Teardown(nullptr);
         return GR_OK;
     }
     m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
-    int saved18;
-    int saved19;
-    int saved17;
-    int saved0E;
-    m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &saved18);
+    int savedAlphaRef;
+    int savedAlphaFunc;
+    int savedZFunc;
+    int savedZWrite;
+    m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     m_Pipeline->SetRenderState(D3DRS_ALPHAREF, 1);
-    m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &saved19);
+    m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &savedAlphaFunc);
     m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &saved17);
+    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-    m_Pipeline->GetRenderState(D3DRS_ZWRITEENABLE, &saved0E);
+    m_Pipeline->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
     m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
     ApplyIllumDetailPassState(1);
     SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-    m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, saved0E);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, saved17);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, saved19);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, saved18);
-    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, saved0F);
+    m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
+    m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
+    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, savedAlphaFunc);
+    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
+    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
     Teardown(nullptr);
     return GR_OK;
 }
@@ -2592,36 +2592,36 @@ Genresult DACOM_API CMasked2DetailMapMaterial::Submit(MaterialSubmitContext* con
                                                       unsigned long flags)
 {
     // The one-pass fallback, or two unconditional kernel draws.
-    int saved0F;
-    m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &saved0F);
+    int savedAlphaTest;
+    m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &savedAlphaTest);
     m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, m_DetailPassCount == 1 ? 0 : 1);
     if (m_DetailPassCount == 1)
     {
         ApplyMaskedDetailPassState(0);
         SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, saved0F);
+        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
         Teardown(nullptr);
         return GR_OK;
     }
-    int saved18;
-    int saved19;
-    int saved17;
-    m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &saved18);
+    int savedAlphaRef;
+    int savedAlphaFunc;
+    int savedZFunc;
+    m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     m_Pipeline->SetRenderState(D3DRS_ALPHAREF, 0xFE);
-    m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &saved19);
+    m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &savedAlphaFunc);
     m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_LESS);
     ApplyMaskedDetailPassState(0);
     SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     m_Pipeline->SetRenderState(D3DRS_ALPHAREF, 1);
     m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &saved17);
+    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     ApplyMaskedDetailPassState(1);
     SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, saved17);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, saved19);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, saved18);
-    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, saved0F);
+    m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
+    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, savedAlphaFunc);
+    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
+    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
     Teardown(nullptr);
     return GR_OK;
 }
@@ -2632,37 +2632,37 @@ Genresult DACOM_API CDetailMap2PassMaterial::Submit(MaterialSubmitContext* conte
                                                     unsigned long flags)
 {
     // A pass count of 1 draws once; 2 always draws both passes.
-    int saved0F;
-    m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &saved0F);
+    int savedAlphaTest;
+    m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &savedAlphaTest);
     m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, m_DetailPassCount == 1 ? 0 : 1);
     if (m_DetailPassCount == 1)
     {
         ApplyDetailPassState(0);
         SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, saved0F);
+        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
         Teardown(nullptr);
         return GR_OK;
     }
-    int saved18;
-    int saved19;
-    int saved17;
-    m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &saved18);
+    int savedAlphaRef;
+    int savedAlphaFunc;
+    int savedZFunc;
+    m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     m_Pipeline->SetRenderState(D3DRS_ALPHAREF, 0xFE);
-    m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &saved19);
+    m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &savedAlphaFunc);
     m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_LESS);
     ApplyDetailPassState(0);
     SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     m_Pipeline->SetRenderState(D3DRS_ALPHAREF, 1);
     m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &saved17);
+    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
     m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     ApplyDetailPassState(1);
     SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     // The saved states are restored in reverse order.
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, saved17);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, saved19);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, saved18);
-    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, saved0F);
+    m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
+    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, savedAlphaFunc);
+    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
+    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
     Teardown(nullptr);
     return GR_OK;
 }
@@ -3052,13 +3052,13 @@ const char* __thiscall CNebulaTwoMaterial::ClassName() { return "NebulaTwo"; }
 const char* __thiscall CNullMaterial::ClassName() { return "NullMaterial"; }
 
 // Retail: 0x06eb1a00
-Genresult __thiscall CMaterial::InitializeFromDescriptor(void* /*Arg*/)
+Genresult __thiscall CMaterial::InitializeFromDescriptor(void* /*arg*/)
 {
     return GR_OK;
 }
 
 // Retail: 0x06eb2b10
-Genresult __thiscall CAtmosphereMaterial::InitializeFromDescriptor(void* /*Arg*/)
+Genresult __thiscall CAtmosphereMaterial::InitializeFromDescriptor(void* /*arg*/)
 {
     m_AtmosphereReady = 1;
     return GR_OK;
@@ -3395,7 +3395,7 @@ unsigned long __thiscall CNullMaterial::GetParameterTable(void** outBase)
 }
 
 // Retail: 0x06eb1a00
-void* __thiscall CNullMaterial::GetParameterAddress(unsigned long /*Index*/)
+void* __thiscall CNullMaterial::GetParameterAddress(unsigned long /*index*/)
 {
     return nullptr;
 }

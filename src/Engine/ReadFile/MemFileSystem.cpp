@@ -215,8 +215,8 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
         }
         else
         {
-            // The original's round-up (add 0xFFFF, clear the low 12 bits): unsigned, wraps, no
-            // clamp.
+            // Round-up as in the original: add 0xFFFF and clear the low 12 bits, which leaves up
+            // to 64 KB spare; unsigned, wraps, no clamp.
             const unsigned long newSize = (end + 0xFFFF) & 0xFFFFF000;
             void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
             if (newView == nullptr)
@@ -245,6 +245,7 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
     return 1;
 }
 
+// Retail: 0x06b774b0
 int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
 {
     if ((m_Access & READFILE_GENERIC_WRITE) == 0)
@@ -253,6 +254,7 @@ int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
     {
         if ((m_MemFlags & MEM_FILE_FIXED_SIZE) != 0)
             return 0;
+        // Same round-up as Write, as in the original.
         const unsigned long newSize = (m_MappedPos + 0xFFFF) & 0xFFFFF000;
         void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
         if (newView != nullptr)
@@ -303,10 +305,12 @@ unsigned long DACOM_API CMemFileSystem::GetSize(unsigned long handle, unsigned l
     return m_LogicalSize;
 }
 
+// Retail: 0x06b77460
 int DACOM_API CMemFileSystem::SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                      unsigned long origin)
 {
-    // FILE_END is relative to m_AllocSize, unsigned, no clamp.
+    // FILE_END is relative to m_AllocSize, not the logical size, as in the original; unsigned,
+    // no clamp.
     if (handle != 0)
         return -1;
     unsigned long newPos = offLow;

@@ -117,7 +117,8 @@ struct IFileSystem : IComponentFactory
     virtual void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) = 0;
     virtual int DACOM_API GetAccessFlags() = 0;
     virtual int DACOM_API GetParentFileSystem(IFileSystem** out) = 0;
-    // The four FailOperation methods have no known contract; every implementation returns -1.
+    // The four FailOperation methods have no known contract; every implementation returns -1
+    // and nothing in the tree calls them.
     virtual int DACOM_API FailOperation90(unsigned long a1, unsigned long a2) = 0;
     virtual int DACOM_API FailOperation94(unsigned long a1, unsigned long a2) = 0;
     virtual int DACOM_API FailOperation98(unsigned long a1, unsigned long a2, unsigned long a3,

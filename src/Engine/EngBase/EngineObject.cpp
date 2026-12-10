@@ -868,7 +868,7 @@ Genresult DACOM_API CEngineObject::QuerySearchPath(char* dest, unsigned long max
 {
     ISearchPath* searchPathIface = nullptr;
     if (m_SearchPath != nullptr &&
-        m_SearchPath->QueryInterface(Iids::SearchPath,
+        m_SearchPath->QueryInterface(Iids::g_SearchPath,
                                          (void**)(&searchPathIface)) >= 0)
     {
         const Genresult result = searchPathIface->GetPath(dest, maxChars);

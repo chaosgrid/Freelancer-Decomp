@@ -354,7 +354,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
             continue;
 
         FdumpStreamer(FDUMP_ERROR, 0x20F, "SoundStreamer - failed to Activate thread.");
-        // The handle is closed but m_WorkerThread keeps the stale value.
+        // As in the original, the handle is closed but m_WorkerThread keeps the stale value.
         CloseHandle(m_WorkerThread);
         if (m_DirectSound != nullptr)
         {
@@ -688,19 +688,19 @@ unsigned long DACOM_API CSoundStreamer::QueryStatus(void* handle)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return STREAM_STATUS_INVALID;
-    switch (stream->GetState() - 1)
+    switch (stream->GetState())
     {
-    case STREAM_READY - 1:
-    case STREAM_PRIMING - 1:
-    case STREAM_STOPPED - 1:
+    case STREAM_READY:
+    case STREAM_PRIMING:
+    case STREAM_STOPPED:
         return STREAM_STATUS_NOT_PLAYING;
-    case STREAM_PLAYING - 1:
-    case STREAM_DRAINING - 1:
-    case 6:
+    case STREAM_PLAYING:
+    case STREAM_DRAINING:
+    case STREAM_UNUSED7:
         return STREAM_STATUS_PLAYING;
-    case 4:
-        return 3;
-    case STREAM_ENDED - 1:
+    case STREAM_UNUSED5:
+        return STREAM_STATUS_UNUSED3;
+    case STREAM_ENDED:
         return STREAM_STATUS_FINISHED;
     default:
         return 0;

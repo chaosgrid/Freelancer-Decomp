@@ -5,6 +5,7 @@
 
 #include "ReadFileInternal.h"
 
+#include <cstddef>
 #include <cstring>
 #include <io.h>
 #include <list>
@@ -39,6 +40,12 @@ namespace
         unsigned long FileTimeLow; // low dword of the FILETIME the exporter stamped
         unsigned long FileTimeHigh; // high dword of that FILETIME
     };
+    static_assert(sizeof(UTFHeader) == UTF_HEADER_SIZE, "UTFHeader size");
+    static_assert(offsetof(UTFHeader, TreeOffset) == 0x08, "UTFHeader.TreeOffset");
+    static_assert(offsetof(UTFHeader, NodeSize) == 0x14, "UTFHeader.NodeSize");
+    static_assert(offsetof(UTFHeader, StringOffset) == 0x18, "UTFHeader.StringOffset");
+    static_assert(offsetof(UTFHeader, DataOffset) == 0x24, "UTFHeader.DataOffset");
+    static_assert(offsetof(UTFHeader, FileTimeLow) == 0x30, "UTFHeader.FileTimeLow");
 
     // With a mapping, unmap the view (if any, view and size -> 0) and close the mapping;
     // without one, only view and size -> 0.

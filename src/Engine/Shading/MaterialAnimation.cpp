@@ -526,7 +526,7 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* arg)
 }
 
 // Retail: 0x06ec7190
-Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*Unused*/, const NameKey* query, IImaInstance** outInstance)
+Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*unused*/, const NameKey* query, IImaInstance** outInstance)
 {
     // A lookup miss leaves *outInstance untouched.
     const unsigned long crc = query->CRC;

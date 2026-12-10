@@ -161,12 +161,12 @@ struct IEngine : IDAComponent
     virtual void DACOM_API SetInstanceMatrix(InstanceIndex instance,
                                              const Transform* xform) = 0;
     virtual const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) = 0;
-    // Its purpose is not known.
+    // Its purpose is not known; never called in the tree.
     virtual Genresult DACOM_API NoOp41(void* a, void* b) = 0;
     // GetIdentityMatrix and GetIdentityMatrix2: never called in the tree; both answer the
     // identity's zero translation.
     virtual float* DACOM_API GetIdentityMatrix(void* unused) = 0;
-    // Its purpose is not known.
+    // Its purpose is not known; never called in the tree.
     virtual Genresult DACOM_API NoOp43(void* a, void* b) = 0;
     virtual float* DACOM_API GetIdentityMatrix2(void* unused) = 0;
     virtual void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) = 0;
@@ -193,7 +193,7 @@ struct IEngine : IDAComponent
     // null.
     virtual void* DACOM_API FindArchetypeChild(ArchetypeIndex handle,
                                                ArchetypeIndex childHandle) = 0;
-    // Its purpose is not known.
+    // Its purpose is not known; never called in the tree.
     virtual unsigned long DACOM_API RejectOperation(void* a, void* b) = 0;
 };
 
@@ -348,7 +348,8 @@ struct IChannelSink
 {
     virtual void DACOM_API OnKeys(unsigned long channelKey, void* context,
                                   ChannelKeyBatch* batch) = 0;
-    // The purpose of both arguments is not known.
+    // The purpose of both arguments is not known. Only CDeformInstance calls it, passing on
+    // what it receives.
     virtual void DACOM_API OnOpaqueNotification(void* a, void* b) = 0;
     virtual void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
                                   void* context) = 0;

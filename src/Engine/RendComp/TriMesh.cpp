@@ -802,7 +802,7 @@ public:
             return 0;
         unsigned long remapped = 0;
         if ((flags & 0x4000) == 0)
-            remapped = 0x40;
+            remapped = MATERIAL_SUBMIT_COMPUTE_DEPTH;
         if ((flags & 0x1000) != 0)
             remapped |= 0x2;
         if ((flags & 0x8000) != 0)

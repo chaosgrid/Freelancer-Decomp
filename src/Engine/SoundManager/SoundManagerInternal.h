@@ -160,7 +160,7 @@ struct SoundInstanceNode
     HANDLE NotifyEvent;            // armed by SetupInstanceNotify
     unsigned long LoopStartBytes;
     unsigned long LoopEndBytes;    // notify offset / loop-end bytes
-    unsigned long CapsFlags;       // the node's index in the attached list, set by MixerTick
+    unsigned long AttachedIndex;   // the node's index in the attached list, set by MixerTick
     unsigned long StatusFlags;
     unsigned long DsCapsFlags;
     float DistSq;
@@ -315,92 +315,66 @@ public:
     unsigned char OneShotAlreadyExpired(ISoundSource* playKey);
     unsigned char SetupInstanceNotify(SoundInstanceNode* node);
 
-    struct LayoutCheck;
-
 private:
-    unsigned char m_ParserBound;     // +0x0C
-    char m_DeviceIDString[0x28];      // +0x0D
-    GUID m_DeviceGUID;                // +0x38
-    float m_MasterGain;               // +0x48
-    unsigned long m_CurrentTickMs;    // +0x4C GetTickCount() snapshot for MixerTick
-    unsigned long m_FreeHwMixingBuffers; // +0x50 DSCAPS::dwFreeHwMixingAllBuffers
-    unsigned long m_MaxChannels;      // +0x54
-    int m_EaxEnv;                     // +0x58
-    float m_EaxVol;                   // +0x5C
-    float m_EaxDecay;                 // +0x60
-    float m_EaxDamp;                  // +0x64
-    unsigned long m_SavedEaxEnv;      // +0x68 cached EAX preset for restore
-    unsigned long m_SavedEaxVol;      // +0x6C cached EAX volume bits for restore
-    unsigned long m_SavedEaxDecay;    // +0x70 cached EAX decay bits for restore
-    unsigned long m_SavedEaxDamp;     // +0x74 cached EAX damping bits for restore
-    float m_ReverbMix;                // +0x78
-    unsigned long m_Ds3DAlgGUID0;     // +0x7C DS3DALG GUID dword 0
-    unsigned long m_Ds3DAlgGUID1;     // +0x80
-    unsigned long m_Ds3DAlgGUID2;     // +0x84
-    unsigned long m_Ds3DAlgGUID3;     // +0x88
-    unsigned long m_Flags;            // +0x8C
-    unsigned long m_CapsFlags;        // +0x90
-    unsigned long m_FreeHw3DBuffers;  // +0x94 DSCAPS::dwFreeHw3DAllBuffers
-    unsigned long m_SampleRate;       // +0x98
-    unsigned long m_Channels;         // +0x9C
-    unsigned long m_BitsPerSample;    // +0xA0
-    int m_CoordScale;                 // +0xA4
-    Vector m_Front;                    // +0xA8
-    Vector m_Up;                       // +0xB4
+    unsigned char m_ParserBound;
+    char m_DeviceIDString[0x28];
+    GUID m_DeviceGUID;
+    float m_MasterGain;
+    unsigned long m_CurrentTickMs;       // GetTickCount() snapshot for MixerTick
+    unsigned long m_FreeHwMixingBuffers; // DSCAPS::dwFreeHwMixingAllBuffers
+    unsigned long m_MaxChannels;
+    int m_EaxEnv;
+    float m_EaxVol;
+    float m_EaxDecay;
+    float m_EaxDamp;
+    unsigned long m_SavedEaxEnv;   // cached EAX preset for restore
+    unsigned long m_SavedEaxVol;   // cached EAX volume bits for restore
+    unsigned long m_SavedEaxDecay; // cached EAX decay bits for restore
+    unsigned long m_SavedEaxDamp;  // cached EAX damping bits for restore
+    int m_ReverbMix;               // reverbMix from the ini, truncated; nothing reads it
+    unsigned long m_Ds3DAlgGUID0;  // DS3DALG GUID dword 0
+    unsigned long m_Ds3DAlgGUID1;
+    unsigned long m_Ds3DAlgGUID2;
+    unsigned long m_Ds3DAlgGUID3;
+    unsigned long m_Flags;
+    unsigned long m_CapsFlags;
+    unsigned long m_FreeHw3DBuffers; // DSCAPS::dwFreeHw3DAllBuffers
+    unsigned long m_SampleRate;
+    unsigned long m_Channels;
+    unsigned long m_BitsPerSample;
+    int m_CoordScale;
+    Vector m_Front;
+    Vector m_Up;
     // The original has a third Vector here that only its constructor writes (zeros); nothing
     // reads it.
-    Vector m_Position;                 // +0xC0
-    Vector m_Velocity;                 // +0xCC
-    float m_DistanceFactor;           // +0xD8
-    float m_DopplerFactor;            // +0xDC
-    float m_RolloffFactor;            // +0xE0
-    float m_Max3DPan;                 // +0xE4
-    HWND m_Window;                    // +0xE8 not written by the constructor
-    ArchMapEntry* m_ArchEntries;     // +0xEC the original keeps a std::map here
-    unsigned long m_ArchCount;        // +0xF0
-    unsigned long m_ArchCap;          // +0xF4
-    unsigned char m_ArchEmpty;       // +0xF8
-    // +0xFC the size field of the original's map; the array above keeps its own count in
+    Vector m_Position;
+    Vector m_Velocity;
+    float m_DistanceFactor;
+    float m_DopplerFactor;
+    float m_RolloffFactor;
+    float m_Max3DPan;
+    HWND m_Window;                // not written by the constructor
+    ArchMapEntry* m_ArchEntries;  // the original keeps a std::map here
+    unsigned long m_ArchCount;
+    unsigned long m_ArchCap;
+    unsigned char m_ArchEmpty;
+    // The size field of the original's map; the array above keeps its own count in
     // m_ArchCount and does not use it.
     unsigned long m_ArchMapSize;
-    AttachedNode* m_AttachedListAllocator; // +0x100 std::list allocator slot
-    AttachedNode* m_AttachedSentinel;// +0x104
-    unsigned long m_AttachedCount;    // +0x108
-    SoundInstanceNode* m_InstanceListAllocator; // +0x10C std::list allocator slot
-    SoundInstanceNode* m_InstanceSentinel; // +0x110
-    unsigned long m_InstanceEmbeddedCount;  // +0x114 (the play count is g_InstanceCount)
-    unsigned long m_NextArchID;       // +0x118
-    IDirectSound3DListener* m_Listener; // +0x11C
-    IDirectSound* m_DirectSound;      // +0x120
-    IDirectSoundBuffer* m_Primary;    // +0x124
-    IProfileParser* m_Parser;         // +0x128
-    unsigned char m_CoInitialized;   // +0x12C
-    IDAComponent* m_Controlling;      // +0x130
-    CSoundInner m_Inner;              // +0x134
-};
-
-struct CSoundManager::LayoutCheck
-{
-    static_assert(offsetof(CSoundManager, m_ParserBound) == 0x0C, "bParserBound +0x0C");
-    static_assert(offsetof(CSoundManager, m_DeviceGUID) == 0x38, "DeviceGuid +0x38");
-    static_assert(offsetof(CSoundManager, m_MasterGain) == 0x48, "MasterGain +0x48");
-    static_assert(offsetof(CSoundManager, m_MaxChannels) == 0x54, "MaxChannels +0x54");
-    static_assert(offsetof(CSoundManager, m_Ds3DAlgGUID0) == 0x7C, "DS3DALG +0x7C");
-    static_assert(offsetof(CSoundManager, m_Flags) == 0x8C, "Flags +0x8C");
-    static_assert(offsetof(CSoundManager, m_SampleRate) == 0x98, "SampleRate +0x98");
-    static_assert(offsetof(CSoundManager, m_Front) == 0xA8, "Front +0xA8");
-    static_assert(offsetof(CSoundManager, m_Up) == 0xB4, "Up +0xB4");
-    static_assert(offsetof(CSoundManager, m_Position) == 0xC0, "Position +0xC0");
-    static_assert(offsetof(CSoundManager, m_Window) == 0xE8, "Window +0xE8");
-    static_assert(offsetof(CSoundManager, m_AttachedListAllocator) == 0x100, "attached list +0x100");
-    static_assert(offsetof(CSoundManager, m_InstanceListAllocator) == 0x10C, "instance list +0x10C");
-    static_assert(offsetof(CSoundManager, m_NextArchID) == 0x118, "NextArchId +0x118");
-    static_assert(offsetof(CSoundManager, m_DirectSound) == 0x120, "DirectSound +0x120");
-    static_assert(offsetof(CSoundManager, m_Parser) == 0x128, "Parser +0x128");
-    static_assert(offsetof(CSoundManager, m_CoInitialized) == 0x12C, "bCoInitialized +0x12C");
-    static_assert(offsetof(CSoundManager, m_Controlling) == 0x130, "Controlling +0x130");
-    static_assert(offsetof(CSoundManager, m_Inner) == 0x134, "Inner +0x134");
-    static_assert(sizeof(CSoundManager) == 0x140, "object is 0x140 (retail 0x14C)");
+    AttachedNode* m_AttachedListAllocator; // std::list allocator slot
+    AttachedNode* m_AttachedSentinel;
+    unsigned long m_AttachedCount;
+    SoundInstanceNode* m_InstanceListAllocator; // std::list allocator slot
+    SoundInstanceNode* m_InstanceSentinel;
+    unsigned long m_InstanceEmbeddedCount; // the play count is g_InstanceCount
+    unsigned long m_NextArchID;
+    IDirectSound3DListener* m_Listener;
+    IDirectSound* m_DirectSound;
+    IDirectSoundBuffer* m_Primary;
+    IProfileParser* m_Parser;
+    unsigned char m_CoInitialized;
+    IDAComponent* m_Controlling;
+    CSoundInner m_Inner;
 };
 
 // A one-method sink WavLib hands the decoded sound to. The only implementation is

@@ -88,7 +88,7 @@ namespace Iids
     static const char g_RPVertexBuffer[] = "1.11_IRPVertexBuffer";
     static const char g_ScriptControl[] = "1.11_IScriptControl";
     static const char g_ScriptEngine[] = "1.11_IScriptEngine";
-    static const char SearchPath[] = "1.11_ISearchPath";
+    static const char g_SearchPath[] = "1.11_ISearchPath";
     static const char g_SoundArchetype[] = "1.11_ISoundArchetype";
     static const char g_SoundControl[] = "1.11_ISoundControl";
     static const char g_SoundManager[] = "1.11_ISoundManager";

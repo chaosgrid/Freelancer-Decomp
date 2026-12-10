@@ -28,6 +28,18 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The format of the probe buffers: 22050 Hz, 16-bit stereo PCM.
+    void FillProbeFormat(WAVEFORMATEX* format)
+    {
+        format->wFormatTag = WAVE_FORMAT_PCM;
+        format->nChannels = 2;
+        format->nSamplesPerSec = 22050;
+        format->nAvgBytesPerSec = 22050 * 4;
+        format->nBlockAlign = 4;
+        format->wBitsPerSample = 16;
+        format->cbSize = 0;
+    }
+
     // Initialised by every CSoundManager constructor, deleted by every destructor.
     CRITICAL_SECTION g_InstanceLock;
     // The global instance list. The original builds the head node in a static initializer at
@@ -115,9 +127,8 @@ namespace
     }
 
     // Only StartupDevice calls it, with m_DeviceIDString and m_DeviceGUID. The default id zeroes
-    // the GUID. Otherwise: skip to '{' and one past it (past the NUL when there is none);
-    // strcpy the rest into a 200-byte buffer that is never read again; three hex-run fields
-    // (Data1 dword, Data2/Data3 word); then Data4 as eight two-character strtoul pairs, the
+    // the GUID. Otherwise: skip to '{' and one past it (past the NUL when there is none); three
+    // hex-run fields (Data1 dword, Data2/Data3 word); then Data4 as eight two-character strtoul pairs, the
     // cursor skipping one extra character after the second pair. No validation and no guards,
     // as in the original.
     // Retail: 0x06ee6fd0
@@ -132,8 +143,6 @@ namespace
         while (*cursor != '\0' && *cursor != '{')
             ++cursor;
         ++cursor;
-        char deadCopy[0xC8];
-        strcpy(deadCopy, cursor);
         const unsigned long data1 = ParseGUIDField(cursor);
         const unsigned long data2 = ParseGUIDField(cursor);
         const unsigned long data3 = ParseGUIDField(cursor);
@@ -435,7 +444,7 @@ namespace
         return Ftol32((double)durationF / PitchToMultiplier(pitch));
     }
 
-    // CapsFlags, MinDistance and MinDistSq are left alone.
+    // AttachedIndex, MinDistance and MinDistSq are left alone.
     // Retail: 0x06ee1040
     void InitInstancePayload(SoundInstanceNode* node)
     {
@@ -512,7 +521,7 @@ namespace
         dest->NotifyEvent = src->NotifyEvent;
         dest->LoopStartBytes = src->LoopStartBytes;
         dest->LoopEndBytes = src->LoopEndBytes;
-        dest->CapsFlags = src->CapsFlags;
+        dest->AttachedIndex = src->AttachedIndex;
         dest->StatusFlags = src->StatusFlags;
         dest->DsCapsFlags = src->DsCapsFlags;
         dest->DistSq = src->DistSq;
@@ -700,25 +709,14 @@ unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned 
         return 0;
     flags &= ~INSTANCE_HARDWARE;
     node->StatusFlags = flags;
-    if (g_DisplayExtraDebug == 0)
-        return need;
-    char line[0x2000];
-    if (hwUsed > m_FreeHwMixingBuffers)
+    if (g_DisplayExtraDebug != 0 && hwUsed > m_FreeHwMixingBuffers)
     {
+        char line[0x2000];
         Fdump(FDUMP_NOTICE, 0xC2B,
               FormatFdumpText(
                   line, "Had to remove HW instance of arch %d with priority %d greater than %d.\n",
                   node->PlayKey->GetArchID(), (int)hwUsed,
                   (int)m_FreeHwMixingBuffers));
-        return need;
-    }
-    // The flags are tested after INSTANCE_HARDWARE was cleared, so this notice never fires, as in
-    // the original.
-    if ((flags & INSTANCE_HARDWARE) != 0)
-    {
-        Fdump(FDUMP_NOTICE, 0xC30,
-              FormatFdumpText(line, "Had to stop HW instance of arch %d to move to SW.\n",
-                                node->PlayKey->GetArchID()));
     }
     return need;
 }
@@ -1037,8 +1035,8 @@ Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, vo
 CSoundManager::CSoundManager()
     : m_ParserBound(0), m_MasterGain(0.0f), m_CurrentTickMs(0), m_FreeHwMixingBuffers(0), m_MaxChannels(0), m_EaxEnv(0),
       m_EaxVol(0.0f), m_EaxDecay(0.0f), m_EaxDamp(0.0f), m_SavedEaxEnv(0), m_SavedEaxVol(0), m_SavedEaxDecay(0), m_SavedEaxDamp(0),
-      m_ReverbMix(0.0f), m_Ds3DAlgGUID0(0), m_Ds3DAlgGUID1(0), m_Ds3DAlgGUID2(0), m_Ds3DAlgGUID3(0), m_Flags(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT), m_CapsFlags(0),
-      m_FreeHw3DBuffers(0), m_SampleRate(0x5622), m_Channels(2), m_BitsPerSample(0x10), m_CoordScale(1),
+      m_ReverbMix(0), m_Ds3DAlgGUID0(0), m_Ds3DAlgGUID1(0), m_Ds3DAlgGUID2(0), m_Ds3DAlgGUID3(0), m_Flags(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT), m_CapsFlags(0),
+      m_FreeHw3DBuffers(0), m_SampleRate(22050), m_Channels(2), m_BitsPerSample(16), m_CoordScale(1),
       m_DistanceFactor(1.0f), m_DopplerFactor(1.0f), m_RolloffFactor(1.0f), m_Max3DPan(10000.0f),
       m_Window(nullptr), m_ArchEntries(nullptr), m_ArchCount(0), m_ArchCap(0), m_ArchEmpty(1), m_ArchMapSize(0),
       m_AttachedListAllocator(nullptr), m_AttachedSentinel(nullptr), m_AttachedCount(0),
@@ -1253,13 +1251,7 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
         return GR_GENERIC;
 
     WAVEFORMATEX format;
-    format.wFormatTag = 1;
-    format.nChannels = 2;
-    format.nSamplesPerSec = 0x5622;
-    format.nAvgBytesPerSec = 0x15888;
-    format.nBlockAlign = 4;
-    format.wBitsPerSample = 0x10;
-    format.cbSize = 0;
+    FillProbeFormat(&format);
 
     DsBufferDescWrapper wrapper(&format);
     if (m_DirectSound->CreateSoundBuffer(&wrapper.Desc, &wrapper.Buffer, nullptr) != 0)
@@ -1584,13 +1576,7 @@ Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID* set, unsigned long prop, 
         return result;
 
     WAVEFORMATEX format;
-    format.wFormatTag = 1;
-    format.nChannels = 2;
-    format.nSamplesPerSec = 0x5622;
-    format.nAvgBytesPerSec = 0x15888;
-    format.nBlockAlign = 4;
-    format.wBitsPerSample = 0x10;
-    format.cbSize = 0;
+    FillProbeFormat(&format);
 
     DsBufferDescWrapper wrapper(&format);
     m_DirectSound->CreateSoundBuffer(&wrapper.Desc, &wrapper.Buffer, nullptr);
@@ -1623,13 +1609,7 @@ Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID* set, unsigned long prop, 
         return result;
 
     WAVEFORMATEX format;
-    format.wFormatTag = 1;
-    format.nChannels = 2;
-    format.nSamplesPerSec = 0x5622;
-    format.nAvgBytesPerSec = 0x15888;
-    format.nBlockAlign = 4;
-    format.wBitsPerSample = 0x10;
-    format.cbSize = 0;
+    FillProbeFormat(&format);
 
     DsBufferDescWrapper wrapper(&format);
     m_DirectSound->CreateSoundBuffer(&wrapper.Desc, &wrapper.Buffer, nullptr);
@@ -2697,13 +2677,8 @@ Genresult CSoundManager::CreateDirectSound()
     }
     else
     {
-        WAVEFORMATEX fmt = {};
-        fmt.wFormatTag = 1;
-        fmt.nChannels = 2;
-        fmt.nSamplesPerSec = 0x5622;
-        fmt.nAvgBytesPerSec = 0x15888;
-        fmt.nBlockAlign = 4;
-        fmt.wBitsPerSample = 0x10;
+        WAVEFORMATEX fmt;
+        FillProbeFormat(&fmt);
         if ((m_Flags & SOUND_FLAG_HW2D) != 0)
         {
             DSBUFFERDESC probe = {};
@@ -2738,7 +2713,7 @@ Genresult CSoundManager::CreateDirectSound()
     unsigned long blockAlign = (m_Channels * m_BitsPerSample) >> 3;
     unsigned long avgBytes = m_SampleRate * blockAlign;
     WAVEFORMATEX primaryFmt = {};
-    primaryFmt.wFormatTag = 1;
+    primaryFmt.wFormatTag = WAVE_FORMAT_PCM;
     primaryFmt.nChannels = (WORD)m_Channels;
     primaryFmt.nSamplesPerSec = m_SampleRate;
     primaryFmt.nAvgBytesPerSec = avgBytes;
@@ -2861,7 +2836,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     ReleaseComPtr(&local);
     m_EaxDamp = floatValue;
 
-    // reverbMix (default 0.0f) -> m_ReverbMix, stored as ftol(value) in a float field.
+    // reverbMix (default 0.0f) -> m_ReverbMix, truncated to an integer.
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
@@ -2875,7 +2850,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         }
     }
     ReleaseComPtr(&local);
-    *reinterpret_cast<int*>(&m_ReverbMix) = (int)floatValue;
+    m_ReverbMix = (int)floatValue;
 
     // deviceID: the default is copied into m_DeviceIDString only once a parser was obtained;
     // without one it keeps the constructor's zeros. Neither strncpy forces a terminator.
@@ -3109,8 +3084,8 @@ unsigned char CSoundManager::SetupInstanceNotify(SoundInstanceNode* node)
 // Retail: 0x06ee4900
 Genresult DACOM_API CSoundManager::ShutdownDevice()
 {
-    // Does not release the parser cache m_Parser. The notify thread is only
-    // flagged and its handle closed: no SetEvent, no wait.
+    // Does not release the parser cache m_Parser. As in the original, the notify thread is only
+    // flagged and its handle closed: no SetEvent, no wait before the lists are freed.
     if (g_NotifyThread != nullptr)
     {
         g_MixerStopFlag = 1;
@@ -3302,7 +3277,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                     else
                     {
                         ++created;
-                        existing->CapsFlags = attachedIndex;
+                        existing->AttachedIndex = attachedIndex;
                         if (MaybeMigrateHwSw(existing, attachedIndex) != 0)
                         {
                             existing->Buffer->Stop();
@@ -3317,7 +3292,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                     if (createdNode != nullptr)
                     {
                         ++created;
-                        createdNode->CapsFlags = attachedIndex;
+                        createdNode->AttachedIndex = attachedIndex;
                         MaybeMigrateHwSw(createdNode, attachedIndex);
                         LinkPendingInstance(createdNode);
                     }

@@ -20,7 +20,7 @@ struct IRenderPipeline;
 // known.
 struct IBigImageSource : IDAComponent
 {
-    // The meaning of arg4 is not known.
+    // The meaning of arg4 is not known; BigImage passes 0.
     virtual Genresult DACOM_API CopyPixels(unsigned long format, void* buffer,
                                            unsigned long pitch, int arg4) = 0;
     virtual Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) = 0;
@@ -52,7 +52,7 @@ static_assert(sizeof(BigImageDesc) == 0x2C, "BigImage descriptor extent");
 
 struct IBigImage2 : IDAComponent
 {
-    // Its purpose and return contract in the original are not known.
+    // Its purpose and return contract in the original are not known; never called in the tree.
     virtual Genresult DACOM_API NoOp(void* a, void* b) = 0;
 
     virtual Genresult DACOM_API Draw(const RECT* src, const RECT* dest) = 0;
@@ -64,7 +64,7 @@ struct IBigImage2 : IDAComponent
     virtual Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long* format,
                                               unsigned long width, unsigned long height,
                                               unsigned long pitch) = 0; // -2 on bad parameters
-    // Its purpose in the original is not known.
+    // Its purpose in the original is not known; never called in the tree.
     virtual Genresult DACOM_API ReturnMinusSeven(void* unused) = 0;
 };
 

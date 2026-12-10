@@ -893,7 +893,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     m_FmtBlob = reinterpret_cast<WAVEFORMATEX*>(fmtHdr + 1);
     const unsigned short tag = m_FmtBlob->wFormatTag;
     const unsigned long fmtSize = fmtHdr->cb;
-    if (tag == 1)
+    if (tag == WAVE_FORMAT_PCM)
     {
         if (fmtSize < 0x10)
             return false;
@@ -914,7 +914,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
 
     unsigned long requestBytes = 0;
     char msg[0x2000];
-    if (tag == 1)
+    if (tag == WAVE_FORMAT_PCM)
     {
         // Low dword of the int64 truncation.
         CopyBytes(&m_PcmTag, m_FmtBlob, 0x12);
@@ -946,7 +946,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
 
     DSBUFFERDESC desc = {};
     desc.dwSize = 0x14;
-    desc.dwFlags = 0x100C0;
+    desc.dwFlags = DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN;
     desc.dwBufferBytes = requestBytes;
     desc.lpwfxFormat = reinterpret_cast<WAVEFORMATEX*>(&m_PcmTag);
     const HRESULT createHr = directSound->CreateSoundBuffer(&desc, &m_Buffer, nullptr);

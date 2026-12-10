@@ -34,6 +34,9 @@ namespace
     }
 
     void* const g_NoArchetype = (void*)((intptr_t)-1);
+
+    // The bits of 1.0f; QueryGeometryAtLOD passes them as the plugin's LOD argument.
+    constexpr int LOD_ONE_BITS = 0x3f800000;
 } // namespace
 
 class CRenderManager : public IEngineComponent, public IRenderer2
@@ -1018,7 +1021,7 @@ int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex a, void* b, void
     if (lodIndex >= set->LODCount)
         return 0;
     FLODEntry& entry = set->Entries[lodIndex];
-    return entry.Plugin->QueryGeometry(entry.Handle, 0x3f800000, c, d, e, f, g) & 0xFF;
+    return entry.Plugin->QueryGeometry(entry.Handle, LOD_ONE_BITS, c, d, e, f, g) & 0xFF;
 }
 
 // Retail: 0x06c33890

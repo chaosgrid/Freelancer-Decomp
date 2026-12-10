@@ -27,6 +27,7 @@ enum StreamStatus
     STREAM_STATUS_INVALID = 0,    // no handle or no worker thread
     STREAM_STATUS_PLAYING = 1,    // playing, or draining its tail
     STREAM_STATUS_NOT_PLAYING = 2, // ready, waiting to start, or stopped
+    STREAM_STATUS_UNUSED3 = 3,    // only for a stream state that is never set
     STREAM_STATUS_FINISHED = 4,   // ran to the end; the client's IsFinished treats it like 0
 };
 

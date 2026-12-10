@@ -11,6 +11,7 @@
 #include "DACOM/DACOM.h"
 #include "Render/IBatchedMaterial.h"
 #include "Render/IMaterial.h"
+#include "Render/PixelFormat.h"
 
 #include <cstddef>
 #include <cstring>
@@ -159,26 +160,7 @@ static_assert(sizeof(ShadingPropertyRecord) == 0x4C, "retail property record str
 static const char g_IIDImaData[] = "IMAData";
 static const char g_IIDImaInstance[] = "IMAInstance";
 
-
-// Index into the pixel-format tables (ITextureLibrary2::GetGroupPixelFormat,
-// IRenderPipeline::GetTextureFormat); a lookup table maps it to the D3DFMT / FourCC value.
-enum TextureFormatIndex
-{
-    TEXTURE_FORMAT_UNKNOWN = 0,
-    TEXTURE_FORMAT_P8 = 1, // 8-bit palettized: uploads carry a palette
-    TEXTURE_FORMAT_R8G8B8 = 2,
-    TEXTURE_FORMAT_R5G6B5 = 3,
-    TEXTURE_FORMAT_X1R5G5B5 = 4,
-    TEXTURE_FORMAT_A4R4G4B4 = 5,
-    TEXTURE_FORMAT_A1R5G5B5 = 6,
-    TEXTURE_FORMAT_A8R8G8B8 = 7,
-    TEXTURE_FORMAT_X8R8G8B8 = 8,
-    TEXTURE_FORMAT_DXT1 = 10,
-    TEXTURE_FORMAT_DXT2 = 11,
-    TEXTURE_FORMAT_DXT3 = 12,
-    TEXTURE_FORMAT_DXT4 = 13,
-    TEXTURE_FORMAT_DXT5 = 14,
-};
+// TextureFormatIndex is declared in Render/PixelFormat.h.
 
 // Wrap mode of a texture playback (ITextureLibrary2::SetWrapMode / GetWrapMode): what happens
 // when the elapsed time leaves [0, duration].
@@ -426,10 +408,15 @@ enum BatchRuleKind
 // Sort order of a batcher bin (IMaterialBatcher2::SetBinSortKind, ini key Bin1SortOrder).
 enum BatchSortOrder
 {
-    BATCH_SORT_ASCENDING = 2,           // records by ascending sort key
+    BATCH_SORT_STATE = 1,               // not implemented: FlushOne only warns and draws nothing
+    BATCH_SORT_ASCENDING = 2,          // records by ascending sort key
     BATCH_SORT_DESCENDING = 3,          // records by descending sort key
     BATCH_SORT_ASCENDING_TRIANGLES = 4,  // as BATCH_SORT_ASCENDING, then the triangles of every record by ascending depth
     BATCH_SORT_DESCENDING_TRIANGLES = 5, // as BATCH_SORT_DESCENDING, then the triangles of every record by descending depth
+    // The per-primitive orders, named in the order of FlushOne's warning text (which value is
+    // which is not known). Not implemented: FlushOne only warns and draws nothing.
+    BATCH_SORT_PRIM_BACK_TO_FRONT = 6,
+    BATCH_SORT_PRIM_FRONT_TO_BACK = 7,
 };
 
 // Queues geometry in two ordered bins and drives flush callbacks.

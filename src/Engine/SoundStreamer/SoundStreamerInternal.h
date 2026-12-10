@@ -78,7 +78,9 @@ enum StreamState
     STREAM_READY = 1,    // buffer created (LoadWav), not started
     STREAM_PRIMING = 2,  // play requested: pre-filling until the threshold is buffered
     STREAM_PLAYING = 3,  // DirectSound buffer playing
+    STREAM_UNUSED5 = 5,  // never set; QueryStatus maps it to STREAM_STATUS_UNUSED3
     STREAM_DRAINING = 6, // decoder exhausted: playing out the silence-padded tail
+    STREAM_UNUSED7 = 7,  // never set; QueryStatus maps it to STREAM_STATUS_PLAYING
     STREAM_ENDED = 8,    // drained, or the buffer went missing
     STREAM_STOPPED = 9,  // StreamingSound::Stop
 };

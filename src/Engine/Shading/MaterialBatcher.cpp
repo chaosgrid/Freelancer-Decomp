@@ -583,7 +583,7 @@ void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
         m_CachedInterface->BeginFlush(clear);
     switch (bin->SortKind)
     {
-    case 1:
+    case BATCH_SORT_STATE:
         WarnMalformedBatchSort();
         break;
     case BATCH_SORT_ASCENDING:
@@ -592,8 +592,8 @@ void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
     case BATCH_SORT_DESCENDING_TRIANGLES:
         ProcessQueuedBin(bin);
         break;
-    case 6:
-    case 7:
+    case BATCH_SORT_PRIM_BACK_TO_FRONT:
+    case BATCH_SORT_PRIM_FRONT_TO_BACK:
         WarnUnsupportedBatchSort();
         break;
     default:
@@ -921,7 +921,7 @@ Genresult DACOM_API CMaterialBatcher::ClearBins()
 }
 
 // Retail: 0x06ec9560
-Genresult DACOM_API CMaterialBatcher::NoOp(void* /*Arg*/)
+Genresult DACOM_API CMaterialBatcher::NoOp(void* /*arg*/)
 {
     return GR_OK;
 }

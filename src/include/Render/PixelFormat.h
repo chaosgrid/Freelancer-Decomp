@@ -14,6 +14,26 @@
 
 #pragma once
 
+// The pixel format id that indexes the two tables below (ITextureLibrary2::GetGroupPixelFormat,
+// IRenderPipeline::GetTextureFormat, the BigImage descriptors).
+enum TextureFormatIndex
+{
+    TEXTURE_FORMAT_UNKNOWN = 0,
+    TEXTURE_FORMAT_P8 = 1, // 8-bit palettized: uploads carry a palette
+    TEXTURE_FORMAT_R8G8B8 = 2,
+    TEXTURE_FORMAT_R5G6B5 = 3,
+    TEXTURE_FORMAT_X1R5G5B5 = 4,
+    TEXTURE_FORMAT_A4R4G4B4 = 5,
+    TEXTURE_FORMAT_A1R5G5B5 = 6,
+    TEXTURE_FORMAT_A8R8G8B8 = 7,
+    TEXTURE_FORMAT_X8R8G8B8 = 8,
+    TEXTURE_FORMAT_DXT1 = 10,
+    TEXTURE_FORMAT_DXT2 = 11,
+    TEXTURE_FORMAT_DXT3 = 12,
+    TEXTURE_FORMAT_DXT4 = 13,
+    TEXTURE_FORMAT_DXT5 = 14,
+};
+
 // One colour channel of a descriptor.
 struct PixelFormatChannel
 {

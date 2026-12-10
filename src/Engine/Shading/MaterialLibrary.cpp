@@ -184,7 +184,7 @@ Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, c
 }
 
 // Retail: 0x06ecd360
-Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*Unused*/,
+Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*unused*/,
                                                   char* outType)
 {
     for (size_t index = 0; index < m_MapRules.size(); ++index)
@@ -200,7 +200,7 @@ Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, 
 }
 
 Genresult DACOM_API CMaterialLibrary::RemapType(const char* name, const char* type,
-                                                void* /*Unused*/, char* outType)
+                                                void* /*unused*/, char* outType)
 {
     for (size_t index = 0; index < m_MapRules.size(); ++index)
     {
@@ -363,7 +363,7 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
 }
 
 // Retail: 0x06eccce0
-Genresult DACOM_API CMaterialLibrary::UnsupportedOperation(void* /*Arg1*/, void* /*Arg2*/)
+Genresult DACOM_API CMaterialLibrary::UnsupportedOperation(void* /*arg1*/, void* /*arg2*/)
 {
     return (Genresult)0xFFFFFFF9;
 }

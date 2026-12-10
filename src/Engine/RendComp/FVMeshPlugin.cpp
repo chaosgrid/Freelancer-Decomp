@@ -234,14 +234,15 @@ public:
     }
 
     // Draw the part bound by BindMeshInstance (the handle argument is not read) with the
-    // flag word translated: 0x4000 clear -> 0x40, 0x1000 -> 2, 0x8000 -> 0x80.
+    // flag word translated: 0x4000 clear -> MATERIAL_SUBMIT_COMPUTE_DEPTH, 0x1000 -> 2,
+    // 0x8000 -> 0x80.
     // Retail: 0x06c2da10
     int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long flags,
                          const Transform* xform, void* extra) override
     {
         unsigned long partFlags = 0;
         if ((flags & 0x4000) == 0)
-            partFlags = 0x40;
+            partFlags = MATERIAL_SUBMIT_COMPUTE_DEPTH;
         if ((flags & 0x1000) != 0)
             partFlags |= 2;
         if ((flags & 0x8000) != 0)

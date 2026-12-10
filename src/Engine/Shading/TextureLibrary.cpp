@@ -579,6 +579,7 @@ unsigned long DACOM_API CTextureLibraryController::Release()
     return next;
 }
 
+// Retail: 0x06ec06f0
 Genresult DACOM_API CTexLibAggregate::Initialize()
 {
     // The owner's three device-ability words; m_CapabilitiesCached is not touched.
@@ -610,6 +611,8 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
         else
             localResult = manager->QueryInterface(Iids::g_ProfileParser,
                                                    (void**)&localParser);
+        // As in the original, value is not set when the second parser query fails, and the
+        // LOD-load slot gets whatever the stack holds.
         unsigned long value;
         if (localResult == GR_OK)
         {
@@ -624,7 +627,6 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
         }
         if (localParser != nullptr)
             localParser->Release();
-        // In the original, value is zero here when the second parser query failed.
         m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_LOAD, value);
         ReadProfileInteger(manager, parser, "TextureLibrary", "TEXTURE_LOD_LOAD_MIN", 0, &value);
         m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, value);
@@ -2053,7 +2055,8 @@ Genresult DACOM_API CTextureLibrary::AllocateNewTextureID(int* outID)
 // Retail: 0x06ec28e0
 Genresult DACOM_API CTextureLibrary::SetRecordName(void* record, const char* name)
 {
-    // Looks up the incoming name, then erases that node before renaming record.
+    // As in the original, the node of the incoming name is erased, not the record's old key,
+    // before the record is renamed.
     const unsigned long key = DACOM_CRC::GetCRC32(name);
     const std::map<unsigned long, TextureEntry*>::iterator found = m_CanonicalRecords.find(key);
     TextureEntry* entry = static_cast<TextureEntry*>(record);
@@ -2113,7 +2116,8 @@ Genresult DACOM_API CTextureLibrary::SetSubTexture(void* record, int index, int 
 // Retail: 0x06ec3290
 Genresult DACOM_API CTextureLibrary::ResolveTextureRecord(int id, void** out)
 {
-    // The source is retained before the check that it is indexed by name.
+    // As in the original, the source is retained before the check that it is indexed by name
+    // and stays retained when it is not.
     TexturePlayback* playback = FindPlayback(id);
     if (playback == nullptr)
         return GR_GENERIC;
