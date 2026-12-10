@@ -938,7 +938,7 @@ bool CEqObj::GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) 
     return true;
 }
 
-// Retail: 0x062abda0
+// Retail: 0x062abde0
 void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const
 {
     // Same scheme as ArchGroup::GetBoundingSphere, over the root group's instances.

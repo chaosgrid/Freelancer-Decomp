@@ -136,7 +136,6 @@ RPCServerCreateObjectFields::RPCServerCreateObjectFields()
 namespace
 {
     // One record; the node's record is used untested.
-    // Retail: 0x06c08ac0
     bool RPCServerEncodeCreateObjectEquip(RPCWireStream& stream,
         const RPCEquipWireRecord* record) {
         unsigned char flags = 0;

@@ -445,7 +445,7 @@ const FmtStr& FmtStr::operator=(const FmtStr& other)
     return *this;
 }
 
-// Retail: 0x0630e060
+// Retail: 0x0630e110
 bool FmtStr::operator==(const FmtStr& other) const
 {
     // m_MadLibID first, then the node lists.

@@ -62,7 +62,7 @@ int RPCRegisterCommonPackets(CPacketFactory* packetFactory) {
 
 // The same table in both DLLs, in the original registration order; every RegisterType result
 // is ignored.
-// Retail: 0x06be4135
+// Retail: 0x06be4130
 int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
     if (packetFactory == nullptr) {
         return 4;

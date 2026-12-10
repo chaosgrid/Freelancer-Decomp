@@ -377,7 +377,7 @@ void CRemoteClientProxy::OnConnect(long result)
     RemoteClientGetServer()->OnConnect(m_ClientID);
 }
 
-// Retail: 0x06b392c0
+// Retail: 0x06b392a0
 void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
 {
     int remaining = (int)size;

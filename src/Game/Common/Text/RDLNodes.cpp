@@ -843,7 +843,7 @@ void CJustifyNode::SetJustify(TextJustify mode)
 // Retail: 0x063298f0
 CRDLNode* CJustifyNode::Clone() const { return new (std::nothrow) CJustifyNode(*this); }
 
-// Retail: 0x063298c0
+// Retail: 0x0628f050
 void CJustifyNode::Execute(CTextRenderContext&, bool)
 {
     // Does nothing.
