@@ -9,7 +9,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Encounters/PatrolPath.h"
-#include "Encounters/ZonePopulation.h" // ZonePopulation (zone +0x18)
+#include "Encounters/ZonePopulation.h"
 
 #include <vector>
 
@@ -17,7 +17,7 @@ struct CSystemInfo;
 struct ZonePathLabel;
 
 // SystemZone::VignetteType, the "vignette_type" of the zone, also the bits of a random
-// mission node's allowable_zone_types (FRmMissionParams::AllowableZoneTypes).
+// mission node's allowable_zone_types (CRmVignetteParams::AllowableZoneTypes).
 enum VignetteZoneType
 {
     VIGNETTE_ZONE_OPEN = 1,        // the default ("open")
@@ -25,66 +25,63 @@ enum VignetteZoneType
     VIGNETTE_ZONE_EXCLUSION = 4    // "exclusion"
 };
 
-// m_SystemInfo +0x60 vector element, retail 0x5c bytes. Built on the stack by the zone
-// enumerator FUN_06fa77c0 and parsed by FUN_06fa7980; operator= FUN_06fa7e40, dtor
-// FUN_06f30830 (both member-wise).
+// A zone of a system, element of CSystemInfo's zone list. Built by the zone enumerator
+// (CSystemZoneEnumerator::OnZone) and parsed by Parse.
 struct SystemZone
 {
-    unsigned int ZoneID = 0;            // +0x00 the enumerated zone
-    IDString Nickname;                 // +0x04 CreateID("nickname")
-    CSystemInfo* System = nullptr;      // +0x08 the owning system
-    PatrolPath* Path = nullptr;        // +0x0c the path of the zone's path_label (FUN_06f76380)
-    // +0x10: 1 by default; on an encounter load, 1 only when the zone has neither
-    // population keys nor a path_label. Such a zone with no mission_type is dropped.
+    unsigned int ZoneID = 0;            // the enumerated zone
+    IDString Nickname;                 // CreateID("nickname")
+    CSystemInfo* System = nullptr;      // the owning system
+    PatrolPath* Path = nullptr;        // the path of the zone's path_label (BuildPatrolPaths)
+    // True by default; on an encounter load, true only when the zone has neither population
+    // keys nor a path_label. Such a zone with no mission_type is dropped.
     bool Unpopulated = true;
-    bool Tradelane = false;            // +0x11 "Tradelane" ring zone, 10x longer than wide
-    bool Lawful = false;               // +0x12 mission_type lawful, or a "vignette" nickname
-    bool Unlawful = false;             // +0x13 mission_type unlawful
-    unsigned int VignetteType = 1;      // +0x14 1 default, 2 "field", 4 "exclusion"
+    bool Tradelane = false;            // "Tradelane" ring zone, 10x longer than wide
+    bool Lawful = false;               // mission_type lawful, or a "vignette" nickname
+    bool Unlawful = false;             // mission_type unlawful
+    unsigned int VignetteType = 1;      // a VignetteZoneType, VIGNETTE_ZONE_OPEN by default
     ZonePopulation Population;
 
     SystemZone() = default;
-    // FUN_06f302a0 (cdecl construct-in-place used by the zone vector): every member, +0x14
-    // included -- the implicit copy.
+    // Every member, VignetteType included -- the implicit copy.
     SystemZone(SystemZone const& other) = default;
-    // FUN_06fa7e40: member-wise, EXCEPT vignetteType (+0x14), which keeps the
-    // destination's value. Retail only reaches it through the zone vector's shifting copies,
-    // which neither the loader's push_back at the end nor the full clear performs.
+    // Member-wise, EXCEPT VignetteType, which keeps the destination's value. The original
+    // only reaches it through the zone vector's shifting copies, which neither the loader's
+    // push_back at the end nor the full clear performs.
     SystemZone& operator=(SystemZone const& other);
 
-    // FUN_06fa7ff0: the zone's centre moved by +/- half its y size along its own y axis.
+    // The zone's centre moved by +/- half its y size along its own y axis.
     // Always true.
     bool GetPathEnds(Vector* outFirst, Vector* outSecond);
     void SetPath(PatrolPath* inPath);
-    // FUN_06fa8130 (ICF-folded getter).
     PatrolPath* GetPath();
-    // FUN_06fa7fb0: pub::Zone::GetPopulation(ZoneId) -- the zone's faction weights (the
-    // result code is ignored).
+    // pub::Zone::GetPopulation(ZoneID) -- the zone's faction weights (the result code is
+    // ignored).
     WeightedVector<unsigned int> const* GetPopulationFactions();
-    // FUN_06fa7fd0 (x87 result): 0 for an unpopulated zone, else Population.TradelaneAttack.
+    // x87 result in the original: 0 for an unpopulated zone, else Population.TradelaneAttack.
     float GetTradelaneAttack() const;
 
-    // FUN_06fa7980: parse one [Zone] section into Zone / PathLabel; false = drop.
+    // Parse one [Zone] section into this zone / pathLabel; false = drop.
     bool Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEncounters);
 };
 
-// "path_label" record the enumerator collects for FUN_06f76380 (retail 0x38 bytes; the
-// loader's local vector, element dtor = the vector at +0x08).
+// "path_label" record the enumerator collects for CSystemInfo::BuildPatrolPaths (the
+// loader's local vector).
 struct ZonePathLabel
 {
-    unsigned int ZoneID = 0;            // +0x00 0 = the zone had no path_label
-    IDString Label;                    // +0x04 CreateID(value 0)
-    std::vector<int> Indices;           // +0x08 values 1.., unique, in first-seen order
-    // +0x18 / +0x24: the zone's two path ends, written by the PatrolPath ctor through
-    // SystemZone::GetPathEnds; the enumerator leaves them unset (uninitialised in retail).
+    unsigned int ZoneID = 0;            // 0 = the zone had no path_label
+    IDString Label;                    // CreateID(value 0)
+    std::vector<int> Indices;           // values 1.., unique, in first-seen order
+    // The zone's two path ends, written by the PatrolPath ctor through
+    // SystemZone::GetPathEnds; the enumerator leaves them unset (uninitialised in the
+    // original).
     Vector Start = {};
     Vector End = {};
-    unsigned int Usage = 0;             // +0x30 "usage": trade 0x10, patrol 0x01
-    bool MissionEligible = false;      // +0x34 "mission_eligible"
+    unsigned int Usage = 0;             // "usage": PATH_USAGE_TRADE, PATH_USAGE_PATROL
+    bool MissionEligible = false;      // "mission_eligible"
 };
 
-// The ZoneEnumerator FUN_06f74ae0 hands to pub::System::EnumerateZones; vtable 06fbbf44,
-// slot 0 = FUN_06fa77c0.
+// The CZoneEnumerator CSystemInfo::LoadFromReader hands to pub::System::EnumerateZones.
 struct CSystemZoneEnumerator : public pub::System::CZoneEnumerator
 {
     CSystemInfo* System;

@@ -8,7 +8,7 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "SpaceSupport/GateLocks.h"
-#include "Core/StaticIDs.h"   // TU41's 16 static-init thunks
+#include "Core/StaticIDs.h"
 #include "SystemInfo.h"
 #include "Server/Pub.h"
 #include "Common/FixedString.h"
@@ -18,8 +18,7 @@
 #include <stdlib.h>
 #include <vector>
 
-// The three path tables. Retail: static map objects (their init/teardown thunks are the
-// TU41 static-initializer entries); filled by FUN_06f29750 (load) or FUN_06f2a400 (build).
+// The three path tables, filled by LoadSystemPathTables or BuildSystemPathTables.
 SystemPathTable g_SystemPathsAll;
 SystemPathTable g_SystemPathsGate;
 SystemPathTable g_SystemPathsHole;
@@ -27,8 +26,7 @@ SystemPathTable g_SystemPathsHole;
 // Helpers local to this file.
 namespace
 {
-// The type switch every TU41 reader opens with: 0 -> DAT_06fd07c4, 1 -> DAT_06fd07ac,
-// 2 -> DAT_06fd0794, anything else -> no table.
+// The table of a connection type; any other type has no table.
 SystemPathTable* GetSystemPathTable(int type)
 {
     switch (type)
@@ -40,7 +38,7 @@ SystemPathTable* GetSystemPathTable(int type)
     }
 }
 
-// The enumerator prologue inlined in every reader (the struct has no constructor).
+// Empties an enumerator before use (the struct has no constructor).
 void ResetConnectionEnumerator(pub::System::ConnectionEnumerator& enumerator)
 {
     for (int index = 0; index < 10; ++index)
@@ -50,17 +48,16 @@ void ResetConnectionEnumerator(pub::System::ConnectionEnumerator& enumerator)
     enumerator.Count = 0;
 }
 
-// DAT_06fd0818: set by the first FUN_06f2a400 and never cleared.
+// Set by the first BuildSystemPathTables and never cleared.
 bool g_SystemPathTablesBuilt = false;
 
-// DAT_06fb925c (.rdata 0): the player FUN_06f2a400 / FUN_06f2a0b0 ask FUN_06f6ce90 about.
+// The player CollectOpenConnectionSystems asks IsContentGateLocked about.
 unsigned int const ANY_PLAYER_ID = 0;
 
-// One search of FUN_06f2a400 for one source system and connection type; retail inlines it
-// three times. The only difference between the copies: the type-0 pass tests that the SOURCE
-// system has a m_SystemInfo and on a miss keeps the path queued (unreachable, the sources come
-// from the m_SystemInfo table), the other two test the path's LAST system and drop the path on
-// a miss.
+// One search of BuildSystemPathTables for one source system and connection type. The only
+// difference between the types: the CONN_TYPE_ALL pass tests that the SOURCE system has a
+// CSystemInfo and on a miss keeps the path queued (unreachable, the sources come from
+// g_SystemInfos), the other two test the path's LAST system and drop the path on a miss.
 void BuildSystemPathsFrom(unsigned int sourceSystemID, int type, SystemPathTable* table)
 {
     std::list<std::list<unsigned int>> queue;
@@ -76,7 +73,7 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, int type, SystemPathTable
 
     while (!queue.empty())
     {
-        // The first of the shortest queued paths (FUN_06f2a2e0 inlined).
+        // The first of the shortest queued paths.
         std::list<unsigned int> path;
         CopyShortestPath(&queue, &path);
         unsigned int const lastSystemID = path.back();
@@ -89,8 +86,8 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, int type, SystemPathTable
             continue;
         }
 
-        // Table[source] exists, and holds source -> {source}; both are unique inserts. The
-        // empty map is a local that lives to the end of the iteration (EH map 06fc3610).
+        // table[source] exists, and holds source -> {source}; both are unique inserts. The
+        // empty map is a local that lives to the end of the iteration.
         SystemPathsFrom emptyPaths;
         table->insert(SystemPathTable::value_type(sourceSystemID, emptyPaths));
         SystemPathTable::iterator from = table->find(sourceSystemID);
@@ -109,7 +106,7 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, int type, SystemPathTable
         if (knownLength >= 0 && knownLength <= (int)path.size())
             continue;
 
-        // The extension list is built before the record step (EH order).
+        // The extension list is built before the record step.
         std::list<unsigned int> next;
 
         // Record the path (insert, or assign over the known one).
@@ -119,8 +116,8 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, int type, SystemPathTable
             SystemPathsFrom::iterator to = from->second.find(lastSystemID);
             if (to == from->second.end())
             {
-                // Retail first inserts {Last, P} into a throw-away map, then into the inner
-                // map.
+                // As in the original, {lastSystemID, path} goes into a throw-away map first,
+                // then into the inner map.
                 SystemPathsFrom scratch;
                 scratch.insert(SystemPathsFrom::value_type(lastSystemID, path));
                 from->second.insert(SystemPathsFrom::value_type(lastSystemID, path));
@@ -142,9 +139,9 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, int type, SystemPathTable
     }
 }
 
-// The body of one file of FUN_06f2bf30 (inlined three times). Retail prints the head node's value for a system without a
-// universe.ini nickname; the port's find() == end() dereference is equally undefined (every
-// path system comes from universe.ini). bWritePathSystems false drops the ", %s" path
+// One file of WriteSystemPathTables. The original prints the head node's value for a system
+// without a universe.ini nickname; the find() == end() dereference here is equally undefined
+// (every path system comes from universe.ini). writePathSystems false drops the ", %s" path
 // systems: the second file's stream mix-up (see WriteSystemPathTables).
 void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable const& table,
                          std::map<unsigned int, FixedString<0x10>> const& names)
@@ -227,7 +224,7 @@ unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int 
     return result;
 }
 
-// FUN_06f29d80 (returns the list through the hidden pointer).
+// Retail: 0x06f29d80
 std::list<unsigned int> GetSystemPath(unsigned int fromSystemID, unsigned int toSystemID, int type)
 {
     std::list<unsigned int> path;
@@ -285,16 +282,16 @@ int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsign
     return -2;
 }
 
-// Every value line -- "Path" or not -- inserts
-// {To, the systems read so far} into the section's map (a unique insert) and empties the
-// list; a line other than "Path" re-inserts the previous To (no-op) or {0, empty} first.
-// The section's map goes into Table under the last From, unless From & 0x3fffffff is 0.
+// Every value line -- "Path" or not -- inserts {toSystemID, the systems read so far} into the
+// section's map (a unique insert) and empties the list; a line other than "Path" re-inserts
+// the previous toSystemID (no-op) or {0, empty} first. The section's map goes into table
+// under the last fromSystemID, unless its ID_VALUE_MASK bits are 0.
 // Retail: 0x06f29320
 void __cdecl LoadSystemPathSection(INIReader* reader, SystemPathTable* table)
 {
     unsigned int toSystemID = 0;
     unsigned int fromSystemID = 0;
-    unsigned int pathSystemID = 0;      // never initialised in retail, kept across lines
+    unsigned int pathSystemID = 0;      // unset in the original; kept across lines
     std::list<unsigned int> path;
     SystemPathsFrom paths;
     while (reader->ReadValue())
@@ -361,7 +358,7 @@ void __cdecl InitSystemPathTables()
     char dataDir[0x104];
     char fullPath[0x104];
     IFileSystem* dataFileSystem = pub::GetDataPath();
-    dataFileSystem->GetFileSysPath(dataDir, 0x104);                         // vtbl[+0x84]
+    dataFileSystem->GetFileSysPath(dataDir, 0x104);
     _makepath(fullPath, nullptr, dataDir, "Universe\\systems_shortest_path.ini", nullptr);
     FILE* file = fopen(fullPath, "r");
     if (file == nullptr)
@@ -407,8 +404,8 @@ int __cdecl CopyShortestPath(std::list<std::list<unsigned int>>* paths, std::lis
     return bestLength;
 }
 
-// FUN_06f2a400. Retail iterates a full copy of the m_SystemInfo table (FUN_06f75f20 +
-// FUN_06f2ccb0) and reads only its keys. The port holds the same copy.
+// As in the original, the loops run over a full copy of g_SystemInfos and read only its keys.
+// Retail: 0x06f2a400
 void __cdecl BuildSystemPathTables(bool write)
 {
     if (g_SystemPathTablesBuilt)
@@ -431,15 +428,15 @@ void __cdecl BuildSystemPathTables(bool write)
         WriteSystemPathTables();
 }
 
-// FUN_06f2bf30: nicknames of universe.ini [System] sections
-// (TString<0x10> = FUN_06f2db50, at most 15 chars; unique insert per id), then the three
-// files with their paths hardcoded relative to the working directory.
+// Nicknames of the universe.ini [System] sections (at most 15 characters; unique insert per
+// id), then the three files with their paths hardcoded relative to the working directory.
+// Retail: 0x06f2bf30
 void __cdecl WriteSystemPathTables()
 {
     std::map<unsigned int, FixedString<0x10>> names;
     INIReader reader;
     OpenContentDataINI("Universe\\universe.ini", &reader);
-    unsigned int systemID = 0;          // not initialised in retail
+    unsigned int systemID = 0;          // unset in the original
     while (reader.ReadHeader())
     {
         if (!reader.IsHeader("System"))
@@ -464,11 +461,11 @@ void __cdecl WriteSystemPathTables()
         fclose(allFile);
     }
 
-    // Retail bug: the second file's ", %s" lines go through the FIRST file's closed FILE*.
-    // VC6 msvcrt's fopen takes the first free _iob[] slot and nothing opens a stream in
-    // between, so the second fopen gets file 1's slot back and the lines land in the second
-    // file, where they belong. When the first fopen failed, retail writes to a null stream; the
-    // port drops those lines and never touches the closed stream.
+    // In the original the second file's ", %s" lines go through the FIRST file's closed FILE*.
+    // The runtime's fopen takes the first free stream slot and nothing opens a stream in
+    // between, so the second fopen gets the first file's slot back and the lines land in the
+    // second file, where they belong. When the first fopen failed, the original writes to a
+    // null stream; here those lines are dropped and the closed stream is never touched.
     FILE* gateFile = fopen("..\\data\\Universe\\shortest_legal_path.ini", "wt");
     if (gateFile != nullptr)
     {

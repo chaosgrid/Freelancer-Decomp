@@ -1,7 +1,4 @@
-// The zone enumerator that fills m_SystemInfo's zones.
-//
-// The rest of the retail unit is shared STL instantiations (ported as std containers at their
-// use site) and import thunks (CommReferrable slots of the m_SystemInfo vtable).
+// The zone enumerator that fills CSystemInfo's zones.
 //
 // Retail: Content.dll.
 
@@ -10,7 +7,7 @@
 
 #include "Core/ContentInternal.h"
 #include "Core/IDLists.h"
-#include "Core/StaticIDs.h"   // TU64 static-init thunks
+#include "Core/StaticIDs.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 
@@ -26,6 +23,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06fa7ff0
 bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
 {
     Vector size;
@@ -34,7 +32,7 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
     Matrix orientation;
     pub::Zone::GetOrientation(ZoneID, orientation);
 
-    // The zone transform and (0, y/2, 0); 0.5f = DAT_06fb605c.
+    // The zone transform and (0, y/2, 0).
     Transform placement;
     for (int row = 0; row < 3; ++row)
     {
@@ -48,7 +46,7 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
     offset.y = size.y * 0.5f;
     offset.z = 0.0f;
     Vector transformed;
-    GetZoneMath()->TransformXform(transformed, placement, offset);     // slot +0x28
+    GetZoneMath()->TransformXform(transformed, placement, offset);
     *outFirst = transformed;
 
     offset.x = 0.0f;
@@ -64,12 +62,14 @@ void SystemZone::SetPath(PatrolPath* inPath)
     Path = inPath;
 }
 
+// Retail: 0x06fa8130
 PatrolPath* SystemZone::GetPath()
 {
     return Path;
 }
 
-// FUN_06fa7fb0: the result code of GetPopulation is not read.
+// The result code of GetPopulation is not read.
+// Retail: 0x06fa7fb0
 WeightedVector<unsigned int> const* SystemZone::GetPopulationFactions()
 {
     WeightedVector<unsigned int> const* factions;
@@ -77,6 +77,7 @@ WeightedVector<unsigned int> const* SystemZone::GetPopulationFactions()
     return factions;
 }
 
+// Retail: 0x06fa7fd0
 float SystemZone::GetTradelaneAttack() const
 {
     if (Unpopulated)
@@ -84,7 +85,8 @@ float SystemZone::GetTradelaneAttack() const
     return Population.TradelaneAttack;
 }
 
-// FUN_06fa7e40. vignetteType (+0x14) is not copied, as retail.
+// VignetteType is not copied, as in the original.
+// Retail: 0x06fa7e40
 SystemZone& SystemZone::operator=(SystemZone const& other)
 {
     ZoneID = other.ZoneID;
@@ -99,6 +101,7 @@ SystemZone& SystemZone::operator=(SystemZone const& other)
     return *this;
 }
 
+// Retail: 0x06fa77c0
 void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader)
 {
     SystemZone zone;
@@ -117,6 +120,7 @@ void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader
     }
 }
 
+// Retail: 0x06fa7980
 bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEncounters)
 {
     while (reader->ReadValue())
@@ -132,8 +136,8 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
                 {
                     Vector size;
                     pub::Zone::GetSize(ZoneID, size);
-                    // DAT_06fb4438 = 10.0f; unordered skips. The product stays on the x87
-                    // stack (not rounded to float).
+                    // Unordered skips. The product stays in x87 precision (not rounded to
+                    // float).
                     if ((double)size.x * 10.0 < (double)size.z &&
                         (double)size.y * 10.0 < (double)size.z)
                         Tradelane = true;

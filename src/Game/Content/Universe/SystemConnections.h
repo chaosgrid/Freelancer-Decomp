@@ -1,17 +1,17 @@
 // Jump-gate and jump-hole connection helpers over pub::System::EnumerateConnections, and the
 // three system-path tables.
 //
-// The tables are DAT_06fd07c4 (every connection, ConnectionType 0, CONN_TYPE_ALL), DAT_06fd07ac
-// (jump gates only, ConnectionType 1, CONN_TYPE_JUMP_GATE) and DAT_06fd0794 (jump holes only,
-// ConnectionType 2, CONN_TYPE_JUMP_HOLE). Each is a map<from system, map<to system, list<system
-// id>>> holding the system path from "from" to "to", filled by LoadSystemPathTables or
+// The tables are g_SystemPathsAll (every connection, CONN_TYPE_ALL), g_SystemPathsGate (jump
+// gates only, CONN_TYPE_JUMP_GATE) and g_SystemPathsHole (jump holes only,
+// CONN_TYPE_JUMP_HOLE). Each is a map<from system, map<to system, list<system id>>> holding
+// the system path from "from" to "to", filled by LoadSystemPathTables or
 // BuildSystemPathTables.
 //
 // Retail: Content.dll.
 
 #pragma once
 
-#include "Common/INIReader.h"     // Vector, INI_Reader
+#include "Common/INIReader.h"
 #include "Server/Pub.h"
 
 #include <list>
@@ -22,24 +22,24 @@ typedef std::map<unsigned int, std::list<unsigned int>> SystemPathsFrom;
 // map<from system, SystemPathsFrom>.
 typedef std::map<unsigned int, SystemPathsFrom> SystemPathTable;
 
-extern SystemPathTable g_SystemPathsAll;   // DAT_06fd07c4 (type 0)
-extern SystemPathTable g_SystemPathsGate;  // DAT_06fd07ac (type 1)
-extern SystemPathTable g_SystemPathsHole;  // DAT_06fd0794 (type 2)
+extern SystemPathTable g_SystemPathsAll;
+extern SystemPathTable g_SystemPathsGate;
+extern SystemPathTable g_SystemPathsHole;
 
-// Size of the From->To path in the table for Type, -1 if none.
+// Size of the fromSystemID -> toSystemID path in the table for type, -1 if none.
 int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, int type);
 
-// The connection object in FromSystemId leading to the second system of the
-// From->To path (0 when there is none).
+// The connection object in fromSystemID leading to the second system of the
+// fromSystemID -> toSystemID path (0 when there is none).
 unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int toSystemID, int type);
 
-// Copy of the From->To path in the table for Type (empty if none).
+// Copy of the fromSystemID -> toSystemID path in the table for type (empty if none).
 std::list<unsigned int> GetSystemPath(unsigned int fromSystemID, unsigned int toSystemID, int type);
 
-// Position of connection object ObjectId in SystemId; 0 found, -2 not.
+// Position of connection object objectID in systemID; 0 found, -2 not.
 int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* outPosition);
 
-// Destination system of connection object ObjectId in SystemId; 0 found,
+// Destination system of connection object objectID in systemID; 0 found,
 // -2 not.
 int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsigned int* outGotoSystemID);
 
@@ -56,22 +56,22 @@ void __cdecl InitSystemPathTables();
 // shortest_illegal_path.ini (jump holes).
 void __cdecl LoadSystemPathTables();
 
-// One [SystemConnections] section into Table.
+// One [SystemConnections] section into table.
 void __cdecl LoadSystemPathSection(INIReader* reader, SystemPathTable* table);
 
-// FUN_06f2a400 (cdecl): the tables computed from the universe (a shortest-path search per
-// system and connection type, locked gates left out); runs once per process (DAT_06fd0818).
-// bWrite: the three ini files are written afterwards (FUN_06f2bf30).
+// The tables computed from the universe (a shortest-path search per system and connection
+// type, locked gates left out); runs once per process.
+// write: the three ini files are written afterwards (WriteSystemPathTables).
 void __cdecl BuildSystemPathTables(bool write);
 
-// FUN_06f2bf30 (cdecl): the three tables into ..\data\Universe\*.ini, systems by nickname.
+// The three tables into ..\data\Universe\*.ini, systems by nickname.
 void __cdecl WriteSystemPathTables();
 
-// FUN_06f2a0b0 (cdecl): Out += the destination systems of SystemId's connections of Type
-// whose object is not locked for everyone (TU53 FUN_06f6ce90 with player 0).
+// out += the destination systems of systemID's connections of type whose object is not locked
+// for everyone (IsContentGateLocked with player 0).
 void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsigned int>* out,
                                           ConnectionType type);
 
-// Out = the first of the shortest paths of Paths (Out untouched when
-// Paths is empty); returns its length, -1 when Paths is empty.
+// out = the first of the shortest paths of paths (out untouched when
+// paths is empty); returns its length, -1 when paths is empty.
 int __cdecl CopyShortestPath(std::list<std::list<unsigned int>>* paths, std::list<unsigned int>* out);
