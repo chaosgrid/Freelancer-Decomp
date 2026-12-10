@@ -21,9 +21,8 @@ namespace
 {
     char const* const g_ScriptBaseFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptBase.cpp";
 
-    // The QueryInterface table at 0x005cca20: {IID, facet offset}, null-terminated. An offset
-    // with the high bit set would name a field holding the facet pointer; none of retail's nine
-    // entries uses it.
+    // The QueryInterface table: {IID, facet offset}, null-terminated. An offset with the high
+    // bit set would name a field holding the facet pointer; none of the nine entries uses it.
     struct ThornFacetEntry
     {
         char const* InterfaceID;
@@ -40,7 +39,7 @@ namespace
 
 } // namespace
 
-// Name is not cleared first: malloc_strcpy overwrites it.
+// m_Name is not cleared first: MallocStrcpy overwrites it.
 // Retail: 0x0044fbe0
 CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* inOwner,
                                  ThornEntitySnap const* desc)
@@ -54,7 +53,7 @@ CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* inOwner,
     m_Reference = (unsigned char)(desc->Flags & 1);
 }
 
-// FUN_0044fd80 / FUN_0044fd10.
+// Retail: 0x0044fd80
 CThornComponent::~CThornComponent()
 {
     MallocStrfree(&m_Name);
@@ -91,10 +90,11 @@ unsigned long DACOM_API CThornComponent::AddRef()
     return m_RefCount;
 }
 
-// LAB_00450190. A count of 0 is not decremented. At zero the count goes back to 1 and
-// FUN_005b7e1d (operator delete) frees the block: the destructor does NOT run, so the name copy
-// (and a derived class's resources) is never released on this path. The scalar deleting
-// destructor (slot 13) is the path that does run it.
+// A count of 0 is not decremented. At zero the count goes back to 1 and operator delete frees
+// the block: the destructor does not run, so the name copy (and a derived class's resources)
+// is never released on this path, as in the original. delete through the virtual destructor
+// is the path that does run it.
+// Retail: 0x00450190
 unsigned long DACOM_API CThornComponent::Release()
 {
     if (m_RefCount > 0)
@@ -107,8 +107,10 @@ unsigned long DACOM_API CThornComponent::Release()
 }
 
 // --- defaults -------------------------------------------------------------------------------
-// LAB_00454190 and LAB_0044fcc0 / fcd0 / fce0 / fcf0 answer 0xfffffff9; LAB_00451370 answers 0.
+// Every default answers THORN_SLOT_NOT_IMPLEMENTED except SetFloorHeight, AdvanceTime and
+// GetFloorHeight, which answer GR_OK.
 
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::StartMotion(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::StopMotion(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
@@ -138,6 +140,7 @@ Genresult DACOM_API CThornComponent::SetTransform(const Transform*) { return THO
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetTransform(Transform*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
+// Retail: 0x0044fce0
 Genresult DACOM_API CThornComponent::StartSound(void*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::StopSound(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
@@ -150,35 +153,57 @@ Genresult DACOM_API CThornComponent::SetAudioProps(float const*, int) { return T
 // Retail: 0x0044fce0
 Genresult DACOM_API CThornComponent::GetAudioProps(float*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
+// Retail: 0x0044fcd0
 Genresult DACOM_API CThornComponent::StartIk(void*, Vector*, Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::StopIk(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x0044fcd0
 Genresult DACOM_API CThornComponent::UpdateIk(void*, Vector*, Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetPosition(const Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetOrientation(const Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetPosition(Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetOrientation(Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetFov(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::CameraSlot4(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetAspect(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetNear(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetFar(const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetFov(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::CameraSlot9(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetAspect(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetNear(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetFar(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetOn(int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetLight(void const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetDirection(Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetOn(int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetLight(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetDirection(Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
+// Retail: 0x0044fcc0
 Genresult DACOM_API CThornComponent::Start() { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x0044fcc0
 Genresult DACOM_API CThornComponent::StopEffect() { return THORN_SLOT_NOT_IMPLEMENTED; }
@@ -187,9 +212,13 @@ Genresult DACOM_API CThornComponent::Tick(int) { return THORN_SLOT_NOT_IMPLEMENT
 Genresult DACOM_API CThornComponent::SetSparam(float) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetSparam(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetOn(unsigned char) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetOn(unsigned char*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetColor(int const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetColor(int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x0044fcd0
 Genresult DACOM_API CThornComponent::SetRange(float, float, float) { return THORN_SLOT_NOT_IMPLEMENTED; }
@@ -207,16 +236,18 @@ Genresult DACOM_API CThornComponent::GetTableMode(unsigned char*, unsigned int*)
 Genresult DACOM_API CThornComponent::SetPacked(ThornFog8 const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetPacked(ThornFog8*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
+// Retail: 0x0044fcf0
 Genresult DACOM_API CThornComponent::SetReverb(unsigned int, float, float, float)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
+// Retail: 0x0044fcf0
 Genresult DACOM_API CThornComponent::GetReverb(float*, float*, float*, float*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 
-// --- the identity tail's base bodies --------------------------------------------------------
+// --- the base bodies of the object's own virtuals -------------------------------------------
 void CThornComponent::Stop() {}
 void CThornComponent::SetSpawnTable(CThornComponent**, int) {}
 bool CThornComponent::FindActor(char const*, void**, CCharacterObject**) { return false; }
@@ -224,6 +255,7 @@ void CThornComponent::DrawEffects(ICamera*) {}
 void CThornComponent::SetScene(void*) {}
 void CThornComponent::SetFlags(unsigned char, unsigned char, unsigned char, unsigned char) {}
 void CThornComponent::RefreshSound() {}
+// Retail: 0x0044fd00
 bool CThornComponent::IsBackgroundSound() { return false; }
 
 // Retail: 0x00450070
@@ -274,7 +306,7 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
     summaryB.Destroy();
 }
 
-// Same shape; the joint goes away through DALib::g_Engine slot 48 (+0xc0) with
+// Same shape; the joint goes away through DALib::g_Engine->DestroyJoint with
 // (instance B, instance A), and anything but 1 is reported.
 // Retail: 0x0044ff30
 void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB,
@@ -305,7 +337,7 @@ void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, in
 }
 
 // ---------------------------------------------------------------------------------------
-// CThornReference: the forwarders retail shares between the light, marker and sound references
+// CThornReference: the forwarders the light, marker and sound references share
 // ---------------------------------------------------------------------------------------
 
 CThornReference::CThornReference(Csys const& scriptFrame, GFScript* inOwner,
@@ -363,7 +395,7 @@ Genresult DACOM_API CThornReference::GetOrientation(Matrix* outOrient9)
     return m_Target->GetOrientation(outOrient9);
 }
 
-// +0x6c = 0 (also the camera reference's slot 14).
+// m_Target = null (also the camera reference's Stop).
 // Retail: 0x00450cd0
 void CThornReference::Stop()
 {

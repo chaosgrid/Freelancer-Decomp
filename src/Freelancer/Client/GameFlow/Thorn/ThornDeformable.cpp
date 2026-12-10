@@ -1,4 +1,4 @@
-// Thorn_Deformable: the object a DEFORMABLE entity is bound to (a character whose animations
+// CThornDeformable: the object a DEFORMABLE entity is bound to (a character whose animations
 // and IK aims a script drives). The class is declared in ThornDeformable.h.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptDeformable.cpp.
@@ -48,7 +48,7 @@ CThornDeformable::AimSlot::AimSlot() : Handle(nullptr), Key(nullptr), Active(0),
     MatrixSetIdentity(Target.Orient);
 }
 
-// FUN_00451fd0. The two slot arrays are built by FUN_005b7fba (array ctor).
+// Retail: 0x00451fd0
 CThornDeformable::CThornDeformable(Csys const& scriptFrame, GFScript* inOwner,
                                    ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc),
@@ -58,14 +58,14 @@ CThornDeformable::CThornDeformable(Csys const& scriptFrame, GFScript* inOwner,
 {
 }
 
-// FUN_004520c0: the two arrays' element destructors are the empty IDPMsgHandler::OnDisconnect
-// fold, then FUN_0044fd80.
+// Retail: 0x004520c0
 CThornDeformable::~CThornDeformable()
 {
 }
 
-// LAB_00452240. AcquireScript is CharacterInfo FUN_00434d10, AddMotionHandle FUN_004456e0. With a
-// locked bone the IAnimation2 slot 36 answer is returned, otherwise IDeformable slot 7's.
+// With a locked bone the answer of IAnimation2::RegisterHandle is returned, otherwise
+// IDeformable::Play's.
+// Retail: 0x00452240
 Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
 {
     ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
@@ -87,10 +87,10 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
         break;
     }
 
-    // Retail goes on with the index at -1 when all 32 slots are busy: the script is acquired and
-    // slot 7 plays into &Motions[-1].Handle, this + 0x68 (the reference byte and its padding),
-    // so the motion can never be stopped. The port starts no motion then and answers as StartIk
-    // does for a full table.
+    // The original goes on with the index at -1 when all 32 slots are busy: the script is
+    // acquired and Play writes its handle in front of m_Motions, over the base class's
+    // reference flag, so the motion can never be stopped. Here no motion starts then, with
+    // StartIk's answer for a full table.
     if (slot == -1)
         return GR_GENERIC;
 
@@ -127,7 +127,8 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
     return (Genresult)blockResult;
 }
 
-// LAB_004523a0. The character forgets the slot's handle (FUN_004456f0) either way. Always 0.
+// The character forgets the slot's handle (RemoveMotionHandle) either way. Always 0.
+// Retail: 0x004523a0
 Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
 {
     ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
@@ -149,9 +150,9 @@ Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
             DALib::g_Anim->HasAnyHandle((unsigned long)part);
     }
 
-    // Retail uses Motions[-1] when no slot matches: this + 0x68 (Handle the reference byte,
-    // ScriptId Character, EventId m_ActorName, bActive FloorHeight's low byte), and may null
-    // Character. The port returns, as for a slot that is not active.
+    // The original uses the slot in front of m_Motions when no slot matches (over the reference
+    // flag, m_Character, m_ActorName and the low byte of m_FloorHeight) and may null
+    // m_Character. Here it returns, as for a slot that is not active.
     if (slot == -1)
         return GR_OK;
     MotionSlot& motion = m_Motions[slot];
@@ -180,14 +181,15 @@ Genresult DACOM_API CThornDeformable::SetFloorHeight(float height)
     return GR_OK;
 }
 
-// LAB_00452210. 0.001 is the double at 0x005c75f8; the product is passed as a double.
+// The step is computed and passed as a double.
+// Retail: 0x00452210
 Genresult DACOM_API CThornDeformable::AdvanceTime(int deltaMs)
 {
     m_Character->Update((double)deltaMs * 0.001);
     return GR_OK;
 }
 
-// The entity order is the Compound's swapped.
+// The entity order is CThornCompound's swapped.
 // Retail: 0x00452d70
 Genresult DACOM_API CThornDeformable::ConnectHardpoints(void* descArg)
 {
@@ -295,8 +297,9 @@ Genresult DACOM_API CThornDeformable::GetTransform(Transform* outTransform12)
     return GR_OK;
 }
 
-// LAB_00452460. The root ancestor (FUN_0044fa60) is computed before either part is tested.
-// AddAimHandle is FUN_00445700. bActive stays set even when the start fails.
+// The root ancestor (GFEngineInstanceAncestor) is computed before either part is tested.
+// Active stays set even when the start fails.
+// Retail: 0x00452460
 Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, Matrix* orientation)
 {
     ThornStartIkDesc const* desc = static_cast<ThornStartIkDesc const*>(descArg);
@@ -363,7 +366,7 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
     return GR_GENERIC;
 }
 
-// FUN_00452a30. RemoveAimHandle is FUN_00445710.
+// Retail: 0x00452a30
 Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
 {
     ThornStartIkDesc const* desc = static_cast<ThornStartIkDesc const*>(descArg);
@@ -378,9 +381,8 @@ Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
         }
     }
 
-    // Retail uses Aims[-1] (this + 0x23c: Handle Motions[28].ScriptId, bActive
-    // Motions[31].bActive) when no aim matches. The port returns GR_GENERIC, retail's answer
-    // for an aim that is not active.
+    // The original uses the slot in front of m_Aims (the tail of m_Motions) when no aim
+    // matches. Here it returns GR_GENERIC, the original's answer for an aim that is not active.
     if (slot == -1)
         return GR_GENERIC;
     AimSlot& aim = m_Aims[slot];
@@ -410,8 +412,9 @@ Genresult DACOM_API CThornDeformable::UpdateIk(void* descArg, Vector* position, 
         }
     }
 
-    // Retail reads and writes Aims[-1] (this + 0x23c, see StopIk) when no aim matches. The port
-    // returns GR_GENERIC, retail's answer for an aim that was not started.
+    // The original reads and writes the slot in front of m_Aims (see StopIk) when no aim
+    // matches. Here it returns GR_GENERIC, the original's answer for an aim that was not
+    // started.
     if (slot == -1)
         return GR_GENERIC;
     AimSlot& aim = m_Aims[slot];
@@ -454,8 +457,9 @@ Genresult DACOM_API CThornDeformable::GetOrientation(Matrix* outOrient9)
     return GR_OK;
 }
 
-// FUN_00452130 (slot 14). bStarted is left as it is. FUN_00445540 (ResetScriptState) is called
-// on the character WITHOUT the null check the lines above it make, as retail.
+// Started is left as it is. ResetScriptState is called on the character without the null
+// check the lines above it make, as in the original.
+// Retail: 0x00452130
 void CThornDeformable::Stop()
 {
     MallocStrfree(&m_ActorName);
@@ -490,7 +494,7 @@ void CThornDeformable::Stop()
     m_Character->ResetScriptState(GetOwner()->GetOwnScript());
 }
 
-// Hands out the character's +0x1b4 (voice id) and the character itself.
+// Hands out the character's voice id and the character itself.
 // Retail: 0x00452df0
 bool CThornDeformable::FindActor(char const* inActorName, void** outActorField, CCharacterObject** outActor)
 {
@@ -503,7 +507,7 @@ bool CThornDeformable::FindActor(char const* inActorName, void** outActorField, 
     return true;
 }
 
-// Tail jump to the character's RoomObject slot 6.
+// The character's own GetEngineInstance.
 // Retail: 0x00452200
 InstanceIndex CThornDeformable::GetEngineInstance()
 {

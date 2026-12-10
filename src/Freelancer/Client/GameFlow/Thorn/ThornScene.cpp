@@ -1,4 +1,4 @@
-// Thorn_Scene: the object a SCENE entity is bound to (room ambient colour, fog and reverb
+// CThornScene: the object a SCENE entity is bound to (room ambient colour, fog and reverb
 // facets). The class is declared in ThornScene.h.
 //
 // The room ambient colour and the room fog state are defined here too.
@@ -34,7 +34,7 @@ void GFSetSceneAmbient(float r, float g, float b)
         EngineLightSetAmbientRGBBytes(rgb);
         return;
     }
-    // Per channel * 255.0 (.rdata 0x005c89c0) + 0.5 (.rdata 0x005c75e8), floor, low byte kept.
+    // Per channel * 255 + 0.5 in double, floor, low byte kept.
     rgb[0] = (unsigned char)(
         (int)floor((double)r * 255.0 + 0.5));
     rgb[1] = (unsigned char)(
@@ -45,14 +45,15 @@ void GFSetSceneAmbient(float r, float g, float b)
 }
 
 // ---------------------------------------------------------------------------
-// DAT_0066d2a8 -- the room fog state.
+// The room fog state.
 // ---------------------------------------------------------------------------
 
 GFFogState g_GFFog = {0, 0, 0.0f, 0.0f, 0.0f, 0, 0};
 
+// Retail: 0x004546d0
 void GFFogReset()
 {
-    // FUN_004546d0 (and the static initializer LAB_00454220, same seven stores).
+    // The static initializer stores the same seven values.
     g_GFFog.On = 0;
     g_GFFog.Color = 0;
     g_GFFog.Start = 0.0f;
@@ -64,14 +65,15 @@ void GFFogReset()
 
 void GFFogSetOn(unsigned char on)
 {
-    // LAB_00454450: RtcSlider::is_enabled("fog") is always asked first; on only when both.
+    // RtcSlider::IsEnabled("fog") is always asked first; on only when both.
     bool const slider = RtcSlider::IsEnabled("fog");
     g_GFFog.On = (on != 0 && slider) ? 1 : 0;
 }
 
+// Retail: 0x00454700
 bool GFFogIsActive()
 {
-    // FUN_00454700 (LAB_00454480 writes the same answer through its out byte).
+    // CThornScene::GetOn hands out the same answer.
     if (g_GFFog.On == 0)
         return false;
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
@@ -88,7 +90,7 @@ bool GFFogIsActive()
 
 void GFFogSetColor(int const* rgb3)
 {
-    // LAB_00454500: the low byte of each int, 0x00RRGGBB.
+    // The low byte of each int, 0x00RRGGBB.
     unsigned const r = (unsigned)rgb3[0] & 0xff;
     unsigned const g = (unsigned)rgb3[1] & 0xff;
     unsigned const b = (unsigned)rgb3[2] & 0xff;
@@ -105,7 +107,7 @@ void GFFogGetColor(int* rgb3)
 
 void GFFogSetRangeValue(const float* start, const float* end, const float* density)
 {
-    // LAB_00454570 reads all three values before publishing any global.
+    // All three values are read before any is stored.
     float const newStart = *start;
     float const newEnd = *end;
     float const newDensity = *density;
@@ -124,7 +126,7 @@ void GFFogGetRange(float* start, float* end, float* density)
 
 void GFFogSetMode(unsigned char table, unsigned mode)
 {
-    // LAB_004545d0: the mode goes to the table slot or the vertex slot, the other is zeroed.
+    // The mode goes to the table mode or the vertex mode, the other is zeroed.
     if (table != 0)
     {
         g_GFFog.TableMode = mode;
@@ -137,7 +139,7 @@ void GFFogSetMode(unsigned char table, unsigned mode)
 
 void GFFogGetMode(unsigned char* table, unsigned* mode)
 {
-    // LAB_00454600: a non-zero vertex mode wins.
+    // A non-zero vertex mode wins.
     if (g_GFFog.VertexMode != 0)
     {
         *table = 0;
@@ -148,9 +150,10 @@ void GFFogGetMode(unsigned char* table, unsigned* mode)
     *mode = g_GFFog.TableMode;
 }
 
+// Retail: 0x00454760
 void GFFogApply()
 {
-    // FUN_00454760 -> FUN_00454250(this = DAT_0066d2a8). The gate is FUN_00454700's, inlined.
+    // The gate is GFFogIsActive's.
     if (!GFFogIsActive())
     {
         Win3DDisable(WIN3D_FOG);
@@ -166,8 +169,8 @@ void GFFogApply()
     pipe->SetRenderState(D3DRS_FOGVERTEXMODE, (int)g_GFFog.VertexMode);
 }
 
-// Retail copies 0xf dwords from Desc+0x44 to a local and keeps the first three;
-// the other twelve are never read.
+// The 15-value scene blob is copied to a local and only the first three are kept; the other
+// twelve are never read.
 // Retail: 0x00454390
 CThornScene::CThornScene(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc)
@@ -186,7 +189,8 @@ Genresult DACOM_API CThornScene::SetOn(unsigned char on)
     return GR_OK;
 }
 
-// LAB_00454480. The FUN_00454700 answer (the fog really in effect), not the stored byte.
+// The GFFogIsActive answer (the fog really in effect), not the stored byte.
+// Retail: 0x00454480
 Genresult DACOM_API CThornScene::GetOn(unsigned char* outOn)
 {
     *outOn = GFFogIsActive() ? 1 : 0;
@@ -240,7 +244,7 @@ Genresult DACOM_API CThornScene::GetTableMode(unsigned char* outTable, unsigned 
     return GR_OK;
 }
 
-// Through the facet's own vtable, in this order.
+// Through the fog facet's virtual functions, in this order.
 // Retail: 0x00454640
 Genresult DACOM_API CThornScene::SetPacked(ThornFog8 const* packed)
 {
@@ -266,7 +270,7 @@ Genresult DACOM_API CThornScene::GetPacked(ThornFog8* out)
     return GR_OK;
 }
 
-// DALib::g_Sound slot 11 with the four dwords as given.
+// The four values as given.
 // Retail: 0x00454790
 Genresult DACOM_API CThornScene::SetReverb(unsigned int environment, float volume, float decay,
                                            float damping)
@@ -276,7 +280,6 @@ Genresult DACOM_API CThornScene::SetReverb(unsigned int environment, float volum
     return GR_OK;
 }
 
-// DALib::g_Sound slot 12.
 // Retail: 0x004547c0
 Genresult DACOM_API CThornScene::GetReverb(float* outEnvironment, float* outVolume,
                                            float* outDecay, float* outDamping)
@@ -295,7 +298,7 @@ InstanceIndex CThornScene::GetEngineInstance()
     return (intptr_t)(-1);
 }
 
-// LAB_00453ec0 (ICF-shared with Thorn_Psys geo slot 3).
+// Retail: 0x00453ec0
 Genresult DACOM_API CThornScene::SetAmbient(float const* rgb3)
 {
     m_Ambient.r = rgb3[0];
@@ -304,7 +307,7 @@ Genresult DACOM_API CThornScene::SetAmbient(float const* rgb3)
     return GR_OK;
 }
 
-// LAB_00454770 (ICF-shared with Thorn_Psys geo slot 5).
+// Retail: 0x00454770
 Genresult DACOM_API CThornScene::GetAmbient(float* outRGB3)
 {
     outRGB3[0] = m_Ambient.r;

@@ -1,18 +1,17 @@
-// Thorn_Psys and Thorn_PlayerEnginePsys: the objects PSYS entities of a Thorn script are bound
-// to. RTTI .?AUThorn_Psys@@ / .?AUThorn_PlayerEnginePsys@@.
+// CThornPsys and CThornPlayerEnginePsys: the objects PSYS entities of a Thorn script are bound
+// to.
 //
 // Retail: freelancer.exe, Client\GF\ScriptPsys.cpp.
 
 #pragma once
 
-// A Thorn_Psys (operator new(0xac) in FUN_0044e340, ctor FUN_00453d70, identity vtable
-// 0x005cdc2c) plays one [VisEffect] through a LightsCamera particle holder (FLightsCameraParticles.h):
-// Thorn starts it (IPSysControl slot 3), ticks it with the frame the entity sits at, and ends it;
-// the room draw hands it the camera (identity slot 18, through FUN_0044f970).
-// A Thorn_PlayerEnginePsys (operator new(0x70) in FUN_0044e3c0, ctor FUN_004540c0, identity
-// vtable 0x005cde3c) drives the Gf ObjectShip's engine effects instead ("PlayerShipEngines").
+// A CThornPsys plays one [VisEffect] through a LightsCamera particle holder
+// (FLightsCameraParticles.h): Thorn starts it (Start), ticks it with the frame the entity sits
+// at, and ends it; the room draw hands it the camera (DrawEffects, through
+// GFScript::DrawEffects). A CThornPlayerEnginePsys drives the Gf CObjectShip's engine effects
+// instead ("PlayerShipEngines").
 
-#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
 #include "ThornComponent.h"
 #include "Space/Effects/FLightsCameraParticles.h"
@@ -23,53 +22,52 @@ struct CThornPsys : CThornComponent
 {
     CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
-    // FUN_00453e60 (thiscall, RET 4) -- the [VisEffect] named EffectName into +0x74, AddRef'd,
-    // or an FDUMP. Caller: the spawn FUN_0044e340 with the entity's template.
+    // The [VisEffect] named effectName into m_Vis, AddRef'd, or an FDUMP. Caller:
+    // GFScript::SpawnPsys with the entity's template.
     void BindVisEffect(char const* effectName);
 
-    // ICompoundControl (0x005cdc58 / 0x005cdc5c)
-    Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_00453f00
+    // ICompoundControl
+    Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    // IGeoTransformControl (0x005cdbcc..0x005cdbd8)
-    Genresult DACOM_API SetPosition(const Vector* position) override;           // 3  LAB_00453ec0
+    // IGeoTransformControl
+    Genresult DACOM_API SetPosition(const Vector* position) override;
     Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // IPSysControl (0x005cdb48..0x005cdb58)
-    Genresult DACOM_API Start() override;                                // 3  LAB_00453fb0
-    Genresult DACOM_API StopEffect() override;                           // 4  LAB_00453fd0
-    Genresult DACOM_API Tick(int deltaMs) override;                      // 5  LAB_00453ff0
+    // IPSysControl
+    Genresult DACOM_API Start() override;
+    Genresult DACOM_API StopEffect() override;
+    Genresult DACOM_API Tick(int deltaMs) override;
     Genresult DACOM_API SetSparam(float value) override;
     Genresult DACOM_API GetSparam(float* outValue) override;
 
-    // identity tail
-    void Stop() override;                                                // 14 FUN_00453e30
+    // CThornComponent
+    void Stop() override;
     InstanceIndex GetEngineInstance() override;
-    void DrawEffects(ICamera* camera) override;                          // 18 LAB_00453e50
+    void DrawEffects(ICamera* camera) override;
 
 private:
-    FLightsCameraParticles m_Particles; // +0x6c the live effect and its VisEffect reference
-    VisEffectArch* m_Vis;              // +0x74 the bound [VisEffect], own reference
-    Csys m_Local;                       // +0x78 the entity frame Thorn set (no script-frame
-                                      //       transform: position +0x78, orientation +0x84)
+    FLightsCameraParticles m_Particles; // the live effect and its VisEffect reference
+    VisEffectArch* m_Vis;              // the bound [VisEffect], own reference
+    Csys m_Local;                       // the entity frame Thorn set (no script-frame transform)
     float m_Sparam;
 };
 
 struct CThornPlayerEnginePsys : CThornComponent
 {
-    // Base ctor, +0x6c = 0.
+    // Base ctor, m_Sparam = 0.
     CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* inOwner,
                            ThornEntitySnap const* desc);
 
-    // IPSysControl (0x005cdd58..0x005cdd68; slot 5 stays LAB_00454190)
-    Genresult DACOM_API Start() override;                                // 3  LAB_00454150
-    Genresult DACOM_API StopEffect() override;                           // 4  LAB_00454170
-    Genresult DACOM_API SetSparam(float value) override;                 // 6  LAB_004541a0
+    // IPSysControl (Tick keeps the default)
+    Genresult DACOM_API Start() override;
+    Genresult DACOM_API StopEffect() override;
+    Genresult DACOM_API SetSparam(float value) override;
     Genresult DACOM_API GetSparam(float* outValue) override;
 
-    // identity tail
+    // CThornComponent
     void Stop() override;
     InstanceIndex GetEngineInstance() override;
 

@@ -1,4 +1,4 @@
-// Thorn_Psys and Thorn_PlayerEnginePsys: the objects PSYS entities are bound to, playing a
+// CThornPsys and CThornPlayerEnginePsys: the objects PSYS entities are bound to, playing a
 // [VisEffect] or the player ship's engine effects. The classes are declared in ScriptPsys.h.
 //
 // Retail: freelancer.exe, Client\GF\ScriptPsys.cpp.
@@ -23,7 +23,7 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------------------
-// Thorn_Psys
+// CThornPsys
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00453d70
@@ -37,8 +37,8 @@ CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySn
     MatrixSetIdentity(m_Local.Orient);
 }
 
-// FUN_00453e60. FindVisEffectByNickname is FUN_0042dd20, VisEffectArch::AddRef FUN_0042e080. The
-// StringAlloc'd copy is never freed, as retail.
+// The StringAlloc'd copy is never freed, as in the original.
+// Retail: 0x00453e60
 void CThornPsys::BindVisEffect(char const* effectName)
 {
     m_Vis = FindVisEffectByNickname(StringAlloc(effectName, false));
@@ -96,7 +96,7 @@ Genresult DACOM_API CThornPsys::GetOrientation(Matrix* outOrient9)
     return GR_OK;
 }
 
-// LAB_00453fb0. Particles.Create is FUN_00557360.
+// Retail: 0x00453fb0
 Genresult DACOM_API CThornPsys::Start()
 {
     if (m_Vis != nullptr)
@@ -104,14 +104,15 @@ Genresult DACOM_API CThornPsys::Start()
     return GR_OK;
 }
 
-// LAB_00453fd0. Particles.Destroy is FUN_005574a0.
+// Retail: 0x00453fd0
 Genresult DACOM_API CThornPsys::StopEffect()
 {
     m_Particles.Destroy();
     return GR_OK;
 }
 
-// LAB_00453ff0. 0.001 is the double DAT_005c75f8; Dt is stored as a float.
+// The step is computed in double and stored as a float.
+// Retail: 0x00453ff0
 Genresult DACOM_API CThornPsys::Tick(int deltaMs)
 {
     float const dt = (float)((double)deltaMs * 0.001);
@@ -122,7 +123,7 @@ Genresult DACOM_API CThornPsys::Tick(int deltaMs)
     xform.rotation = m_Local.Orient;
     xform.translation = m_Local.Pos;
     m_Particles.GetEffect()->SetTransform(1, &xform);
-    // IFxEffect slots 7 / 8 take the float Dt through a pointer-sized argument.
+    // ComposeTransforms and Update take the float dt through a pointer-sized argument.
     m_Particles.GetEffect()->ComposeTransforms(BitCast<void*>(dt));
     m_Particles.GetEffect()->Update(BitCast<void*>(dt));
     return GR_OK;
@@ -144,8 +145,8 @@ Genresult DACOM_API CThornPsys::GetSparam(float* outValue)
     return GR_OK;
 }
 
-// FUN_00453e30. StopEffect is called through the vtable; Vis keeps its value after the release
-// (FUN_0042e160).
+// StopEffect is called virtually; m_Vis keeps its value after the release.
+// Retail: 0x00453e30
 void CThornPsys::Stop()
 {
     static_cast<IPSysControl*>(this)->StopEffect();
@@ -159,14 +160,14 @@ InstanceIndex CThornPsys::GetEngineInstance()
     return (intptr_t)(-1);
 }
 
-// LAB_00453e50 -- FUN_005574d0 on +0x6c.
+// Retail: 0x00453e50
 void CThornPsys::DrawEffects(ICamera* camera)
 {
     m_Particles.Draw(camera);
 }
 
 // ---------------------------------------------------------------------------------------
-// Thorn_PlayerEnginePsys
+// CThornPlayerEnginePsys
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x004540c0
@@ -177,7 +178,7 @@ CThornPlayerEnginePsys::CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript
 {
 }
 
-// LAB_00454150. GFObjectShip is FUN_00446be0, StartEngineEffects FUN_00447d70.
+// Retail: 0x00454150
 Genresult DACOM_API CThornPlayerEnginePsys::Start()
 {
     CObjectShip* const ship = GFObjectShip();
@@ -186,7 +187,7 @@ Genresult DACOM_API CThornPlayerEnginePsys::Start()
     return GR_OK;
 }
 
-// LAB_00454170. StopEngineEffects is FUN_00447f00.
+// Retail: 0x00454170
 Genresult DACOM_API CThornPlayerEnginePsys::StopEffect()
 {
     CObjectShip* const ship = GFObjectShip();
@@ -195,7 +196,7 @@ Genresult DACOM_API CThornPlayerEnginePsys::StopEffect()
     return GR_OK;
 }
 
-// LAB_004541a0. SetEngineSparam is FUN_00447f50.
+// Retail: 0x004541a0
 Genresult DACOM_API CThornPlayerEnginePsys::SetSparam(float value)
 {
     m_Sparam = value;
@@ -212,14 +213,14 @@ Genresult DACOM_API CThornPlayerEnginePsys::GetSparam(float* outValue)
     return GR_OK;
 }
 
-// The psys facet's slot 4 through its vtable.
+// StopEffect, called virtually.
 // Retail: 0x00454130
 void CThornPlayerEnginePsys::Stop()
 {
     static_cast<IPSysControl*>(this)->StopEffect();
 }
 
-// Answers 0xfffffff9, the "not implemented" code, not -1.
+// Answers THORN_SLOT_NOT_IMPLEMENTED, not -1.
 // Retail: 0x00454140
 InstanceIndex CThornPlayerEnginePsys::GetEngineInstance()
 {

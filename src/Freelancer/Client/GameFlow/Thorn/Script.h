@@ -11,25 +11,20 @@
 
 #pragma once
 
-//   * GFScript (operator new(0xb4), ctor FUN_0044eab0) is one loaded .thn bound to its room:
-//     it spawns one Thorn object per entity (FUN_0044ed90, ScriptSpawn.cpp), keeps the
-//     script's streamed / preloaded sound events, and runs the IScriptEngine clock.
-//   * GFScriptSequence (operator new(0x13c), ctor FUN_00454920) runs up to 0x20 scripts one
-//     after another (entries of 0x40 bytes) and owns what their spawns create: the props of
-//     COMPOUND entities (+0x130), the characters of DEFORMABLE entities (+0x124) and the
-//     character bindings (+0x114).
-//   * CGFScriptManager (the object at DAT_0066d2d0, vtable 0x005ce114) holds every live
-//     sequence: RoomControl creates them (FUN_00456540), the Gameflow tick advances them
-//     (FUN_00456650), the room draw draws their effects (FUN_00456740), the reference
-//     entities find the entity they name through it (FUN_00456790). Retail keeps the Gf audio
-//     fade in the same object (+0x10..+0x20); the port keeps that part in SoundConfig.cpp
-//     (GetClientAudioFade / SnapClientAudioFade / TickClientAudioFade), so CGFScriptManager
-//     itself does not carry those fields.
-//
-// Field offsets are retail's, in comments; the port's layout is not ABI (retail's VC6 lists and
-// FmtStr pairs are held as current-STL members).
+//   * GFScript is one loaded .thn bound to its room: it spawns one Thorn object per entity
+//     (Spawn, ScriptSpawn.cpp), keeps the script's streamed / preloaded sound events, and runs
+//     the IScriptEngine clock.
+//   * GFScriptSequence runs up to 32 scripts one after another and owns what their spawns
+//     create: the props of COMPOUND entities (m_Props), the characters of DEFORMABLE entities
+//     (m_Characters) and the character bindings (m_Mirror).
+//   * CGFScriptManager (g_GFScriptManager) holds every live sequence: RoomControl creates them
+//     (CreateSequence), the Gameflow tick advances them (Update), the room draw draws their
+//     effects (DrawEffects), the reference entities find the entity they name through it
+//     (FindCreatedEntity). The original keeps the Gf audio fade in the same object; here that
+//     part lives in SoundConfig.cpp (GetClientAudioFade / SnapClientAudioFade /
+//     TickClientAudioFade), so CGFScriptManager itself does not carry those fields.
 
-#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
 #include "Interface/EventHandler.h"
 
@@ -55,35 +50,35 @@ struct IScriptEngine;
 struct GFScriptSequence;
 class GFMirrorDatabase;
 
-// One sound event a script plays or preloads (the 0x20-byte payload of a +0xa8 list node,
-// built by FUN_0044f310 from FUN_0044f270's five words).
+// One sound event a script plays or preloads (an entry of GFScript::m_SoundEvents, built by
+// CollectSoundEvents from what CollectSoundEvent fills in).
 struct GFScriptSoundEvent
 {
-    Archetype::ISound* Arch; // +0x00 the sound entity's archetype (Thorn_Sound +0x7c)
-    CThornSound* Sound;      // +0x04 the Thorn_Sound that plays it
-    int StartMs;             // +0x08 the event's start
-    int EndMs;               // +0x0c start + duration
-    unsigned char Loop;     // +0x10 event Flags bit 3
-    unsigned char Spatial;  // +0x11 entity Flags bit 1
-    int EventID;             // +0x14 the event's unique id
-    ISoundSource* Handle;    // +0x18 the streamed sound's source, or null
+    Archetype::ISound* Arch; // the sound entity's archetype (CThornSound::GetArch)
+    CThornSound* Sound;      // the CThornSound that plays it
+    int StartMs;             // the event's start
+    int EndMs;               // start + duration
+    unsigned char Loop;     // event Flags bit 3
+    unsigned char Spatial;  // entity Flags bit 1
+    int EventID;             // the event's unique id
+    ISoundSource* Handle;    // the streamed sound's source, or null
     unsigned char Started;
 };
 
 struct GFScript
 {
-    // FUN_0044eab0 -- the empty event list, then FUN_0044ebf0.
+    // The empty event list, then Init().
     GFScript();
-    // Every spawned object deleted (identity slot 13), the table freed, the event
-    // list freed.
+    // Every spawned object deleted, the table freed, the event list freed.
     ~GFScript();
 
-    // Every field back to its default (+0x34 is not written).
+    // Every field back to its default (m_Sequence, m_PropsToRoom and m_SoundsUseFade are not
+    // written).
     void Init();
     void SetRoom(CRoomRuntime* inRoom, GFScriptSequence* inSequence);
-    // FUN_0044ed00 -- once: the script's sounds stopped, every spawned object told the scene
-    // is gone (slot 19), stopped (slot 14) and detached from the engine (slot 13), the
-    // sequence's props dropped (FUN_00455ca0), both names freed.
+    // Once: the script's sounds stopped, every spawned object told the scene is gone
+    // (SetScene), stopped (Stop) and detached from the engine, the sequence's props dropped
+    // (ClearProps), both names freed.
     void Teardown();
     // One Thorn object per entity of the engine (ScriptSpawn.cpp).
     void Spawn();
@@ -91,70 +86,68 @@ struct GFScript
     // A START_SOUND event of a created, non-player sound
     // entity: its archetype, object, span and flags into Out. False otherwise.
     bool CollectSoundEvent(int eventID, GFScriptSoundEvent* out);
-    // FUN_0044f310 -- one list entry per event FUN_0044f270 accepts.
+    // One list entry per event CollectSoundEvent accepts.
     void CollectSoundEvents();
-    // FUN_0044f410 -- every entry not started yet: a plain archetype acquired (slot 3), a
-    // streamer started through FUN_00428680 (bAltStart 1); started either way.
+    // Every entry not started yet: a plain archetype acquired, a streamer started through
+    // PlayClientSoundArch (alternate start 1); marked started either way.
     void StartScriptSounds();
-    // FUN_0044f500 -- the longest time a held voice line still runs past the clock, 0 for none.
+    // The longest time a held voice line still runs past the clock, 0 for none.
     int GetSoundTailMs();
-    // Every started entry: an archetype released (slot 4), a streamed handle
+    // Every started entry: an archetype released, a streamed handle
     // stopped and released; not started any more.
     void StopScriptSounds();
-    // The first entry holding Handle leaves the list. Callers:
-    // Thorn_Sound's dtor and ISoundControl slot 4 (ScriptSound.cpp).
+    // The first entry holding handle leaves the list. Callers:
+    // CThornSound's destructor and StopSound (ScriptSound.cpp).
     void RemoveSoundEvent(ISoundSource* handle);
-    // FUN_0044f610 (thiscall, RET 8) -- the streamed handle of EventId restarted at Offset
-    // (entry found, handle held), or a new source for it (FUN_00428680, bAltStart 0). Caller:
-    // Thorn_Sound's ISoundControl slot 3.
+    // The streamed handle of eventID restarted at offset (entry found, handle held), or a new
+    // source for it (PlayClientSoundArch, alternate start 0). Caller: CThornSound::StartSound.
     ISoundSource* PlayStreamedSoundEvent(int eventID, int offset);
 
-    // Bind the engine and play: spawn, the sound events,
-    // IScriptEngine slots 20 (loop), 22 (start) and 26 (clock 0).
+    // Bind the engine and play: spawn, the sound events, then IScriptEngine SetLooping,
+    // StartPlayback and TickPlayback(0).
     void Start(IScriptEngine* inEngine, char const* inScriptFile, int inBindMode,
                unsigned char inLoop, unsigned char inOwnScript, unsigned char inApplySpatial,
                int inPriority, unsigned char inFade, char const* inName,
                unsigned char inPropsToRoom, unsigned char inSoundsUseFade);
-    // FUN_0044f7f0 (thiscall, RET 4) -- advance the clock by Ms (or run out a paused script);
-    // true once finished.
+    // Advance the clock by ms (or run out a paused script); true once finished.
     bool Update(int ms);
-    // IScriptEngine slots 23 (stop) and 22 (start 0).
+    // IScriptEngine StopPlayback, then StartPlayback(0).
     void Restart();
-    // Identity slot 18 on every spawned object.
+    // DrawEffects on every spawned object.
     void DrawEffects(ICamera* camera);
-    // FUN_0044f9a0 (thiscall, RET 8) -- the prop behind entity Index is (un)detached: its
-    // engine instance (Thorn object slot 17) goes to the sequence's FUN_00455d20. Callers: the
-    // hardpoint connect / disconnect slots of Thorn_Compound and Thorn_Deformable, with 1 / 0.
+    // The prop behind entity index is (un)detached: its engine instance (GetEngineInstance)
+    // goes to the sequence's SetPropDetached. Callers: ConnectHardpoints / DisconnectHardpoints
+    // of CThornCompound and CThornDeformable, with 1 / 0.
     void SetEntityPropDetached(int index, unsigned char detached);
-    // +0x44 = 1: the next Update runs the script out.
+    // m_Paused = 1: the next Update runs the script out.
     void Pause();
     // Update by the remaining time scaled by Scale
     // (rounded; one more millisecond unless Scale < 1).
     void Advance(float scale);
 
     // --- the spawn's factories (ScriptSpawn.cpp) -----------------------------------
-    CThornComponent* SpawnScene(ThornEntitySnap const* snap);                  // FUN_0044d630
-    void ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* obj); // FUN_0044d6a0
+    CThornComponent* SpawnScene(ThornEntitySnap const* snap);
+    void ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* obj);
     CThornComponent* SpawnMarker(ThornEntitySnap const* snap);
-    CThornComponent* SpawnMonitor(ThornEntitySnap const* snap);                // FUN_0044d9b0
+    CThornComponent* SpawnMonitor(ThornEntitySnap const* snap);
     void ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
                             float const* cameraProps4);
-    CThornComponent* SpawnCamera(ThornEntitySnap const* snap);                 // FUN_0044dba0
+    CThornComponent* SpawnCamera(ThornEntitySnap const* snap);
     CThornComponent* SpawnCameraReference(ThornEntitySnap const* snap);
-    CThornComponent* SpawnCompound(int index, ThornEntitySnap const* snap);    // FUN_0044dd80
-    CThornComponent* SpawnDeformable(int index, ThornEntitySnap const* snap);  // FUN_0044ded0
-    CThornComponent* SpawnSound(int index, ThornEntitySnap const* snap);       // FUN_0044e030
+    CThornComponent* SpawnCompound(int index, ThornEntitySnap const* snap);
+    CThornComponent* SpawnDeformable(int index, ThornEntitySnap const* snap);
+    CThornComponent* SpawnSound(int index, ThornEntitySnap const* snap);
     CThornComponent* SpawnPlayerEngineSound(ThornEntitySnap const* snap);
     CThornComponent* SpawnSoundReference(ThornEntitySnap const* snap);
     CThornComponent* SpawnLight(ThornEntitySnap const* snap);
     CThornComponent* SpawnLightReference(ThornEntitySnap const* snap);
-    CThornComponent* SpawnPsys(ThornEntitySnap const* snap);                   // FUN_0044e340
+    CThornComponent* SpawnPsys(ThornEntitySnap const* snap);
     CThornComponent* SpawnPlayerEnginePsys(ThornEntitySnap const* snap);
-    // FUN_0044e430 (thiscall, RET 0x1c) -- what a COMPOUND entity drives.
+    // What a COMPOUND entity drives.
     void ResolveCompoundTarget(int index, CRoomObject** outObject, long* outInstance,
                                void** outAnimScript, Csys* outOffset, int* outCategory,
                                unsigned char* outUseScene);
-    // FUN_0044e870 (thiscall, RET 8) -- the character a DEFORMABLE entity drives.
+    // The character a DEFORMABLE entity drives.
     CCharacterObject* ResolveCharacter(ThornEntitySnap const* snap, char const* actor);
 
     void SetFrame(Csys const& frame) { m_Frame = frame; }
@@ -171,51 +164,50 @@ struct GFScript
     char* GetScriptFile() const { return m_ScriptFile; }
 
 private:
-    Csys m_Frame;                       // +0x00 identity; every Thorn object's base ctor copies it
-    CRoomRuntime* m_Room;               // +0x30 the room this script plays in
-    GFScriptSequence* m_Sequence;      // +0x34 the sequence that runs it
-    GFMirrorDatabase* m_Mirror;        // +0x38 the sequence's +0x114 (FUN_00454fb0)
+    Csys m_Frame;                       // identity; every Thorn object's base ctor copies it
+    CRoomRuntime* m_Room;               // the room this script plays in
+    GFScriptSequence* m_Sequence;      // the sequence that runs it
+    GFMirrorDatabase* m_Mirror;        // the sequence's m_Mirror (GFScriptSequence::StartEntry)
     IScriptEngine* m_Engine;
-    int m_Duration;                     // +0x40 IScriptEngine slot 17
-    unsigned char m_Paused;            // +0x44 FUN_0044f9d0; Thorn_Sound slot 3 skips while set
-    unsigned char m_TornDown;          // +0x45 FUN_0044ed00 ran
-    CThornComponent** m_Spawned;        // +0x48 one Thorn object per entity, or null
+    int m_Duration;                     // IScriptEngine::GetScriptDuration
+    unsigned char m_Paused;            // Pause(); CThornSound::StartSound skips while set
+    unsigned char m_TornDown;          // Teardown ran
+    CThornComponent** m_Spawned;        // one Thorn object per entity, or null
     int m_SpawnedCount;
-    int m_BindMode;                     // +0x50 how a DEFORMABLE's actor is found (FUN_0044e870)
-    unsigned char m_Loop;              // +0x54 IScriptEngine slot 20
-    unsigned char m_OwnScript;         // +0x55 a character's own script (FUN_00445340); handed
-                                      //       to CharacterObject FUN_004454e0 by the spawn (the
-                                      //       own script is kept) and to FUN_00445540 by
-                                      //       Thorn_Deformable's slot 14 (it is let go)
-    unsigned char m_ApplySpatial;      // +0x56 1: the spawn writes each entity's initial pose
-    int m_Priority;                     // +0x58 camera pool priority ("priority" of the SCENE)
-    unsigned char m_PropsToRoom;       // +0x5c a spawned prop goes to the room, not the sequence
-    unsigned char m_Fade;              // +0x5d fade to black at the end
+    int m_BindMode;                     // how a DEFORMABLE's actor is found (ResolveCharacter)
+    unsigned char m_Loop;              // IScriptEngine::SetLooping
+    // A character's own script (CCharacterObject::CreateOwnScript); handed to
+    // CCharacterObject::TakeOverForScript by the spawn (the own script is kept) and to
+    // CCharacterObject::ResetScriptState by CThornDeformable::Stop (it is let go).
+    unsigned char m_OwnScript;
+    unsigned char m_ApplySpatial;      // 1: the spawn writes each entity's initial pose
+    int m_Priority;                     // camera pool priority ("priority" of the SCENE)
+    unsigned char m_PropsToRoom;       // a spawned prop goes to the room, not the sequence
+    unsigned char m_Fade;              // fade to black at the end
     unsigned char m_FadeStarted;
     unsigned char m_Finished;
-    unsigned char m_SoundsUseFade;     // +0x60 handed to every Thorn_Sound's +0x84
-    unsigned char m_PlayerActor;       // +0x61 a DEFORMABLE bound the player
-    Csys m_PlayerCsys;                  // +0x64 that DEFORMABLE's character frame (FUN_00452e40)
-    float m_PlayerFloorHeight;          // +0x94 the character's RoomObject floor height (slot 4)
+    unsigned char m_SoundsUseFade;     // handed to every CThornSound (SetUseScriptFade)
+    unsigned char m_PlayerActor;       // a DEFORMABLE bound the player
+    Csys m_PlayerCsys;                  // that DEFORMABLE's character frame (GetCharacterCsys)
+    float m_PlayerFloorHeight;          // the character's floor height
     void* m_PlayerDeformInstance;
     CCharacterObject* m_PlayerCharacter;
-    char* m_Name;                       // +0xa0 malloc'd (FUN_0044f720)
-    char* m_ScriptFile;                 // +0xa4 malloc'd (FUN_0044f720)
-    std::list<GFScriptSoundEvent> m_SoundEvents; // +0xa8 (head +0xac, size +0xb0)
+    char* m_Name;                       // malloc'd (Start)
+    char* m_ScriptFile;                 // malloc'd (Start)
+    std::list<GFScriptSoundEvent> m_SoundEvents;
 };
 
-// Gf\MirrorDatabase (0xc bytes at ScriptSequence +0x114): character objects by name -- the
-// characters a sequence plays with (RoomControl FUN_0044a540 adds the room's).
-// A list of {object, VC6 std::string}.
+// Character objects by name: the characters a sequence plays with (RoomControl adds the
+// room's). A list of {object, name}.
 class GFMirrorDatabase
 {
 public:
-    // FUN_004539b0 -- the empty list.
+    // The empty list.
     GFMirrorDatabase();
     // Every node freed, the list gone.
     ~GFMirrorDatabase();
 
-    // FUN_00453a40 (thiscall, RET 8) -- append {Object, Name}; a null Name is "".
+    // Append {object, objName}; a null objName is "".
     void Add(CCharacterObject* object, char const* objName);
     // The first object, or null.
     CCharacterObject* First() const;
@@ -224,27 +216,27 @@ public:
 
     struct Entry
     {
-        CCharacterObject* Object; // node +0x08
-        std::string Name;         // node +0x0c
+        CCharacterObject* Object;
+        std::string Name;
     };
 
-    std::list<Entry> Entries;    // +0x04 head, +0x08 size
+    std::list<Entry> Entries;
 };
 
-// Levels times DALib::g_Engine slot 53 (the parent instance) up from
-// Instance; Levels not positive returns Instance itself. Caller: Thorn_Deformable's IK start
-// with the descriptor's count_to_root.
+// levels times DALib::g_Engine->GetInstanceParent up from instance; levels not positive
+// returns instance itself. Caller: CThornDeformable::StartIk with the descriptor's
+// count_to_root.
 InstanceIndex GFEngineInstanceAncestor(InstanceIndex instance, int levels);
 
 // ---------------------------------------------------------------------------------------
-// Thorn script scans the Gf script sequence runs over a loaded script (callers: the
-// ScriptSequence setup FUN_00455290 and its teardown, Script.cpp).
+// Thorn script scans the Gf script sequence runs over a loaded script (callers:
+// GFScriptSequence::Setup and GFScriptSequence::StopPlayback).
 // ---------------------------------------------------------------------------------------
 struct IScriptEngine;
 
-// FUN_0044fa90 (cdecl): every START_MOTION event's animation (Thorn.h
-// ThornMotionEventDesc +0x3c) is queued in the CharacterInfo database (FUN_00435320) when
-// bAcquire is set, released (FUN_00434eb0) otherwise. A null script does nothing.
+// Every START_MOTION event's animation (ThornMotionEventDesc::Animation) is queued in the
+// CharacterInfo database (QueueScript) when acquire is set, released (ReleaseScriptByName)
+// otherwise. A null script does nothing.
 void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire);
 
 // Out-bytes cleared, then among the SOUND entities a template
@@ -253,15 +245,15 @@ void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire);
 void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbient,
                                  unsigned char* outMusic);
 
-// FUN_0044fb80 (cdecl): IScriptEngine slot 9 on every entity, the results dropped. Both callers
-// pass a second byte -- 1 from the setup, 0 from the teardown, the same flag they give
-// FUN_0044fa90 -- and the body never reads it.
+// IScriptEngine::GetEntityDesc on every entity, the results dropped. Both callers pass
+// acquire -- true from the setup, false from the stop, the same flag they give
+// GFScriptCharacterAnimations -- and the body never reads it.
 void GFScriptTouchEntities(IScriptEngine* script, bool acquire);
 
-// Port-only: ThornScriptLoad (Common) on Path, unless Path leaves the game's data folder as
-// ReadFile resolves it (a leading '\' or '/', a ':' anywhere, a leading "..", or a ".."
-// component that climbs above the start); such a name gets what a missing script file gets: an
-// ERROR line and null. A null or empty Path goes to ThornScriptLoad as it is.
+// ThornScriptLoad (Common) on path, unless path leaves the game's data folder as ReadFile
+// resolves it (a leading '\' or '/', a ':' anywhere, a leading "..", or a ".." component that
+// climbs above the start); such a name gets what a missing script file gets: an ERROR line and
+// null. The original loads any name. A null or empty path goes to ThornScriptLoad as it is.
 IScriptEngine* GFLoadScriptEngine(char const* path);
 
 #include "ScriptSequence.h"

@@ -13,11 +13,11 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h" // IServer::RTCDone / MissionResponse
+#include "Server/IServer.h"
 #include "DACOM/DACOM.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "GameFlow/GF.h"
-#include "GameFlow/CharacterObject.h" // CCharacterObject (slot 3, deleting dtor)
+#include "GameFlow/CharacterObject.h"
 #include "ThornCamera.h"
 #include "ScriptLight.h"
 #include "ThornScene.h"
@@ -54,8 +54,9 @@ namespace
     bool g_GFScriptSequenceSkipLatch = false;
 } // namespace
 
-// LAB_004548f0 (the skip_transition_scripts option callback). Set when Value < 0.5
-// (DAT_005c75e8); the x87 compare treats a NaN as less, so a NaN sets it too.
+// The skip_transition_scripts option callback. Set when value < 0.5; the compare treats a NaN
+// as less, so a NaN sets it too.
+// Retail: 0x004548f0
 void GFScriptSequenceSetSkipOption(float value)
 {
     g_GFScriptSequenceSkipLatch = false;
@@ -74,8 +75,8 @@ namespace
 {
     char const* const g_ScriptSequenceFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSequence.cpp";
 
-    // The fixed-rate ducking of FUN_00455290 / FUN_004554c0: DAT_005ce05c (-20 dB) and
-    // DAT_005ce060 (2.5 dB per second); 0x501502f9 (1e10) is "the ducking config".
+    // The fixed-rate ducking of Setup / StopPlayback: -20 dB at 2.5 dB per second; 1e10 means
+    // "the ducking config".
     float const SEQUENCE_DUCK_DB = -20.0f;
     float const SEQUENCE_DUCK_RATE = 2.5f;
     float const USE_DUCKING_CONFIG = 1.0e10f;
@@ -112,8 +113,7 @@ GFScriptEntry::~GFScriptEntry()
     Kind = 0;
 }
 
-// A second run reloads the engine from the file before the new script
-// (operator new(0xb4)).
+// A second run reloads the engine from the file before the new script.
 // Retail: 0x00454820
 GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
 {
@@ -122,8 +122,7 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
         ThornScriptDestroy(&Engine);
         delete Script;
         Script = nullptr;
-        // ThornScriptLoad in retail (FUN_00454820); the port refuses a path outside the data
-        // folder.
+        // The original calls ThornScriptLoad; here a path outside the data folder is refused.
         Engine = GFLoadScriptEngine(ScriptFile);
     }
     Script = new GFScript();
@@ -137,7 +136,7 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
 // GFScriptSequence
 // =========================================================================================
 
-// Retail does not write +0x68 (m_PlayerDeformInstance) here; the port zeroes it.
+// The original leaves m_PlayerDeformInstance unset here; here it starts at null.
 // Retail: 0x00454920
 GFScriptSequence::GFScriptSequence()
     : m_BindMode(0),
@@ -205,10 +204,10 @@ GFScriptSequence::GFScriptSequence()
 // Retail: 0x00454bb0
 GFScriptSequence::~GFScriptSequence()
 {
-    // Retail leaves DAT_00673350 pointing at a sequence that is deleted while it waits for the
-    // server's answer to a group offer (a room change, the end of the sequence); the answer
-    // (IClient slot 114, 0x0053e37e) then runs FUN_004557d0 on the freed sequence. The port
-    // clears the pointer here when it names this sequence.
+    // The original leaves the mission offer sequence pointing at a sequence that is deleted
+    // while it waits for the server's answer to a group offer (a room change, the end of the
+    // sequence); the answer then runs OnMissionOfferAnswered on the freed sequence. Here the
+    // pointer is cleared when it names this sequence.
     if (GetMissionOfferSequence() == this)
         SetMissionOfferSequence(nullptr);
     if (m_Stopped == 0)
@@ -246,9 +245,10 @@ void GFScriptSequence::SetName(char const* inName)
     MallocStrcpy(&m_Name, inName);
 }
 
-// FUN_00454eb0. The old file string is not freed. DAT_006799e4 (the Gameflow arrival caption's
-// delay) takes the script's duration. No check against +0xb8 (retail: a 0x21st script writes
-// past the 0x20 entries -- no caller adds that many).
+// The old file string is not freed. The Gameflow arrival caption's delay takes the script's
+// duration. No check against m_Capacity, as in the original: a 33rd script writes past the 32
+// entries; no caller adds that many.
+// Retail: 0x00454eb0
 void GFScriptSequence::AddScript(char const* file, int inKind, Csys const* inFrame,
                                   IScriptEngine* inEngine)
 {
@@ -257,13 +257,13 @@ void GFScriptSequence::AddScript(char const* file, int inKind, Csys const* inFra
     entry.Kind = inKind;
     entry.Frame = *inFrame;
     IScriptEngine* engine = inEngine;
-    // ThornScriptLoad in retail (00454efa); the port refuses a path outside the data folder.
+    // The original calls ThornScriptLoad; here a path outside the data folder is refused.
     if (engine == nullptr)
         engine = GFLoadScriptEngine(entry.ScriptFile);
     entry.Engine = engine;
-    // Retail reads the duration through the engine with no test (00454f08..00454f0b), so a
-    // script file that did not load faults here. The port leaves the arrival delay alone then;
-    // the entry keeps the null engine, which GFScript treats as a script that has ended.
+    // The original reads the duration through the engine with no test, so a script file that
+    // did not load faults there. Here the arrival delay is left alone then; the entry keeps the
+    // null engine, which GFScript treats as a script that has ended.
     if (engine != nullptr)
         SetGameflowArrivalDelayMs((unsigned)engine->GetScriptDuration());
     ++m_Count;
@@ -290,8 +290,9 @@ void GFScriptSequence::Play()
     m_Active = 1;
 }
 
-// FUN_00454fb0. The fade is forced on when a location to move to is set and this is the last
-// entry. Kind 1 opens the offer dialog (FUN_00455850), kind 4 the info box.
+// The fade is forced on when a location to move to is set and this is the last entry. Kind 1
+// opens the offer dialog (ShowOfferDialog), kind 4 the info box.
+// Retail: 0x00454fb0
 void GFScriptSequence::StartEntry(int index)
 {
     RefreshLoadingProgress();
@@ -370,7 +371,7 @@ void GFScriptSequence::StartEntry(int index)
     }
 
     // An info entry: the nav map is focused on the place the info text names
-    // (FUN_00459ad0; FUN_004a2aa0 with bZone = flag bit 0x20).
+    // (KnowledgeMapLookupFmtStr; NavMapRequestFocus with zone = flag bit 0x20).
     if (m_Entries[m_Current].Kind != SCRIPT_ENTRY_INFO || m_InfoShown != 0)
         return;
 
@@ -390,8 +391,9 @@ void GFScriptSequence::StartEntry(int index)
     m_InfoClosed = 0;
 }
 
-// FUN_00455290. The room ambience / music duck unless a script plays its own: at the fixed rate
-// with m_DuckSlow, else by the ducking config (FUN_00428d00 / FUN_00428c50).
+// The room ambience / music duck unless a script plays its own: at the fixed rate with
+// m_DuckSlow, else by the ducking config.
+// Retail: 0x00455290
 void GFScriptSequence::Setup()
 {
     RefreshLoadingProgress();
@@ -441,7 +443,7 @@ void GFScriptSequence::Setup()
             GetClientDuckingConfig(&downBy, nullptr, nullptr);
             GetClientDuckingConfig(nullptr, &downTime, nullptr);
             // Target down_by; rate |down_by - current| / down_time, or 1e6 when down_time is not
-            // above 0 -- FUN_004569d0's body.
+            // above 0.
             SetClientAudioFade(downBy, downTime > 0.0f ? downTime : 0.0f);
         }
     }
@@ -461,8 +463,10 @@ void GFScriptSequence::Setup()
     m_Stopped = 0;
 }
 
-// FUN_004554c0. Once. Moving to a location (FUN_00558a30 for spaceflight, else FUN_0043ba90
-// with audio unless the room is already loaded) skips every restore below it.
+// Once. Moving to a location (RequestGameflowMissionBriefing for spaceflight, else
+// QueueClientLocationChange with audio unless the room is already loaded) skips every restore
+// below it.
+// Retail: 0x004554c0
 void GFScriptSequence::StopPlayback(unsigned char arg)
 {
     if (m_Stopped != 0)
@@ -556,14 +560,15 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
     }
 
     m_Stopped = 1;
-    // IServer slot 69; g_Server is not null-tested.
+    // g_Server is not null-tested.
     if (m_RTCID != 0)
         g_Server->RTCDone(GetPlayerConnectionID(), m_RTCID);
     if (m_Callback != nullptr)
         m_Callback(m_CallbackContext, m_CallbackB, arg);
 }
 
-// FUN_004557d0. Caller: IClient slot 114 (LAB_0053e370) on DAT_00673350.
+// Caller: the IClient mission offer answer, on the registered mission offer sequence.
+// Retail: 0x004557d0
 void GFScriptSequence::OnMissionOfferAnswered()
 {
     SetMissionOfferSequence(nullptr);
@@ -586,7 +591,7 @@ void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
                                         unsigned char hasDeclineBranch)
 {
     (void)hasAcceptBranch;
-    // FUN_0059db20; the result is not null-tested.
+    // The result is not null-tested.
     m_OfferDialog = static_cast<CNNOfferDialog*>(
         WinFactoryCreate("ScriptSequence_OfferDialog", "NN_OfferDialog", nullptr, nullptr));
 
@@ -630,8 +635,8 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
     if (answer == 0)
     {
         // Accept, first answer. A multiplayer group offer (a mission) the server already answered
-        // sends nothing; otherwise IServer slot 43 MissionResponse (g_Server not null-tested),
-        // and a multiplayer mission offer registers itself in DAT_00673350 first.
+        // sends nothing; otherwise IServer::MissionResponse (g_Server not null-tested), and a
+        // multiplayer mission offer registers itself as the mission offer sequence first.
         if (seq->m_OfferAnswered == 0)
         {
             seq->m_OfferAnswered = 1;
@@ -645,8 +650,8 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
                                           seq->m_OfferAccepted != 0, GetPlayerConnectionID());
             }
         }
-        // A multiplayer group offer the server has not answered yet stays open (FUN_004557d0
-        // closes it later).
+        // A multiplayer group offer the server has not answered yet stays open
+        // (OnMissionOfferAnswered closes it later).
         if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION && GetMissionOfferAnswered() == 0)
             return;
     }
@@ -740,7 +745,8 @@ void GFScriptSequence::SetPropDetached(InstanceIndex instance, unsigned char det
     }
 }
 
-// FUN_00455d70. FUN_00455b80's body on the +0x124 list.
+// AddProp's body on m_Characters.
+// Retail: 0x00455d70
 void GFScriptSequence::AddCharacter(CCharacterObject* character, char const* charName)
 {
     Character entry;
@@ -798,9 +804,9 @@ int GFScriptSequence::NextEntryIndex() const
         {
             if (m_OfferAccepted != 0)
             {
-                // A multiplayer group offer (a mission) waits for the server's answer
-                // (DAT_00673348), then follows the Accept branch when this player is the acceptor
-                // (DAT_0067334c) and the taken-offer branch otherwise.
+                // A multiplayer group offer (a mission) waits for the server's answer, then
+                // follows the Accept branch when this player is the acceptor and the
+                // taken-offer branch otherwise.
                 if (!SinglePlayer() && m_OfferType == DIALOG_MISSION)
                 {
                     if (GetMissionOfferAnswered() != 0)
@@ -935,7 +941,7 @@ void GFScriptSequence::AdvanceCurrent(float scale)
 // CGFScriptManager
 // =========================================================================================
 
-// Operator new(0x13c); the entries are one operator new(0x804) array.
+// The entries are one array of 32.
 // Retail: 0x00456540
 GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, unsigned char findable)
 {
@@ -949,8 +955,8 @@ GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, unsigned 
     return sequence;
 }
 
-// FUN_00456650. TickClientAudioFade is FUN_00456a40 (the Gf fade); RefreshSound is identity
-// slot 21.
+// TickClientAudioFade advances the Gf fade.
+// Retail: 0x00456650
 void CGFScriptManager::Update(int ms)
 {
     std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
@@ -990,7 +996,7 @@ void CGFScriptManager::Update(int ms)
     }
 }
 
-// No -1 test on Current: a playing sequence has one.
+// No -1 test on m_Current: a playing sequence has one.
 // Retail: 0x00456740
 void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
 {
@@ -1006,7 +1012,7 @@ void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
     }
 }
 
-// FUN_00456790. MatchesEntity is FUN_00450070.
+// Retail: 0x00456790
 CThornComponent* CGFScriptManager::FindCreatedEntity(int type, char const* entityName)
 {
     std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
@@ -1033,7 +1039,7 @@ CThornComponent* CGFScriptManager::FindCreatedEntity(int type, char const* entit
     return nullptr;
 }
 
-// LAB_00456840. NNArrivalTextHurry is FUN_0045b3c0.
+// Retail: 0x00456840
 bool CGFScriptManager::OnEvent(unsigned msgID)
 {
     if (msgID != USER_CANCEL)
@@ -1083,8 +1089,8 @@ void CGFScriptManager::DestroySequence(GFScriptSequence* sequence)
     }
 }
 
-// FUN_004563d0. Retail's second erase pass and the head free are the std::list destructor;
-// FUN_00576010 is ~CEventHandler.
+// The list's own destructor erases what is left and frees it.
+// Retail: 0x004563d0
 CGFScriptManager::~CGFScriptManager()
 {
     std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
@@ -1108,13 +1114,13 @@ void CGFScriptManager::DestroyAll()
     }
 }
 
-// FUN_004564d0 -- FUN_005760d0(0xf) on the handler face.
+// Retail: 0x004564d0
 void CGFScriptManager::RegisterEvents()
 {
     RegisterEvent(USER_CANCEL);
 }
 
-// FUN_004564e0 -- FUN_00456930's body, then FUN_005760f0(0xf).
+// Retail: 0x004564e0
 void CGFScriptManager::Shutdown()
 {
     DestroyAll();

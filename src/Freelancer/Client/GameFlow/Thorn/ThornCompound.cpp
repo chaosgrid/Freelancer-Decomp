@@ -1,4 +1,4 @@
-// Thorn_Compound: the object a COMPOUND entity is bound to (one engine instance with motions,
+// CThornCompound: the object a COMPOUND entity is bound to (one engine instance with motions,
 // hardpoint connections and a transform relative to the script frame). The class is declared
 // in ThornCompound.h.
 //
@@ -25,8 +25,7 @@ namespace
     void* const g_CompoundNoAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
     unsigned long const COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
 
-    // DAT_0066d11c -- this file's 3DMathEngine, acquired (FUN_005b73e0) on first use by each of
-    // the eight bodies that read it.
+    // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_ThornCompoundMath = nullptr;
 
     CI3DMathEngine* ThornCompoundMath()
@@ -36,7 +35,7 @@ namespace
         return g_ThornCompoundMath;
     }
 
-    // The transposed copy LAB_004517b0 / LAB_00451930 / LAB_00451a00 build.
+    // The transposed copy GetPosition, GetOrientation and GetTransform build.
     Matrix Transposed(Matrix const& source)
     {
         Matrix out;
@@ -52,9 +51,9 @@ namespace
 
 } // namespace
 
-// The script-frame view of the instance, shared by LAB_004517b0 / LAB_00451930 /
-// LAB_00451a00: R = to_frame(instance orientation) * Offset.Orient^T, and the position
-// to_frame(instance position) - R * Offset.Pos.
+// The script-frame view of the instance, shared by GetPosition and GetTransform:
+// R = to_frame(instance orientation) * m_Offset.Orient^T, and the position
+// to_frame(instance position) - R * m_Offset.Pos.
 void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
 {
     const InstanceIndex instance = m_Instance;
@@ -76,7 +75,7 @@ void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
     outOrient = product;
 }
 
-// Local.Orient * Offset.Pos + Local.Pos (LAB_004514f0 / LAB_00451660).
+// m_Local.Orient * m_Offset.Pos + m_Local.Pos (SetPosition, SetTransform).
 Vector CThornCompound::InstancePosFromLocal() const
 {
     Vector rotated;
@@ -89,7 +88,7 @@ Vector CThornCompound::InstancePosFromLocal() const
     return world;
 }
 
-// Local.Orient * Offset.Orient (LAB_004515b0 / LAB_00451660).
+// m_Local.Orient * m_Offset.Orient (SetOrientation, SetTransform).
 Matrix CThornCompound::InstanceOrientFromLocal() const
 {
     Matrix product;
@@ -98,7 +97,7 @@ Matrix CThornCompound::InstanceOrientFromLocal() const
     return product;
 }
 
-// +0x7c (m_UseScene) is not written.
+// m_UseScene is not written.
 // Retail: 0x004510f0
 CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& inOffset, GFScript* inOwner,
                                ThornEntitySnap const* desc)
@@ -121,7 +120,8 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& inOffset, GF
     m_Hardpoints.Clear();
 }
 
-// FUN_00451240: ~HardpointSummary, then FUN_0044fd80.
+// m_Hardpoints' destructor, then the base destructor.
+// Retail: 0x00451240
 CThornCompound::~CThornCompound()
 {
 }
@@ -145,10 +145,10 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
         }
     }
 
-    // Retail goes on with the index at -1 when all sixteen slots are busy: EventId[-1] is
-    // Playback[15] (+0x11c), m_Playing[-1] the top byte of EventId[15] (+0x15f), Playback[-1]
-    // Local.Orient's last element (+0xdc), and the motion plays but cannot be stopped. The port
-    // starts no motion then, as for a compound without an animation script.
+    // The original goes on with the index at -1 when all sixteen slots are busy: it writes into
+    // m_Playback[15], the top byte of m_EventID[15] and the last element of m_Local.Orient, and
+    // the motion plays but cannot be stopped. Here no motion starts then, as for a compound
+    // without an animation script.
     if (slot == -1)
         return GR_OK;
 
@@ -185,10 +185,10 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
             break;
         }
     }
-    // Retail tests m_Playing[-1] when no slot matches (the top byte of EventId[15], 0xff while
-    // slot 15 is free), then stops and destroys the playback whose id is the bit pattern of
-    // Local.Orient's last element and writes -1 into it. The port returns, as retail does for a
-    // slot that is not playing.
+    // The original tests the flag in front of m_Playing when no slot matches (part of the last
+    // m_EventID, set while the last slot is free), then stops and destroys a playback whose id
+    // is taken from m_Local.Orient's last element and writes -1 into it. Here it returns, as
+    // the original does for a slot that is not playing.
     if (slot == -1)
         return GR_OK;
     if (m_Playing[slot] == 0)
@@ -284,7 +284,7 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
     return GR_OK;
 }
 
-// Position first, then orientation, then Engine slot 27.
+// Position first, then orientation, then UpdateInstance.
 // Retail: 0x00451660
 Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
 {
@@ -388,7 +388,7 @@ void CThornCompound::Stop()
     m_Object->RunningLights = 0;
 }
 
-// LAB_00451360 -- +0x70. (ShipObject's slot 6, 0x005cbe08, is the same folded body.)
+// Retail: 0x00451360
 InstanceIndex CThornCompound::GetEngineInstance()
 {
     return m_Instance;

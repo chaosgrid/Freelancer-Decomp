@@ -1,4 +1,4 @@
-// Thorn_Light and Thorn_LightReference: the objects LIGHT entities are bound to. The classes
+// CThornLight and CThornLightReference: the objects LIGHT entities are bound to. The classes
 // are declared in ScriptLight.h.
 //
 // The script light registry, the engine light wrapper and the nearest-light selection are defined
@@ -33,9 +33,10 @@ int GFLightRegistryCount()
     return GF_LIGHT_REGISTRY_SIZE;
 }
 
+// Retail: 0x00452f80
 GFLightWrapper* GFLightRegistryGet(int index)
 {
-    // FUN_00452f80: only an enable byte of exactly 1 returns the slot.
+    // Only an enable byte of exactly 1 returns the slot.
     if (g_GFLightEnabled[index] != 1)
         return nullptr;
     return g_GFLightRegistry[index];
@@ -43,7 +44,7 @@ GFLightWrapper* GFLightRegistryGet(int index)
 
 int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
 {
-    // Inlined in FUN_00452fa0: the first null slot of DAT_0066d130.
+    // Part of the CThornLight constructor in the original: the first null slot.
     int index = 0;
     for (index = 0; index < GF_LIGHT_REGISTRY_SIZE; ++index)
     {
@@ -59,32 +60,33 @@ int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
 
 void GFLightRegistrySetEnabled(int index, bool on)
 {
-    // Thorn_Light's D3D-light slot 3, LAB_00453310. The caller tests the index for -1 first.
+    // The caller (CThornLight::SetOn) tests the index for -1 first.
     g_GFLightEnabled[index] = on ? 1 : 0;
 }
 
 bool GFLightRegistryIsEnabled(int index)
 {
-    // Thorn_Light's D3D-light slot 6, LAB_004533f0. The byte only ever holds 0 or 1.
+    // The byte only ever holds 0 or 1.
     return g_GFLightEnabled[index] != 0;
 }
 
 void GFLightRegistryRemove(int index)
 {
-    // LAB_00453100. No range check, as retail.
+    // No range check, as in the original.
     g_GFLightRegistry[index] = nullptr;
     g_GFLightEnabled[index] = 0;
 }
 
+// Retail: 0x00556fd0
 GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* source,
                                       Vector const* direction, unsigned char group)
 {
-    // FUN_00556fd0: operator new(8), both fields zeroed.
+    // Both fields zeroed first.
     GFLightWrapper* wrapper = new GFLightWrapper;
     wrapper->Light = nullptr;
     wrapper->Group = 0;
-    // The 0xc8 light, its source, position and look-at orientation, then the enable through its
-    // slot 1 -- all of it is EngineLightCreate.
+    // The light, its source, position and look-at orientation, then the enable -- all of it is
+    // EngineLightCreate.
     wrapper->Light = EngineLightCreate(frame12, source, direction);
     wrapper->Group = group;
     return wrapper;
@@ -104,12 +106,13 @@ void GFLightWrapperDestroy(GFLightWrapper** field)
     *field = nullptr;
 }
 
+// Retail: 0x005586f0
 bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
                   float const* pos3, float /*Radius*/, float* outScore)
 {
-    // FUN_005586f0 (cdecl; the fifth argument is never read). The x87 sequence is modelled at
-    // the 53-bit precision control MSVC runs with: every float store is a float rounding below,
-    // every value left on the stack stays a double.
+    // The fifth argument is never read. The math follows the original's x87 order at 53-bit
+    // precision: every float variable below is a float rounding, every other intermediate
+    // stays a double.
     if (light->Type == LIGHT_DIRECTIONAL)
     {
         // Directional: always taken.
@@ -125,7 +128,7 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
         return false;
     }
 
-    // dx / dy are stored as floats, dz is kept on the stack and multiplied by its stored float;
+    // dx / dy are rounded to float, dz is kept in double and multiplied by its float rounding;
     // sum order (dz*dz + dx*dx) + dy*dy.
     float const dx = static_cast<float>(static_cast<double>(pos3[0]) - lightPos3->x);
     float const dy = static_cast<float>(static_cast<double>(pos3[1]) - lightPos3->y);
@@ -134,11 +137,11 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
     double const distSq =
         (dzWide * dz + static_cast<double>(dx) * dx) + static_cast<double>(dy) * dy;
 
-    // 2.0f is DAT_005d55b4; a point light keeps it.
+    // A point light keeps the base 2.
     double base = 2.0;
     if (light->Type != LIGHT_POINT)
     {
-        // The cone test runs unless DistSq < 1e-5 (DAT_005c75f0).
+        // The cone test runs unless distSq < 1e-5.
         if (!(distSq < 1e-5))
         {
             double const dot = (static_cast<double>(dir3->z) * dz +
@@ -181,7 +184,6 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         if (wrapper->Group != group)
             continue;
 
-        // FUN_00411370, then FUN_005586f0.
         Vector dir;
         Vector* dirOut = light->ComputeDirection(&dir, nullptr, nullptr);
         float score = 0.0f;
@@ -204,7 +206,7 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         ++*inOutCount;
     }
 
-    // The count is cut to MaxCount only at the end.
+    // The count is cut to maxCount only at the end.
     if (*inOutCount > maxCount)
         *inOutCount = maxCount;
 }
@@ -214,8 +216,7 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
                           unsigned char group, ICamera* camera)
 {
     const Vector* pos = DALib::g_Engine->GetInstancePosition(instance);
-    // Radius 10000.0f (DAT_005e129c), at most 4 lights, 0x40-entry arrays with the in/out count
-    // seeded to 0x40.
+    // Radius 10000, at most 4 lights, 0x40-entry arrays with the in/out count seeded to 0x40.
     CEngineLight* lights[0x40];
     float scores[0x40];
     int selected = 0x40;
@@ -229,8 +230,7 @@ namespace
 {
     char const* const g_ScriptLightFile = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptLight.cpp";
 
-    // DAT_0066d27c -- this file's 3DMathEngine, acquired (FUN_005b73e0) on first use by each of
-    // the three bodies that read it.
+    // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_ThornLightMath = nullptr;
 
     CI3DMathEngine* ThornLightMath()
@@ -247,10 +247,10 @@ namespace
 
 } // namespace
 
-// The tail shared by LAB_00453150 / LAB_004531e0 / LAB_00453330: the direction carried into
-// the current orientation (3DMathEngine slot 11, TransformMatrix(out, Orient, Direction)),
-// LookMatrixYup of it, and FUN_00410f60 on the engine light when the wrapper holds one. The
-// wrapper itself is dereferenced without a test.
+// The tail of SetOrientation, SetTransform and SetDirection: the direction carried into the
+// current orientation (TransformMatrix(out, m_Orient, m_Direction)), LookMatrixYup of it, and
+// CEngineLight::SetOrientation when the wrapper holds a light. The wrapper itself is
+// dereferenced without a test.
 void CThornLight::PushLightOrientation()
 {
     Vector rotated;
@@ -265,18 +265,19 @@ void CThornLight::PushLightOrientation()
 }
 
 // ---------------------------------------------------------------------------------------
-// Thorn_Light
+// CThornLight
 // ---------------------------------------------------------------------------------------
 
-// FUN_00452fa0. FUN_00556fd0 gets the snap's position, props+0x28 (the D3DLIGHT8), props+0x0c and
-// the light group; the registry slot takes the enable byte props+0x20 != 0.
+// GFLightWrapperCreate gets the snap's frame, the light's D3DLIGHT8, its direction and the
+// light group; the registry slot takes the enable byte Light.On != 0.
+// Retail: 0x00452fa0
 CThornLight::CThornLight(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc),
       m_Wrapper(nullptr),
       m_RegistryIndex(-1)
 {
     ThornLightProps const* const props = &desc->Light;
-    // Pos (+0x08) and Orient (+0x14) of the snap are a Csys.
+    // The snap's Pos and Orient are read as one Csys.
     m_Wrapper = GFLightWrapperCreate(reinterpret_cast<Csys const*>(&desc->Pos),
                                    ThornLightPropsD3d(props), ThornLightPropsTarget(props),
                                    desc->LtGrp);
@@ -310,7 +311,7 @@ Genresult DACOM_API CThornLight::GetTransform(Transform* outTransform12)
     return GR_OK;
 }
 
-// LAB_00453130. CEngineLight::SetPosition is FUN_00410ef0.
+// Retail: 0x00453130
 Genresult DACOM_API CThornLight::SetPosition(const Vector* position)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
@@ -354,7 +355,7 @@ Genresult DACOM_API CThornLight::SetOn(int on)
     return GR_OK;
 }
 
-// LAB_004533d0. CEngineLight::SetLight is FUN_00411120.
+// Retail: 0x004533d0
 Genresult DACOM_API CThornLight::SetLight(void const* d3DLight8)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
@@ -380,7 +381,7 @@ Genresult DACOM_API CThornLight::GetOn(int* outOn)
     return GR_OK;
 }
 
-// 0x1a dwords from the light's +0x0c.
+// A copy of the light's D3DLIGHT8.
 // Retail: 0x00453450
 Genresult DACOM_API CThornLight::GetLight(void* outD3DLight8)
 {
@@ -413,7 +414,7 @@ InstanceIndex CThornLight::GetEngineInstance()
 }
 
 // ---------------------------------------------------------------------------------------
-// Thorn_LightReference
+// CThornLightReference
 // ---------------------------------------------------------------------------------------
 
 // The lookup uses the snap's name, not the malloc'd copy.
@@ -428,7 +429,9 @@ CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* in
               g_ScriptLightFile, 0x177, desc->Name);
 }
 
-// LAB_004535a0 .. LAB_00453640 -- the target's D3D-light facet, same slot; -1 without one.
+// Each forwards to the target's function of the same name; THORN_REFERENCE_MISSING without
+// one.
+// Retail: 0x004535a0
 Genresult DACOM_API CThornLightReference::SetOn(int on)
 {
     if (GetTarget() == nullptr)

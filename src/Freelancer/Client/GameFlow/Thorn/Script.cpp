@@ -12,29 +12,29 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "GameFlow/CharacterInfoDB.h"
-#include "Common/INIReader.h"   // RefreshLoadingProgress
+#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "DACOM/DACOM.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "GameFlow/GF.h"
-#include "GameFlow/CharacterObject.h" // CCharacterObject (slot 3, deleting dtor)
+#include "GameFlow/CharacterObject.h"
 #include "ThornCamera.h"
 #include "ScriptLight.h"
 #include "ThornScene.h"
 #include "ThornComponent.h"
 #include "ScriptSound.h"
 #include "Common/Mouse.h"
-#include "NeuroNet/Missions/KnowledgeMap.h"  // KnowledgeMapLookupFmtStr (FUN_00459ad0)
-#include "Network/LoginMgr.h"      // g_Server (DAT_0067ecd0)
-#include "NeuroNet/NavMap/NNNavMap.h"      // NavMapRequestFocus (FUN_004a2aa0)
+#include "NeuroNet/Missions/KnowledgeMap.h"
+#include "Network/LoginMgr.h"
+#include "NeuroNet/NavMap/NNNavMap.h"
 #include "NeuroNet/Dialogs/NNOfferDialog.h"
-#include "Interface/WinFactory.h"    // WinFactoryCreate (FUN_0059db20)
+#include "Interface/WinFactory.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "GameFlow/LocationController.h"
 #include "NeuroNet/NNArrivalText.h"
 #include "GameFlow/ObjectProp.h"
-#include "Space/PlayerSpawn.h"   // GetPlayerConnectionID (DAT_00673344)
+#include "Space/PlayerSpawn.h"
 #include "GameFlow/RoomCamera.h"
 #include "GameFlow/RoomControl.h"
 #include "Common/Audio/ISound.h"
@@ -51,8 +51,9 @@
 // GFScript
 // =========================================================================================
 
-// FUN_0044eab0. +0x34, +0x5c and +0x60 are not written by retail here (FUN_0044ece0 /
-// FUN_0044f720 write them before anything reads them); the port zeroes them.
+// The original leaves m_Sequence, m_PropsToRoom and m_SoundsUseFade unset here (SetRoom and
+// Start write them before anything reads them); here they start at zero.
+// Retail: 0x0044eab0
 GFScript::GFScript()
     : m_Sequence(nullptr),
       m_PropsToRoom(0),
@@ -61,7 +62,7 @@ GFScript::GFScript()
     Init();
 }
 
-// Spawned objects are deleted through identity slot 13 (the scalar deleting dtor).
+// Spawned objects are deleted through their virtual destructor.
 // Retail: 0x0044eb20
 GFScript::~GFScript()
 {
@@ -77,7 +78,7 @@ GFScript::~GFScript()
     m_SoundEvents.clear();
 }
 
-// +0x34, +0x5c and +0x60 are not touched.
+// m_Sequence, m_PropsToRoom and m_SoundsUseFade are not touched.
 // Retail: 0x0044ebf0
 void GFScript::Init()
 {
@@ -225,7 +226,8 @@ void GFScript::StartScriptSounds()
     }
 }
 
-// FUN_0044f500. The engine is not tested; IsHoldingScript is FUN_00457380.
+// The engine is not tested for null.
+// Retail: 0x0044f500
 int GFScript::GetSoundTailMs()
 {
     int tail = 0;
@@ -289,8 +291,10 @@ void GFScript::RemoveSoundEvent(ISoundSource* handle)
     }
 }
 
-// FUN_0044f610. A held handle is restarted (FUN_0042a2a0, result dropped). Otherwise a new
-// source is started (FUN_00428680, bAltStart 0) and answered, not stored in any node.
+// A held handle is restarted (RestartClientStreamedSound, result dropped). Otherwise a new
+// source is started (PlayClientSoundArch, alternate start 0) and returned, not stored in any
+// node.
+// Retail: 0x0044f610
 ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
 {
     ISoundSource* result = nullptr;
@@ -321,7 +325,7 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
     return result;
 }
 
-// The name is copied into +0xa0 without freeing the old one (retail); the file
+// The name is copied into m_Name without freeing the old one, as in the original; the file
 // is freed first.
 // Retail: 0x0044f720
 void GFScript::Start(IScriptEngine* inEngine, char const* inScriptFile, int inBindMode,
@@ -354,9 +358,9 @@ void GFScript::Start(IScriptEngine* inEngine, char const* inScriptFile, int inBi
     m_Engine->TickPlayback(0);
 }
 
-// FUN_0044f7f0. The clock compare is unsigned; the remaining time is loaded as an unsigned
-// 64-bit integer. The fade starts once the remaining seconds are not above the fade duration
-// DAT_0061650c (FUN_00412070 / FUN_00412050).
+// The clock compare is unsigned. The fade starts once the remaining seconds are not above
+// the fade duration (GetFadeDuration).
+// Retail: 0x0044f7f0
 bool GFScript::Update(int ms)
 {
     if (m_Engine == nullptr)
@@ -376,8 +380,8 @@ bool GFScript::Update(int ms)
             {
                 unsigned const remainingMs =
                     (unsigned)m_Duration - (unsigned)clock;
-                // The first compare is on the unrounded product still on the x87 stack; the
-                // float copy feeds the rest.
+                // The first compare uses the unrounded product in double; the float copy feeds
+                // the rest.
                 double const secondsExact = (double)remainingMs * 0.001;
                 float const seconds = (float)secondsExact;
                 if (!(secondsExact > (double)GetFadeDuration()))
@@ -434,8 +438,9 @@ void GFScript::DrawEffects(ICamera* camera)
     }
 }
 
-// FUN_0044f9a0. No null check on the entity or the sequence -- the callers only get here for an
-// index FUN_0044fdd0 / FUN_0044ff30 just used.
+// No null check on the entity or the sequence: the callers only get here for an index
+// ConnectEntityHardpoints / DisconnectEntityHardpoints just used.
+// Retail: 0x0044f9a0
 void GFScript::SetEntityPropDetached(int index, unsigned char detached)
 {
     InstanceIndex instance = m_Spawned[index]->GetEngineInstance();
@@ -494,7 +499,6 @@ void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire)
             static_cast<ThornMotionEventDesc const*>(script->GetEventByIndex(index));
         if (desc->Type != THORN_TYPE_START_MOTION)
             continue;
-        // FUN_00435320 (queue) or FUN_00434eb0 (release).
         if (acquire)
             GetCharacterInfoDB()->QueueScript(desc->Animation);
         else
@@ -531,10 +535,10 @@ void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbien
     }
 }
 
+// Retail: 0x0044fb80
 void GFScriptTouchEntities(IScriptEngine* script, bool acquire)
 {
-    // FUN_0044fb80: slot 6 count, slot 9 per entity, nothing kept. bAcquire is passed by both
-    // callers and never read by retail.
+    // The entity count, then every entity's descriptor, nothing kept. acquire is never read.
     (void)acquire;
     if (script == nullptr)
         return;
@@ -558,7 +562,8 @@ GFMirrorDatabase::~GFMirrorDatabase()
     Entries.clear();
 }
 
-// FUN_00453a40. A null name is "" (DAT_005c865c).
+// A null name is "".
+// Retail: 0x00453a40
 void GFMirrorDatabase::Add(CCharacterObject* object, char const* objName)
 {
     Entry entry;
@@ -597,8 +602,8 @@ namespace
     }
 
     // True when Path names a file outside the data folder as ReadFile resolves it. ThornScriptLoad
-    // hands the name to the data file system (DALib::g_Data), whose root is the data folder; retail
-    // ReadFile joins the two (06b74514..06b7462c, the same code as 06b75420): a name with a leading
+    // hands the name to the data file system (DALib::g_Data), whose root is the data folder; the
+    // original's ReadFile joins the two: a name with a leading
     // '\' or '/' or a ':' as its second character is used as it is; otherwise the root comes first,
     // one leading ".\" is dropped, and every leading ".." (two dots, with or without a separator
     // after them) removes the root's last folder; the rest is appended and Windows resolves its "."

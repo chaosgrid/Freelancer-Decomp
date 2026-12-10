@@ -1,4 +1,4 @@
-// Thorn_Camera and Thorn_CameraReference: the objects CAMERA and MONITOR entities are bound
+// CThornCamera and CThornCameraReference: the objects CAMERA and MONITOR entities are bound
 // to, driving a slot of the Thorn camera pool. The classes are declared in ThornCamera.h.
 //
 // The Thorn camera pool (g_GFCameraPool) is defined here too.
@@ -29,18 +29,19 @@ namespace
     }
 } // namespace
 
-// Retail builds this object in LAB_00450370 from the _initterm table and resets it again in
-// LAB_00450440 at exit; a static object with a ctor and a dtor is that pair.
+// A static object: the constructor sets the pool up at start, the destructor resets it at exit.
 GFCameraPool g_GFCameraPool;
 
+// Retail: 0x00450370
 GFCameraPool::GFCameraPool()
 {
     Reset();
 }
 
+// Retail: 0x00450440
 GFCameraPool::~GFCameraPool()
 {
-    // LAB_00450440 runs the slot loop twice (defaults first, then defaults with the priority
+    // The original runs the slot loop twice (defaults first, then defaults with the priority
     // and byte arrays); the second pass alone leaves the same state.
     Reset();
 }
@@ -85,9 +86,10 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char 
     return slot;
 }
 
+// Retail: 0x00450680
 void GFCameraPool::Free(int slot)
 {
-    // FUN_00450680. No range check, as retail.
+    // No range check, as in the original.
     const bool wasActive = slot == ActiveIndex;
     ResetSlot(Slots[slot]);
     Priority[slot] = -1;
@@ -113,7 +115,6 @@ void GFCameraPool::Free(int slot)
     if (best == -1)
         return;
 
-    // FUN_00556cb0 / cc0 / ce0 / e00 / f10.
     GFCameraSlot& next = Slots[best];
     RoomCameraSetPosition(next.Camera, &next.Pos);
     RoomCameraSetOrientation(next.Camera, &next.Orient);
@@ -130,15 +131,15 @@ namespace
         "%s(%d) : *** ERROR: Using invalid camera reference %s\n";
 
     // The pool slot is indexed without a range check by every body below. A slot of -1 --
-    // Allocate found the 256 slots full -- would reach the 0x40 bytes before the pool, exactly
-    // as retail does.
+    // Allocate found the 256 slots full -- would reach the slot-sized memory before the pool,
+    // as in the original.
     GFCameraSlot& PoolSlotAt(int slot)
     {
         return g_GFCameraPool.Slots[slot];
     }
 
-    // The head of LAB_00450880 / LAB_00450940: to world through the script frame, into the slot,
-    // FUN_00556cb0 when this slot is DAT_0066d100.
+    // SetPosition and the head of SetTransform: to world through the script frame, into the
+    // slot, RoomCameraSetPosition when this slot is the active one.
     void StorePoolPosition(Csys const& frame, int slot, Vector const* local3)
     {
         Vector const world = frame.TransFromFrame(*local3);
@@ -148,7 +149,7 @@ namespace
             RoomCameraSetPosition(target.Camera, &target.Pos);
     }
 
-    // LAB_004508e0 / the tail of LAB_00450940: the same for the orientation, FUN_00556cc0.
+    // SetOrientation and the tail of SetTransform: the same for the orientation.
     void StorePoolOrientation(Csys const& frame, int slot, Matrix const* local)
     {
         Matrix const world = frame.TransFromFrame(*local);
@@ -180,7 +181,7 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------------------
-// Thorn_Camera
+// CThornCamera
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x004507a0
@@ -242,7 +243,8 @@ Genresult DACOM_API CThornCamera::GetOrientation(Matrix* outOrient9)
     return GR_OK;
 }
 
-// LAB_00450b40. FUN_00556ce0 only when the slot is the active one (DAT_0066d100).
+// The room camera is updated only when the slot is the active one.
+// Retail: 0x00450b40
 Genresult DACOM_API CThornCamera::SetFov(const float* fov)
 {
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
@@ -254,7 +256,7 @@ Genresult DACOM_API CThornCamera::SetFov(const float* fov)
     return GR_OK;
 }
 
-// LAB_00450b80 -- slot +0x38, FUN_00556e00.
+// Retail: 0x00450b80
 Genresult DACOM_API CThornCamera::SetNear(const float* nearObject)
 {
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
@@ -266,7 +268,7 @@ Genresult DACOM_API CThornCamera::SetNear(const float* nearObject)
     return GR_OK;
 }
 
-// LAB_00450bc0 -- slot +0x3c, FUN_00556f10.
+// Retail: 0x00450bc0
 Genresult DACOM_API CThornCamera::SetFar(const float* farObject)
 {
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
@@ -278,7 +280,7 @@ Genresult DACOM_API CThornCamera::SetFar(const float* farObject)
     return GR_OK;
 }
 
-// LAB_00450c00 / LAB_00450c20 / LAB_00450c40.
+// Retail: 0x00450c00
 Genresult DACOM_API CThornCamera::GetFov(float* outFov)
 {
     *outFov = PoolSlotAt(m_PoolSlot).HalfFovXDeg;
@@ -299,22 +301,22 @@ Genresult DACOM_API CThornCamera::GetFar(float* outFar)
     return GR_OK;
 }
 
-// g_GFCameraPool.Free(+0x6c). +0x6c keeps its value.
+// m_PoolSlot keeps its value.
 // Retail: 0x00450860
 void CThornCamera::Stop()
 {
     g_GFCameraPool.Free(m_PoolSlot);
 }
 
-// FUN_00450870 (ICF-folded with every "-1" getter of the exe).
+// Retail: 0x00450870
 InstanceIndex CThornCamera::GetEngineInstance()
 {
     return (intptr_t)(-1);
 }
 
 // ---------------------------------------------------------------------------------------
-// Thorn_CameraReference -- every forwarder: no target -> the "Using invalid camera reference"
-// FDUMP and -1; otherwise the target's same facet slot.
+// CThornCameraReference -- every forwarder: no target -> the "Using invalid camera reference"
+// FDUMP and -1; otherwise the target's function of the same name.
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00450c60

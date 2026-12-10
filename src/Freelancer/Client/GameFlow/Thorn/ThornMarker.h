@@ -1,17 +1,16 @@
-// Thorn_Marker and Thorn_MarkerReference: the objects MARKER entities of a Thorn script are
-// bound to. RTTI .?AUThorn_Marker@@ / .?AUThorn_MarkerReference@@.
+// CThornMarker and CThornMarkerReference: the objects MARKER entities of a Thorn script are
+// bound to.
 //
 // Retail: freelancer.exe, classes Thorn_Marker and Thorn_MarkerReference.
 
 #pragma once
 
-// A Thorn_Marker (operator new(0x9c) in FUN_0044d810, ctor FUN_00453690, identity vtable
-// 0x005cd8dc) is nothing but a frame in world space: Thorn sets and reads it relative to the
-// script frame. A Thorn_MarkerReference (operator new(0x70), ctor FUN_00453910, identity vtable
-// 0x005cda7c) forwards to a created marker of the same name in a running script; the spawn
-// FUN_0044d810 finds it (FUN_00456790) and writes it into +0x6c.
+// A CThornMarker is nothing but a frame in world space: Thorn sets and reads it relative to the
+// script frame. A CThornMarkerReference forwards to a created marker of the same name in a
+// running script; GFScript::SpawnMarker finds it (CGFScriptManager::FindCreatedEntity) and
+// writes it into m_Target.
 
-#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h"
 #include "ThornComponent.h"
 
 struct CThornMarker : CThornComponent
@@ -19,30 +18,30 @@ struct CThornMarker : CThornComponent
     // Base ctor, Pos 0, Orient identity.
     CThornMarker(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
-    // ICompoundControl (0x005cd908 / 0x005cd90c)
-    Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_004537d0
+    // ICompoundControl
+    Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    // IGeoTransformControl (0x005cd87c..0x005cd888)
-    Genresult DACOM_API SetPosition(const Vector* position) override;           // 3  LAB_00453750
+    // IGeoTransformControl
+    Genresult DACOM_API SetPosition(const Vector* position) override;
     Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // identity tail
+    // CThornComponent
     InstanceIndex GetEngineInstance() override;
 
 private:
-    Csys m_World; // +0x6c the marker in world space (position +0x6c, orientation +0x78)
+    Csys m_World; // the marker in world space
 };
 
 struct CThornMarkerReference : CThornReference
 {
-    // Base ctor, +0x6c = 0.
+    // Base ctor, m_Target = null.
     CThornMarkerReference(Csys const& scriptFrame, GFScript* inOwner,
                           ThornEntitySnap const* desc);
 
     // No virtual function of its own: the transform, position, orientation, Stop and
-    // GetEngineInstance slots are CThornReference's, which forward to m_Target (+0x6c), the
+    // GetEngineInstance functions are CThornReference's, which forward to m_Target, the
     // created marker, or null.
 };
