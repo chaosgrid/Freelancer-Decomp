@@ -1,7 +1,7 @@
 // Every DACOM interface id used anywhere in the port, in one place.
 //
-// The strings come from the retail binaries (QueryInterface and CreateInstance call sites and
-// .rdata); a typo is a silent QueryInterface failure at runtime (docs/cross_dll_protocol.md).
+// The strings are the ones the original binaries pass to QueryInterface and CreateInstance; a
+// typo is a silent QueryInterface failure at runtime (docs/cross_dll_protocol.md).
 
 #pragma once
 
@@ -45,8 +45,8 @@ namespace Iids
     static const char g_FXEffectLibrary[] = "1.11_IFxEffectLibrary";
     static const char g_FXEmitter[] = "1.11_IFxEmitter";
     static const char g_FXField[] = "1.11_IFxField";
-    static const char g_FXMesh[] = "1.11_IFxMesh";               // freelancer.exe .rdata 005d9958
-    static const char g_FXMeshFactory[] = "1.11_IFxMeshFactory"; // freelancer.exe .rdata 005d9978
+    static const char g_FXMesh[] = "1.11_IFxMesh";
+    static const char g_FXMeshFactory[] = "1.11_IFxMeshFactory";
     static const char g_FXNode[] = "1.11_IFxNode";
     static const char g_FXNodeLibrary[] = "1.11_IFxNodeLibrary";
     static const char g_FXNodePropertySet[] = "1.11_IFxNodePropertySet";
@@ -60,7 +60,7 @@ namespace Iids
     static const char g_Material[] = "1.11_IMaterial";
     static const char g_MaterialBatcher[] = "1.11_IMaterialBatcher";
     static const char g_MaterialBatcher2[] = "1.11_IMaterialBatcher2";
-    static const char g_MaterialBatcherEvents[] = "1.11_IMaterialBatcherEvents"; // exe .rdata 0x005c924c
+    static const char g_MaterialBatcherEvents[] = "1.11_IMaterialBatcherEvents";
     static const char g_MaterialLibrary[] = "1.11_IMaterialLibrary";
     static const char g_MatHookUp[] = "1.11_IMatHookUp";
     static const char g_Mesh[] = "1.11_IMesh";
@@ -79,7 +79,7 @@ namespace Iids
     static const char g_Renderer[] = "1.11_IRenderer";
     static const char g_Renderer2[] = "1.11_IRenderer2";
     static const char g_RenderPipeline8B[] = "1.11_IRenderPipeline8B";
-    static const char g_RegExp[] = "1.11_IRegExp"; // dacom .data 065b8418, QI table 065b71dc
+    static const char g_RegExp[] = "1.11_IRegExp";
     static const char g_ReverbControl[] = "1.11_IReverbControl";
     static const char g_RootData[] = "1.11_IRootData";
     static const char g_RPDraw[] = "1.11_IRPDraw";
@@ -108,7 +108,7 @@ namespace Iids
     static const char g_VMeshWire[] = "1.11_IVMeshWire";
 
     // The exact compare of two interface id strings the QueryInterface and CreateInstance
-    // bodies use; retail inlines it in every module (strcmp loops or REPE CMPSB). The ports of
+    // bodies use; the original inlines it in every module. The ports of
     // Deformable2, EngBase, flmaterials, RendComp, RP9 and Shading test both pointers for null
     // first (false then).
     inline bool Equal(const char* left, const char* right)
@@ -118,9 +118,8 @@ namespace Iids
         return std::strcmp(left, right) == 0;
     }
 
-    // The same compare without the null test: g_SoundManager and SoundStreamer (retail QIs
-    // compare inline with no null checks), alchemy (the QI table walks 0620ab50 and every twin
-    // compare the requested IID byte by byte with no null test).
+    // The same compare without the null test, for SoundManager, SoundStreamer and alchemy, whose
+    // original QueryInterface bodies compare the requested IID with no null test.
     inline bool EqualNoNullTest(const char* left, const char* right)
     {
         return std::strcmp(left, right) == 0;

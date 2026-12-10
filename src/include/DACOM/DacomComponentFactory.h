@@ -1,9 +1,9 @@
-// The component factory that several modules register from DllMain: retail's 0xC-byte object
-// {vtable, reference count, registered name}, created with a count of 1.
+// The component factory that several modules register from DllMain: a reference count and the
+// registered name, created with a count of 1.
 //
-// Every module carries its own copy of the three IUnknown slots; the copies agree in effect (the
-// behavior of QueryInterface, AddRef and Release is described below). Derived factories add only
-// CreateInstance and, in some modules, members after +0xC.
+// Every module carries its own copy of the three IUnknown methods; the copies agree in effect
+// (the behavior of QueryInterface, AddRef and Release is described below). Derived factories add
+// only CreateInstance and, in some modules, further members.
 //
 // Retail: every DACOM module; each carries its own factory copy.
 
@@ -15,18 +15,17 @@
 #include <cstring>
 #include <new>
 
-// The DACOM component factory several modules register from DllMain: retail's 0xC-byte object
-// {vtable, reference count, registered name}, created with a count of 1. Every module carries
-// its own copy of the three IUnknown slots (each module's retail addresses are given at its
-// factory class); the copies agree in effect:
-//   QueryInterface  *Out = 0, then an exact compare of the IID with "1.11_IComponentFactory"
-//                   (REPE CMPSB over the 0x17 bytes including the terminator; no null test of
-//                   Iid or Out), then *Out = this and AddRef.
+// The DACOM component factory several modules register from DllMain: a reference count and the
+// registered name, created with a count of 1. Every module carries its own copy of the three
+// IUnknown methods (each module's retail addresses are given at its factory class); the copies
+// agree in effect:
+//   QueryInterface  *out = 0, then an exact compare of the IID with "1.11_IComponentFactory"
+//                   (over the 0x17 bytes including the terminator; no null test of iid or out),
+//                   then *out = this and AddRef.
 //   AddRef          ++RefCount, returned.
 //   Release         RefCount saturates at zero; on zero it is reset to 1 and the block freed
 //                   with operator delete (a factory has no destructor). Returns the new count.
-// Derived factories add only CreateInstance (and, in some modules, members after +0xC).
-// Retail size 0xc.
+// Derived factories add only CreateInstance (and, in some modules, further members).
 class CDacomComponentFactory : public IComponentFactory
 {
 public:
@@ -58,7 +57,7 @@ public:
     }
 
     unsigned long RefCount;
-    const char* Name;       // +0x08  the registered component name
+    const char* Name;       // the registered component name
 };
 
 static_assert(sizeof(Iids::g_ComponentFactory) == 0x17, "the IID compare covers 0x17 bytes");

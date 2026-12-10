@@ -1,5 +1,5 @@
-// The inner (non-delegating) unknown that an aggregatable DACOM object embeds: retail's triple
-// {vtable, reference count, owner}, created with a count of 1.
+// The inner (non-delegating) unknown that an aggregatable DACOM object embeds: a reference count
+// and the owner pointer, created with a count of 1.
 //
 // Retail: every aggregatable DACOM object carries its own copy (Thorn's spline path and script
 // engine, alchemy's CAlchemy and CFXRuntime, luaprofile's Lua object, system's container).
@@ -12,9 +12,9 @@
 // aggregating caller receives it as the inner. The owner supplies two members:
 //   Genresult NonDelegatingQueryInterface(const char* iid, void** out)   its own interfaces;
 //   void DestroyFromInner()                                              frees the owner.
-// The slots:
+// The methods:
 //   QueryInterface  the owner's NonDelegatingQueryInterface.
-//   AddRef          ++RefCount, returned.
+//   AddRef          ++m_RefCount, returned.
 //   Release         a saturating decrement; at zero the count is parked at 1, so that a Release
 //                   during the owner's teardown cannot destroy it twice, the owner is destroyed
 //                   (when the back pointer is set) and 0 returned.

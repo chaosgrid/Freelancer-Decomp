@@ -4,28 +4,25 @@
 // skip whitespace, take one optional sign and accumulate total = 10 * total + digit with no
 // overflow check. The UCRT the port links saturates instead. Data files store 32-bit hash ids in
 // decimal (ShipArchetype = 2806013121) and retail reads them back through the wrap, so the port
-// must too. The measurements against the system msvcrt.dll are below.
-//
-// Port-only: compatibility shim for the UCRT.
+// must too. The behaviour of the system msvcrt.dll is listed below.
 
 #pragma once
 
-// Retail modules import atoi/atol/_wtoi from the system MSVCRT.DLL (e.g. Common.dll
-// .text:06310851, Server.dll .text:06d47626, freelancer.exe .text:005ab80c). Those are the
-// classic atox.c/wtox.c loops: skip whitespace, one optional sign, then
-// total = 10*total + digit with NO overflow check, so the 32-bit total wraps modulo 2^32.
-// The port links the UCRT, whose atoi/_wtoi saturate to INT_MAX/INT_MIN since VS2015.
-// Data files store 32-bit hash ids in decimal (e.g. ShipArchetype = 2806013121) and retail
-// reads them back through that wrap; the UCRT would clamp them to 0x7fffffff.
+// Retail modules import atoi/atol/_wtoi from the system MSVCRT.DLL. Those are the classic
+// atox.c/wtox.c loops: skip whitespace, one optional sign, then total = 10*total + digit with NO
+// overflow check, so the 32-bit total wraps modulo 2^32. The port links the UCRT, whose
+// atoi/_wtoi saturate to INT_MAX/INT_MIN. Data files store 32-bit hash ids in decimal (e.g.
+// ShipArchetype = 2806013121) and retail reads them back through that wrap; the UCRT would clamp
+// them to 0x7fffffff.
 //
-// Measured against the system msvcrt.dll (every byte / every BMP code unit):
+// The system msvcrt.dll, over every byte / every BMP code unit:
 //   atoi/atol: "2806013121" -> -1488954175, "4294967296" -> 0, "-2806013121" -> 1488954175,
 //              "99999999999" -> 1215752191. Whitespace is exactly 0x09-0x0d and 0x20;
 //              digits are exactly '0'-'9' (atol is the same function: long is 32-bit).
 //   _wtoi/_wtol: same wrap, no length limit. Whitespace is 0x09-0x0d, 0x20, 0xa0, 0x1680,
 //              0x180e, 0x2000-0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000. Digits are the
 //              18 ten-digit runs of the CRT's _wchartodigit (ASCII, Arabic-Indic, ...,
-//              Mongolian, fullwidth), all 180 code units confirmed.
+//              Mongolian, fullwidth), 180 code units in all.
 // Both helpers use explicit tables so the result does not depend on the process locale.
 
 inline int MsvcrtAtoi(char const* text)

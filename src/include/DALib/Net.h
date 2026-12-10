@@ -29,8 +29,8 @@
 #include <vector>
 
 // Retail stamps module-local copies of the header-defined members (implicit copy ctor/operator=,
-// inline virtuals, vftable) into each module that subclasses these classes, and exports them
-// (dumpbin -exports EXE\*): freelancer.exe IDPMsgHandler, CDPMsgList, CDPClient, CDPServer,
+// inline virtuals, vftable) into each module that subclasses these classes, and exports them:
+// freelancer.exe IDPMsgHandler, CDPMsgList, CDPClient, CDPServer,
 // CGunWrapper; RemoteClient.dll IDPMsgHandler, CDPMsgList, CDPClientProxy, CDPServer;
 // remoteserver.dll IDPMsgHandler, CDPMsgList, CDPClient. Out-of-line members are still DALib's,
 // reached through DALib.lib's import thunks -- so a module that exports one of these classes must
@@ -76,7 +76,7 @@ class CDPMessage;
 class CDPClientProxy;
 class CDPServer;
 
-// Four callback slots; this base has no virtual destructor.
+// Four callbacks; this base has no virtual destructor.
 class DALIB_NET_BASE_API IDPMsgHandler
 {
 public:
@@ -103,31 +103,28 @@ public:
 };
 
 // Queue payload; copying preserves borrowed/owned pointers and event-specific words.
-// Retail size 0x20.
 class DALIB_API CDPMessage
 {
 public:
     CDPMessage() = default;
     virtual ~CDPMessage() = default;
 
-    // MOV EAX,[ECX+0x8]; RET.
     unsigned char* const GetData()
     {
         return Data;
     }
-    // MOV EAX,[ECX+0xc]; RET (ICF-shared with CGunWrapper::GetConnection).
     const unsigned long GetSize()
     {
         return Size;
     }
 
-    unsigned long Type = 0;         // +0x04 -- 0 receive, 1 connect complete, 3 terminated, 4 enum response
+    unsigned long Type = 0;         // 0 receive, 1 connect complete, 3 terminated, 4 enum response
     unsigned char* Data = nullptr;
     unsigned long Size = 0;
-    DPNHANDLE ReceiveBufferHandle = 0; // +0x10 -- returned to DirectPlay after dispatch
-    unsigned long SenderID = 0;     // +0x14 -- DPNID of the sender; ExtractMsgs filters on this
-    void* Owner = nullptr;          // +0x18 -- owning CDPClient / CDPClientProxy
-    HRESULT ConnectResult = 0;      // +0x1c -- connect-complete result
+    DPNHANDLE ReceiveBufferHandle = 0; // returned to DirectPlay after dispatch
+    unsigned long SenderID = 0;     // DPNID of the sender; ExtractMsgs filters on this
+    void* Owner = nullptr;          // owning CDPClient / CDPClientProxy
+    HRESULT ConnectResult = 0;      // connect-complete result
 };
 
 static_assert(sizeof(DPNHANDLE) == 4 && sizeof(HRESULT) == 4, "DirectPlay message words");
@@ -176,13 +173,12 @@ public:
     bool Send(unsigned char* data, unsigned long size);
     void SetGUID(GUID& applicationGUID);
     bool EnumerateHosts();
-    // Argument order from .text:065c2b49-2b61 (EnumHosts dwEnumCount/dwRetryInterval/dwTimeOut =
-    // params 3/4/5); freelancer.exe .text:005ac69f passes (host, port, 2, 0, 0).
+    // enumCount, retryInterval and timeOut go to IDirectPlay8Client::EnumHosts as dwEnumCount,
+    // dwRetryInterval and dwTimeOut; freelancer.exe passes (host, port, 2, 0, 0).
     bool EnumerateHost(const wchar_t* hostAddress, unsigned long port, unsigned long enumCount,
                        unsigned long retryInterval, unsigned long timeOut);
 
-    // .text:065c2eb0: MOV EAX,[ECX+0x7c]; RET. Inline: retail freelancer.exe exports its own
-    // copy (.text:0041c1b0).
+    // Inline: freelancer.exe exports its own copy.
     long GetConnectResult()
     {
         return m_ConnectResult;
@@ -205,28 +201,28 @@ protected:
 
     static long __stdcall HandleClientMsg(void* userContext, unsigned long messageID, void* msgData);
 
-    static unsigned long s_LastMsgReceivedTime; // .data:065ca120; retail: m_dwLastMsgReceivedTime
-    static unsigned long s_PingSendTime;        // .data:065ca1ac; retail: m_dwPingSendTime
-    static unsigned long s_PingReceiveTime;     // .data:065ca1b0; retail: m_dwPingReceiveTime
-    static unsigned long s_PingSendCount;       // .data:065ca1b4; retail: m_dwPingSendCount
-    static unsigned long s_PingReceiveCount;    // .data:065ca1b8; retail: m_dwPingReceiveCount
-    static unsigned long s_PingLastTime;        // .data:065ca1bc; retail: m_dwPingLastTime
-    static unsigned long s_RoundTripTime;       // .data:065ca1c0; retail: m_dwRoundTripTime
-    static unsigned long s_SourcePort;          // .data:065ca1c4; retail: m_dwSourcePort
-    static unsigned long s_LinkQuality;         // .data:065ca020; retail: m_dwLinkQuality
+    static unsigned long s_LastMsgReceivedTime; // retail: m_dwLastMsgReceivedTime
+    static unsigned long s_PingSendTime;        // retail: m_dwPingSendTime
+    static unsigned long s_PingReceiveTime;     // retail: m_dwPingReceiveTime
+    static unsigned long s_PingSendCount;       // retail: m_dwPingSendCount
+    static unsigned long s_PingReceiveCount;    // retail: m_dwPingReceiveCount
+    static unsigned long s_PingLastTime;        // retail: m_dwPingLastTime
+    static unsigned long s_RoundTripTime;       // retail: m_dwRoundTripTime
+    static unsigned long s_SourcePort;          // retail: m_dwSourcePort
+    static unsigned long s_LinkQuality;         // retail: m_dwLinkQuality
 
 private:
     IDirectPlay8Client* m_Client = nullptr;
     bool m_Connected = false;
-    unsigned long Reserved0xC = 0;           // +0x0c -- set by ctor, never read within DALib.dll
+    unsigned long Reserved0xC = 0;           // set by the constructor, never read within DALib.dll
 
-    CDPMsgList m_IncomingMsgs;                 // +0x10 -- fed by HandleClientMsg (IO thread)
-    CDPMsgList m_WorkingMsgs;                  // +0x3c -- DispatchMsgs's own working copy
+    CDPMsgList m_IncomingMsgs;                 // fed by HandleClientMsg (IO thread)
+    CDPMsgList m_WorkingMsgs;                  // DispatchMsgs's own working copy
 
     GUID m_ApplicationGUID{};
 
 protected:
-    // +0x78: the handle of the host enumeration (EnumerateHosts); read by client subclasses
+    // The handle of the host enumeration (EnumerateHosts); read by client subclasses
     // (CLoginMgr::PingServers), cleared when the operation completes. Keep declaration order.
     DPNHANDLE m_EnumHostsHandle = 0;
 
@@ -252,8 +248,8 @@ public:
     void UpdateQueueHistory();
     unsigned int GetSendQSize();
     unsigned int GetSendQBytes();
-    // DPN_MSGID_SEND_COMPLETE hook (CDPServer::HandleDPServerMsg .text:065c48e9); retail body
-    // is the empty `RET 4` at .text:065c3af0.
+    // DPN_MSGID_SEND_COMPLETE hook, called from CDPServer::HandleDPServerMsg; the original body
+    // is empty.
     void OnMsgSent(unsigned long sendTime);
 
 private:
@@ -310,12 +306,12 @@ protected:
     void ReleaseHostAddresses();
     void UpdateDescription();
 
-    static unsigned long s_LastMsgReceivedTime; // .data:065ca254; retail: m_dwLastMsgReceivedTime
-    static CDPServer* s_Server;                  // .data:065ca284; retail: m_pServer
+    static unsigned long s_LastMsgReceivedTime; // retail: m_dwLastMsgReceivedTime
+    static CDPServer* s_Server;                  // retail: m_pServer
 
 private:
     IDirectPlay8Server* m_Server = nullptr;
-    DPN_APPLICATION_DESC m_AppDesc{};       // +0x08 (pwszSessionName / pwszPassword point below)
+    DPN_APPLICATION_DESC m_AppDesc{};       // pwszSessionName / pwszPassword point below
     wchar_t m_SessionName[260]{};
     wchar_t m_Password[260]{};
 
@@ -344,23 +340,20 @@ public:
     void Update();
     static void Shutdown();
 
-    // .text:065c3250 (ICF-shared with CDPMessage::GetSize): MOV EAX,[ECX+0xc]; RET. Inline:
-    // retail freelancer.exe exports its own (.text:004148a0).
+    // Inline: freelancer.exe exports its own copies of these four.
     IGunConnection* GetConnection()
     {
         return m_Connection;
     }
-    // .text:065c5c20 / exe .text:0041be70.
     IGunHost* GetHost()
     {
         return m_Host;
     }
-    // .text:065c5c30 / exe .text:00415070.
     IGunBrowser* GetBrowser()
     {
         return m_Browser;
     }
-    // .text:065c5c40 / exe .text:0041be80: hand this object to the connection as the reader.
+    // Hand this object to the connection as the reader.
     void DispatchQueue()
     {
         if (m_Connection != nullptr)
@@ -370,16 +363,17 @@ public:
     }
 
 private:
-    HMODULE m_Module;                         // +0x04 -- LoadLibraryA(dllPath)
-    unsigned char Field_0x08;               // +0x08 zeroed by ctor (065c5840) and dtor, copied by copy ctor /
-                                            // operator=, never read
+    HMODULE m_Module;                         // LoadLibraryA(dllPath)
+    // Zeroed by the constructor and destructor, copied by the copy constructor and operator=,
+    // never read.
+    unsigned char Field_0x08;
     IGunConnection* m_Connection;
     IGunHost* m_Host;
     IGunBrowser* m_Browser;
     IGunConnection::ConnectStatus m_Status;
-    char* m_ServerName;                       // +0x1c -- _strdup(serverName)
+    char* m_ServerName;                       // _strdup(serverName)
     unsigned long m_Port;
-    unsigned long m_RetryTime;                // +0x24 -- timeGetTime() deadline for the next reconnect
+    unsigned long m_RetryTime;                // timeGetTime() deadline for the next reconnect
 };
 
 #pragma warning(pop)

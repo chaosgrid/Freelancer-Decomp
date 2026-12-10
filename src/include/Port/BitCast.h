@@ -10,7 +10,7 @@
 // where a float object receives bits that may be anything (an integer or a pointer kept in a
 // float slot, a field read from a file or a packet).
 //
-// Port-only: the original's compiler moved the bits with plain integer moves; C++ needs a copy.
+// The original's compiler moves the bits with plain integer moves; C++ needs a copy.
 
 #pragma once
 

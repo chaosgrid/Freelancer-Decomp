@@ -1,9 +1,7 @@
 // Selected VC6 numeric formatting contracts (legacy printf null termination, locale-free
-// conversions) that Lua and NumberStringChild depend on.
+// conversions) that Lua and CNumberStringChild depend on.
 //
 // Options are kept local because changing the module-wide UCRT policy would affect other users.
-//
-// Port-only: compatibility shim for the UCRT.
 
 #pragma once
 
@@ -14,7 +12,7 @@
 #include <stdarg.h>
 #include <locale.h>
 
-/* Selected VC6 numeric contracts used by Lua and NumberStringChild.
+/* Selected VC6 numeric contracts used by Lua and CNumberStringChild.
  * Keep options local: changing the module-wide UCRT policy affects other users. */
 static int MsvcrtLegacyVsnprintf(char* buffer, size_t count, char const* format, va_list args)
 {
@@ -117,7 +115,7 @@ static void MsvcrtFormatLuaNumber(char* buffer, double value)
     *cursor = 0;
 }
 
-/* NumberStringChild passes a widened float and a single %.Nf with a suffix.
+/* CNumberStringChild passes a widened float and a single %.Nf with a suffix.
  * VC6's fixed output pads zeros after its 17 significant decimal digits. */
 static int MsvcrtNumericVsnprintf(char* buffer, size_t count, char const* format, va_list args)
 {

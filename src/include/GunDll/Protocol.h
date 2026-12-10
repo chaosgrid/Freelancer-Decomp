@@ -3,18 +3,18 @@
 // values, and the library's own HRESULTs.
 //
 // A message is one XML element sent as NUL-terminated UTF-8 in one DirectPlay 8 message; the
-// element name selects the type (0x1001b110 over the table below). Type codes are 0xSDKK:
+// element name selects the type (looked up in the table below). Type codes are 0xSDKK:
 // S service (1 connection, 2 account, 3 news, 4 friends, 5 chat, 7 host and browse, 8 friends
 // server, 0xa directory, 0xc matchmaking server), D 1 request, 2 response, 3 event.
 //
-// Retail: gundll.dll, name table 0x10050650, attribute names 0x10049ae4..0x1004a948, alphabet
-// 0x10050140, message table resource (RT_MESSAGETABLE 1).
+// Retail: gundll.dll, element-name table, attribute names, text alphabet and message table
+// resource (RT_MESSAGETABLE 1).
 
 #pragma once
 
 #include <windows.h>
 
-// Type codes, every code of the name table 0x10050650 plus the two classes without an entry
+// Type codes, every code of the element-name table plus the two classes without an entry
 // (ConnectFailedEv 0x1302, LogoutEv 0x2301).
 enum GunMessageType : unsigned long
 {
@@ -205,14 +205,14 @@ enum GunMessageType : unsigned long
     GUN_TYPE_M_PAGE_W_FRDS_RES = 0xc206,
 };
 
-// One entry of the element-name table 0x10050650.
+// One entry of the element-name table.
 struct GunMessageName
 {
     unsigned long Type;
     const char* Element;
 };
 
-// The table in the original's order: 0x1001b110 compares the root element's name with each
+// The table in the original's order: the lookup compares the root element's name with each
 // entry in turn (case-insensitive) and takes the first match. "ConInfo" is listed twice
 // (entries 1 and 3).
 inline constexpr GunMessageName g_GunMessageNames[184] = {
@@ -437,9 +437,8 @@ inline constexpr char g_GunProp_Locale[] = "Locale";       // IGunConnection::In
 inline constexpr char g_GunProp_NumP[] = "NumP";           // number of players, added when sent
 inline constexpr char g_GunProp_User[] = "User";           // a player's name (AddPlayer)
 
-// The 64-character alphabet of binary values (0x10050140; encoder 0x10002790, decoder
-// 0x10002660): the bytes as one little-endian number, six bits per character from the least
-// significant end, no padding.
+// The 64-character alphabet of binary values: the bytes as one little-endian number, six bits
+// per character from the least significant end, no padding.
 inline constexpr char g_GunTextAlphabet[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!.";
 
 // The library's HRESULTs (facility 0x112), with the texts of its message table resource.
@@ -483,7 +482,7 @@ inline constexpr HRESULT GUN_E_TOOMANYPENDING = GUN_RESULT(0xC1120408);       //
 inline constexpr HRESULT GUN_E_CLOSEDBYNETWORK = GUN_RESULT(0xC1120409);      // The connection was closed by the network.
 inline constexpr HRESULT GUN_E_DROPPED_0A = GUN_RESULT(0xC112040A);           // Temporary fine grain error code for debugging why we are dropping connections.
 inline constexpr HRESULT GUN_E_DROPPED_0B = GUN_RESULT(0xC112040B);           // (same text)
-inline constexpr HRESULT GUN_E_DROPPED_0C = GUN_RESULT(0xC112040C);           // (same text); 0x10008c90 by terminate reason
+inline constexpr HRESULT GUN_E_DROPPED_0C = GUN_RESULT(0xC112040C);           // (same text); picked by terminate reason
 inline constexpr HRESULT GUN_E_DROPPED_0D = GUN_RESULT(0xC112040D);           // (same text)
 inline constexpr HRESULT GUN_E_DROPPED_0E = GUN_RESULT(0xC112040E);           // (same text)
 inline constexpr HRESULT GUN_E_DROPPED_0F = GUN_RESULT(0xC112040F);           // (same text)

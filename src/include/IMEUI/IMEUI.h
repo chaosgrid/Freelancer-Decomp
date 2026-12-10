@@ -1,22 +1,11 @@
 // The public surface of imeui.dll, the input-method editor box: CInputBox, IMEInputBox and
 // IMEFocus, which crosses into freelancer.exe.
 //
-// Declared once here. The retail layout of IMEFocus is
-// below: base sizeof 0x18, client wrapper sizeof 0x1c.
+// Declared once here.
 //
 // Retail: imeui.dll, class IMEFocus.
 
 #pragma once
-
-// Retail layout (imeui.dll ctor 067112c0 + client FUN_00564060):
-//   +0x00 vtable
-//   +0x04 byte copied from constructor HWND; padding through +0x07
-//   +0x08 list dummy node* (intrusive, node+0x08 = IMEInputBox*)
-//   +0x0c box count
-//   +0x10 active IMEInputBox*
-//   +0x14..+0x17 flags (available @ +0x17)
-//   +0x18 ConfirmPlayerText FontString* -- CLIENT ONLY (alloc 0x1c)
-// Base sizeof = 0x18; client wrapper sizeof = 0x1c.
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -34,19 +23,13 @@ class CImeUiFont_Base;
 class CImeUiFont;
 
 // ---------------------------------------------------------------------------------------------
-// CCaret / CInputBox / IMEInputBox -- the input-box half of imeui.dll. freelancer.exe derives
-// its own box from IMEInputBox (FLImeInputBox, vftable 0x005e2250), so the classes are public.
-// The access specifiers are part of the retail exported names (`U` public virtual, `M`
-// protected virtual, `I` protected). Full classes are exported by IMEUI_API.
+// Caret / CInputBox / IMEInputBox -- the input-box half of imeui.dll. freelancer.exe derives
+// its own box from IMEInputBox (CFLIMEInputBox), so the classes are public. The access
+// specifiers match the original's exported names. Full classes are exported by IMEUI_API.
 //
-// Retail vtables (EXE\Disasm\imeui.dll.txt 0x06717188 / 0x067171b4):
-//   CInputBox    0 dtor, 1 OnSetFocus, 2 OnKillFocus, 3 Resize, 4 HandleKey, 5 CharFilter,
-//                6 UpdatedText (folded with ImeShowToolbar's RET 4 body), 7 ToggleInsertMode,
-//                8 MoveCaret, 9 CalcCaretPos (_purecall in CInputBox), 10 RecalcCaretPos
-//   IMEInputBox  the same eleven, then 11 and 12 _purecall and 13 ImeShowToolbar.
-// Slot 11 is called by IMEFocus::Draw (0x067113fb) on every registered box with the draw
-// context; slot 12 by the IME font's draw (FUN_06712410, 0x0671242e) on its owner box with
-// (x, y, colour, text). freelancer.exe's box overrides both (0x0053e4a0, 0x005643f0).
+// IMEInputBox adds Draw and DrawString, both pure, and IMEShowToolbar. IMEFocus::Draw calls
+// Draw on every registered box with the draw context; the IME font's draw calls DrawString on
+// its owner box with (x, y, colour, text). freelancer.exe's box overrides both.
 
 class IMEUI_API Caret  // retail: CCaret
 {
@@ -144,9 +127,9 @@ public:
     virtual void OnKillFocus() override;
     virtual void Resize(const RECT* rect) override;
 
-    // Slot 11 (+0x2c) -- _purecall here; IMEFocus::Draw hands every box its draw context.
+    // Pure here; IMEFocus::Draw hands every box its draw context.
     virtual void Draw(void* context) = 0;
-    // Slot 12 (+0x30) -- _purecall here; the IME font draws its text through its owner box.
+    // Pure here; the IME font draws its text through its owner box.
     // (Not called DrawText: windows.h makes that a macro.)
     virtual void DrawString(int x, int y, unsigned color, const wchar_t* text) = 0;
 
@@ -166,7 +149,7 @@ private:
     CImeUiFont* m_Font;
 };
 
-// Retail font contract, tables 06717140 and 067171ec: five methods, no destructor slot.
+// The font contract: five methods, no virtual destructor.
 class CImeUiFont_Base
 {
 public:
@@ -177,7 +160,7 @@ public:
     virtual void Draw(const wchar_t* text) = 0;
 };
 
-// _IMEUI_APPEARANCE::symbolPosition: where the IME on/off symbol is drawn (ImeUiToolbar's layout switch).
+// IMEUIAPPEARANCE::SymbolPosition: where the IME on/off symbol is drawn (the toolbar's layout switch).
 enum IMESymbolPosition
 {
     IME_SYMBOL_BESIDE_INPUT = 0, // right of the input box, or left of it when the screen edge is too close
@@ -189,29 +172,29 @@ enum IMESymbolPosition
 
 struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
 {
-    unsigned SymbolOnColor;                 // +0x00, resource 1
-    unsigned SymbolOffColor;                // +0x04, resource 2
-    unsigned SymbolBackgroundColor;         // +0x08, resource 3
-    BYTE SymbolHeight;                     // +0x0c, resource 4
-    BYTE SymbolAlpha;                      // +0x0d, resource 6
-    BYTE SymbolPosition;                   // +0x0e, resource 5
+    unsigned SymbolOnColor;                 // resource 1
+    unsigned SymbolOffColor;                // resource 2
+    unsigned SymbolBackgroundColor;         // resource 3
+    BYTE SymbolHeight;                     // resource 4
+    BYTE SymbolAlpha;                      // resource 6
+    BYTE SymbolPosition;                   // resource 5
     BYTE Reserved0F;
     CImeUiFont_Base* SymbolFont;
-    unsigned CandidateTextColor;            // +0x14, resource 7
-    unsigned CandidateSelectedTextColor;    // +0x18, resource 8
-    unsigned CandidateColor;               // +0x1c, resource 9 (candidate font color)
-    unsigned CompositionInputColor;         // +0x20, resource 10
-    unsigned CompositionTargetConvertedColor; // +0x24, resource 11
-    unsigned CompositionConvertedColor;     // +0x28, resource 12
-    unsigned CompositionTargetNotConvertedColor; // +0x2c, resource 13
-    unsigned CompositionErrorColor;         // +0x30, resource 14
-    BYTE CompositionAlpha;                 // +0x34, resource 15
+    unsigned CandidateTextColor;            // resource 7
+    unsigned CandidateSelectedTextColor;    // resource 8
+    unsigned CandidateColor;               // resource 9 (candidate font color)
+    unsigned CompositionInputColor;         // resource 10
+    unsigned CompositionTargetConvertedColor; // resource 11
+    unsigned CompositionConvertedColor;     // resource 12
+    unsigned CompositionTargetNotConvertedColor; // resource 13
+    unsigned CompositionErrorColor;         // resource 14
+    BYTE CompositionAlpha;                 // resource 15
     BYTE Reserved35[3];
-    unsigned CompositionColor;              // +0x38, resource 16 (composition font color)
+    unsigned CompositionColor;              // resource 16 (composition font color)
 };
 typedef struct IMEUIAPPEARANCE ImeuiAppearance;
 
-// Intrusive list node -- retail operator_new(0xc) in IMEFocus ctor.
+// A node of IMEFocus's intrusive box list, allocated by the IMEFocus constructor.
 struct IMEBoxNode
 {
     IMEBoxNode* Next;
@@ -219,8 +202,8 @@ struct IMEBoxNode
     IMEInputBox* Box;
 };
 
-// One of the sixteen 0x20-byte XYZRHW/color vertices of the IME on/off symbol (FUN_06715600),
-// handed to IMEFocus::DrawTextW as its layout.
+// One of the sixteen XYZRHW/color vertices of the IME on/off symbol, handed to
+// IMEFocus::DrawTextW as its layout.
 struct IMEToolbarVertex
 {
     float x;
@@ -233,6 +216,8 @@ struct IMEToolbarVertex
 static_assert(sizeof(IMEToolbarVertex) == 0x20, "IME draw-fan vertex stride");
 
 #pragma pack(push, 4)
+// The IME focus: the registered input boxes, the active one, and the drawing of the IME on/off
+// symbol. freelancer.exe derives its own focus, which adds a font string for its text.
 struct IMEUI_API IMEFocus
 {
 public:
@@ -242,11 +227,9 @@ public:
 
     IMEFocus& operator=(const IMEFocus& other);
 
-    // Client overwrites vtable PTR_FUN_005e2210:
-    // +0x00 FUN_00564150 dtor, +0x04 LAB_00563e70 DrawRect, +0x08 LAB_00563cf0 DrawTextW.
+    // freelancer.exe's derived focus supplies the destructor, DrawRect and DrawTextW.
     virtual void DrawRect(int x1, int y1, int x2, int y2, DWORD color) = 0;
-    // LAB_06711150 push order -> (TextW, Color, LayoutBuf, EntryCount).
-    // The layout's x, y and color are read; Count>1 draws underlines.
+    // The layout's x, y and Color are read; count > 1 draws underlines.
     virtual void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout, unsigned count) = 0;
 
     virtual void OnSize(HWND wnd, UINT uMsg, LPARAM lParam);
@@ -281,8 +264,9 @@ private:
     // The constructor's unwind guard tears down the half-built box list.
     friend struct IMEListConstructionGuard;
 
-    BYTE m_ListAllocator;            // +0x04: allocator byte of the box list (VC6 std::list); ctor stores a stack byte,
-                                     // copy ctor copies it
+    // Allocator byte of the box list (VC6 std::list); the constructor stores a stack byte, the
+    // copy constructor copies it.
+    BYTE m_ListAllocator;
     IMEBoxNode* m_ListHead;
     int m_NumBoxes;
     IMEInputBox* m_ActiveInputBox;

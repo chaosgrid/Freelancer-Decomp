@@ -1,17 +1,15 @@
 // The 3D math types every module shares: Vector, Matrix, Transform and Quaternion.
 //
 // The 3DMathEngine interface (X86Math.h), the engine and render interfaces and Common's exported
-// classes are all spelled in terms of them. Retail's decorated names carry the class names
-// (?get_transform@Csys@@QBE?AVTransform@@XZ, ...ABVVector@@..., ...ABVMatrix@@...). Matrix is
-// 3x3 row-major, Transform is Matrix then translation, Quaternion is (w, x, y, z).
+// classes are all spelled in terms of them. The class names are the original's. Matrix is 3x3
+// row-major, Transform is Matrix then translation, Quaternion is (w, x, y, z).
 //
 // Retail: Common.dll, classes Vector, Matrix and Transform.
 
 #pragma once
 
 // An aggregate (no constructor): `Vector V = {1, 2, 3};` and `= {}` are used everywhere. The
-// original's three-float constructor (Common .text:0628b030, thiscall, RET 0xc, returns this) is
-// Vec3Assign in INIReader.h for that reason.
+// original's three-float constructor is Vec3Assign in INIReader.h for that reason.
 class Vector
 {
 public:
@@ -20,10 +18,8 @@ public:
     float z;
 
     // The member operators are not exported; the original compiles them out of line in each
-    // module (freelancer.exe FUN_004d7270 is operator+=), thiscall; the assignment operators
-    // return this.
+    // module. The assignment operators return this.
 
-    // Common FUN_062e2590 (RET 4). Caller: BuildOrientationBasis (FUN_062e1f40, 2 sites).
     Vector& operator-=(Vector const& v)
     {
         x -= v.x;
@@ -32,7 +28,7 @@ public:
         return *this;
     }
 
-    // freelancer.exe FUN_004d7270 (RET 4), each sum in the original's operand order.
+    // Each sum in the original's operand order.
     Vector& operator+=(Vector const& v)
     {
         x = v.x + x;
@@ -41,8 +37,6 @@ public:
         return *this;
     }
 
-    // Common FUN_062e25c0 (RET 4). Callers: BuildOrientationBasis (4 sites) and
-    // ComputeInitialSplit (FUN_0632f480, 2 sites).
     Vector& operator*=(float s)
     {
         x *= s;
@@ -51,10 +45,8 @@ public:
         return *this;
     }
 
-    // Common FUN_062dc410 (RET 4): 1/S once (`FLD 1.0f; FDIV S`, kept on the x87 stack for the
-    // three multiplies through 062dc42d, only the stores round), then this times that
-    // reciprocal. The callers normalise by a length already computed (VectorLength,
-    // FUN_06347e60).
+    // 1/s once, kept unrounded (double) for the three multiplies so that only the stores round,
+    // then this times that reciprocal. The callers normalise by a length already computed.
     Vector& operator/=(float s)
     {
         double const inv = 1.0 / (double)s;
@@ -64,7 +56,6 @@ public:
         return *this;
     }
 
-    // Common FUN_062c5a70 (RET 4: the hidden result pointer, returned in EAX).
     Vector operator-() const
     {
         Vector r;
@@ -83,8 +74,7 @@ public:
     Matrix() = default;
 
     // Not exported by Common.dll, Server.dll or freelancer.exe: every module compiles its own
-    // copy of this header body (Common .text:06284f70, freelancer.exe .text:00447b60 -- the
-    // same 20 instructions, arguments stored row-major to +0x00..+0x20, RET 0x24).
+    // copy of this header body, storing the arguments row-major.
     Matrix(float m00, float m01, float m02,
            float m10, float m11, float m12,
            float m20, float m21, float m22)
@@ -104,7 +94,7 @@ public:
 };
 
 // Writes the identity. Port helper: the original writes the nine values in place wherever it
-// needs an identity (Csys::set_identity, Common .text:06261170), without a function.
+// needs an identity (Csys::SetIdentity), without a function.
 inline void MatrixSetIdentity(Matrix& out)
 {
     out.e[0][0] = 1.0f;
@@ -126,7 +116,7 @@ public:
 };
 
 // Writes the identity rotation and a zero translation (twelve plain stores, inlined).
-// freelancer.exe has a function for it (FUN_004b5150); elsewhere the original writes it in
+// freelancer.exe has a function for it; elsewhere the original writes it in
 // place, often as a memset of the Transform and the three diagonal 1.0f stores.
 inline void TransformSetIdentity(Transform& out)
 {
