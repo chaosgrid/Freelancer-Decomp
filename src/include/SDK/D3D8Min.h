@@ -5,15 +5,9 @@
 // values and the identical-layout D3DLIGHT, D3DMATERIAL and D3DXIMAGE_INFO structures, which RP9
 // translates to Direct3D 9 calls internally.
 //
-// Port-only: replaces the DirectX 8 SDK headers, which are no longer available.
+// Port-only: stands in for the DirectX 8 SDK headers, which the Windows SDK does not ship.
 
 #pragma once
-
-// Zero-SDK Direct3D 9 header bridge: uses <d3d9.h> from the Windows 10/11 SDK exclusively.
-// The public render interfaces (IRenderPipeline, Shading, flmaterials, Deformable2, alchemy,
-// RendComp, freelancer) keep Freelancer's D3D8-numbered render-state/texture-stage values
-// and identical-layout D3DLIGHT/D3DMATERIAL/D3DXIMAGE_INFO structs, which RP9 translates to
-// Direct3D 9 calls internally.
 
 #ifndef DIRECT3D_VERSION
 #define DIRECT3D_VERSION 0x0900

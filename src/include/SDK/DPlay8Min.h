@@ -3,10 +3,10 @@
 // (src/Network/GunDll) and the list server (src/listserver) use. The list server defines the few
 // DirectPlay 9 values it needs beside them.
 //
-// Every GUID, vtable slot, structure size, field offset and message id is verified against retail
-// Freelancer 1.1 DALib.dll and Microsoft's dpnet.dll.
+// The GUIDs, structure layouts, message ids and method order are binary-compatible with
+// Microsoft's DirectPlay 8 (dpnet.dll).
 //
-// Port-only: replaces the legacy DirectX 8 SDK header dplay8.h, which is no longer available.
+// Port-only: stands in for the DirectX 8 SDK header dplay8.h, which the Windows SDK does not ship.
 
 
 #pragma once
@@ -22,7 +22,7 @@
 #endif
 
 // ===========================================================================
-// DirectPlay 8 GUIDs (as in retail DALib.dll .rdata)
+// DirectPlay 8 GUIDs
 // ===========================================================================
 
 // {743F1DC6-5ABA-429F-8BDF-C54D03253DC2}
@@ -67,9 +67,9 @@ typedef HRESULT (WINAPI* PFNDPNMESSAGEHANDLER)(PVOID pvUserContext, DWORD dwMess
 #define DPNSUCCESS_PENDING ((HRESULT)0x0015800EL)
 #endif
 
-// The two connect failures freelancer.exe tells apart (ConnectHandshake.cpp): the SDK's
-// MAKE_DPNHRESULT(0x410) / (0x610). Freelancer reports them with resources.dll 0x73f ("the
-// password you entered is not correct") and 0x73e ("that server is currently full").
+// The two connect failures the client tells apart (ConnectHandshake.cpp): the SDK's
+// MAKE_DPNHRESULT(0x410) / (0x610). The client reports them with IDS_ERR_WRONG_PASSWORD and
+// IDS_ERR_SERVER_FULL.
 #ifndef DPNERR_INVALIDPASSWORD
 #define DPNERR_INVALIDPASSWORD ((HRESULT)0x80158410L)
 #endif
@@ -96,7 +96,7 @@ typedef HRESULT (WINAPI* PFNDPNMESSAGEHANDLER)(PVOID pvUserContext, DWORD dwMess
 #define DPNDESTROYPLAYERREASON_HOSTDESTROYEDPLAYER 0x0004UL
 #endif
 
-// Message IDs (retail DALib.dll jump tables at 0x065C1D58 / 0x065C4904)
+// Message IDs
 #define DPN_MSGID_OFFSET                    0xFFFF0000UL
 #define DPN_MSGID_ASYNC_OP_COMPLETE         (DPN_MSGID_OFFSET | 0x0003UL)
 #define DPN_MSGID_CONNECT_COMPLETE          (DPN_MSGID_OFFSET | 0x0005UL)
@@ -118,7 +118,7 @@ struct IDirectPlay8Server;
 struct IDirectPlay8LobbiedApplication;
 
 // ===========================================================================
-// DirectPlay 8 structures (layouts as retail DALib.dll uses them)
+// DirectPlay 8 structures
 // ===========================================================================
 
 typedef struct _DPN_APPLICATION_DESC
@@ -368,7 +368,7 @@ typedef struct _DPNMSG_TERMINATE_SESSION
 } DPNMSG_TERMINATE_SESSION, *PDPNMSG_TERMINATE_SESSION;
 
 // ===========================================================================
-// COM Interfaces (vtable slot order of Microsoft dpnet.dll)
+// COM interfaces (methods in the order of the dpnet.dll interfaces, which calls depend on)
 // ===========================================================================
 
 struct IDirectPlay8Address : public IUnknown
