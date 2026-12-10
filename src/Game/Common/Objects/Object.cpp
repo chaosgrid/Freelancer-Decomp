@@ -9,12 +9,12 @@
 
 #include "Common/Object.h"
 #include "Common/Asteroid.h"
-#include "Common/Heap.h"        // Heap (CObject::operator new/delete pools)
+#include "Common/Heap.h"
 #include "Common/Hierarchy.h"
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
-#include "ObjectInternal.h" // CmnCobject helpers defined below
+#include "ObjectInternal.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/IObjDB.h"
@@ -36,8 +36,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Per-class instance lists (FUN_062ae690 / FUN_062af9b0).
-    // Not the Vibe map DAT_064018c8 (CleanUpDatabases / FreeDynamic).
+    // The per-class instance lists, one for each concrete class.
     enum ClassList
     {
         LIST_OBJECT = 0,
@@ -59,7 +58,7 @@ namespace
     std::list<CObject*>::iterator g_FindNextIt;
     bool g_FindActive = false;
 
-    // The class -> list switch inlined at the head of Count / Find / FindFirst: exactly the
+    // The class -> list switch at the head of Count / Find / FindFirst: exactly the
     // eleven concrete classes own a list; any other value (0, CLASS_SIMPLE, CLASS_EQ_OBJ, ...) has
     // none.
     std::list<CObject*>* ListForClass(CObject::Class objectClass)
@@ -113,10 +112,10 @@ namespace
 namespace CmnCobject
 {
 
-    // Rotates a world-space vector into object space: Orientation transposed into a local,
-    // then the cached 3DMathEngine's TransformMatrix (slot +0x2c). Inlined in the
-    // init_physics of CGuided, CMine, CCounterMeasure, CLoot and CShip before
-    // PhySys::AddToAngularVelocityOS, which takes an object-space delta.
+    // Rotates a world-space vector into object space: the orientation transposed into a local,
+    // then the cached 3DMathEngine's TransformMatrix. Used by the InitPhysics of CGuided,
+    // CMine, CCounterMeasure, CLoot and CShip before PhySys::AddToAngularVelocityOS, which
+    // takes an object-space delta.
     Vector RotateWorldToObjectSpace(Matrix const& orient, Vector const& world)
     {
         Matrix transposed;
@@ -134,9 +133,9 @@ namespace CmnCobject
         return out;
     }
 
-    // The system id: IObjDB slot 2 (GetZoneDB) then ISystem slot 0 (SYSTEM 062969c0, +0x4c),
-    // both __thiscall with no arguments. Inlined in the init_physics of CGuided, CMine,
-    // CCounterMeasure, CLoot, CShip and CSolar; none tests the database or the system for null.
+    // The system id: IObjDB::GetZoneDB, then the system's GetID. Used by the InitPhysics of
+    // CGuided, CMine, CCounterMeasure, CLoot, CShip and CSolar; none tests the database or the
+    // system for null.
     unsigned GetObjectDBSystemID(IObjDB* db)
     {
         Universe::ISystem const* const system = db->GetZoneDB();
@@ -155,9 +154,9 @@ namespace CmnCobject
     }
 } // namespace CmnCobject
 
+// Retail: 0x062af610
 void DACOM_API CObject::DestroyInstance(long inst)
 {
-    // FUN_062af610 (stdcall). The deleting dtor is vtable +0x38.
     (void)inst;
     m_EngineInstanceID = -1;
     if (RefCount == 1)
@@ -167,11 +166,10 @@ void DACOM_API CObject::DestroyInstance(long inst)
     }
 }
 
+// Retail: 0x062af2e0
 CObject::CObject(Class objectClass)
     : CEngineObject()
 {
-    // FUN_062af2e0. The node-pool refcount (DAT_063fc438) around the containers is VC6
-    // allocator internals.
     this->ObjectClass = objectClass;
     PhysicsSystemID = 0;
     BodyPtr = nullptr;
@@ -184,9 +182,9 @@ CObject::CObject(Class objectClass)
     RefCount = 0;
 }
 
-// Retail's CObject copy constructor is at 0627ce00 (CEqObj's copy constructor 062872c0 calls
-// it); CSimple::CSimple(CSimple const&) (FUN_062811b0) has the same copies inlined, in this
-// order.
+// CEqObj's copy constructor calls it; the original's CSimple copy constructor repeats the same
+// copies, in this order.
+// Retail: 0x0627ce00
 CObject::CObject(CObject const& other)
     : CEngineObject(other)
     , ObjectClass(other.ObjectClass)
@@ -203,7 +201,7 @@ CObject::CObject(CObject const& other)
     , Advisors(other.Advisors)
     , RefCount(other.RefCount)
 {
-    // The containers are deep-copied; the archetype is not AddRef'd and RefCount (+0x98) is the
+    // The containers are deep-copied; the archetype is not AddRef'd and RefCount is the
     // source's live count.
 }
 
@@ -214,7 +212,6 @@ CObject::~CObject()
     // The field is not reset.
     if (m_EngineInstanceID != -1)
         DALib::g_Engine->DestroyInstance(m_EngineInstanceID);
-    // CBase::notify_of_destruction is the ICF body at 062ed730.
     for (std::list<CBase*>::iterator it = Advisors.begin(); it != Advisors.end(); ++it)
         (*it)->NotifyOfDestruction(this);
     // DetachPhantom unlinks the node itself.
@@ -231,11 +228,9 @@ CObject::~CObject()
 // Variables local to this file.
 namespace
 {
-    // The six per-size pools behind CObject::operator new/delete, built by static initialisers
-    // (062adaa0..062adb92) as Heap(Size, -1) at .data 0x063fc400 (0x9c), 0x063fc3f0 (0x120),
-    // 0x063fc3e0 (0x104), 0x063fc3d0 (0xf0), 0x063fc3c0 (0x1ec), 0x063fc3b0 (retail 0x2dc).
-    // g_ObjectHeapShip pools blocks of sizeof(CShip), 0x2cc here; the other sizes are the same
-    // in the port.
+    // The six per-size pools behind CObject::operator new/delete, each a Heap(size, -1).
+    // g_ObjectHeapShip pools blocks of sizeof(CShip), 0x2cc here against the original's 0x2dc;
+    // the other sizes are the same as in the original.
     Heap g_ObjectHeap9c(sizeof(CObject), -1);
     Heap g_ObjectHeap120(sizeof(CBeam), -1);
     Heap g_ObjectHeap104(sizeof(CGuided), -1);
@@ -244,9 +239,10 @@ namespace
     Heap g_ObjectHeapShip(sizeof(CShip), -1);
 } // namespace
 
+// Retail: 0x062adbc0
 void* CObject::operator new(unsigned int size) noexcept
 {
-    // FUN_062adbc0. Any other size goes to the CRT malloc.
+    // Any other size goes to the CRT malloc.
     switch (size)
     {
     case sizeof(CObject):
@@ -295,65 +291,66 @@ void CObject::operator delete(void* ptr, unsigned int size)
     }
 }
 
+// Retail: 0x062aee50
 CObject* __cdecl CObject::Alloc(Class objectClass)
 {
-    // FUN_062aee50. `new X()` resolves to CObject::operator new(sizeof(X)), the same pool retail
-    // uses. AddRef has no null test, so a failed allocation crashes, as in retail. The class
-    // lists are appended through FUN_062af9b0 / FUN_062af7d0. Any other class returns 0.
+    // `new X()` resolves to CObject::operator new(sizeof(X)), the same pool the original uses.
+    // AddRef has no null test, so a failed allocation crashes, as in the original. Any other
+    // class returns 0.
     CObject* result = nullptr;
     switch (objectClass)
     {
-    case CLASS_OBJECT:                                   // Heap 063fc400 (0x9c), list 063fc32c
+    case CLASS_OBJECT:
         result = new CObject(CLASS_OBJECT);
         result->AddRef();
         g_ClassLists[LIST_OBJECT].push_back(result);
         break;
-    case CLASS_BEAM:                                     // Heap 063fc3f0 (0x120), list 063fc398
+    case CLASS_BEAM:
         result = new CBeam(CLASS_BEAM);
         result->AddRef();
         g_ClassLists[LIST_BEAM].push_back(result);
         break;
-    case CLASS_GUIDED:                                   // Heap 063fc3e0 (0x104), list 063fc38c
+    case CLASS_GUIDED:
         result = new CGuided(CLASS_GUIDED);
         result->AddRef();
         g_ClassLists[LIST_GUIDED].push_back(result);
         break;
-    case CLASS_MINE:                                     // Heap 063fc3d0 (0xf0), list 063fc374
+    case CLASS_MINE:
         result = new CMine(CLASS_MINE);
         result->AddRef();
         g_ClassLists[LIST_MINE].push_back(result);
         break;
-    case CLASS_COUNTER_MEASURE:                           // Heap 063fc3d0 (0xf0), list 063fc368
+    case CLASS_COUNTER_MEASURE:
         result = new CCounterMeasure(CLASS_COUNTER_MEASURE);
         result->AddRef();
         g_ClassLists[LIST_COUNTER_MEASURE].push_back(result);
         break;
-    case CLASS_SOLAR:                                    // Heap 063fc3c0 (0x1ec), list 063fc35c
+    case CLASS_SOLAR:
         result = new CSolar(CLASS_SOLAR);
         result->AddRef();
         g_ClassLists[LIST_SOLAR].push_back(result);
         break;
-    case CLASS_SHIP:                                     // Heap 063fc3b0 (retail 0x2dc), list 063fc3a4
+    case CLASS_SHIP:
         result = new CShip();
         result->AddRef();
         g_ClassLists[LIST_SHIP].push_back(result);
         break;
-    case CLASS_LOOT:                                     // operator new(0x104), list 063fc380
+    case CLASS_LOOT:
         result = new CLoot(CLASS_LOOT);
         result->AddRef();
         g_ClassLists[LIST_LOOT].push_back(result);
         break;
-    case CLASS_ASTEROID:                                 // operator new(0xfc), list 063fc350
+    case CLASS_ASTEROID:
         result = new CAsteroid();
         result->AddRef();
         g_ClassLists[LIST_ASTEROID].push_back(result);
         break;
-    case CLASS_EQUIPMENT_OBJ:                             // operator new(0x9c), list 063fc338
+    case CLASS_EQUIPMENT_OBJ:
         result = new CEquipmentObj(CLASS_EQUIPMENT_OBJ);
         result->AddRef();
         g_ClassLists[LIST_EQUIPMENT].push_back(result);
         break;
-    case CLASS_DYNAMIC_ASTEROID:                          // operator new(0x9c), list 063fc344
+    case CLASS_DYNAMIC_ASTEROID:
         result = new CDynamicAsteroid();
         result->AddRef();
         g_ClassLists[LIST_DYNAMIC_ASTEROID].push_back(result);
@@ -364,18 +361,20 @@ CObject* __cdecl CObject::Alloc(Class objectClass)
     return result;
 }
 
+// Retail: 0x062ae7e0
 int __cdecl CObject::Count(Class objectClass)
 {
-    // FUN_062ae7e0. -1 for a class without a list.
+    // -1 for a class without a list.
     std::list<CObject*>* const list = ListForClass(objectClass);
     if (list == nullptr)
         return -1;
     return (int)list->size();
 }
 
+// Retail: 0x062ae960
 CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
 {
-    // FUN_062ae960. The match is AddRef'd.
+    // The match is AddRef'd.
     if (engineInstanceID == -1)
         return nullptr;
     std::list<CObject*>* const list = ListForClass(objectClass);
@@ -393,11 +392,12 @@ CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
     return nullptr;
 }
 
+// Retail: 0x062aeb00
 CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
 {
-    // FUN_062aeb00. Matches CSimple::Id (+0xb0). Deviation: retail reads +0xb0 even in the
-    // CLASS_OBJECT / EquipmentObj / DynamicAsteroid lists, past the end of their 0x9c-byte
-    // objects; the port skips those entries.
+    // Matches CSimple's id. The original reads the id even in the CLASS_OBJECT,
+    // CLASS_EQUIPMENT_OBJ and CLASS_DYNAMIC_ASTEROID lists, past the end of those objects;
+    // here those entries are skipped.
     std::list<CObject*>* list = ListForClass(objectClass);
     if (list == nullptr)
         return nullptr;
@@ -416,10 +416,11 @@ CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
     return nullptr;
 }
 
+// Retail: 0x062aec90
 CObject* __cdecl CObject::FindFirst(Class objectClass)
 {
-    // FUN_062aec90. The list is remembered in DAT_063fc430 and the cursor in DAT_063fc328.
-    // g_FindActive mirrors "list non-null" for RemoveFromClassList.
+    // The list and the cursor are remembered for FindNext. g_FindActive mirrors "list
+    // non-null" for RemoveFromClassList.
     g_FindList = ListForClass(objectClass);
     if (g_FindList == nullptr)
     {
@@ -447,11 +448,11 @@ CObject* __cdecl CObject::FindNext()
     return obj;
 }
 
+// Retail: 0x062af260
 void __cdecl CObject::ShrinkHeaps()
 {
-    // FUN_062af260. No live object is released: retail frees its cached STL
-    // list nodes (DAT_063fc420/DAT_063fc42c, no counterpart with std::list) and shrinks the six
-    // size pools, in this order.
+    // No live object is released: the original frees its cached list nodes (std::list has no
+    // counterpart) and shrinks the six size pools, in this order.
     g_ObjectHeap9c.Shrink();
     g_ObjectHeap120.Shrink();
     g_ObjectHeap104.Shrink();
@@ -460,16 +461,17 @@ void __cdecl CObject::ShrinkHeaps()
     g_ObjectHeapF0.Shrink();
 }
 
+// Retail: 0x062af400
 void CObject::Open(Archetype::CRootArchetype* arch)
 {
-    // FUN_062af400. No null test.
+    // No null test.
     arch->Load();
     Archetype = arch;
 }
 
+// Retail: 0x062af420
 int CObject::Update(float dt, unsigned flags)
 {
-    // FUN_062af420. CollisionStateMgr is +0x84.
     (void)flags;
     if (BodyPtr != nullptr)
     {
@@ -486,8 +488,8 @@ float CObject::GetPhysicalRadiusR(Vector& outCenter) const
     if (BodyPtr != nullptr)
         return PhySys::GetRadiusR(this, false, outCenter);
 
-    // Otherwise the engine extent (IEngine +0x88), centre transformed to world by the math
-    // singleton (DAT_063fc41c) slot +0x28. No null tests.
+    // Otherwise the engine extent, its centre transformed to world by the 3DMathEngine. No
+    // null tests.
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(m_EngineInstanceID, 0, &radius, &outCenter);
     CI3DMathEngine* const math = Acquire3DMathEngine();
@@ -497,9 +499,9 @@ float CObject::GetPhysicalRadiusR(Vector& outCenter) const
     return radius;
 }
 
+// Retail: 0x0627cdd0
 float CObject::HierarchyRadius() const
 {
-    // FUN_0627cdd0. vtable slot +0x64.
     Vector discard;
     return GetPhysicalRadiusR(discard);
 }
@@ -507,9 +509,10 @@ float CObject::HierarchyRadius() const
 // Helpers local to this file.
 namespace
 {
-    // FUN_062ad6f0 (__cdecl). A child whose user data is Parent is descended with the same
-    // Parent; any other user data is inserted into Set and descended from its own engine
-    // instance. No null test on the user data.
+    // A child whose user data is parent is descended with the same parent; any other user
+    // data is inserted into set and descended from its own engine instance. No null test on
+    // the user data.
+    // Retail: 0x062ad6f0
     void CollectHierarchyObjects(CObject* parent, long inst, CheapSet<CObject*, std::less<CObject*>>& set)
     {
         // IEngine passes instance handles as pointer-sized values.
@@ -532,10 +535,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x062ad7c0
 void CObject::GetIntruderSetR(CheapSet<CObject*, std::less<CObject*>>& out)
 {
-    // FUN_062ad7c0, with FUN_062ad6f0's walk inlined. Every member whose collision state is on
-    // adds its phantom intruders' roots.
+    // Every member whose collision state is on adds its phantom intruders' roots.
     CheapSet<CObject*, std::less<CObject*>> hierarchy;
     hierarchy.Insert(this);
     CollectHierarchyObjects(this, m_EngineInstanceID, hierarchy);
@@ -547,9 +550,9 @@ void CObject::GetIntruderSetR(CheapSet<CObject*, std::less<CObject*>>& out)
     }
 }
 
+// Retail: 0x0627cdf0
 float CObject::HierarchyRadius(Vector& outCenter) const
 {
-    // FUN_0627cdf0. vtable slot +0x64.
     return GetPhysicalRadiusR(outCenter);
 }
 
@@ -567,17 +570,19 @@ Vector CObject::GetVelocity() const
     return out;
 }
 
+// Retail: 0x062ada60
 float CObject::GetMass() const
 {
-    // FUN_062ada60. No null test on the archetype.
+    // No null test on the archetype.
     if (BodyPtr != nullptr)
         return PhySys::GetMass(this);
     return Archetype->Mass;
 }
 
+// Retail: 0x0627d150
 Vector CObject::GetAngularVelocity() const
 {
-    // FUN_0627d150. The object-space angular velocity rotated to world (3DMathEngine slot +0x2c).
+    // The object-space angular velocity rotated to world by the 3DMathEngine.
     if (BodyPtr != nullptr)
     {
         Vector const objSpace = PhySys::GetAngularVelocityOS(this);
@@ -594,14 +599,14 @@ void CObject::BeamObject(Vector const& pos, Matrix const& orient, bool attach)
     PhySys::BeamR(this, pos, orient, attach);
 }
 
+// Retail: 0x062a8920
 void CObject::DisableControllers()
 {
-    // FUN_062a8920, a bare RET shared with enable_controllers. vtable +0x5c.
 }
 
+// Retail: 0x062a8920
 void CObject::EnableControllers()
 {
-    // FUN_062a8920 (shared). vtable +0x60.
 }
 
 // Retail: 0x062ad520
@@ -618,9 +623,10 @@ void CObject::RemakePhysical(PhySys::CreateParms const& parms, float radius)
     EnableControllers();
 }
 
+// Retail: 0x0627d1e0
 long CObject::PartToInst(unsigned partID) const
 {
-    // FUN_0627d1e0. Without a SurfaceManager (+0x5c) the object's own instance.
+    // Without a SurfaceManager, the object's own instance.
     if (SurfaceManager == nullptr)
         return m_EngineInstanceID;
     for (std::vector<PartMapEntry>::const_iterator it = PartMap.begin(); it != PartMap.end(); ++it)
@@ -663,9 +669,10 @@ void CObject::AddImpulse(Vector const& impulse, Vector const& point)
     }
 }
 
+// Retail: 0x0627d220
 unsigned CObject::InstToPart(long engineInst) const
 {
-    // FUN_0627d220. No SurfaceManager test, unlike part_to_inst.
+    // No SurfaceManager test, unlike PartToInst.
     for (std::vector<PartMapEntry>::const_iterator it = PartMap.begin(); it != PartMap.end(); ++it)
     {
         if (it->EngineInstanceID == engineInst)
@@ -699,9 +706,9 @@ bool CObject::FlagPartAsShield(unsigned partID)
     return false;
 }
 
+// Retail: 0x062ad470
 bool CObject::GetSurfaceExtents(Vector& outMin, Vector& outMax) const
 {
-    // FUN_062ad470. PhyPart +0x58, its extents at +0x08 / +0x14.
     if (PhyPart == nullptr)
         return false;
     outMin = PhyPart->ExtentsMin;
@@ -729,9 +736,10 @@ unsigned CObject::Release()
     return next;
 }
 
+// Retail: 0x062af660
 void CObject::Advise(CBase* advisor, bool on)
 {
-    // FUN_062af660. Duplicates are allowed; removal erases every copy.
+    // Duplicates are allowed; removal erases every copy.
     if (on)
     {
         Advisors.push_back(advisor);
@@ -740,9 +748,10 @@ void CObject::Advise(CBase* advisor, bool on)
     Advisors.remove(advisor);
 }
 
+// Retail: 0x062ad540
 void CObject::EnableCollisionsR(bool enable)
 {
-    // FUN_062ad540, with FUN_062ad6f0's walk inlined. No null tests.
+    // No null tests.
     CheapSet<CObject*, std::less<CObject*>> hierarchy;
     hierarchy.Insert(this);
     CollectHierarchyObjects(this, m_EngineInstanceID, hierarchy);
@@ -754,9 +763,10 @@ void CObject::EnableCollisionsR(bool enable)
     }
 }
 
+// Retail: 0x062d4ba0
 COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj)
 {
-    // FUN_062d4ba0. Creates the manager on demand for a CEqObj.
+    // Creates the manager on demand for a CEqObj.
     if (obj == nullptr)
         return nullptr;
     CEqObj* const eqObj = static_cast<CEqObj*>(const_cast<CObject*>(obj->Cobject()));
@@ -768,7 +778,7 @@ COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj)
     return eqObj->CreateBehaviorInterface(obj, 0);
 }
 
-// CObject update-flag constants, exported from .rdata 0x0639e524..0x0639e53c. UPDATE_DUMB is
+// CObject update-flag constants, exported by the original. UPDATE_DUMB is
 // NO_DYNAMICS|NO_SCANNER|NO_BEHAVIOR|NO_ACTIONS|NO_COUNTERMEASURE_AI.
 unsigned int const CObject::UPDATE_DEFAULT = 0x00;
 unsigned int const CObject::NO_DYNAMICS = 0x01;
@@ -778,16 +788,17 @@ unsigned int const CObject::NO_ACTIONS = 0x10;
 unsigned int const CObject::NO_COUNTERMEASURE_AI = 0x20;
 unsigned int const CObject::UPDATE_DUMB = 0x3D;
 
+// Retail: 0x062ada20
 Vector CObject::GetCenterOfMass() const
 {
-    // FUN_062ada20. Without a body, m_WorldPosition as is (no transform, unlike
-    // get_physical_radius_r's fallback).
+    // Without a body, m_WorldPosition as is (no transform, unlike GetPhysicalRadiusR's
+    // fallback).
     if (BodyPtr != nullptr)
         return PhySys::GetCenterOfMass(this);
     return m_WorldPosition;
 }
 
-// A bare RET in retail.
+// Does nothing, as in the original.
 // Retail: 0x062a8920
 void __cdecl ToggleIceCap(bool on)
 {

@@ -23,7 +23,7 @@ using CmnCobject::RotateWorldToObjectSpace;
 // Helpers local to this file.
 namespace
 {
-    // IEngine +0x7c, as CBeam::init_physics calls it: no test on the instance or the engine.
+    // As CBeam::InitPhysics calls it: no test on the instance or the engine.
     void SetInstanceUserData(long instance, CBeam* beam)
     {
         // IEngine takes the instance handle as a pointer-sized value.
@@ -31,10 +31,11 @@ namespace
     }
 } // namespace
 
+// Retail: 0x062afa90
 CProjectile::CProjectile(Class objectClass)
     : CSimple(objectClass)
 {
-    // FUN_062afa90. Lifetime is left for init.
+    // m_Lifetime is left for Init.
     m_OwnerID = 0;
     m_OwnerSafeTime = 0.0f;
 }
@@ -43,10 +44,11 @@ CProjectile::~CProjectile()
 {
 }
 
+// Retail: 0x062afac0
 void CProjectile::Init(CreateParms const& parms)
 {
-    // FUN_062afac0. OwnerId +0xe4 is set before CSimple::init; Lifetime / m_OwnerSafeTime
-    // (+0xe8 / +0xec) come from the archetype with no null test.
+    // m_OwnerID is set before CSimple::Init; m_Lifetime and m_OwnerSafeTime come from the
+    // archetype with no null test.
     m_OwnerID = parms.OwnerID;
     CSimple::Init(parms);
     Archetype::CProjectileArchetype const* const proj = Projarch();
@@ -70,9 +72,9 @@ int CProjectile::Update(float dt, unsigned flags)
     return 0;
 }
 
+// Retail: 0x06262d50
 Archetype::CProjectileArchetype const* CProjectile::Projarch() const
 {
-    // FUN_06262d50 (ICF fold)
     return static_cast<Archetype::CProjectileArchetype const*>(GetArchetype());
 }
 
@@ -92,54 +94,57 @@ bool CProjectile::IsAlive() const
     return m_Lifetime >= 0.0f;
 }
 
+// Retail: 0x062afb70
 bool CProjectile::IsOwnerSafe() const
 {
-    // FUN_062afb70. Exactly 0.0 and NaN give false; negative counts as safe.
+    // Exactly 0.0 and NaN give false; negative counts as safe.
     return m_OwnerSafeTime < 0.0f || m_OwnerSafeTime > 0.0f;
 }
 
+// Retail: 0x06286380
 CMunition::CMunition(Class objectClass)
     : CProjectile(objectClass)
 {
-    // FUN_06286380 (copy ctor FUN_062863a0); no fields of its own.
+    // No fields of its own.
 }
 
+// Retail: 0x06286c80
 CMunition::~CMunition()
 {
-    // FUN_06286c80, a JMP to ~CSimple ICF-folded with the CBeam, CCounterMeasure, CLoot, CMine
-    // and CProjectile destructors.
 }
 
+// Retail: 0x06262d50
 Archetype::CMunitionArchetype const* CBeam::Munitionarch() const
 {
-    // FUN_06262d50 (ICF fold)
     return static_cast<Archetype::CMunitionArchetype const*>(GetArchetype());
 }
 
+// Retail: 0x06262d50
 Archetype::CMunitionArchetype const* CMunition::Munitionarch() const
 {
-    // FUN_06262d50, folded with the other arch accessors (among them
-    // CAsteroid::asteroidarch). No null check.
+    // No null check.
     return static_cast<Archetype::CMunitionArchetype const*>(GetArchetype());
 }
 
+// Retail: 0x062acbd0
 CGuided::CGuided(Class objectClass)
     : CMunition(objectClass)
 {
-    // FUN_062acbd0. m_TargetWatch is +0xf0/+0xf4. The alignment word +0xfa and m_SeekerElapsed
-    // (+0x100) are not written here (init() zeroes m_SeekerElapsed).
+    // m_SeekerElapsed is not set here (Init zeroes it).
     m_SubTarget = SUBOBJ_ID_NONE;
     m_MotorArch = nullptr;
 }
 
+// Retail: 0x062acc40
 CGuided::~CGuided()
 {
-    // FUN_062acc40. Retail unlinks the watcher explicitly; m_TargetWatch's destructor does the same.
+    // The original unlinks the watcher explicitly; m_TargetWatch's destructor does the same.
 }
 
+// Retail: 0x062accb0
 void CGuided::Init(CreateParms const& parms)
 {
-    // FUN_062accb0. Parms.Target converts IObjRW -> Watchable (+8, null stays null).
+    // parms.Target converts to its CWatchable (null stays null).
     CProjectile::Init(parms);
     CWatchable const* newTarget = parms.Target;
     m_TargetWatch.Set(newTarget);
@@ -159,11 +164,12 @@ int CGuided::Update(float dt, unsigned flags)
     return CProjectile::Update(dt, flags);
 }
 
+// Retail: 0x062acd60
 bool __cdecl CGuided::SeekerCanSee(Vector const& from, Vector const& target, Vector const& forward,
                                      Archetype::CMunitionArchetype const* arch)
 {
-    // FUN_062acd60. D's components are rounded to float; every later term stays on the x87
-    // stack. Equal and unordered fail both tests.
+    // The differences are rounded to float; every later term stays on the x87 stack. Equal and
+    // unordered fail both tests.
     float const dx = target.x - from.x;
     float const dy = target.y - from.y;
     float const dz = target.z - from.z;
@@ -173,14 +179,14 @@ bool __cdecl CGuided::SeekerCanSee(Vector const& from, Vector const& target, Vec
         return false;
     double const invDist = 1.0 / sqrt(distSq);
     double const dot = (dz * invDist * forward.z + dy * invDist * forward.y) + dx * invDist * forward.x;
-    return dot >= arch->SeekerFovCos;   // +0x9c
+    return dot >= arch->SeekerFovCos;
 }
 
+// Retail: 0x062ace20
 bool CGuided::SeekerCanSee(Vector const& pos) const
 {
-    // FUN_062ace20. Forward is Orientation's column 2 negated. Sum order and rounding differ
-    // from the static overload: the first square multiplies the unrounded dz (FST) by the
-    // rounded one.
+    // Forward is the orientation's column 2 negated. Sum order and rounding differ from the
+    // static overload: the first square multiplies the unrounded dz by the rounded one.
     float const forwardX = -m_Orientation.e[0][2];
     float const forwardY = -m_Orientation.e[1][2];
     float const forwardZ = -m_Orientation.e[2][2];
@@ -201,10 +207,11 @@ bool CGuided::SeekerCanSee(Vector const& pos) const
     return dot >= mun->SeekerFovCos;
 }
 
+// Retail: 0x062acf00
 void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // FUN_062acf00. Mass from the archetype (no null test), both dampings 0, Name =
-    // _itoa(OwnerId, radix 24).
+    // Mass from the archetype (no null test), both dampings 0, Name = _itoa(owner id,
+    // radix 24).
     PhySys::CreateParms phy;
     phy.LinearDamping = 0.0f;
     phy.AngularDamping = {0.0f, 0.0f, 0.0f};
@@ -216,27 +223,29 @@ void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
+// Retail: 0x062aca10
 void CGuided::ExpireSafeTime()
 {
-    // FUN_062aca10 (ICF-folded with CMine)
     PhySys::SetCollisionGroup(this, "");
 }
 
+// Retail: 0x06286890
 IObjRW* CGuided::GetTarget() const
 {
-    // FUN_06286890. The Watchable sits at IObjRW+8; null stays null.
+    // The CWatchable is a base of the IObjRW; null stays null.
     CWatchable const* watched = m_TargetWatch.Target();
     if (watched == nullptr)
         return nullptr;
     return static_cast<IObjRW*>(const_cast<CWatchable*>(watched));
 }
 
+// Retail: 0x062868c0
 void CGuided::SetTarget(IObjRW* target)
 {
-    // FUN_062868c0. Only for a guided munition (Seeker +0x90; no null test on the archetype).
+    // Only for a guided munition (no null test on the archetype).
     if (!Munitionarch()->IsGuided())
         return;
-    CWatchable const* newTarget = target;   // IObjRW -> its Watchable base (+8), null stays null
+    CWatchable const* newTarget = target;   // its CWatchable base; null stays null
     m_TargetWatch.Set(newTarget);
 }
 
@@ -245,16 +254,18 @@ unsigned short CGuided::GetSubTarget() const
     return m_SubTarget;
 }
 
+// Retail: 0x06286900
 void CGuided::SetSubTarget(unsigned short subTargetID)
 {
-    // FUN_06286900. As set_target; SubTarget is +0xf8.
+    // As SetTarget.
     if (Munitionarch()->IsGuided())
         m_SubTarget = subTargetID;
 }
 
+// Retail: 0x06286920
 bool CGuided::MotorOn() const
 {
-    // FUN_06286920. On between Delay and Delay + Lifetime (sum unrounded); unordered is off.
+    // On between Delay and Delay + Lifetime (sum unrounded); unordered is off.
     if (m_MotorArch == nullptr)
         return false;
     if (!(m_SeekerElapsed >= m_MotorArch->Delay))
@@ -279,9 +290,10 @@ CBeam::~CBeam()
 {
 }
 
+// Retail: 0x062ad190
 void CBeam::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // FUN_062ad190. A beam has no physics body.
+    // A beam has no physics body.
     (void)angularVelocity;
     SetInstanceUserData(m_EngineInstanceID, this);
     _itoa((int)GetOwner(), m_CollisionGroup, 0x18);
@@ -303,9 +315,10 @@ float CBeam::GetMass() const
     return 0.0f;
 }
 
+// Retail: 0x062ad090
 void CBeam::Move(float dt)
 {
-    // FUN_062ad090. A negative or unordered Lifetime returns.
+    // A negative or unordered lifetime returns.
     if (!(GetLifetime() >= 0.0f))
         return;
     if (m_Moved == 0)

@@ -9,15 +9,13 @@
 #include "Common/Explosion.h"
 #include "Common/Simple.h"
 
-// Listing Heap DAT_063fc3e0 size 0x104 / DAT_063fc3f0 size 0x120.
-// CProjectile 0xf0: CSimple + owner +0xe4 / lifetime +0xe8 / owner_safe +0xec.
-// Retail size 0xf0.
+// The projectile base: CSimple plus the owner, the lifetime and the owner-safe time.
 struct COMMON_API CProjectile : public CSimple
 {
 public:
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned OwnerID = 0; // +0x5c → this+0xe4
+        unsigned OwnerID = 0; // -> m_OwnerID
     };
 
     explicit CProjectile(Class objectClass);
@@ -25,15 +23,12 @@ public:
 
     CProjectile& operator=(CProjectile const&) = delete;
 
-    // ??_7CProjectile@@6B@ 0x0639bb0c: +0xa0 init, +0xa4 set_dead, +0xa8 expire_safe_time
-    // (_purecall .text:06391fb0 -- no CProjectile::expire_safe_time symbol exists; CBeam,
-    // CGuided, CMine and CCounterMeasure each supply one).
+    // ExpireSafeTime is pure: CBeam, CGuided, CMine and CCounterMeasure each supply one.
     virtual void Init(CreateParms const& parms);  // retail: init
     virtual int Update(float dt, unsigned flags);  // retail: update
     virtual void SetDead();  // retail: set_dead
     virtual void ExpireSafeTime() = 0;
 
-    // 0x06262d50, ICF-folded `MOV EAX,[this+0x88]; RET` (see CMunition::munitionarch).
     Archetype::CProjectileArchetype const* Projarch() const;  // retail: projarch
     unsigned int const& GetOwner() const;  // retail: get_owner
     bool IsAlive() const;  // retail: is_alive
@@ -42,36 +37,13 @@ public:
 
 private:
     unsigned m_OwnerID;
-    float m_Lifetime;          // +0xe8  arch Projectile+0x70
-    float m_OwnerSafeTime;     // +0xec  arch Projectile+0x74
+    float m_Lifetime;          // from the archetype's Lifetime
+    float m_OwnerSafeTime;     // from the archetype's OwnerSafeTime
 };
 
-// CMunition: the interposing layer between CProjectile and the guided/beam weapons.
-// Retail exports exactly five CMunition symbols and nothing else:
-//   ??0CMunition@@QAE@W4Class@CObject@@@Z   0x06286380  ctor(Class)
-//   ??0CMunition@@QAE@ABU0@@Z               0x062863a0  copy ctor
-//   ??1CMunition@@UAE@XZ                    0x06286c80  dtor (ICF-folded, see below)
-//   ?munitionarch@CMunition@@QBEPBUMunition@Archetype@@XZ 0x06262d50 (ICF-folded)
-//   ??_7CMunition@@6B@                      0x0639bbbc  vftable
-//
-// Layout: CMunition::CMunition(Class) at 0x06286380 is nine instructions --
-// CALL CProjectile::CProjectile / MOV [ESI],&CMunition::`vftable' / MOV EAX,ESI / RET 4.
-// It initialises no field of its own. The copy ctor at 0x062863a0 confirms this from the
-// other side: it copies +0x04..+0xec and stops (0xec is CProjectile::m_OwnerSafeTime, the
-// last CProjectile field), then re-stamps the vptr. So sizeof(CMunition)==sizeof(CProjectile).
-//
-// Vtable: 0x0639bbbc holds 43 slots (0x0639bbbc..0x0639bc64; 0x0639bc68 is CGuided's COL).
-// All 43 match CProjectile::`vftable' (0x0639bb0c..0x0639bbb4): CMunition overrides
-// nothing and adds only munitionarch().
-//
-// Hierarchy (RTTI BaseClassArrays, the authority -- ctor CALLs are useless here because
-// MSVC elides the redundant intermediate vptr store):
-//   CMunition COL 0x063a6ca8 -> hierarchy desc 0x063a6c98, 7 bases from array 0x063a6c78
-//   CGuided   COL 0x063a6d08 -> 8 bases from array 0x063a6cd4: CGuided, CMunition, CProjectile, ...
-//   CBeam     COL ...        -> 8 bases from array 0x063a6d34: CBeam,   CMunition, CProjectile, ...
-//   CMine                    -> 7 bases from array 0x063a87f4: CMine,   CProjectile, ...  (NO CMunition)
-// So CGuided and CBeam derive from CMunition; CMine and CCounterMeasure stay on CProjectile.
-// Retail size 0xf0.
+// CMunition: the layer between CProjectile and the guided and beam weapons. It has no fields
+// of its own, overrides nothing and adds only Munitionarch(). CGuided and CBeam derive from
+// it; CMine and CCounterMeasure derive from CProjectile directly.
 struct COMMON_API CMunition : public CProjectile
 {
 public:
@@ -80,29 +52,24 @@ public:
 
     CMunition& operator=(CMunition const&) = delete;
 
-    // 0x06262d50, ICF-folded with CObject::get_archetype, CAsteroid::asteroidarch,
-    // CMine::minearch, CShip::shiparch and ten more: `MOV EAX,[this+0x88]; RET`.
-    // No null check in retail -- the fold body is two instructions.
+    // No null check, as in the original.
     Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
 };
 
-// Listing Alloc(0xa7) Heap 0x104. CMunition vtable then CGuided fields.
+// A guided missile: CMunition plus the target watch, the subtarget and the motor state.
 struct COMMON_API CGuided : public CMunition
 {
 public:
-    // operator= copies 0x1a dwords. Target is IObjRW* (Watchable at +8).
-    // Retail size 0x68.
     struct COMMON_API CreateParms : CProjectile::CreateParms
     {
-        // User-declared so that no implicit move members are generated and exported:
-        // VC6 had none, and retail exports exactly the default ctor and copy assignment.
+        // User-declared so that no implicit move members are generated and exported: the
+        // original has none and exports exactly the default constructor and copy assignment.
         CreateParms& operator=(CreateParms const&) = default;
 
         IObjRW* Target = nullptr;
-        unsigned short SubTarget = 0;       // +0x64 (+0x66: padding; the ctor 062865e0 leaves it)
+        unsigned short SubTarget = 0;
     };
 
-    // Default argument: CGuided::`default constructor closure' (.text:06286820) pushes 0xa7.
     explicit CGuided(Class objectClass = CLASS_GUIDED);
     virtual ~CGuided();
 
@@ -112,8 +79,7 @@ public:
     virtual int Update(float dt, unsigned flags);  // retail: update
 
 protected:
-    // Retail: ?init_physics@CGuided@@MAEXABVVector@@0@Z / ?expire_safe_time@CGuided@@MAEXXZ
-    // (M = protected virtual).
+    // Protected, as in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
@@ -126,9 +92,9 @@ public:
     bool MotorOn() const;  // retail: motor_on
     Archetype::MotorData const* GetMotorArch() const;  // retail: get_motor_arch
     bool SeekerCanSee(Vector const& pos) const;  // retail: seeker_can_see
-    // .text:062acd60. The same range+cone test for an arbitrary seeker position/forward and
-    // munition archetype: true when |Target-From| < seekerRange and the unit direction's dot
-    // with Forward is >= seekerFovCos.
+    // The same range and cone test for an arbitrary seeker position, forward and munition
+    // archetype: true when |target - from| < SeekerRange and the unit direction's dot with
+    // forward is >= SeekerFovCos.
     // retail: seeker_can_see
     static bool __cdecl SeekerCanSee(Vector const& from, Vector const& target, Vector const& forward,
                                        Archetype::CMunitionArchetype const* arch);
@@ -141,30 +107,28 @@ public:
     float GetSeekerElapsed() const { return m_SeekerElapsed; }
 
 private:
-    BaseWatcher m_TargetWatch;                  // +0xf0 watches Target's Watchable (IObjRW+8)
-    unsigned short m_SubTarget;                 // +0xf8 (+0xfa: alignment, never written)
+    BaseWatcher m_TargetWatch;                  // watches the target's CWatchable
+    unsigned short m_SubTarget;
     Archetype::MotorData const* m_MotorArch;
     float m_SeekerElapsed;
 };
 
-// Listing Alloc(0x67) Heap 0x120. CMunition then colgroup / vel / trail.
-// CBeam's copy ctor stamps CMunition::`vftable' (0x06286bd8) before copying its own
-// +0xf0.. fields, matching its 8-entry RTTI base array.
+// A beam: CMunition plus its collision group, velocity and move positions. It has no physics
+// body.
 struct COMMON_API CBeam : public CMunition
 {
 public:
-    // Default argument: CBeam::`default constructor closure' (.text:06286c90) pushes 0x67.
     explicit CBeam(Class objectClass = CLASS_BEAM);
     virtual ~CBeam();
 
     CBeam& operator=(CBeam const&) = delete;
 
-    // 0x06262d50 (ICF fold, `MOV EAX,[this+0x88]; RET`). Retail CBeam redeclares it, hiding
-    // CMunition::munitionarch with the identical body.
+    // CBeam redeclares it, as in the original, hiding CMunition::Munitionarch with the same
+    // body.
     Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
 
 protected:
-    // Retail: protected virtual (?init_physics@CBeam@@MAE..., ?expire_safe_time@CBeam@@MAEXXZ).
+    // Protected, as in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
@@ -182,16 +146,15 @@ public:
     unsigned char GetMoved() const { return m_Moved; }
 
 private:
-    char m_CollisionGroup[8];  // +0xf0  itoa(owner, radix 0x18)
+    char m_CollisionGroup[8];  // _itoa of the owner id, radix 24
     Vector m_Velocity;
-    Vector m_OriginPos;        // +0x104 first-move snapshot
-    Vector m_LastPos;          // +0x110 get_last_pos when bMoved
-    unsigned char m_Moved;    // +0x11c (+0x11d..+0x11f: alignment)
+    Vector m_OriginPos;        // snapshot at the first move
+    Vector m_LastPos;          // GetLastPos once m_Moved is set
+    unsigned char m_Moved;
 };
 
-// CMine: projectile subclass for space mines. Heap size 0xf0 (same as CProjectile).
-// Derives from CProjectile directly, NOT from CMunition: CMine's RTTI base array at
-// 0x063a87f4 has 7 entries (CMine, CProjectile, CSimple, ...) against CGuided's/CBeam's 8.
+// CMine: projectile subclass for space mines. Derives from CProjectile directly, not from
+// CMunition.
 struct COMMON_API CMine : public CProjectile
 {
 public:
@@ -200,7 +163,6 @@ public:
         // Extends CProjectile::CreateParms with mine-specific fields if any
     };
 
-    // Default argument: CMine::`default constructor closure' (.text:062ac9d0) pushes 0xf.
     explicit CMine(Class objectClass = CLASS_MINE);
     virtual ~CMine();
 
@@ -208,21 +170,18 @@ public:
 
     virtual int Update(float dt, unsigned flags);  // retail: update
 
-    // ?minearch@CMine@@QAEPBUMine@Archetype@@XZ -- not const. 0x06262d50 ICF fold.
+    // Not const, as in the original.
     Archetype::CMineArchetype const* Minearch();  // retail: minearch
 
 protected:
-    // Retail: protected virtual (?init_physics@CMine@@MAE..., ?expire_safe_time@CMine@@MAEXXZ).
+    // Protected, as in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
 };
 
-// CCounterMeasure: projectile subclass for countermeasures (chaff/flares).
-// Like CMine, derives from CProjectile directly: RTTI base array 0x063a8124 (COL 0x063a8154,
-// hierarchy descriptor 0x063a8144, numBaseClasses 7) reads CCounterMeasure, CProjectile,
-// CSimple, ... -- no CMunition entry.
-// Retail size 0xf0.
+// CCounterMeasure: projectile subclass for countermeasures (chaff/flares). Like CMine, derives
+// from CProjectile directly.
 struct COMMON_API CCounterMeasure : public CProjectile
 {
 public:
@@ -230,8 +189,6 @@ public:
     {
     };
 
-    // Default argument: CCounterMeasure::`default constructor closure' (.text:062a8570)
-    // pushes 0x17.
     explicit CCounterMeasure(Class objectClass = CLASS_COUNTER_MEASURE);
     virtual ~CCounterMeasure();
 
@@ -239,12 +196,11 @@ public:
 
     virtual int Update(float dt, unsigned flags);  // retail: update
 
-    // ?countermeasure_arch@CCounterMeasure@@QAEPBUCounterMeasure@Archetype@@XZ -- not const.
+    // Not const, as in the original.
     Archetype::CCounterMeasureArchetype const* CountermeasureArch();  // retail: countermeasure_arch
 
 protected:
-    // Retail: protected virtual (?init_physics@CCounterMeasure@@MAE...,
-    // ?expire_safe_time@CCounterMeasure@@MAEXXZ).
+    // Protected, as in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time

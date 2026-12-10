@@ -34,20 +34,22 @@ CEquipmentObj::CEquipmentObj(Class objectClass)
 {
 }
 
+// Retail: 0x06292d40
 CEquipmentObj::CEquipmentObj(CEquipmentObj const& other)
     : CObject(other)
 {
-    // FUN_06292d40, with the CObject copy inlined; no fields of its own.
+    // No fields of its own.
 }
 
 CEquipmentObj::~CEquipmentObj()
 {
 }
 
+// Retail: 0x062b5850
 CSimple::CSimple(Class objectClass)
     : CObject(objectClass)
 {
-    // FUN_062b5850. m_AttachedDamageObjs (+0xbc) and m_SelfWatchable (+0x9c) default-construct.
+    // m_AttachedDamageObjs and m_SelfWatchable default-construct.
     m_SimpleFlags = SIMPLE_FLAG_TARGETABLE;
     m_CurrentZone = nullptr;
     m_ZoneImmersion = 0.0f;
@@ -56,17 +58,16 @@ CSimple::CSimple(Class objectClass)
     m_OwnerPlayer = 0;
     m_HitPts = 0.0f;
     m_CachedCenterOfMass = Vector{0.0f, 0.0f, 0.0f};
-    // -1.0f (+0xdc) is the "not yet cached" sentinel; 0 is a valid radius.
+    // -1.0f is the "not yet cached" sentinel; 0 is a valid radius.
     m_CachedRadius = -1.0f;
     m_TypeBits = 0;
 }
 
-// In retail's copy order; the CObject half is CObject's copy ctor.
+// In the original's copy order; the CObject half is CObject's copy constructor.
 // Retail: 0x062811b0
 CSimple::CSimple(CSimple const& other)
     : CObject(other)
-    // Retail's XOR/AND/XOR copies only bit 0 (targetable) into a byte assumed to be zero; the
-    // port copies bit 0 directly.
+    // Only bit 0 (targetable) is copied, as in the original.
     , m_SimpleFlags((unsigned char)(other.m_SimpleFlags & SIMPLE_FLAG_TARGETABLE))
     , m_CurrentZone(other.m_CurrentZone)
     , m_ZoneImmersion(other.m_ZoneImmersion)
@@ -79,15 +80,15 @@ CSimple::CSimple(CSimple const& other)
     , m_CachedRadius(other.m_CachedRadius)
     , m_TypeBits(other.m_TypeBits)
 {
-    // Retail quirk kept: m_SelfWatchable (+0x9c) copies only the raw Head, sharing the source's
+    // As in the original, m_SelfWatchable copies only the raw Head, sharing the source's
     // watcher chain.
     m_SelfWatchable.Head = other.m_SelfWatchable.Head;
 }
 
+// Retail: 0x062b5980
 CSimple::~CSimple()
 {
-    // FUN_062b5980. The set at +0xbc and m_SelfWatchable are torn down by their member
-    // destructors.
+    // m_AttachedDamageObjs and m_SelfWatchable are torn down by their member destructors.
     PhySys::SetCollisionState(this, false);
 }
 
@@ -103,21 +104,21 @@ void CSimple::Disconnect(IObjDB* objDB)
         m_ObjectDB = nullptr;
 }
 
+// Retail: 0x062b5cd0
 void CSimple::Open(Archetype::CRootArchetype* arch)
 {
-    // FUN_062b5cd0. Does not create the engine instance: every creator calls
-    // Archetype::Root::create_instance itself (CPhysAttachment::Connect,
-    // CArchGroup::AttachDamageObjs, CAsteroidCube::init, the Server creators, freelancer.exe
-    // FUN_00539bc0). m_TypeBits (+0xe0) is seeded from the archetype (no null test).
+    // Does not create the engine instance: every creator calls the archetype's CreateInstance
+    // itself (CPhysAttachment::Connect, ArchGroup::AttachDamageObjs, AsteroidCube::Init, the
+    // Server creators, the client). m_TypeBits is seeded from the archetype (no null test).
     CObject::Open(arch);
     if (m_TypeBits == 0)
         m_TypeBits = GetArchetype()->ObjectType;
 }
 
+// Retail: 0x062b5ed0
 void CSimple::CachePhysicalProps()
 {
-    // FUN_062b5ed0. m_CachedCenterOfMass +0xd0, m_CachedRadius +0xdc. Without a body: the engine
-    // extent (IEngine +0x88, no null test) transformed to world (math slot +0x28).
+    // Without a body: the engine extent (no null test) transformed to world.
     if (BodyPtr != nullptr)
     {
         m_CachedRadius = PhySys::GetRadiusR(this, false, m_CachedCenterOfMass);
@@ -131,9 +132,10 @@ void CSimple::CachePhysicalProps()
     m_CachedCenterOfMass = world;
 }
 
+// Retail: 0x062b5fb0
 float CSimple::GetMaxHitPts() const
 {
-    // FUN_062b5fb0. No null test.
+    // No null test.
     return GetArchetype()->HitPts;
 }
 
@@ -143,30 +145,33 @@ float CSimple::GetHitPts() const
     return m_HitPts;
 }
 
+// Retail: 0x062b5fd0
 void CSimple::SetHitPts(float newHitPts)
 {
-    // FUN_062b5fd0. No clamping.
+    // No clamping.
     m_HitPts = newHitPts;
 }
 
+// Retail: 0x062b5fe0
 double CSimple::GetRelativeHealth() const
 {
-    // FUN_062b5fe0. Unrounded in ST0; no null or zero test on the archetype.
+    // Unrounded, as on the original's x87 stack; no null or zero test on the archetype.
     return (double)m_HitPts / GetArchetype()->HitPts;
 }
 
+// Retail: 0x062b5f60
 void CSimple::UnmakePhysical()
 {
-    // FUN_062b5f60, a JMP to CObject::unmake_physical. The virtual disable_controllers must
-    // run, or the controllers stay "enabled" on the dead core and are never registered on the
-    // new one (ship frozen after a system switch).
+    // The virtual DisableControllers must run, or the controllers stay "enabled" on the dead
+    // core and are never registered on the new one (ship frozen after a system switch).
     CObject::UnmakePhysical();
 }
 
+// Retail: 0x062b5e00
 float CSimple::GetScannerInterference() const
 {
-    // FUN_062b5e00. The zone's own interference (zone slot +0x60, ZONE 0633ad90) scales the
-    // immersion cached by update_zones; the result is clamped to 1.0 (NaN gives 1.0).
+    // The zone's own interference scales the immersion cached by UpdateZones; the result is
+    // clamped to 1.0 (NaN gives 1.0).
     float result = 0.0f;
     if (m_CurrentZone != nullptr)
     {
@@ -205,22 +210,23 @@ void CSimple::SetOwnerPlayer(unsigned int playerID)
     m_OwnerPlayer = playerID;
 }
 
+// Retail: 0x062b5f70
 unsigned CSimple::GetName() const
 {
-    // FUN_062b5f70 (ICF-shared with CShip). The first get_name slot; CObject has none. No null
-    // test.
+    // No null test.
     return (unsigned)GetArchetype()->IDsName;
 }
 
+// Retail: 0x06281190
 bool CSimple::IsTargetable() const
 {
-    // FUN_06281190 (+0xa0 bit 0)
     return (m_SimpleFlags & SIMPLE_FLAG_TARGETABLE) != 0;
 }
 
+// Retail: 0x062b5b60
 void CSimple::Init(CreateParms const& parms)
 {
-    // FUN_062b5b60. No null tests on Archetype or DALib::g_Engine. connect is vtable +0x90.
+    // No null tests on Archetype or DALib::g_Engine.
     m_ID = parms.ID;
     Connect(parms.ObjDB);
     m_OwnerPlayer = parms.OwnerPlayer;
@@ -261,15 +267,16 @@ void CSimple::Init(CreateParms const& parms)
     m_WorldPosition = parms.Pos;
     CopyMatrix9(m_Orientation, parms.Orient);
 
-    // The engine instance was made by whoever created this object (see CSimple::open).
+    // The engine instance was made by whoever created this object (see CSimple::Open).
     DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, nullptr);
 
-    InitPhysics(parms.Velocity, parms.AngularVelocity);   // vtable +0x9c
+    InitPhysics(parms.Velocity, parms.AngularVelocity);
 }
 
+// Retail: 0x062b5d00
 void CSimple::UpdateZones(float dt, unsigned int flags)
 {
-    // FUN_062b5d00. Neither argument is read. m_ZoneImmersion is +0xa8, m_CurrentZone +0xa4.
+    // Neither argument is read.
     (void)dt;
     (void)flags;
 
@@ -281,8 +288,8 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
     }
 
     // A multiplayer server samples a player-owned object at the latest position its client
-    // reported (the CRemotePhysicsController at +0x60, via __RTDynamicCast); otherwise, a
-    // failed cast included, the local position.
+    // reported (the CRemotePhysicsController in GolemController); otherwise, a failed cast
+    // included, the local position.
     Vector pos;
     if (IsMPServer() && m_OwnerPlayer != 0)
     {
@@ -296,7 +303,6 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
                 m_CurrentZone = nullptr;
                 return;
             }
-            // Controller +0xe0 (GetLatestUpdate, inlined).
             pos = remote->GetLatestUpdate();
         }
         else
@@ -309,7 +315,7 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
         pos = m_WorldPosition;
     }
 
-    // ISystem slot 11 (SYSTEM 0633b4b0); the system is used without a null check.
+    // The system is used without a null check.
     Universe::ISystem const* const zoneDB = m_ObjectDB->GetZoneDB();
     Universe::IZone const* const zone = zoneDB->GetSmallestPhysicalZoneAt(&pos);
     m_CurrentZone = const_cast<Universe::IZone*>(zone);
@@ -318,22 +324,22 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
         m_ZoneImmersion = 0.0f;
         return;
     }
-    m_ZoneImmersion = zone->GetImmersion(pos);   // zone slot 0
+    m_ZoneImmersion = zone->GetImmersion(pos);
 }
 
+// Retail: 0x062b5e60
 float CSimple::GetPhysicalRadiusR(Vector& outCenter) const
 {
-    // FUN_062b5e60. Recomputes the cache (vtable +0x84, cache_physical_props) while the radius
-    // is still the -1.0f sentinel.
+    // Recomputes the cache (CachePhysicalProps) while the radius is still the -1.0f sentinel.
     if (m_CachedRadius == -1.0f)
         const_cast<CSimple*>(this)->CachePhysicalProps();
     outCenter = m_CachedCenterOfMass;
     return m_CachedRadius;
 }
 
+// Retail: 0x062b5ea0
 void CSimple::BeamObject(Vector const& pos, Matrix const& orient, bool attach)
 {
-    // FUN_062b5ea0. vtable +0x84 (slot 0639b908) is cache_physical_props.
     CObject::BeamObject(pos, orient, attach);
     CachePhysicalProps();
 }

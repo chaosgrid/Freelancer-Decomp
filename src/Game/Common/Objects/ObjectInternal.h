@@ -13,12 +13,12 @@ struct IObjDB;
 namespace CmnCobject
 {
     // World-space vector -> object space through the transposed orientation and the cached
-    // 3DMathEngine's TransformMatrix (slot +0x2c); used by the init_physics of CGuided, CMine,
+    // 3DMathEngine's TransformMatrix; used by the InitPhysics of CGuided, CMine,
     // CCounterMeasure, CLoot and CShip.
     Vector RotateWorldToObjectSpace(Matrix const& orient, Vector const& world);
 
-    // IObjDB slot 2 (GetZoneDB) -> Universe::ISystem slot 0: the system id the init_physics
-    // family puts in PhySys::CreateParms::SystemId.
+    // IObjDB::GetZoneDB, then the system's GetID: the system id the InitPhysics family puts
+    // in PhySys::CreateParms::SystemID.
 
     unsigned GetObjectDBSystemID(IObjDB* db);
 
