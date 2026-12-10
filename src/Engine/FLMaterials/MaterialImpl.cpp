@@ -838,7 +838,7 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 }
 
 // Retail: 0x066f15d0
-Genresult DACOM_API CMaterialImpl::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CMaterialImpl::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
     Setup();
     Bind(nullptr);

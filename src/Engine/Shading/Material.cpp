@@ -1613,7 +1613,7 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
 }
 
 // Retail: 0x06ebd810
-Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     // The animation library stays held across the whole verification.
     IMatAnimLibrary* animationLibrary = nullptr;
@@ -1641,7 +1641,7 @@ Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*context*/, void* /*
 
 
 // Retail: 0x06eb6ef0
-Genresult DACOM_API CDetailMap2PassMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+Genresult DACOM_API CDetailMap2PassMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     // Two verifies, then the single-pass fallback.
     m_DetailPassCount = 2;
@@ -1672,7 +1672,7 @@ Genresult DACOM_API CDetailMap2PassMaterial::ApplyVerify(void* /*context*/, void
 }
 
 // Retail: 0x06ebb680
-Genresult DACOM_API CMasked2DetailMapMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+Genresult DACOM_API CMasked2DetailMapMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     // Two verifies, then the single-pass fallback.
     m_DetailPassCount = 2;
@@ -1703,7 +1703,7 @@ Genresult DACOM_API CMasked2DetailMapMaterial::ApplyVerify(void* /*context*/, vo
 }
 
 // Retail: 0x06eb9920
-Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     // Returns zero for an accepted pass setup, not the verify result.
     m_DetailPassCount = 2;
@@ -1744,13 +1744,13 @@ Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*context*/, void
 }
 
 // Retail: 0x06ebcf70
-Genresult DACOM_API CNullMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+Genresult DACOM_API CNullMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     return GR_OK;
 }
 
 // Retail: 0x06eb52b0
-Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     // Global record 0 enables the secondary texture.
     m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(0) >= 1;
@@ -1778,7 +1778,7 @@ Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*context*/, void* /
 }
 
 // Retail: 0x06eb63b0
-Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     // Global record 2 enables the secondary texture.
     m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(2) >= 1;
@@ -1804,7 +1804,7 @@ Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void* /*context*/, void* /*extr
 }
 
 // Retail: 0x06eb80d0
-Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     // The enable flag and the verify flag are kept apart.
     m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(0) >= 1;
@@ -1831,7 +1831,7 @@ Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*context*/, void* /*e
 }
 
 // Retail: 0x06eb2cb0
-Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     // Verifies once and keeps the resolved readiness byte.
     Setup();
@@ -1853,7 +1853,7 @@ Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*context*/, void* /*
 }
 
 // Retail: 0x06eb3aa0
-Genresult DACOM_API CMaterial::ApplyVerify(void* /*context*/, void* /*extra*/)
+Genresult DACOM_API CMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
 {
     // The plain shared sequence: setup, bind, verify, teardown.
     Setup();

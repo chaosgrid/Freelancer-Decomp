@@ -63,8 +63,8 @@ static Vector g_CachedBasePos = { 0, 0, 0 };
 // null-tested. Walks the system's objects for one whose DockWith is the base.
 // Retail: 0x06d17d20
 SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsigned int& baseID, Vector& outPos) {
-    if ((baseID & 0x3fffffff) == 0) return -2;
-    if ((systemID & 0x3fffffff) == 0) return -2;
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return -2;
+    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return -2;
 
     if (baseID == g_CachedBasePosID) {
         outPos = g_CachedBasePos;
@@ -131,7 +131,7 @@ SERVER_API unsigned int __cdecl CharacterCreate(const CharacterDescription& desc
 // No null test of the pointer.
 // Retail: 0x06d17fb0
 SERVER_API void __cdecl CharacterDestroy(unsigned int* handle) {
-    if ((*handle & 0x3fffffff) != 0) {
+    if ((*handle & FLIDMaker::ID_VALUE_MASK) != 0) {
         GetBaseDB()->DestroyCharacter(*handle);
         *handle = 0;
     }

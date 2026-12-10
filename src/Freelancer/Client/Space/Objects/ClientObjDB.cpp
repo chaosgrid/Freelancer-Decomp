@@ -27,6 +27,7 @@
 #include "Network/ServerConnect.h"
 #include "Space/Environment/StarSys.h"
 #include "X86Math/X86Math.h"
+#include "Common/FLIDMaker.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -834,7 +835,7 @@ namespace
 // Retail: 0x005416c0
 CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind)
 {
-    if ((objectID & 0x3fffffff) == 0)
+    if ((objectID & FLIDMaker::ID_VALUE_MASK) == 0)
         return nullptr;
     if (kind != 0)
         return FindObjectInKind(kind, objectID);
@@ -855,7 +856,7 @@ CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind)
 CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, int kind)
 {
     // kind != 0 walks that bucket by GetID -- not by the vibe field.
-    if ((vibeID & 0x3fffffff) == 0)
+    if ((vibeID & FLIDMaker::ID_VALUE_MASK) == 0)
         return nullptr;
     if (kind != 0)
         return FindObjectInKind(kind, vibeID);

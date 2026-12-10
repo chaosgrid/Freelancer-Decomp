@@ -195,11 +195,12 @@ void CAttachedEquip::Disconnect()
         {
             m_Owner->Notify(INotify::EQUIP_DETACHED_IN_PLACE, this);
             m_Attachment->Disconnect(this, false);
-            // The original warns for every fate but 3 and 4, including 5, which Server.dll's
-            // destroy_hp_attachment fuse writes for "fate = loot" and which ArchGroup::Destroy
-            // accepts with 3 and 4. Here 5 counts as known too; the detach in place is the
-            // same either way.
-            if (m_Fate != 3 && m_Fate != 4 && m_Fate != 5)
+            // The original warns for every fate but DISAPPEAR and LOOT, including FUSE_LOOT,
+            // which ArchGroup::Destroy accepts with the other two. Here FUSE_LOOT counts as
+            // known too; the detach in place is the same either way.
+            if (m_Fate != (int)DamageEntry::SubObjFate::DISAPPEAR &&
+                m_Fate != (int)DamageEntry::SubObjFate::LOOT &&
+                m_Fate != (int)DamageEntry::SubObjFate::FUSE_LOOT)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CAttachedEquipSource, 0xd1,
                       "Disconnecting equipment with FATE_UNKNOWN, using FATE_DISAPPEAR");
         }

@@ -78,7 +78,7 @@ struct CThornScene : CThornComponent
     // IReverbControl
     Genresult DACOM_API SetReverb(unsigned int environment, float volume, float decay,
                                   float damping) override;
-    Genresult DACOM_API GetReverb(float* outEnvironment, float* outVolume, float* outDecay,
+    Genresult DACOM_API GetReverb(unsigned int* outEnvironment, float* outVolume, float* outDecay,
                                   float* outDamping) override;
 
     // CThornComponent

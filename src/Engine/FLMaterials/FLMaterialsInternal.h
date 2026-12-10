@@ -82,7 +82,7 @@ public:
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
     Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
@@ -189,7 +189,7 @@ protected:
 class CCloakMaterial : public CGenericPropertyMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
@@ -220,7 +220,7 @@ enum ColorizeParam
 class CColorizeMaterial : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
@@ -240,7 +240,7 @@ protected:
 class CEngineGlowMaterial : public CGenericPropertyMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
@@ -337,7 +337,7 @@ enum NomadParam
 class CNomadMaterial : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
@@ -371,7 +371,7 @@ protected:
 class CPlanetWaterMaterial : public CGenericPropertyMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
@@ -455,7 +455,7 @@ protected:
 class CWire2Material : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,

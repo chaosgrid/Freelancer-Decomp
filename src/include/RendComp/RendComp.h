@@ -20,9 +20,10 @@ static const char* const g_NameVMeshWire = "VMeshWire";
 
 // IEngineComponent is declared in src/include/EngBase/EngBase.h.
 
-// The flags of IRenderer2::RenderInstance that g_RenderManager's RenderInstance acts on; the
-// plugins' RenderInstance take further bits (0x200, 0x1000, 0x4000, 0x8000) that are only
-// passed on.
+// The flags of IRenderer2::RenderInstance that g_RenderManager's RenderInstance acts on, and
+// DRAW_NO_VERTEX_COPY, which only the plugins read. The plugins' RenderInstance take further
+// bits (0x1000, 0x4000) that are only passed on. The client sets 0x200 too, which nothing in
+// RendComp reads.
 enum RenderInstanceFlag
 {
     DRAW_PICK_SWITCH = 0x08,     // pick the LOD by distance (FLODSet::Pick)
@@ -32,6 +33,9 @@ enum RenderInstanceFlag
     DRAW_KEEP_CURRENT = 0x80,    // draw the current LOD
     DRAW_NO_CULL = 0x100,        // skip ICamera ClassifySphere, rank 4
     DRAW_NO_CHILDREN = 0x2000,   // do not recurse into child instances
+    // Passed on to the plugins: the TriMesh plugin then draws without copying the vertices
+    // into vertex memory (its part flag 0x80).
+    DRAW_NO_VERTEX_COPY = 0x8000,
 };
 
 // ICamera is declared in ICamera.h.

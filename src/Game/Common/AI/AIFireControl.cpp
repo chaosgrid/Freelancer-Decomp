@@ -21,6 +21,7 @@
 #include "Common/Universe.h"
 #include "AITargetList.h"
 #include "Math/X87Trig.h"
+#include "Common/FLIDMaker.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -88,14 +89,14 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         if (slot.AutoTurret == 0)
             continue;
 
-        // The gun's own target id; nonzero status or (id & 0x3fffffff) == 0 skips.
+        // The gun's own target id; nonzero status or an id that is not set skips.
         EquipmentVal val{};
         int const status = m_Owner->OwnerObject()->GetEquipmentVal(val, slot.HardpointID, EQUIP_VAL_TARGET_ID, 0.0f);
         if (status != 0)
             continue;
         unsigned targetID;
         std::memcpy(&targetID, &val, sizeof(targetID));
-        if ((targetID & 0x3fffffff) == 0)
+        if ((targetID & FLIDMaker::ID_VALUE_MASK) == 0)
             continue;
 
         IObjRW* const target = sys->ObjectDB->FindByID(&targetID);

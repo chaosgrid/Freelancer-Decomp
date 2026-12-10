@@ -58,6 +58,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
+#include "Common/FLIDMaker.h"
 
 #include <math.h>
 #include <process.h>
@@ -761,7 +762,7 @@ int MenuNavState::Update(float deltaSeconds)
         // MENU_STATE_IN_GAME: into the game -- CLIENT_STATE_BASE when the player has a base,
         // else CLIENT_STATE_SPACE.
         transitionCode =
-            (GetPlayerBaseID() & 0x3fffffff) != 0 ? CLIENT_STATE_BASE : CLIENT_STATE_SPACE;
+            (GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0 ? CLIENT_STATE_BASE : CLIENT_STATE_SPACE;
         break;
     default:
         break;

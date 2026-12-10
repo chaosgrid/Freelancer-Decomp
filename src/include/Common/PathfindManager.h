@@ -55,6 +55,32 @@ enum AvoidSource
 class PathfindManager
 {
 public:
+    // ObstacleReaction::State.
+    enum ReactionState
+    {
+        REACTION_DEFLECT = 0,  // ClassifyObstaclePhase committed a deflection point
+        REACTION_ESCAPE = 1,   // ClassifyObstaclePhase committed a heading away from the obstacle
+        REACTION_BLEND = 2,    // UpdateHeadingBlend turns the heading towards the target
+        REACTION_IDLE = 3,     // no reaction
+    };
+
+    // SelectAvoidancePoint's result.
+    enum AvoidPointResult
+    {
+        AVOID_POINT_FOUND = 0,
+        AVOID_POINT_NONE = 2,
+    };
+
+    // ClassifyObstaclePhase's result. 1 to 3 are NudgeObstaclePathPoint's results (AISteer.h).
+    enum ObstaclePhase
+    {
+        OBSTACLE_PHASE_COMMITTED = 0,    // a reaction was committed
+        OBSTACLE_PHASE_TOO_CLOSE = 1,    // too close to the obstacle or aligned with it
+        OBSTACLE_PHASE_NO_REROUTE = 2,   // the path keeps enough distance already
+        OBSTACLE_PHASE_PATH_CLEAR = 3,   // the path does not pass the obstacle
+        OBSTACLE_PHASE_NO_OBSTACLE = 4,  // nothing reacts
+    };
+
     // The user zone Server.dll's pub::AI::SubmitState builds from CSetZoneBehaviorParams (see
     // Pub.cpp) and UserZoneContainsPoint tests. Nested in PathfindManager, as in the original.
     //   Mode       0 = sphere at TargetPoint / Radius, 1 = oriented box, 2 = live target,
@@ -93,7 +119,7 @@ public:
     bool IsCruiseUnobstructed() const
     {
         bool obstructed = (m_Avoidance.HasContact == 1);
-        if (m_Reaction.State != 3 && m_Reaction.InReaction)
+        if (m_Reaction.State != REACTION_IDLE && m_Reaction.InReaction)
             obstructed = true;
         return !obstructed;
     }
@@ -119,10 +145,10 @@ public:
     // m_AvoidObstacleWatcher), else nothing (AVOID_RECORD_NONE).
     void RefreshAvoidance();
 
-    // Not exported. 0 with *outPoint / *outScale / *outKind filled (AVOID_SOURCE_USER_ZONE,
-    // AVOID_SOURCE_REACTION or AVOID_SOURCE_AVOIDANCE), 2 when nothing applies (*outKind then
-    // AVOID_SOURCE_NONE on the avoidance path).
-    int SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outKind);
+    // Not exported. AVOID_POINT_FOUND with *outPoint / *outScale / *outKind filled
+    // (AVOID_SOURCE_USER_ZONE, AVOID_SOURCE_REACTION or AVOID_SOURCE_AVOIDANCE), AVOID_POINT_NONE
+    // when nothing applies (*outKind then AVOID_SOURCE_NONE on the avoidance path).
+    AvoidPointResult SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outKind);
 
     // Not exported. 0 with a nudge direction and the obstacle it avoids (m_NudgeObstacleFound
     // set, m_NudgeObstacleID its id), 2 otherwise.
@@ -139,16 +165,16 @@ public:
 
     // Not exported. Resets m_Reaction, then picks the obstacle whose deflection capsule
     // (padded by 750 / 250 and m_CoastDistanceFrom300) holds the ship and lies closest to the target from
-    // the own scan list and a 20000-radius spatial query; commits a State 1 escape or asks
-    // NudgeObstaclePathPoint for a deflection point (State 0). 4 = nothing reacts, 0 = a commit,
-    // otherwise NudgeObstaclePathPoint's non-zero result. Definition: ObstacleAvoidance.cpp.
-    int ClassifyObstaclePhase();
-
-    // Phase 0 latches m_Reaction.Heading into m_BlendStart and restarts the 4 s m_BlendTimer;
-    // phase 1, an expired timer or a clear m_BlendEnabled reset m_Reaction (State 3, Heading 0);
-    // otherwise m_Reaction.Heading turns from m_BlendStart towards m_TargetPosition by the
-    // elapsed fraction of the blend (snapping when within acos(0.999)), State 2. Definition:
+    // the own scan list and a 20000-radius spatial query; commits a REACTION_ESCAPE or asks
+    // NudgeObstaclePathPoint for a deflection point (REACTION_DEFLECT). Definition:
     // ObstacleAvoidance.cpp.
+    ObstaclePhase ClassifyObstaclePhase();
+
+    // OBSTACLE_PHASE_COMMITTED latches m_Reaction.Heading into m_BlendStart and restarts the
+    // 4 s m_BlendTimer; OBSTACLE_PHASE_TOO_CLOSE, an expired timer or a clear m_BlendEnabled
+    // reset m_Reaction (REACTION_IDLE, Heading 0); otherwise m_Reaction.Heading turns from
+    // m_BlendStart towards m_TargetPosition by the elapsed fraction of the blend (snapping when
+    // within acos(0.999)), REACTION_BLEND. Definition: ObstacleAvoidance.cpp.
     void UpdateHeadingBlend(float dt);
 
     // The obstacle reaction ClassifyObstaclePhase commits and UpdateHeadingBlend turns. The
@@ -156,11 +182,11 @@ public:
     // heading-blend table.
     struct ObstacleReaction
     {
-        // State = 3, LastObstacleTag = 0, Heading = 0 (stored z, y, x), InReaction and
-        // CloseEncounter false. ActiveSlot is not touched.
+        // State = REACTION_IDLE, LastObstacleTag = 0, Heading = 0 (stored z, y, x), InReaction
+        // and CloseEncounter false. ActiveSlot is not touched.
         void ResetState();
 
-        int State;                             // 3 = idle
+        ReactionState State;
         unsigned int LastObstacleTag;
         Vector Heading;
         bool InReaction;

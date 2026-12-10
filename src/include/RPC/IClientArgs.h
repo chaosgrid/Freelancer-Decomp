@@ -157,24 +157,12 @@ struct CommonUpdateObjectInfo {
 //   3 CDirectiveFollowOp  +0x28 = op+0x0c, +0x2c = op+0x10, +0x30 = op+0x14..0x1c,
 //                         +0x3c = op+0x20
 //   4 CDirectiveGotoOp    +0x40 = op+0x0c, +0x44 = op+0x10..0x18, +0x50 = op+0x1c,
-//                         +0x54/+0x60/+0x6c/+0x78 = op+0x20/+0x2c/+0x38/+0x44 (3 dwords each),
+//                         +0x54/+0x60/+0x6c/+0x78 = op+0x20/+0x2c/+0x38/+0x44 (a Vector each),
 //                         +0x84 = op+0x50, +0x88 = op+0x54, bytes +0x8c..+0x8f = op+0x58..0x5b,
 //                         +0x1c = op+0x5c, +0x20 = op+0x60, +0x24 = op+0x64, byte +0x90 = op+0x6c
 //   5 CDirectiveIdleOp    nothing
-// The types below are the ones those source fields carry. The four 3-dword blocks at +0x54..
-// +0x78 are seeded by Server's 3-dword setter and filled from twelve uint32 CDirectiveGotoOp
-// fields whose meaning is not known, so they stay three dwords.
+// The types below are the ones those source fields carry.
 // ---------------------------------------------------------------------------
-// The three dwords are one point (a vector) in use, declared as dwords because every copy in and
-// out of them (PubAI.cpp, IClientS.cpp, the codecs) moves them from or to the
-// uint32 fields of CDirectiveGotoOp unchanged; as floats those copies would turn into float
-// moves and conversions.
-struct RPCDirectiveBlock {
-    unsigned int XBits;             // +0x00  spline control point x (float bits)
-    unsigned int YBits;             // +0x04  spline control point y (float bits)
-    unsigned int ZBits;             // +0x08  spline control point z (float bits)
-};
-static_assert(sizeof(RPCDirectiveBlock) == 0x0c, "FUN_06d8f510 moves exactly three dwords");
 
 // The values of PayloadServerSetDirective::DirectiveKind.
 enum ServerDirectiveKind {
@@ -207,10 +195,10 @@ struct PayloadServerSetDirective {
     int GotoMode;                 // +0x40  GotoKind, ctor seed GOTO_KIND_NONE; goto op+0x0c
     Vector GotoDestination;              // +0x44  goto op+0x10 (Destination)
     int GotoTargetID;                 // +0x50  goto op+0x1c
-    RPCDirectiveBlock SplineP1;  // +0x54  goto op+0x20..0x28
-    RPCDirectiveBlock SplineP2;  // +0x60  goto op+0x2c..0x34
-    RPCDirectiveBlock SplineP0;  // +0x6c  goto op+0x38..0x40
-    RPCDirectiveBlock SplineP3;  // +0x78  goto op+0x44..0x4c
+    Vector SplineP1;                 // +0x54  goto op+0x20 (SplineP1)
+    Vector SplineP2;                 // +0x60  goto op+0x2c (SplineP2)
+    Vector SplineP0;                 // +0x6c  goto op+0x38 (SplineP0)
+    Vector SplineP3;                 // +0x78  goto op+0x44 (SplineP3)
     float GotoRange;               // +0x84  goto op+0x50
     float GotoSpeed;               // +0x88  goto op+0x54
     unsigned char GotoFlyThrough;  // +0x8c  goto op+0x58 (FlyThrough)

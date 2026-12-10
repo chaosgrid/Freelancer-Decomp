@@ -122,7 +122,7 @@ int MiscUtilLoadMaterialLibrary(char const* file)
     DAEngineCreateFilesystem(file, &fileSystem, nullptr);
     DALib::g_MaterialLib->LoadFromFileSystem(fileSystem, &group);
     // The third argument carries 1.0f as its bit pattern.
-    DALib::g_MaterialLib->ApplyVerifyGroup((int)group, nullptr, BitCast<void*>(1.0f));
+    DALib::g_MaterialLib->ApplyVerifyGroup((int)group, nullptr, 1.0f);
     DALib::g_MaterialLib->ResolveTexturesGroup((int)group, 0.0f);
     DAEngineReleaseFilesystem(&fileSystem);
     return (int)group;

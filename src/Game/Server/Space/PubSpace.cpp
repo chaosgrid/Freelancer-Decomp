@@ -120,7 +120,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
         request.ObjID = idMaker->AllocateObjectID();
         system->CreateShip(request);
         unsigned int const id = request.ObjID;
-        if ((id & 0x3fffffff) != 0) {
+        if ((id & FLIDMaker::ID_VALUE_MASK) != 0) {
             outID = id;
             g_SpaceObjCreatedShips.insert(outID);
             result = 0;
@@ -226,7 +226,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
 // Both tree erases run on both paths.
 // Retail: 0x06cf85f0
 SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType) {
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     int result = -2;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
@@ -294,7 +294,7 @@ SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincib
 // enough.
 // Retail: 0x06cf8870
 SERVER_API int __cdecl ExistsAndAlive(unsigned int objID) {
-    if ((objID & 0x3fffffff) == 0) return -2;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -2;
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return -2;
     return 0;
@@ -320,7 +320,7 @@ SERVER_API int __cdecl GetInvincible(unsigned int objID, unsigned char& outFromP
 // without re-narrowing after the class test.
 // Retail: 0x06cf8930
 SERVER_API int __cdecl DrainShields(unsigned int objID) {
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     CObject* const cobj = obj->GetCObject();
@@ -336,7 +336,7 @@ SERVER_API int __cdecl DrainShields(unsigned int objID) {
 // Retail: 0x06cf8a80
 SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& outOrient) {
     outPos.x = 0.0f; outPos.y = 0.0f; outPos.z = 0.0f;
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return -2;
     outPos = obj->GetPosition();
@@ -350,7 +350,7 @@ SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& 
 
     outLinear.x = 0; outLinear.y = 0; outLinear.z = 0;
     outAngular.x = 0; outAngular.y = 0; outAngular.z = 0;
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return -2;
     outLinear = obj->GetVelocity();
@@ -362,7 +362,7 @@ SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& 
 // (often -1) and rely on that.
 // Retail: 0x06cf8ba0
 SERVER_API int __cdecl GetRep(unsigned int objID, int& outRep) {
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->GetCObject();
@@ -388,7 +388,7 @@ SERVER_API int __cdecl GetSolarRep(unsigned int vibeID, int& outRep) {
 // Retail: 0x06cf8c30
 SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, unsigned int& outArchID) {
     outArchID = 0;
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->GetCObject();
@@ -439,7 +439,7 @@ SERVER_API int __cdecl GetSolarParent(const unsigned int& objIDRef, unsigned int
 // Retail: 0x06cf8da0
 SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType) {
     outType = 0;
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return -2;
     // Csimple() is the CSimple class guard.
@@ -453,7 +453,7 @@ SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType) {
 // Retail: 0x06cf8e00
 SERVER_API int __cdecl GetSystem(unsigned int objID, unsigned int& outSystemID) {
     outSystemID = 0;
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindLiveObject(objID, obj, system)) return -2;
@@ -469,7 +469,7 @@ SERVER_API int __cdecl GetSystem(unsigned int objID, unsigned int& outSystemID) 
 // Retail: 0x06cf8e70
 SERVER_API int __cdecl GetHardpoint(const unsigned int& objIDRef, const char* hpName,
                                      Vector* outPos, Matrix* outOrient) {
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
     bool ok = HardpointPosition(obj->GetIndex(), hpName, outPos, outOrient);
@@ -481,7 +481,7 @@ SERVER_API int __cdecl GetHardpoint(const unsigned int& objIDRef, const char* hp
 SERVER_API int __cdecl GetRadius(const unsigned int& objIDRef, float& outRadius, Vector& outCenter) {
     outRadius = 0.0f;
     outCenter.x = 0; outCenter.y = 0; outCenter.z = 0;
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
     obj->GetPhysicalRadius(outRadius, outCenter);
@@ -493,7 +493,7 @@ SERVER_API int __cdecl GetRadius(const unsigned int& objIDRef, float& outRadius,
 SERVER_API int __cdecl GetBurnRadius(const unsigned int& objIDRef, float& outRadius, Vector& outCenter) {
     outRadius = 0.0f;
     outCenter.x = 0; outCenter.y = 0; outCenter.z = 0;
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
     outCenter = obj->GetPosition();
@@ -504,7 +504,7 @@ SERVER_API int __cdecl GetBurnRadius(const unsigned int& objIDRef, float& outRad
 // Live lookup.
 // Retail: 0x06cf9000
 SERVER_API int __cdecl GetMass(const unsigned int& objIDRef, float& outMass) {
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
     outMass = obj->GetMass();
@@ -517,7 +517,7 @@ SERVER_API int __cdecl GetMass(const unsigned int& objIDRef, float& outMass) {
 // Retail: 0x06cf9040
 SERVER_API int __cdecl GetCenterOfMass(const unsigned int& objIDRef, Vector& outCenter) {
 
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
     // The original calls through the CObject even when the class check zeroed it (a null
@@ -532,7 +532,7 @@ SERVER_API int __cdecl GetCenterOfMass(const unsigned int& objIDRef, Vector& out
 // The PhySys call is gated on the physics body (BodyPtr); returns 0 either way.
 // Retail: 0x06cf90b0
 SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& impulse, const Vector& point) {
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
     CObject* cobj = obj->Cobj();
@@ -549,7 +549,7 @@ SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& im
 // Retail: 0x06cf9120
 SERVER_API int __cdecl GetTarget(const unsigned int& objIDRef, unsigned int& outTargetID) {
     outTargetID = 0;
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->GetCObject();
@@ -596,12 +596,12 @@ SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
 
     CSrvGameObject* lookupObj = nullptr;
     CStarSystem* system = nullptr;
-    if ((targetID & 0x3fffffff) != 0) {
+    if ((targetID & FLIDMaker::ID_VALUE_MASK) != 0) {
         if (!Server_FindObject(targetID, lookupObj, system))
             system = nullptr;
     }
     if (system == nullptr) {
-        if ((senderID & 0x3fffffff) == 0) return -4;
+        if ((senderID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
         if (!Server_FindObject(senderID, lookupObj, system))
             system = nullptr;
         if (system == nullptr) return -4;
@@ -610,7 +610,7 @@ SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
     unsigned int voice = voiceID;
     const Costume* cost = costume;
     unsigned int captionIDsCopy = captionIDs;
-    if ((senderID & 0x3fffffff) != 0) {
+    if ((senderID & FLIDMaker::ID_VALUE_MASK) != 0) {
         CBase* const senderBase = Server_LookupLiveObject(senderID);
         if (senderBase != nullptr) {
             CObject* const cobj = senderBase->Cobject();
@@ -653,7 +653,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
 // original's.
 // Retail: 0x06cf93f0
 SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef, EQInfo* eqInfo) {
-    if ((objIDRef & 0x3fffffff) == 0) return EQUIPMENT_RTYPE_BAD_TYPE;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return EQUIPMENT_RTYPE_BAD_TYPE;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindObject(objIDRef, obj, system))                     // system out unused
@@ -708,7 +708,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
 // A lookup miss and a non-CEqObj both return -2.
 // Retail: 0x06cf95f0
 SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerator& enumerator) {
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->GetCObject();
@@ -736,7 +736,7 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
 // Retail: 0x06cf96d0
 SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsigned int& outOccupied) {
     outOccupied = 0;
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->Cobj();
@@ -750,7 +750,7 @@ SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsig
 // Ships only. No scanner returns -2 like a failed lookup; a destroyed scanner returns -3;
 // outs untouched on both.
 SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& radarRange, int& cargoScanRange) {
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->GetCObject();
@@ -770,7 +770,7 @@ SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& radarRange, int&
 // Planets and suns only (CSolar).
 // Retail: 0x06cf9800
 SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& objID, float& outRange) {
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->GetCObject();
@@ -792,7 +792,7 @@ SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& objID, float& outR
 // Retail: 0x06cf9880
 SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, unsigned int& outTarget) {
     outTarget = 0;
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->GetCObject();
@@ -802,7 +802,7 @@ SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, unsigned i
     }
     CEqObj* const ceq = static_cast<CEqObj*>(raw);
     unsigned int secondary = ceq->GetDockTarget();
-    if ((secondary & 0x3fffffff) != 0) {
+    if ((secondary & FLIDMaker::ID_VALUE_MASK) != 0) {
         outTarget = secondary;
     } else {
         outTarget = ceq->GetBase();
@@ -815,7 +815,7 @@ SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, unsigned i
 // hardpoint string, Type its type.
 // Retail: 0x06cf9900
 SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, TerminalInfo& outInfo) {
-    if ((objIDRef & 0x3fffffff) == 0) return -2;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -2;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return -2;
     CObject* const cobj = obj->GetCObject();
@@ -833,7 +833,7 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, 
 // -2.
 // Retail: 0x06cf99a0
 SERVER_API int __cdecl GetGoodID(const unsigned int& objIDRef, unsigned int& outGoodID) {
-    if ((objIDRef & 0x3fffffff) == 0) return -2;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -2;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->GetCObject();
@@ -854,7 +854,7 @@ SERVER_API int __cdecl GetArchetypeID(const unsigned int& goodID, unsigned int& 
 // Solars only, whose type bits lie within the jump gate, airlock gate and jump hole bits.
 // Retail: 0x06cf9a40
 SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int& outTarget1, unsigned int& outTarget2) {
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->GetCObject();
@@ -872,7 +872,7 @@ SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int&
 // owner system is used without a null test.
 // Retail: 0x06cf9ac0
 SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int param) {
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = nullptr;
     CStarSystem* owner = nullptr;
     if (!Server_FindLiveObject(objID, obj, owner)) return -2;
@@ -888,7 +888,7 @@ SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int pa
 // Retail: 0x06cf9b40
 SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Vector& pos,
                                           const int& cameraMode, unsigned int clientID, const char* scriptName) {
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     ServerRequestSpaceScriptInfo payload;
     payload.ObjectID = objIDRef;
     memcpy(&payload.PosXBits, &pos.x, sizeof(float));
@@ -967,7 +967,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
             for (unsigned int index = 0; index < count; ++index) {
                 unsigned int const id = ids[index];
                 unsigned int bits = 0;
-                if ((id & 0x3fffffff) != 0) {
+                if ((id & FLIDMaker::ID_VALUE_MASK) != 0) {
                     CSrvGameObject* const probe = Server_LookupLiveObject(id);
                     if (probe != nullptr) {
                         CObject* const raw = probe->GetCObject();
@@ -978,7 +978,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
                 float otherRadius = 0.0f;
                 Vector other;
                 other = {0.0f, 0.0f, 0.0f};
-                if ((id & 0x3fffffff) != 0) {
+                if ((id & FLIDMaker::ID_VALUE_MASK) != 0) {
                     CSrvGameObject* const obj = Server_LookupLiveObject(id);
                     if (obj != nullptr) {
                         if ((bits & OBJ_PLANET) != 0) {
@@ -1043,7 +1043,7 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
                 other = {0.0f, 0.0f, 0.0f};
                 float otherRadius = 0.0f;
                 unsigned int const id = ids[index];
-                if ((id & 0x3fffffff) != 0) {
+                if ((id & FLIDMaker::ID_VALUE_MASK) != 0) {
                     CSrvGameObject* const obj = Server_LookupLiveObject(id);
                     if (obj != nullptr) {
                         other = obj->GetPosition();
@@ -1075,7 +1075,7 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
 // whatever the gate object is. An in-transit ship goes through Server_TakeInTransit.
 // Retail: 0x06cfa220
 SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& gateID) {
-    if ((shipID & 0x3fffffff) == 0) return -4;
+    if ((shipID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* shipObj = nullptr;
     CStarSystem* shipSystem = nullptr;
     if (!Server_FindLiveObject(shipID, shipObj, shipSystem))
@@ -1107,14 +1107,14 @@ SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& ga
 // Retail: 0x06cfa370
 SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& systemID,
                                  const Vector& pos, const Matrix& orient) {
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = nullptr;
     CStarSystem* ownSystem = nullptr;
     if (!Server_FindLiveObject(objID, obj, ownSystem))
         return -2;
 
     CStarSystem* targetSystem = nullptr;
-    if ((systemID & 0x3fffffff) != 0)
+    if ((systemID & FLIDMaker::ID_VALUE_MASK) != 0)
         targetSystem = SysDB_LookupSystem(systemID);
 
     PhySys::CreateParms parms;
@@ -1146,7 +1146,7 @@ SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& s
 // Retail: 0x06cfa520
 SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned int& dockObjID,
                                int launchType) {
-    if ((launchObjID & 0x3fffffff) == 0) return -4;
+    if ((launchObjID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* launchObj = nullptr;
     CStarSystem* launchSystem = nullptr;
     if (!Server_FindLiveObject(launchObjID, launchObj, launchSystem))
@@ -1191,7 +1191,7 @@ SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int
 // Retail: 0x06cfa6e0
 SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
                              int dockPort, DockHostResponse dockHostResponse) {
-    if ((shipID & 0x3fffffff) == 0) return -4;
+    if ((shipID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     int result = -2;
     CSrvGameObject* const obj = Server_LookupLiveObject(shipID);
     if (obj != nullptr) {
@@ -1257,7 +1257,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
 // Retail: 0x06cfa8d0
 SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned int& targetID,
                                     int dockPort) {
-    if ((shipID & 0x3fffffff) == 0 || (targetID & 0x3fffffff) == 0) return -4;
+    if ((shipID & FLIDMaker::ID_VALUE_MASK) == 0 || (targetID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(shipID);
     if (obj == nullptr) return -2;
 
@@ -1286,7 +1286,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
 // The CSrvShip cast is not tested.
 // Retail: 0x06cfa9f0
 SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRtype responseType) {
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
@@ -1297,7 +1297,7 @@ SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRty
 // FormationResponse with REQUEST_EVENT_TRADELANE; the response is a DockHostResponse.
 // Retail: 0x06cfaa50
 SERVER_API int __cdecl LaneResponse(const unsigned int& objID, int laneParam) {
-    if ((objID & 0x3fffffff) == 0) return -4;
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
@@ -1332,7 +1332,7 @@ SERVER_API int __cdecl SetRelativeHealth(const unsigned int& objIDRef, float rat
 // Retail: 0x06cfab50
 SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent, float& outMax) {
     outCurrent = 0.0f; outMax = 0.0f;
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
     obj->GetStatus(outCurrent, outMax);
@@ -1343,7 +1343,7 @@ SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent
 // Retail: 0x06cfabb0
 SERVER_API int __cdecl GetShieldHealth(const unsigned int& objIDRef, float& outCurrent,
                                         float& outMax, bool& outActive) {
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return -2;
     obj->GetShieldStatus(outCurrent, outMax, outActive);
@@ -1355,7 +1355,7 @@ SERVER_API int __cdecl GetShieldHealth(const unsigned int& objIDRef, float& outC
 SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& objIDRef,
                                                 unsigned int& outNext, unsigned int& outPrev) {
 
-    if ((objIDRef & 0x3fffffff) == 0) return -4;
+    if ((objIDRef & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return -2;
     CObject* const raw = obj->GetCObject();

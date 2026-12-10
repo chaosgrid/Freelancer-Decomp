@@ -903,9 +903,9 @@ void CHUD_Status::Update()
             if (behavior->GetAllowUserSteering() == 0 && !ship->IsUsingTradelane() &&
                 behavior->GetDockingPortStatus() != 0)
             {
-                // Ids 0x63b shown, the cancel caption hidden; with a target of type
+                // IDS_DOCKING shown, the cancel caption hidden; with a target of type
                 // OBJ_TRADELANE_RING, the cancel caption gets the target's caption.
-                m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, 0x63b, 0);
+                m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_DOCKING, 0);
                 m_SpecialModeText->ShowAndActivate();
                 m_SpecialModeTextCancel->HideAndDeactivate();
                 m_DockingOrTradeLaneCaption = 1;
@@ -1150,7 +1150,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
 
     if (TurretView != 0)
     {
-        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IsMouseFlightUnlocked() ? 0x615u : 0x633u, 0);
+        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IsMouseFlightUnlocked() ? IDS_TURRET_VIEW : IDS_TURRET_VIEW_MOUSE_FLIGHT, 0);
         if (tradelane)
         {
             return;
@@ -1158,7 +1158,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     }
     else if (RearView != 0)
     {
-        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, 0x62b, 0);
+        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_REAR_VIEW, 0);
         if (tradelane)
         {
             return;
@@ -1171,7 +1171,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     }
     else
     {
-        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, 0x62c, 0);
+        m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_MOUSE_FLIGHT, 0);
     }
 
     // The cancel caption -- IDS_PRESS_KEY_FOR_FREE_FLIGHT as a format around the name of the

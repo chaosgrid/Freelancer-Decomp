@@ -24,6 +24,7 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Math/X87Trig.h"
+#include "Common/FLIDMaker.h"
 
 #include <cmath>
 #include <list>
@@ -42,8 +43,8 @@ namespace
                                       EQUIP_TYPE_CLOAK;
     static_assert(ATTACHED_NO_SHIELD_MASK == 0x1ee0, "the 0x1ee0 traverser mask");
 
-    // The value bits of an id; an id with none of them set means "none".
-    constexpr unsigned ID_VALUE_MASK = 0x3fffffff;
+    // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
+    constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 } // namespace
 
 // Retail: 0x062a9010

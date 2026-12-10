@@ -208,8 +208,8 @@ namespace
 
     bool IsShortNameShown(unsigned shortName)
     {
-        return shortName != 0 && shortName != 0xffffffff && shortName != 0x30386 &&
-               shortName != 0x303b8;
+        return shortName != 0 && shortName != 0xffffffff && shortName != IDS_SHORT_NAME_BLANK &&
+               shortName != IDS_SHORT_NAME_BLANK_2;
     }
 
     // GetIDsStringWWithRawFallback() into buf; a zero result leaves an empty string (the
@@ -2035,7 +2035,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
 void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
 {
     // The range text -- metres under 2000, "N.NK" under 10000, "NK" under 99999, else
-    // ids 0x3ce.
+    // IDS_RANGE_FAR.
     int const metres = (int)entry.Distance;
     char rangeText[0x2000];
     CNNTextControl* const rangeControl = m_RangeTexts[row];
@@ -2056,7 +2056,7 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
     }
     else
     {
-        m_RangeTexts[row]->SetProperty(TEXT_PROP_SET_IDS, 0x3ce, 0);
+        m_RangeTexts[row]->SetProperty(TEXT_PROP_SET_IDS, IDS_RANGE_FAR, 0);
     }
 }
 

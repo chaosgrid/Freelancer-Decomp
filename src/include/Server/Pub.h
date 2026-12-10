@@ -59,15 +59,30 @@ enum MissionMessageType {
 };
 
 // The State of pub::Player::SetMissionObjectiveState: the script keywords of Content's
-// Act_SetNNState (ACTIVE, FAILED, COMPLETE, INACTIVE). The client's best path list keeps the
-// state in the low nibble of FBestPathWaypoint::ObjectiveState (3 = COMPLETE; 9 and 0xa are the
-// list kinds of EObjectiveState).
+// Act_SetNNState (ACTIVE, FAILED, COMPLETE, INACTIVE). The objective's Type keeps it in its
+// state nibble (MissionObjectiveState).
 enum NNObjectiveState
 {
     NN_OBJECTIVE_ACTIVE = 1,      // ACTIVE
     NN_OBJECTIVE_FAILED = 2,      // FAILED
     NN_OBJECTIVE_COMPLETE = 3,    // COMPLETE
     NN_OBJECTIVE_INACTIVE = 4     // INACTIVE
+};
+
+// pub::Player::MissionObjective::Type, which the client keeps as BestPathWaypoint::
+// ObjectiveState. The low nibble is the objective's state: an NNObjectiveState or one of the
+// two list kinds below. The OBJECTIVE_REQUEST_* bits are one-shot requests the client serves
+// and clears. Content also uses 0x40 and 0x100, which the client does not read; their meaning
+// is not known.
+enum MissionObjectiveState
+{
+    // Marked on the nav map without a stop number; left out of its objective list.
+    OBJECTIVE_STATE_NO_NUMBER = 9,
+    OBJECTIVE_STATE_NUMBERED = 0xa,    // a numbered stop
+    OBJECTIVE_STATE_MASK = 0xf,        // the state nibble
+    OBJECTIVE_REQUEST_PENDING = 0x10,  // StoryStarPushPending (mission-log queue)
+    OBJECTIVE_REQUEST_HISTORY = 0x20,  // StoryStarAddHistory (mission-log history)
+    OBJECTIVE_REQUEST_RESET = 0x80,    // StoryStarReset (story star reset)
 };
 
 // The Buttons bits of pub::Player::PopUpDialog (and the Pressed button of the message 0x30):

@@ -958,7 +958,7 @@ bool CActSetNNHidden::Execute()
 CActSetNNObj::CActSetNNObj(CMissionScript* inMission)
     : CAct(inMission)
     , m_ObjectiveID(0)
-    , m_State(0x3a)
+    , m_State(OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED)
 {
     m_ObjectiveID = CreateID("");
 }

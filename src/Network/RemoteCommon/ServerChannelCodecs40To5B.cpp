@@ -401,10 +401,10 @@ CServerSetDirectivePacket::CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERV
     Directive.GotoMode = GOTO_KIND_NONE;
     Directive.GotoDestination = {0.0f, 0.0f, 0.0f};
     Directive.GotoTargetID = 0;
-    Directive.SplineP1 = RPCDirectiveBlock{0u, 0u, 0u};
-    Directive.SplineP2 = RPCDirectiveBlock{0u, 0u, 0u};
-    Directive.SplineP0 = RPCDirectiveBlock{0u, 0u, 0u};
-    Directive.SplineP3 = RPCDirectiveBlock{0u, 0u, 0u};
+    Directive.SplineP1 = {0.0f, 0.0f, 0.0f};
+    Directive.SplineP2 = {0.0f, 0.0f, 0.0f};
+    Directive.SplineP0 = {0.0f, 0.0f, 0.0f};
+    Directive.SplineP3 = {0.0f, 0.0f, 0.0f};
     Directive.GotoRange = 0.0f;
     Directive.GotoSpeed = 0.0f;
     Directive.GotoFlyThrough = 0;

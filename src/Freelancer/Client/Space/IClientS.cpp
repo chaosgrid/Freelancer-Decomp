@@ -62,6 +62,7 @@
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
+#include "Common/FLIDMaker.h"
 
 #include <list>
 #include <stdint.h>
@@ -1174,7 +1175,7 @@ void IClientImpl::SendServerLand(unsigned int /*clientID*/, const ServerLandInfo
             (dock != nullptr)
                 ? ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR)->GetDockTarget()
                 : info.BaseID;
-        if ((enterBase & 0x3fffffff) != 0 && Universe::GetBase(enterBase) == nullptr)
+        if ((enterBase & FLIDMaker::ID_VALUE_MASK) != 0 && Universe::GetBase(enterBase) == nullptr)
         {
             return;
         }
@@ -1848,18 +1849,10 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*clientID*/, const
         op.GotoKind = info.GotoMode;
         op.Destination = info.GotoDestination;
         op.TargetID = info.GotoTargetID;
-        op.SplineP1X = info.SplineP1.XBits;
-        op.SplineP1Y = info.SplineP1.YBits;
-        op.SplineP1Z = info.SplineP1.ZBits;
-        op.SplineP2X = info.SplineP2.XBits;
-        op.SplineP2Y = info.SplineP2.YBits;
-        op.SplineP2Z = info.SplineP2.ZBits;
-        op.SplineP0X = info.SplineP0.XBits;
-        op.SplineP0Y = info.SplineP0.YBits;
-        op.SplineP0Z = info.SplineP0.ZBits;
-        op.SplineP3X = info.SplineP3.XBits;
-        op.SplineP3Y = info.SplineP3.YBits;
-        op.SplineP3Z = info.SplineP3.ZBits;
+        op.SplineP1 = info.SplineP1;
+        op.SplineP2 = info.SplineP2;
+        op.SplineP0 = info.SplineP0;
+        op.SplineP3 = info.SplineP3;
         op.ArrivalRange = info.GotoRange;
         op.MaxSpeed = info.GotoSpeed;
         op.FlyThrough = info.GotoFlyThrough;

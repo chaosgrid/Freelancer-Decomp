@@ -75,7 +75,7 @@ static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned 
 // one of two flags. Zone and flag ops, and unknown ops, return 4.
 // Retail: 0x06d5c8d0
 SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
-    if ((flid & 0x3fffffff) == 0) return (OpRtype)4;
+    if ((flid & FLIDMaker::ID_VALUE_MASK) == 0) return (OpRtype)4;
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return (OpRtype)4;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -190,7 +190,7 @@ static const SubmitDirectiveBehavior g_SubmitDirectiveBehaviors[] = {
 // to that player's client (player branch); otherwise to the AI.
 // Retail: 0x06d5cbb0
 SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
-    if ((flid & 0x3fffffff) == 0) return (OpRtype)4;
+    if ((flid & FLIDMaker::ID_VALUE_MASK) == 0) return (OpRtype)4;
     if (!op->Validate()) return OP_R_TYPE_INVALID;
 
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
@@ -245,18 +245,10 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
             info.GotoMode = directiveGotoOp->GotoKind;
             info.GotoDestination = directiveGotoOp->Destination;
             info.GotoTargetID = directiveGotoOp->TargetID;
-            info.SplineP1.XBits = directiveGotoOp->SplineP1X;
-            info.SplineP1.YBits = directiveGotoOp->SplineP1Y;
-            info.SplineP1.ZBits = directiveGotoOp->SplineP1Z;
-            info.SplineP2.XBits = directiveGotoOp->SplineP2X;
-            info.SplineP2.YBits = directiveGotoOp->SplineP2Y;
-            info.SplineP2.ZBits = directiveGotoOp->SplineP2Z;
-            info.SplineP0.XBits = directiveGotoOp->SplineP0X;
-            info.SplineP0.YBits = directiveGotoOp->SplineP0Y;
-            info.SplineP0.ZBits = directiveGotoOp->SplineP0Z;
-            info.SplineP3.XBits = directiveGotoOp->SplineP3X;
-            info.SplineP3.YBits = directiveGotoOp->SplineP3Y;
-            info.SplineP3.ZBits = directiveGotoOp->SplineP3Z;
+            info.SplineP1 = directiveGotoOp->SplineP1;
+            info.SplineP2 = directiveGotoOp->SplineP2;
+            info.SplineP0 = directiveGotoOp->SplineP0;
+            info.SplineP3 = directiveGotoOp->SplineP3;
             info.GotoRange = directiveGotoOp->ArrivalRange;
             info.GotoSpeed = directiveGotoOp->MaxSpeed;
             info.GotoFlyThrough = directiveGotoOp->FlyThrough;

@@ -54,9 +54,8 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The value bits of a base, room or location id; the top two bits are flags. An id with no
-    // value bit counts as no id.
-    constexpr unsigned ID_VALUE_MASK = 0x3fffffff;
+    // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
+    constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 
     // Raised by EnterGameflowBase; while it is set ApplyLocationAudio keeps a music / ambience
     // whose loop flag is clear, and it clears the flag itself. No other writer.

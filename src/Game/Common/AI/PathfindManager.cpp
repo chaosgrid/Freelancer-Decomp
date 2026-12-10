@@ -35,7 +35,7 @@
 void PathfindManager::ObstacleReaction::ResetState()
 {
     // In the original's store order.
-    State = 3;
+    State = REACTION_IDLE;
     LastObstacleTag = 0;
     Heading.z = 0.0f;
     Heading.y = 0.0f;
@@ -345,7 +345,7 @@ void PathfindManager::RefreshAvoidance()
     m_AvoidPointScale = 1.0f;
     m_AvoidRecordSource = AVOID_SOURCE_NONE;
     AvoidSource kind;
-    if (SelectAvoidancePoint(&m_AvoidTargetPoint, &m_AvoidPointScale, &kind) == 0)
+    if (SelectAvoidancePoint(&m_AvoidTargetPoint, &m_AvoidPointScale, &kind) == AVOID_POINT_FOUND)
     {
         // A point record.
         m_AvoidPointContact = m_Avoidance.HasContact;
@@ -395,11 +395,13 @@ void PathfindManager::RefreshAvoidance()
 }
 
 // Retail: 0x062dda10
-int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outKind)
+PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* outPoint,
+                                                                       float* outScale,
+                                                                       AvoidSource* outKind)
 {
     if (m_ObstacleAvoidanceEnabled == 0 || m_AvoidPointAllowed == 0)
     {
-        return 2;
+        return AVOID_POINT_NONE;
     }
 
     // The user-zone exit direction first.
@@ -414,10 +416,10 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Avo
         Vector const reach{ exitDirection.x * 100.0f, exitDirection.y * 100.0f, exitDirection.z * 100.0f };
         *outPoint = Vector{ reach.x + xform.translation.x, reach.y + xform.translation.y,
                             reach.z + xform.translation.z };
-        return 0;
+        return AVOID_POINT_FOUND;
     }
 
-    if (m_Reaction.State != 3)
+    if (m_Reaction.State != REACTION_IDLE)
     {
         // x and y are summed unrounded, z is rounded first.
         IObjRW* const self = m_Owner->OwnerObject();
@@ -445,7 +447,7 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Avo
             }
         }
 
-        // A point within 1 of the world origin still answers 2 (unordered too).
+        // A point within 1 of the world origin still answers AVOID_POINT_NONE (unordered too).
         *outKind = AVOID_SOURCE_REACTION;
         m_LastAvoidPointKind = AVOID_SOURCE_REACTION;
         double const lengthSq = static_cast<double>(outPoint->x) * outPoint->x
@@ -453,9 +455,9 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Avo
                                 + static_cast<double>(outPoint->z) * outPoint->z;
         if (!(lengthSq > 1.0))
         {
-            return 2;
+            return AVOID_POINT_NONE;
         }
-        return 0;
+        return AVOID_POINT_FOUND;
     }
 
     // The avoidance point, unless its contact is the excluded m_AvoidExcludeID.
@@ -467,11 +469,11 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Avo
         *outScale = m_Avoidance.GetCloseRateScale();
         *outKind = AVOID_SOURCE_AVOIDANCE;
         m_LastAvoidPointKind = AVOID_SOURCE_AVOIDANCE;
-        return 0;
+        return AVOID_POINT_FOUND;
     }
     *outKind = AVOID_SOURCE_NONE;
     m_LastAvoidPointKind = AVOID_SOURCE_NONE;
-    return 2;
+    return AVOID_POINT_NONE;
 }
 
 // Retail: 0x062de050

@@ -121,7 +121,7 @@ public:
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
     Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;

@@ -120,7 +120,7 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
 
             lootObject->Init(parms);
 
-            if ((record->MarkForPlayer & 0x3fffffff) != 0)
+            if ((record->MarkForPlayer & FLIDMaker::ID_VALUE_MASK) != 0)
                 obj->MarkForPlayer(record->MarkForPlayer, 1);
 
             obj->EnterSystem(this, nullptr);
@@ -178,7 +178,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     CMine::CreateParms parms;
 
     parms.ID = maker->AllocateObjectID();
-    if ((parms.ID & 0x3fffffff) == 0)
+    if ((parms.ID & FLIDMaker::ID_VALUE_MASK) == 0)
     {
         // The mine wrapper built above is neither entered nor freed, as in the original.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
@@ -263,7 +263,7 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
     CCounterMeasure::CreateParms parms;
 
     parms.ID = maker->AllocateObjectID();
-    if ((parms.ID & 0x3fffffff) == 0)
+    if ((parms.ID & FLIDMaker::ID_VALUE_MASK) == 0)
     {
         // The wrapper built above is neither entered nor freed.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
@@ -323,7 +323,7 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     }
 
     unsigned int const id = maker->AllocateObjectID();
-    if ((id & 0x3fffffff) == 0)
+    if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x44d,
@@ -600,7 +600,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.Dynamic = req.Dynamic;
     cs->Init(parms);
 
-    if ((req.MarkPlayerID & 0x3fffffff) != 0)
+    if ((req.MarkPlayerID & FLIDMaker::ID_VALUE_MASK) != 0)
         wrapper->MarkForPlayer(req.MarkPlayerID, 1);
 
     wrapper->EnterSystem(this, nullptr);
@@ -720,7 +720,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     state.EquipIDs = req.EquipIDs;
     state.Data = req.EquipStateData;
 
-    if ((req.MarkPlayerID & 0x3fffffff) != 0)
+    if ((req.MarkPlayerID & FLIDMaker::ID_VALUE_MASK) != 0)
         wrapper->MarkForPlayer(req.MarkPlayerID, 1);
 
     wrapper->EnterSystem(this, nullptr);

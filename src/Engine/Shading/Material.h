@@ -41,7 +41,7 @@ public:
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
     Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
@@ -123,7 +123,7 @@ enum SinglePassParam
 class CSinglePassMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
@@ -174,7 +174,7 @@ enum DcDtEtParam
 class CDcDtEtMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
@@ -238,7 +238,7 @@ enum AtmosphereParam
 class CAtmosphereMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
@@ -285,7 +285,7 @@ enum BtDetailParam
 class CBtDetailMapMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
@@ -335,7 +335,7 @@ enum DetailMapParam
 class CDetailMap2PassMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
@@ -364,7 +364,7 @@ protected:
 class CDetailMapMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     const char* __thiscall ClassName() override;
@@ -434,7 +434,7 @@ protected:
 class CIllumDetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
@@ -450,7 +450,7 @@ protected:
 class CMasked2DetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
@@ -512,7 +512,7 @@ public:
 class CNullMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
@@ -607,7 +607,7 @@ public:
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
     Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;

@@ -48,7 +48,7 @@ CWire2Material::CWire2Material()
 }
 
 // Retail: 0x066fc0d0
-Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
     ApplyInitialRenderStates(nullptr);
     PipelineVerifyState(m_Pipeline);

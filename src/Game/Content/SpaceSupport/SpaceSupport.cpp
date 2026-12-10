@@ -794,9 +794,9 @@ namespace
     void CSpaceSupport::OnFormationRequest(pub::Controller::ShipRequestMessage const* request)
     {
         CSystemInfo* system = FindSystemInfo(&request->SystemID);
-        int const result =
+        FormationRtype const result =
             HandleFormationRequest(&request->ShipID, &request->TargetID, system);
-        if (result == 0)
+        if (result == FORMATION_RTYPE_OK)
         {
             // The ship (not null-tested) leaves its old formation state, is told OK, and
             // follows a docking leader.
@@ -807,7 +807,7 @@ namespace
         }
         else
         {
-            pub::SpaceObj::FormationResponse(request->ShipID, (FormationRtype)result);
+            pub::SpaceObj::FormationResponse(request->ShipID, result);
         }
     }
 

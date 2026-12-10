@@ -269,7 +269,7 @@ Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
 }
 
 // Retail: 0x06eb40f0
-Genresult DACOM_API CBatchedMaterial::ApplyVerify(void* context, void* extra)
+Genresult DACOM_API CBatchedMaterial::ApplyVerify(void* context, float extra)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;

@@ -12,7 +12,6 @@
 #include "DACOM/IIDs.h"
 #include "DALib/DALib.h"
 #include "GameFlow/RoomControl.h"
-#include "Port/BitCast.h"
 #include "ReadFile/ReadFile.h"
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
@@ -224,8 +223,7 @@ namespace Archetype
         // For a cache hit and a fresh load alike, with no library null test.
         if (forceApply && entry->MaterialID != -1)
         {
-            DALib::g_MaterialLib->ApplyVerifyGroup(
-                entry->MaterialID, nullptr, BitCast<void*>(1.0f));
+            DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
         }
 
@@ -268,8 +266,7 @@ namespace Archetype
 
         if (entry != nullptr && forceApply && entry->MaterialID != -1)
         {
-            DALib::g_MaterialLib->ApplyVerifyGroup(
-                entry->MaterialID, nullptr, BitCast<void*>(1.0f));
+            DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
         }
         return entry;
@@ -311,8 +308,7 @@ namespace Archetype
         EnterCriticalSection(&g_MaterialCacheLock.Cs);
         if (entry->MaterialID != -1)
         {
-            DALib::g_MaterialLib->ApplyVerifyGroup(
-                entry->MaterialID, nullptr, BitCast<void*>(1.0f));
+            DALib::g_MaterialLib->ApplyVerifyGroup(entry->MaterialID, nullptr, 1.0f);
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
         }
         LeaveCriticalSection(&g_MaterialCacheLock.Cs);

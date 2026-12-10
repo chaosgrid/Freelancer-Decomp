@@ -214,7 +214,7 @@ struct IReverbControl : IDAComponent
     // ThornScene sends four dwords to each.
     virtual Genresult DACOM_API SetReverb(unsigned int environment, float volume, float decay,
                                           float damping) = 0;
-    virtual Genresult DACOM_API GetReverb(float* outEnvironment, float* outVolume,
+    virtual Genresult DACOM_API GetReverb(unsigned int* outEnvironment, float* outVolume,
                                           float* outDecay, float* outDamping) = 0;
 };
 

@@ -786,7 +786,7 @@ int CThornEntity::InnerBindControls(void* engineObj)
     {
         BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
         BindQi(engineObj, Iids::g_LightControl, m_LightControl, result);
-        BindQi(engineObj, Iids::D3DLightControl, m_D3DLightControl, result);
+        BindQi(engineObj, Iids::g_D3DLightControl, m_D3DLightControl, result);
         BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
     }
     else if (type == THORN_ENTITY_SOUND)

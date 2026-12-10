@@ -154,7 +154,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     if (!(size.x > 0.0f)) return -4;
     if (!(size.y > 0.0f)) return -4;
     if (!(size.z > 0.0f)) return -4;
-    if ((systemID & 0x3fffffff) == 0) return -4;
+    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
 
     CServerPhantom* const ph = new CServerPhantom();
     PhySys::PhantomParms parms;
@@ -181,7 +181,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
                               unsigned int typeMask, void*& outHandle) {
     if (g_PhantomPumpBusy) return -5;
     if (!(radius > 0.0f)) return -4;
-    if ((systemID & 0x3fffffff) == 0) return -4;
+    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
 
     CServerPhantom* const ph = new CServerPhantom();
     PhySys::PhantomParms parms;

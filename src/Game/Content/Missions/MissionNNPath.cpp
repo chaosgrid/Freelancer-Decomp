@@ -275,20 +275,19 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
         CMissionObjective* objective = *it;
         if (!objective->BuildDescription())
             continue;
+        unsigned int type = OBJECTIVE_STATE_NUMBERED;
         if (m_State == NN_PATH_HEARTBEAT_SEEN || m_State == NN_PATH_ARRIVED)
         {
-            objective->Objective.Type = index != 0 ? 9u : 0x3au;
+            type = OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED;
             m_State = NN_PATH_TIMER_RUNNING;
         }
         else if (launched)
         {
-            objective->Objective.Type = index != 0 ? 9u : 0x1au;
+            type = OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED;
             m_State = NN_PATH_TIMER_RUNNING;
         }
-        else
-        {
-            objective->Objective.Type = index != 0 ? 9u : 0xau;
-        }
+        // Every objective but the first is unnumbered.
+        objective->Objective.Type = index != 0 ? (unsigned int)OBJECTIVE_STATE_NO_NUMBER : type;
         sent[(size_t)index].Type = objective->Objective.Type;
         sent[(size_t)index].Description = objective->Objective.Description;
         ++index;

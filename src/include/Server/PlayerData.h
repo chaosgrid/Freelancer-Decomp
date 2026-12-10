@@ -396,7 +396,7 @@ private:
 public:
     // There is no "active" flag and no in-room / in-base flag: occupancy is ClientID != 0
     // (PlayerDB::IsValid) and the room / base tests are the masked ids themselves
-    // (`id & 0x3fffffff`).
+    // (FLIDMaker::ID_VALUE_MASK).
     unsigned int CurrentLocation;     // location ID
     unsigned int CurrentBase;         // base ID
 
@@ -411,7 +411,7 @@ public:
     //   Written: BaseEnter (= base id), BaseExit, the internal-login clear (LoginAccount),
     //     the slot teardown and the slot ctor (= 0). CharacterSelect and PlayerDB::Cleanup's
     //     undock (PlayerDB_LeaveBase) leave it alone.
-    //   Read: BaseEnter (`& 0x3fffffff` must be 0), BaseExit (!= 0, then == base), and the
+    //   Read: BaseEnter (no value bit may be set), BaseExit (!= 0, then == base), and the
     //     MP gate of ReqShipArch, ReqHullStatus, ReqCollisionGroups, ReqEquipment,
     //     ReqAddItem, ReqRemoveItem, ReqModifyItem, ReqSetCash and ReqChangeCash:
     //     `SinglePlayer() || dword != 0` (unmasked test).

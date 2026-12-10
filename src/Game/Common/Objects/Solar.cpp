@@ -139,7 +139,7 @@ void CSolar::Init(CreateParms const& parms)
     if ((m_TypeBits & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
                      OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0 &&
         (m_TypeBits & OBJ_PLANET) == 0 &&
-        (dockWithBaseID & 0x3fffffff) == 0 && (m_DestSystem & 0x3fffffff) == 0)
+        (dockWithBaseID & FLIDMaker::ID_VALUE_MASK) == 0 && (m_DestSystem & FLIDMaker::ID_VALUE_MASK) == 0)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: %s is dockable, but doesn't have a valid base or system to go to ",
@@ -693,7 +693,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         {
             unsigned const systemID = Universe::GetSystemID(reader.GetValueString(0));
             parms.DestSystem = systemID;
-            if ((systemID & 0x3fffffff) == 0)
+            if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Jumpgate has invalid destination: %s\n",
                       "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x218, reader.GetValueString(0));

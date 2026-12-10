@@ -60,7 +60,7 @@ unsigned GetPlayerCharacterID();
 // IClientImpl::SendServerRequestCreateShipResp (REQUESTCREATESHIPRESP): marks the answer
 // arrived and stores result and characterID. The waiter on the answer is CSpaceApp::Init.
 void SetPlayerCreateShipResponse(unsigned char result, unsigned characterID);
-// id & 0x3fffffff non-zero and equal to the ship id the spawn stores.
+// id has a value bit set (FLIDMaker::ID_VALUE_MASK) and equals the ship id the spawn stores.
 bool IsPlayerShipID(unsigned id);
 // The ship id itself -- read directly by the system-switch step, which hands it to
 // IServer::SystemSwitchOutComplete.

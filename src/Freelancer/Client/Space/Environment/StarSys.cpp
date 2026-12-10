@@ -165,7 +165,7 @@ namespace
             IDString nick;
             nick.ID = CreateID(name);
             unsigned const id = Archetype::GetSolarID(nick);
-            if ((id & 0x3fffffff) != 0)
+            if ((id & FLIDMaker::ID_VALUE_MASK) != 0)
                 arch = Archetype::GetSolar(id);
             else
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unknown Solar archetype (%s)\n",
@@ -176,7 +176,7 @@ namespace
             IDString nick;
             nick.ID = CreateID(name);
             unsigned const id = Archetype::GetAsteroidID(nick);
-            if ((id & 0x3fffffff) != 0)
+            if ((id & FLIDMaker::ID_VALUE_MASK) != 0)
                 arch = Archetype::GetAsteroid(id);
             else
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unknown Asteroid archetype (%s)\n",

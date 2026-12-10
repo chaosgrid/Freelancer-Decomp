@@ -92,7 +92,7 @@ void CMissionPlayer::SendObjectives()
             objective->Index = -1;
             continue;
         }
-        if (m_ForceResendObjectives == 0 && (objective->Objective.Type & 0x10) != 0)
+        if (m_ForceResendObjectives == 0 && (objective->Objective.Type & OBJECTIVE_REQUEST_PENDING) != 0)
         {
             // Already sent (IsSame on a kept clone)?
             bool known = false;
@@ -107,7 +107,8 @@ void CMissionPlayer::SendObjectives()
             }
             if (known)
             {
-                // Clear 0x100 if set; else 0x20, and then 0x40 if set, otherwise 0x10.
+                // Clear 0x100 if set; else the history request, and then 0x40 if set,
+                // otherwise the pending request. 0x40 and 0x100 have no known meaning.
                 unsigned int type = objective->Objective.Type;
                 if ((type & 0x100) != 0)
                 {
@@ -115,13 +116,13 @@ void CMissionPlayer::SendObjectives()
                 }
                 else
                 {
-                    if ((type & 0x20) != 0)
-                        objective->Objective.Type = type & ~0x20u;
+                    if ((type & OBJECTIVE_REQUEST_HISTORY) != 0)
+                        objective->Objective.Type = type & ~(unsigned int)OBJECTIVE_REQUEST_HISTORY;
                     type = objective->Objective.Type;
                     if ((type & 0x40) != 0)
                         objective->Objective.Type = type & ~0x40u;
                     else
-                        objective->Objective.Type = type & ~0x10u;
+                        objective->Objective.Type = type & ~(unsigned int)OBJECTIVE_REQUEST_PENDING;
                 }
             }
             else
@@ -134,7 +135,8 @@ void CMissionPlayer::SendObjectives()
             }
         }
         if (objective->IDs == 1)
-            objective->Objective.Type = (objective->Objective.Type & 0x80) | 9;
+            objective->Objective.Type =
+                (objective->Objective.Type & OBJECTIVE_REQUEST_RESET) | OBJECTIVE_STATE_NO_NUMBER;
         objective->Index = (int)index;
         sent[index].Type = objective->Objective.Type;
         sent[index].Description = objective->Objective.Description;
@@ -153,7 +155,7 @@ void CMissionPlayer::ClearObjectives()
     m_Objectives.Clear();
 }
 
-// The placeholder gets Type 0x89 with no null test. temp is destroyed before
+// The placeholder gets its Type with no null test. temp is destroyed before
 // backup; both delete their elements.
 // Retail: 0x06f1cee0
 void CMissionPlayer::SendPlaceholderObjective()
@@ -165,7 +167,7 @@ void CMissionPlayer::SendPlaceholderObjective()
     CreateMissionObjective(NNOBJ_TEXT, m_Mission, &placeholder);
     if (placeholder != nullptr)
         temp.PushBack(placeholder);
-    placeholder->Objective.Type = 0x89;
+    placeholder->Objective.Type = OBJECTIVE_REQUEST_RESET | OBJECTIVE_STATE_NO_NUMBER;
 
     m_Objectives = temp;
     SendObjectives();

@@ -1029,18 +1029,10 @@ public:
         Wire.GotoMode = GOTO_KIND_NONE;
         Wire.GotoDestination = {0.0f, 0.0f, 0.0f};
         Wire.GotoTargetID = 0;
-        Wire.SplineP1.XBits = 0;
-        Wire.SplineP1.YBits = 0;
-        Wire.SplineP1.ZBits = 0;
-        Wire.SplineP2.XBits = 0;
-        Wire.SplineP2.YBits = 0;
-        Wire.SplineP2.ZBits = 0;
-        Wire.SplineP0.XBits = 0;
-        Wire.SplineP0.YBits = 0;
-        Wire.SplineP0.ZBits = 0;
-        Wire.SplineP3.XBits = 0;
-        Wire.SplineP3.YBits = 0;
-        Wire.SplineP3.ZBits = 0;
+        Wire.SplineP1 = {0.0f, 0.0f, 0.0f};
+        Wire.SplineP2 = {0.0f, 0.0f, 0.0f};
+        Wire.SplineP0 = {0.0f, 0.0f, 0.0f};
+        Wire.SplineP3 = {0.0f, 0.0f, 0.0f};
         Wire.GotoRange = 0.0f;
         Wire.GotoSpeed = 0.0f;
         Wire.GotoFlyThrough = 0;
@@ -1647,10 +1639,10 @@ public:
 class CClientObjectCollisionPacket : public CDAPacket {
 public:
     CClientObjectCollisionPacket() : CDAPacket(FLPACKET_CLIENT_OBJCOLLISION) {
-        Wire.ObjectID = 0;
-        Wire.SubObjID = 0;
-        Wire.TargetObjectID = 0;
+        Wire.TargetID = 0;
         Wire.TargetSubObjID = 0;
+        Wire.SourceID = 0;
+        Wire.SourceSubObjID = 0;
         Wire.DamageBits = 0;
     }
     PayloadClientObjCollision Wire;

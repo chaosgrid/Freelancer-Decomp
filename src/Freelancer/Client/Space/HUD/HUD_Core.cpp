@@ -197,17 +197,17 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
     Vector const healthPos = {0.005f, -0.376f, -1.0f};
     m_HealthBar = CreateStaticControl("HealthBar", "Interface\\hud\\HUD_hullgauge.3db", &healthPos,
                                     nullptr, &barHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
-    m_HealthBar->SetProperty(WIN_PROP_TOOL_TIP, 0x470, 0);
+    m_HealthBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_PLAYER_SHIP_HULL_HEALTH, 0);
 
     Vector const shieldPos = {0.005f, -0.366f, -1.0f};
     m_ShieldBar = CreateStaticControl("ShieldBar", "Interface\\hud\\HUD_shieldgauge.3db", &shieldPos,
                                     nullptr, &barHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
-    m_ShieldBar->SetProperty(WIN_PROP_TOOL_TIP, 0x471, 0);
+    m_ShieldBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_PLAYER_SHIELD_STATUS, 0);
 
     Vector const powerPos = {0.005f, -0.355f, -1.0f};
     m_PowerBar = CreateStaticControl("PowerBar", "Interface\\hud\\HUD_energygauge.3db", &powerPos,
                                    nullptr, &barHalf, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
-    m_PowerBar->SetProperty(WIN_PROP_TOOL_TIP, 0x3f2, 0);
+    m_PowerBar->SetProperty(WIN_PROP_TOOL_TIP, IDS_TIP_AVAILABLE_POWER, 0);
 
     Vector const velocityPos = {0.108f, 0.008f, 0.0f};
     m_VelocityText = CreateTextControl("VelocityText", "Normal", &velocityPos, nullptr, 0.056f, 0.03f,
@@ -490,7 +490,7 @@ void CHUD_Core::Draw()
         m_LastVelocity = speedInt;
         if (speedInt > 999)
         {
-            m_VelocityText->SetProperty(TEXT_PROP_SET_IDS, 0x526, 0);
+            m_VelocityText->SetProperty(TEXT_PROP_SET_IDS, IDS_VELOCITY_DASHES, 0);
         }
         else
         {

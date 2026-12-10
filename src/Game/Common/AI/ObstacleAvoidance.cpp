@@ -908,12 +908,10 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
     return true;
 }
 
-// Returns 4 for "no reaction", 0 after committing a reaction, or NudgeObstaclePathPoint's own
-// non-zero result.
 // Retail: 0x062dc840
-int PathfindManager::ClassifyObstaclePhase()
+PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
 {
-    m_Reaction.State = 3;
+    m_Reaction.State = REACTION_IDLE;
     m_Reaction.LastObstacleTag = 0;
     m_Reaction.Heading.z = 0.0f;
     m_Reaction.Heading.y = 0.0f;
@@ -930,7 +928,7 @@ int PathfindManager::ClassifyObstaclePhase()
     // Formation never reacts.
     int const behaviorIndex = owner->GetCurrentBehaviorIndex();
     if (behaviorIndex == BEHAVIOR_FORMATION)
-        return 4;
+        return OBSTACLE_PHASE_NO_OBSTACLE;
 
     int const lookaheadBehaviors[6] = { BEHAVIOR_BUZZ, BEHAVIOR_TRAIL, BEHAVIOR_EVADE,
                                         BEHAVIOR_LARGE_SHIP, BEHAVIOR_STRAFE,
@@ -956,7 +954,7 @@ int PathfindManager::ClassifyObstaclePhase()
         if (!flagA)
         {
             m_BlendEnabled = false;
-            return 4;
+            return OBSTACLE_PHASE_NO_OBSTACLE;
         }
         m_BlendEnabled = true;
         Vector const localAhead{ 0.0f, 0.0f, -2000.0f };
@@ -973,13 +971,13 @@ int PathfindManager::ClassifyObstaclePhase()
     float throttle = 1.0f;
     owner->OwnerObject()->GetThrottle(throttle);
     if ((double)(throttle) < 0.1)
-        return 4;
+        return OBSTACLE_PHASE_NO_OBSTACLE;
 
-    // The return value is ignored; only a null list returns 4.
+    // The return value is ignored; only a null list returns OBSTACLE_PHASE_NO_OBSTACLE.
     ScanList const* candidateList = nullptr;
     owner->GetSys()->Timers.GetOwnScanList(candidateList, OBSTACLE_SOLAR_TYPE_MASK);
     if (candidateList == nullptr)
-        return 4;
+        return OBSTACLE_PHASE_NO_OBSTACLE;
 
     SpatialQueryResult nearby;
     nearby.Count = 0;
@@ -1077,7 +1075,7 @@ int PathfindManager::ClassifyObstaclePhase()
     }
 
     if (bestCandidate == nullptr)
-        return 4;
+        return OBSTACLE_PHASE_NO_OBSTACLE;
 
     // Goto: a winner sitting on the target (within 1.0) does not count; unordered continues.
     if (behaviorIndex == BEHAVIOR_GOTO)
@@ -1088,7 +1086,7 @@ int PathfindManager::ClassifyObstaclePhase()
         double const DZ = (double)(winnerPos.z) - workingTarget.z;
         double const distance = InlineFastLength((DX * DX + DZ * DZ) + DY * DY);
         if (distance <= 1.0)
-            return 4;
+            return OBSTACLE_PHASE_NO_OBSTACLE;
     }
 
     m_CachedObstacleID = bestCandidate->GetID();
@@ -1130,7 +1128,7 @@ int PathfindManager::ClassifyObstaclePhase()
                     // Within 500 (or unordered): head away from the slot midpoint. z is
                     // rounded and squared as z * float(z).
                     m_Reaction.ActiveSlot = bestSlot;
-                    m_Reaction.State = 1;
+                    m_Reaction.State = REACTION_ESCAPE;
                     m_Reaction.LastObstacleTag = bestCandidate->GetID();
                     m_Reaction.InReaction = true;
                     Vector mid;
@@ -1145,7 +1143,7 @@ int PathfindManager::ClassifyObstaclePhase()
                     m_Reaction.Heading.x = -(float)(MX * inv);
                     m_Reaction.Heading.y = -(float)(MY * inv);
                     m_Reaction.Heading.z = -(float)((double)(mZf) * inv);
-                    return 0;
+                    return OBSTACLE_PHASE_COMMITTED;
                 }
             }
         }
@@ -1153,10 +1151,10 @@ int PathfindManager::ClassifyObstaclePhase()
 
     // The shared commit. The normalisation has no zero test; InReaction is set when the heading
     // is more than ~60 degrees off the ship's forward.
-    auto commitReaction = [&](Vector const& outPoint) -> int
+    auto commitReaction = [&](Vector const& outPoint) -> ObstaclePhase
     {
         m_Reaction.ActiveSlot = bestSlot;
-        m_Reaction.State = 0;
+        m_Reaction.State = REACTION_DEFLECT;
         m_Reaction.LastObstacleTag = bestCandidate->GetID();
         m_Reaction.InReaction = false;
         Vector& heading = m_Reaction.Heading;
@@ -1175,7 +1173,7 @@ int PathfindManager::ClassifyObstaclePhase()
                               -(double)(rotation.e[0][2]) * heading.x;
         if (facing < 0.5)
             m_Reaction.InReaction = true;
-        return 0;
+        return OBSTACLE_PHASE_COMMITTED;
     };
 
     Vector outPoint;
@@ -1183,7 +1181,7 @@ int PathfindManager::ClassifyObstaclePhase()
     {
         int const nudge = NudgeObstaclePathPoint(bestSlot, workingTarget, *shipXform, &outPoint,
                                                  m_Reaction.CloseEncounter);
-        return nudge == 0 ? commitReaction(outPoint) : nudge;
+        return nudge == 0 ? commitReaction(outPoint) : (ObstaclePhase)nudge;
     }
 
     if (hasCloseFlags)
@@ -1208,7 +1206,7 @@ int PathfindManager::ClassifyObstaclePhase()
         rayDir.y = (float)(RY * inv);
         rayDir.z = (float)((double)(rZf) * inv);
         if (!RaySphereIntersect(shipXform->translation, rayDir, center, sphereRadius, nullptr))
-            return 4;
+            return OBSTACLE_PHASE_NO_OBSTACLE;
     }
     else
     {
@@ -1216,31 +1214,31 @@ int PathfindManager::ClassifyObstaclePhase()
         CObject* const exclude = ObjectCast<CSimple>(const_cast<CObject*>(cobj), CObject::CLASS_SIMPLE);
         PhySys::RayHit hit[1];
         if (PhySys::FindRayIntersect(exclude, shipXform->translation, workingTarget, hit, 1) == 0)
-            return 4;
+            return OBSTACLE_PHASE_NO_OBSTACLE;
     }
 
     int const nudge = NudgeObstaclePathPoint(bestSlot, workingTarget, *shipXform, &outPoint, false);
-    return nudge == 0 ? commitReaction(outPoint) : nudge;
+    return nudge == 0 ? commitReaction(outPoint) : (ObstaclePhase)nudge;
 }
 
 // Retail: 0x062dc590
 void PathfindManager::UpdateHeadingBlend(float dt)
 {
     // The ship transform is fetched before any branch.
-    int const phase = ClassifyObstaclePhase();
+    ObstaclePhase const phase = ClassifyObstaclePhase();
     Transform const* const shipXform = ResolveShipTransform(m_Owner);
 
     Vector& heading = m_Reaction.Heading;
     float& timer = m_BlendTimer;
 
-    if (phase == 0)
+    if (phase == OBSTACLE_PHASE_COMMITTED)
     {
         m_BlendStart = heading;
         timer = 4.0f;
         return;
     }
 
-    if (phase != 1)
+    if (phase != OBSTACLE_PHASE_TOO_CLOSE)
     {
         // The unrounded difference is compared; NaN continues.
         double const newTimer = (double)(timer) - dt;
@@ -1298,16 +1296,16 @@ void PathfindManager::UpdateHeadingBlend(float dt)
 
             m_Reaction.LastObstacleTag = 0;
             m_Reaction.InReaction = false;
-            m_Reaction.State = 2;
+            m_Reaction.State = REACTION_BLEND;
             heading = newHeading;
             return;
         }
     }
 
-    // Full reset: phase 1, timer expired, or blending disabled.
+    // Full reset: OBSTACLE_PHASE_TOO_CLOSE, timer expired, or blending disabled.
     timer = 0.0f;
     m_Reaction.LastObstacleTag = 0;
-    m_Reaction.State = 3;
+    m_Reaction.State = REACTION_IDLE;
     heading = Vector{ 0.0f, 0.0f, 0.0f };
     m_Reaction.InReaction = false;
     m_Reaction.CloseEncounter = false;

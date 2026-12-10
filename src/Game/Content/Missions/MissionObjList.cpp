@@ -424,20 +424,18 @@ void CObjListGotoSpline::Parse(INIReader* reader)
     ParseGotoKind(reader->GetValueString(0), &m_Op.GotoNoCruise, &m_Op.GotoCruise);
     m_Op.GotoKind = GOTO_KIND_SPLINE;
 
-    // CDirectiveGotoOp declares the spline points as integers; the
-    // float's bits are stored.
-    m_Op.SplineP0X = BitCast<uint32_t>((float)reader->GetValueFloat(1));
-    m_Op.SplineP0Y = BitCast<uint32_t>((float)reader->GetValueFloat(2));
-    m_Op.SplineP0Z = BitCast<uint32_t>((float)reader->GetValueFloat(3));
-    m_Op.SplineP1X = BitCast<uint32_t>((float)reader->GetValueFloat(4));
-    m_Op.SplineP1Y = BitCast<uint32_t>((float)reader->GetValueFloat(5));
-    m_Op.SplineP1Z = BitCast<uint32_t>((float)reader->GetValueFloat(6));
-    m_Op.SplineP2X = BitCast<uint32_t>((float)reader->GetValueFloat(7));
-    m_Op.SplineP2Y = BitCast<uint32_t>((float)reader->GetValueFloat(8));
-    m_Op.SplineP2Z = BitCast<uint32_t>((float)reader->GetValueFloat(9));
-    m_Op.SplineP3X = BitCast<uint32_t>((float)reader->GetValueFloat(10));
-    m_Op.SplineP3Y = BitCast<uint32_t>((float)reader->GetValueFloat(11));
-    m_Op.SplineP3Z = BitCast<uint32_t>((float)reader->GetValueFloat(12));
+    m_Op.SplineP0.x = (float)reader->GetValueFloat(1);
+    m_Op.SplineP0.y = (float)reader->GetValueFloat(2);
+    m_Op.SplineP0.z = (float)reader->GetValueFloat(3);
+    m_Op.SplineP1.x = (float)reader->GetValueFloat(4);
+    m_Op.SplineP1.y = (float)reader->GetValueFloat(5);
+    m_Op.SplineP1.z = (float)reader->GetValueFloat(6);
+    m_Op.SplineP2.x = (float)reader->GetValueFloat(7);
+    m_Op.SplineP2.y = (float)reader->GetValueFloat(8);
+    m_Op.SplineP2.z = (float)reader->GetValueFloat(9);
+    m_Op.SplineP3.x = (float)reader->GetValueFloat(10);
+    m_Op.SplineP3.y = (float)reader->GetValueFloat(11);
+    m_Op.SplineP3.z = (float)reader->GetValueFloat(12);
 
     m_Op.ArrivalRange = reader->GetValueFloat(13);
     m_Op.FlyThrough = reader->GetValueBool(14) ? 1 : 0;
@@ -1333,7 +1331,7 @@ bool CObjListLaunch::Execute(CContentShipBase* ship)
         unsigned int terminalType = (unsigned int)m_Op.TerminalType;
         if (!GetShipDockingTarget(&shipID, &m_Op.LaunchObjectID, &m_Op.DockPortIndex, &terminalType))
             return false;
-        m_Op.TerminalType = (int32_t)terminalType;
+        m_Op.TerminalType = (TerminalType)terminalType;
     }
     DefaultPriority(&m_Op, ship);
     SetDockEquipment(ship->SpaceObjID, false, false, nullptr);
@@ -1372,7 +1370,8 @@ int CObjListLaunch::GetType()
 }
 
 // Retail: 0x06f27a10
-void CObjListLaunch::SetLaunch(unsigned int const* launchObjectID, int dockIndex, int terminalType)
+void CObjListLaunch::SetLaunch(unsigned int const* launchObjectID, int dockIndex,
+                               TerminalType terminalType)
 {
     m_Op.LaunchObjectID = *launchObjectID;
     m_Op.DockPortIndex = dockIndex;

@@ -694,7 +694,7 @@ private:
     ThornFog8 m_FogCapturePacked;
     int& m_ReverbMask;
     ThornReverb4& m_ReverbTarget;
-    float m_ReverbCapture[4];
+    ThornReverb4 m_ReverbCapture;
     float& m_FloorTarget;
     float m_FloorCapture;
     float m_FloorWrapLast;

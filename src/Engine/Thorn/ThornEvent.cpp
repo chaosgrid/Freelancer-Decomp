@@ -298,8 +298,8 @@ CThornEvent::CThornEvent(int descriptorStorageType)
     std::memset(&m_FogTarget, 0, sizeof(m_FogTarget));
     std::memset(m_FogCaptureColor, 0, sizeof(m_FogCaptureColor));
     std::memset(&m_FogCapturePacked, 0, sizeof(m_FogCapturePacked));
-    // The four reverb capture words; StartReverbPropAnim writes them before any read.
-    std::memset(m_ReverbCapture, 0, sizeof(m_ReverbCapture));
+    // StartReverbPropAnim writes the reverb capture before any read.
+    std::memset(&m_ReverbCapture, 0, sizeof(m_ReverbCapture));
 }
 
 // Descriptor callbacks run inside construction, before the event joins MASTER.

@@ -37,9 +37,10 @@ CDirectiveGotoOp::CDirectiveGotoOp()
     , GotoKind(GOTO_KIND_NONE)
     , Destination{0.0f, 0.0f, 0.0f}
     , TargetID(0)
-    , SplineP1X(0), SplineP1Y(0), SplineP1Z(0), SplineP2X(0)
-    , SplineP2Y(0), SplineP2Z(0), SplineP0X(0), SplineP0Y(0)
-    , SplineP0Z(0), SplineP3X(0), SplineP3Y(0), SplineP3Z(0)
+    , SplineP1{0.0f, 0.0f, 0.0f}
+    , SplineP2{0.0f, 0.0f, 0.0f}
+    , SplineP0{0.0f, 0.0f, 0.0f}
+    , SplineP3{0.0f, 0.0f, 0.0f}
     , ArrivalRange(500.0f)
     , MaxSpeed(-1.0f)
     , FlyThrough(0), Field59(1), GotoCruise(0), GotoNoCruise(0)

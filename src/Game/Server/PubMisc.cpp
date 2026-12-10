@@ -193,7 +193,7 @@ SERVER_API bool __cdecl SinglePlayer() {
 // Retail: 0x06d5e1f0
 SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& outHealth) {
     int result = -4;
-    if ((objID & 0x3fffffff) == 0)
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
         return result;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     if (shipArch != nullptr) {
@@ -208,13 +208,13 @@ SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& ou
 // IDsName is read without a null test on the archetype.
 // Retail: 0x06d5e230
 SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int& outStrid) {
-    if ((objID & 0x3fffffff) == 0)
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
         return -4;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     unsigned int stridValue = (unsigned int)shipArch->IDsName;
     outStrid = stridValue;
     // 0 for a valid strid, -2 otherwise.
-    return (-(int)((stridValue & 0x3fffffff) != 0) & 2) - 2;
+    return (-(int)((stridValue & FLIDMaker::ID_VALUE_MASK) != 0) & 2) - 2;
 }
 
 // ===========================================================================
@@ -251,7 +251,7 @@ SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
     name.ID = nicknameID;
     unsigned int shipID = Archetype::GetShipID(name);
     outShipID = shipID;
-    if ((shipID & 0x3fffffff) != 0)
+    if ((shipID & FLIDMaker::ID_VALUE_MASK) != 0)
         return 0;
     return -2;
 }
@@ -259,7 +259,7 @@ SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
 // Retail: 0x06d5e330
 SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType) {
     int result = -4;
-    if ((objID & 0x3fffffff) == 0)
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
         return result;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     if (shipArch != nullptr) {
@@ -274,7 +274,7 @@ SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType)
 // Retail: 0x06d5e370
 SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& outType) {
     int result = -4;
-    if ((objID & 0x3fffffff) == 0)
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
         return result;
     Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
     if (solarArch != nullptr) {
@@ -289,7 +289,7 @@ SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& out
 // Retail: 0x06d5e3b0
 SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP) {
     int result = -4;
-    if ((objID & 0x3fffffff) == 0)
+    if ((objID & FLIDMaker::ID_VALUE_MASK) == 0)
         return result;
     Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
     if (solarArch != nullptr) {
@@ -304,7 +304,7 @@ SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP) {
 // Retail: 0x06d5e3f0
 SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outVolume, float& outMass) {
     int result = -4;
-    if ((goodID & 0x3fffffff) == 0)
+    if ((goodID & FLIDMaker::ID_VALUE_MASK) == 0)
         return result;
     unsigned int archID = Good2Arch(goodID);
     Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(archID);
@@ -330,7 +330,7 @@ SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodit
 // Retail: 0x06d5e480
 SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned int& outSize) {
     outSize = 0;
-    if ((shipArchID & 0x3fffffff) == 0)
+    if ((shipArchID & FLIDMaker::ID_VALUE_MASK) == 0)
         return -4;
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(shipArchID);
     if (shipArch == nullptr)
@@ -430,7 +430,7 @@ SERVER_API int __cdecl GetEquipmentID(unsigned int& outID, const char* nickname)
     name.ID = CreateID(nickname);
     unsigned int id = Archetype::GetEquipmentID(name);
     outID = id;
-    return ((id & 0x3fffffff) != 0) ? 0 : -2;
+    return (id & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : -2;
 }
 
 // Retail: 0x06d5e790
@@ -442,7 +442,7 @@ SERVER_API int __cdecl GetGoodID(unsigned int& outID, const char* nickname) {
         return -2;
     unsigned int id = info->ID;
     outID = id;
-    return ((id & 0x3fffffff) != 0) ? 0 : -2;
+    return (id & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : -2;
 }
 
 // The zero test is unmasked.
@@ -452,7 +452,7 @@ SERVER_API int __cdecl TranslateArchToGood(const unsigned int& archID, unsigned 
         return -4;
     unsigned int goodID = Arch2Good(archID);
     outGoodID = goodID;
-    return ((goodID & 0x3fffffff) != 0) ? 0 : -2;
+    return (goodID & FLIDMaker::ID_VALUE_MASK) != 0 ? 0 : -2;
 }
 
 // Retail: 0x06d5e800
@@ -536,7 +536,7 @@ SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname) {
     if (nickname == nullptr || nickname[0] == '\0')
         return -4;
     unsigned int id = Universe::GetSystemID(nickname);
-    if ((id & 0x3fffffff) == 0)
+    if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
         return -2;
     outID = id;
     return 0;
@@ -545,7 +545,7 @@ SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname) {
 SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsigned int& outConnectedSystemID) {
     unsigned int sysID = Universe::GetGateSystem(gateID);
     outConnectedSystemID = sysID;
-    if ((sysID & 0x3fffffff) != 0) {
+    if ((sysID & FLIDMaker::ID_VALUE_MASK) != 0) {
         return 0;
     }
     return -2;
@@ -558,7 +558,7 @@ SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname) {
     if (nickname == nullptr || nickname[0] == '\0')
         return -4;
     unsigned int id = Universe::GetBaseID(nickname);
-    if ((id & 0x3fffffff) == 0)
+    if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
         return -4;
     outID = id;
     return 0;

@@ -24,6 +24,7 @@
 #include <set>
 #include "Server/Controller.h"
 #include "Common/Loot.h"
+#include "Common/FLIDMaker.h"
 
 // On a local copy of the record.
 // Retail: 0x06d09270
@@ -402,7 +403,7 @@ bool CStarSystem::ActivateObject(CSrvGameObject* obj, bool on, unsigned int inde
     return true;
 }
 
-// With no sender (id & 0x3fffffff == 0) every valid player gets it in single player, when
+// With no sender (an id that is not set) every valid player gets it in single player, when
 // addressed, or on a broadcast. Otherwise the addressee gets it (and a non-broadcast stops
 // there), and a broadcast reaches every player within 10000 of the sender (an unordered
 // compare sends). x87: the squared distance (dz^2 + dx^2) + dy^2 is taken in double, as at
@@ -414,7 +415,7 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
 {
     bool noSender = false;
     Vector senderPos = {};
-    if ((senderID & 0x3fffffff) == 0) {
+    if ((senderID & FLIDMaker::ID_VALUE_MASK) == 0) {
         noSender = true;
     } else {
         CSrvGameObject* const sender = FindObject(senderID);

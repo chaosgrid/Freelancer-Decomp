@@ -26,8 +26,7 @@ class EquipDescList;
 struct COMMON_API EquipDesc
 {
     EquipDesc();
-    // A plain member-by-member copy; the original exports it. It copies Cached as one byte,
-    // so the byte after it is padding.
+    // A plain member-by-member copy; the original exports it.
     EquipDesc(EquipDesc const& other);
     // The original exports an explicit operator= too; it is the same plain member-by-member
     // copy as the copy ctor (there are no owned resources).
@@ -75,7 +74,8 @@ struct COMMON_API EquipDesc
     // functions.
     void AddToStack(EquipDesc const& added);
 
-    unsigned short Cached;         // +0x00
+    // The client's trade screens keep an entry's selection mark here.
+    unsigned char Cached;          // +0x00
     unsigned short ID;              // +0x02
     unsigned ArchID;                // +0x04
     CacheString Hardpoint;          // +0x08

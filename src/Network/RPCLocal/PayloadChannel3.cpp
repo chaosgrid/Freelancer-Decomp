@@ -385,18 +385,18 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x0c OBJCOLLISION -- the halves of SPObjCollisionInfo are swapped on the wire and
-    // swapped back on arrival.
+    // ch3 0x0c OBJCOLLISION -- the wire carries the target's pair of SPObjCollisionInfo
+    // first.
     // ===========================================================================
     bool MarshalObjCollision(CClientObjectCollisionPacket& packet,
                              const unsigned int* args, unsigned int argCount) {
         const SPObjCollisionInfo* info = reinterpret_cast<const SPObjCollisionInfo*>(args[0]);
         PayloadClientObjCollision wire;
-        wire.ObjectID = info->TargetID;
-        wire.SubObjID = info->TargetSubObjID;
+        wire.TargetID = info->TargetID;
+        wire.TargetSubObjID = info->TargetSubObjID;
         wire.Pad_0x06 = 0;
-        wire.TargetObjectID = info->SourceID;
-        wire.TargetSubObjID = info->SourceSubObjID;
+        wire.SourceID = info->SourceID;
+        wire.SourceSubObjID = info->SourceSubObjID;
         wire.Pad_0x0e = 0;
         wire.DamageBits = info->DamageBits;
         return RPCPayloadWrite(packet.Wire, wire);
@@ -406,11 +406,11 @@ namespace
                              unsigned int sessionID) {
         const PayloadClientObjCollision& wire = packet.Wire;
         SPObjCollisionInfo info;
-        info.SourceID = wire.TargetObjectID;
-        info.SourceSubObjID = wire.TargetSubObjID;
+        info.SourceID = wire.SourceID;
+        info.SourceSubObjID = wire.SourceSubObjID;
         info.Pad_0x06 = 0;
-        info.TargetID = wire.ObjectID;
-        info.TargetSubObjID = wire.SubObjID;
+        info.TargetID = wire.TargetID;
+        info.TargetSubObjID = wire.TargetSubObjID;
         info.Pad_0x0e = 0;
         info.DamageBits = wire.DamageBits;
         server->SPObjCollision(info, sessionID);

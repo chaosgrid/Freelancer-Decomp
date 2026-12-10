@@ -31,7 +31,7 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API Initialize(IDAComponent* outer) = 0;
     virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) = 0;
-    virtual Genresult DACOM_API ApplyVerify(void* context, void* extra) = 0;
+    virtual Genresult DACOM_API ApplyVerify(void* context, float extra) = 0;
     // Refresh texture handles; animated materials also advance by delta.
     virtual Genresult DACOM_API ResolveTextures(float delta) = 0;
     virtual Genresult DACOM_API Bind(MaterialSubmitContext* context) = 0;

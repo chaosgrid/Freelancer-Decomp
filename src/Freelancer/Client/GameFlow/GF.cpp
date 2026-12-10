@@ -41,6 +41,7 @@
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
+#include "Common/FLIDMaker.h"
 
 #include <math.h>
 #include <stddef.h>
@@ -62,8 +63,8 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The value bits of a base id; the top two bits are flags.
-    constexpr unsigned ID_VALUE_MASK = 0x3fffffff;
+    // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
+    constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 
     char const g_GameflowCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\Gameflow.cpp";
     char const g_SupportCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Support.cpp";

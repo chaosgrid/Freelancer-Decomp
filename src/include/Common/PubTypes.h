@@ -1,5 +1,5 @@
 // The base types of the pub::AI contract layer: the global enums (FormationRtype, GotoKind,
-// FormationExitMode), the pub::AI op, result, scan and priority enums, and GSplinePath.
+// TerminalType, FormationExitMode), the pub::AI op, result, scan and priority enums, and GSplinePath.
 //
 // Used by Personality.h, DirectiveOps.h and PubAI.h.
 //
@@ -20,13 +20,18 @@
 typedef unsigned int Uint;
 
 // A global enum, as in the original. Enumerator names are the port's; the values are those
-// CShip::AddFormationFollower / RemoveFormationFollower return.
+// CShip::AddFormationFollower / RemoveFormationFollower and Content's HandleFormationRequest
+// return.
 enum FormationRtype  // retail: FORMATION_RTYPE
 {
     FORMATION_RTYPE_OK = 0,
     FORMATION_RTYPE_SELF = -1,
     FORMATION_RTYPE_NOT_LEADER = -2,
-    FORMATION_RTYPE_NOT_FOUND = -3
+    FORMATION_RTYPE_NOT_FOUND = -3,
+    FORMATION_RTYPE_LEADER_NOT_FOUND = -4,
+    FORMATION_RTYPE_FULL = -5,
+    FORMATION_RTYPE_REFUSED = -8,
+    FORMATION_RTYPE_DOCK_TARGET_LOCKED = -9
 };
 
 // CDirectiveGotoOp::GotoKind, mirrored into CGotoBehavior::m_GotoKind:
@@ -36,8 +41,27 @@ enum GotoKind
 {
     GOTO_KIND_OBJECT = 0,   // watch the object CDirectiveGotoOp::TargetID names
     GOTO_KIND_POINT = 1,    // fly to CDirectiveGotoOp::Destination
-    GOTO_KIND_SPLINE = 2,   // follow the spline of CDirectiveGotoOp::SplineP0X..SplineP3Z
+    GOTO_KIND_SPLINE = 2,   // follow the spline of CDirectiveGotoOp::SplineP0..SplineP3
     GOTO_KIND_NONE = 3,     // the constructor value; OnApplyDirective rejects it
+};
+
+// The docking terminal types (the enumerators are the port's). GetDockHardpoints answers
+// Archetype::CEqObjArchetype::DockingSphere::Type, filled from the berth table (berth 1,
+// moor_small 3, moor_medium 4, moor_large 5, ring / pad 6, jump 7, airlock 8; no match 0);
+// pub::SpaceObj::GetTerminalInfo answers the same value. pub::AI::CDirectiveLaunchOp::
+// TerminalType takes Content's [ObjList] Launch keywords: NONE 0, BERTH 1, PAD 2, MOOR_* 3..5,
+// RING 6, JUMP_GATE 7.
+enum TerminalType  // retail: TERMINAL_TYPE
+{
+    TERM_NONE = 0,
+    TERM_BERTH = 1,
+    TERM_PAD = 2,           // the Launch keyword "PAD"; the archetype table maps "pad" to 6
+    TERM_MOOR_SMALL = 3,
+    TERM_MOOR_MEDIUM = 4,
+    TERM_MOOR_LARGE = 5,
+    TERM_RING = 6,
+    TERM_JUMP = 7,
+    TERM_AIRLOCK = 8,
 };
 
 // pub::AI::Personality::FormationUseStruct::FormationExitMode, the [FormationBlock]

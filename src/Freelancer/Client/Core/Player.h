@@ -128,7 +128,7 @@ void SetPlayerCollisionGroupHealth(unsigned short id, float health);
 // The original places them among the player-state accessors in Player.cpp, next to the counters
 // they touch.
 
-// The player is docked: (base id & 0x3fffffff) != 0.
+// The player is docked: the base id has a value bit set (FLIDMaker::ID_VALUE_MASK).
 bool IsPlayerDocked();
 // g_Server->ReqEquipment(*list, player connection).
 void ReqPlayerEquipment(EquipDescList const* list);

@@ -328,11 +328,11 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     swprintf(countText, 58, g_CountFormat, newItem->Count);
     ItemCount->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(countText), 0);
 
-    // The low byte of the entry's Cached is the trade selection: its bit 0 becomes bit 6 of
-    // both frames' button bits; any non-zero value lifts the row to draw layer 2, else a
-    // hovered item frame (BUTTON_HOVERED) lifts it to 1. The name text keeps its layer.
+    // The entry's Cached is the trade selection: its bit 0 becomes bit 6 of both frames'
+    // button bits; any non-zero value lifts the row to draw layer 2, else a hovered item
+    // frame (BUTTON_HOVERED) lifts it to 1. The name text keeps its layer.
     Item = newItem;
-    unsigned char const selection = (unsigned char)(newItem->Cached & 0xff);
+    unsigned char const selection = newItem->Cached;
     unsigned char const bit6 = (unsigned char)(selection << 6);
     IconFrame->SetButtonBits(MergeBits(IconFrame->GetButtonBits(), bit6, 0x40));
     InfoFrame->SetButtonBits(MergeBits(InfoFrame->GetButtonBits(), bit6, 0x40));

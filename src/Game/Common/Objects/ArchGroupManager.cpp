@@ -38,7 +38,7 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     m_Arch = &groupArch;
     m_HitPts = (float)groupArch.HitPts;
     m_State = STATE_ALIVE;
-    m_Fate = 0;
+    m_Fate = DamageEntry::SubObjFate::NONE;
     m_DestroyedObj = nullptr;
     m_BoundsValid = false;
     m_BoundRadius = 0.0f;
@@ -165,14 +165,13 @@ double ArchGroup::GetRelativeHealth() const
 void ArchGroup::Kill(DamageEntry::SubObjFate fateValue)
 {
     m_State = STATE_KILLED;
-    m_Fate = (int)fateValue;
+    m_Fate = fateValue;
 }
 
 // Retail: 0x062a0160
 DamageEntry::SubObjFate ArchGroup::GetFate() const
 {
-    // m_Fate is an int because Destroy also tests 5, which SubObjFate does not name.
-    return (DamageEntry::SubObjFate)m_Fate;
+    return m_Fate;
 }
 
 // Retail: 0x062a0450
@@ -186,7 +185,7 @@ void ArchGroup::Destroy()
         // The result is not used.
         (void)DALib::g_Engine->GetInstanceParent(m_RootIndex);
 
-        if (m_Fate == (int)DamageEntry::SubObjFate::SEPARATED)
+        if (m_Fate == DamageEntry::SubObjFate::SEPARATED)
         {
             // Impulses scaled by ParentImpulse / ChildImpulse (float products).
             Vector parentPush;
@@ -229,9 +228,9 @@ void ArchGroup::Destroy()
                 m_Owner->Notify(INotify::ARCH_GROUP_SEPARATED, this);
             }
         }
-        // 5 is the fate Server.dll's destroy_hp_attachment fuse writes for "fate = loot".
-        else if (m_Fate == (int)DamageEntry::SubObjFate::DISAPPEAR ||
-                 m_Fate == (int)DamageEntry::SubObjFate::LOOT || m_Fate == 5)
+        else if (m_Fate == DamageEntry::SubObjFate::DISAPPEAR ||
+                 m_Fate == DamageEntry::SubObjFate::LOOT ||
+                 m_Fate == DamageEntry::SubObjFate::FUSE_LOOT)
         {
             m_Owner->Notify(INotify::ARCH_GROUP_DETACHED_IN_PLACE, this);
             DetachInstanceInPlace(m_RootIndex);

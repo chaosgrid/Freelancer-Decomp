@@ -525,8 +525,9 @@ void CShipViewControl::Draw()
     pipe->SetRenderState(D3DRS_ZENABLE, 1);
     pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-    // 0x300 is the render flag word.
-    DALib::g_Renderer->RenderInstance(viewCamera, m_Instance, 1.0f, 0x300, nullptr, nullptr);
+    // 0x200 has no reader in RendComp.
+    DALib::g_Renderer->RenderInstance(viewCamera, m_Instance, 1.0f, DRAW_NO_CULL | 0x200, nullptr,
+                                      nullptr);
     Win3DDisable(WIN3D_DEPTH_TEST);
     pipe->SetRenderState(D3DRS_ZENABLE, 0);
     pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);

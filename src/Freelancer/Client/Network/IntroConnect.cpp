@@ -13,6 +13,7 @@
 
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
+#include "Common/FLIDMaker.h"
 
 #include <string.h>
 #include <windows.h>
@@ -53,7 +54,7 @@ int ComputeInitialEnvironment()
             g_LoginMgr.SelectAutoCharacter())
         {
             // With a player base the client starts docked there, otherwise in space.
-            result = (GetPlayerBaseID() & 0x3fffffff) != 0 ? CLIENT_STATE_BASE
+            result = (GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0 ? CLIENT_STATE_BASE
                                                                   : CLIENT_STATE_SPACE;
         }
         if (result == CLIENT_STATE_QUIT)

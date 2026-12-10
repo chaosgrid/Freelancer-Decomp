@@ -87,7 +87,7 @@ struct CollisionEvent
 // CSrvEqObj::BuildLoot / BuildEquipLoot fill and CStarSystem::CreateLoot consumes.
 struct FLootRecord
 {
-    unsigned int ID;                                 // CFLIDMaker id & 0x3fffffff
+    unsigned int ID;                                 // CFLIDMaker id & FLIDMaker::ID_VALUE_MASK
     Archetype::CEquipmentArchetype const* Arch;                // the loot object's archetype
     float HitPts;
     Archetype::CEquipmentArchetype const* ContentsArch;        // what it carries (itself unless a cargo pod)

@@ -1128,7 +1128,7 @@ Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsign
 }
 
 // Retail: 0x066f4000
-Genresult DACOM_API CCloakMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CCloakMaterial::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
     return GR_OK;
 }
@@ -1234,7 +1234,7 @@ CColorizeMaterial::CColorizeMaterial() : m_ColorizeExtraW(0.0f), m_ColorizeOptio
 }
 
 // Retail: 0x066f4000
-Genresult DACOM_API CColorizeMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CColorizeMaterial::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
     return GR_OK;
 }
@@ -1433,7 +1433,7 @@ CEngineGlowMaterial::CEngineGlowMaterial() : m_Unread68(0)
 }
 
 // Retail: 0x066f5700
-Genresult DACOM_API CEngineGlowMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CEngineGlowMaterial::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
     // Reset the material before EnvMap setup.
     m_Material = {};
@@ -1775,7 +1775,7 @@ CNomadMaterial::CNomadMaterial()
 }
 
 // Retail: 0x066f8bf0
-Genresult DACOM_API CNomadMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CNomadMaterial::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
     // Enables the second texture before the first bind.
     Setup();
@@ -1914,7 +1914,7 @@ CPlanetWaterMaterial::~CPlanetWaterMaterial() noexcept(false)
 }
 
 // Retail: 0x066f9c00
-Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
     struct AnimationLibraryReference
     {
@@ -2370,17 +2370,17 @@ CHUDAnimMaterial::~CHUDAnimMaterial() noexcept(false)
     }
 }
 
-// After the base Initialize succeeds, queries the material library and releases it at once;
-// the query result is not tested.
+// Unless the base Initialize fails (a negative result), queries the material library and
+// releases it at once; the query result is not tested. Returns the base result.
 // Retail: 0x066ffee0
 Genresult DACOM_API CHUDAnimMaterial::Initialize(IDAComponent* outer)
 {
     const Genresult result = CMaterialImpl::Initialize(outer);
-    if (result != GR_OK)
+    if (result < 0)
         return result;
     outer->QueryInterface(Iids::g_MaterialLibrary, (void**)(&m_MaterialLibrary));
     m_MaterialLibrary->Release(); // The outer container owns the object.
-    return GR_OK;
+    return result;
 }
 
 // Resolves the texture records, then updates the HUD animation.

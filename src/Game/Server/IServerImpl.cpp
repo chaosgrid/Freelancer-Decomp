@@ -209,11 +209,11 @@ void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type) {
     (void)type;
     if (!g_Players.IsValid(sessionID)) return;
     // Calls through the global object rather than `this`, as in the original.
-    if ((g_Players[sessionID].CurrentLocation & 0x3fffffff) != 0) {
+    if ((g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0) {
         g_Server.LocationInfoRequest(g_Players[sessionID].CurrentLocation, sessionID, false);
         g_Server.LocationExit(g_Players[sessionID].CurrentLocation, sessionID);
     }
-    if ((g_Players[sessionID].CurrentBase & 0x3fffffff) != 0) {
+    if ((g_Players[sessionID].CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0) {
         g_Server.BaseInfoRequest(g_Players[sessionID].CurrentBase, sessionID, false);
         g_Server.BaseExit(g_Players[sessionID].CurrentBase, sessionID);
     }
@@ -373,7 +373,7 @@ void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID) {
 void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
-    if ((g_Players[sessionID].CurrentBase & 0x3fffffff) == 0) return;
+    if ((g_Players[sessionID].CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0) return;
     if (hullStatus < 0.0f) hullStatus = 0.0f;
     g_Players[sessionID].SetRelativeHealth(hullStatus, true);
 }
@@ -449,7 +449,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     // then uses a player state it has not made; here the request is ignored until a
     // character is selected.
     if (!slot.HasSelectedCharacter()) return;
-    if ((slot.EnteredBaseID & 0x3fffffff) != 0) return;
+    if ((slot.EnteredBaseID & FLIDMaker::ID_VALUE_MASK) != 0) return;
 
     unsigned int const exitedBase = slot.ExitedBaseID;
     Universe::IBase const* base = Universe::GetBase(baseID);
@@ -490,7 +490,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
 // Retail: 0x06d177b0
 void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
-    if ((g_Players[sessionID].EnteredBaseID & 0x3fffffff) == 0) {
+    if ((g_Players[sessionID].EnteredBaseID & FLIDMaker::ID_VALUE_MASK) == 0) {
         g_Players[sessionID].SendClientNullPacket();
         return;
     }
@@ -498,7 +498,7 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
         g_Players[sessionID].SendClientNullPacket();
         return;
     }
-    if ((g_Players[sessionID].CurrentLocation & 0x3fffffff) != 0) {
+    if ((g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0) {
         LocationInfoRequest(g_Players[sessionID].CurrentLocation, sessionID, false);
         LocationExit(g_Players[sessionID].CurrentLocation, sessionID);
     }
@@ -517,8 +517,8 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
 // Retail: 0x06d17970
 void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
-    if ((g_Players[sessionID].CurrentLocation & 0x3fffffff) != 0) return;
-    if ((g_Players[sessionID].CurrentBase & 0x3fffffff) == 0) return;
+    if ((g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0) return;
+    if ((g_Players[sessionID].CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0) return;
     if (GetBaseDB()->FindLocation(locationID) == nullptr) return;
     g_Players[sessionID].CurrentLocation = locationID;
     GetBaseDB()->EnterLocation(sessionID, locationID);
@@ -531,8 +531,8 @@ void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
 // Retail: 0x06d17a10
 void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
-    if ((g_Players[sessionID].CurrentBase & 0x3fffffff) == 0 ||
-        (g_Players[sessionID].CurrentLocation & 0x3fffffff) == 0 ||
+    if ((g_Players[sessionID].CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0 ||
+        (g_Players[sessionID].CurrentLocation & FLIDMaker::ID_VALUE_MASK) == 0 ||
         g_Players[sessionID].CurrentLocation != locationID) {
         g_Players[sessionID].SendClientNullPacket();
         return;
@@ -550,7 +550,7 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, b
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
     // A subscribe is honoured only for the base the player is in (raw compare, no
-    // 0x3fffffff mask).
+    // ID_VALUE_MASK).
     if (full && baseID != player->CurrentBase) return;
 
     // The accessor's result is tested as in the original; it returns a static's address,
@@ -573,7 +573,7 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sess
 // Retail: 0x06d45710
 void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID) {
     unsigned int const currentBase = g_Players[sessionID].CurrentBase;
-    if ((currentBase & 0x3fffffff) == 0) return;
+    if ((currentBase & FLIDMaker::ID_VALUE_MASK) == 0) return;
     if (Universe::GetBase(currentBase) == nullptr) return;
     pub::Controller::BarCharacterSelectMessage selectEvent = { objectID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_OBJ_SELECT, &selectEvent);
@@ -648,7 +648,7 @@ void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description
     if (!SinglePlayer()) return;
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    if ((p->ShipObjectID & 0x3fffffff) != 0) return;
+    if ((p->ShipObjectID & FLIDMaker::ID_VALUE_MASK) != 0) return;
     p->SaveGame(charID.Buffer, description, 0);
 }
 // MissionSaveB -- single player only, a live session, then PlayerData::MissionSave; the

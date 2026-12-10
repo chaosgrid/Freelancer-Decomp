@@ -724,7 +724,7 @@ bool PlayerData::AutoSave() {
 
     // Single player.
     bool allowed = true;
-    if ((CurrentBase & 0x3fffffff) != 0) {
+    if ((CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0) {
         Universe::IBase const* base = Universe::GetBase(CurrentBase);
         if (base->AutosaveForbidden)
             allowed = false;
@@ -1026,7 +1026,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     Vector savedPos = { 0.0f, 0.0f, 0.0f };
     Matrix savedOrient(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     {
-        if (ShipObjectID == 0 && (CurrentBase & 0x3fffffff) == 0)
+        if (ShipObjectID == 0 && (CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0)
             CurrentBase = LastBaseID;
 
         Universe::IBase* base = Universe::GetBase(CurrentBase);
@@ -1396,7 +1396,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     CurrentBase = record.BaseID;
     LastBaseID = record.LastBaseID;
     CurrentLocation = record.LocationID;
-    if ((record.BaseID & 0x3fffffff) != 0) {
+    if ((record.BaseID & FLIDMaker::ID_VALUE_MASK) != 0) {
         LastBaseID = record.BaseID;
         SystemID = Universe::GetBase(record.BaseID)->SystemID;
     } else {

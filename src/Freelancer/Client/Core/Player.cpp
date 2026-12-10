@@ -253,7 +253,7 @@ bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count)
 // Retail: 0x004c4810
 bool IsPlayerDocked()
 {
-    return (GetPlayerBaseID() & 0x3fffffff) != 0;
+    return (GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0;
 }
 
 // Retail: 0x004c4040
@@ -444,7 +444,7 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
     // player's ship archetype then reads through null. The port keeps the current ship for such
     // an id.
     Archetype::CShipArchetype* shipArch = nullptr;
-    if ((shipArchID & 0x3fffffff) != 0)
+    if ((shipArchID & FLIDMaker::ID_VALUE_MASK) != 0)
     {
         shipArch = Archetype::GetShip(shipArchID);
         if (shipArch == nullptr)
@@ -585,7 +585,7 @@ void SetPlayerBaseID(unsigned baseID)
     // The original takes the id through a pointer. Neither lookup is null-tested, as in the
     // original.
     g_PlayerBaseID = baseID;
-    if ((baseID & 0x3fffffff) == 0)
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0)
         return;
     Universe::IBase* const base = Universe::GetBase(baseID);
     g_PlayerStarSystemID = base->SystemID;
@@ -712,7 +712,7 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     SetPlayerComCostume(charInfo->ComCostume);
 
     unsigned baseID = charInfo->BaseID;
-    if ((baseID & 0x3fffffff) != 0)
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) != 0)
     {
         SetPlayerStarSystemID(0);
         SetPlayerBaseID(baseID);
@@ -748,7 +748,7 @@ bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo)
     // system, and its ship archetype as they are; one the client's universe or archetype data
     // lacks faults later (SetPlayerBaseID reads the base's system through null, StarSysEnter the
     // system, SpawnPlayerShip the ship).
-    if ((charInfo->BaseID & 0x3fffffff) != 0)
+    if ((charInfo->BaseID & FLIDMaker::ID_VALUE_MASK) != 0)
     {
         if (Universe::GetBase(charInfo->BaseID) == nullptr)
             return false;
@@ -757,7 +757,7 @@ bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo)
     {
         return false;
     }
-    if ((charInfo->ShipArchetype & 0x3fffffff) != 0 &&
+    if ((charInfo->ShipArchetype & FLIDMaker::ID_VALUE_MASK) != 0 &&
         Archetype::GetShip(charInfo->ShipArchetype) == nullptr)
         return false;
     return true;

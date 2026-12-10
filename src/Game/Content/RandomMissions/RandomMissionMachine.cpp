@@ -1352,7 +1352,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
                 ++pathCount;
             }
             if (pathCount == 1 && it != list.end())
-                (*it)->Objective.Type |= 0x50;
+                (*it)->Objective.Type |= 0x40 | OBJECTIVE_REQUEST_PENDING;
         }
     }
 

@@ -408,7 +408,7 @@ public:
 
     // The object with this id in any of seven lists, searched in the order m_Ships,
     // m_Loot, m_GuidedMunitions, m_Mines, m_CounterMeasures, m_MedAsteroids, m_Solars;
-    // null for an id with no bit inside 0x3fffffff. m_Beams, m_DockingSolars and
+    // null for an id with no value bit set. m_Beams, m_DockingSolars and
     // m_Deferred are never searched.
     CSrvGameObject* FindObject(unsigned int id);
 
@@ -556,7 +556,7 @@ public:
     // ------------------------------------------------------------------
     // AddPlayer: the only thing that grows the player list.
     //   - When the system is not loaded yet, Load() first.
-    //   - A session id with no bit inside 0x3fffffff is rejected outright; the top two
+    //   - A session id with no value bit set is rejected outright; the top two
     //     bits do not count.
     //   - A CObserver built from the session id is appended to m_Players.
     //
@@ -631,7 +631,7 @@ public:
     //   CSolar::CreateParms: the CEqObj defaults, then the solar fields from req (id, hit
     //     points, position, orientation, visit value, docking base, vibe, costume, voice,
     //     loadout plus req.Equipment, collision groups, nickname, dynamic); CSolar::Init.
-    //   req.MarkPlayerID & 0x3fffffff -> MarkForPlayer(req.MarkPlayerID, 1).
+    //   req.MarkPlayerID with a value bit set -> MarkForPlayer(req.MarkPlayerID, 1).
     //   EnterSystem(this, null), CheckFuses, appended to m_Solars.
     //   The spatial bucket's single Add with {wrapper, GetPosition(), the CSolar radius}.
     //   CObject::EnableCollisionsR(true).
@@ -650,7 +650,7 @@ public:
     //     orientation, velocities, vibe, tradelane flag, costume, voice, rank, loadout plus
     //     copy.Equipment, collision groups, group name, docking base); CShip::Init; for an
     //     owner in a player group, CShip::GroupID = the group's id.
-    //   The CSrvShip::EquipState from req; req.MarkPlayerID & 0x3fffffff ->
+    //   The CSrvShip::EquipState from req; req.MarkPlayerID with a value bit set ->
     //     MarkForPlayer(it, 1).
     //   EnterSystem(this, null), SetEquipState, appended to m_Ships.
     //   Not single player, or unowned -> CObject::EnableCollisionsR(true) on the CShip.

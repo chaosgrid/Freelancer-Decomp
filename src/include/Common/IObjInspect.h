@@ -120,24 +120,7 @@ struct EquipmentVal
     unsigned short EquipID;
 };
 
-// The docking terminal types (the enumerators are the port's). GetDockHardpoints answers
-// Archetype::CEqObjArchetype::DockingSphere::Type, filled from the berth table (berth 1,
-// moor_small 3, moor_medium 4, moor_large 5, ring / pad 6, jump 7, airlock 8; no match 0);
-// pub::SpaceObj::GetTerminalInfo answers the same value. pub::AI::CDirectiveLaunchOp::
-// TerminalType takes Content's [ObjList] Launch keywords: NONE 0, BERTH 1, PAD 2, MOOR_* 3..5,
-// RING 6, JUMP_GATE 7.
-enum TerminalType  // retail: TERMINAL_TYPE
-{
-    TERM_NONE = 0,
-    TERM_BERTH = 1,
-    TERM_PAD = 2,           // the Launch keyword "PAD"; the archetype table maps "pad" to 6
-    TERM_MOOR_SMALL = 3,
-    TERM_MOOR_MEDIUM = 4,
-    TERM_MOOR_LARGE = 5,
-    TERM_RING = 6,
-    TERM_JUMP = 7,
-    TERM_AIRLOCK = 8,
-};
+// TerminalType is declared in PubTypes.h.
 
 enum CancelRequestType
 {

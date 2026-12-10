@@ -542,8 +542,7 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
     CECargo* const cargo = static_cast<CECargoPod*>(equip)->GetCargo();
     if (cargo != nullptr)
     {
-        int const fateValue = (int)fate;
-        if (fateValue != 4 && fateValue != 5)
+        if (fate != DamageEntry::SubObjFate::LOOT && fate != DamageEntry::SubObjFate::FUSE_LOOT)
         {
             if (fate == DamageEntry::SubObjFate::SEPARATED)
             {
@@ -571,7 +570,7 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
             if (!refused)
             {
                 // SubObjFate::LOOT asks the controller (EQUIP_DROP_LOOT) and
-                // takes the desc it hands back; fate 5 reads it.
+                // takes the desc it hands back; SubObjFate::FUSE_LOOT reads it.
                 EquipDesc desc;
                 if (fate == DamageEntry::SubObjFate::LOOT)
                 {
@@ -653,8 +652,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
         return;
     }
 
-    int const fateValue = (int)fate;
-    if (fateValue == 4 || fateValue == 5)
+    if (fate == DamageEntry::SubObjFate::LOOT || fate == DamageEntry::SubObjFate::FUSE_LOOT)
     {
         if (!equip->IsLootable() || equip->IsDisabled())
         {
@@ -937,7 +935,7 @@ void CSrvEqObj::DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, Dam
     // A group with hit points left (or unordered) is destroyed regardless; an
     // empty one only when the fate changes.
     float const hitPts = group->GetHitPoints();
-    if (!(hitPts > 0.0f) && !(hitPts != hitPts) && (int)group->GetFate() == (int)fate)
+    if (!(hitPts > 0.0f) && !(hitPts != hitPts) && group->GetFate() == fate)
         return;
 
     // A group that takes its parent with it only marks the list destroyed.

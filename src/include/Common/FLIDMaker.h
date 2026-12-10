@@ -16,6 +16,14 @@ struct FlidCRCState;
 class COMMON_API FLIDMaker  // retail: CFLIDMaker
 {
 public:
+    // The value bits of an id (nickname, system, base, archetype, object, player and IDString
+    // ids). The top two bits tag the kind of id (CreateID sets the top one), so an id counts as
+    // set when any of the value bits is set.
+    enum IDBits : unsigned int
+    {
+        ID_VALUE_MASK = 0x3fffffff
+    };
+
     static FLIDMaker* __cdecl GetInstance();
     static void __cdecl Shutdown();
 

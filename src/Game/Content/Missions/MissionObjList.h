@@ -397,7 +397,7 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     int GetType() override;
-    void SetLaunch(unsigned int const* launchObjectID, int dockIndex, int terminalType);
+    void SetLaunch(unsigned int const* launchObjectID, int dockIndex, TerminalType terminalType);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
 

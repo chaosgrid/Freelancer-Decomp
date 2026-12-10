@@ -58,8 +58,8 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // Not in a base, in a ship.
-    if ((p->CurrentBase & 0x3fffffff) != 0) return;
-    if ((p->ShipObjectID & 0x3fffffff) == 0) return;
+    if ((p->CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0) return;
+    if ((p->ShipObjectID & FLIDMaker::ID_VALUE_MASK) == 0) return;
     // The original reads the found object's DockedObjID as a ship's after an owner test
     // that the session's mines, missiles and countermeasures pass as well; here only the
     // session's own ship is taken.
@@ -160,7 +160,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
 void IServerImpl::RequestCreateShip(unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* p = &g_Players[sessionID];
-    if ((p->CreatedShipID & 0x3fffffff) != 0) {
+    if ((p->CreatedShipID & FLIDMaker::ID_VALUE_MASK) != 0) {
         g_ClientInterface->SendServerRequestCreateShipResp(sessionID, true, p->CreatedShipID);
         return;
     }
@@ -207,8 +207,8 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // Not in a ship, and shipID must be the ship RequestCreateShip reserved.
-    if ((p->ShipObjectID & 0x3fffffff) != 0) return; // Already in ship
-    if ((p->CreatedShipID & 0x3fffffff) == 0) return; // No ship reserved
+    if ((p->ShipObjectID & FLIDMaker::ID_VALUE_MASK) != 0) return; // Already in ship
+    if ((p->CreatedShipID & FLIDMaker::ID_VALUE_MASK) == 0) return; // No ship reserved
     if (shipID != p->CreatedShipID) return; // Ship ID mismatch
 
     CStarSystem* const sys = SysDB_LookupSystem(p->SystemID);
@@ -355,7 +355,7 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionI
 void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsigned int sessionID) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    if ((p->ShipObjectID & 0x3fffffff) == 0) return;
+    if ((p->ShipObjectID & FLIDMaker::ID_VALUE_MASK) == 0) return;
     double const health = (double)p->GetRelativeHealth();
     // x87 compare against 0.0001: an unordered health continues.
     if (health < 0.0001 || health == 0.0001) return;

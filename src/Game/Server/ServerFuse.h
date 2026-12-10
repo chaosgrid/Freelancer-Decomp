@@ -18,6 +18,7 @@
 #pragma once
 
 #include "Common/Archetype.h"
+#include "Common/DamageList.h"
 #include "Common/Fuse.h"
 #include "Common/INIReader.h"
 
@@ -155,7 +156,7 @@ protected:
 
 private:
     CacheString m_GroupName; // "group_name"
-    int m_Fate;              // "fate": "debris" -> 2, "disappear" -> 3
+    DamageEntry::SubObjFate m_Fate; // "fate": "debris" -> SEPARATED, "disappear" -> DISAPPEAR
 };
 
 // ---------------------------------------------------------------------------
@@ -202,7 +203,8 @@ protected:
 
 private:
     CacheString m_Hardpoint; // "hardpoint"
-    int m_Fate;              // "fate": "debris" -> 2, "disappear" -> 3, "loot" -> 5
+    DamageEntry::SubObjFate m_Fate; // "fate": "debris" -> SEPARATED, "disappear" -> DISAPPEAR,
+                                    // "loot" -> FUSE_LOOT
 };
 
 // ---------------------------------------------------------------------------

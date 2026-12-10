@@ -805,7 +805,7 @@ public:
             remapped = MATERIAL_SUBMIT_COMPUTE_DEPTH;
         if ((flags & 0x1000) != 0)
             remapped |= 0x2;
-        if ((flags & 0x8000) != 0)
+        if ((flags & DRAW_NO_VERTEX_COPY) != 0)
             remapped |= 0x80;
         return anim->Draw(camera, remapped, xform, static_cast<IMaterial*>(extra));
     }

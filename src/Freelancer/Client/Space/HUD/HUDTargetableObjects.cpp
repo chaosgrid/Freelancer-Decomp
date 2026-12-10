@@ -1747,7 +1747,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
             FontString* const label = &it->second.Text;
 
             // The faction short name of the ship's vibe, unless the affiliation query fails or
-            // the ids is 0, -1, 0x30386 or 0x303b8; a lone space is dropped, anything else is
+            // the ids is 0, -1, IDS_SHORT_NAME_BLANK or IDS_SHORT_NAME_BLANK_2; a lone space is dropped, anything else is
             // followed by " - ".
             unsigned shortNameIDs = 0;
             int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
@@ -1756,8 +1756,8 @@ void CHUDTargetableObjects::DrawTargetReticle()
                 shortNameIDs = Reputation::GetShortName(affiliation);
             wchar_t text[0x100];
             text[0] = 0;
-            if (shortNameIDs != 0 && shortNameIDs != 0xffffffff && shortNameIDs != 0x30386 &&
-                shortNameIDs != 0x303b8)
+            if (shortNameIDs != 0 && shortNameIDs != 0xffffffff && shortNameIDs != IDS_SHORT_NAME_BLANK &&
+                shortNameIDs != IDS_SHORT_NAME_BLANK_2)
             {
                 wchar_t faction[0x80];
                 if (GetIDsStringWWithRawFallback(shortNameIDs, faction, 0x80) == 0)
@@ -2404,7 +2404,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
                 {
                     unsigned const shortNameIDs = Reputation::GetShortName(affiliation);
                     if (shortNameIDs != 0 && shortNameIDs != 0xffffffff &&
-                        shortNameIDs != 0x30386 && shortNameIDs != 0x303b8)
+                        shortNameIDs != IDS_SHORT_NAME_BLANK && shortNameIDs != IDS_SHORT_NAME_BLANK_2)
                     {
                         wchar_t faction[0x80];
                         if (GetIDsStringWWithRawFallback(shortNameIDs, faction, 0x80) == 0)

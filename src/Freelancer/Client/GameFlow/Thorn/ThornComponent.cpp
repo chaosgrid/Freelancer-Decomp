@@ -32,7 +32,7 @@ namespace
     ThornFacetEntry const g_ThornFacetTable[] = {
         {Iids::g_CompoundControl, 0x00},     {Iids::g_SoundControl, 0x04},
         {Iids::g_IKControl, 0x08},           {Iids::g_GeoTransformControl, 0x0c},
-        {Iids::g_CameraControl, 0x10},       {Iids::D3DLightControl, 0x14},
+        {Iids::g_CameraControl, 0x10},       {Iids::g_D3DLightControl, 0x14},
         {Iids::g_PSysControl, 0x18},         {Iids::g_FogControl, 0x1c},
         {Iids::g_ReverbControl, 0x20},       {nullptr, 0},
     };
@@ -242,7 +242,7 @@ Genresult DACOM_API CThornComponent::SetReverb(unsigned int, float, float, float
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 // Retail: 0x0044fcf0
-Genresult DACOM_API CThornComponent::GetReverb(float*, float*, float*, float*)
+Genresult DACOM_API CThornComponent::GetReverb(unsigned int*, float*, float*, float*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }

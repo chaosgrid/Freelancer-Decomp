@@ -326,7 +326,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
         PlayerDB_LeaveBase(owner, sessionID);
 
         unsigned int const systemField = owner.SystemID;
-        if ((systemField & 0x3fffffff) != 0) {
+        if ((systemField & FLIDMaker::ID_VALUE_MASK) != 0) {
             pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
             Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
         }
@@ -544,7 +544,7 @@ void PlayerData::DeselectCharacter(unsigned int sessionID) {
 
     // Vestigial, as in Cleanup / Logout.
     unsigned int const systemField = owner.SystemID;
-    if ((systemField & 0x3fffffff) != 0) {
+    if ((systemField & FLIDMaker::ID_VALUE_MASK) != 0) {
         pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
@@ -598,7 +598,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
             PlayerDB_LeaveBase(owner, sessionID);
 
             unsigned int const systemField = owner.SystemID;
-            if ((systemField & 0x3fffffff) != 0) {
+            if ((systemField & FLIDMaker::ID_VALUE_MASK) != 0) {
                 pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
                 Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
             }
@@ -880,7 +880,7 @@ int PlayerData::TotalEquipmentValue() const {
     }
 
     int hullValue = 0;
-    if ((ShipArchetype & 0x3fffffff) != 0) {
+    if ((ShipArchetype & FLIDMaker::ID_VALUE_MASK) != 0) {
         GoodInfoList* goods = GoodListGet();
         CGoodInfo const* shipGood = (goods != nullptr)
             ? goods->FindByShipArch(ShipArchetype)
@@ -1123,7 +1123,7 @@ void PlayerData::SetShipArch(unsigned int shipArch) {
         CollisionGroups.clear();
 
         // The low 30 bits, not the whole dword.
-        if ((shipArch & 0x3fffffff) != 0) {
+        if ((shipArch & FLIDMaker::ID_VALUE_MASK) != 0) {
             Archetype::CShipArchetype* const arch = Archetype::GetShip(shipArch);
             if (arch != nullptr) {
                 arch->GetUndamagedCollisionGroupList(CollisionGroups);

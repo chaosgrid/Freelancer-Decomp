@@ -16,6 +16,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
+#include "Common/FLIDMaker.h"
 
 #include <cstddef>
 #include <list>
@@ -147,7 +148,7 @@ namespace Archetype
         {
             if (info.Hardpoint.Value[0] == '\0')
                 return true;
-            if ((info.Arch.ID & 0x3fffffff) == 0)
+            if ((info.Arch.ID & FLIDMaker::ID_VALUE_MASK) == 0)
                 return true;
             return false;
         }

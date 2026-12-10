@@ -264,9 +264,9 @@ void CStarSystem::AddPlayer(unsigned int sessionID)
     if (Loaded == 0)
         Load();
 
-    // The id is tested against 0x3fffffff, not zero: an id with only the top two bits set
+    // The id is tested with ID_VALUE_MASK, not against zero: an id with only the top two bits set
     // is rejected too.
-    if ((sessionID & 0x3fffffff) == 0)
+    if ((sessionID & FLIDMaker::ID_VALUE_MASK) == 0)
         return;
 
     // The CObserver is built on the stack, copied to the back of the list and the temporary
@@ -991,7 +991,7 @@ CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
 // Retail: 0x06d0c840
 CSrvGameObject* CStarSystem::FindObject(unsigned int id)
 {
-    if ((id & 0x3fffffff) == 0)
+    if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
         return nullptr;
     SystemListNode* node = m_Ships.FindByID(id);
     if (node == nullptr)
@@ -1014,7 +1014,7 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id)
 // Retail: 0x06d0c8d0
 CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
 {
-    if ((id & 0x3fffffff) == 0)
+    if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
         return nullptr;
     if (typeMask == 0xffffffff)
         return FindObject(id);

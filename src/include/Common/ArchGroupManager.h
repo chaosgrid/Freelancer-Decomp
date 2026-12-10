@@ -135,7 +135,7 @@ private:
     float m_HitPts;
     // The original has an int here that the constructor sets to 1; nothing reads it.
     int m_State;                                  // STATE_*
-    int m_Fate;
+    DamageEntry::SubObjFate m_Fate;
     CObject* m_DestroyedObj;
     // Bounds cache, filled once by GetCenterOfMass or GetRadius through GetBoundingSphere.
     // Mutable because those three functions are const.

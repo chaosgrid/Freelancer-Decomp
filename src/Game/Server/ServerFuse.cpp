@@ -341,7 +341,7 @@ void CDamageRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 // ---------------------------------------------------------------------------
 
 CDestroyGroupAction::CDestroyGroupAction()
-    : m_Fate(0)
+    : m_Fate(DamageEntry::SubObjFate::NONE)
 {
     m_GroupName.Clear();
 }
@@ -372,9 +372,9 @@ bool CDestroyGroupAction::Read(INIReader& reader)
             FixedString<32> fateName;
             fateName = reader.GetValueString();
             if (fateName == "debris")
-                m_Fate = 2;
+                m_Fate = DamageEntry::SubObjFate::SEPARATED;
             else if (fateName == "disappear")
-                m_Fate = 3;
+                m_Fate = DamageEntry::SubObjFate::DISAPPEAR;
         }
     }
     return true;
@@ -435,8 +435,7 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
         {
             DamageList damage;
             InitFuseDamageList(damage, GetOwner(), sourceID);
-            GetOwner()->DestroyGroupByName(m_GroupName.Value,
-                                         (DamageEntry::SubObjFate)m_Fate, damage);
+            GetOwner()->DestroyGroupByName(m_GroupName.Value, m_Fate, damage);
             GetOwner()->ApplyDamageList(damage);
         }
     }
@@ -520,7 +519,7 @@ void CDamageGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
 // ---------------------------------------------------------------------------
 
 CDestroyHardpointAttachmentAction::CDestroyHardpointAttachmentAction()
-    : m_Fate(0)
+    : m_Fate(DamageEntry::SubObjFate::NONE)
 {
     m_Hardpoint.Clear();
 }
@@ -550,11 +549,11 @@ bool CDestroyHardpointAttachmentAction::Read(INIReader& reader)
             FixedString<32> fateName;
             fateName = reader.GetValueString();
             if (fateName == "debris")
-                m_Fate = 2;
+                m_Fate = DamageEntry::SubObjFate::SEPARATED;
             else if (fateName == "disappear")
-                m_Fate = 3;
+                m_Fate = DamageEntry::SubObjFate::DISAPPEAR;
             else if (fateName == "loot")
-                m_Fate = 5;
+                m_Fate = DamageEntry::SubObjFate::FUSE_LOOT;
         }
     }
     return true;
@@ -622,8 +621,7 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
         {
             DamageList damage;
             InitFuseDamageList(damage, GetOwner(), sourceID);
-            GetOwner()->DestroyEquipByHardpoint(m_Hardpoint.Value,
-                                              (DamageEntry::SubObjFate)m_Fate, damage);
+            GetOwner()->DestroyEquipByHardpoint(m_Hardpoint.Value, m_Fate, damage);
             GetOwner()->ApplyDamageList(damage);
         }
     }

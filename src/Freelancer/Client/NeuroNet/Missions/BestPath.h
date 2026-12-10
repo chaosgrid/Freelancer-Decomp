@@ -16,6 +16,7 @@
 // and the connect-list resets, which clear the map.
 
 #include "Common/FmtStr.h"
+#include "Server/Pub.h" // MissionObjectiveState
 
 #include <map>
 #include <vector>
@@ -23,29 +24,14 @@
 struct IObjRW;
 class Vector;
 
-// Values of BestPathWaypoint::ObjectiveState (from the server): the low nibble is the
-// objective's state, the high bits are one-shot requests (below).
-enum ObjectiveState
-{
-    // Marked on the nav map without a stop number; left out of its objective list.
-    OBJECTIVE_STATE_NO_NUMBER = 9,
-    OBJECTIVE_STATE_NUMBERED = 0xa // a numbered stop (ids 0x4df)
-};
-enum ObjectiveStateBits
-{
-    OBJECTIVE_STATE_MASK = 0xf,       // the state nibble
-    OBJECTIVE_REQUEST_PENDING = 0x10, // StoryStarPushPending (mission-log queue)
-    OBJECTIVE_REQUEST_HISTORY = 0x20, // StoryStarAddHistory (mission-log history)
-    OBJECTIVE_REQUEST_RESET = 0x80    // StoryStarReset (story star reset)
-};
-
 // One waypoint record: a marker text whose tokens name a base (FmtStr::TAG_BASE), an object
 // (FmtStr::TAG_REP_INSTANCE) or a nav-marker block (FmtStr::TAG_NAV_MARKER), and its state.
 struct BestPathWaypoint
 {
     FmtStr Marker;
-    // From the server. The low nibble is the record kind the nav map's objective list reads
-    // (OBJECTIVE_STATE_NO_NUMBER, OBJECTIVE_STATE_NUMBERED, anything else ids 0x331c);
+    // From the server, a MissionObjectiveState. The low nibble is the record kind the nav map's
+    // objective list reads (OBJECTIVE_STATE_NO_NUMBER, OBJECTIVE_STATE_NUMBERED (ids 0x4df),
+    // anything else ids 0x331c);
     // BestPathFirstWaypointNotKind3 looks for the first one not NN_OBJECTIVE_COMPLETE. The
     // OBJECTIVE_REQUEST_* bits are one-shot requests BestPathObjectivesChanged serves and clears.
     unsigned ObjectiveState;

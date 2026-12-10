@@ -84,7 +84,7 @@ struct ShipInfo {
     int HitPts;
     // Not read by Create; Content's NPC ship spawn (ContentNpcShip.cpp) writes 0.
     unsigned int Field_0xb4;
-    // The player the ship is marked for: when `& 0x3fffffff` is nonzero, the ship goes on
+    // The player the ship is marked for: when it has a value bit set, the ship goes on
     // that player's mark list, the one pub::Player::MarkObj adds to.
     unsigned int MarkPlayerID;
     unsigned int ReputationRank;     // CShip::CreateParms::Rank
@@ -120,7 +120,7 @@ struct SolarInfo {
     // CreateID. Nothing bounds it; 0x44 is the gap up to the next member the original
     // reads.
     char Nickname[0x44];
-    // When `value & 0x3fffffff` is nonzero, the solar goes on that player's mark list,
+    // When the value has a value bit set, the solar goes on that player's mark list,
     // the one pub::Player::MarkObj adds to.
     unsigned int MarkPlayerID;
 };

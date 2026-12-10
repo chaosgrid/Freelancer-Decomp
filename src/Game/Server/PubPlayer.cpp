@@ -293,7 +293,7 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
     if (!p) return -2;
 
     unsigned int const shipArch = p->GetShipArchetype();
-    if ((shipArch & 0x3fffffff) == 0) return -2;
+    if ((shipArch & FLIDMaker::ID_VALUE_MASK) == 0) return -2;
 
     GoodInfoList* goodList = GoodListGet();
     if (!goodList) return -2;
@@ -306,7 +306,7 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
     for (std::list<EquipDesc>::const_iterator it = p->GetEquipment().begin();
          it != p->GetEquipment().end(); ++it) {
         EquipDesc const& item = *it;
-        if ((item.ArchID & 0x3fffffff) == 0) continue;
+        if ((item.ArchID & FLIDMaker::ID_VALUE_MASK) == 0) continue;
         const CGoodInfo* itemGood = GoodList::FindByArchetype(item.ArchID);
         if (!itemGood) continue;
 

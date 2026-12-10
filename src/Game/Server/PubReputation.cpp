@@ -278,7 +278,7 @@ SERVER_API int __cdecl GetRank(const int& vibeHandle, float& outRank) {
     return -2;
 }
 
-// Outside SP, when the vibe has a client (the 0x3fffffff mask is real here) and the rank
+// Outside SP, when the vibe has a client (a client id with a value bit set) and the rank
 // actually changed, every active player gets SendServerMiscObjUpdateRank; the interface is
 // not null-tested.
 // Retail: 0x06d5f5e0
@@ -288,7 +288,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank) {
     unsigned int oldRank = 0xffffffff;
     if (!SinglePlayer()) {
         clientID = GlobalReputation::Vibe::GetClientID(vibeHandle);
-        if ((clientID & 0x3fffffff) != 0) {
+        if ((clientID & FLIDMaker::ID_VALUE_MASK) != 0) {
             int cid = (int)clientID;
             GlobalReputation::Vibe::GetRank(cid, oldRank);
         }
@@ -296,7 +296,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank) {
     unsigned newRank = (unsigned)(int)rank;                             // truncated
     int result = GlobalReputation::Vibe::SetRank(vibeHandle, newRank);
     if (result != 0) return -2;
-    if ((clientID & 0x3fffffff) == 0 || newRank == oldRank)
+    if ((clientID & FLIDMaker::ID_VALUE_MASK) == 0 || newRank == oldRank)
         return 0;
     for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
          active = g_Players.TraverseActive(active)) {

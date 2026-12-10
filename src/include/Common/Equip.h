@@ -149,9 +149,9 @@ struct INotify
         EQUIP_SEPARATED            = 0x5,
         // CAttachedEquip::Disconnect, a fate other than 1/2: param = the CAttachedEquip*.
         EQUIP_DETACHED_IN_PLACE      = 0x6,
-        // ArchGroup::Destroy, fate 2 with a debris object: param = the ArchGroup*.
+        // ArchGroup::Destroy, fate SEPARATED with a debris object: param = the ArchGroup*.
         ARCH_GROUP_SEPARATED        = 0x7,
-        // ArchGroup::Destroy, fate 3/4/5: param = the ArchGroup*.
+        // ArchGroup::Destroy, fate DISAPPEAR, LOOT or FUSE_LOOT: param = the ArchGroup*.
         ARCH_GROUP_DETACHED_IN_PLACE  = 0x8,
         // ArchGroup::SetHitPoints, a positive decrease: param = the ArchGroup*.
         ARCH_GROUP_DAMAGED          = 0x9,

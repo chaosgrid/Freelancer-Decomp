@@ -250,7 +250,7 @@ SERVER_API int __cdecl LoadSystem(const unsigned int& systemID) {
 // Retail: 0x06cfb260
 SERVER_API int __cdecl Find(const unsigned int& systemID, const char* name, unsigned int& outID) {
     if (name == nullptr || name[0] == '\0') return -4;
-    if ((systemID & 0x3fffffff) == 0) return -4;
+    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CStarSystem* sys = SysDB_LookupSystem(systemID);
     if (!sys) return -2;
     unsigned int key = CreateID(name);
@@ -461,7 +461,7 @@ namespace Market {
 // MinInventory on a hit, 0 on a miss.
 // Retail: 0x06d185c0
 SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID, int& outInv) {
-    if ((baseID & 0x3fffffff) == 0 || (goodID & 0x3fffffff) == 0) return -4;
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0 || (goodID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
     BaseData* base = entry->Data;
@@ -474,7 +474,7 @@ SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID,
 // (MarketGoodInfo, BaseData.h), nothing is recomputed here.
 // Retail: 0x06d18610
 SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float& outPrice) {
-    if ((baseID & 0x3fffffff) == 0 || (goodID & 0x3fffffff) == 0) return -4;
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0 || (goodID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
     BaseData* base = entry->Data;
@@ -490,7 +490,7 @@ SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float&
 
 // Retail: 0x06d18660
 SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice) {
-    if ((goodID & 0x3fffffff) == 0) return -4;
+    if ((goodID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     CGoodInfo const* good = GoodList::FindByID(goodID);
     if (!good) return -4;
     outPrice = good->Price;
@@ -509,7 +509,7 @@ SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDis
 // Retail: 0x06d186c0
 SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, bool& outDemand) {
     outDemand = false;
-    if ((baseID & 0x3fffffff) == 0 || (goodID & 0x3fffffff) == 0) return -4;
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0 || (goodID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
     BaseData* base = entry->Data;
@@ -541,7 +541,7 @@ static bool MarketGoodInDemand(MarketGoodInfo const& entry) {
 // Retail: 0x06d18710
 SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCount) {
     *outCount = 0;   // before the id test, with no pointer test
-    if ((baseID & 0x3fffffff) == 0) return -4;
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
     BaseData* base = entry->Data;
@@ -559,7 +559,7 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
 // continues. No pointer tests.
 // Retail: 0x06d18750
 SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods, int* inOutCount) {
-    if ((baseID & 0x3fffffff) == 0) return -4;
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
     BaseData* base = entry->Data;
@@ -580,7 +580,7 @@ SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* 
 // Retail: 0x06d18790
 SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCount) {
     *outCount = 0;   // before the id test, with no pointer test
-    if ((baseID & 0x3fffffff) == 0) return -4;
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
     BaseData* base = entry->Data;
@@ -597,7 +597,7 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
 // As GetCommoditiesForSale.
 // Retail: 0x06d187d0
 SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods, int* inOutCount) {
-    if ((baseID & 0x3fffffff) == 0) return -4;
+    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return -4;
     BaseData* base = entry->Data;

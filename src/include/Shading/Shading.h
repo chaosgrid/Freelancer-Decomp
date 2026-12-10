@@ -353,7 +353,7 @@ struct IMaterialLibrary : IDAComponent
     // Delete one group, or clear the library for id 0.
     virtual Genresult DACOM_API DeleteGroup(int groupID) = 0;
     // Verify one group, or all materials when groupID is zero.
-    virtual Genresult DACOM_API ApplyVerifyGroup(int groupID, void* context, void* extra) = 0;
+    virtual Genresult DACOM_API ApplyVerifyGroup(int groupID, void* context, float extra) = 0;
     // Resolve one group, or all materials when groupID is zero.
     virtual Genresult DACOM_API ResolveTexturesGroup(int groupID, float delta) = 0;
     // Set / get the name stored on a group.

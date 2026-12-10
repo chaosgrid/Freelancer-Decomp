@@ -966,9 +966,9 @@ namespace
         return value;
     }
 
-    // The reverb capture of a SCENE without a reverb control: environment 0 (the slot holds
-    // the id's integer bits), volume 0, decay 1, damping 1.
-    const float REVERB_CAPTURE_DEFAULTS[4] = {0.0f, 0.0f, 1.0f, 1.0f};
+    // The reverb capture of a SCENE without a reverb control: environment 0, volume 0,
+    // decay 1, damping 1.
+    const ThornReverb4 REVERB_CAPTURE_DEFAULTS = {0, 0.0f, 1.0f, 1.0f};
 
     // The original keeps the 80-bit progress in a register; here it is rounded to float first
     // (docs/deviations.md, "Thorn camera property animation: fields interpolated with the progress
@@ -1601,10 +1601,10 @@ unsigned char CThornEvent::StartReverbPropAnim(ThornScene* scene)
     {
         IReverbControl* control = (*primaryEntry)->GetReverbControl();
         if (control != nullptr)
-            control->GetReverb(&m_ReverbCapture[0], &m_ReverbCapture[1],
-                              &m_ReverbCapture[2], &m_ReverbCapture[3]);
+            control->GetReverb(&m_ReverbCapture.Environment, &m_ReverbCapture.Volume,
+                               &m_ReverbCapture.Decay, &m_ReverbCapture.Damping);
         else
-            std::memcpy(m_ReverbCapture, REVERB_CAPTURE_DEFAULTS, sizeof(m_ReverbCapture));
+            m_ReverbCapture = REVERB_CAPTURE_DEFAULTS;
     }
     // Flags/start/duration are read after the GET.
     ApplyEndTime();
@@ -1627,8 +1627,7 @@ unsigned char CThornEvent::TickReverbPropAnim(int timeMs, ThornScene* scene)
             StoreAnimTValue(&progress, &u);
             // The entry is reread after the progress callback.
             CThornEntity* primary = *primaryEntry;
-            ThornReverb4 output;
-            std::memcpy(&output, m_ReverbCapture, sizeof(output));
+            ThornReverb4 output = m_ReverbCapture;
             if (primary->GetType() == THORN_ENTITY_SCENE)
             {
                 IReverbControl* control = (*primaryEntry)->GetReverbControl();
@@ -1640,11 +1639,12 @@ unsigned char CThornEvent::TickReverbPropAnim(int timeMs, ThornScene* scene)
                     const int mask = m_ReverbMask;
                     // Same x87 kernel as the FOG floats.
                     if ((mask & THORN_REVERB_BIT_VOLUME) != 0)
-                        FogLerpFloat(&m_ReverbCapture[1], &target.Volume, &u, &output.Volume);
+                        FogLerpFloat(&m_ReverbCapture.Volume, &target.Volume, &u, &output.Volume);
                     if ((mask & THORN_REVERB_BIT_DECAY) != 0)
-                        FogLerpFloat(&m_ReverbCapture[2], &target.Decay, &u, &output.Decay);
+                        FogLerpFloat(&m_ReverbCapture.Decay, &target.Decay, &u, &output.Decay);
                     if ((mask & THORN_REVERB_BIT_DAMPING) != 0)
-                        FogLerpFloat(&m_ReverbCapture[3], &target.Damping, &u, &output.Damping);
+                        FogLerpFloat(&m_ReverbCapture.Damping, &target.Damping, &u,
+                                     &output.Damping);
                     ThornSetReverbProperties(control, &output);
                 }
             }
@@ -1935,11 +1935,13 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
     {
         if (primary->GetReverbControl() != nullptr)
         {
-            primary->GetReverbControl()->GetReverb(&m_ReverbCapture[0], &m_ReverbCapture[1],
-                                              &m_ReverbCapture[2], &m_ReverbCapture[3]);
+            primary->GetReverbControl()->GetReverb(&m_ReverbCapture.Environment,
+                                                   &m_ReverbCapture.Volume,
+                                                   &m_ReverbCapture.Decay,
+                                                   &m_ReverbCapture.Damping);
         }
         else
-            std::memcpy(m_ReverbCapture, REVERB_CAPTURE_DEFAULTS, sizeof(m_ReverbCapture));
+            m_ReverbCapture = REVERB_CAPTURE_DEFAULTS;
     }
     ApplyEndTime();
     return 1;
@@ -2624,22 +2626,18 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
                  primary->GetReverbControl() != nullptr && primary->GetType() == THORN_ENTITY_SCENE)
         {
             // No secondary; the environment snaps at U >= 1; volume, decay and damping lerp.
-            float to[4];
-            std::memcpy(to, &m_ReverbTarget, sizeof(to));
-            float out[4];
-            out[0] = m_ReverbCapture[0];
-            out[1] = m_ReverbCapture[1];
-            out[2] = m_ReverbCapture[2];
-            out[3] = m_ReverbCapture[3];
+            ThornReverb4 const to = m_ReverbTarget;
+            ThornReverb4 out = m_ReverbCapture;
             if (u >= 1.0f && (m_ReverbMask & THORN_REVERB_BIT_ENVIRONMENT) != 0)
-                out[0] = to[0];
+                out.Environment = to.Environment;
             if ((m_ReverbMask & THORN_REVERB_BIT_VOLUME) != 0)
-                out[1] = m_ReverbCapture[1] + (to[1] - m_ReverbCapture[1]) * u;
+                out.Volume = m_ReverbCapture.Volume + (to.Volume - m_ReverbCapture.Volume) * u;
             if ((m_ReverbMask & THORN_REVERB_BIT_DECAY) != 0)
-                out[2] = m_ReverbCapture[2] + (to[2] - m_ReverbCapture[2]) * u;
+                out.Decay = m_ReverbCapture.Decay + (to.Decay - m_ReverbCapture.Decay) * u;
             if ((m_ReverbMask & THORN_REVERB_BIT_DAMPING) != 0)
-                out[3] = m_ReverbCapture[3] + (to[3] - m_ReverbCapture[3]) * u;
-            primary->GetReverbControl()->SetReverb(BitCast<unsigned int>(out[0]), out[1], out[2], out[3]);
+                out.Damping = m_ReverbCapture.Damping + (to.Damping - m_ReverbCapture.Damping) * u;
+            primary->GetReverbControl()->SetReverb(out.Environment, out.Volume, out.Decay,
+                                                   out.Damping);
         }
 
     }

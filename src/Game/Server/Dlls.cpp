@@ -385,7 +385,7 @@ void Server_LoadInitialDlls(const char* iniPath) {
 extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Controller::Message msgID,
                                                  const void* msgData) {
     RefreshLoadingProgress();
-    if ((flid & 0x3fffffff) == 0) {
+    if ((flid & FLIDMaker::ID_VALUE_MASK) == 0) {
         g_ReentrancyGuard++;
         ControllerNode* cur = g_ControllerListSentinel.Next;
         while (cur != &g_ControllerListSentinel) {

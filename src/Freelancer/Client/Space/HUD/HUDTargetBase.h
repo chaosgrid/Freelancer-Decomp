@@ -185,8 +185,8 @@ unsigned GetShipPilotName(CObject const* object, HUDWideText* out);
 
 // (In the original, part of the nav map.) The nav-map sector of pos into out: the system's
 // nav-map scale (1.0 without a system) scales pos; row = bands of 33333 from -99999 over
-// z * scale + 2700, column = the same over x * scale (0..8 each); ids 0x515 + row and
-// 0x506 + column (0x10 chars) formatted into IDS_SECTOR_FORMAT (0x40 chars). out has no bound.
+// z * scale + 2700, column = the same over x * scale (0..8 each); IDS_SECTOR_ROW_1 + row and
+// IDS_SECTOR_COLUMN_A + column (0x10 chars) formatted into IDS_SECTOR_FORMAT (0x40 chars). out has no bound.
 void NavMapSectorName(Vector const* pos, wchar_t* out);
 
 // The object-kind caption ids for the first matching OBJ_ bit of typeBits, 0 for none.

@@ -418,7 +418,7 @@ Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialLibrary::ApplyVerifyGroup(int groupID, void* context, void* extra)
+Genresult DACOM_API CMaterialLibrary::ApplyVerifyGroup(int groupID, void* context, float extra)
 {
     if (groupID == -1)
         return (Genresult)-1;

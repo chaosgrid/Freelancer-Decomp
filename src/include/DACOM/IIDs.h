@@ -28,7 +28,7 @@ namespace Iids
     static const char g_ComponentFactory[] = "1.11_IComponentFactory";
     static const char g_CompoundControl[] = "1.11_ICompoundControl";
     static const char g_CRSpline[] = "1.11_ICRSpline";
-    static const char D3DLightControl[] = "1.11_ID3DLightControl";
+    static const char g_D3DLightControl[] = "1.11_ID3DLightControl";
     static const char g_DAComponent[] = "1.11_IDAComponent";
     static const char g_DAConnectionPointContainer[] = "1.11_IDAConnectionPointContainer";
     static const char g_DataBuffer[] = "1.11_IDataBuffer";

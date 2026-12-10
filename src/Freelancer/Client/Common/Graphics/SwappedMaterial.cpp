@@ -10,7 +10,6 @@
 #include "DALib/DALib.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
-#include "Port/BitCast.h"
 #include "Shading/Shading.h" // IMaterialLibrary, ITextureLibrary2, ShadingPropertyRecord
 
 #include <string.h>
@@ -210,8 +209,7 @@ void SwappedMaterial::SetDtName(char const* textureName)
     if (!found)
         g_Fdump(FDUMP_ERROR, g_NoDtName, g_SwappedMaterialCpp, 0xd4, MaterialName);
 
-    // ApplyVerify with (null, 1.0f).
-    material->ApplyVerify(nullptr, BitCast<void*>(1.0f));
+    material->ApplyVerify(nullptr, 1.0f);
     material->Release();
 }
 

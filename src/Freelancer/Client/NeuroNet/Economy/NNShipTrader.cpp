@@ -32,6 +32,7 @@
 #include "Common/GoodList.h"
 #include "Common/CmnMisc.h"
 #include "Resources/StringIDs.h"
+#include "Common/FLIDMaker.h"
 
 #include <list>
 #include <stdio.h>
@@ -150,7 +151,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                  it != package->AddonLow.end(); ++it)
             {
                 unsigned const addonGood = Arch2Good(it->ArchID);
-                if ((addonGood & 0x3fffffff) == 0)
+                if ((addonGood & FLIDMaker::ID_VALUE_MASK) == 0)
                     continue;
                 int const unit = (int)(
                     (double)ClientMarketGetPrice(market, addonGood) *

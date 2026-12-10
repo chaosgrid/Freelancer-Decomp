@@ -432,12 +432,17 @@ private:
     unsigned int m_ObjectiveID; // (ctor CreateID("")) CreateID(s0)
 };
 
-// CActSetNNObj::m_State of the script keywords (the objective's Type, CMissionObjective).
+// CActSetNNObj::m_State of the script keywords (the objective's Type, a MissionObjectiveState).
+// The meaning of 0x100 is not known; MissionPlayer's resend clears it first.
 enum NNObjKeywordState
 {
-    NN_OBJ_STATE_HISTORY = 0x12a,            // HISTORY
-    NN_OBJ_STATE_OBJECTIVE = 0x11a,          // OBJECTIVE
-    NN_OBJ_STATE_OBJECTIVE_HISTORY = 0x13a    // OBJECTIVE_HISTORY
+    // HISTORY
+    NN_OBJ_STATE_HISTORY = 0x100 | OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_STATE_NUMBERED,
+    // OBJECTIVE
+    NN_OBJ_STATE_OBJECTIVE = 0x100 | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED,
+    // OBJECTIVE_HISTORY
+    NN_OBJ_STATE_OBJECTIVE_HISTORY =
+        0x100 | OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED
 };
 
 // Act_SetNNObj: makes one objective the only visible one and sets its state.
@@ -450,7 +455,8 @@ public:
 
 private:
     unsigned int m_ObjectiveID; // (ctor CreateID("")) CreateID(s0)
-    // The objective state (ctor 0x3a); s1 picks an NNObjKeywordState.
+    // The objective state (ctor OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_REQUEST_PENDING |
+    // OBJECTIVE_STATE_NUMBERED); s1 picks an NNObjKeywordState.
     int m_State;
 };
 

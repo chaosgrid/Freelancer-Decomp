@@ -64,7 +64,7 @@ void Server_CleanupPhysics() {
 // Retail: 0x06d00010
 void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     unsigned int const systemID = slot.SystemID;
-    if ((systemID & 0x3fffffff) == 0) {
+    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) {
         return;
     }
 
@@ -150,7 +150,7 @@ void Server_PhysicsUpdate(float dt) {
 // Look up a system in g_SysMap by id.
 // Retail: 0x06d00280
 CStarSystem* SysDB_LookupSystem(unsigned int systemID) {
-    if ((systemID & 0x3fffffff) == 0) return nullptr;
+    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return nullptr;
     SysDB::SysMapType::iterator it = SysDB::g_SysMap.find(systemID);
     if (it != SysDB::g_SysMap.end()) return &it->second;
     return nullptr;
@@ -364,7 +364,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
     *outObjID = 0;
     *outKind = -1;
 
-    if ((g_Players[playerID].ExitedBaseID & 0x3fffffff) != 0)
+    if ((g_Players[playerID].ExitedBaseID & FLIDMaker::ID_VALUE_MASK) != 0)
     {
         std::list<CSrvGameObject*> rings;
         CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].SystemID);

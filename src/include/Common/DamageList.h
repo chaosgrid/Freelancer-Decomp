@@ -71,6 +71,9 @@ struct COMMON_API DamageEntry
         SEPARATED = 2,
         DISAPPEAR = 3,
         LOOT = 4,
+        // Loot from a destroy_hp_attachment fuse ("fate = loot"): dropped like LOOT, but
+        // without the controller's EQUIP_DROP_LOOT message.
+        FUSE_LOOT = 5,
     };
 
     DamageEntry();

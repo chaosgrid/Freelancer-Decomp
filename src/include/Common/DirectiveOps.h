@@ -65,20 +65,12 @@ public:
     int32_t GotoKind;              // +0x0C  GOTO_KIND_NONE
     Vector  Destination;           // +0x10  0,0,0 (Validate counts a NaN component as set)
     int32_t TargetID;              // +0x1C  0     object to fly to (Validate: no Destination with it)
-    // +0x20..+0x4C: the spline's four control points as float bits, in memory order P1, P2,
-    // P0, P3 (CGotoBehavior builds the ICRSplineSegment from +0x38 / +0x20 / +0x2c / +0x44).
-    uint32_t SplineP1X;            // +0x20  0
-    uint32_t SplineP1Y;            // +0x24  0
-    uint32_t SplineP1Z;            // +0x28  0
-    uint32_t SplineP2X;            // +0x2C  0
-    uint32_t SplineP2Y;            // +0x30  0
-    uint32_t SplineP2Z;            // +0x34  0
-    uint32_t SplineP0X;            // +0x38  0
-    uint32_t SplineP0Y;            // +0x3C  0
-    uint32_t SplineP0Z;            // +0x40  0
-    uint32_t SplineP3X;            // +0x44  0
-    uint32_t SplineP3Y;            // +0x48  0
-    uint32_t SplineP3Z;            // +0x4C  0
+    // The spline's four control points, in memory order P1, P2, P0, P3; CGotoBehavior builds
+    // its ICRSplineSegment from them.
+    Vector  SplineP1;              // +0x20  0,0,0
+    Vector  SplineP2;              // +0x2C  0,0,0
+    Vector  SplineP0;              // +0x38  0,0,0
+    Vector  SplineP3;              // +0x44  0,0,0
     float   ArrivalRange;          // +0x50  500.0  (Validate: must be >= 0)
     // +0x54: speed limit; above 1e-5 CGotoBehavior turns it into its m_MaxThrottle through
     // GetProjectedThrottle, otherwise full throttle.
@@ -291,10 +283,9 @@ class COMMON_API CDirectiveLaunchOp : public CBaseOp  // retail: DirectiveLaunch
 public:
     Uint    LaunchObjectID;        // 0      object to launch from (Validate: != 0)
     int32_t DockPortIndex;         // -1     (Validate: != -1); CLaunchBehavior's dock port index
-    // A TerminalType (IObjInspect.h), TERM_NONE .. TERM_JUMP from Content's Launch keywords
-    // NONE / BERTH / PAD / MOOR_SMALL / MOOR_MEDIUM / MOOR_LARGE / RING / JUMP_GATE
-    // (Validate: != TERM_NONE).
-    int32_t TerminalType;
+    // TERM_NONE .. TERM_JUMP from Content's Launch keywords NONE / BERTH / PAD / MOOR_SMALL /
+    // MOOR_MEDIUM / MOOR_LARGE / RING / JUMP_GATE (Validate: != TERM_NONE).
+    ::TerminalType TerminalType;
 
     CDirectiveLaunchOp();
     CDirectiveLaunchOp(CDirectiveLaunchOp const& other);

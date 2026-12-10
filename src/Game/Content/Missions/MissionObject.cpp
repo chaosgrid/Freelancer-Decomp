@@ -515,7 +515,7 @@ void CMissionObject::RenumberObjectives(unsigned int inPlayerID)
             continue;
         }
         if (nextIndex != 0)
-            objective->Objective.Type = 10;
+            objective->Objective.Type = OBJECTIVE_STATE_NUMBERED;
         objective->Index = nextIndex;
         ++nextIndex;
     }

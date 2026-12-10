@@ -47,7 +47,8 @@ namespace
 {
     const char g_SystemsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
     const unsigned long PATH_CHARS = 0x104;
-    const unsigned VALID_ID_MASK = 0x3fffffff;
+    // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
+    const unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 
     int g_UniverseRefCount = 0;
     IFileSystem* g_UniverseDirFs = nullptr;
@@ -129,7 +130,7 @@ namespace
 
     bool IDIsValid(unsigned nicknameID)
     {
-        return (nicknameID & VALID_ID_MASK) != 0;
+        return (nicknameID & ID_VALUE_MASK) != 0;
     }
 
     void ReadTimeBlock(INIReader& reader)
@@ -1184,7 +1185,7 @@ namespace Universe
     // Retail: 0x0633c310
     IZone const* __cdecl GetZone(unsigned nicknameID)
     {
-        // No VALID_ID_MASK test.
+        // No ID_VALUE_MASK test.
         std::map<unsigned, CZone>::iterator found = g_Zones.find(nicknameID);
         if (found == g_Zones.end())
         {

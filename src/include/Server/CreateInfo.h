@@ -263,7 +263,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
 // and three more members right after it; CreateShip copies only the
 // CShipCreateInfo part and reads the rest straight from the request: the
 // EquipIDMaker state, the Ship::EquipState data, and the player id that,
-// masked with 0x3fffffff, it marks the ship for. The original's name for this
+// when set (ID_VALUE_MASK), it marks the ship for. The original's name for this
 // struct is not known.
 // ===========================================================================
 struct CShipCreateRequest : CShipCreateInfo
@@ -279,7 +279,7 @@ struct CShipCreateRequest : CShipCreateInfo
 //
 // The last three members are written by pub::SpaceObj::CreateSolar and read
 // only by StarSystem::CreateSolar: the visit value (from the SolarInfo), the
-// nickname, and the player id that is tested with 0x3fffffff. The constructor
+// nickname, and the player id that is tested with ID_VALUE_MASK. The constructor
 // leaves these three as they lie, as in the original.
 // ===========================================================================
 struct CSolarCreateInfo : CEqObjCreateInfo

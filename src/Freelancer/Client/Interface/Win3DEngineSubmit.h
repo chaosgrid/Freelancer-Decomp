@@ -26,7 +26,8 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
                                      unsigned char const colorRGBA[4],
                                      unsigned char depthTested, float scale);
 
-// Tinted submit with flags | 0x8200, plus DRAW_NO_CHILDREN when frontCull is 0.
+// Tinted submit with flags | DRAW_NO_VERTEX_COPY | 0x200, plus DRAW_NO_CHILDREN when frontCull
+// is 0.
 void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
                                             unsigned char frontCull,
                                             unsigned char const colorRGBA[4],
@@ -45,8 +46,8 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
                                       unsigned char param10, unsigned long flags);
 
 // The outlined wire: the material submit in black with depthTested 0 and parameter 0xa off,
-// then the tinted submit with colorRGBA and flags | 0x8100 (| DRAW_NO_CHILDREN when frontCull
-// is 0). Caller: CNNStaticControl::Draw.
+// then the tinted submit with colorRGBA and flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL
+// (| DRAW_NO_CHILDREN when frontCull is 0). Caller: CNNStaticControl::Draw.
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
                                        unsigned char frontCull, unsigned char const colorRGBA[4],
                                        float scale, unsigned long flags);

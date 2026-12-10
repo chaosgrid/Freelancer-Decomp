@@ -268,17 +268,17 @@ float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, 
 // formation when it leads one.
 // As in the original, the leader formation's element 0 is read without an empty test; in the
 // multiplayer path the members list is not refreshed per joiner, so several joiners can get
-// the same slot (a full formation -> -5 at that joiner).
+// the same slot (a full formation -> FULL at that joiner).
 // Retail: 0x06f66690
-int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int const* leaderID,
-                                   CSystemInfo* system)
+FormationRtype __cdecl HandleFormationRequest(unsigned int const* shipID,
+                                              unsigned int const* leaderID, CSystemInfo* system)
 {
     CContentShipBase* leader = static_cast<CContentShipBase*>(system->FindShip(*leaderID));
     if (leader == nullptr)
-        return -4;
+        return FORMATION_RTYPE_LEADER_NOT_FOUND;
     CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(*shipID));
     if (ship == nullptr)
-        return -3;
+        return FORMATION_RTYPE_NOT_FOUND;
 
     unsigned int leaderFormation = leader->GetFormationID();
     unsigned int const shipFormation = ship->GetFormationID();
@@ -294,7 +294,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
     formationName = CreateID("freighter_basic");
     Formation* const freighterBasic = FindFormation(&formationName);
     if (multiplayerFreighter == nullptr || freighterBasic == nullptr)
-        return -8;
+        return FORMATION_RTYPE_REFUSED;
 
     if (!playerRules)
     {
@@ -305,13 +305,13 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
             ResetFormationState(leader);
         }
         if (shipFormation == leaderFormation)
-            return -1;
+            return FORMATION_RTYPE_SELF;
 
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, leaderFormation);
         CContentShipBase* const first = *members.data();     // no empty test
         if (first->GetFormationSlot() != 0 && first->GetFormationID() != NO_FORMATION_ID)
-            return -8;
+            return FORMATION_RTYPE_REFUSED;
 
         CContentPlayerState* const player = FindContentPlayerStateByShip(shipID);
         unsigned int dockTargetID = 0;
@@ -327,7 +327,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
                 unsigned int playerID = player->GetPlayerID();
                 if (IsContentGateLocked(&playerID, &dockTargetID) ||
                     (targetType & (OBJ_DOCKING_RING | OBJ_STATION)) != 0)
-                    return -9;
+                    return FORMATION_RTYPE_DOCK_TARGET_LOCKED;
             }
         }
 
@@ -352,16 +352,16 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
             if (playerShip != playerSlot)
                 continue;
             ship->SetFormation(first->GetFormationID(), (unsigned int)slot, formation);
-            return 0;
+            return FORMATION_RTYPE_OK;
         }
-        return -5;
+        return FORMATION_RTYPE_FULL;
     }
 
     if (shipPlayer != nullptr && leaderPlayer != nullptr &&
         !shipPlayer->IsGroupMember(leaderPlayer->GetPlayerID()))
-        return -8;
+        return FORMATION_RTYPE_REFUSED;
     if (shipLeader != nullptr && shipLeader == leaderLeader)
-        return -1;
+        return FORMATION_RTYPE_SELF;
 
     formationName = CreateID("multiplayer_freighter");
     Formation* const formation = FindFormation(&formationName);
@@ -400,7 +400,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
     {
         int slot = 0;
         if (slotCount <= 0)
-            return -5;
+            return FORMATION_RTYPE_FULL;
         for (;;)
         {
             bool taken = false;
@@ -417,12 +417,12 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
                 break;
             ++slot;
             if (slot >= slotCount)
-                return -5;
+                return FORMATION_RTYPE_FULL;
         }
         (*join)->SetFormation(leaderFormation, (unsigned int)slot, formation);
         ResetFormationState(*join);
     }
-    return 0;
+    return FORMATION_RTYPE_OK;
 }
 
 // Every object of the system's space objects is taken as an NPC ship. The radius test keeps

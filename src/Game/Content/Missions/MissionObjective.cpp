@@ -54,8 +54,8 @@ CMissionObjective::CMissionObjective(CMissionObject* inMission)
     , PlayerState(nullptr)
 {
     Nickname.Clear();
-    // pub::Player::MissionObjective starts with Type 1; the objective sets 4.
-    Objective.Type = 4;
+    // pub::Player::MissionObjective starts with Type 1; the objective sets NN_OBJECTIVE_INACTIVE.
+    Objective.Type = NN_OBJECTIVE_INACTIVE;
     if (Mission != nullptr)
         PlayerState = Mission->PlayerState;
 }

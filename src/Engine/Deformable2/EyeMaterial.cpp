@@ -697,7 +697,7 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 }
 
 // Retail: 0x065fe960
-Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(void* /*Context*/, void* /*Extra*/)
+Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
     Setup();
     Bind(nullptr);

@@ -1370,14 +1370,14 @@ struct PayloadClientInfoRequest {
 static_assert(sizeof(PayloadClientInfoRequest) == 0x08, "REQUEST*INFO payload 0x08");
 
 // ch3 0x0c FLPACKET_CLIENT_OBJCOLLISION.
-// Sender IServerImpl::SPObjCollision. The sender swaps the two halves of
-// SPObjCollisionInfo, so the target's id leads on the wire; the receiver swaps them back.
+// Sender IServerImpl::SPObjCollision. The fields of SPObjCollisionInfo, with the target's
+// pair first on the wire.
 struct PayloadClientObjCollision {
-    unsigned int ObjectID;          // <- SPObjCollisionInfo::TargetID
-    unsigned short SubObjID;
-    unsigned short Pad_0x06;
-    unsigned int TargetObjectID;
+    unsigned int TargetID;
     unsigned short TargetSubObjID;
+    unsigned short Pad_0x06;
+    unsigned int SourceID;
+    unsigned short SourceSubObjID;
     unsigned short Pad_0x0e;
     unsigned int DamageBits;
 };

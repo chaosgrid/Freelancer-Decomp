@@ -114,10 +114,10 @@ namespace
         bar->SetWireColour(0xff, 0, 0, 0xc0);
     }
 
-    // The low byte of a list entry's Cached is the trade selection mark.
+    // A list entry's Cached is the trade selection mark.
     void SetTradeMark(EquipDesc* item, unsigned char marked)
     {
-        item->Cached = (unsigned short)((item->Cached & 0xff00) | marked);
+        item->Cached = marked;
     }
 
     // The scroll range and Refresh(-1) after a list changed.

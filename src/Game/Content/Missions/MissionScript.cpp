@@ -1585,7 +1585,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         return;
     CMissionObjective* first = player->GetObjectives().GetFront();
     unsigned int const savedType = first->Objective.Type;
-    first->Objective.Type = savedType | 0x30;
+    first->Objective.Type = savedType | OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_REQUEST_PENDING;
     player->SetForceResendObjectives(true);
     player->SendObjectives();
     player->SetForceResendObjectives(false);

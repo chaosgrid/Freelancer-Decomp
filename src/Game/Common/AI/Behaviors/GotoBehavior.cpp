@@ -12,7 +12,6 @@
 #include "Common/SystemManager.h"
 #include "X86Math/X86Math.h"
 #include "Common/PathfindManager.h"
-#include "Port/BitCast.h"
 
 #include <cmath>
 #include <cstdint>
@@ -621,19 +620,10 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_Face.SetPosition(m_Destination);
         break;
     case GOTO_KIND_SPLINE:
-        // The op holds the control points as float bits, copied unchanged.
-        BitCopy(m_Spline.P0.x, op.SplineP0X);
-        BitCopy(m_Spline.P0.y, op.SplineP0Y);
-        BitCopy(m_Spline.P0.z, op.SplineP0Z);
-        BitCopy(m_Spline.P1.x, op.SplineP1X);
-        BitCopy(m_Spline.P1.y, op.SplineP1Y);
-        BitCopy(m_Spline.P1.z, op.SplineP1Z);
-        BitCopy(m_Spline.P2.x, op.SplineP2X);
-        BitCopy(m_Spline.P2.y, op.SplineP2Y);
-        BitCopy(m_Spline.P2.z, op.SplineP2Z);
-        BitCopy(m_Spline.P3.x, op.SplineP3X);
-        BitCopy(m_Spline.P3.y, op.SplineP3Y);
-        BitCopy(m_Spline.P3.z, op.SplineP3Z);
+        m_Spline.P0 = op.SplineP0;
+        m_Spline.P1 = op.SplineP1;
+        m_Spline.P2 = op.SplineP2;
+        m_Spline.P3 = op.SplineP3;
         m_Spline.CalculateArclength();
         m_SplineMove.SetSpline(&m_Spline);
         m_SplineMove.SetWideMode(op.GotoCruise);                        // the raw byte

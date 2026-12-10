@@ -43,6 +43,7 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
+#include "Common/FLIDMaker.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -434,7 +435,7 @@ bool HUDIsMousePickBlocked()
         return true;
     }
     // Docked.
-    if ((GetPlayerBaseID() & 0x3fffffff) != 0)
+    if ((GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0)
     {
         return false;
     }
@@ -621,20 +622,20 @@ unsigned HUDObjectTypeIDs(CSimple const* object)
 {
     unsigned const bits = object->GetType();
     if ((bits & OBJ_MOON) != 0)
-        return 0x4a0;
+        return IDS_UNKNOWN_MOON;
     if ((bits & OBJ_PLANET) != 0)
-        return 0x4a1;
+        return IDS_UNKNOWN_PLANET;
     if ((bits & OBJ_SUN) != 0)
-        return 0x4a2;
+        return IDS_UNKNOWN_SUN;
     if ((bits & (OBJ_SATELLITE | OBJ_MISSION_SATELLITE)) != 0)
-        return 0x4a3;
+        return IDS_UNKNOWN;
     if ((bits & OBJ_JUMP_GATE) != 0)
-        return 0x4a4;
+        return IDS_UNKNOWN_JUMP_GATE;
     if ((bits & OBJ_TRADELANE_RING) != 0)
-        return 0x4a5;
+        return IDS_UNKNOWN_TRADE_LANE_RING;
     if ((bits & OBJ_STATION) != 0)
-        return 0x4a6;
-    return 0x4a7;
+        return IDS_UNKNOWN_STATION;
+    return IDS_UNKNOWN_OBJECT;
 }
 
 CI3DMathEngine* g_HUDObjectsMath = nullptr;
@@ -823,8 +824,8 @@ void NavMapSectorName(Vector const* pos, wchar_t* out)
     // The legacy unbounded swprintf of msvcrt, as in the original (no bound on out).
     wchar_t rowText[0x10];
     wchar_t columnText[0x10];
-    GetIDsStringWWithRawFallback(0x515 + row, rowText, 0x10);
-    GetIDsStringWWithRawFallback(0x506 + column, columnText, 0x10);
+    GetIDsStringWWithRawFallback(IDS_SECTOR_ROW_1 + row, rowText, 0x10);
+    GetIDsStringWWithRawFallback(IDS_SECTOR_COLUMN_A + column, columnText, 0x10);
     _swprintf(out, format, rowText, columnText);
 }
 
@@ -832,32 +833,32 @@ void NavMapSectorName(Vector const* pos, wchar_t* out)
 unsigned HUDObjectKindIDs(unsigned typeBits)
 {
     if ((typeBits & OBJ_MOON) != 0)
-        return 0x563;
+        return IDS_MOON;
     if ((typeBits & OBJ_PLANET) != 0)
-        return 0x44b;
+        return IDS_PLANET;
     if ((typeBits & OBJ_SUN) != 0)
-        return 0x564;
+        return IDS_SUN;
     if ((typeBits & OBJ_BLACKHOLE) != 0)
-        return 0x565;
+        return IDS_BLACK_HOLE;
     if ((typeBits & (OBJ_SATELLITE | OBJ_MISSION_SATELLITE)) != 0)
-        return 0x566;
+        return IDS_SATELLITE;
     if ((typeBits & OBJ_DOCKING_RING) != 0)
-        return 0x567;
+        return IDS_DOCKING_RING;
     if ((typeBits & OBJ_JUMP_GATE) != 0)
-        return 0x568;
+        return IDS_JUMP_GATE;
     if ((typeBits & OBJ_TRADELANE_RING) != 0)
-        return 0x4fa;
+        return IDS_TRADE_LANE_RING;
     if ((typeBits & OBJ_STATION) != 0)
-        return 0x44c;
+        return IDS_STATION;
     if ((typeBits & OBJ_WAYPOINT) != 0)
-        return 0x442;
+        return IDS_WAYPOINT;
     if ((typeBits & OBJ_AIRLOCK_GATE) != 0)
-        return 0x56a;
+        return IDS_AIRLOCK;
     if ((typeBits & OBJ_JUMP_HOLE) != 0)
-        return 0x56b;
+        return IDS_JUMP_HOLE;
     if ((typeBits & OBJ_WEAPONS_PLATFORM) != 0)
-        return 0x56c;
-    return (typeBits & OBJ_DESTROYABLE_DEPOT) != 0 ? 0x56du : 0u;
+        return IDS_WEAPONS_PLATFORM;
+    return (typeBits & OBJ_DESTROYABLE_DEPOT) != 0 ? (unsigned)IDS_DEPOT : 0u;
 }
 
 // Retail: 0x004e8d30

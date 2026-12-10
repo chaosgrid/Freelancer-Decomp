@@ -44,6 +44,7 @@
 #include "Server/IServer.h"
 #include "Server/IServerTypes.h"
 #include "DACOM/DACOM.h"
+#include "Common/FLIDMaker.h"
 
 #include <stdarg.h>
 #include <stddef.h>
@@ -158,7 +159,7 @@ namespace
         }
 
         // The player's base is set.
-        if ((GetPlayerBaseID() & 0x3fffffff) != 0)
+        if ((GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0)
         {
             IEnvironment* const gameflow = GetGameflowState();
             if (!gameflow->Init(1))

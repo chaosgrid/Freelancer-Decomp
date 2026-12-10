@@ -190,7 +190,8 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engi
                                             unsigned char depthTested, float scale,
                                             unsigned long flags)
 {
-    unsigned long orFlags = flags | 0x8200;
+    // 0x200 has no reader in RendComp.
+    unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | 0x200;
     if (frontCull == 0)
         orFlags |= DRAW_NO_CHILDREN;
     // The material selector is the constant 1.
@@ -273,7 +274,7 @@ void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstanc
     unsigned char const black[4] = {0, 0, 0, 0};
     SubmitWin3DMaterialEngineInstance(camera, engineInstance, frontCull, black, 0, scale, 0,
                                       flags);
-    unsigned long orFlags = flags | 0x8100;
+    unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL;
     if (frontCull == 0)
         orFlags |= DRAW_NO_CHILDREN;
     SubmitWin3DTintedEngineInstance(camera, engineInstance, 1, orFlags, colorRGBA, 1, scale);

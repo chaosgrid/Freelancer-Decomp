@@ -277,7 +277,7 @@ Genresult DACOM_API CThornScene::SetReverb(unsigned int environment, float volum
 }
 
 // Retail: 0x004547c0
-Genresult DACOM_API CThornScene::GetReverb(float* outEnvironment, float* outVolume,
+Genresult DACOM_API CThornScene::GetReverb(unsigned int* outEnvironment, float* outVolume,
                                            float* outDecay, float* outDamping)
 {
     if (DALib::g_Sound != nullptr)

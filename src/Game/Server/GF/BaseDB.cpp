@@ -829,7 +829,7 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
             break;
         }
     }
-    if ((handle & 0x3fffffff) == 0)
+    if ((handle & FLIDMaker::ID_VALUE_MASK) == 0)
         return;
 
     node = nullptr;

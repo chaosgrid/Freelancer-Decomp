@@ -24,6 +24,7 @@
 #include "Common/PathfindManager.h"
 #include "Common/Universe.h" // Universe::IZone (GetZoneProps)
 #include "DACOM/DACOM.h"
+#include "Common/FLIDMaker.h"
 
 #include <cmath>
 #include <cstdint>
@@ -79,8 +80,8 @@ IObjInspectImpl& IObjInspectImpl::operator=(IObjInspectImpl const& other)
 // Helpers local to this file.
 namespace
 {
-    // The value bits of an id; an id with none of them set means "none".
-    constexpr unsigned ID_VALUE_MASK = 0x3fffffff;
+    // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
+    constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
 
     CSimple* InspectSimple(CObject const* object)
     {
@@ -1499,7 +1500,7 @@ int IObjInspectImpl::TraverseRings(Uint& outRing, bool forward) const
         return -4;
 
     outRing = forward ? solar->GetNextTradeRing() : solar->GetPrevTradeRing();
-    return ((outRing & ID_VALUE_MASK) != 0) ? 0 : -2;
+    return (outRing & ID_VALUE_MASK) != 0 ? 0 : -2;
 }
 
 // Retail: 0x0629ba00

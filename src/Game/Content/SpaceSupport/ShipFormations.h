@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "Common/PubTypes.h"
+
 #include <list>
 #include <vector>
 
@@ -53,12 +55,13 @@ void __cdecl RelocateShip(unsigned int const* shipID, unsigned int const* system
 // lo + rand() / 32768 * (hi - lo); -2.0f when either GetRep fails.
 float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, float hi);
 
-// SpaceSupport msg 0x19: *shipID asks to join *leaderID's formation. 0 = joined; -4 no
-// leader ship, -3 no requesting ship, -1 already together, -8 formation records missing / the
-// formation's first member is a wingman / players not grouped, -9 the formation docks at a
-// gate locked for the player (or at a docking ring or station), -5 no free slot.
-int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int const* leaderID,
-                                   CSystemInfo* system);
+// SpaceSupport msg 0x19: *shipID asks to join *leaderID's formation. OK = joined;
+// LEADER_NOT_FOUND no leader ship, NOT_FOUND no requesting ship, SELF already together,
+// REFUSED formation records missing / the formation's first member is a wingman / players not
+// grouped, DOCK_TARGET_LOCKED the formation docks at a gate locked for the player (or at a
+// docking ring or station), FULL no free slot.
+FormationRtype __cdecl HandleFormationRequest(unsigned int const* shipID,
+                                              unsigned int const* leaderID, CSystemInfo* system);
 
 // The blocks become one new formation laid out by formation around placement --
 // block i takes slot i unless that is a player slot (then it keeps its own values; i still

@@ -146,7 +146,7 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
         return;
 
     // In space the message goes to the mouse-flight hook.
-    if ((GetPlayerBaseID() & 0x3fffffff) == 0)
+    if ((GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) == 0)
     {
         OnMouseFlightRawMessage(msg);
         return;
