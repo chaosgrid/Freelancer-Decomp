@@ -3,20 +3,20 @@
 //
 // The classes are declared in ClientFuse.h.
 //
-// Retail: freelancer.exe, Client\Space (ClientFuse and its action classes, 0x00529e10-0x0052c7f1).
+// Retail: freelancer.exe, Client\Space (ClientFuse and its action classes).
 
 #include "ClientFuse.h"
 
 #include "CliLauncher.h" // EffectCompanion::Clear
-#include "Action_Explode.h" // Action_Explode::Create (FUN_005361e0)
-#include "Space/Objects/GameObj.h"   // CClientGameobj, ExplosionArchAddRef / Release, GameobjEffectListStorage::Remove (FUN_004fcef0)
+#include "Action_Explode.h"
+#include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/PhySys.h"
-#include "ParticleEffect.h"  // CliCreateEffectOneShot / CliCreateEffectWorldOneShot(On)
-#include "Common/Graphics/VisEffectArch.h"  // FindEffectArch / EffectArch::AddRef / EffectArch::Release
+#include "ParticleEffect.h"
+#include "Common/Graphics/VisEffectArch.h"
 #include "Common/INIReader.h"
 #include "DALib/DALib.h"
-#include "EngBase/EngBase.h"   // IEngine::GetInstanceTransform (vt+0xa0)
+#include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 
 #include <algorithm>
@@ -28,7 +28,7 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_00675430 -- this file's 3DMathEngine, acquired on first use.
+    // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_FuseMath = nullptr;
 
     CI3DMathEngine* FuseMath()
@@ -38,18 +38,18 @@ namespace
         return g_FuseMath;
     }
 
-    // .rdata:005c77f4 -- pi/180 as a float (0x3c8efa35).
+    // pi/180 as a float.
     float const DEG_TO_RAD = 0.01745329238474369f;
 
-    // .rdata:005dbc98 -- double 0.0001: ClientImpulseAction::Trigger's minimum radius / force
-    // and its "on top of the point" distance.
+    // CClientImpulseAction::Trigger's minimum radius / force and its "on top of the point"
+    // distance.
     double const IMPULSE_MINIMUM = 0.0001;
 
-    // DAT_00675420 -- StartEffectAction::Trigger's "ROOT" hardpoint name, StringAlloc'd (not
-    // temporary) by the static initializer LAB_0052b4f0.
+    // CStartEffectAction::Trigger's "ROOT" hardpoint name, StringAlloc'd (not temporary) by a
+    // static initializer.
     char* g_FuseRootHardpoint = StringAlloc("ROOT", false);
 
-    // One pass of the row rotation StartEffectAction::Slot08 runs for "ori_offset". The angle is
+    // One pass of the row rotation CStartEffectAction::Read runs for "ori_offset". The angle is
     // in double; its cosine is rounded to float, its sine stays double. For each column:
     // A = cos*A - sin*B, B = sin*A + cos*B (both from the old A and B).
     void RotateRowPair(float* rowA, float* rowB, float degrees)
@@ -70,7 +70,7 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------
-// ClientFuse
+// CClientFuse
 // ---------------------------------------------------------------------------
 
 CClientFuse::CClientFuse(IDString const& nickname, float lifetime)
@@ -85,9 +85,9 @@ CClientFuse::CClientFuse(CClientFuse const& other)
 {
 }
 
+// Retail: 0x0052aab0
 CClientFuse::~CClientFuse()
 {
-    // FUN_0052aab0: Fuse::~Fuse, then operator delete when bit 0 of the flag is set.
 }
 
 // Retail: 0x00529e10
@@ -119,7 +119,7 @@ bool CClientFuse::Read(INIReader& reader)
             // A failed read returns false and leaks the action (retail).
             if (!action->Read(reader))
                 return false;
-            // Keyed by trigger time (FUN_0052aae0 multimap insert).
+            // Keyed by trigger time.
             m_Actions.insert(std::multimap<float, CFuseAction*>::value_type(
                 action->GetTriggerTime(), action));
             if (action->ShouldRandomize())
@@ -131,16 +131,16 @@ bool CClientFuse::Read(INIReader& reader)
     }
 }
 
+// Retail: 0x0052a4d0
 void CClientFuse::BindHost(CClientGameobj* newHost)
 {
-    // FUN_0052a4d0: +0x34 = host, then every action's +0x24 = host (walks the action tree).
     m_Host = newHost;
     for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end(); ++it)
         static_cast<CClientFuseAction*>(it->second)->SetHost(newHost);
 }
 
 // ---------------------------------------------------------------------------
-// ClientFuseAction
+// CClientFuseAction
 // ---------------------------------------------------------------------------
 
 CClientFuseAction::CClientFuseAction()
@@ -148,6 +148,7 @@ CClientFuseAction::CClientFuseAction()
 {
 }
 
+// Retail: 0x0052a250
 CClientFuseAction::~CClientFuseAction()
 {
 }
@@ -164,7 +165,7 @@ void CClientFuseAction::UnTriggerAndSettle(unsigned short subObjID)
 }
 
 // ---------------------------------------------------------------------------
-// StartExplosionAction
+// CStartExplosionAction
 // ---------------------------------------------------------------------------
 
 CStartExplosionAction::CStartExplosionAction()
@@ -175,9 +176,10 @@ CStartExplosionAction::CStartExplosionAction()
     m_PosOffset = {0.0f, 0.0f, 0.0f};
 }
 
+// Retail: 0x0052a0f0
 CFuseAction* CStartExplosionAction::Clone() const
 {
-    // FUN_0052a0f0: new 0x40 object, then its slot 12 copies *this.
+    // A new object, then its CopyArchProperties copies *this.
     CStartExplosionAction* copy = new CStartExplosionAction();
     copy->CopyArchProperties(*this);
     return copy;
@@ -218,9 +220,10 @@ int CStartExplosionAction::Load()
     return CFuseAction::Load();
 }
 
+// Retail: 0x0052b2c0
 int CStartExplosionAction::UnLoad()
 {
-    // FUN_0052b2c0: the pointer is left as it is after the release.
+    // The pointer is left as it is after the release.
     if (m_ExplosionArch != nullptr)
         ExplosionArchRelease(m_ExplosionArch);
     return CFuseAction::UnLoad();
@@ -231,8 +234,8 @@ void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        // The explosion is looked up again by name (not +0x3c); only one whose process (+0x14)
-        // is 2 starts.
+        // The explosion is looked up again by name (not m_ExplosionArch); only one whose
+        // process is PROCESS_NONE starts.
         Archetype::Explosion* const arch = Archetype::GetExplosion(m_Explosion);
         if (arch != nullptr && arch->Process == Archetype::Explosion::PROCESS_NONE)
         {
@@ -260,7 +263,7 @@ void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
         }
     }
 
-    // FuseAction::Trigger's body, inlined in retail.
+    // The CFuseAction::Trigger tail.
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
@@ -270,9 +273,10 @@ void CStartExplosionAction::UnTrigger(unsigned short subObjID)
     UnTriggerAndSettle(subObjID);
 }
 
+// Retail: 0x0052b110
 void CStartExplosionAction::CopyArchProperties(CStartExplosionAction const& other)
 {
-    // FUN_0052b110. +0x3c (the loaded arch) is not copied.
+    // m_ExplosionArch (the loaded arch) is not copied.
     CFuseAction::CopyArchProperties(other);
     m_Explosion = other.m_Explosion;
     m_Hardpoint = other.m_Hardpoint;
@@ -280,7 +284,7 @@ void CStartExplosionAction::CopyArchProperties(CStartExplosionAction const& othe
 }
 
 // ---------------------------------------------------------------------------
-// StartCameraParticlesAction
+// CStartCameraParticlesAction
 // ---------------------------------------------------------------------------
 
 CStartCameraParticlesAction::CStartCameraParticlesAction()
@@ -319,9 +323,10 @@ int CStartCameraParticlesAction::Load()
     return CFuseAction::Load();
 }
 
+// Retail: 0x0052b4d0
 int CStartCameraParticlesAction::UnLoad()
 {
-    // FUN_0052b4d0: the pointer is not cleared after the release.
+    // The pointer is not cleared after the release.
     if (m_EffectArch != nullptr)
         m_EffectArch->Release();
     return CFuseAction::UnLoad();
@@ -336,8 +341,8 @@ void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subO
         Vector const velocity = {0.0f, 0.0f, 0.0f};
         Transform const& hostXform = GetHost()->GetTransform();
 
-        // A non-empty +0x28 is looked up again (not +0x2c) and started on DAT_00674c5c with no
-        // companion out.
+        // A non-empty m_Effect is looked up again (not m_EffectArch) and started on the camera
+        // particles factory with no companion out.
         if (!m_Effect.IsEmpty())
         {
             CLI_EFFECT_FACTORY_CAMERA_PARTICLES.CreateEffectWorldOneShotOn(FindEffectArch(&m_Effect.ID),
@@ -346,7 +351,7 @@ void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subO
         }
     }
 
-    // FuseAction::Trigger's body, inlined in retail.
+    // The CFuseAction::Trigger tail.
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
@@ -364,14 +369,13 @@ void CStartCameraParticlesAction::CopyArchProperties(CStartCameraParticlesAction
 }
 
 // ---------------------------------------------------------------------------
-// StartEffectAction
+// CStartEffectAction
 // ---------------------------------------------------------------------------
 
 CStartEffectAction::CStartEffectAction()
     : m_Attached(false)
     , m_EffectArch(nullptr)
 {
-    // The companion via FUN_005154a0(0,0,0,0).
     m_Effect.Clear();
     m_Companion.EffectArchetype = nullptr;
     m_Companion.Sound = nullptr;
@@ -379,11 +383,12 @@ CStartEffectAction::CStartEffectAction()
     m_Companion.Light = nullptr;
 }
 
+// Retail: 0x0052b510
 CStartEffectAction::~CStartEffectAction()
 {
-    // FUN_0052b510. Retail runs the FUN_00502d90 release twice -- the class body's, then the
-    // companion member's destructor, which finds everything null. Then the hardpoint vector and
-    // ~FuseAction.
+    // The original runs the companion release twice -- the class body's, then the companion
+    // member's destructor, which finds everything null. Then the hardpoint vector and
+    // ~CFuseAction.
     m_Companion.Clear();
     m_Companion.Clear();
 }
@@ -413,7 +418,7 @@ bool CStartEffectAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("hardpoint"))
         {
-            // {name, identity matrix, zero offset}, appended (FUN_0052c4d0).
+            // {name, identity matrix, zero offset}, appended.
             StartEffectHardpoint entry;
             entry.Hardpoint.Clear();
             entry.Orientation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -481,9 +486,10 @@ int CStartEffectAction::Load()
     return CFuseAction::Load();
 }
 
+// Retail: 0x0052bf70
 int CStartEffectAction::UnLoad()
 {
-    // FUN_0052bf70: the pointer is not cleared after the release.
+    // The pointer is not cleared after the release.
     if (m_EffectArch != nullptr)
         m_EffectArch->Release();
     return CFuseAction::UnLoad();
@@ -516,7 +522,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
             for (;;)
             {
                 StartEffectHardpoint const& entry = m_Hardpoints[index];
-                if (_stricmp(entry.Hardpoint.Value, g_FuseRootHardpoint) == 0) // DACOM stricmp
+                if (_stricmp(entry.Hardpoint.Value, g_FuseRootHardpoint) == 0)
                 {
                     // "ROOT": the host's own index, the entry's frame as the local transform.
                     engineIndex = GetHost()->GetIndex();
@@ -526,7 +532,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 }
                 else
                 {
-                    // The handle FindHardpoint_OS returns becomes the engine index.
+                    // The handle FindHardpointOS returns becomes the engine index.
                     HardpointInfo info;
                     if (FindHardpointOS(GetHost()->GetIndex(), entry.Hardpoint.Value, engineIndex,
                                          info))
@@ -570,8 +576,8 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
 
         if (m_Attached && engineIndex != -1)
         {
-            // Attached: a non-empty +0x28 is looked up again (not +0x40) and started on the
-            // host's effect list with the companion at +0x44; the result is unused.
+            // Attached: a non-empty m_Effect is looked up again (not m_EffectArch) and started
+            // on the host's effect list with m_Companion; the result is unused.
             if (!m_Effect.IsEmpty())
             {
                 CliCreateEffectOneShot(FindEffectArch(&m_Effect.ID), GetHost(),
@@ -595,7 +601,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
         }
     }
 
-    // FuseAction::Trigger's body, inlined in retail.
+    // The CFuseAction::Trigger tail.
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
@@ -610,16 +616,16 @@ void CStartEffectAction::UnTrigger(unsigned short subObjID)
     if (!m_TriggeredSubObjs.empty())
         return;
     // The companion comes off the host's effect list; when it was not on it, it is released
-    // right here (the FUN_00502d90 sequence inlined).
+    // right here.
     if (!GetHost()->RemoveEffect(&m_Companion))
         m_Companion.Clear();
     m_Triggered = false;
 }
 
+// Retail: 0x0052b8c0
 void CStartEffectAction::CopyArchProperties(CStartEffectAction const& other)
 {
-    // FUN_0052b8c0. The vector copy is skipped for self-assignment; elements are copied bitwise
-    // (FUN_0052c7d0).
+    // The vector copy is skipped for self-assignment; elements are copied bitwise.
     CFuseAction::CopyArchProperties(other);
     m_Effect = other.m_Effect;
     m_Attached = other.m_Attached;
@@ -628,7 +634,7 @@ void CStartEffectAction::CopyArchProperties(CStartEffectAction const& other)
 }
 
 // ---------------------------------------------------------------------------
-// ClientImpulseAction
+// CClientImpulseAction
 // ---------------------------------------------------------------------------
 
 CClientImpulseAction::CClientImpulseAction()
@@ -683,7 +689,7 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        // FindHardpoint_PS here, not _OS.
+        // FindHardpointPS here, not FindHardpointOS.
         long hpHandle = -1;
         HardpointInfo info;
         if (FindHardpointPS(GetHost()->GetIndex(), m_Hardpoint.Value, hpHandle, info))
@@ -704,13 +710,13 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
             if ((double)m_Radius > IMPULSE_MINIMUM &&
                 (double)m_Force > IMPULSE_MINIMUM)
             {
-                // The ObjDB kind-10 bucket.
+                // The Debris bucket.
                 int kind = (int)ClientGameobjKind::DEBRIS;
                 CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
                 while (go != nullptr)
                 {
-                    // Null unless its class has bit 0 set -- and read without a null test
-                    // (retail).
+                    // Null unless its class has CObject::CLASS_OBJECT -- and read without a
+                    // null test, as in the original.
                     CObject* obj = go->GetObject();
                     if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_OBJECT))
                         obj = nullptr;
@@ -744,7 +750,7 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
                             impulse.y = (float)((double)dy * scale);
                             impulse.z = (float)((double)dz * scale);
                         }
-                        // Only an object with a physics body (+0x54).
+                        // Only an object with a physics body.
                         if (obj->BodyPtr != nullptr)
                             PhySys::LinearImpulse(obj, impulse, 1.0f);
                     }
@@ -755,14 +761,15 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
         }
     }
 
-    // FuseAction::Trigger's body, inlined in retail.
+    // The CFuseAction::Trigger tail.
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
+// Retail: 0x0052c080
 void CClientImpulseAction::CopyArchProperties(CClientImpulseAction const& other)
 {
-    // FUN_0052c080. The hardpoint at +0x28 is NOT copied, so a clone keeps the cleared
-    // CacheString of its constructor (retail).
+    // m_Hardpoint is NOT copied, so a clone keeps the cleared CacheString of its constructor,
+    // as in the original.
     CFuseAction::CopyArchProperties(other);
     m_Force = other.m_Force;
     m_Radius = other.m_Radius;
@@ -770,7 +777,7 @@ void CClientImpulseAction::CopyArchProperties(CClientImpulseAction const& other)
 }
 
 // ---------------------------------------------------------------------------
-// ClientIgniteFuseAction
+// CClientIgniteFuseAction
 // ---------------------------------------------------------------------------
 
 CClientIgniteFuseAction::CClientIgniteFuseAction()
@@ -800,10 +807,11 @@ bool CClientIgniteFuseAction::Read(INIReader& reader)
     return true;
 }
 
+// Retail: 0x0052c3b0
 int CClientIgniteFuseAction::Load()
 {
-    // LAB_0052c3b0: first time only, Fuse::Load on the target fuse in the exe database; always
-    // FuseAction::Load, whose result is returned.
+    // First time only, CFuse::Load on the target fuse in the exe database; always
+    // CFuseAction::Load, whose result is returned.
     if (!m_FuseLoaded)
     {
         m_FuseLoaded = true;
@@ -814,9 +822,10 @@ int CClientIgniteFuseAction::Load()
     return CFuseAction::Load();
 }
 
+// Retail: 0x0052c420
 int CClientIgniteFuseAction::UnLoad()
 {
-    // LAB_0052c420: mirror of Load.
+    // Mirror of Load.
     if (m_FuseLoaded)
     {
         m_FuseLoaded = false;
@@ -827,9 +836,10 @@ int CClientIgniteFuseAction::UnLoad()
     return CFuseAction::UnLoad();
 }
 
+// Retail: 0x0052b350
 void CClientIgniteFuseAction::CopyArchProperties(CClientIgniteFuseAction const& other)
 {
-    // FUN_0052b350 (the same body as StartCameraParticlesAction's). m_FuseLoaded is not copied.
+    // The same body as CStartCameraParticlesAction's. m_FuseLoaded is not copied.
     CFuseAction::CopyArchProperties(other);
     m_FuseID = other.m_FuseID;
 }
@@ -838,8 +848,6 @@ void CClientIgniteFuseAction::CopyArchProperties(CClientIgniteFuseAction const& 
 // ClientFuseDB
 // ---------------------------------------------------------------------------
 
-// DAT_00675400. Its dynamic initializer (LAB_0052a510 -> FUN_0052a610 tree ctor, atexit
-// LAB_0052a530 tree dtor) is the std::map's own construction/destruction.
 std::map<unsigned, CClientFuse*> ClientFuseDB::s_Fuses;
 
 // Retail: 0x0052a680
@@ -856,9 +864,10 @@ CClientFuse* ClientFuseDB::Find(unsigned fuseID)
     return it->second;
 }
 
+// Retail: 0x0052a690
 void ClientFuseDB::Clear()
 {
-    // FUN_0052a690: virtual-delete every non-null prototype, then erase all nodes.
+    // Virtual-delete every non-null prototype, then erase all nodes.
     for (std::map<unsigned, CClientFuse*>::iterator it = s_Fuses.begin(); it != s_Fuses.end(); ++it)
     {
         if (it->second != nullptr)
@@ -867,10 +876,10 @@ void ClientFuseDB::Clear()
     s_Fuses.clear();
 }
 
+// Retail: 0x0052a7a0
 void ClientFuseDB::LoadAll()
 {
-    // FUN_0052a7a0: one FUN_0052a7d0 per path in FuseDB::m_FuseINIFiles (node+0xc = the
-    // TString's characters).
+    // One LoadFile per path in FuseDB::s_FuseINIFiles.
     for (std::list<FixedString<260>>::iterator it = s_FuseINIFiles.begin(); it != s_FuseINIFiles.end(); ++it)
         LoadFile(it->Data);
 }
@@ -887,7 +896,8 @@ void ClientFuseDB::LoadFile(char const* path)
         if (reader.IsHeader("fuse"))
         {
             CClientFuse* newFuse = new CClientFuse(IDString{CreateID("")}, -1.0f);
-            // A failed Read, or a nickname already in the map, leaks NewFuse (retail).
+            // A failed Read, or a nickname already in the map, leaks newFuse, as in the
+            // original.
             if (newFuse->Read(reader))
                 s_Fuses.insert(std::map<unsigned, CClientFuse*>::value_type(newFuse->Name().ID, newFuse));
         }
