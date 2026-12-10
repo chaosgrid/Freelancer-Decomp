@@ -17,8 +17,9 @@
 #include <cwchar>
 #include <new>
 
-// Retail remoteserver.dll ??0IServerImpl@@QAE@XZ (.text:06bd11b0); m_PacketFactory (+0x8) starts null.
-// The connection's Startup creates the factory and installs the packet registries.
+// m_PacketFactory starts null; the connection's Startup creates the factory and installs the
+// packet registries.
+// Retail: 0x06bd11b0
 IServerImpl::IServerImpl() : m_PacketFactory(nullptr) {}
 IServerImpl::IServerImpl(const IServerImpl& other) { m_PacketFactory = other.m_PacketFactory; }
 IServerImpl& IServerImpl::operator=(const IServerImpl& other) { m_PacketFactory = other.m_PacketFactory; return *this; }
@@ -275,7 +276,6 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
     CRequestAddItemPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQADDITEM, &packet) != 0)
         return;
-    // 06bd75bd: retail loads the float before both integer stores and stores it after them.
     packet->ArchID = archID;
     packet->Count = count;
     packet->Health = health;
@@ -297,7 +297,6 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
     CRequestModifyItemPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQMODIFYITEM, &packet) != 0)
         return;
-    // 06bd768d: as in ReqAddItem; the unsigned short id is zero-extended.
     packet->EquipID = equipID;
     packet->Count = count;
     packet->Health = health;
@@ -477,7 +476,7 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionI
     CUpdateObjectPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_UPDATEOBJECT, &packet) != 0)
         return;
-    // 06bd7fc6: the timestamp is narrowed before any packet payload store.
+    // The timestamp is narrowed to float before any packet field is written.
     const float narrowedTime = (float)info.Timestamp;
     packet->State = info.State;
     packet->ObjectID = info.ObjectID;
@@ -841,7 +840,7 @@ void IServerImpl::PushToServer(CDAPacket* packet) {
     return;
 }
 
-// Retail: senderID is never stored, only targetID (+0x20).
+// Only targetID goes into the packet; senderID is not stored, as in the original.
 // Retail: 0x06bd9040
 void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID) {
     CChatMsgPacket* packet = nullptr;

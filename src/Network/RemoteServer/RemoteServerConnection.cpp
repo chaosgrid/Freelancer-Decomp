@@ -13,12 +13,12 @@
 #undef REMOTESERVER_INSTANCE_DEFINITION
 #include "Server/Pub.h"
 #include "RPC/IClient.h"
-#include "Common/CmnMisc.h" // SinglePlayer
-// CollisionGroupDesc's complete definition (server packet 0x48, IClient::SendServerSetCollisionGroups).
+#include "Common/CmnMisc.h"
+// CollisionGroupDesc's complete definition, for IClient::SendServerSetCollisionGroups.
 #include "Common/Archetype.h"
 #include "DALib/Net.h"
 #include "RPC/Packet.h"
-#include "../RemoteCommon/ServerChannelCodecs.h" // Canonical hardpoint dictionary builder.
+#include "../RemoteCommon/ServerChannelCodecs.h"
 #include "Port/MsvcrtCompat.h"
 
 #include <list>
@@ -37,7 +37,7 @@ namespace
     typedef IClient* (__cdecl* GetClientInterfaceFn)();
     typedef IChatClient* (__cdecl* GetChatClientInterfaceFn)();
 
-    // The caller's SStartupInfo owns the client-module path.
+    // The caller's StartupInfo owns the client-module path.
     // Retail: 0x06bd1000
     IClient* LoadClientModule(const char* modulePath)
     {
@@ -66,8 +66,8 @@ namespace
 
 class CRemoteServerConnection;
 
-// Native derived vtables: 06c0b8d8 (IServer) and 06c0b8d0 (IChatServer). The internal member
-// layout is the port's own; only the RPC wire is fixed.
+// The IServer and IChatServer the game gets from GetServerInterface: an IServerImpl that owns
+// the DirectPlay connection and sends and receives the packets.
 struct CRemoteServerImpl final : IServerImpl
 {
     bool Startup(const StartupInfo& info) override;
@@ -78,19 +78,18 @@ struct CRemoteServerImpl final : IServerImpl
     void DisConnect(unsigned int sessionID, FLConnection type) override;
     void SetActiveConnection(FLConnection connection) override;
     bool SwapConnections(FLConnection connA, FLConnection connB) override;
-    // 06bd9cd0 (thiscall on g_Server; the connection's OnReceive LAB_06bd98a0 tail-jumps
-    // here): decode a received block packet by packet and hand each to HandlePacket.
+    // Called by the connection's OnReceive: decodes a received block packet by packet and
+    // hands each to HandlePacket.
     void DecodeReceivedPackets(const unsigned char* data, unsigned int size);
 
     void SetConnected(bool connected) { m_Connected = connected; }
 
 private:
     CRemoteServerConnection* m_Connection = nullptr;
-    // Retail has a CRITICAL_SECTION here that Startup initialises on every path (06bd99fd) and
-    // Shutdown deletes (06bd9aa9). Nothing enters it, in this module or in freelancer.exe, so
-    // the port has no such member.
-    // Written where retail writes them (+0x28 at 06bd98c6 and 06bd9c70, +0x2c at 06bd9b49);
-    // nothing in this module reads either.
+    // The original has a CRITICAL_SECTION here that Startup initialises and Shutdown deletes;
+    // nothing enters it, in this module or in freelancer.exe.
+    // Written by OnDisconnect, DisConnect and SetActiveConnection; nothing in this module reads
+    // either.
     bool m_Connected = false;
     FLConnection m_ActiveConnection = (FLConnection)0;
 };
@@ -122,9 +121,8 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
         m_Connection = new (std::nothrow) CRemoteServerConnection;
         if (result) {
             // Each registration returns 0 on success, and the first failure skips the rest.
-            // Retail stores true again when all three succeed (06bd99f3), where the result is
-            // already true, and never clears it: a failed registration does not make Startup
-            // fail.
+            // result is already true here and nothing clears it, so a failed registration does
+            // not make Startup fail, as in the original.
             m_PacketFactory = RPCGetRemotePacketFactory();
             if (m_PacketFactory != nullptr &&
                 RegisterClientPackets(m_PacketFactory) == 0 &&
@@ -163,7 +161,8 @@ int CRemoteServerImpl::Update()
     return 1;
 }
 
-// LAB_06bd9ac0 consumes the packet regardless of encode/send outcome.
+// Releases the packet whether or not encoding and sending succeed.
+// Retail: 0x06bd9ac0
 void CRemoteServerImpl::PushToServer(CDAPacket* packet)
 {
     unsigned char buffer[0x2800];
@@ -175,12 +174,12 @@ void CRemoteServerImpl::PushToServer(CDAPacket* packet)
     packet->Release();
 }
 
-// 06bd9cd0 (LAB_06bd98a0 tail-jumps here). Retail skips only the 2-byte id
-// of a packet that fails Allocate or Decode (06bd9d1d, 06bd9d2f JNE 06bd9d47) and leaks a
-// packet whose Decode failed, then reads the rest of its body as ids. The wire carries no
-// packet length, so the port keeps the skip only for an id it has no type for: a client packet
+// The original skips only the 2-byte id of a packet that fails Allocate or Decode, leaks a
+// packet whose Decode failed and then reads the rest of its body as ids. The wire carries no
+// packet length, so here the skip is kept only for an id with no packet type: a client packet
 // id, a failed decode and a decode that reports more bytes than were left end the block, and
 // a packet that failed is released.
+// Retail: 0x06bd9cd0
 void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigned int size)
 {
     const unsigned char* cursor = data;
@@ -195,8 +194,8 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
         remaining -= 2;
 
         // Only a client sends client packets: RemoteClient allocates none for sending.
-        // Retail decodes them here and HandlePacket then ignores them; the port refuses them
-        // before Allocate.
+        // The original decodes them here and HandlePacket then ignores them; here they end the
+        // block before Allocate.
         if (channel == PACKET_CHANNEL_CLIENT)
             return;
         CDAPacket* packet = nullptr;
@@ -213,7 +212,8 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
     }
 }
 
-// LAB_06bd98a0 only accepts a nonnull DirectPlay buffer.
+// A null DirectPlay buffer is ignored.
+// Retail: 0x06bd98a0
 void CRemoteServerConnection::OnReceive(unsigned char* data, unsigned long size)
 {
     if (data != nullptr) {
@@ -228,7 +228,8 @@ void CRemoteServerConnection::OnDisconnect()
     g_StartupClient->DisconnectClient(0);
 }
 
-// LAB_06bd98e0 reports only failed DirectPlay connections to freelancer.exe.
+// Reports only failed DirectPlay connections, to freelancer.exe's HandleConnectError.
+// Retail: 0x06bd98e0
 void CRemoteServerConnection::OnConnect(long result)
 {
     if (result == 0)
@@ -245,7 +246,8 @@ bool CRemoteServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
     return false;
 }
 
-// LAB_06bd9b40 uses a signed comparison against connection slot 2.
+// Accepts only connection slots below 2, in a signed comparison.
+// Retail: 0x06bd9b40
 void CRemoteServerImpl::SetActiveConnection(FLConnection connection)
 {
     if ((int)connection < 2) {
@@ -253,14 +255,17 @@ void CRemoteServerImpl::SetActiveConnection(FLConnection connection)
     }
 }
 
-// LAB_06bd9c70 deliberately notifies the facade without closing CDPClient here.
+// Notifies the client facade without closing the DirectPlay connection.
+// Retail: 0x06bd9c70
 void CRemoteServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 {
     m_Connected = false;
     g_StartupClient->DisconnectClient(0);
 }
 
-// LAB_06bd9b50 skips the native seven-byte URL prefix and tries ports right to left.
+// Skips the seven-character URL prefix of serverName and queues one connect attempt per port,
+// right to left.
+// Retail: 0x06bd9b50
 void CRemoteServerImpl::Connect(const char* serverName, unsigned short* password)
 {
     GUID applicationGUID = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
@@ -299,7 +304,7 @@ extern "C" __declspec(dllexport) void* __cdecl GetChatServerInterface()
     return static_cast<IChatServer*>(&g_Server);
 }
 
-// Each network DLL emits the trivial abstract IClient special members, as retail.
+// Each network DLL defines the trivial IClient special members, as in the original.
 IClient::IClient() {}
 IClient::IClient(const IClient& other) {}
 IClient& IClient::operator=(const IClient& other) { return *this; }

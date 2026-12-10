@@ -1,22 +1,22 @@
 // RemoteServer's receive side: IServerImpl::HandlePacket and its two parts, the receivers of the
 // common packets (RPCHandleIncomingPacket) and of the server packets (RPCHandleServerPacket).
 // Each receiver rebuilds the arguments of the call from the packet and calls the matching IClient
-// method in the game.
+// method in the game. In the original, HandlePacket is one function for both channels.
 //
-// Retail: RemoteServer.dll (IServerImpl::HandlePacket 06bd1260, one function for both channels).
+// Retail: RemoteServer.dll.
 
 #define RPCLOCAL_EXPORTS
 #include <windows.h>
 #include "RPC/IServerImpl.h"
 #include "Server/Pub.h"
 #include "RPC/IClient.h"
-#include "Server/CreateInfo.h"   // CShipCreateInfo / CSolarCreateInfo / loot / guided
-#include "Server/CharacterSet.h" // CharacterSet::CharacterInfo (0x03)
+#include "Server/CreateInfo.h"
+#include "Server/CharacterSet.h"
 #include "Common/CmnMisc.h"
 #include "Common/Archetype.h"
 #include "RPC/Packet.h"
 #include "RPC/IClientArgs.h"
-#include "RPC/IClientArgs.h" // MineExplosion (0x31)
+#include "RPC/IClientArgs.h"
 #include "Freelancer/IClientImpl.h"
 #include "Common/EquipDesc.h"
 #include "../RemoteCommon/CommonPacketCodecs.h"
@@ -41,17 +41,18 @@ struct CRPCLocalCostumeHint final : public CCostumeHint
 {
 };
 
-// ----- 0x03 CHARACTERINFO receiver -----
+// ----- FLPACKET_SERVER_CHARACTERINFO receiver -----
 
 // Helpers local to this file.
 namespace
 {
-    // RS 06bd4750 (exported; identical to rpclocal 06d84490). The packet is dereferenced
-    // untested. The packet's list is deep-copied into a local list; per copy a new(0x2dc) record
-    // whose null result skips the conversion but is still appended to the set, and the copy is then
-    // freed on the spot while its node keeps the dangling pointer. Retail destroys the set before
-    // the local list's nodes; the reverse order here only changes the order of frees. `this` is
-    // never read, so case 03 and the exported member share this body.
+    // The body of IServerImpl::HandleCharacterInfo; `this` is never read, so the
+    // FLPACKET_SERVER_CHARACTERINFO case and the exported member share it. The packet is used
+    // without a null test. The packet's list is deep-copied into a local list; for each copy a
+    // new CharacterSet::CharacterInfo is filled (a failed allocation skips the fill but is still
+    // appended to the set), and the copy is then freed on the spot while its node keeps the
+    // dangling pointer. The original destroys the set before the local list's nodes; the
+    // reverse order here only changes the order of frees.
     bool RPCServerHandleCharacterInfo(const CDAPacket* packet, IClient* client,
         unsigned int clientID) {
         const CDAPCharacterInfo* typed =
@@ -77,13 +78,15 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06bd4750
 bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, unsigned int clientID) {
     return RPCServerHandleCharacterInfo(reinterpret_cast<const CDAPacket*>(packet), client, clientID);
 }
-// ----- end 0x03 CHARACTERINFO receiver -----
+// ----- end FLPACKET_SERVER_CHARACTERINFO receiver -----
 
-// RS 06bd5030 (exported; identical to rpclocal 06d84c60; no caller inside remoteserver).
-// `this` is unused. The DamageList assignment is the packet's 06bdb260.
+// Nothing in RemoteServer calls it; the FLPACKET_SERVER_DAMAGEOBJECT case repeats its body.
+// `this` is unused.
+// Retail: 0x06bd5030
 bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID) {
     if (packet == nullptr) {
         return false;
@@ -98,9 +101,9 @@ bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client
 
 // Helpers local to this file.
 namespace {
-// ----- 0x29 / 0x2b relation array (inline in cases 06bd159c and 06bd1706) -----
-// new(list size * 8) with no null test; every non-null relation is copied at a 16-bit index
-// and then freed. The list keeps its (now dangling) values; only its nodes are freed later.
+// ----- Relation array for FLPACKET_SERVER_SETREPUTATION and FLPACKET_SERVER_SETGROUPFEELINGS -----
+// One Relation per list entry, allocated with no null test; every non-null relation is copied
+// at a 16-bit index and then freed. The list keeps its (now dangling) values; only its nodes are freed later.
 ::Reputation::Relation* RPCServerRelationArrayFromList(
     std::list< ::Reputation::Relation*>& local) {
     ::Reputation::Relation* array = static_cast< ::Reputation::Relation*>(::operator new(
@@ -125,40 +128,40 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
 
         switch (opcode)
         {
-            case FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE): // RS case 06bd17c8
+            case FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE):
             {
                 // The only SERVER call without a client id.
                 client->OnConnect(static_cast<const CConnectResponsePacket*>(packet)->Value);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_LOGINRESPONSE): // RS case 06bd17dc
+            case FLPacketOpcode(FLPACKET_SERVER_LOGINRESPONSE):
             {
-                // The byte goes through module global 06c138b0.
+                // The byte goes through a static, as in the original.
                 static unsigned char gLoginResponseStatic = 0;
                 gLoginResponseStatic = static_cast<const CLoginResponsePacket*>(packet)->Value;
                 client->SendServerLoginResponse(1, gLoginResponseStatic);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_CHARACTERINFO): // RS case 06bd17fc
+            case FLPacketOpcode(FLPACKET_SERVER_CHARACTERINFO):
             {
                 // HandleCharacterInfo(packet, g_GameClient, 1); `this` is unused by the member, so
                 // the shared body is called directly.
                 RPCServerHandleCharacterInfo(packet, client, 1);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_CREATESHIP): // RS case 06bd20b5
+            case FLPacketOpcode(FLPACKET_SERVER_CREATESHIP):
             {
                 const CServerCreateShipPacket* typed =
                     static_cast<const CServerCreateShipPacket*>(packet);
-                // FmtStr::unflatten (Common 0630e010) ignores the block size; a name block that
-                // does not hold the FmtStr it starts is dropped here (retail reads on past it). A
-                // block of 0 bytes is read as no name (retail reads the 6-byte header past it).
+                // FmtStr::Unflatten ignores the block size; a packet whose name block does not
+                // hold the FmtStr it starts is dropped here (the original reads on past it). A
+                // block of 0 bytes is read as no name (the original reads a 6-byte header past
+                // it).
                 if (!SinglePlayer() &&
                     ((typed->NameASize != 0 && !RPCFlatFmtStrFits(typed->NameA, typed->NameASize)) ||
                      (typed->NameBSize != 0 && !RPCFlatFmtStrFits(typed->NameB, typed->NameBSize))))
                     break;
-                // .data:06c138f0, built on first use (guard bit 2 of 06c138b8) and destroyed by
-                // the atexit 06bd4390.
+                // A function-local static, as in the original.
                 static CShipCreateInfo gCreateShipInfo;
                 RPCServerCreateObjectRead(&typed->Object, &gCreateShipInfo);
                 gCreateShipInfo.UsingTradelane = typed->UsingTradelane;
@@ -167,8 +170,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 gCreateShipInfo.GroupNameID = (unsigned int)typed->GroupNameID;
                 gCreateShipInfo.ReputationRank = (unsigned int)typed->ReputationRank;
                 std::memcpy(&gCreateShipInfo.Throttle, &typed->Throttle, sizeof(gCreateShipInfo.Throttle));
-                // Retail moves x by integer move, y and z through the x87 stack (loads z then y,
-                // stores y then z).
+                // x is a bit copy; y and z go through x87, as in the original.
                 std::memcpy(&gCreateShipInfo.AngularVelocity.x, &typed->AngularVelocity.x, sizeof(gCreateShipInfo.AngularVelocity.x));
                 gCreateShipInfo.AngularVelocity.y = typed->AngularVelocity.y;
                 gCreateShipInfo.AngularVelocity.z = typed->AngularVelocity.z;
@@ -177,7 +179,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 gCreateShipInfo.Velocity.z = typed->Velocity.z;
                 gCreateShipInfo.MarkedBy = typed->MarkedBy;
                 if (!SinglePlayer()) {
-                    // The vibe is the PACKET's +0x2c.
+                    // The vibe is the packet's Object.VibeGroupID.
                     FmtStr nameA;
                     FmtStr nameB;
                     nameA.Unflatten(typed->NameASize != 0 ? typed->NameA : nullptr, typed->NameASize);
@@ -189,13 +191,12 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     Reputation::Vibe::SetAttitudeTowardsPlayer(group, typed->Attitude);
                 }
                 client->SendServerCreateShip(1, gCreateShipInfo);
-                // CShipCreateInfo::clear() inlined in retail.
                 gCreateShipInfo.Clear();
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_DAMAGEOBJECT): // RS case 06bd1fc4
+            case FLPacketOpcode(FLPACKET_SERVER_DAMAGEOBJECT):
             {
-                // HandleDamageObject's body inlined, client id literal 1.
+                // HandleDamageObject's body, with client id 1.
                 const CDAPDamageSpaceObj* typed =
                     static_cast<const CDAPDamageSpaceObj*>(packet);
                 DamageList local;
@@ -203,10 +204,10 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 client->SendServerDamageObject(1, typed->ObjectID, local);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_DESTROYOBJECT): // RS case 06bd205a
+            case FLPacketOpcode(FLPACKET_SERVER_DESTROYOBJECT):
             {
-                // Function-local static (guard bit 1 of 06c138b8). The byte is zero-extended
-                // into the dword.
+                // A function-local static, as in the original. The byte is zero-extended into
+                // the dword.
                 const CServerDestroyObjectPacket* typed =
                     static_cast<const CServerDestroyObjectPacket*>(packet);
                 static ServerDestroyObjectInfo gDestroyObjectStatic;
@@ -216,9 +217,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 client->SendServerDestroyObject(1, gDestroyObjectStatic);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_LAUNCH): // RS case 06bd1a41
+            case FLPacketOpcode(FLPACKET_SERVER_LAUNCH):
             {
-                // Stack struct, every dword copied by integer moves.
                 const CServerLaunchPacket* typed = static_cast<const CServerLaunchPacket*>(packet);
                 ServerLaunchInfo info;
                 info.ShipID = typed->ShipID;
@@ -229,11 +229,10 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 client->SendServerLaunch(1, info);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_CHARSELECTVERIFIED): // RS case 06bd1918
+            case FLPacketOpcode(FLPACKET_SERVER_CHARSELECTVERIFIED):
             {
-                // Stores +0x00, +0x08, +0x0c only; +0x04 stays unwritten as in retail -- the
-                // game reader (005ab380) never reads it.
-                // The double moves as two integer dwords.
+                // Unused_0x04 stays unwritten as in the original; the game never reads it.
+                // The double is a bit copy.
                 const CServerCharSelectVerifiedPacket* typed =
                     static_cast<const CServerCharSelectVerifiedPacket*>(packet);
                 ServerCharSelectVerifiedInfo info;
@@ -242,10 +241,10 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 client->SendServerCharSelectVerified(1, info);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_ACTIVATEOBJECT): // RS case 06bd249b
+            case FLPacketOpcode(FLPACKET_SERVER_ACTIVATEOBJECT):
             {
-                // Module globals 06c1389c/06c138a0/06c138a4; only the byte of +0x04 is
-                // written, its three pad bytes stay zero.
+                // A static, as in the original; only the Activate byte is written, so the pad
+                // bytes after it stay zero.
                 const CServerActivateObjectPacket* typed =
                     static_cast<const CServerActivateObjectPacket*>(packet);
                 static PayloadServerActivateObject gActivateObjectStatic;
@@ -255,7 +254,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 client->SendServerActivateObject(1, gActivateObjectStatic);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_LAND): // RS case 06bd246c
+            case FLPacketOpcode(FLPACKET_SERVER_LAND):
             {
                 const CServerLandPacket* typed = static_cast<const CServerLandPacket*>(packet);
                 ServerLandInfo info;
@@ -265,93 +264,92 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 client->SendServerLand(1, info);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_SETSTARTROOM): // RS case 06bd1970
+            case FLPacketOpcode(FLPACKET_SERVER_SETSTARTROOM):
             {
                 const CServerSetStartRoomPacket* typed =
                     static_cast<const CServerSetStartRoomPacket*>(packet);
                 client->SendServerSetStartRoom(1, typed->Field_0x00, typed->Field_0x04);
                 break;
             }
-            // GF list cases 0x0e..0x1f: every IClient argument is read straight off the
-            // packet, client id literal 1; the packet stays owned by the caller (its
-            // destructor frees a blob's data).
-            case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST): // RS case 06bd19d6
+            // GF list cases: every IClient argument is read straight off the packet, client
+            // id 1; the packet stays owned by the caller (its destructor frees a blob's data).
+            case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST):
                 client->SendServerGFCompleteNewsBroadcastList(1,
                     static_cast<CServerGFCompleteNewsBroadcastListPacket*>(packet)->Value);
                 break;
-            case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETECHARLIST): // RS case 06bd195a
+            case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETECHARLIST):
                 client->SendServerGFCompleteCharList(1,
                     static_cast<CServerGFCompleteCharListPacket*>(packet)->Value);
                 break;
-            case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST): // RS case 06bd19a4
+            case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST):
                 client->SendServerGFCompleteMissionComputerList(1,
                     static_cast<CServerGFCompleteMissionComputerListPacket*>(packet)->Value);
                 break;
-            case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST): // RS case 06bd19ef
+            case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST):
                 client->SendServerGFCompleteScriptBehaviorList(1,
                     static_cast<CServerGFCompleteScriptBehaviorListPacket*>(packet)->Value);
                 break;
-            case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST): // RS case 06bd19bd
+            case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST):
                 client->SendServerGFCompleteAmbientScriptList(1,
                     static_cast<CServerGFCompleteAmbientScriptListPacket*>(packet)->Value);
                 break;
-            case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST): // RS case 06bd29e9
+            case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST):
             {
                 const CServerGFDestroyNewsBroadcastPacket* typed =
                     static_cast<const CServerGFDestroyNewsBroadcastPacket*>(packet);
                 client->SendServerGFDestroyNewsBroadcast(1, typed->Field_0x00, typed->Field_0x04);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYCHARACTER): // RS case 06bd198a
+            case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYCHARACTER):
             {
                 const CServerGFDestroyCharacterPacket* typed =
                     static_cast<const CServerGFDestroyCharacterPacket*>(packet);
                 client->SendServerGFDestroyCharacter(1, typed->Field_0x00, typed->Field_0x04);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER): // RS case 06bd2ab0
+            case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER):
             {
                 const CServerGFDestroyMissionComputerPacket* typed =
                     static_cast<const CServerGFDestroyMissionComputerPacket*>(packet);
                 client->SendServerGFDestroyMissionComputer(1, typed->Field_0x00, typed->Field_0x04);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR): // RS case 06bd2a76
+            case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR):
             {
                 const CServerGFDestroyScriptBehaviorPacket* typed =
                     static_cast<const CServerGFDestroyScriptBehaviorPacket*>(packet);
                 client->SendServerGFDestroyScriptBehavior(1, typed->Field_0x00, typed->Field_0x04);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT): // RS case 06bd2a23
+            case FLPacketOpcode(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT):
             {
                 const CServerGFDestroyAmbientScriptPacket* typed =
                     static_cast<const CServerGFDestroyAmbientScriptPacket*>(packet);
                 client->SendServerGFDestroyAmbientScript(1, typed->Field_0x00, typed->Field_0x04);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_GFSCRIPTBEHAVIOR): // RS case 06bd2a59: (1, data +0x24, size +0x20)
+            case FLPacketOpcode(FLPACKET_SERVER_GFSCRIPTBEHAVIOR):
             {
                 const CServerGFScriptBehaviorPacket* typed =
                     static_cast<const CServerGFScriptBehaviorPacket*>(packet);
                 client->SendServerGFScriptBehavior(1, typed->Data, typed->Size);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER): // RS case 06bd2a93: (1, data +0x24, size +0x20)
+            case FLPacketOpcode(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER):
             {
                 const CServerGFUpdateMissionComputerPacket* typed =
                     static_cast<const CServerGFUpdateMissionComputerPacket*>(packet);
                 client->SendServerGFUpdateMissionComputer(1, typed->Data, typed->Size);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_GFUPDATENEWSBROADCAST): // RS case 06bd29cc: (1, data +0x24, size +0x20)
+            case FLPacketOpcode(FLPACKET_SERVER_GFUPDATENEWSBROADCAST):
             {
                 const CServerGFUpdateNewsBroadcastPacket* typed =
                     static_cast<const CServerGFUpdateNewsBroadcastPacket*>(packet);
                 client->SendServerGFUpdateNewsBroadcast(1, typed->Data, typed->Size);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT): // RS case 06bd2a06: (1, data +0x20, size +0x24)
+            case FLPacketOpcode(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT):
             {
                 const CServerGFUpdateAmbientScriptPacket* typed =
                     static_cast<const CServerGFUpdateAmbientScriptPacket*>(packet);
@@ -359,7 +357,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 break;
             }
             // ===== SERVER 0x20..0x3f =====
-            case FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE): // RS case 06bd2acd: (1, data +0x24, size +0x20)
+            case FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE):
             {
                 const CServerGFMissionVendorAcceptancePacket* typed =
                     static_cast<const CServerGFMissionVendorAcceptancePacket*>(packet);
@@ -368,9 +366,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_OUT):
             {
-                // Retail copies both dwords into a module global (06c137d4 / 06c137d8)
-                // and passes its address; a static ServerSystemSwitchOutInfo (two dwords)
-                // has the same storage.
+                // Both values go through a static, as in the original.
                 static ServerSystemSwitchOutInfo gSystemSwitchOut;
                 const CServerSystemSwitchOutPacket* typed =
                     static_cast<const CServerSystemSwitchOutPacket*>(packet);
@@ -381,8 +377,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_IN):
             {
-                // Function-local static 06c138c8 (guard bit 4 of 06c138b8): nine dwords copied
-                // by integer moves.
+                // A function-local static, as in the original; every value is a bit copy.
                 const CServerSystemSwitchInPacket* typed =
                     static_cast<const CServerSystemSwitchInPacket*>(packet);
                 static PayloadServerSystemSwitchIn gSystemSwitchInStatic;
@@ -402,7 +397,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETEQUIPMENT):
             {
-                // The vector is built first, the handle second (destroyed first, 06bdc790).
+                // The vector is built first and the handle second, so the handle is destroyed
+                // first.
                 EquipDescVector vector;
                 RPCServerEquipHandle handle;
                 static_cast<const CServerSetEquipmentPacket*>(packet)->ExtractEquipment(&handle);
@@ -419,7 +415,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 client->SendServerSetCargo(1, vector);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_GFUPDATECHAR): // RS case 06bd29b2: (1, data +0x24, size +0x20)
+            case FLPacketOpcode(FLPACKET_SERVER_GFUPDATECHAR):
             {
                 const CServerGFUpdateCharPacket* typed =
                     static_cast<const CServerGFUpdateCharPacket*>(packet);
@@ -430,19 +426,18 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             {
                 const CServerRequestCreateShipRespPacket* typed =
                     static_cast<const CServerRequestCreateShipRespPacket*>(packet);
-                // The wire byte as the bool: the callee keeps one byte (rpclocal 06d8a158),
-                // so only values above 1 would differ.
+                // The wire byte as the bool: the callee keeps one byte, so only values above 1
+                // would differ.
                 client->SendServerRequestCreateShipResp(1, typed->Success != 0, typed->ShipID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATELOOT):
             {
-                // An empty list sends nothing. count = the low byte of the list size; the
-                // new(count * 0x48) array is not null-tested (a failed allocation is written
-                // through, reproduced on purpose), its elements get the inlined ctor 06bd4200,
-                // and the records are copied by integer moves at a byte index. Deviation:
-                // retail leaves the request's pad bytes and each element's +0x47
-                // uninitialised; the port zeroes them.
+                // An empty list sends nothing. count is the low byte of the list size. The copy
+                // loop does not test the array allocation (a failed allocation is written
+                // through, as in the original); each element first gets its defaults, and the
+                // records are copied at a byte index. The original leaves the request's pad
+                // bytes and each element's Pad47 uninitialised; here they start at zero.
                 const CServerCreateLootPacket* typed =
                     static_cast<const CServerCreateLootPacket*>(packet);
                 const std::list<RPCServerLootRecord>& loot = typed->Loot;
@@ -503,10 +498,9 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETREPUTATION):
             {
-                // vibeHandle = +0x58, affiliation = +0x5c, attitude = +0x30 (integer moves);
-                // the packet's relations are deep-copied into a stack list (06bddef0) and
-                // flattened into an array freed after the send. Deviation: retail leaves +0x0c,
-                // the pad bytes and the rest of displayName uninitialised; the port zeroes them.
+                // The packet's relations are deep-copied into a local list and flattened into an
+                // array that is freed after the send. The original leaves Rank, the pad bytes and
+                // the rest of DisplayName uninitialised; here they start at zero.
                 const CServerSetReputationPacket* typed =
                     static_cast<const CServerSetReputationPacket*>(packet);
                 ServerSetReputationInfo info;
@@ -556,12 +550,13 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETGROUPFEELINGS):
             {
-                // strncpy of the name with no bound to the 0x10-byte field in retail; the decoder
-                // admits at most 0x10 bytes; relations deep-copied (06bdd430) and flattened as in
-                // 0x29 (06bd1706). Retail never frees the array after the call; the port frees it
-                // (the game copies the relations, IClientImpl::SendServerSetGroupFeelings).
-                // Deviation: retail leaves relations uninitialised for an empty list and the pad
-                // bytes always; the port zeroes them.
+                // The name's strncpy is bounded by the wire size, not by the 16-byte field; the
+                // decoder admits at most 16 bytes. The relations are deep-copied and flattened as
+                // for FLPACKET_SERVER_SETREPUTATION. The original never frees the array after the
+                // call; here it is freed, as the game copies the relations
+                // (IClientImpl::SendServerSetGroupFeelings). The original leaves Relations
+                // uninitialised for an empty list and the pad bytes always; here they start at
+                // null and zero.
                 const CServerSetGroupFeelingsPacket* typed =
                     static_cast<const CServerSetGroupFeelingsPacket*>(packet);
                 ServerSetGroupFeelingsInfo info;
@@ -583,10 +578,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATEMINE):
             {
-                // Integer moves: info +0x00..+0x08 = +0x20..+0x28, word +0x0c = +0x2c,
-                // Position = +0x40, Orientation = +0x30, Velocity = +0x4c, +0x38 = +0x58,
-                // +0x44 = +0x64. Deviation: retail leaves Pad0e uninitialised; the port zeroes
-                // it. The 1 goes BY VALUE.
+                // The original leaves Pad0e uninitialised; here it starts at zero. Client id 1
+                // goes by value.
                 const CServerCreateMinePacket* typed =
                     static_cast<const CServerCreateMinePacket*>(packet);
                 ServerCreateProjectileInfo info;
@@ -605,8 +598,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATECOUNTER):
             {
-                // Integer moves. Pad0e (+0x0e..+0x0f) stays unwritten as in retail; the game
-                // reader (0053cd70) never reads it. Client id 1 goes BY REFERENCE.
+                // Pad0e stays unwritten as in the original; the game never reads it. Client id
+                // 1 goes by reference.
                 const CServerCreateCounterPacket* typed =
                     static_cast<const CServerCreateCounterPacket*>(packet);
                 ServerCreateProjectileInfo info;
@@ -625,8 +618,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETADDITEM):
             {
-                // Setters in native order. The mission byte is a raw move into EquipDesc
-                // +0x18, not a bool test.
+                // Setters in the original order. The mission byte is copied into
+                // EquipDesc::Mission as is, without a bool test.
                 const CServerSetAddItemPacket* typed =
                     static_cast<const CServerSetAddItemPacket*>(packet);
                 EquipDesc desc;
@@ -664,7 +657,6 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_EXPLODEASTEROIDMINE):
             {
-                // Integer moves.
                 const CServerExplodeAsteroidMinePacket* typed =
                     static_cast<const CServerExplodeAsteroidMinePacket*>(packet);
                 MineExplosion info;
@@ -677,11 +669,10 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT):
             {
-                // +0x000 = [+0x20], +0x108..+0x110 = [+0x28..+0x30], +0x114 = ([+0x34] == 0) + 1.
-                // The rest of the name buffer stays unwritten as in retail. On this receiver m_Name
-                // is always null (the RS decoder skips a request's name), and retail would hand
-                // the uninitialised buffer to the space-script camera (0053d9d0); the port starts
-                // the name empty, which the camera loads as a missing script.
+                // The rest of the name buffer stays unwritten as in the original. On this
+                // receiver the packet's Name is always null (the decoder skips a request's name),
+                // and the original would hand the uninitialised buffer to the space-script
+                // camera; here the name starts empty, which the camera loads as a missing script.
                 const CServerRequestSpaceScriptPacket* typed =
                     static_cast<const CServerRequestSpaceScriptPacket*>(packet);
                 ServerRequestSpaceScriptInfo info;
@@ -702,9 +693,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE):
             {
-                // {dword +0x20, byte of +0x24, word +0x28 zero-extended}. Deviation: retail
-                // leaves bytes +5..+7 uninitialised; the port zeroes them. Client id 1 BY
-                // REFERENCE.
+                // The original leaves the pad bytes uninitialised; here they start at zero.
+                // Client id 1 goes by reference.
                 const CServerSetMissionObjectiveStatePacket* typed =
                     static_cast<const CServerSetMissionObjectiveStatePacket*>(packet);
                 ServerMissionObjectiveStateInfo info;
@@ -720,13 +710,12 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE):
             {
-                // +0x00 = [+0x20], FmtStr at +0x04, byte +0x20 = [+0x24]; client id 1 BY
-                // REFERENCE. Deviation: retail leaves +0x1c and the pad bytes uninitialised;
-                // the port zeroes them.
+                // Client id 1 goes by reference. The original leaves ObjectiveType and the pad
+                // bytes uninitialised; here they start at zero.
                 const CServerReplaceMissionObjectivePacket* typed =
                     static_cast<const CServerReplaceMissionObjectivePacket*>(packet);
-                // FmtStr::unflatten (Common 0630e010) ignores the block size; a block that does
-                // not hold the FmtStr it starts is dropped here (retail reads on past it).
+                // FmtStr::Unflatten ignores the block size; a packet whose block does not hold
+                // the FmtStr it starts is dropped here (the original reads on past it).
                 if (!RPCFlatFmtStrFits(typed->TextData, typed->TextSize))
                     break;
                 ServerReplaceMissionObjectiveInfo info;
@@ -743,14 +732,12 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVES):
             {
-                // count = [+0x38], byte +0x3c = [+0x24]. entries are 0x1c bytes; the packet's
-                // i-th record (06bdac30) is used with no null test. Deviation: retail leaves
-                // entries uninitialised when count is 0; the port uses null.
+                // The packet's i-th record is used with no null test. The original leaves
+                // Entries uninitialised when Count is 0; here it is null.
                 const CServerSetMissionObjectivesPacket* typed =
                     static_cast<const CServerSetMissionObjectivesPacket*>(packet);
-                // FmtStr::unflatten (Common 0630e010) ignores the block size; a packet whose
-                // blocks do not hold the FmtStrs they start is dropped here (retail reads on past
-                // them).
+                // FmtStr::Unflatten ignores the block size; a packet whose blocks do not hold
+                // the FmtStrs they start is dropped here (the original reads on past them).
                 if (!RPCFlatFmtStrFits(typed->Title.Data, typed->Title.Size) ||
                     !RPCFlatFmtStrFits(typed->Description.Data, typed->Description.Size))
                     break;
@@ -789,9 +776,9 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATEGUIDED):
             {
-                // Integer moves. Pad26/Pad36 stay unwritten as in retail; the game reader
-                // (0053d080) never reads them. OwnerPlayer comes from packet +0x20, which never
-                // crosses the wire (the decoder zeroes it): always 0, reproduced on purpose.
+                // Pad26 and Pad36 stay unwritten as in the original; the game never reads them.
+                // The packet's OwnerPlayer never crosses the wire (the decoder zeroes it), so it
+                // is always 0, as in the original.
                 const CServerCreateGuidedPacket* typed =
                     static_cast<const CServerCreateGuidedPacket*>(packet);
                 ServerCreateGuidedInfo info;
@@ -828,8 +815,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT):
             {
-                // {dword +0x20, word of +0x24, dword +0x28}. Deviation: retail leaves the pad
-                // word at +0x06 uninitialised; the port zeroes it.
+                // The original leaves Pad_0x06 uninitialised; here it starts at zero.
                 const CServerRepairObjectPacket* typed =
                     static_cast<const CServerRepairObjectPacket*>(packet);
                 ServerRepairObjectInfo info;
@@ -842,8 +828,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE):
             {
-                // 06bdaa80 extracts, 06bd5130 converts; client id 1 BY REFERENCE, m_ObjectID
-                // +0x28, m_Flag byte +0x24.
+                // Client id 1 goes by reference.
                 const CServerRemoteObjectCargoUpdatePacket* typed =
                     static_cast<const CServerRemoteObjectCargoUpdatePacket*>(packet);
                 EquipDescVector vector;
@@ -870,8 +855,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             // ===== end SERVER 0x20..0x3f =====
             // ===== SERVER 0x40..0x5b =====
-            // Cases of IServerImpl::HandlePacket 06bd1260 (switch 06bd12b1). Where retail passes &one, the 1
-            // is a stack local written right before the call.
+            // Where the original passes the client id by reference, `one` is a local written
+            // right before the call.
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES):
             {
                 unsigned int one = 1;
@@ -879,7 +864,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     (int)static_cast<CServerSetMissionFailuresPacket*>(packet)->Value);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_BURNFUSE): // caseD_41 06bd2cf4: integer copies into a stack record
+            case FLPacketOpcode(FLPACKET_SERVER_BURNFUSE):
             {
                 const CServerBurnFusePacket* typed = static_cast<CServerBurnFusePacket*>(packet);
                 ServerBurnFuseInfo info = {};
@@ -896,13 +881,12 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATESOLAR):
             {
-                // A function-local static CSolarCreateInfo (guard bit 8 of 06c138b8, atexit
-                // destructor 06bd4370) filled by the block reader 06bd52a0. Outside single
-                // player the vibe is created, named, affiliated and given its attitude (the
-                // float pushed as is). Then the inlined CEqObjCreateInfo::clear() (06bd3050).
+                // A function-local static CSolarCreateInfo filled by RPCServerCreateObjectRead.
+                // Outside single player the vibe is created, named, affiliated and given its
+                // attitude. Clear() empties the static after the send.
                 CServerCreateSolarPacket* typed = static_cast<CServerCreateSolarPacket*>(packet);
-                // FmtStr::unflatten (Common 0630e010) ignores the block size; a name block that
-                // does not hold the FmtStr it starts is dropped here (retail reads on past it).
+                // FmtStr::Unflatten ignores the block size; a packet whose name block does not
+                // hold the FmtStr it starts is dropped here (the original reads on past it).
                 if (!SinglePlayer() && (!RPCFlatFmtStrFits(typed->NameA, typed->NameASize) ||
                                         !RPCFlatFmtStrFits(typed->NameB, typed->NameBSize)))
                     break;
@@ -924,14 +908,14 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 createSolarInfo.Clear();
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE): // caseD_43 06bd2631: the cue id by address
+            case FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE):
             {
                 unsigned int cueID = static_cast<CServerSetStoryCuePacket*>(packet)->Value;
                 unsigned int one = 1;
                 client->SendServerSetStoryCue(one, cueID);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_REQUEST_RETURNED): // caseD_44 06bd1a08: +0x24 zero-, +0x25/+0x26 sign-extended
+            case FLPacketOpcode(FLPACKET_SERVER_REQUEST_RETURNED):
             {
                 const CServerRequestReturnedPacket* typed =
                     static_cast<CServerRequestReturnedPacket*>(packet);
@@ -945,8 +929,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             case FLPacketOpcode(FLPACKET_SERVER_SET_MISSION_MESSAGE):
             {
                 CServerSetMissionMessagePacket* typed = static_cast<CServerSetMissionMessagePacket*>(packet);
-                // FmtStr::unflatten (Common 0630e010) ignores the block size; a block that does
-                // not hold the FmtStr it starts is dropped here (retail reads on past it).
+                // FmtStr::Unflatten ignores the block size; a packet whose block does not hold
+                // the FmtStr it starts is dropped here (the original reads on past it).
                 if (!RPCFlatFmtStrFits(typed->TextData, typed->TextSize))
                     break;
                 SetMissionMessageInfo info;
@@ -956,14 +940,14 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 client->SendServerSetMissionMessage(one, info);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_MARKOBJ): // caseD_46 06bd2510: the mark byte zero-extended
+            case FLPacketOpcode(FLPACKET_SERVER_MARKOBJ):
             {
                 const CServerMarkObjPacket* typed = static_cast<CServerMarkObjPacket*>(packet);
                 unsigned int one = 1;
                 client->SendServerMarkObj(one, typed->ObjectID, (int)typed->MarkType);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_CFGINTERFACENOTIFICATION): // caseD_47 06bd253f: the byte normalized to 0/1
+            case FLPacketOpcode(FLPACKET_SERVER_CFGINTERFACENOTIFICATION):
             {
                 const CServerCfgInterfaceNotificationPacket* typed =
                     static_cast<CServerCfgInterfaceNotificationPacket*>(packet);
@@ -977,13 +961,13 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
                         case FLPacketOpcode(FLPACKET_SERVER_SETCOLLISIONGROUPS):
             {
-                // SETCOLLISIONGROUPS, caseD_48 06bd3102: the packet's own list (+0x20), no copy.
+                // The packet's own list goes to the game, without a copy.
                 CServerSetCollisionGroupsPacket* typed =
                     static_cast<CServerSetCollisionGroupsPacket*>(packet);
                 client->SendServerSetCollisionGroups(1, typed->Groups);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS): // the float's dword pushed as is
+            case FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS):
             {
                 // Bit copy, not an x87 load: retail pushes the packet's dword unchanged.
                 float hullStatus;
@@ -991,7 +975,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 client->SendServerSetHullStatus(1, hullStatus);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_SETGUIDEDTARGET): // caseD_4a 06bd313e: the word zero-extended
+            case FLPacketOpcode(FLPACKET_SERVER_SETGUIDEDTARGET):
             {
                 const CServerSetGuidedTargetPacket* typed =
                     static_cast<CServerSetGuidedTargetPacket*>(packet);
@@ -999,8 +983,9 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     typed->TargetSubObjID);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_SET_CAMERA): // caseD_4b 06bd2663: the quaternion through x87
+            case FLPacketOpcode(FLPACKET_SERVER_SET_CAMERA):
             {
+                // The quaternion goes through x87; the other floats are bit copies.
                 const CServerSetCameraPacket* typed = static_cast<CServerSetCameraPacket*>(packet);
                 PayloadServerSetCamera info;
                 std::memcpy(&info.Position.x, &typed->Position.x, sizeof(info.Position.x));
@@ -1024,12 +1009,11 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_LOADHINT):
             {
-                // Only m_Kind 1 builds a hint: new(0x3c), COMMON's CostumeHint ctor and this
-                // module's vftable 06c0b790 (CRPCLocalCostumeHint), then UnSerialize with no
-                // null test. Retail passes a null hint for any other m_Kind (06bd1c9b), which the
-                // game reads through, and lets UnSerialize copy any m_Size into the 0x34-byte
-                // costume (Common 063113d0). The port drops those packets, and a costume that
-                // names more than its eight accessory slots.
+                // Only LOAD_HINT_KIND_COSTUME builds a hint, a CRPCLocalCostumeHint, then
+                // UnSerialize with no null test. The original passes a null hint for any other
+                // Kind, which the game reads through, and lets UnSerialize copy any Size into the
+                // Costume. Here those packets are dropped, as is a costume that names more than
+                // its RPC_COSTUME_ACCESSORY_SLOTS accessory slots.
                 CServerLoadHintPacket* typed = static_cast<CServerLoadHintPacket*>(packet);
                 if (typed->Kind != LOAD_HINT_KIND_COSTUME || typed->Size > sizeof(Costume))
                     break;
@@ -1046,9 +1030,9 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETDIRECTIVE):
             {
-                // Retail seeds the local (06bd4230) and then wholly overwrites it with 0x25
-                // dwords from packet +0x20, padding included; the seeding is not observable and
-                // is not repeated here.
+                // The original fills the local with defaults and then overwrites all of it with
+                // the packet's Directive, padding included; the defaults are never seen, so they
+                // are not set here.
                 CServerSetDirectivePacket* typed = static_cast<CServerSetDirectivePacket*>(packet);
                 PayloadServerSetDirective info;
                 std::memcpy(&info, &typed->Directive, sizeof(info));
@@ -1058,9 +1042,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_SENDCOMM):
             {
-                // The costume goes through a stack copy (accessor 06bd4300); the other values
-                // come from accessors 06bd42d0..06bd4350 (the count sign-extended); the float
-                // goes through x87 (06bd4360); receiverIsOwnShip is the literal 0.
+                // The costume goes through a local copy; the count is sign-extended; the float
+                // goes through x87; receiverIsOwnShip is false.
                 CServerSendCommPacket* typed = static_cast<CServerSendCommPacket*>(packet);
                 Costume local;
                 std::memcpy(&local, &typed->Body, sizeof(Costume));
@@ -1071,7 +1054,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     (int)typed->TextCount, typed->PermutationIDs, duration, false);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_USE_ITEM): // caseD_51 06bd1f67: a stack PayloadServerUseItem
+            case FLPacketOpcode(FLPACKET_SERVER_USE_ITEM):
             {
                 const CServerUseItemPacket* typed = static_cast<CServerUseItemPacket*>(packet);
                 PayloadServerUseItem info;
@@ -1083,7 +1066,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
                         case FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST):
             {
-                // PLAYERLIST, caseD_52 06bd31f2: any other m_Kind does nothing.
+                // Any other Kind does nothing.
                 const CServerPlayerListPacket* typed =
                     static_cast<CServerPlayerListPacket*>(packet);
                 if (typed->Kind == PLAYER_LIST_KIND_CLEAR) {
@@ -1091,8 +1074,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     break;
                 }
                 if (typed->Kind == PLAYER_LIST_KIND_ENTRY) {
-                    // Retail passes the name even when the wire carried none (count 0, m_Name
-                    // null), and the game runs wcslen on it. The port skips such an entry.
+                    // The original passes the name even when the wire carried none (count 0,
+                    // Name null), and the game runs wcslen on it. Here such an entry is skipped.
                     if (typed->Name != nullptr) {
                         client->SendServerPlayerListAdd(1, typed->Name, typed->PlayerID,
                             typed->AlreadyPresent != 0);
@@ -1105,8 +1088,9 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 }
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_FORMATION_UPDATE): // caseD_53 06bd142f: m_Offset via x87
+            case FLPacketOpcode(FLPACKET_SERVER_FORMATION_UPDATE):
             {
+                // The offset goes through x87.
                 const CServerFormationUpdatePacket* typed =
                     static_cast<CServerFormationUpdatePacket*>(packet);
                 Vector local;
@@ -1118,9 +1102,9 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
             }
             case FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE):
             {
-                // m_Flags is re-read from the packet for every test except the 0x01 / 0x04 pair,
-                // which tests one snapshot. The text and the vector go by address into the
-                // packet; the word +0x2c zero-extended.
+                // Flags is re-read from the packet for every test except the
+                // MISC_OBJ_UPDATE_FLAG_GROUP_ID / MISC_OBJ_UPDATE_FLAG_PLAYER_ID pair, which tests
+                // one snapshot. The text and the vector go by address into the packet.
                 CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
                 if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0) {
                     client->SendServerMiscObjUpdateAffiliation(1, typed->ObjectID, typed->Affiliation);
@@ -1150,7 +1134,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 }
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_OBJECTCARGOUPDATE): // caseD_55 06bd2bad: Common EquipDesc setters
+            case FLPacketOpcode(FLPACKET_SERVER_OBJECTCARGOUPDATE):
             {
                 const CServerObjectCargoUpdatePacket* typed =
                     static_cast<CServerObjectCargoUpdatePacket*>(packet);
@@ -1177,8 +1161,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 // Bit copy, not an x87 load: retail pushes the packet's dword unchanged.
                 float fade;
                 std::memcpy(&fade, &typed->Fade, sizeof(fade));
-                // The wire byte as the bool: the callee keeps one byte (rpclocal 06d8c6ad),
-                // so only values above 1 would differ.
+                // The wire byte as the bool: the callee keeps one byte, so only values above 1
+                // would differ.
                 client->SendServerSetMusic(1, typed->SpaceMusic, typed->DangerMusic, typed->BattleMusic,
                     typed->OverrideMusic, typed->NoLoop != 0, fade);
                 break;
@@ -1193,7 +1177,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 client->SendServerPlaySoundEffect(1, static_cast<CServerPlaySoundEffectPacket*>(packet)->Value);
                 break;
             }
-            case FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY): // caseD_5a 06bd2aea: the byte zero-extended
+            case FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY):
             {
                 client->SendServerGFMissionVendorWhyEmpty(1, (unsigned int)(
                     static_cast<CServerGFMissionVendorWhyEmptyPacket*>(packet)->Value));
@@ -1205,8 +1189,8 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 break;
             }
             // ===== end SERVER 0x40..0x5b =====
-            // Opcodes outside 1..0x5b and the jump-table holes go to caseD_9 06bd3c0f, which only
-            // releases the packet; here the release is the caller's (IServerImpl::HandlePacket).
+            // Any other opcode only has its packet released, by the caller
+            // (IServerImpl::HandlePacket).
             default:
                 break;
         }
@@ -1232,7 +1216,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                 info.ObjectID = wire->ObjectID;
                 info.Orientation = wire->Orientation;
                 info.Position = wire->Position;
-                // 06bd3b9a: retail moves both floats through the x87 stack.
+                // Both floats go through x87, as in the original.
                 info.Timestamp = wire->UpdateTime;
                 info.Throttle = wire->Throttle;
                 info.State = wire->State;
@@ -1336,8 +1320,8 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
                         client->SendCommonPlayerTradeRequestTrade(1, wire->TargetPlayer);
                         break;
                     case PLAYER_TRADE_ACCEPT_TRADE:
-                        // The wire byte as the bool: the callee keeps one byte (rpclocal
-                        // 06d8b963), so only values above 1 would differ.
+                        // The wire byte as the bool: the callee keeps one byte, so only values
+                        // above 1 would differ.
                         client->SendCommonPlayerTradeAcceptTrade(1, wire->TargetPlayer, wire->Accepted != 0);
                         break;
                     case PLAYER_TRADE_STOP_TRADE_REQUEST:
@@ -1401,8 +1385,8 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
             {
                 const CPopUpDialogPacket* wire = static_cast<const CPopUpDialogPacket*>(packet);
-                // FmtStr::unflatten (Common 0630e010) ignores the block size; a block that does
-                // not hold the FmtStr it starts is dropped here (retail reads on past it).
+                // FmtStr::Unflatten ignores the block size; a packet whose block does not hold
+                // the FmtStr it starts is dropped here (the original reads on past it).
                 if (!RPCFlatFmtStrFits(wire->TitleData, wire->TitleSize) ||
                     !RPCFlatFmtStrFits(wire->TextData, wire->TextSize))
                     break;
@@ -1438,6 +1422,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
 
 } // namespace
 
+// Retail: 0x06bd1260
 void IServerImpl::HandlePacket(CDAPacket* packet) {
     RPCHandleIncomingPacket(1, packet);
     packet->Release();
