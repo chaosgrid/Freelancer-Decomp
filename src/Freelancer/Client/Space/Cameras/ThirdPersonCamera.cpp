@@ -1,21 +1,21 @@
 // The third-person (chase) camera: ctor, cockpit-ini loader, activate, attach, per-frame update
 // and the chase solver.
 //
-// The ini loader is almost entirely validation: [m_ThirdPerson] is obsolete and no key is read
+// The ini loader is almost entirely validation: [ThirdPerson] is obsolete and no key is read
 // from it. The class is declared in ThirdPersonCamera.h.
 //
-// Retail: freelancer.exe, Client\space\Cockpit.cpp (the third-person camera, ctor 0x00518600).
+// Retail: freelancer.exe, Client\space\Cockpit.cpp (the third-person camera).
 
 #include "ThirdPersonCamera.h"
 
-#include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj::m_JumpState
-#include "Interface/EventHandler.h"    // CEventHandler::RegisterEvent (FUN_005760d0)
+#include "Space/Objects/ClientShipGameobj.h"
+#include "Interface/EventHandler.h"
 #include "Space/HUD/HUDTarget.h"
-#include "Common/CliArch.h"                  // Archetype::CCliShipArchetype (ship companion camera block)
+#include "Common/CliArch.h"
 #include "FirstPersonCamera.h"
 #include "Common/Graphics/OpenGL.h"
 
-#include "Common/Archetype.h"        // Archetype::Root::Companion (+0x04)
+#include "Common/Archetype.h"
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
@@ -27,35 +27,31 @@
 #include <math.h>
 #include <string.h>
 
-// Retail in-flight controller + 0x1b0, vtable .rdata 0x005dbb14.
-
 // Helpers local to this file.
 namespace
 {
-    // .rdata 0x005c77f4, the float the loader multiplies both angles by.
+    // The float the loader multiplies both angles by.
     const float DEGREES_TO_RADIANS = 0.01745329238474369f;
-    // .rdata 0x005dba18 and 0x005d5b58, both doubles.
+    // Both doubles.
     const double EXPECTED_ASPECT = 1.333;
     const double ASPECT_TOLERANCE = 0.05;
 
     const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
-    // FUN_00518f20's constants.
-    const float  MIN_DELTA_TIME = 9.999999747378752e-06f;   // .rdata 0x005d7e84
-    const float  SLACK_ACCEL_SCALE = 0.019999999552965164f; // .rdata 0x005d1fe4
-    const double SLACK_THRESHOLD = 0.01;                   // .rdata 0x005d5138 (double)
-    const float  SLACK_CAP_SCALE = 0.03999999910593033f;    // .rdata 0x005d845c
-    const float  LEVEL_TURN_MIN_DOT = -0.9900000095367432f;  // .rdata 0x005dbcb0 (float)
-    const double LEVEL_TURN_MAX_DOT = 0.9998999834060669;    // .rdata 0x005dbca8 (double)
-    const double LEVEL_UP_AGREE_DOT = 0.995;                 // .rdata 0x005dbca0 (double)
-    const double LEVEL_AXIS_MAX_DOT = 0.9999;                // .rdata 0x005dafa8 (double)
-    const double MIN_TURN_ANGLE = 0.0001;                   // .rdata 0x005dbc98 (double)
-    const float  DOWN_TURN_YAW_SCALE = 0.800000011920929f;   // .data  0x006135c4 (read only)
+    // Solve()'s constants.
+    const float  MIN_DELTA_TIME = 9.999999747378752e-06f;
+    const float  SLACK_ACCEL_SCALE = 0.019999999552965164f;
+    const double SLACK_THRESHOLD = 0.01;
+    const float  SLACK_CAP_SCALE = 0.03999999910593033f;
+    const float  LEVEL_TURN_MIN_DOT = -0.9900000095367432f;
+    const double LEVEL_TURN_MAX_DOT = 0.9998999834060669;
+    const double LEVEL_UP_AGREE_DOT = 0.995;
+    const double LEVEL_AXIS_MAX_DOT = 0.9999;
+    const double MIN_TURN_ANGLE = 0.0001;
+    const float  DOWN_TURN_YAW_SCALE = 0.800000011920929f;
 
-    // Event::Handler face table .rdata 0x005dbb0c: one slot, FUN_0051a190.
-
-    // DAT_00675220 (shared with Cockpit.cpp), acquired on first use -- retail repeats the test
-    // before every engine call in FUN_00518f20.
+    // The math engine the cockpit cameras share, acquired on first use; the original repeats
+    // the test before every engine call in Solve().
     CI3DMathEngine* CockpitMathEngine()
     {
         if (g_FirstPersonMathEngine == nullptr)
@@ -113,7 +109,7 @@ namespace
         out->z = m9.e[2][column];
     }
 
-    // FUN_0051a100 / FUN_0051a120 / FUN_00411f70: write column 0 / 1 / 2.
+    // Write column 0, 1 or 2.
     void SetColumn(Matrix& m9, int column, const Vector* v)
     {
         m9.e[0][column] = v->x;
@@ -121,7 +117,7 @@ namespace
         m9.e[2][column] = v->z;
     }
 
-    // The two rotation loops FUN_00518f20 runs over a 3x3 in place: cos rounded to float, sin
+    // The two rotation loops Solve() runs over a 3x3 in place: cos rounded to float, sin
     // kept double. Pitch works columns 1 and 2, yaw columns 0 and 2.
     void RotatePitchRows(Matrix& m9, double angle)
     {
@@ -154,7 +150,7 @@ namespace
         TransformSetIdentity(*view);
     }
 
-    // Retail re-reads +0xc0 each time it needs the object.
+    // The original reads the watcher again each time it needs the object.
     IObjRW* WatchedObject(CThirdPersonCamera* cam)
     {
         return GameCameraGetTarget(cam);
@@ -175,15 +171,15 @@ Matrix* CockpitMulMatrix(Matrix* out9, const Matrix* a9, const Matrix* b9)
     return out9;
 }
 
+// Retail: 0x0051a190
 bool CThirdPersonCamera::OnEvent(unsigned msgID)
 {
-    // FUN_0051a190 (slot 0 of the Event::Handler face).
     if (HUDIsMousePickBlocked())
         return false;
     if (CHUDCamera::OnEvent(msgID))
         return true;
 
-    // Only 0x3f is this class's own: toggles auto-level.
+    // Only USER_TOGGLE_LEVEL_CAMERA is this class's own: toggles auto-level.
     if (msgID != USER_TOGGLE_LEVEL_CAMERA)
         return false;
 
@@ -202,9 +198,10 @@ const char* ThirdPersonCameraGetName()
     return "ThirdPerson";
 }
 
+// Retail: 0x00518600
 void CThirdPersonCamera::Construct()
 {
-    // FUN_00518600: HUDCamera's ctor, then the two vptrs, then the fields in retail's order.
+    // CHUDCamera's constructor, then the fields in the original's order.
     CHUDCamera::Construct();
 
     m_HardpointPos.x = 0.0f;
@@ -268,15 +265,16 @@ void CThirdPersonCamera::Construct()
     m_Initialised = 0;
 
     m_AngularSlerpMultiplier = 2.0f;
-    m_AngularAcceleration = 0.049087385f;  // 0x3d490fdb (pi / 64)
+    m_AngularAcceleration = 0.049087385f;  // pi / 64
 
-    // Not written by the retail ctor (the controller is zeroed static storage):
-    // m_TranslationCache (retail +0x130), m_TargetOrientB (retail +0x17c), m_TargetOrientA (retail +0x1b0) and the pad bytes.
+    // Not written by the constructor (the controller is zeroed static storage):
+    // m_TranslationCache, m_TargetOrientB, m_TargetOrientA and the pad bytes.
 }
 
+// Retail: 0x00518ad0
 bool CThirdPersonCamera::Activate(int const* viewRect4)
 {
-    // FUN_00518ad0: event 0x3f registered on the face at retail +0xf8, then HUDCamera's activate.
+    // USER_TOGGLE_LEVEL_CAMERA registered on the event handler, then CHUDCamera's activate.
     RegisterEvent(USER_TOGGLE_LEVEL_CAMERA);
     return CHUDCamera::Activate(viewRect4);
 }
@@ -293,8 +291,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
 
     if (WatchedObject(m_Watched) != nullptr)
     {
-        // With a client ship, the camera block (+0x64, retail +0x68) of its archetype's companion (Root +
-        // 0x04).
+        // With a client ship, the camera block of its archetype's companion.
         CEqObj* const ship = WatchedShip(this);
         if (ship != nullptr)
         {
@@ -302,15 +299,15 @@ void CThirdPersonCamera::Attach(IObjRW* object)
                 ship->GetArchetype()->Companion);
             if (companion != nullptr)
             {
-                m_AngularSlerpMultiplier = companion->CamAngularSlerp;               // +0x70 (retail +0x74)
-                m_AngularAcceleration = companion->CamAngularAccel;                  // +0x6c (retail +0x70)
-                m_HorizontalTurnAngle = companion->CamHorizontalTurnAngle;           // +0x74 (retail +0x78)
-                m_VerticalTurnUpAngle = companion->CamVerticalTurnUpAngle;           // +0x78 (retail +0x7c)
-                m_VerticalTurnDownAngle = companion->CamVerticalTurnDownAngle;       // +0x7c (retail +0x80)
-                m_TurnLookAheadSlerpAmount = companion->CamTurnLookAhead;            // +0x80 (retail +0x84)
+                m_AngularSlerpMultiplier = companion->CamAngularSlerp;
+                m_AngularAcceleration = companion->CamAngularAccel;
+                m_HorizontalTurnAngle = companion->CamHorizontalTurnAngle;
+                m_VerticalTurnUpAngle = companion->CamVerticalTurnUpAngle;
+                m_VerticalTurnDownAngle = companion->CamVerticalTurnDownAngle;
+                m_TurnLookAheadSlerpAmount = companion->CamTurnLookAhead;
                 m_LookOffsetX = 0.0f;
-                m_LookOffsetY = companion->CameraOffsetX;                            // +0x64 (retail +0x68)
-                m_LookOffsetZ = companion->CameraOffsetY;                            // +0x68 (retail +0x6c)
+                m_LookOffsetY = companion->CameraOffsetX;
+                m_LookOffsetZ = companion->CameraOffsetY;
             }
         }
 
@@ -358,7 +355,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         }
     }
 
-    // Retail tests the watcher again.
+    // The watcher is tested again, as in the original.
     if (WatchedObject(m_Watched) == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_CockpitCpp, 0x3c9,
@@ -368,7 +365,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     }
 
     // A reset solve (dt 0) from an identity view, whatever it answers; its translation is also
-    // cached in retail +0x130.
+    // cached in m_TranslationCache.
     Transform view;
     MakeIdentityView(&view);
     Solve(&view, 0.0f, true);
@@ -382,9 +379,10 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     m_Initialised = 1;
 }
 
+// Retail: 0x00518e40
 void CThirdPersonCamera::Update(float deltaSeconds)
 {
-    // LAB_00518e40 (slot 0x6c). The identity view is built on every call.
+    // The identity view is built on every call.
     Transform view;
     MakeIdentityView(&view);
 
@@ -405,7 +403,7 @@ void CThirdPersonCamera::Update(float deltaSeconds)
         }
     }
 
-    // HUDCamera's update, then the attach latch cleared.
+    // CHUDCamera's update, then the attach latch cleared.
     CHUDCamera::Update(deltaSeconds);
     m_Initialised = 0;
 }
@@ -430,8 +428,8 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     const float speed = static_cast<float>(speedExact);
 
     // Over 1.0f (not for a NaN): the velocity again, normalised, and the heading replaced by
-    // minus the rotation's column 2. Neither the direction nor Heading is read afterwards (in
-    // retail the direction's frame slot is overwritten on every later path before a read).
+    // minus the rotation's column 2. Neither the direction nor `heading` is read afterwards, as
+    // in the original.
     if (speedExact > 1.0f)
     {
         const Vector again = WatchedObject(this)->GetVelocity();
@@ -476,11 +474,13 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     cameraOffset.y = static_cast<float>(static_cast<double>(cameraOffset.y) + offsetPlusLookAhead.y);
     cameraOffset.z = static_cast<float>(static_cast<double>(cameraOffset.z) + offsetPlusLookAhead.z);
 
-    // Every slerp below writes QSlerp and converts back from the copy QSlerpCopy, as retail does.
+    // Every slerp below writes qSlerp and converts back from the copy qSlerpCopy, as in the
+    // original.
     Quaternion qSlerp;
     Quaternion qSlerpCopy;
 
-    // Auto-level only with retail +0x13c set, a manager, and the manager's camera-level status.
+    // Auto-level only with m_CameraLevelEnabled set, a manager, and the manager's camera-level
+    // status.
     if (m_CameraLevelEnabled != 0 && manager != nullptr && manager->GetCameraLevelStatus())
     {
         AutoLevel(m, shipRot, manager, deltaSeconds, qSlerp, qSlerpCopy);
@@ -592,7 +592,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
         up.z = m_ResetOrient.e[2][1];
         manager->SubmitCameraUp(up);
 
-        // q(M levelled to retail +0x204).
+        // q(M levelled to m_UpAxis).
         Matrix levelled;
         CameraOrientFromForwardAndUp(&levelled, &m, &m_UpAxis);
         Quaternion qFromUpAxis;
@@ -627,7 +627,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
         levelUp.y = shipUp.y;
         levelUp.z = shipUp.z;
 
-        // In jump states 2 or 3 (+0x158; the object is tested but not its class), an up
+        // In the two jump tunnel states (the object is tested but not its class), an up
         // other than exactly (0, 1, 0) -- NaN included -- is replaced by it and pushed to the
         // manager.
         IObjRW* const object = WatchedObject(m_Watched);
@@ -650,7 +650,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
             }
         }
 
-        // M levelled to that up; how far it is from retail +0x204, and how far the levelled up is
+        // M levelled to that up; how far it is from m_UpAxis, and how far the levelled up is
         // from the ship's own (both rounded).
         Matrix levelled;
         CameraOrientFromForwardAndUp(&levelled, &m, &levelUp);
@@ -665,8 +665,8 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
 
         if (dot > LEVEL_TURN_MIN_DOT)
         {
-            // Unless the two ups already agree (|dot| not under 0.9999f), turn from M
-            // levelled to retail +0x204 towards Levelled at (max(dot, 0) + 1) * retail +0x200 * dt * 0.5f.
+            // Unless the two ups already agree (|dot| not under 0.9999), turn from M levelled to
+            // m_UpAxis towards `levelled` at (max(dot, 0) + 1) * m_TurnRateScale * dt * 0.5f.
             if (fabs(static_cast<double>(dot)) < LEVEL_TURN_MAX_DOT)
             {
                 Matrix fromUpAxis;
@@ -721,9 +721,8 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     Quaternion qBeforeTurn;
     CockpitMathEngine()->MatrixToQuaternion(qBeforeTurn, m);
 
-    // The object's axis throttle (answer ignored), into M's frame. Retail's out buffer is
-    // the stack slot that still holds OffsetPlusLookAhead, so a getter that writes nothing
-    // leaves that there.
+    // The object's axis throttle (answer ignored), into M's frame. As in the original, the out
+    // buffer starts as offsetPlusLookAhead, so a getter that writes nothing leaves that there.
     Vector throttle;
     throttle.x = offsetPlusLookAhead.x;
     throttle.y = offsetPlusLookAhead.y;
@@ -737,7 +736,7 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     localThrottle.y = local.y;
     localThrottle.z = local.z;
 
-    // ThrottleTurn = identity, turned by the throttle.
+    // throttleTurn = identity, turned by the throttle.
     Matrix throttleTurn;
     MatrixSetIdentity(throttleTurn);
     if (localThrottle.x > 0.0f)
@@ -772,8 +771,8 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     levelDir.z = levelWorld.z;
     const double axisDot = Vec3DotZyx(&camUp, &levelDir);
 
-    // Unless the two are (anti)parallel, the target frame is {normalise(LevelDir x CamUp),
-    // normalise(that x LevelDir), -LevelDir} by columns; otherwise M itself.
+    // Unless the two are (anti)parallel, the target frame is {normalise(levelDir x camUp),
+    // normalise(that x levelDir), -levelDir} by columns; otherwise M itself.
     Matrix targetFrame;
     if (fabs(axisDot) < LEVEL_AXIS_MAX_DOT)
     {
@@ -815,9 +814,10 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
         cosValue = 1.0f;
     const float angle = static_cast<float>(acos(static_cast<double>(cosValue)));
 
-    // The turn rate W = angle / dt, its growth capped by retail +0x1d4; the slerp fraction
-    // dt / angle * W (1.0f for an angle not above 1e-4), capped by retail +0x1d8 -- which then also
-    // recomputes W from the rounded 1/dt. W is kept in retail +0x1ac.
+    // The turn rate W = angle / dt, its growth capped by m_AngularAcceleration; the slerp
+    // fraction dt / angle * W (1.0f for an angle not above 1e-4), capped by
+    // m_AngularSlerpMultiplier -- which then also recomputes W from the rounded 1/dt. W is kept
+    // in m_PrevAngularRate.
     const double invDt = 1.0f / static_cast<double>(deltaSeconds);
     const float invDtStored = static_cast<float>(invDt);
     double rate = invDt * angle;
@@ -839,8 +839,8 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerpCopy);
     m = slerped;
 
-    // The offset through M onto the position -- via the Win3D engine cache DAT_006679d8,
-    // not the cockpit one.
+    // The offset through M onto the position -- via the Win3D engine cache, not the cockpit
+    // one.
     Vector offset;
     Win3DTransformByMatrix(offset, m, cameraOffset);
     pos.x = static_cast<float>(static_cast<double>(offset.x) + pos.x);
@@ -856,7 +856,7 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     m_LevelAxis.y = -backLocal.y;
     m_LevelAxis.z = -backLocal.z;
 
-    // The history = M, then M = slerp(q(M), q(before), retail +0x1e8).
+    // The history = M, then M = slerp(q(M), q(before), m_TurnLookAheadSlerpAmount).
     m_ResetOrient = m;
     Quaternion qAfterTurn;
     CockpitMathEngine()->MatrixToQuaternion(qAfterTurn, m);
@@ -867,9 +867,10 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     m = slerped;
 }
 
+// Retail: 0x005187d0
 bool CThirdPersonCamera::Load(const char* cockpitINIPath)
 {
-    // FUN_005187d0, in retail's order.
+    // In the original's order.
     bool ok = true;
 
     INIReader reader;
@@ -881,8 +882,8 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
         ok = false;
     }
 
-    // Retail walks every header only to warn about [m_ThirdPerson]; no key is read from it. The
-    // camera's real parameters come from the ship archetype (slot 0x58).
+    // Every header is walked only to warn about [ThirdPerson]; no key is read from it. The
+    // camera's real parameters come from the ship archetype (in Attach()).
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("ThirdPerson"))
@@ -893,7 +894,7 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
         }
     }
 
-    // The 4:3 aspect sanity check, read through the vtable (slots 0x18 and 0x1c).
+    // The 4:3 aspect sanity check, read through the virtual FOV getters.
     ICamera* const space = AsCamera(SpaceCameraOf(this));
 
     const double tanX = tan(static_cast<double>(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS));

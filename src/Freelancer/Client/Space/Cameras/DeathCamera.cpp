@@ -1,20 +1,18 @@
 // The death camera: shake, then drift, after the player's ship is destroyed.
 //
-// Built inline by the controller ctor; the class is declared in DeathCamera.h.
+// The in-flight controller's constructor builds it inline; the class is declared in
+// DeathCamera.h.
 //
 // Retail: freelancer.exe, the death camera built by the in-flight controller.
 
 #include "DeathCamera.h"
 
-#include "Common/IObjInspectImpl.h"   // IObjInspect -- the watched object's thiscall getters
+#include "Common/IObjInspectImpl.h"
 #include "Common/Solar.h"
 
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-
-// Built inline by the controller ctor (0x00549371), slots LAB_00549470 (0x58), LAB_00549450
-// (0x60) and LAB_00549620 (0x6c).
 
 // Helpers local to this file.
 namespace
@@ -26,31 +24,30 @@ namespace
     const float DEATH_MAX_DRIFT_SPEED = 100.0f;
 
     // The attach slot's override for a live ship: half the speed cap, and the same damping the
-    // controller already wrote -- retail rewrites it anyway.
+    // controller already wrote -- written again, as in the original.
     const float DEATH_SHIP_MAX_DRIFT_SPEED = 50.0f;
 
     // The no-object drift direction: straight along -X.
     const float DEATH_FALLBACK_DIRECTION_X = -1.0f;
 
-    // The shake lives inside a two-second window (.rdata 0x005d55b4).
+    // The shake lives inside a two-second window.
     const float SHAKE_WINDOW_SECONDS = 2.0f;
 
-    // .rdata 0x005c75e0.
     const float SHAKE_TIME_SCALE = 0.5f;
 
-    // .rdata 0x005d4c88, a DOUBLE. The amplitude is quadratic in the time left.
+    // A double. The amplitude is quadratic in the time left.
     const double SHAKE_AMPLITUDE_SCALE = 0.03;
 
-    // .rdata 0x005caeec = 1/32768, one over RAND_MAX+1. Retail scales rand() by this, not by
+    // 1/32768, one over RAND_MAX+1. As in the original, rand() is scaled by this rather than by
     // 1/RAND_MAX; on this CRT they differ by one.
     const float RAND_TO_UNIT = 3.0517578125e-05f;
 
-    // The CEqObj type mask the attach slot tests. Both bits must be set.
+    // The object class mask Attach() tests. All of its bits must be set.
     const unsigned EQ_OBJ_SHIP_TYPE_MASK = CObject::CLASS_SHIP;
 
     // An angle uniformly in [-Amplitude, +Amplitude], spelled `frac * (hi - lo) + lo` with
-    // lo = -hi held as a float. The angle itself is never stored: it stays on the x87 stack for
-    // FCOS / FSIN.
+    // lo = -hi held as a float. The angle itself is never stored: it stays double for cos and
+    // sin.
     double RandomShakeAngle(float amplitude)
     {
         const float low = -amplitude;
@@ -60,7 +57,7 @@ namespace
     }
 
     // The two shake loops: the same three-iteration rotation over a different pair of rows. The
-    // cosine is rounded to a float temporary; the sine stays double on the x87 stack.
+    // cosine is rounded to a float temporary; the sine stays double.
     //
     // Rows 0 and 2 -- a rotation about Y: row0 = sin*B + A*cos, row2 = cos*B - A*sin.
     void RotateRowsAboutY(Matrix& m, float cosine, double sine)
@@ -90,14 +87,11 @@ namespace
                                            (double)a * sine);
         }
     }
-
-    // Vtable PTR_LAB_005e061c: the GameCamera table with the three death slots swapped in.
-    // Slot 0x54 stays GameCamera's own name (LAB_0051b3b0).
 } // namespace
 
 void CDeathCamera::Construct()
 {
-    // Inlined into the controller ctor on retail ESI + 0x60c (0x00549364): no null test in retail.
+    // The original inlines this into the controller constructor, with no null test.
     CGameCamera::Construct();
 
     // Four floats and nothing else; the header says what stays uninitialised.
@@ -105,10 +99,9 @@ void CDeathCamera::Construct()
     ShakeDuration = DEATH_SHAKE_DURATION;
     DriftDamping = DEATH_DRIFT_DAMPING;
     MaxDriftSpeed = DEATH_MAX_DRIFT_SPEED;
-
-    // Retail then sets the vptr to PTR_LAB_005e061c.
 }
 
+// Retail: 0x00549470
 void CDeathCamera::Attach(IObjRW* object)
 {
     // No null test on `this` in retail.
@@ -118,8 +111,7 @@ void CDeathCamera::Attach(IObjRW* object)
     if (target != this->m_Watched.Target())
         this->m_Watched.Set(target);
 
-    // With nothing watched, everything is zeroed and the drift points along -X. Retail tests the
-    // stored pointer and the pointer minus eight (inlined Watchable::get()).
+    // With nothing watched, everything is zeroed and the drift points along -X.
     IObjRW* const watchee = WatchedObject(this->m_Watched);
     if (watchee == nullptr)
     {
@@ -128,8 +120,8 @@ void CDeathCamera::Attach(IObjRW* object)
         return;
     }
 
-    // A live SHIP gets a lower speed cap: the IObjRW's CObject, its class
-    // masked with 0x503, and a non-null CShip::AtmosphereSolar (read before the class test).
+    // A live SHIP gets a lower speed cap: the IObjRW's CObject, its class masked with
+    // CObject::CLASS_SHIP, and a non-null CShip::m_AtmosphereSolar (read before the class test).
     // Any link missing leaves the controller's 100.0f.
     CShip const* const eqObj =
         static_cast<CShip const*>(static_cast<IObjInspectImpl*>(watchee)->GetCObject());
@@ -170,16 +162,18 @@ void CDeathCamera::Attach(IObjRW* object)
     DriftDirection.z = (float)((double)invZ * cap);
 }
 
+// Retail: 0x00549450
 bool CDeathCamera::IsFinished()
 {
     // No null test on `this`. Exact equality with 0.0 only (NaN is false).
     return ShakeTimer == 0.0f;
 }
 
+// Retail: 0x00549620
 void CDeathCamera::Update(float deltaSeconds)
 {
-    // No null test on `this`. Retail asks its own slot 0x60 first; a finished camera does
-    // nothing, not even copy its orientation out.
+    // No null test on `this`. It asks IsFinished() first; a finished camera does nothing, not
+    // even copy its orientation out.
     if (IsFinished())
         return;
 
@@ -224,7 +218,7 @@ void CDeathCamera::Update(float deltaSeconds)
     if (speed < 0.0)
         DriftSpeed = 0.0f;
 
-    // One step along the drift direction with the speed AFTER the decay (reloaded from memory).
+    // One step along the drift direction with the speed AFTER the decay and the clamp.
     // step*dir.y and step*dir.z are rounded through float temporaries, step*dir.x is not. The
     // accumulator -- not the base position -- becomes the world position.
     const double step = (double)deltaSeconds * (double)DriftSpeed;

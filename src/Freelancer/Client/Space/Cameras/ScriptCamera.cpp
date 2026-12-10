@@ -13,8 +13,8 @@
 
 #include "DALib/DALib.h"
 #include "Common/Exports.h"
-#include "Common/Csys.h"   // Acquire3DMathEngine (FUN_005b73e0, EngineInit.cpp)
-#include "Common/IObjInspectImpl.h"  // IObjInspect -- the watched object's thiscall getters
+#include "Common/Csys.h"   // Acquire3DMathEngine
+#include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "Thorn/Thorn.h"
@@ -24,12 +24,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-// ScriptCamera ctor 0x0051e100, dtor 0x0051dfc0, setup 0x0051e3b0.
-
 // Helpers local to this file.
 namespace
 {
-    // The name literal at .rdata 0x005dc1e4, returned by slot 0x54.
+    // The class name GetName() returns.
     const char g_ScriptCameraClassName[] = "ScriptCamera";
 
     // The DACOM factory name the camera creates.
@@ -38,11 +36,11 @@ namespace
     // The user property that marks the entity the camera should follow.
     const char g_MainObjectProperty[] = "main_object";
 
-    // The source file and line retail names in its load warning.
+    // The source file and line the original names in its load warning.
     const char g_ScriptCamSource[] = "E:\\FL\\Scratch\\Source\\Client\\space\\scriptcam.cpp";
     const int SCRIPT_CAM_LOAD_WARNING_LINE = 0x9a;
 
-    // The script engine's slot 21 state the camera treats as "done".
+    // The script engine's play state the camera treats as "done".
     const int SCRIPT_STATE_FINISHED = 4;
 
     // The entity type the camera binds its own transform sink to.
@@ -51,14 +49,13 @@ namespace
     // The code a failed QueryInterface returns (not in DACOM.h).
     const Genresult FL_GR_INTERFACE_UNSUPPORTED = (Genresult)0xFFFFFFFD;
 
-    // .rdata 0x005d3f50: the script engine is ticked in whole MILLISECONDS.
+    // The script engine is ticked in whole MILLISECONDS.
     const double SECONDS_TO_MILLISECONDS = 1000.0;
 
     // The bars slide over a third of a second either way.
     const float LETTERBOX_SPEED = 3.0f;
 
-    // DAT_006752c8 -- scriptcam.cpp's own lazily acquired 3DMathEngine (FUN_005b73e0). No null
-    // test on the result.
+    // scriptcam.cpp's own lazily acquired 3DMathEngine. No null test on the result.
     CI3DMathEngine* g_ScriptCameraMathEngine = nullptr;
 
     CI3DMathEngine* ScriptCameraMathEngine()
@@ -82,9 +79,8 @@ namespace
     }
 } // namespace
 
-// The shared head of the setup (0x0051e3b0) and the deactivate (0x0051e660): hand both
-// entity handles back to the script engine, release it, and forget the name and the driven
-// object.
+// The shared head of Setup() and Deactivate(): hand both entity handles back to the script
+// engine, release it, and forget the name and the driven object.
 void CScriptCamera::TearDownScript()
 {
     if (m_Script == nullptr)
@@ -100,7 +96,7 @@ void CScriptCamera::TearDownScript()
     }
     if (m_ObjectEntity != -1)
     {
-        // Retail re-reads Script from the object here rather than reusing the register.
+        // m_Script is read again here, as in the original.
         m_Script->DetachEntity(m_ObjectEntity);
         m_ObjectEntity = -1;
     }
@@ -111,18 +107,19 @@ void CScriptCamera::TearDownScript()
     m_NameLength = 0;
     m_Name[0] = '\0';
 
-    // Retail tests the watcher's stored pointer, so an empty watcher is left alone. The sink
-    // pointer at retail +0x100 itself is NOT tested.
+    // The watcher's stored pointer is tested, so an empty watcher is left alone. The sink
+    // pointer m_ObjectTransform itself is NOT tested.
     if (m_ObjectTransform->GetWatched().Target() != nullptr)
         m_ObjectTransform->GetWatched().Set(nullptr);
 }
 
 // ---------------------------------------------------------------- the two transform sinks
 
+// Retail: 0x0051e830
 Genresult DACOM_API CScriptCamSink::QueryInterface(const char* iid, void** out)
 {
-    // LAB_0051e830. Retail walks a {name, offset} table at .rdata 0x005dc2a8 with exactly one
-    // live row (the geo IID at offset zero). Neither Iid nor Out is null-checked.
+    // The original walks a {name, offset} table with exactly one live row (the geo IID at
+    // offset zero). Neither `iid` nor `out` is null-checked.
     if (strcmp(iid, Iids::g_GeoTransformControl) == 0)
     {
         AddRef();
@@ -134,17 +131,19 @@ Genresult DACOM_API CScriptCamSink::QueryInterface(const char* iid, void** out)
     return FL_GR_INTERFACE_UNSUPPORTED;
 }
 
+// Retail: 0x0051e8e0
 unsigned long DACOM_API CScriptCamSink::AddRef()
 {
-    // LAB_0051e8e0: returns the NEW value.
+    // Returns the NEW value.
     ++m_RefCount;
     return (unsigned long)m_RefCount;
 }
 
+// Retail: 0x0041a800
 unsigned long DACOM_API CScriptCamSink::Release()
 {
-    // LAB_0041a800, shared with CRoomBatcherSink::Release (MaterialLib.cpp). An UNSIGNED
-    // compare: only an exact zero skips the decrement.
+    // The same code as CRoomBatcherSink::Release (MaterialLib.cpp). An UNSIGNED compare: only
+    // an exact zero skips the decrement.
     if (m_RefCount != 0)
         --m_RefCount;
 
@@ -152,7 +151,7 @@ unsigned long DACOM_API CScriptCamSink::Release()
         return (unsigned long)m_RefCount;
 
     // The count is put back to 1 before the free, so a re-entrant release cannot free twice;
-    // zero comes back. The port's sinks are malloc'd (see CScriptCamera::Construct).
+    // zero comes back. The sinks here are malloc'd (see CScriptCamera::Construct).
     m_RefCount = 1;
     free(this);
     return 0;
@@ -192,15 +191,15 @@ Genresult DACOM_API CScriptCamTransform::GetOrientation(Matrix* outOrientation9)
 
 CScriptCamObjectTransform::CScriptCamObjectTransform()
 {
-    // Unlike the camera's sink, this one IS fully initialised (retail zeroes both watcher
-    // dwords; BaseWatcher's default ctor does the same).
+    // Unlike the camera's sink, this one IS fully initialised (the original zeroes both watcher
+    // words; BaseWatcher's default constructor does the same).
     SetIdentity(m_ReferenceFrame.rotation, &m_ReferenceFrame.translation);
     SetIdentity(m_ObjectOrientation, &m_ObjectPosition);
 }
 
 Genresult DACOM_API CScriptCamObjectTransform::SetPosition(const Vector* /*Position3*/)
 {
-    // LAB_00451370, a `return 0` stub shared by both setters: the object sink discards writes.
+    // A `return 0` stub, the same code as SetOrientation(): the object sink discards writes.
     return GR_OK;
 }
 
@@ -235,7 +234,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrienta
     IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
-        // get_transform (slot 3, folded with get_orientation); nine floats cached.
+        // The rotation of the object's transform is cached.
         const Transform& world = object->GetTransform();
         m_ObjectOrientation = world.rotation;
     }
@@ -249,20 +248,12 @@ Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrienta
     return GR_OK;
 }
 
-// ---------------------------------------------------------------- the ScriptCamera vtable
-//
-// .rdata 0x005dc164: CGameCamera's 0x005dbf5c with exactly five slots replaced --
-//
-//   0x54  0x0051e070  (GameCamera 0x0051b3b0)   name
-//   0x60  0x0051e810  (GameCamera 0x0044fd00)   finished
-//   0x64  0x0051e4c0  (GameCamera 0x0051b450)   activate
-//   0x68  0x0051e660  (GameCamera 0x0051b480)   deactivate
-//   0x6c  0x0051e740  (GameCamera 0x0051b650)   update
+// ---------------------------------------------------------------- the CScriptCamera methods
 
 // Retail: 0x0051e100
 void CScriptCamera::Construct()
 {
-    // ScriptCamera skips HUDCamera entirely. No null test on `this` (the one caller passes a
+    // ScriptCamera skips CHUDCamera entirely. No null test on `this` (the one caller passes a
     // static).
     CGameCamera::Construct();
 
@@ -271,18 +262,15 @@ void CScriptCamera::Construct()
 
     SetIdentity(m_StartTransform.rotation, &m_StartTransform.translation);
 
-    // Retail installs the ScriptCamera vptr here.
-
     m_Script = nullptr;
 
-    // operator new(0x38); retail stores null on failure rather than throwing. Port: malloc +
-    // placement new, because Release() frees with free(). Retail leaves the Csys uninitialised
-    // (the script writes it before the camera reads it); the port does not zero it either.
+    // A failed allocation stores null rather than throwing, as in the original. malloc +
+    // placement new, because Release() frees with free(). The position and orientation are left
+    // uninitialised, as in the original (the script writes them before the camera reads them).
     m_CameraTransform = static_cast<CScriptCamTransform*>(malloc(sizeof(CScriptCamTransform)));
     if (m_CameraTransform != nullptr)
         new (m_CameraTransform) CScriptCamTransform();
 
-    // operator new(0x70).
     m_ObjectTransform =
         static_cast<CScriptCamObjectTransform*>(malloc(sizeof(CScriptCamObjectTransform)));
     if (m_ObjectTransform != nullptr)
@@ -292,12 +280,13 @@ void CScriptCamera::Construct()
     m_ObjectEntity = -1;
 }
 
+// Retail: 0x0051dfc0
 CScriptCamera::~CScriptCamera()
 {
-    // FUN_0051dfc0. No null test on `this` (every caller passes a static camera).
+    // No null test on `this` (every caller passes a static camera).
 
-    // The camera's own sink: its inlined dtor only rewrites its vptr, then operator delete; the
-    // port's sinks are malloc'd, so free(). The member is not cleared afterwards.
+    // The camera's own sink: the sinks are malloc'd, so free(). The member is not cleared
+    // afterwards.
     if (m_CameraTransform != nullptr)
         free(m_CameraTransform);
 
@@ -309,17 +298,16 @@ CScriptCamera::~CScriptCamera()
         free(m_ObjectTransform);
     }
 
-    // The inlined CGameCamera and CSpaceCamera dtors only unhook the +0xc0 watcher and store
-    // dead vptrs.
+    // The CGameCamera and CSpaceCamera destructors only unhook the camera's own watcher.
 
-    // Retail's destructor (0x0051dfc0) never releases Script -- it relies on the deactivation
-    // slot 0x68 having run. The port matches that: releasing here would change the timing of
-    // IsFinished and the release order.
+    // As in the original, the destructor never releases m_Script -- it relies on Deactivate()
+    // having run. Releasing here would change the timing of IsFinished and the release order.
 }
 
+// Retail: 0x0051e3b0
 void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transform* transform)
 {
-    // FUN_0051e3b0. No null test on `this` or on the retail +0x100 sink.
+    // No null test on `this` or on m_ObjectTransform.
 
     // An already-loaded script is torn down first, so this doubles as the reset.
     TearDownScript();
@@ -361,9 +349,10 @@ const char* ScriptCameraName()
     return g_ScriptCameraClassName;
 }
 
+// Retail: 0x0051e810
 bool CScriptCamera::IsFinished()
 {
-    // 0x0051e810. No script counts as finished.
+    // No script counts as finished.
     if (m_Script == nullptr)
         return true;
 
@@ -372,9 +361,10 @@ bool CScriptCamera::IsFinished()
     return state == SCRIPT_STATE_FINISHED;
 }
 
+// Retail: 0x0051e4c0
 bool CScriptCamera::Activate(int const* viewRect4)
 {
-    // 0x0051e4c0. Retail's descriptor is 0x14 bytes, not the 8-byte ComponentDesc head: DACOM.h's
+    // The descriptor is 0x14 bytes, not the 8-byte ComponentDesc head: DACOM.h's
     // AggregatedComponentDesc (the same shape ThornScriptLoad uses).
     static_assert(sizeof(AggregatedComponentDesc) == 0x14, "retail descriptor is 0x14 bytes");
 
@@ -411,9 +401,8 @@ bool CScriptCamera::Activate(int const* viewRect4)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ScriptCamera load failed: %s\n",
               g_ScriptCamSource, SCRIPT_CAM_LOAD_WARNING_LINE, fullPath);
-        // Retail's failed-load path (0x0051e575 FDUMP without a pointer check, 0x0051e57d
-        // XOR AL,AL) returns false the same way: the engine is NOT released and Script is NOT
-        // cleared; only the deactivate slot cleans up. The port matches it.
+        // As in the original, a failed load returns false at once: the engine is NOT released
+        // and m_Script is NOT cleared; only Deactivate() cleans up.
         return false;
     }
 
@@ -422,7 +411,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
 
     for (int index = 0; index < (int)entityCount; ++index)
     {
-        // The FIRST dword is the entity type; dereferenced without a test.
+        // The FIRST int is the entity type; dereferenced without a test.
         const int* const entity =
             static_cast<const int*>(m_Script->GetEntityDescInOrder(index));
 
@@ -445,7 +434,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
     // The script starts at time zero.
     m_Script->StartPlayback(0);
 
-    // CGameCamera's activate (FUN_0051b450), which also runs the slot-0x5c viewport reset.
+    // CGameCamera's activate, which also runs the viewport reset.
     const bool baseResult = CGameCamera::Activate(viewRect4);
 
     SetLetterboxTarget(1.0f, LETTERBOX_SPEED);
@@ -456,21 +445,23 @@ bool CScriptCamera::Activate(int const* viewRect4)
     return baseResult;
 }
 
+// Retail: 0x0051e660
 void CScriptCamera::Deactivate()
 {
-    // 0x0051e660. The rest runs whether or not there was a script.
+    // The rest runs whether or not there was a script.
     TearDownScript();
 
-    // The base deactivate is the empty IDPMsgHandler::OnDisconnect.
+    // The base Deactivate() does nothing and is not called.
 
     NotifyCinematicView(false);
 
     SetLetterboxTarget(0.0f, LETTERBOX_SPEED);
 }
 
+// Retail: 0x0051e740
 void CScriptCamera::Update(float deltaSeconds)
 {
-    // 0x0051e740. No script: the camera keeps its last world transform.
+    // No script: the camera keeps its last world transform.
     if (m_Script == nullptr)
         return;
 
@@ -478,7 +469,7 @@ void CScriptCamera::Update(float deltaSeconds)
     const int deltaMs = (int)((double)deltaSeconds * SECONDS_TO_MILLISECONDS);
     m_Script->TickPlayback(deltaMs);
 
-    // The camera sink (retail +0xfc, no null test) is read back through its slots, not off the fields.
+    // The camera sink (no null test) is read back through its getters, not off the fields.
     Vector localPosition;
     Matrix localOrientation;
     m_CameraTransform->GetPosition(&localPosition);

@@ -2,7 +2,7 @@
 //
 // The class is declared in TurretCamera.h.
 //
-// Retail: freelancer.exe, Client\space\Cockpit.cpp (the turret camera, ctor 0x0051a210).
+// Retail: freelancer.exe, Client\space\Cockpit.cpp (the turret camera).
 
 #include "TurretCamera.h"
 
@@ -13,7 +13,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
-#include "Core/RenderMgr.h"            // G_RenderSurface*
+#include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
 #include "Space/HUD/HUDTarget.h"
@@ -25,22 +25,18 @@
 #include <math.h>
 #include <string.h>
 
-// Retail in-flight controller + 0x3c8, vtable .rdata 0x005dbcc4.
-
 // Helpers local to this file.
 namespace
 {
     const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
-    // Event::Handler face table .rdata 0x005dbcb8: one slot, FUN_0051ac20.
+    // ComputeView()'s constants.
+    const float TURRET_YAW_WRAP = 6.2831854820251465f;        // 2*pi
+    const float TURRET_PITCH_LIMIT = 1.0471975803375244f;     // pi/3
+    const float TURRET_PITCH_LIMIT_NEG = -1.0471975803375244f;
+    const float TURRET_MOUSE_AIM_DELAY = 0.25f;
 
-    // FUN_0051a7d0's constants.
-    const float TURRET_YAW_WRAP = 6.2831854820251465f;        // .rdata 0x005da774 (2*pi)
-    const float TURRET_PITCH_LIMIT = 1.0471975803375244f;     // .rdata 0x005dbe10 (pi/3)
-    const float TURRET_PITCH_LIMIT_NEG = -1.0471975803375244f; // .rdata 0x005dbe0c
-    const float TURRET_MOUSE_AIM_DELAY = 0.25f;                // .rdata 0x005c94f8
-
-    // The identity 3x4 both callers of FUN_0051a7d0 build on the stack first.
+    // The identity 3x4 both callers of ComputeView() build first.
     void MakeIdentityView(Transform* view)
     {
         float* const view12 = &view->rotation.e[0][0];
@@ -51,7 +47,7 @@ namespace
         view->rotation.e[2][2] = 1.0f;
     }
 
-    // {orientation, position} -- twelve dwords -- into the camera's world transform (+0x04).
+    // {orientation, position} into the camera's world transform.
     void StoreWorldView(CTurretCamera* cam, const Transform* view)
     {
         CSpaceCamera* const space = SpaceCameraOf(cam);
@@ -60,9 +56,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0051a210
 void CTurretCamera::Construct()
 {
-    // FUN_0051a210, in retail's own order: Z of the tether goes in first, then X and Y.
+    // In the original's order: Z of the tether goes in first, then X and Y.
     CHUDCamera::Construct();
 
     m_Tether.z = 25.0f;
@@ -76,19 +73,19 @@ void CTurretCamera::Construct()
     m_YawKeyRate = 0.0f;
     m_PitchKeyRate = 0.0f;
 
-    m_KeyRotateRate = 0.75f;       // 0x3f400000 -- nothing in the ini can move this
+    m_KeyRotateRate = 0.75f;       // nothing in the ini can move this
     m_YawRotateSpeed = 2.0f;
     m_PitchRotateSpeed = 1.5f;
-    m_AccelSpeed = 5.0f;      // retail reuses the register still holding Tether[1]'s 5.0f
+    m_AccelSpeed = 5.0f;
 
-    // retail +0x134 (m_MouseAimTime) is not written by the retail ctor: the controller lives in zeroed
-    // static storage (g_SpaceApp), as the port's camera does.
+    // m_MouseAimTime is not written here: the controller lives in zeroed static storage
+    // (g_SpaceApp), as in the original.
 }
 
+// Retail: 0x0051a640
 bool CTurretCamera::Activate(int const* viewRect4)
 {
-    // FUN_0051a640: the five turret ids registered on the face at retail +0xf8, then HUDCamera's
-    // activate.
+    // The five turret ids registered on the event handler, then CHUDCamera's activate.
     static const unsigned TURRET_EVENTS[5] = {USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
                                               USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN,
                                               USER_LOOK_ROTATE_CAMERA_RESET};
@@ -97,12 +94,13 @@ bool CTurretCamera::Activate(int const* viewRect4)
     return CHUDCamera::Activate(viewRect4);
 }
 
+// Retail: 0x0051a7d0
 bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
 {
-    // FUN_0051a7d0. The third argument (1 from the attach, 0 from the update) is never read.
+    // The third argument (true from the attach, false from the update) is never read.
     CHUDCamera* const hud = this;
 
-    // Not a watched ship (CObject mask 0x503) -> true.
+    // Not a watched ship (CObject::CLASS_SHIP) -> true.
     if (GameCameraWatchedShip(hud) == nullptr)
         return true;
 
@@ -153,7 +151,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
     // Unless both are an ordered zero, move the targets.
     if (steer && (yaw != 0.0f || pitch != 0.0))
     {
-        // Yaw target (retail +0x110), wrapped into [0, 2*pi] by moving the current yaw (retail +0x10c) along.
+        // Yaw target, wrapped into [0, 2*pi] by moving the current yaw along.
         const double yawTarget = (double)yaw + m_TargetYaw;
         m_TargetYaw = (float)yawTarget;
         if (yawTarget > TURRET_YAW_WRAP)
@@ -167,7 +165,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
             this->m_Yaw = (float)((double)this->m_Yaw + TURRET_YAW_WRAP);
         }
 
-        // Pitch target (retail +0x118), clamped to +/- pi/3.
+        // Pitch target, clamped to +/- pi/3.
         const double pitchTarget = pitch + m_TargetPitch;
         m_TargetPitch = (float)pitchTarget;
         if (pitchTarget > TURRET_PITCH_LIMIT)
@@ -222,8 +220,8 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
         }
     }
 
-    // FUN_00516fe0 with the ship's up column into a stack block that is overwritten before
-    // anything reads it -- dead in retail too.
+    // CameraOrientFromForwardAndUp() with the ship's up column into a matrix nothing reads; the
+    // call is dead, as in the original.
     {
         const Vector up = {shipRot->e[0][1], shipRot->e[1][1], shipRot->e[2][1]};
         Matrix discarded;
@@ -232,14 +230,14 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
 
     hud->ApplyShake(&m);
 
-    // The tether (retail +0x100) through the orientation, using DAT_00675220.
+    // The tether through the orientation, using the math engine the cockpit cameras share.
     if (g_FirstPersonMathEngine == nullptr)
         g_FirstPersonMathEngine = Acquire3DMathEngine();
     Vector offset;
     g_FirstPersonMathEngine->TransformMatrix(offset, m,
                                              m_Tether);
 
-    // Retail re-reads the watcher.
+    // The watcher is read again, as in the original.
     IObjRW* const again = GameCameraGetTarget(hud);
     Vector const& shipPos = again->GetPosition();
 
@@ -250,9 +248,10 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
     return false;
 }
 
+// Retail: 0x0051a6a0
 void CTurretCamera::Attach(IObjRW* object)
 {
-    // FUN_0051a6a0 (slot 0x58). The view solve's answer is ignored.
+    // The view solve's answer is ignored.
     m_Yaw = 0.0f;
     m_Pitch = 0.0f;
     m_TargetYaw = 0.0f;
@@ -277,9 +276,9 @@ void CTurretCamera::Update(float deltaSeconds)
     CHUDCamera::Update(deltaSeconds);
 }
 
+// Retail: 0x0051ac20
 bool CTurretCamera::OnEvent(unsigned msgID)
 {
-    // FUN_0051ac20 (slot 0 of the Event::Handler face).
     if (HUDIsMousePickBlocked())
         return false;
     if (CHUDCamera::OnEvent(msgID))
@@ -313,14 +312,16 @@ bool CTurretCamera::OnEvent(unsigned msgID)
     }
 }
 
+// Retail: 0x0051a2a0
 const char* TurretCameraGetName()
 {
-    return "Turret";             // 0x0051a2a0 -> .rdata 0x005dbd44
+    return "Turret";
 }
 
+// Retail: 0x0051a2b0
 bool CTurretCamera::Load(const char* cockpitINIPath)
 {
-    // FUN_0051a2b0. Same shape as the rear-view loader, four keys instead of one.
+    // Same shape as the rear-view loader, four keys instead of one.
     bool ok = true;
 
     INIReader reader;
@@ -333,7 +334,7 @@ bool CTurretCamera::Load(const char* cockpitINIPath)
 
     while (reader.ReadHeader())
     {
-        // [Turret] is recognised only to warn, like [m_ThirdPerson] and [m_RearView].
+        // [Turret] is recognised only to warn, like [ThirdPerson] and [RearView].
         if (reader.IsHeader("Turret"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Turret] is obsolete in file %s\n",
@@ -348,7 +349,7 @@ bool CTurretCamera::Load(const char* cockpitINIPath)
         {
             if (reader.IsValue("tether"))
             {
-                // Retail pulls the components 1, 0, 2 (FPU stack juggling) and stores 0, 1, 2.
+                // The original reads the components 1, 0, 2 and stores 0, 1, 2.
                 const float x = reader.GetValueFloat(0);
                 const float y = reader.GetValueFloat(1);
                 const float z = reader.GetValueFloat(2);

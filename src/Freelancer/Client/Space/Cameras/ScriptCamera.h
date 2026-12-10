@@ -5,18 +5,17 @@
 
 #pragma once
 
-// Vtable 0x005dc164 is identical to CGameCamera's 0x005dbf5c in every slot except five, so
-// ScriptCamera derives from CGameCamera directly -- NOT from CHUDCamera. The five overrides:
+// ScriptCamera matches CGameCamera in every method except five, so it derives from CGameCamera
+// directly -- NOT from CHUDCamera. The five overrides:
 //
-//   0x54  0x0051e070   the class name, "ScriptCamera"
-//   0x60  0x0051e810   "is this camera finished?"
-//   0x64  0x0051e4c0   activate: build the script and bind its entities
-//   0x68  0x0051e660   deactivate: tear the script down again
-//   0x6c  0x0051e740   per-frame update
+//   GetName()     the class name, "ScriptCamera"
+//   IsFinished()  "is this camera finished?"
+//   Activate()    build the script and bind its entities
+//   Deactivate()  tear the script down again
+//   Update()      per-frame update
 //
-// The camera owns two heap objects, and both are DACOM components: their shared slot 0 returns
-// the IID "1.11_IGeoTransformControl" (read at 0x0051e830), which is how a Thorn script moves
-// something. One drives the camera itself, the other drives the object the script calls
+// The camera owns two heap objects, and both are DACOM components: their shared QueryInterface
+// answers the IID "1.11_IGeoTransformControl", which is how a Thorn script moves something. One drives the camera itself, the other drives the object the script calls
 // `main_object`. So a script animates two transforms and the camera reads them back.
 
 #include "GameCam.h"
@@ -28,12 +27,10 @@
 
 struct IScriptEngine; // Thorn.h
 
-// The DACOM plumbing the two sinks share: QueryInterface (LAB_0051e830), AddRef (LAB_0051e8e0)
-// and Release (LAB_0041a800), the first three slots of both retail vtables.
+// The DACOM plumbing the two sinks share: QueryInterface, AddRef and Release.
 struct CScriptCamSink : IGeoTransformControl
 {
 private:
-    //                              // +0x00  vtable
     int            m_RefCount;
 
 public:
@@ -44,18 +41,17 @@ public:
     unsigned long DACOM_API Release();
 };
 
-// The camera's own transform sink -- retail's 0x38-byte heap object with vtable 0x005dc140.
-// Its ctor sets only the vtable and the reference count; the Csys is left uninitialised because
-// the script writes it before anything reads it.
+// The camera's own transform sink. Its constructor sets only the reference count; the position
+// and orientation are left uninitialised because the script writes them before anything reads
+// them.
 //
-// Position comes first and orientation second (the accessors use this+8 and this+0x14) -- the
-// reverse of the nine-then-three layout the camera and the math engine use.
-// Retail size 0x38.
+// Position comes first and orientation second -- the reverse of the nine-then-three order the
+// camera and the math engine use.
 struct CScriptCamTransform : CScriptCamSink
 {
 private:
-    Vector          m_Position;     // +0x08  slot 0x0c writes it, slot 0x14 reads it
-    Matrix         m_Orientation;     // +0x14  slot 0x10 writes it, slot 0x18 reads it
+    Vector          m_Position;     // SetPosition() writes it, GetPosition() reads it
+    Matrix         m_Orientation;     // SetOrientation() writes it, GetOrientation() reads it
 
 public:
     Genresult DACOM_API SetPosition(const Vector* position3);
@@ -64,18 +60,16 @@ public:
     Genresult DACOM_API GetOrientation(Matrix* outOrientation9);
 };
 
-// The transform sink for `main_object` -- retail's 0x70-byte heap object with vtable 0x005dc1f8.
-// Unlike the camera's, this one is fully initialised by the ctor (two identity Csys) and carries
-// a watcher on the object it drives, which is why the destructor has to unhook it.
-// Retail size 0x70.
+// The transform sink for `main_object`. Unlike the camera's, this one is fully initialised by
+// the constructor (two identity transforms) and carries a watcher on the object it drives,
+// which is why the destructor has to unhook it.
 struct CScriptCamObjectTransform : CScriptCamSink
 {
 private:
-    //                              // +0x00  vtable 0x005dc1f8; same slot 0 as the camera's sink
-    BaseWatcher    m_Watched;             // +0x08  BaseWatcher on the driven object
-    Transform      m_ReferenceFrame;      // +0x10  the frame Get* report in; identity
-    Matrix         m_ObjectOrientation;   // +0x40  the object's last orientation; identity
-    Vector         m_ObjectPosition;      // +0x64  the object's last position; zero
+    BaseWatcher    m_Watched;             // BaseWatcher on the driven object
+    Transform      m_ReferenceFrame;      // the frame Get* report in; identity
+    Matrix         m_ObjectOrientation;   // the object's last orientation; identity
+    Vector         m_ObjectPosition;      // the object's last position; zero
 
 public:
     CScriptCamObjectTransform();
@@ -85,22 +79,21 @@ public:
     void SetReferenceOrientation(Matrix const& value) { m_ReferenceFrame.rotation = value; }
     void SetReferencePosition(Vector const& value) { m_ReferenceFrame.translation = value; }
 
-    // Both setters are LAB_00451370, a `return 0` stub shared by twenty-one vtable slots across
-    // the exe: this sink silently discards everything written to it.
+    // Both setters are a `return 0` stub: this sink silently discards everything written to it.
     Genresult DACOM_API SetPosition(const Vector* position3);
     Genresult DACOM_API SetOrientation(const Matrix* orientation9);
     Genresult DACOM_API GetPosition(Vector* outPosition3);
     Genresult DACOM_API GetOrientation(Matrix* outOrientation9);
 };
 
-// The longest script name the camera will hold. Retail clamps the copy at 0x103 characters and
-// then writes the terminator, so the buffer is 0x104 and the name is always terminated.
+// The longest script name the camera will hold. The copy is clamped at 0x103 characters and
+// then the terminator written, so the buffer is 0x104 and the name is always terminated.
 enum { SCRIPT_CAMERA_NAME_MAX = 0x103, SCRIPT_CAMERA_NAME_BYTES = 0x104 };
 
 struct CScriptCamera : CGameCamera
 {
-    // Releases the two sinks and unhooks both watchers. Retail's destructor does NOT
-    // release the script engine (slot 0x68 is expected to have); the port matches that.
+    // Releases the two sinks and unhooks both watchers. As in the original, the destructor does
+    // NOT release the script engine (Deactivate() is expected to have).
     ~CScriptCamera();
     char const* GetName() override;
     bool IsFinished() override;
@@ -110,27 +103,25 @@ struct CScriptCamera : CGameCamera
 
 
 private:
-    // Member offsets in the comments are the original's (retail size 0x244).
-    // +0x0f8  the live IScriptEngine, or null when no script is loaded. Released through its own
-    // slot 8; the two entity handles below are handed back through its slot 0x34 first.
+    // The live IScriptEngine, or null when no script is loaded. Released through Release(); the
+    // two entity handles below are handed back through DetachEntity() first.
     IScriptEngine*             m_Script;
 
-    CScriptCamTransform*       m_CameraTransform; // +0x0fc  operator new(0x38)
-    CScriptCamObjectTransform* m_ObjectTransform; // +0x100  operator new(0x70)
+    CScriptCamTransform*       m_CameraTransform; // the camera's transform sink
+    CScriptCamObjectTransform* m_ObjectTransform; // the `main_object` transform sink
 
-    int                        m_CameraEntity;    // +0x104  script entity handle, -1 when unbound
-    int                        m_ObjectEntity;    // +0x108  script entity handle, -1 when unbound
+    int                        m_CameraEntity;    // script entity handle, -1 when unbound
+    int                        m_ObjectEntity;    // script entity handle, -1 when unbound
 
     unsigned                   m_NameLength;
     char                       m_Name[SCRIPT_CAMERA_NAME_BYTES];
 
-    // +0x214 .. +0x244  the transform the script starts from, copied in
-    // as one run of twelve floats.
+    // The transform the script starts from.
     Transform                  m_StartTransform;
 
 public:
-    // Runs the CGameCamera ctor, then allocates the two transform sinks. Either
-    // allocation may fail and retail simply stores the null -- so may this.
+    // Runs the CGameCamera constructor, then allocates the two transform sinks. Either
+    // allocation may fail and the null is simply stored, as in the original.
     void Construct();
 
     // Points the camera at an object, under a script name, from a starting transform.
@@ -138,9 +129,9 @@ public:
     //
     //   * a script already loaded is torn down first (both entity handles returned, engine released,
     //     name cleared, object watcher unhooked) -- so this doubles as the reset;
-    //   * a null Object unbinds the watcher;
-    //   * a null ScriptName clears the name;
-    //   * a null Transform leaves the stored transform alone.
+    //   * a null `object` unbinds the watcher;
+    //   * a null `scriptName` clears the name;
+    //   * a null `transform` leaves the stored transform alone.
     void Setup(const char* scriptName, IObjRW* object, const Transform* transform);
 
 private:
@@ -150,18 +141,18 @@ private:
 };
 
 
-// Slot 0x54 (0x0051e070): the literal "ScriptCamera".
+// The literal "ScriptCamera".
 const char* ScriptCameraName();
 
-// Both sinks implement the seven slots of DACOM IGeoTransformControl:
+// Both sinks implement the seven methods of DACOM IGeoTransformControl:
 //
-//   0x00  QueryInterface -- shared, LAB_0051e830; answers only "1.11_IGeoTransformControl"
-//   0x04  AddRef         -- shared, LAB_0051e8e0
-//   0x08  Release        -- shared, LAB_0041a800; frees the object when the count hits zero
-//   0x0c  SetPosition
-//   0x10  SetOrientation
-//   0x14  GetPosition
-//   0x18  GetOrientation
+//   QueryInterface -- shared; answers only "1.11_IGeoTransformControl"
+//   AddRef         -- shared
+//   Release        -- shared; frees the object when the count hits zero
+//   SetPosition
+//   SetOrientation
+//   GetPosition
+//   GetOrientation
 //
-// The OBJECT sink is READ-ONLY (both setters are the LAB_00451370 stub): a script can ask where
-// `main_object` is but cannot move it.
+// The OBJECT sink is READ-ONLY (both setters are a stub): a script can ask where `main_object`
+// is but cannot move it.

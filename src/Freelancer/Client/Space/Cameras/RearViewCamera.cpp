@@ -1,15 +1,15 @@
 // The rear-view camera: ctor, ini loader and per-frame update. The other slots are shared with
 // the other cockpit cameras (see RearViewCamera.h).
 //
-// Retail: freelancer.exe, Client\space\Cockpit.cpp (the rear-view camera, ctor 0x0051ad30).
+// Retail: freelancer.exe, Client\space\Cockpit.cpp (the rear-view camera).
 
 #include "RearViewCamera.h"
 
-#include "FirstPersonCamera.h"  // g_FirstPersonMathEngine (DAT_00675220, shared Cockpit.cpp cache)
+#include "FirstPersonCamera.h"  // g_FirstPersonMathEngine, the math engine the cockpit cameras share
 
 #include "Common/Object.h"
 #include "Common/Csys.h"
-#include "Common/IObjInspectImpl.h"        // IObjRW (thiscall getters)
+#include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
@@ -17,15 +17,12 @@
 #include <math.h>
 #include <string.h>
 
-// Retail in-flight controller + 0x500, vtable .rdata 0x005dbe24.
-
 // Constants local to this file.
 namespace
 {
     const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
-    // .rdata 0x005dbf48: (double)(float)pi -- the yaw the rear view turns the ship's
-    // orientation by.
+    // (double)(float)pi -- the yaw the rear view turns the ship's orientation by.
     const double REAR_VIEW_YAW = 3.1415927410125732;
 } // namespace
 
@@ -36,8 +33,7 @@ void CRearViewCamera::Construct()
 
     m_ViewPosition = {0.0f, 5.0f, 20.0f};
 
-    // Retail's face table 0x005dbe18 has the same one slot as HUDCamera's 0x005dc084
-    // (FUN_0051d7f0); the port shares it.
+    // The input handler is CHUDCamera's, shared as in the original.
 }
 
 // Retail: 0x0051ad70
@@ -51,7 +47,7 @@ void CRearViewCamera::Update(float deltaSeconds)
 {
     CSpaceCamera* const space = SpaceCameraOf(this);
 
-    // Only with a watched client ship (CObject mask 0x503); HUDCamera's update runs either way.
+    // Only with a watched client ship (CObject::CLASS_SHIP); CHUDCamera's update runs either way.
     if (GameCameraWatchedShip(this) != nullptr)
     {
         IObjRW* const object = GameCameraGetTarget(this);
@@ -74,8 +70,8 @@ void CRearViewCamera::Update(float deltaSeconds)
 
         ApplyShake(&orientation);
 
-        // The view position (retail +0x100) through the shaken orientation, using Cockpit.cpp's shared
-        // math engine cache DAT_00675220.
+        // The view position through the shaken orientation, using the math engine the cockpit
+        // cameras share.
         if (g_FirstPersonMathEngine == nullptr)
             g_FirstPersonMathEngine = Acquire3DMathEngine();
         Vector offset;
@@ -97,9 +93,10 @@ void CRearViewCamera::Update(float deltaSeconds)
     CHUDCamera::Update(deltaSeconds);
 }
 
+// Retail: 0x0051ad80
 bool CRearViewCamera::Load(const char* cockpitINIPath)
 {
-    // FUN_0051ad80, in retail's order. The warnings carry retail's Cockpit.cpp line numbers.
+    // In the original's order. The warnings carry the original's Cockpit.cpp line numbers.
     bool ok = true;
 
     INIReader reader;
@@ -112,7 +109,7 @@ bool CRearViewCamera::Load(const char* cockpitINIPath)
 
     while (reader.ReadHeader())
     {
-        // [m_RearView] is recognised only to warn about it; no key is read from it.
+        // [RearView] is recognised only to warn about it; no key is read from it.
         if (reader.IsHeader("RearView"))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [RearView] is obsolete in file %s\n",
@@ -128,8 +125,8 @@ bool CRearViewCamera::Load(const char* cockpitINIPath)
             if (!reader.IsValue("view_position"))
                 continue;
 
-            // Retail reads the components in the order 1, 0, 2 (FPU stack juggling); reading
-            // them straight through is equivalent.
+            // The original reads the components in the order 1, 0, 2; reading them straight
+            // through is equivalent.
             const float x = reader.GetValueFloat(0);
             const float y = reader.GetValueFloat(1);
             const float z = reader.GetValueFloat(2);

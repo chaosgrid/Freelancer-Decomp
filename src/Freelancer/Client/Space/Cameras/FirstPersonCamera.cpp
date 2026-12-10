@@ -12,11 +12,11 @@
 #include "Common/Object.h"
 #include "Common/Hierarchy.h"
 #include "Common/Csys.h"
-#include "Common/IObjInspectImpl.h"     // IObjRW / IObjInspect (thiscall getters)
+#include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
-#include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj (+0x158 / +0x188, slot 0x18c)
+#include "Space/Objects/ClientShipGameobj.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Core/GameOptions.h"
 #include "Core/Globals.h"
@@ -33,39 +33,32 @@
 #include <math.h>
 #include <string.h>
 
-// In-flight controller + 0x00c, vtable .rdata 0x005db944.
-
-// Written only by the [Cockpit] head_turn loader; nothing in the PE reads them.
+// Written only by the [Cockpit] head_turn loader; nothing reads them.
 float g_CockpitHeadTurnX = 30.0f;
 float g_CockpitHeadTurnY = 25.0f;
 
-// DAT_00675220: this file's own lazily-filled math engine cache (FUN_005b73e0).
+// The lazily-filled math engine cache the cockpit cameras share.
 CI3DMathEngine* g_FirstPersonMathEngine = nullptr;
 
 // Helpers local to this file.
 namespace
 {
-    const float  DEGREES_TO_RADIANS = 0.01745329238474369f;   // .rdata 0x005c77f4
+    const float  DEGREES_TO_RADIANS = 0.01745329238474369f;   // pi/180
     const double EXPECTED_ASPECT = 1.333;
     const double ASPECT_TOLERANCE = 0.05;
 
-    // FUN_00417c50's capacity at both call sites in the loader.
+    // The capacity of both strings the loader collects.
     const unsigned INI_STRING_CAPACITY = 0x104;
 
     const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
-    // LAB_00517ba0's head-motion state (.bss) and tuning (.data), each read only by that update.
+    // Update()'s head-motion state and tuning, each read only by that update.
     float g_CockpitLastForwardSpeed = 0.0f;
     float g_CockpitHeadLag = 0.0f;
     float g_CockpitLagScale = 0.3f;
     float g_CockpitHeadPivot = 1.5f;
     float g_CockpitRollPerSpin = -4.0f;
     float g_CockpitRollLimit = 4.0f;
-
-    // Event::Handler face table .rdata 0x005db93c: one slot, FUN_005183e0.
-
-    // Slot 0x50 is IDPMsgHandler::OnDisconnect (0x00401e90, a bare RET), not GameCamera's
-    // FUN_0051c8b0 -- the scene slot runs the two list walks itself around the cockpit draw.
 
     CI3DMathEngine* FirstPersonMathEngine()
     {
@@ -74,10 +67,10 @@ namespace
         return g_FirstPersonMathEngine;
     }
 
-    // FUN_00517130 -- the CompoundInstanceAnalyze callback. Asks the engine for the part's name
-    // (IEngine slot 0x68, GetInstanceName, into a stack NameKey), treats a null name as ""
-    // (.rdata 0x005c865c), and records the part in the context when the name contains "cam"
-    // (.rdata 0x005db934). No early out: a later match overwrites an earlier one.
+    // The CompoundInstanceAnalyze callback. Asks the engine for the part's name, treats a null
+    // name as "", and records the part in the context when the name contains "cam". No early
+    // out: a later match overwrites an earlier one.
+    // Retail: 0x00517130
     void __cdecl FindCockpitCameraPart(long instance, void* context)
     {
         NameKey name;
@@ -104,11 +97,11 @@ void CFirstPersonCamera::Construct()
 {
     CHUDCamera::Construct();
 
-    // FUN_00420d40 constructs the cockpit mesh holder in place at retail +0x190.
+    // Constructs the cockpit mesh holder in place.
     m_Mesh.Construct();
 
-    // Three transforms, each a zero position and an identity matrix (retail stores them in a
-    // different order, same result).
+    // Three transforms, each a zero position and an identity matrix (the original stores them
+    // in a different order, same result).
     m_CockpitHPPosition = {0.0f, 0.0f, 0.0f};
     SetIdentity(&m_CockpitHPOrientation.e[0][0]);
 
@@ -121,23 +114,25 @@ void CFirstPersonCamera::Construct()
     m_JustAttached = 1;
 }
 
+// Retail: 0x00517330
 const char* FirstPersonCameraGetName()
 {
-    return "FirstPerson";       // 0x00517330 -> .rdata
+    return "FirstPerson";
 }
 
+// Retail: 0x005183e0
 bool CFirstPersonCamera::OnEvent(unsigned msgID)
 {
-    // FUN_005183e0 (on the face): FUN_0045a740 -> false; otherwise HUDCamera's FUN_0051d7f0 on
-    // the same face, its answer normalised to 0 / 1.
+    // A blocked mouse pick -> false; otherwise CHUDCamera's handler, its answer normalised to
+    // 0 / 1.
     if (HUDIsMousePickBlocked())
         return false;
     return CHUDCamera::OnEvent(msgID) != false;
 }
 
+// Retail: 0x00518410
 void CFirstPersonCamera::ReleaseMesh()
 {
-    // FUN_00518410: a tail jump to FUN_00420f70 on retail +0x190.
     m_Mesh.Release();
 }
 
@@ -153,8 +148,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
     {
         IObjInspect* const inspect = watched;
 
-        // Retail calls slot 4 (get_orientation), whose body is folded with slot 3 and returns
-        // the whole transform: twelve dwords into the world rotation + position.
+        // The whole transform goes into the world rotation + position.
         Transform const& objectXform = inspect->GetTransform();
         space->MarkViewDirty();
         space->WorldXform.rotation = objectXform.rotation;
@@ -164,10 +158,10 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         HardpointInfo info;
         if (FindHardpointPS(inspect->GetIndex(), "HpCockpit", handle, info))
         {
-            m_CockpitHPPosition.x = info.Position.x;                           // retail +0x100
+            m_CockpitHPPosition.x = info.Position.x;
             m_CockpitHPPosition.y = info.Position.y;
             m_CockpitHPPosition.z = info.Position.z;
-            m_CockpitHPOrientation = info.Orient; // retail +0x10c
+            m_CockpitHPOrientation = info.Orient;
         }
         else
         {
@@ -179,13 +173,13 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         }
     }
 
-    // Retail tests the watcher again.
+    // The watcher is tested again, as in the original.
     IObjRW* const again = GameCameraGetTarget(this);
     if (again != nullptr)
     {
         CI3DMathEngine* const math = FirstPersonMathEngine();
 
-        // The head's base orientation in world space; kept in a second stack copy.
+        // The head's base orientation in world space; kept in a second copy.
         Matrix product;
         math->MulMatrix(product, space->WorldXform.rotation, m_CockpitHPOrientation);
         Matrix const head = product;
@@ -201,13 +195,13 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         position.y = offset.y + position.y;
         position.z = offset.z + position.z;
 
-        // + head orientation x the cockpit mesh's camera-part position (retail +0x130).
+        // + head orientation x the cockpit mesh's camera-part position.
         FirstPersonMathEngine()->TransformMatrix(offset, head, m_HeadPosition);
         position.x = offset.x + position.x;
         position.y = offset.y + position.y;
         position.z = offset.z + position.z;
 
-        // retail +0x160 keeps the eye point; world = {head orientation, eye point}.
+        // m_EyePosition keeps the eye point; world = {head orientation, eye point}.
         m_EyePosition = position;
         space->MarkViewDirty();
         space->WorldXform.rotation = head;
@@ -231,7 +225,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         Transform const& shipXform = object->GetTransform();
         Matrix const& shipRot = shipXform.rotation;
 
-        // Ship rotation x cockpit hardpoint orientation (retail +0x10c) -> this frame's mesh rotation.
+        // Ship rotation x cockpit hardpoint orientation -> this frame's mesh rotation.
         Matrix cockpitRot;
         FirstPersonMathEngine()->MulMatrix(cockpitRot, shipRot, m_CockpitHPOrientation);
         Matrix meshRot = cockpitRot;
@@ -239,12 +233,12 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         Vector const& shipPos = object->GetPosition();
         Vector eye = {shipPos.x, shipPos.y, shipPos.z};
 
-        // On the first update after an attach (retail +0x1a0), back to the normal camera mode.
+        // On the first update after an attach, back to the normal camera mode.
         IBehaviorManager* const manager = GetBehaviorManager(object);
         if (m_JustAttached != 0 && manager != nullptr)
             manager->SetCameraMode(IBehaviorManager::CAMERA_MODE_NORMAL);
 
-        // + ship rotation x cockpit hardpoint position (retail +0x100), kept in retail +0x160.
+        // + ship rotation x cockpit hardpoint position, kept in m_EyePosition.
         Vector offset;
         FirstPersonMathEngine()->TransformMatrix(offset, shipRot, m_CockpitHPPosition);
         eye.x = offset.x + eye.x;
@@ -295,7 +289,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         // The mesh's orientation back from the engine.
         meshRot = *m_Mesh.GetOrientation();
 
-        // The rigid eye: mesh position + mesh rotation x the camera part's position (retail +0x130).
+        // The rigid eye: mesh position + mesh rotation x the camera part's position.
         Vector headOffset;
         FirstPersonMathEngine()->TransformMatrix(headOffset, meshRot, m_HeadPosition);
         {
@@ -304,10 +298,10 @@ void CFirstPersonCamera::Update(float deltaSeconds)
             eye.y = meshPos[1] + headOffset.y;
             eye.z = meshPos[2] + headOffset.z;
         }
-        // Retail also writes an identity to a stack matrix the roll overwrites before any read.
+        // The original also writes an identity to a local matrix the roll overwrites before any
+        // read.
 
-        // A function-local static (guard DAT_00675210 bit 0) takes the angular velocity, then
-        // its ship-space version.
+        // A function-local static takes the angular velocity, then its ship-space version.
         static Vector localSpin = {0.0f, 0.0f, 0.0f};
         localSpin = object->GetAngularVelocity();
         Vector spin;
@@ -327,8 +321,8 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         rollAngles.y = 0.0f;
         const Matrix rollMatrix = RotateMatrix(rollAngles);
 
-        // The head pivot (0, pivot, 0) through the camera part's orientation (retail +0x13c), taken off
-        // the part's position (retail +0x130).
+        // The head pivot (0, pivot, 0) through the camera part's orientation, taken off the
+        // part's position.
         Vector pivot;
         pivot = {0.0f, g_CockpitHeadPivot, 0.0f};
         Vector pivotOffset;
@@ -352,7 +346,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         local.y = swung.y + base.y;
         local.z = swung.z + base.z;
 
-        // Into the mesh's frame, onto the mesh position -> retail +0x160.
+        // Into the mesh's frame, onto the mesh position -> m_EyePosition.
         Vector moved;
         FirstPersonMathEngine()->TransformMatrix(moved, meshRot, local);
         {
@@ -367,7 +361,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         Matrix final;
         if (FindPerfOption("cockpit")->Applied < 0.999)
         {
-            // The eye back to the rigid point; mesh x part (retail +0x13c) x retail +0x16c.
+            // The eye back to the rigid point; mesh x m_HeadOrientation x m_EyeOrientation.
             m_EyePosition = eye;
             Matrix head;
             FirstPersonMathEngine()->MulMatrix(head, meshRot, m_HeadOrientation);
@@ -393,7 +387,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         space->MarkViewDirty();
     }
 
-    // HUDCamera's update, then the attach flag drops.
+    // CHUDCamera's update, then the attach flag drops.
     CHUDCamera::Update(deltaSeconds);
     m_JustAttached = 0;
 }
@@ -403,7 +397,7 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
     CSpaceCamera* const space = SpaceCameraOf(this);
 
-    // The watcher at +0xc0 set, and the object (watcher - 8) non-null.
+    // The watcher set, and the object (watcher - 8) non-null.
     const unsigned char* const held =
         reinterpret_cast<const unsigned char*>(m_Watched.Target());
     if (held == nullptr)
@@ -424,15 +418,15 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
 
     if ((double)applied > 0.999)
     {
-        // The cockpit mesh pass, under near/far 0.05 / 500 (.rdata 0x005c8914 / 0x005c8918).
+        // The cockpit mesh pass, under near/far 0.05 / 500.
         ICamera* const camera = AsCamera(space);
         const float savedNear = camera->GetZNear();
         const float savedFar = camera->GetZFar();
         space->SetNearFar(0.05f, 500.0f);
         Win3DApplyCamera(camera);
 
-        // The player in the jump arm (+0x158 == 2 or 3, read without a class test): registered
-        // lights cleared, then the jump effect's ambient when both are set.
+        // The player in a jump tunnel (read without a class test): registered lights cleared,
+        // then the jump effect's ambient when both are set.
         CClientShipGameobj* const ship =
             static_cast<CClientShipGameobj*>(GetPlayerObjRW());
         if (ship != nullptr && (ship->GetJumpState() == JUMP_STATE_JUMP_OUT_TUNNEL ||
@@ -445,9 +439,8 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
         }
         else
         {
-            // Object lighting for the cockpit mesh's bounding sphere, with the ship's slot 0x18c
-            // draw state (0.999: DAT_005c8b68). A missing player reaches the slot call through
-            // null, as in retail.
+            // Object lighting for the cockpit mesh's bounding sphere, with the ship's nebula and
+            // fog factor. A missing player reaches GetNebula() through null, as in the original.
             Vector center;
             const float radius = m_Mesh.GetBoundingSphere(&center);
             unsigned char flag = 1;
@@ -466,7 +459,7 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
         space->SetNearFar(savedNear, savedFar);
     }
 
-    // HUDCamera's slot 0x78 body.
+    // CHUDCamera's DrawScene().
     CHUDCamera::DrawScene(layerFlags, param2);
 
     space->EnvFXEndCockpitPass();
@@ -556,8 +549,8 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     m_Mesh.SetPosition(&origin);
     m_Mesh.Update();
 
-    // The head transform comes from the part whose name contains "cam", if any: IEngine slot
-    // 0x98 into retail +0x13c and slot 0x90 into retail +0x130.
+    // The head transform comes from the part whose name contains "cam", if any: its orientation
+    // into m_HeadOrientation and its position into m_HeadPosition.
     long cameraPart = -1;
     CompoundInstanceAnalyze(reinterpret_cast<long>(m_Mesh.EngineInstance),
                             &FindCockpitCameraPart, &cameraPart);
@@ -569,7 +562,8 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
         m_HeadPosition = *position;
     }
 
-    // The closing 4:3 check, read through the vtable as the third-person loader does.
+    // The closing 4:3 check, read through the virtual FOV getters as the third-person loader
+    // does.
     ICamera* const space = AsCamera(SpaceCameraOf(this));
 
     const double tanX = tan((double)space->GetHalfFovXDeg() *
@@ -592,6 +586,8 @@ char const* CFirstPersonCamera::GetName()
     return FirstPersonCameraGetName();
 }
 
+// Empty here, unlike the shared cockpit-camera version: DrawScene() runs the two list walks
+// itself around the cockpit draw.
 void CFirstPersonCamera::ScaleEnvironmentEffects()
 {
 }

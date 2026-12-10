@@ -1,18 +1,15 @@
 // The static in-flight camera: the one a cutscene parks somewhere and leaves.
 //
-// Vtable .rdata 0x005e0594, retail in-flight controller + 0x9a4.
-//
 // Retail: freelancer.exe, the static camera.
 
 #pragma once
 
-// No fields of its own: the controller ctor calls the CGameCamera ctor (FUN_0051b2f0) and then
-// overwrites the vptr (0x005493c6), and the docking camera at retail controller + 0xa9c is exactly 0xf8
-// (the retail CGameCamera size) past it. Three overridden slots:
+// No fields of its own: the controller constructor runs the CGameCamera constructor and nothing
+// more. Three overridden methods:
 //
-//   0x64  LAB_0051e920  activate:   base activate, bars in, tell the ship the view is cinematic
-//   0x68  LAB_0051e980  deactivate: the mirror image, bars out
-//   0x74  LAB_0051e9d0  event:      event 15 hands the view back to the player
+//   Activate()         base activate, bars in, tell the ship the view is cinematic
+//   Deactivate()       the mirror image, bars out
+//   HandleCommand74()  USER_CANCEL hands the view back to the player
 //
 // Everything else, including the per-frame update, is CGameCamera's.
 
@@ -26,5 +23,5 @@ struct CStaticCamera : CGameCamera
 
 };
 
-// The controller ctor's step for this slot: FUN_0051b2f0 then the vptr, nothing more.
+// The controller constructor's step for this camera: the CGameCamera constructor, nothing more.
 void StaticCameraConstruct(CStaticCamera* cam);

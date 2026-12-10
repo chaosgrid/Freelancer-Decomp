@@ -3,7 +3,7 @@
 //
 // The class is declared in DockingCamera.h.
 //
-// Retail: freelancer.exe, the docking camera (ctor 0x0051ea20).
+// Retail: freelancer.exe, the docking camera.
 
 #include "DockingCamera.h"
 
@@ -14,12 +14,9 @@
 #include "Space/Letterbox.h"
 
 #include "Common/Csys.h"
-#include "Common/IObjInspectImpl.h"   // IObjInspect -- the ship's thiscall getters
+#include "Common/IObjInspectImpl.h"
 
 #include <string.h>
-
-// Slots FUN_0051eaa0 (0x58), LAB_0051ea50 (0x64), FUN_0051ea80 (0x68), LAB_0051eae0 (0x6c), and
-// the non-virtual arm FUN_0051ebd0.
 
 // Helpers local to this file.
 namespace
@@ -30,15 +27,11 @@ namespace
     // The elapsed counter is seeded with a tenth of a second, not with zero.
     const float DOCKING_ELAPSED_SEED = 0.1f;
 
-    // FUN_0054baf0: the player's ship as an IObjRW, or null -- the Watched pointer of the
-    // BaseWatcher at .data 0x00679744, minus eight.
+    // The player's ship as an IObjRW, or null.
     IObjRW* GetPlayerShipObjRW()
     {
         return ObjRwFromWatchable(GetPlayerShipWatcher());
     }
-
-    // Vtable PTR_LAB_005dc2d4: the GameCamera table with slot 0x60 = FUN_0044fd00 (the shared
-    // "never finished" `XOR AL,AL / RET`). Slot 0x54 stays GameCamera's (LAB_0051b3b0).
 } // namespace
 
 // Retail: 0x0051ea20
@@ -48,12 +41,11 @@ void CDockingCamera::Construct()
     CGameCamera::Construct();
 
     m_FadePending = 0;          // a BYTE
-    m_TotalSeconds = 0.0f;       // written as a zero dword
+    m_TotalSeconds = 0.0f;
     m_ElapsedSeconds = 0.0f;
-
-    // Retail then sets the vptr to PTR_LAB_005dc2d4.
 }
 
+// Retail: 0x0051eaa0
 void CDockingCamera::Attach(IObjRW* object)
 {
     // Before the watcher is touched, the player ship stops steering: behaviour direction reset
@@ -68,6 +60,7 @@ void CDockingCamera::Attach(IObjRW* object)
         m_Watched.Set(target);
 }
 
+// Retail: 0x0051ea50
 bool CDockingCamera::Activate(int const* viewRect4)
 {
     const bool baseResult = CGameCamera::Activate(viewRect4);
@@ -78,20 +71,21 @@ bool CDockingCamera::Activate(int const* viewRect4)
     // rewrites both.
     m_FadePending = 0;
 
-    // Unlike the script and static cameras, this one does NOT notify the ship (the calls are
-    // absent from 0x0051ea50).
+    // Unlike the script and static cameras, this one does NOT notify the ship.
 
     return baseResult;
 }
 
+// Retail: 0x0051ea80
 void CDockingCamera::Deactivate()
 {
-    // The base deactivate is the empty IDPMsgHandler::OnDisconnect.
+    // The base Deactivate() does nothing and is not called.
     SetLetterboxTarget(0.0f, LETTERBOX_SPEED);
 
     m_FadePending = 0;
 }
 
+// Retail: 0x0051eae0
 void CDockingCamera::Update(float deltaSeconds)
 {
     // The aim half runs only while there is a ship; the countdown half runs either way.
@@ -102,7 +96,7 @@ void CDockingCamera::Update(float deltaSeconds)
 
         const Vector ship3 = {shipPosition.x, shipPosition.y, shipPosition.z};
 
-        // The camera's position comes through its slot 0x0c, not off the field.
+        // The camera's position comes through the virtual GetPosition(), not off the field.
         CSpaceCamera* const base = this;
         const Vector* const cameraPosition = AsCamera(base)->GetPosition();
 
@@ -126,7 +120,7 @@ void CDockingCamera::Update(float deltaSeconds)
     if (!m_FadePending)
         return;
 
-    // The subtraction below uses the unrounded sum (FST leaves it on the FPU).
+    // The subtraction below uses the unrounded sum.
     const double elapsedSum =
         (double)deltaSeconds + (double)m_ElapsedSeconds;
     m_ElapsedSeconds = (float)elapsedSum;
