@@ -5,8 +5,6 @@
 //
 // Retail: Common.dll (Ipion physics), IVP_Template_Polygon.
 
-// The pointsoup builder routine that fills it is at 0636b830.
-
 #pragma once
 
 #include <cstdint>
@@ -15,46 +13,41 @@
 
 class IVP_Template_Polygon;
 
-// One line (edge) of the template: two point indices (4 bytes, read as a
-// ushort pair by 0636b7c0 and 06379100).
+// One line (edge) of the template: two point indices.
 struct IVP_Template_Line
 {
     uint16_t p[2];
 };
 
-// 0x20 bytes, allocated as an array by the eh vector constructor iterator
-// (0636b98e) with 0636d9c0 / 0636da20 as element ctor / dtor.
+// One face of the template: its plane normal and the lines that bound it.
 class IVP_Template_Surface
 {
 public:
-    float normal[4];                 // +0x00 plane normal (x, y, z; +0xc not written by the builder)
-    IVP_Template_Polygon* templ;     // +0x10 owning template
+    float normal[4];                 // plane normal (x, y, z; the fourth value is not written by the builder)
+    IVP_Template_Polygon* templ;     // owning template
     int32_t n_lines;
-    uint16_t* lines;                 // +0x18 line indices, calloc(n_lines, 2) (FUN_06343f80)
-    char* revert_line;               // +0x1c per line: 1 = walk the line forwards, operator new(n_lines)
+    uint16_t* lines;                 // line indices, allocated with calloc
+    char* revert_line;               // per line: 1 = walk the line forwards
 
-    // 0636d9c0: zero 8 dwords.
+    // Zeroes every field.
     IVP_Template_Surface();
-    // 0636d9e0 (reached through the thunk 0636da20).
     ~IVP_Template_Surface();
 
-    // (this - templ->surfaces) >> 5.
+    // This surface's index in templ->surfaces.
     int32_t get_surface_index() const;
 };
 
-// 0x18 bytes (operator new at 0636b84c).
+// A convex object as points, lines and surfaces.
 class IVP_Template_Polygon
 {
 public:
     int32_t n_points;
-    IVP_U_Float_Point* points;        // +0x04 operator new(n_points * 0x10)
+    IVP_U_Float_Point* points;        // n_points points
     int32_t n_lines;
-    IVP_Template_Line* lines;         // +0x0c operator new(n_lines * 4)
+    IVP_Template_Line* lines;         // n_lines lines
     int32_t n_surfaces;
-    IVP_Template_Surface* surfaces;   // +0x14 new IVP_Template_Surface[n_surfaces]
+    IVP_Template_Surface* surfaces;   // new IVP_Template_Surface[n_surfaces]
 
-    // 0636d940.
     IVP_Template_Polygon();
-    // 0636d960.
     ~IVP_Template_Polygon();
 };

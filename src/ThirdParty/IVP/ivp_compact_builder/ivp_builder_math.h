@@ -3,14 +3,14 @@
 // Retail evaluates these builders on the x87 stack: intermediates are doubles here and only the
 // float stores round.
 //
-// Port-only: bit-pattern decoding of retail's raw .rdata float constants for the builders.
+// Also two helpers that build a float or a double from its bit pattern.
 
 #pragma once
 
 #include <cstdint>
 #include <cstring>
 
-// Raw .rdata float constants are written by their bit patterns.
+// Builds a float from its IEEE-754 bit pattern.
 inline float IVP_BuilderBitsToFloat(uint32_t Bits)
 {
     float Value;
@@ -25,8 +25,7 @@ inline double IVP_BuilderBitsToDouble(uint64_t Bits)
     return Value;
 }
 
-// Retail FUN_0628bed0 (thiscall: this = Out; RET 8), Vector cross product
-// Out = A x B. Each component is rounded once; y is formed as
+// Vector cross product: Out = A x B. Each component is rounded once; y is formed as
 // B.x*A.z - A.x*B.z. All inputs are read before Out is written.
 inline void IVP_BuilderCrossProduct(float* Out, const float* A, const float* B)
 {

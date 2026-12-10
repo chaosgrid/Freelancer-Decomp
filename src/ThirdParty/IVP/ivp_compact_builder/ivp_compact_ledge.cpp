@@ -10,9 +10,9 @@
 
 #include "../ivp_collision/ivp_compact_ledge_solver.h"
 
-// Retail FUN_06353840, cdecl. A weight that compares unordered counts as
-// not positive. Retail keeps the visited flags in an alloca'd byte array
-// (FUN_06391dc0); the port uses a std::vector.
+// A weight that compares unordered counts as not positive. The original keeps
+// the visited flags in a stack array; here they are a std::vector.
+// Retail: 0x06353840
 IVP_Compact_Edge* IVP_WalkPiercingTriangleChain(IVP_Compact_Edge* StartEdge, const IVP_U_Point* Position)
 {
     IVP_Compact_Ledge* Ledge = StartEdge->GetCompactTriangle()->GetCompactLedge();

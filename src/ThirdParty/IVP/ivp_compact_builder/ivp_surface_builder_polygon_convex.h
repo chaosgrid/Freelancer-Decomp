@@ -3,7 +3,7 @@
 //
 // Also declares FPolygonPointHash, the point hash shared with IVP_Compact_Ledge_Generator.
 //
-// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Polygon_Convex (0636da30..0636e0f5).
+// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Polygon_Convex.
 
 #pragma once
 
@@ -16,10 +16,8 @@ class IVP_Object_Polygon_Tetra;
 class IVP_Template_Polygon;
 class IVP_Triangle;
 
-// Point hash of the polygon builder and of IVP_Compact_Ledge_Generator,
-// vtable .rdata:063a5918 {0636cfe0 compare, 0636dae0 scalar deleting dtor}.
-// Created as operator new(0x10) + FUN_063522a0(size) + vtable store
-// (0636da48, 0636db1f, 0637a37d). The retail class name is not in the binary.
+// Point hash of the polygon builder and of IVP_Compact_Ledge_Generator.
+// The original name of the class is not known.
 class FPolygonPointHash : public IVP_VHash
 {
 public:
@@ -33,45 +31,40 @@ public:
         return IVP_PointHashCompare(Elem0, Elem1);
     }
 
-    // FUN_0636dae0 -> FUN_06377e40 (vtable store, JMP FUN_063522f0 base
-    // dtor), then operator delete when bit 0 of the flag is set.
     ~FPolygonPointHash() override
     {
     }
 };
 
-// The triangle argument of the second constructor (0636db00): +0x08 is a
-// pointer to three 16-byte points; the two dwords before it are not read
-// there (the single-triangle path 0636c800 passes {0, 2, points}).
+// The triangle argument of the second constructor: points holds three
+// points; the two values before it are not read there (the single-triangle
+// path passes {0, 2, points}).
 struct IVP_Template_Triangle_Points
 {
-    int32_t Field_0x00;            // +0x00 0 at the only caller (0636c800); not read by the ctor 0636db00
-    int32_t Field_0x04;            // +0x04 2 at the only caller (0636c800); not read by the ctor 0636db00
+    int32_t Field_0x00;            // 0 at the only caller; not read by the constructor
+    int32_t Field_0x04;            // 2 at the only caller; not read by the constructor
     IVP_U_Float_Point* points;
 };
 
-// 0xc bytes, built on the stack by 0636e080 / 0636e0c0.
+// Builds one compact ledge; used on the stack by convert_template_to_ledge and
+// convert_triangle_to_ledge.
 class IVP_SurfaceBuilder_Polygon_Convex
 {
 public:
-    // 0636da30 (thiscall, RET 4).
     explicit IVP_SurfaceBuilder_Polygon_Convex(IVP_Template_Polygon* Templ);
-    // 0636db00 (thiscall, RET 4).
     explicit IVP_SurfaceBuilder_Polygon_Convex(IVP_Template_Triangle_Points* Triangle);
-    // 0636de70.
     ~IVP_SurfaceBuilder_Polygon_Convex();
 
-    // 0636e080 (cdecl): null template -> null.
+    // A null template gives null.
     static IVP_Compact_Ledge* convert_template_to_ledge(IVP_Template_Polygon* Templ);
-    // 0636e0c0 (cdecl): null triangle -> null.
+    // A null triangle gives null.
     static IVP_Compact_Ledge* convert_triangle_to_ledge(IVP_Template_Triangle_Points* Triangle);
 
     IVP_Object_Polygon_Tetra* tetras;
-    IVP_Compact_Ledge* c_ledge;         // +0x04 aligned block (FUN_06343fc0)
-    FPolygonPointHash* point_hash;      // +0x08 the deduplicated triangle points (second ctor)
+    IVP_Compact_Ledge* c_ledge;         // 16-byte aligned block from ivp_malloc_aligned
+    FPolygonPointHash* point_hash;      // the deduplicated triangle points (second constructor)
 
 private:
-    // 0636ded0.
     void init_surface_manager_polygon();
     // Appends every front triangle (is_back_side == 0).
     void add_triangles_to_vector(IVP_U_Vector<IVP_Triangle>* Triangles);

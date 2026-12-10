@@ -5,7 +5,7 @@
 // Compares are written as (a > b) / !(a > b) / (a >= b) / !(a >= b) so that the unordered (NaN)
 // case falls on retail's side.
 //
-// Retail: Common.dll (Ipion physics), IVP_Object_Polygon_Tetra (06378a10..0637a2d9).
+// Retail: Common.dll (Ipion physics), IVP_Object_Polygon_Tetra.
 
 #include "ivp_object_polygon_tetra.h"
 
@@ -22,16 +22,16 @@
 // Helpers local to this file.
 namespace
 {
-    // .rdata constants, decoded from their raw bytes.
-    const float kEpsilon1e10 = IVP_BuilderBitsToFloat(0x2edbe6ffu);     // DAT_063a53d8, 1e-10f
-    const float kEpsilon1e4 = IVP_BuilderBitsToFloat(0x38d1b717u);      // DAT_063a547c, 1e-4f
-    const float kEpsilon1e8 = IVP_BuilderBitsToFloat(0x322bcc77u);      // DAT_063a5990, 1e-8f
-    const float kEpsilon1e8Below = IVP_BuilderBitsToFloat(0x322bcc76u); // DAT_063a5994, 1e-8f minus one ulp
-    const float kEpsilon1e9 = IVP_BuilderBitsToFloat(0x3089705fu);      // DAT_063a5914, 1e-9f
-    const float kMinusEpsilon1e6 = IVP_BuilderBitsToFloat(0xb58637bdu); // immediate at 0637a274, -1e-6f
+    // Float constants, built from their bit patterns.
+    const float kEpsilon1e10 = IVP_BuilderBitsToFloat(0x2edbe6ffu);     // 1e-10f
+    const float kEpsilon1e4 = IVP_BuilderBitsToFloat(0x38d1b717u);      // 1e-4f
+    const float kEpsilon1e8 = IVP_BuilderBitsToFloat(0x322bcc77u);      // 1e-8f
+    const float kEpsilon1e8Below = IVP_BuilderBitsToFloat(0x322bcc76u); // 1e-8f minus one ulp
+    const float kEpsilon1e9 = IVP_BuilderBitsToFloat(0x3089705fu);      // 1e-9f
+    const float kMinusEpsilon1e6 = IVP_BuilderBitsToFloat(0xb58637bdu); // -1e-6f
 
-    // .data:DAT_0658b9c8 -- a float in the zero-filled tail of .data with a
-    // single XREF (the read at 06378b1e) and no writer, so it is always 0.
+    // A float of the original that nothing writes, so it is always 0;
+    // point_lies_to_the_left is its only reader.
     float g_HesseDistanceZero = 0.0f;
 
     // Retail stores 0xffffffff into the next link of an element it has just
@@ -50,8 +50,9 @@ namespace
 // IVP_Triangle / IVP_Tri_Edge
 // ---------------------------------------------------------------------------
 
-// FUN_06378a10: set_plane_from_3_points (063480a0)
-// with (e0.start, e0.prev.start, e0.next.start), then normize_plane (06348150).
+// set_plane_from_3_points with (e0.start, e0.prev.start, e0.next.start),
+// then normize_plane.
+// Retail: 0x06378a10
 void IVP_Triangle::calc_hesse()
 {
     tmp_hesse.set_plane_from_3_points(three_edges[0].start_point, three_edges[0].prev->start_point,
@@ -78,8 +79,9 @@ IVP_Tri_Edge* IVP_Tri_Edge::other_side()
     return nullptr;
 }
 
-// FUN_0637a0e0: vtable 063a5998; everything up to and including the three
-// edges (+0x1c..+0x87) zeroed. tmp_hesse and index are left as allocated.
+// Everything up to and including the three edges zeroed. tmp_hesse and
+// index are left as allocated.
+// Retail: 0x0637a0e0
 IVP_Triangle::IVP_Triangle()
     : next(nullptr)
     , prev(nullptr)
@@ -92,8 +94,7 @@ IVP_Triangle::IVP_Triangle()
     std::memset(three_edges, 0, sizeof(three_edges));
 }
 
-// FUN_0637a130 (vtable store only) / FUN_0637a110 (slot 0: dtor, then
-// operator delete when bit 0 of the flag is set).
+// Retail: 0x0637a130
 IVP_Triangle::~IVP_Triangle()
 {
 }
@@ -102,7 +103,7 @@ IVP_Triangle::~IVP_Triangle()
 // IVP_Poly_Surface
 // ---------------------------------------------------------------------------
 
-// Writes only +0x04.
+// Writes only tetra.
 // Retail: 0x06379b00
 void IVP_Poly_Surface::set(IVP_Template_Surface* TemplSurface, IVP_Object_Polygon_Tetra* Tetra)
 {
@@ -114,7 +115,7 @@ void IVP_Poly_Surface::set(IVP_Template_Surface* TemplSurface, IVP_Object_Polygo
 // P_Sur_2D_Point / P_Sur_2D_Line / P_Sur_2D_Triangle
 // ---------------------------------------------------------------------------
 
-// 7 zero dwords, +0x10 = arg.
+// Every field zero, then point_num = PointNum.
 // Retail: 0x06378aa0
 P_Sur_2D_Point::P_Sur_2D_Point(int32_t PointNum)
     : point_num(PointNum)
@@ -127,7 +128,7 @@ P_Sur_2D_Point::P_Sur_2D_Point(int32_t PointNum)
     k[3] = 0.0f;
 }
 
-// 6 zero dwords; start /
+// Every field zero; start /
 // end stored; only when both are set: delta = end - start for x and y.
 // Retail: 0x06378ac0
 P_Sur_2D_Line::P_Sur_2D_Line(P_Sur_2D_Point* StartPoint, P_Sur_2D_Point* EndPoint)
@@ -145,8 +146,7 @@ P_Sur_2D_Line::P_Sur_2D_Line(P_Sur_2D_Point* StartPoint, P_Sur_2D_Point* EndPoin
     }
 }
 
-// Five zero dwords, then the three
-// point numbers at +0x08 / +0x0c / +0x10.
+// Links zeroed, then the three point numbers stored.
 // Retail: 0x06378a70
 P_Sur_2D_Triangle::P_Sur_2D_Triangle(int32_t Point0, int32_t Point1, int32_t Point2)
     : next(nullptr)
@@ -167,9 +167,10 @@ double P_Sur_2D_Line::hesse_dist_to_point(const P_Sur_2D_Point* Point) const
     return A + B;
 }
 
-// FUN_06378b00: d = hesse_dist_to_point(p); d <= 1e-10f (or unordered) -> 0;
-// then 2 when d <= DAT_0658b9c8 (or unordered), else 1. DAT_0658b9c8 is
+// d = hesse_dist_to_point(p); d <= 1e-10f (or unordered) -> 0; then 2 when
+// d <= g_HesseDistanceZero (or unordered), else 1. g_HesseDistanceZero is
 // always 0 and d > 1e-10f here, so 1 is the only value this path returns.
+// Retail: 0x06378b00
 int32_t P_Sur_2D_Line::point_lies_to_the_left(const P_Sur_2D_Point* Point) const
 {
     const double Dist = hesse_dist_to_point(Point);
@@ -202,9 +203,11 @@ int32_t P_Sur_2D_Line::has_points(const P_Sur_2D_Point* A, const P_Sur_2D_Point*
     return 0;
 }
 
-// FUN_06378ba0: len2 = dx*dx + dy*dy; len2 >= 1e-10f takes the signed distance
-// hesse_dist / sqrt(len2) (computed inline, same terms as 06378c10); less or
-// unordered returns (s.y - p.y)^2 + (s.x - p.x)^2 instead (no sqrt).
+// len2 = dx*dx + dy*dy; len2 >= 1e-10f takes the signed distance
+// hesse_dist / sqrt(len2) (computed inline, same terms as
+// hesse_dist_to_point); less or unordered returns
+// (s.y - p.y)^2 + (s.x - p.x)^2 instead (no sqrt).
+// Retail: 0x06378ba0
 double P_Sur_2D_Line::dist_to_point(const P_Sur_2D_Point* Point) const
 {
     const double Len2 = (double)(delta_x) * delta_x + (double)(delta_y) * delta_y;
@@ -313,15 +316,15 @@ int32_t P_Sur_2D_Line::overlaps_with_line(const P_Sur_2D_Line* Other) const
     return 0;
 }
 
-// FUN_06378ea0.
-//   cr = dy * o.dx - dx * o.dy (kept on the stack; FST rounds a float copy).
+//   cr = dy * o.dx - dx * o.dy (kept unrounded, plus a copy rounded to float).
 //   |cr| < 1e-9f (or unordered): parallel -> |dist_to_point(o.start)| below
-//     DAT_063a5994 (or unordered) ? overlaps_with_line(o) != 0 : 0.
+//     kEpsilon1e8Below (or unordered) ? overlaps_with_line(o) != 0 : 0.
 //   Otherwise: a shared end point (pointer equality, 4 pairs) -> 0;
 //     ex / ey = float(o.start - start); [lo, hi] = [0, cr] when cr > 0, else
 //     [cr, 0] (cr as the stored float); t = o.dx*ey - o.dy*ex and
 //     u = dx*ey - dy*ex must both lie in [lo, hi] (t < lo or unordered -> 0,
 //     t > hi -> 0, same for u), then 1.
+// Retail: 0x06378ea0
 int32_t P_Sur_2D_Line::is_crossing_line(const P_Sur_2D_Line* Other) const
 {
     const double Cross = (double)(delta_y) * Other->delta_x - (double)(delta_x) * Other->delta_y;
@@ -381,7 +384,7 @@ int32_t P_Sur_2D_Line::is_crossing_line(const P_Sur_2D_Line* Other) const
 // P_Sur_2D
 // ---------------------------------------------------------------------------
 
-// All 8 dwords zero, then
+// Every field zero, then
 // tetra / orig_surface.
 // Retail: 0x06378fd0
 P_Sur_2D::P_Sur_2D(IVP_Object_Polygon_Tetra* Tetra, IVP_Template_Surface* OrigSurface)
@@ -396,14 +399,13 @@ P_Sur_2D::P_Sur_2D(IVP_Object_Polygon_Tetra* Tetra, IVP_Template_Surface* OrigSu
 {
 }
 
-// FUN_06379000: frees line_array / point_array
-// (FUN_06343fb0, nulled); deletes every remaining line together with its
-// start and end point (the no-op dtor 062a8920 + operator delete each),
-// unlinking it first (next = 0xffffffff, n_lines--); then unlinks and
-// operator-deletes every 2D triangle. Lines share points, so a non-empty line
-// list frees a point twice -- retail only reaches this after
-// calc_triangle_representation emptied the list (06379e0d); the error paths
-// of make_triangles return without destroying the P_Sur_2D.
+// Frees line_array / point_array (nulled); deletes every remaining line
+// together with its start and end point, unlinking it first
+// (next = 0xffffffff, n_lines--); then unlinks and deletes every 2D triangle.
+// Lines share points, so a non-empty line list frees a point twice -- this is
+// only reached after calc_triangle_representation has emptied the list; the
+// error paths of make_triangles return without destroying the P_Sur_2D.
+// Retail: 0x06379000
 P_Sur_2D::~P_Sur_2D()
 {
     if (line_array != nullptr)
@@ -496,8 +498,8 @@ const char* P_Sur_2D::calc_line_representation()
         Axis = 2;
     }
 
-    int32_t U = 0; // local_20
-    int32_t V = 0; // local_1c
+    int32_t U = 0;
+    int32_t V = 0;
     switch (Axis)
     {
     case 0:
@@ -547,7 +549,6 @@ const char* P_Sur_2D::calc_line_representation()
         {
             Revert = 1 - Revert;
         }
-        // MOV SI,[line + revert*2] / MOV DI,[line - revert*2 + 2].
         const int32_t StartNum = TemplateLine->p[Revert];
         const int32_t EndNum = TemplateLine->p[1 - Revert];
 
@@ -641,14 +642,14 @@ double P_Sur_2D::sum_quad_dists(const IVP_U_Point* P0, const IVP_U_Point* P1, co
 // Retail: 0x06379460
 const char* P_Sur_2D::calc_triangle_representation()
 {
-    // Retail reads lines->start_point with no null check (:06379482);
+    // As in the original, lines->start_point is read with no null check;
     // the returned count is not used.
     mark_point_chain(lines->start_point);
 
     IVP_U_Min_Hash MinHash(0x10);
-    P_Sur_2D_Line* SideA = nullptr; // local_3c: apex -> base.start
-    P_Sur_2D_Line* SideB = nullptr; // local_38: base.end -> apex
-    int32_t Pass = 0;               // local_2c
+    P_Sur_2D_Line* SideA = nullptr; // apex -> base.start
+    P_Sur_2D_Line* SideB = nullptr; // base.end -> apex
+    int32_t Pass = 0;
 
     for (P_Sur_2D_Line* Base = lines; Base != nullptr; Base = lines)
     {
@@ -670,8 +671,8 @@ const char* P_Sur_2D::calc_triangle_representation()
             MinHash.remove_min();
         }
 
-        P_Sur_2D_Point* const BaseStart = Base->start_point; // local_4c
-        P_Sur_2D_Point* const BaseEnd = Base->end_point;     // local_50
+        P_Sur_2D_Point* const BaseStart = Base->start_point;
+        P_Sur_2D_Point* const BaseEnd = Base->end_point;
         for (P_Sur_2D_Line* Line = lines; Line != nullptr; Line = Line->next)
         {
             MinHash.add(Line, (float)(sum_quad_dists(BaseStart, BaseEnd, Line->start_point)));
@@ -680,7 +681,7 @@ const char* P_Sur_2D::calc_triangle_representation()
         for (P_Sur_2D_Line* Candidate = static_cast<P_Sur_2D_Line*>(MinHash.find_min_elem()); Candidate != nullptr;
              Candidate = static_cast<P_Sur_2D_Line*>(MinHash.find_min_elem()))
         {
-            P_Sur_2D_Point* const Apex = Candidate->start_point; // local_48
+            P_Sur_2D_Point* const Apex = Candidate->start_point;
             if (Candidate != Base && Apex != BaseEnd && Base->point_lies_to_the_left(Apex) != 0)
             {
                 delete SideA;
@@ -707,8 +708,8 @@ const char* P_Sur_2D::calc_triangle_representation()
                 bool bNoMatch = false;
                 if (bCrossing)
                 {
-                    // LAB_0637967a: the candidate itself is still the minimum here,
-                    // so this test always finds an element.
+                    // The candidate itself is still the minimum here, so this
+                    // test always finds an element.
                     bNoMatch = (MinHash.find_min_elem() == nullptr);
                 }
                 else
@@ -728,15 +729,14 @@ const char* P_Sur_2D::calc_triangle_representation()
 
                 if (bNoMatch)
                 {
-                    // LAB_06379697: printf, then MOV [0],0.
                     printf("Couldn't find a matching point to baseline!\n");
-                    // VERY STRANGE, REPRODUCED ON PURPOSE: retail's IVP assert writes to address 0.
+                    // As in the original: the IVP assert writes to address 0.
                     *static_cast<volatile int32_t*>(nullptr) = 0;
                 }
 
                 if (!bReject)
                 {
-                    // LAB_063796df: accept the ear.
+                    // Accept the ear.
                     P_Sur_2D_Triangle* const Triangle =
                         new P_Sur_2D_Triangle(BaseStart->point_num, Apex->point_num, BaseEnd->point_num);
                     Triangle->next = triangles;
@@ -847,12 +847,13 @@ const char* P_Sur_2D::calc_triangle_representation()
 // IVP_Object_Polygon_Tetra
 // ---------------------------------------------------------------------------
 
-// FUN_06379a10: 0x14 zero dwords;
-// template_polygon = Templ; points = FUN_06343f80 (calloc) of n_points * 0x18,
-// each point's x / y / z copied from the template point and l_tetras = this;
-// surfaces = calloc of n_surfaces * 0xc, each set(&templ->surfaces[i], this)
-// (06379b00); the last store clears template_polygon (both paths), the caller
-// (0636dab0) sets it again.
+// Every field zero; template_polygon = Templ; points = calloc of n_points
+// entries, each point's x / y / z copied from the template point and
+// l_tetras = this; surfaces = calloc of n_surfaces entries, each
+// set(&templ->surfaces[i], this); the last store clears template_polygon,
+// and the caller (the IVP_SurfaceBuilder_Polygon_Convex constructor) sets it
+// again.
+// Retail: 0x06379a10
 IVP_Object_Polygon_Tetra::IVP_Object_Polygon_Tetra(IVP_Template_Polygon* Templ)
     : template_polygon(Templ)
     , edge_hash(nullptr)
@@ -889,8 +890,8 @@ IVP_Object_Polygon_Tetra::IVP_Object_Polygon_Tetra(IVP_Template_Polygon* Templ)
     template_polygon = nullptr;
 }
 
-// FUN_06379b10: free_triangles, then free (FUN_06343fb0)
-// surfaces and points when set, nulling each.
+// free_triangles, then frees surfaces and points when set, nulling each.
+// Retail: 0x06379b10
 IVP_Object_Polygon_Tetra::~IVP_Object_Polygon_Tetra()
 {
     free_triangles();
@@ -907,7 +908,7 @@ IVP_Object_Polygon_Tetra::~IVP_Object_Polygon_Tetra()
 }
 
 // Unlinks the head triangle
-// (next = 0xffffffff, n_triangles--) and deletes it through vtable slot 0
+// (next = 0xffffffff, n_triangles--) and deletes it (virtual destructor)
 // until the list is empty; then operator-deletes the extra_points chain and
 // clears it.
 // Retail: 0x06379ff0
@@ -975,7 +976,7 @@ void IVP_Object_Polygon_Tetra::link_edge(IVP_Hash* Hash, IVP_Poly_Point* A, IVP_
 // Edge hash (point pair -> edge) of (n_points - 2) * 6 buckets. For every
 // template surface in order: a P_Sur_2D, its lines and its ear-clipped 2D
 // triangles (an error prints "make_triangles:...: %s\n" and returns with the
-// P_Sur_2D and the hash leaked, as retail); every 2D triangle (p0, p1, p2)
+// P_Sur_2D and the hash leaked, as in the original); every 2D triangle (p0, p1, p2)
 // becomes a front IVP_Triangle at the head of the list over the tetra points:
 // edges p2 -> s -> t -> p2 where (s, t) = (p1, p0), swapped when the normal
 // cross(p1 - p2, p0 - p2) points away from the surface normal (dot < 0 or
@@ -986,7 +987,7 @@ void IVP_Object_Polygon_Tetra::link_edge(IVP_Hash* Hash, IVP_Poly_Point* A, IVP_
 const char* IVP_Object_Polygon_Tetra::make_triangles()
 {
     IVP_Template_Polygon* const Templ = template_polygon;
-    int32_t EdgeSlots = 0; // local_4c: += 3 per triangle, never read
+    int32_t EdgeSlots = 0; // += 3 per triangle, never read
     IVP_Hash* const Hash = new IVP_Hash((Templ->n_points - 2) * 6, 8, 0);
 
     IVP_Template_Surface* TemplSurface = Templ->surfaces;
@@ -1011,8 +1012,8 @@ const char* IVP_Object_Polygon_Tetra::make_triangles()
             IVP_Poly_Point* const P2 = &points[Tri2D->point_nums[2]];
             IVP_Poly_Point* const P1 = &points[Tri2D->point_nums[1]];
             IVP_Poly_Point* const P0 = &points[Tri2D->point_nums[0]];
-            IVP_Poly_Point* Second = P1; // ESI / local_5c
-            IVP_Poly_Point* Third = P0;  // local_58
+            IVP_Poly_Point* Second = P1;
+            IVP_Poly_Point* Third = P0;
 
             float A[3];
             A[0] = (float)((double)(P1->k[0]) - P2->k[0]);
@@ -1254,9 +1255,9 @@ void IVP_Object_Polygon_Tetra::pair_pierce_triangles()
             }
         }
         Triangle->pierce_partner = Best;
-        // Retail (FUN_0637a240) stores the reverse link also when no triangle qualified and Best
-        // is null. The port leaves the triangle without a partner; the ledge generator handles a
-        // null pierce_partner.
+        // The original also stores the reverse link when no triangle qualified, through a null
+        // Best. Here the triangle is left without a partner; the ledge generator handles a null
+        // pierce_partner.
         if (Best != nullptr)
             Best->pierce_partner = Triangle;
     }

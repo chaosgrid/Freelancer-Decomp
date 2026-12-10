@@ -1,7 +1,7 @@
 // Implementation of IVP_Compact_Ledge_Generator (ivp_compact_ledge_gen.h): numbers the points,
 // builds the compact triangles and their opposite links, and writes the flat ledge.
 //
-// Retail: Common.dll (Ipion physics), IVP_Compact_Ledge_Generator (0637a2e0..0637a86f).
+// Retail: Common.dll (Ipion physics), IVP_Compact_Ledge_Generator.
 
 #include "ivp_compact_ledge_gen.h"
 
@@ -172,8 +172,8 @@ int32_t IVP_Compact_Ledge_Generator::prepare_compact_ledge(IVP_U_Vector<IVP_Tria
     return (n_points + n_triangles + 1) << 4;
 }
 
-// Layout: header, compact triangles from +0x10, then the points
-// (x, y, z, 0). Dword +8 gets the size / 16 in bits 8..31 and bit 2 set.
+// Writes the header, then the compact triangles, then the points
+// (x, y, z, 0). SizeAndFlags gets the size / 16 in bits 8..31 and bit 2 set.
 // Retail: 0x0637a6a0
 void IVP_Compact_Ledge_Generator::generate_compact_ledge(IVP_Compact_Ledge* Buffer)
 {

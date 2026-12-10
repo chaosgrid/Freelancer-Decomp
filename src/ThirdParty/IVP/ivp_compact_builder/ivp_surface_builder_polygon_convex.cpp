@@ -2,7 +2,7 @@
 // the constructors for a template polygon and for a single triangle, the conversion to one
 // IVP_Compact_Ledge and the destructor.
 //
-// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Polygon_Convex (0636da30..0636e0f5).
+// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Polygon_Convex.
 
 #include "ivp_surface_builder_polygon_convex.h"
 
@@ -14,7 +14,7 @@
 #include "ivp_template_polygon.h"
 #include "../ivp_utility/ivp_hash.h"
 
-#include "../ivp_utility/ivp_malloc.h" // IVP's 16-byte aligned block allocator (FUN_06343fc0)
+#include "../ivp_utility/ivp_malloc.h"
 
 // point_hash = new
 // FPolygonPointHash(8); tetras = new IVP_Object_Polygon_Tetra(Templ), then
@@ -33,16 +33,15 @@ IVP_SurfaceBuilder_Polygon_Convex::IVP_SurfaceBuilder_Polygon_Convex(IVP_Templat
     init_surface_manager_polygon();
 }
 
-// FUN_0636db00.
 // tetras = c_ledge = 0; point_hash = new FPolygonPointHash(8); a null
 // triangle returns here. The three points are deduplicated through the hash
-// (probe: x / y / z of the 16-byte source point, compact_index 0; a miss
-// creates an IVP_Poly_Point (operator new(0x18), compact_index = 0) and adds
-// it). make_double_triangle(p0, p1, p2) gives the triangle and its back
-// side, paired as pierce partners and sharing one surface (operator new(0xc),
-// only +4 zeroed). The generator compiles the pair into an aligned block
-// (FUN_06343fc0(size, 0x10), zero-filled); then both triangles are deleted
-// (slot 0), the surface operator-deleted, and c_ledge = the block.
+// (the probe has compact_index 0; a miss creates an IVP_Poly_Point with
+// compact_index 0 and adds it). make_double_triangle(p0, p1, p2) gives the
+// triangle and its back side, paired as pierce partners and sharing one
+// surface (only its tetra cleared). The generator compiles the pair into a
+// zero-filled 16-byte aligned block; then both triangles and the surface are
+// deleted and c_ledge = the block.
+// Retail: 0x0636db00
 IVP_SurfaceBuilder_Polygon_Convex::IVP_SurfaceBuilder_Polygon_Convex(IVP_Template_Triangle_Points* Triangle)
     : tetras(nullptr)
     , c_ledge(nullptr)
@@ -115,10 +114,9 @@ IVP_SurfaceBuilder_Polygon_Convex::IVP_SurfaceBuilder_Polygon_Convex(IVP_Templat
     c_ledge = Buffer;
 }
 
-// FUN_0636de70: every stored point of the hash
-// (entries SizeMm..0, element at +4 of each 8-byte entry) operator-deleted;
-// the hash deleted through slot 1 (flag 1) and cleared; the tetra destroyed
-// (06379b10) and operator-deleted, then cleared. c_ledge belongs to the caller.
+// Deletes every point stored in the hash (entries SizeMm..0), then the hash
+// and the tetra object, clearing both pointers. c_ledge belongs to the caller.
+// Retail: 0x0636de70
 IVP_SurfaceBuilder_Polygon_Convex::~IVP_SurfaceBuilder_Polygon_Convex()
 {
     for (int32_t I = point_hash->SizeMm; I >= 0; --I)
@@ -142,13 +140,13 @@ IVP_SurfaceBuilder_Polygon_Convex::~IVP_SurfaceBuilder_Polygon_Convex()
     tetras = nullptr;
 }
 
-// FUN_0636ded0.
 // tetras->edge_hash = new IVP_Hash(0x1f4, 8, 0) for the duration of
 // make_triangles, then destroyed and cleared. An error leaves tetras and
-// c_ledge null (the tetra object leaks, as retail). Otherwise calc_hesse on
-// every triangle, pair_pierce_triangles, the front triangles into a vector,
-// the generator compiles them into FUN_06343fc0(size, 0x10) (not zeroed on
-// this path) and c_ledge = that block.
+// c_ledge null (the tetra object leaks, as in the original). Otherwise
+// calc_hesse on every triangle, pair_pierce_triangles, the front triangles
+// into a vector, the generator compiles them into a 16-byte aligned block
+// (not zeroed on this path) and c_ledge = that block.
+// Retail: 0x0636ded0
 void IVP_SurfaceBuilder_Polygon_Convex::init_surface_manager_polygon()
 {
     tetras->edge_hash = new IVP_Hash(0x1f4, 8, 0);
@@ -193,8 +191,9 @@ void IVP_SurfaceBuilder_Polygon_Convex::add_triangles_to_vector(IVP_U_Vector<IVP
     }
 }
 
-// FUN_0636e080: null -> 0; else a stack builder
-// (0636da30), its c_ledge taken and cleared, the builder destroyed (0636de70).
+// Null -> null; else a stack builder, its c_ledge taken and cleared, the
+// builder destroyed.
+// Retail: 0x0636e080
 IVP_Compact_Ledge* IVP_SurfaceBuilder_Polygon_Convex::convert_template_to_ledge(IVP_Template_Polygon* Templ)
 {
     if (Templ == nullptr)
@@ -207,7 +206,8 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Polygon_Convex::convert_template_to_ledge(
     return Ledge;
 }
 
-// FUN_0636e0c0: the same over the triangle ctor (0636db00).
+// The same over the triangle constructor.
+// Retail: 0x0636e0c0
 IVP_Compact_Ledge* IVP_SurfaceBuilder_Polygon_Convex::convert_triangle_to_ledge(IVP_Template_Triangle_Points* Triangle)
 {
     if (Triangle == nullptr)

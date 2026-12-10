@@ -2,7 +2,7 @@
 // deduplication, qhull call, facet-to-template conversion and the single-triangle path, plus
 // FLedgeConvexHullBuilder, which builds one hull from several ledges.
 //
-// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Pointsoup (0636b770..0636c9f2).
+// Retail: Common.dll (Ipion physics), IVP_SurfaceBuilder_Pointsoup.
 
 #include "ivp_surface_builder_pointsoup.h"
 
@@ -21,41 +21,35 @@
 #include "../ivp_utility/ivp_vhash.h"
 #include "../ivp_utility/ivp_message_router.h"
 
-#include "../ivp_utility/ivp_malloc.h" // IVP's 16-byte aligned block allocator and its release (FUN_06343fc0 / FUN_06343ff0)
+#include "../ivp_utility/ivp_malloc.h"
 
 extern "C" {
 #include "qhull_a.h"
 }
 
 // ============================================================================
-// Common.dll 0636b770-0636c9f2.
-//
 // IVP debug router. The three "***" messages go through G_IVPMessageRouter
-// (DAT_0658c730, ivp_message_router.h) exactly as retail calls it; its
-// category levels are never set, so retail never prints them.
+// (ivp_message_router.h) as in the original; its category levels are never
+// set, so they are never printed.
 //
-// qhull error sink. Retail calls qh_new_qhull (063784b0) with outfile and
-// errfile NULL (0636c40c / 0636c483). Its qhull reports errors through
-// FUN_06356960 instead of fprintf(qh ferr), and qh_errexit (06378600) skips
-// the whole report when qh ferr is NULL; src/ThirdParty/qhull/vendor does the same.
+// qhull error sink. qh_new_qhull is called with outfile and errfile NULL, and
+// qh_errexit skips the whole report when qh ferr is NULL; the original's qhull
+// and src/ThirdParty/qhull/vendor behave the same.
 // ============================================================================
 
 // Types and helpers local to this file.
 namespace
 {
-    const float kDegenerateTriangle = IVP_BuilderBitsToFloat(0x358637bdu); // DAT_063a5610, 1e-6f
-    const float kJoggleStart = IVP_BuilderBitsToFloat(0x2b8cbcccu);        // immediate at 0636c3d5, 1e-12f
-    const float kJoggleAdd = IVP_BuilderBitsToFloat(0x2b8cbcccu);          // DAT_063a5494, 1e-12f
-    const float kJoggleScale = IVP_BuilderBitsToFloat(0x3f99999au);        // DAT_063a5668, 1.2f
-    const float kJoggleLimit = IVP_BuilderBitsToFloat(0x3ca3d70au);        // DAT_063a5908, 0.02f
-    const float kMinusOne = IVP_BuilderBitsToFloat(0xbf800000u);           // DAT_063a5498 / immediates, -1.0f
-    const double kSmallAreaFactor = IVP_BuilderBitsToDouble(0x3f747ae140000000ull); // DAT_063a5900 (double), 0.005f widened
+    const float kDegenerateTriangle = IVP_BuilderBitsToFloat(0x358637bdu); // 1e-6f
+    const float kJoggleStart = IVP_BuilderBitsToFloat(0x2b8cbcccu);        // 1e-12f
+    const float kJoggleAdd = IVP_BuilderBitsToFloat(0x2b8cbcccu);          // 1e-12f
+    const float kJoggleScale = IVP_BuilderBitsToFloat(0x3f99999au);        // 1.2f
+    const float kJoggleLimit = IVP_BuilderBitsToFloat(0x3ca3d70au);        // 0.02f
+    const float kMinusOne = IVP_BuilderBitsToFloat(0xbf800000u);           // -1.0f
+    const double kSmallAreaFactor = IVP_BuilderBitsToDouble(0x3f747ae140000000ull); // 0.005f widened to double
 
-    // Point hash of the pointsoup builder, vtable .rdata:063a590c
-    // {0636cfe0 compare, 0636c7c0 scalar deleting dtor}. Built on the stack
-    // by 0636c2c6 / 0636c61f as FUN_063522a0(0x400) + vtable store and
-    // destroyed by the non-deleting 06377e50 (vtable store, JMP FUN_063522f0).
-    // The retail class name is not in the binary.
+    // Point hash of the pointsoup builder, built on the stack.
+    // The original name of the class is not known.
     class FPointsoupPointHash : public IVP_VHash
     {
     public:
@@ -64,13 +58,11 @@ namespace
         {
         }
 
-        // Retail: 0x0636cfe0
         int Compare(void* Elem0, void* Elem1) override
         {
             return IVP_PointHashCompare(Elem0, Elem1);
         }
 
-        // FUN_0636c7c0 -> FUN_06377e50.
         ~FPointsoupPointHash() override
         {
         }
@@ -89,10 +81,11 @@ IVP_Compact_Ledge* GPointsoupTriangleTemplate = nullptr;
 // IVP_SurMan_PS_Plane
 // ---------------------------------------------------------------------------
 
-// FUN_0636bce0. p0 = points[0] (read before the
-// count test). For i = 0..n-1 with next = points[(i + 1) % n]:
-// A = float(next - p_i), B = float(p_i - p0), C = 0628bed0 cross(A, B)
-// (float components), sum = float(((C.z*h.z + C.x*h.x) + C.y*h.y) + sum).
+// p0 = points[0] (read before the count test). For i = 0..n-1 with
+// next = points[(i + 1) % n]: A = float(next - p_i), B = float(p_i - p0),
+// C = cross(A, B) (float components),
+// sum = float(((C.z*h.z + C.x*h.x) + C.y*h.y) + sum).
+// Retail: 0x0636bce0
 float IVP_SurMan_PS_Plane::get_area_size() const
 {
     const IVP_U_Float_Point* const P0 = points.elems[0];
@@ -187,7 +180,7 @@ int32_t IVP_SurfaceBuilder_Pointsoup::line_index(const void* Lines, int32_t Coun
 
 // Template points: operator new(n * 0x10); each input point is appended when
 // point_index returns 0 (a point equal to template point 0 is therefore
-// appended again, as retail). Lines: one per distinct point pair of every
+// appended again, as in the original). Lines: one per distinct point pair of every
 // plane outline, deduplicated through IVP_Hash(n_points_in * 2, 4, 0) keyed by
 // the ushort pair {max, min}; each kept as a calloc(1, 4) {a, b}, copied into
 // operator new(n_lines * 4) and freed. Surfaces: new IVP_Template_Surface[n]
@@ -288,8 +281,8 @@ IVP_Template_Polygon* IVP_SurfaceBuilder_Pointsoup::planes_to_template(IVP_U_Vec
         Indices[NOutline] = Indices[0];
         for (int32_t K = 0; K < NOutline; ++K)
         {
-            // Retail reuses a stale stack byte here; it is always overwritten,
-            // since every outline line was registered in the first pass.
+            // The original leaves this byte uninitialised; it is always
+            // overwritten, since every outline line was registered in the first pass.
             uint8_t Revert = 0;
             Surface.lines[K] =
                 static_cast<uint16_t>(line_index(Templ->lines, Templ->n_lines, Indices[K], Indices[K + 1], &Revert));
@@ -303,7 +296,6 @@ IVP_Template_Polygon* IVP_SurfaceBuilder_Pointsoup::planes_to_template(IVP_U_Vec
     return Templ;
 }
 
-// FUN_0636be20.
 // *Retry = 0. Every qhull facet (FORALLfacets) becomes an IVP_SurMan_PS_Plane
 // (normal[i] = float(facet->normal[i]) for i < hull_dim) whose points are the
 // qh_facet3vertex vertices (point ids collected; Used[id]++). With
@@ -314,8 +306,10 @@ IVP_Template_Polygon* IVP_SurfaceBuilder_Pointsoup::planes_to_template(IVP_U_Vec
 // dx kept unrounded, the running maximum stored as a float from -1.0f;
 // *Retry = 1 on every far2 step), and the first point that is neither far1
 // nor far2 gets Excluded[id]++. qh_settempfree on the vertex set.
-// No retry: planes_to_template -> IVP_SurfaceBuilder_Polygon_Convex
-// (0636e080) -> the ledge, the template destroyed. Planes freed either way.
+// No retry: planes_to_template -> IVP_SurfaceBuilder_Polygon_Convex::
+// convert_template_to_ledge -> the ledge, the template destroyed. Planes freed
+// either way.
+// Retail: 0x0636be20
 IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::try_to_build_convex_ledge_from_qhull_result(
     IVP_U_Vector<IVP_U_Float_Point>* Points, int32_t* Retry, char* Excluded, char* Used)
 {
@@ -447,7 +441,7 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::try_to_build_convex_ledge_from_
 // "qhull Qs QJ%G C-0 Pp W1e-14 E1.0e-18" with the float joggle (1e-12f
 // first); a joggled failure clears the flag, joggle = float((j + 1e-12f) * 1.2f).
 // On success both flag arrays are zeroed and the qhull result is tried;
-// a ledge ends the loop (its point +0xc values are copied from the equal
+// a ledge ends the loop (its points' fourth values are copied from the equal
 // input points through a second hash); otherwise only points used by a facet
 // and not excluded are kept (coordinates and vector entries compacted); an
 // unchanged count also clears the flag and grows the joggle; 3 points left
@@ -506,7 +500,6 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_le
 
         if (!bBuilt)
         {
-            // LAB_0636c434..0636c455 (category 1, string 063ee8a8).
             if (G_IVPMessageRouter.IsCategoryEnabled(1) != 0)
             {
                 G_IVPMessageRouter.Report(1, "*** Qhull failed. Retrying with different parameters.\n");
@@ -606,8 +599,6 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_le
     {
         free(Used);
     }
-    // 0636c72a..0636c753 (null result, category 1, string 063ee804) and
-    // 0636c756..0636c777 (category 1, string 063ee7e0).
     if (Result == nullptr)
     {
         if (G_IVPMessageRouter.IsCategoryEnabled(1) != 0)
@@ -622,14 +613,14 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_le
     return Result;
 }
 
-// FUN_0636c800.
-// The template ledge DAT_0658b008 is built once from the triangle
-// (0,0,1), (0,1,0), (0,0,-1) through 0636e0c0 ({0, 2, points}). Degenerate
-// test: A = float(p1 - p0), B = p2 - p0 (unrounded), C = (float(By*Az - Bz*Ay),
-// float(Bz*Ax - Bx*Az), Bx*Ay - By*Ax unrounded); (Cy^2 + Cz^2) + Cx^2 below
-// 1e-6f (or unordered) -> null. Otherwise an aligned copy (FUN_06343fc0 of
-// ((tmpl[+8] >> 8) << 4) bytes, 16) of the template with points 0..2
-// overwritten by p0..p2 (x, y, z).
+// The template ledge GPointsoupTriangleTemplate is built once from the
+// triangle (0,0,1), (0,1,0), (0,0,-1) through convert_triangle_to_ledge
+// ({0, 2, points}). Degenerate test: A = float(p1 - p0), B = p2 - p0
+// (unrounded), C = (float(By*Az - Bz*Ay), float(Bz*Ax - Bx*Az), Bx*Ay - By*Ax
+// unrounded); (Cy^2 + Cz^2) + Cx^2 below 1e-6f (or unordered) -> null.
+// Otherwise a 16-byte aligned copy of the template (size from SizeAndFlags)
+// with points 0..2 overwritten by p0..p2 (x, y, z).
+// Retail: 0x0636c800
 IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::single_tri_to_compact_ledge(const IVP_U_Float_Point* P0,
     const IVP_U_Float_Point* P1, const IVP_U_Float_Point* P2)
 {
@@ -687,7 +678,7 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::single_tri_to_compact_ledge(con
     return Copy;
 }
 
-// The x87 precision control is set to 64-bit (OR 0x300) and
+// The x87 precision control is set to 64-bit and
 // not restored; fewer than 3
 // points -> null; exactly 3 -> single_tri_to_compact_ledge; else the qhull path.
 // Retail: 0x0636c9a0
@@ -706,6 +697,7 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_le
     return convert_pointsoup_to_compact_ledge_internal(Points);
 }
 
+// Retail: 0x0636c7e0
 void IVP_SurfaceBuilder_Pointsoup::Cleanup()
 {
     if (GPointsoupTriangleTemplate != nullptr)
@@ -718,7 +710,7 @@ void IVP_SurfaceBuilder_Pointsoup::Cleanup()
 // Helpers local to this file.
 namespace
 {
-    // Start point of edge slot K (0..2) of a triangle (dword at tri + 4 + 4K).
+    // Start point of edge slot K (0..2) of a triangle.
     const uint8_t* LedgeEdgePoint(const IVP_Compact_Ledge* Ledge, const IVP_Compact_Triangle* Triangle, int32_t K)
     {
         const uint8_t* Points = reinterpret_cast<const uint8_t*>(Ledge) + Ledge->CPointOffset;
@@ -726,9 +718,9 @@ namespace
     }
 } // namespace
 
-// FUN_0636ca00.
+// Retail: 0x0636ca00
 FLedgeConvexHullBuilder::FLedgeConvexHullBuilder()
-    : Ledges(static_cast<IVP_Compact_Ledge**>(malloc(0x80 * sizeof(IVP_Compact_Ledge*))), 0x80) // FUN_06343f70 = malloc
+    : Ledges(static_cast<IVP_Compact_Ledge**>(malloc(0x80 * sizeof(IVP_Compact_Ledge*))), 0x80)
 {
 }
 
@@ -741,15 +733,14 @@ IVP_Compact_Ledge* FLedgeConvexHullBuilder::Build()
     return Result;
 }
 
-// FUN_0636ca30. Locals: a point hash
-// FUN_06356a40(0x400 buckets, key 0x10, default 0) and an empty
-// IVP_U_Vector<IVP_U_Point>. Ledges are walked from the last to the first,
-// triangles in order, the 3 edge slots in order; a start point whose 16 bytes
-// are not in the hash yet is inserted (key and value = the point address) and
-// a fresh 0x10-byte point (operator_new; x, y, z copied, w left as allocated)
-// is appended. Result = FUN_0636c9a0(&points); then the points are deleted from
-// the last to the first (FUN_06391d5a), the vector is released (inline-sentinel
-// test) and the hash destroyed (FUN_06356a70).
+// Locals: a point hash (0x400 buckets, 16-byte key, default 0) and an empty
+// IVP_U_Vector<IVP_U_Float_Point>. Ledges are walked from the last to the
+// first, triangles in order, the 3 edge slots in order; a start point whose
+// 16 bytes are not in the hash yet is inserted (key and value = the point
+// address) and a fresh point (x, y, z copied, w left as allocated) is
+// appended. Result = convert_pointsoup_to_compact_ledge(&points); then the
+// points are deleted from the last to the first.
+// Retail: 0x0636ca30
 void FLedgeConvexHullBuilder::BuildHull()
 {
     IVP_Hash PointHash(0x400, 0x10, 0);
@@ -784,18 +775,18 @@ void FLedgeConvexHullBuilder::BuildHull()
         ::operator delete(Points.elems[I]);
 }
 
-// FUN_0636cc00. Three hashes (0x400 buckets each):
+// Three hashes (0x400 buckets each):
 // points (key 0x10, default -1), triangles (key 0xc, default 0), edges
 // (key 8, default 0).
 //  1. Input ledges from the last to the first, triangles in order: each start
-//     point gets an index (Find >= 0 keeps it; otherwise Insert(point, n++)).
-//     The triangle key {i0, i1, i2} (FUN_0636cf40) is inserted with the
-//     triangle address when absent; then for K = 0..2 the edge key
-//     {iK, i((K+1)%3)} (FUN_0636cf60) likewise.
+//     point gets an index (Find >= 0 keeps it; otherwise Add(point, n++)).
+//     The triangle key {i0, i1, i2} is inserted with the triangle address
+//     when absent; then for K = 0..2 the edge key {iK, i((K+1)%3)} likewise.
 //  2. Hull ledge (Result), triangles in order: indices by Find only; an absent
-//     triangle key ORs 0x80000000 into the triangle info dword; for K = 0..2
-//     an absent edge key ORs 0x80000000 into edge slot K. (Two counters of
-//     present / absent edges are kept by retail and never read.)
+//     triangle key ORs 0x80000000 into TriInfo; for K = 0..2 an absent edge
+//     key ORs IVP_Compact_Edge::kPiercingFlag into edge slot K. (The original
+//     keeps two counters of present / absent edges that nothing reads.)
+// Retail: 0x0636cc00
 void FLedgeConvexHullBuilder::MarkVirtualFeatures()
 {
     IVP_Hash PointHash(0x400, 0x10, 0xffffffffu);

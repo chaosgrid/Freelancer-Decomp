@@ -20,11 +20,8 @@ IVP_Template_Polygon::IVP_Template_Polygon()
 {
 }
 
-// FUN_0636d960: operator delete(lines), lines = 0;
-// operator delete(points), points = 0; when surfaces is set, the eh vector
-// destructor iterator (FUN_06391dfc: element 0x20, count at surfaces[-4],
-// element dtor 0636da20 -> 0636d9e0) and operator delete(surfaces - 4) --
-// delete[] -- then surfaces = 0 (on both paths).
+// Frees lines, points and the surfaces array (delete[]) and clears each pointer.
+// Retail: 0x0636d960
 IVP_Template_Polygon::~IVP_Template_Polygon()
 {
     ::operator delete(lines);
@@ -52,9 +49,9 @@ IVP_Template_Surface::IVP_Template_Surface()
     normal[3] = 0.0f;
 }
 
-// FUN_0636d9e0: when lines is set, FUN_06343fb0
-// (free) and lines = 0; then operator delete(revert_line) unconditionally and
-// revert_line = 0.
+// Frees lines (with free(), it comes from calloc) and revert_line and clears
+// both pointers.
+// Retail: 0x0636d9e0
 IVP_Template_Surface::~IVP_Template_Surface()
 {
     if (lines != nullptr)
