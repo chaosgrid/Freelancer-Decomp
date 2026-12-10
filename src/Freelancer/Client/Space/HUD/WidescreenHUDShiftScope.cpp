@@ -8,16 +8,16 @@
 #include "WidescreenHUDShiftScope.h"
 
 #include "Interface/Controls/ButtonMontage.h"
-#include "Interface/Controls/ButtonMover.h"        // ButtonMover::IsActive
+#include "Interface/Controls/ButtonMover.h"
 #include "HUDComm.h"
 #include "Common/Mouse.h"
-#include "NeuroNet/NNMainButton.h"      // NN_MainButton
+#include "NeuroNet/NNMainButton.h"
 #include "Space/Cameras/SpaceCamera.h"
-#include "Interface/Pages/TypeSelect.h"         // TypeSelect (the main menu column)
+#include "Interface/Pages/TypeSelect.h"
 #include "Core/Widescreen.h"
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
-#include "Interface/Win3DRenderables.h"   // the immediate batches
+#include "Interface/Win3DRenderables.h"
 
 #include <math.h>
 #include <string.h>
@@ -31,8 +31,8 @@ namespace
     Matrix g_BaseView = {};
     Vector g_BaseViewPos = {};
 
-    // Children that stay centred inside a shifted window: HUD_Status's special-mode captions
-    // (HUD_Status.cpp) span the whole screen from x = -0.513; NN_MainButton's
+    // Children that stay centred inside a shifted window: CHUD_Status's special-mode captions
+    // (HUD_Status.cpp) span the whole screen from x = -0.513; CNNMainButton's
     // "ScaledBackground" grows into the frame of the centred NeuroNet screen.
     bool IsCentredChild(CWin3D const* object)
     {
@@ -55,7 +55,7 @@ namespace
 
     // The NeuroNet buttons (top right). The bar sits at the edge; a button that opens a panel
     // flies from the bar into the header of the centred NeuroNet screen (the panel window is
-    // reparented under it, NNMainButton.cpp FUN_0045d370), so its share of the shift runs out
+    // reparented under it, NNMainButton.cpp), so its share of the shift runs out
     // with the move, and a closing one gets it back on the way home. Returns that share.
     float NeuroNetShare(CNNMainButton const* main, CWin3D const* object)
     {
@@ -67,8 +67,8 @@ namespace
         return 1.0f;
     }
 
-    // The signed share of the spare width Object moves by: +1 right, -1 left, 0 not in a corner
-    // window (Root is Object's root).
+    // The signed share of the spare width object moves by: +1 right, -1 left, 0 not in a corner
+    // window (root is object's root).
     float CornerShare(CWin3D const* root, CWin3D const* object)
     {
         if (strcmp(root->GetName(), "HUD_Status") == 0)
@@ -112,9 +112,9 @@ namespace
             return;
 
         // The view is rebuilt first when dirty, then kept clean while sheared: v = V*w + T with
-        // the rows as output components (FUN_0040f390), so x' = x - s*z is row 0 minus s times
-        // row 2. A point at depth d = -z moves s*d sideways, which m_XScale (pixels per unit at
-        // depth 1) turns into ShiftPx on screen at every depth.
+        // the rows as output components, so x' = x - s*z is row 0 minus s times
+        // row 2. A point at depth d = -z moves s*d sideways, which XScale (pixels per unit at
+        // depth 1) turns into shiftPx on screen at every depth.
         cam->GetViewTransform();
         g_BaseView = cam->ViewXform.rotation;
         g_BaseViewPos = cam->ViewXform.translation;
@@ -128,7 +128,7 @@ namespace
 
     // The world-space immediate batch and the montage buttons are flushed at the end of the
     // frame with whatever view is current then; what was queued under the outgoing state goes
-    // out now (the same flushes FUN_0045a9f0 makes mid-frame, without its overlay setup).
+    // out now.
     void FlushQueuedWin3DBatches()
     {
         Win3DImmedBatchFlushAll();
@@ -184,7 +184,7 @@ bool WidescreenHUDShearModelview(Transform const* in, Transform* out)
 
 void WidescreenHUDCursorRay(Vector* outRay)
 {
-    // The mouse-move ray of the Win3D input handler (0x0059d22c): the cursor onto the near
+    // The mouse-move ray of the Win3D input handler: the cursor onto the near
     // plane, through the camera orientation, normalised.
     int cursorX = 0;
     int cursorY = 0;

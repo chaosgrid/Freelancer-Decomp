@@ -3,11 +3,11 @@
 //
 // The class is declared in WeaponGroups.h.
 //
-// Retail: freelancer.exe, the weapon groups object (DAT_00674c0c).
+// Retail: freelancer.exe, the weapon groups object.
 
 #include "WeaponGroups.h"
 
-#include "HUD.h"     // USER_ACTIVATE_ITEM
+#include "HUD.h"
 #include "Network/LoginMgr.h"
 #include "Space/PlayerSpawn.h"
 
@@ -28,10 +28,10 @@ WeaponGroups g_WeaponGroups;
 // Helpers local to this file.
 namespace
 {
-    // SendToServer's line buffer (004f5c20: 0x1f0 bytes at esp+0x28).
+    // The size of SendToServer's line buffer.
     const size_t WEAPON_GROUP_LINE_SIZE = 0x1f0;
 
-    // True when SendToServer's line "wg = %d, %s\n" for Id and a name of NameLength characters,
+    // True when SendToServer's line "wg = %d, %s\n" for id and a name of nameLength characters,
     // with its terminator, fits that buffer.
     bool WeaponGroupLineFits(int id, size_t nameLength)
     {
@@ -47,9 +47,10 @@ WeaponGroups::WeaponGroups()
 {
 }
 
+// Retail: 0x004f5410
 WeaponGroups::~WeaponGroups()
 {
-    // FUN_004f5410; then the member destructors.
+    // Then the member destructors.
     DeleteGroups();
 }
 
@@ -87,9 +88,10 @@ CObject* WeaponGroups::GetShipObject() const
     return base->Cobject();
 }
 
+// Retail: 0x004f5520
 void WeaponGroups::SetShip(IObjRW* newShip)
 {
-    // FUN_004f5520. Watches the ship's Watchable (null stays null).
+    // Watches the ship's CWatchable (null stays null).
     m_Ship.Set(newShip);
 }
 
@@ -107,9 +109,10 @@ int WeaponGroups::FindGroupIndex(int id) const
     return -1;
 }
 
+// Retail: 0x004f5580
 void WeaponGroups::StoreActive(int id)
 {
-    // FUN_004f5580. The group, or a new one appended.
+    // The group, or a new one appended.
     WeaponGroup* group = nullptr;
     int const count = (int)m_Groups.size();
     for (int index = 0; index < count; ++index)
@@ -131,7 +134,7 @@ void WeaponGroups::StoreActive(int id)
         m_Groups.insert(m_Groups.end(), group);
     }
 
-    // The watched CEqObj's launchers (mask 0xe0); the hardpoint is read before IsActive; an
+    // The watched CEqObj's launchers; the hardpoint is read before IsActive; an
     // active one's name is appended.
     CObject* const object = GetShipObject();
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
@@ -181,13 +184,13 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
         char const* const hardpoint =
             static_cast<CExternalEquip*>(equip)->GetParentHPName().Value;
         // The first matching name stores the id; a mismatch with the output already full moves
-        // on to the next launcher (the port also bounds a match; retail does not).
+        // on to the next launcher.
         for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
             if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
             {
-                // Retail (0x004f58e8) stores a match without testing Found against MaxIds (only a
-                // mismatch tests it, 0x004f58c8); the port stores at most MaxIds.
+                // The original stores a match without testing found against maxIDs (only a
+                // mismatch tests it); here at most maxIDs are stored.
                 if (found < maxIDs)
                 {
                     outIDs[found] = equip->GetID();
@@ -256,7 +259,7 @@ void WeaponGroups::Activate(int id)
             SpaceSendActivateItem(equip->GetID(), ACTIVATE_SUB_OP_TOGGLE);
 
             // The watched ship, not tested for null before use; a launcher that is active now
-            // and is a gun is aimed at the ship's target (IObjAffect slot 17).
+            // and is a gun is aimed at the ship's target.
             CShip* shipObject = nullptr;
             CObject* const watched = GetShipObject();
             if (watched != nullptr &&
@@ -302,7 +305,7 @@ void WeaponGroups::SendToServer()
     }
     m_Text.append("\n", 1);
 
-    // IServer slot 70 with the player connection and strlen(CStr()).
+    // IServer::SetWeaponGroup with the player connection and the text's strlen.
     char const* const data = m_Text.c_str();
     g_Server->SetWeaponGroup(GetPlayerConnectionID(),
                              reinterpret_cast<unsigned char*>(const_cast<char*>(data)),
@@ -394,8 +397,8 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
             unsigned char const charValue = *cursor;
             if (charValue < 0x20)
             {
-                // Retail's first loop stops at once here (the character is <= 0x20); the
-                // second skips while below 0x20.
+                // The first loop stops at once here (the character is <= 0x20), as in the
+                // original; the second skips while below 0x20.
                 while (left > 0 && *cursor > 0x20)
                 {
                     ++cursor;
@@ -416,10 +419,10 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
             --left;
         }
 
-        // The group with this id (appended when missing) gets the name (a copy through
-        // CStr()). Retail stores the name whatever its length (004f604d..004f60c1), and
-        // SendToServer formats every stored name into its 0x1f0-byte line with no length test
-        // (004f5d03); the port does not store a name whose line would not fit there.
+        // The group with this id (appended when missing) gets the name. The original stores
+        // the name whatever its length, and SendToServer formats every stored name into its
+        // fixed-size line buffer with no length test; here a name whose line would not fit
+        // there is not stored.
         WeaponGroup* group = nullptr;
         int const count = (int)m_Groups.size();
         for (int index = 0; index < count; ++index)
@@ -486,9 +489,10 @@ void WeaponGroups::AddHardpoint(int id, char const* hardpoint)
     SendToServer();
 }
 
+// Retail: 0x004f6380
 void WeaponGroups::RemoveHardpoint(char const* hardpoint)
 {
-    // FUN_004f6380. The group count is read once; ids 0 .. Count - 1 are looked up afresh.
+    // The group count is read once; ids 0 .. count - 1 are looked up afresh.
     int const count = (int)m_Groups.size();
     for (int groupID = 0; groupID < count; ++groupID)
     {
