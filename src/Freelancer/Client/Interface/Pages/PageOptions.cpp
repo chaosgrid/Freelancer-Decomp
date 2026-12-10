@@ -16,12 +16,13 @@ namespace
     CPageOptions g_PageOptions;
 } // namespace
 
+// Retail: 0x005735d0
 CPageOptions::CPageOptions()
     : UIPage::CMasterWin(nullptr)
     , Result(0)
     , Preferences(nullptr)
 {
-    // FUN_005735d0. Retail leaves +0xb8 unwritten; the static object starts zeroed, which is
+    // The original leaves Preferences unwritten; the static object starts zeroed, which is
     // what the initialiser above reproduces.
 }
 
@@ -30,13 +31,14 @@ CPageOptions::~CPageOptions()
 {
 }
 
+// Retail: 0x00573650
 bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // FUN_00573650. With no page data MasterWin::Create only reparents, registers and sets the
-    // flags; its result is not tested.
+    // With no page data CMasterWin::Create only reparents, registers and sets the flags; its
+    // result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
     Result = MENU_STATE_NONE;
-    // No null test on the factory result, as retail.
+    // No null test on the factory result, as in the original.
     CWin3D* const created =
         WinFactoryCreate("NN_Preferences", "NN_Preferences", nullptr, reinterpret_cast<void*>(1));
     Preferences = created->AsWinControl();
@@ -56,7 +58,6 @@ bool CPageOptions::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
     return true;
 }
 
-// Retail: 0x0067a7d0
 CPageOptions& GetPageOptions()
 {
     return g_PageOptions;

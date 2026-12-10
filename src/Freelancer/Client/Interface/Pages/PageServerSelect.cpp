@@ -1,4 +1,4 @@
-// PageServerSelect: the multiplayer server browser (filtered, sortable table of the login
+// CPageServerSelect: the multiplayer server browser (filtered, sortable table of the login
 // manager's servers). Declared in PageServerSelect.h.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageServerSelect.
@@ -11,14 +11,14 @@
 #include "Common/Fonts/FontImp.h"
 #include "Core/Globals.h"
 #include "Core/FrameTimer.h"
-#include "Common/Fonts/IDsRdl.h"           // LoadIDs, LoadIDsCut, LoadStyledIDs, PackTextAttributes, RdlAppendNode, ...
+#include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
 #include "Interface/LoadingScreen.h"
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNPrompt.h"
-#include "Interface/Controls/NNTextControl.h"   // CNNTextControl (TextControl, FUN_0058a110)
+#include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Core/RegKeyStack.h"
 #include "Interface/ServerFilterDialog.h"
@@ -48,21 +48,21 @@ namespace
 
     char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
 
-    char const g_ServerTableKey[] = "ServerTable"; // s_ 0x005e2c4c (also the widget name)
+    char const g_ServerTableKey[] = "ServerTable"; // also the widget name
 
-    // .rdata:005e2604 -- the column captions.
+    // The column captions.
     unsigned const g_ColumnHeaderIDs[8] = {0x747, 0x745, 0x746, 0x748,
                                           0x749, 0x74a, 0x74b, 0x74c};
-    // .rdata:005e2624 -- the header cells' tool tips.
+    // The header cells' tool tips.
     unsigned const g_ColumnHeaderTipIDs[8] = {0xac0, 0xabe, 0xabf, 0xac1,
                                              0xac2, 0xac3, 0xac4, 0xac5};
-    // .rdata:005e2644 -- the column edges Create writes when the registry has none.
+    // The column edges Create writes when the registry has none.
     float const g_DefaultColumnEdges[8] = {0.0f,         0.371596009f, 0.553894997f,
                                           0.664525986f, 0.756824017f, 0.875788987f,
                                           0.992121994f, 1.06441998f};
 
     // -----------------------------------------------------------------------------------------
-    // The sixteen column comparators (cdecl, "A before B"). CLoginMgr::GetFilteredServers sorts
+    // The sixteen column comparators ("a before b"). CLoginMgr::GetFilteredServers sorts
     // with one of them. Unsigned compares throughout.
 
     // Column 0.
@@ -72,7 +72,7 @@ namespace
         return _wcsicoll(a->Name.c_str(), b->Name.c_str()) < 0;
     }
 
-    // Column 1, the address (+0x10).
+    // Column 1, the address.
     // Retail: 0x00565db0
     bool CompareAddressAsc(ServerInfo const* a, ServerInfo const* b)
     {
@@ -122,7 +122,7 @@ namespace
         return a->Version < b->Version;
     }
 
-    // Column 6: LAN (+0x3e) first; ties fall back to the pointers.
+    // Column 6: LAN first; ties fall back to the pointers.
     // Retail: 0x00565f00
     bool CompareLanAsc(ServerInfo const* a, ServerInfo const* b)
     {
@@ -263,11 +263,12 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
-// ServerRowData
+// CServerRowData
 
+// Retail: 0x00571280
 CPageServerSelect::CServerRowData::CServerRowData(ServerInfo const& source)
 {
-    // Retail default-constructs Info inline, then assigns it memberwise.
+    // The original default-constructs Info, then assigns it memberwise.
     Info = source;
 }
 
@@ -278,6 +279,7 @@ CPageServerSelect::CServerRowData::~CServerRowData()
 
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x0056d510
 CPageServerSelect::CPageServerSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())
     , Result(0)
@@ -317,19 +319,22 @@ CPageServerSelect::CPageServerSelect()
     , m_SelectedServerID(0xffffffff)
     , m_ListStatus(IGunConnection::STATUS_DISCONNECTED)
 {
-    // FUN_0056d510. Retail leaves +0xf0..+0x114 and the images unwritten; the static object
-    // starts zeroed, which is what the initialisers above reproduce.
+    // The original leaves the box homes, the slide and leave members and the images
+    // unwritten; the static object starts zeroed, which is what the initialisers above
+    // reproduce.
 }
 
+// Retail: 0x005723b0
 CPageServerSelect::~CPageServerSelect()
 {
-    // FUN_005723b0. The ServerFilter at +0x2a4 has no destructor.
+    // CServerFilter has no destructor.
 }
 
+// Retail: 0x0056daa0
 bool CPageServerSelect::SaveEdges()
 {
-    // FUN_0056daa0: keys created with KEY_ALL_ACCESS (0x2001f); every key left on the stack is
-    // closed at the end, HKCU included, as retail.
+    // Keys created with KEY_READ | KEY_WRITE (0x2001f); every key left on the stack is closed
+    // at the end, HKCU included, as in the original.
     bool saved = false;
     RegKeyStack keys;
     if (keys.Create(g_FreelancerRegKey, 0x2001f) == nullptr)
@@ -385,9 +390,10 @@ void CPageServerSelect::Destroy()
     MouseSetCursor("Arrow", true);
 }
 
+// Retail: 0x0056dbf0
 bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // FUN_0056dbf0. Unlike the other intro pages, a failed MasterWin::Create returns at once.
+    // A failed CMasterWin::Create returns at once.
     if (!UIPage::CMasterWin::Create(newParent, nullptr))
         return false;
 
@@ -412,8 +418,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SubTitle = static_cast<CUIRichTextWin*>(FindWidget("SubTitle"));
     m_Legend = static_cast<CUIRichTextWin*>(FindWidget("Legend"));
 
-    // The "Version" TextControl: the IDS 0x4f7 format with the version word's (DAT_0067ecba)
-    // high then low byte as its text (property 0x1d); hidden.
+    // The "Version" TextControl: the IDS_VERSION_FORMAT format with the version word's high
+    // then low byte as its text (TEXT_PROP_SET_TEXT); hidden.
     m_Version = WinFactoryCreate("Version", "TextControl", this, nullptr);
     if (m_Version != nullptr)
     {
@@ -435,7 +441,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     RegisterEvent(USER_CANCEL);
 
-    // The last two images are made on Refresh's TRC.
+    // The last two images are made on m_Refresh's TRC.
     m_UpPip = m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\uppip.bmp");
     m_DownPip = m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\DownPip.bmp");
     m_Locked = m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\Locked.bmp");
@@ -462,12 +468,12 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_ServerTable->SetTipMode(TABLE_TIP_CELL);
 
-    // In retail's order.
+    // In the original's order.
     LoadIDs(m_TextYes, IDS_SERVER_SELECT_YES);
     LoadIDs(m_TextNo, IDS_SERVER_SELECT_NO);
     RdlClear(m_PingUnknown);
     {
-        CTextNode const node(L"????", -1); // .rdata 0x005e2c84
+        CTextNode const node(L"????", -1);
         RdlAppendClone(m_PingUnknown, node);
     }
     RdlClear(m_PingNone);
@@ -523,7 +529,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerScroll->HideAndDeactivate();
     m_ServerDetails->SetAutoScrollbar(true);
 
-    // The saved edges from HKCU\...\m_ServerTable (KEY_READ).
+    // The saved edges from HKCU\...\ServerTable (KEY_READ).
     bool loaded = false;
     {
         RegKeyStack keys;
@@ -537,7 +543,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         keys.PopClose();
     }
     // Nothing saved: the table's own edges with the default column edges written over the first
-    // eight (no size check, as retail).
+    // eight (no size check, as in the original).
     if (!loaded)
     {
         m_ServerTable->GetEdges(&m_Edges);
@@ -595,7 +601,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     RefreshDetailsText();
 
     m_ListServerStatus->SetAlignMode(RICH_ALIGN_MIDDLE);
-    RefreshListStatus(); // inlined in retail
+    RefreshListStatus();
 
     m_Legend->ClearContent();
     {
@@ -615,7 +621,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_Legend->AppendNode(ref);
     }
     {
-        CTextNode const space(L" ", -1); // .rdata 0x005e2c58
+        CTextNode const space(L" ", -1);
         m_Legend->AppendNode(space);
     }
     {
@@ -644,7 +650,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
     m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
 
-    // Retail inlines RefreshDetailsText a second time here.
+    // RefreshDetailsText a second time, as in the original.
     RefreshDetailsText();
     return true;
 }
@@ -734,7 +740,7 @@ void CPageServerSelect::RefreshListStatus()
     {
         CRDLRefNode const ref(m_StatusConnected);
         m_ListServerStatus->AppendNode(ref);
-        m_Refresh->SetInteractive(1); // redundant store, as retail
+        m_Refresh->SetInteractive(1); // redundant store, as in the original
     }
     else
     {
@@ -743,9 +749,10 @@ void CPageServerSelect::RefreshListStatus()
     }
 }
 
+// Retail: 0x0056fdf0
 void CPageServerSelect::RebuildTable()
 {
-    // FUN_0056fdf0. The comparator for the sort column and direction (none past column 7).
+    // The comparator for the sort column and direction (none past column 7).
     ServerCompareFn compare = nullptr;
     if (m_SortColumn < 8)
         compare = m_Ascending[m_SortColumn] != 0 ? g_AscendingCompare[m_SortColumn]
@@ -777,7 +784,7 @@ void CPageServerSelect::RebuildTable()
             m_ServerTable->SelectRow((unsigned)row);
     }
 
-    // The rows left over are emptied (retail inlines ClearRow).
+    // The rows left over are emptied.
     for (; row < rowCount; ++row)
     {
         for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
@@ -790,10 +797,11 @@ void CPageServerSelect::RebuildTable()
     }
 }
 
+// Retail: 0x00570040
 void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
 {
-    // FUN_00570040. A server of another version is greyed and inert. Retail fills the columns
-    // in the order 1, 3, 2, 0, 4, 5, 6, 7.
+    // A server of another version is greyed and inert. The columns are filled in the order
+    // 1, 3, 2, 0, 4, 5, 6, 7, as in the original.
     bool const versionMatch =
         server->Version == (unsigned)g_Client.PackedVersion;
     bool const selected = server->ID == m_SelectedServerID;
@@ -805,7 +813,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         SetCell(row, 1, &text, versionMatch, selected);
     }
 
-    // The ping: "????" while pending, "-" without an answer (retail inlines SetCell for both).
+    // The ping: "????" while pending, "-" without an answer.
     {
         int const ping = server->Ping;
         if (ping == SERVER_PING_PENDING || ping == SERVER_PING_NO_ANSWER)
@@ -885,7 +893,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     }
 
     // Assign takes a reference; the creation reference is dropped. No null test on the row, as
-    // retail.
+    // in the original.
     UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
     rowRecord->Selectable = versionMatch ? 1 : 0;
     rowRecord->Hoverable = versionMatch ? 1 : 0;
@@ -903,14 +911,14 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
         if (a == SERVER_CMD_MAIN_MENU)
         {
-            // "m_MainMenu".
+            // "MainMenu".
             BeginLeave();
             m_LeaveDirection = SERVER_SELECT_LEAVE_BACK;
             return false;
         }
         if (a == SERVER_CMD_SET_FILTER)
         {
-            // "m_SetFilter": a WM_QUIT inside the modal filter dialog quits the process.
+            // "SetFilter": a WM_QUIT inside the modal filter dialog quits the process.
             SetToolTipsEnabled(false);
             if (!ServerFilterDialogRun(this, &m_Filter))
                 exit(0);
@@ -920,7 +928,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         }
         if (a == SERVER_CMD_REFRESH)
         {
-            // "Refresh": only before the first list request (CLoginMgr +0x23c).
+            // "Refresh": only before the first list request.
             if (g_LoginMgr.GetServerListPage() != 0)
                 return false;
             int const rowCount = (int)m_ServerTable->GetRowEdges().size();
@@ -1035,7 +1043,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 
 ServerInfo const* CPageServerSelect::GetSelectedServer()
 {
-    // Inlined twice in retail's ProcessMessage. A selected row without a payload gives nothing.
+    // A selected row without a payload gives nothing.
     unsigned selectedRow = 0;
     if (m_ServerTable->GetSelectedRow(&selectedRow))
     {
@@ -1050,9 +1058,10 @@ ServerInfo const* CPageServerSelect::GetSelectedServer()
     return g_LoginMgr.FindServer(m_SelectedServerID);
 }
 
+// Retail: 0x00571b50
 void CPageServerSelect::ClearRow(unsigned row)
 {
-    // FUN_00571b50. The column count is read again each pass.
+    // The column count is read again each pass.
     for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
         m_ServerTable->ClearCell(row, column);
     UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
@@ -1137,9 +1146,10 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
     m_ServerDetails->AppendNode(paragraph);
 }
 
+// Retail: 0x00571f50
 void CPageServerSelect::SetToolTipsEnabled(bool enabled)
 {
-    // FUN_00571f50: the Legend's tip is always switched off.
+    // m_Legend's tip is always switched off.
     m_ServerTable->SetToolTipEnabled(enabled);
     m_Connect->SetToolTipEnabled(enabled);
     m_MainMenu->SetToolTipEnabled(enabled);
@@ -1172,7 +1182,7 @@ void CPageServerSelect::BeginLeave()
     m_SetFilter->SetSkipUpload(true);
     m_Refresh->SetSkipUpload(true);
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
-    SetToolTipsEnabled(false); // inlined in retail
+    SetToolTipsEnabled(false);
 }
 
 // Retail: 0x00572100
@@ -1185,7 +1195,8 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
         return false;
     }
 
-    // A locked server asks for a password (OK tool tip 0xd48); cancelling ends the connect.
+    // A locked server asks for a password (OK tool tip IDS_TIP_ACCEPT_PASSWORD); cancelling ends
+    // the connect.
     std::wstring password(L"");
     if (server->Password != 0 && !CNNPrompt::RunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
     {
@@ -1204,9 +1215,10 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
     return false;
 }
 
+// Retail: 0x0056f6e0
 void CPageServerSelect::Update()
 {
-    // FUN_0056f6e0. The list is asked for until CLoginMgr takes the request.
+    // The list is asked for until CLoginMgr takes the request.
     if (m_ListRequested == 0)
         m_ListRequested = g_LoginMgr.RequestServerList() ? 1 : 0;
 
@@ -1311,7 +1323,6 @@ void CPageServerSelect::Update()
         Win3DVec3Add(&boxPosition, &m_SelectBoxHome, &right);
         m_ServerSelectBox->SetPosition(&boxPosition);
 
-        // -1.5 is DAT_005e2bb0.
         if (m_SlideT <= -1.5)
         {
             m_MainMenu->HideAndDeactivate();
@@ -1337,10 +1348,10 @@ void CPageServerSelect::Update()
     CWin3D::Update();
 }
 
+// Retail: 0x00572330
 bool CPageServerSelect::OnEvent(unsigned msgID)
 {
-    // LAB_00572330 (this = the +0x80 face): event 0xf goes back to the main menu unless a leave
-    // runs.
+    // USER_CANCEL goes back to the main menu unless a leave runs.
     if (msgID != USER_CANCEL)
         return UIPage::CMasterWin::OnEvent(msgID);
     if (m_Leaving == 0)
@@ -1351,7 +1362,6 @@ bool CPageServerSelect::OnEvent(unsigned msgID)
     return true;
 }
 
-// Retail: 0x0067ab20
 CPageServerSelect& GetPageServerSelect()
 {
     return g_PageServerSelect;

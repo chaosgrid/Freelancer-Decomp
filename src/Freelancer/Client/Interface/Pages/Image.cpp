@@ -10,7 +10,7 @@
 #include "Core/DataConfigProgress.h"
 #include "Core/Globals.h"
 #include "Core/RenderMgr.h"
-#include "Core/Widescreen.h"   // port-only (widescreen)
+#include "Core/Widescreen.h"
 #include "Render/PixelFormat.h"
 #include "Common/Graphics/ScreenQuadState.h"
 #include "Common/Graphics/OpenGL.h"
@@ -39,8 +39,8 @@ namespace
     char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
     char const g_BigImageFailed[] = "Failed to create a BigImage from an image source!\n";
 
-    // The render-state saver FUN_00565a10 builds seven of; its destructor FUN_00405840 puts the
-    // saved value back. Destroyed in reverse order, as the EH states 6..0 unwind them.
+    // Sets one render state and puts the saved value back when destroyed. CUIImage::Draw builds
+    // seven; they are destroyed in reverse order.
     struct ImageRenderStateSave
     {
         ImageRenderStateSave(int newState, int value)
@@ -65,8 +65,7 @@ namespace
         ImageRenderStateSave& operator=(ImageRenderStateSave const&) = delete;
     };
 
-    // {D3DTEXTURESTAGESTATETYPE, value} pairs, zero-terminated: .rdata 0x005e2558 (stage 0) and
-    // 0x005e2590 (stage 1).
+    // {D3DTEXTURESTAGESTATETYPE, value} pairs for stage 0 and stage 1, zero-terminated.
     struct TextureStageSetting
     {
         int Type;
@@ -77,9 +76,8 @@ namespace
     TextureStageSetting const g_ImageStage1[] = {
         {1, 1}, {2, 2}, {3, 1}, {4, 1}, {5, 2}, {6, 1}, {0, 0}};
 
-    // The mapped-file object FUN_00565490 keeps on its stack: FUN_00575570 is its IFileSystem
-    // AddRef copy, FUN_005658d0 Open, FUN_005659b0 Close, FUN_00565830 the dtor the EH unwind
-    // runs.
+    // A file mapped into memory through an IFileSystem; CUIImage::LoadTGA keeps one on the
+    // stack. The constructor keeps a reference to the file system.
     struct ImageMappedFile
     {
         // Retail: 0x00575570
@@ -88,17 +86,17 @@ namespace
             Fs = newFs;
             if (Fs != nullptr)
                 Fs->AddRef();
-            // Mapping (+0x08) is left unwritten: Open stores it before anything reads it, and
-            // Close reads it only behind a valid Handle.
+            // Mapping is left unwritten: Open stores it before anything reads it, and Close
+            // reads it only behind a valid Handle.
             Handle = 0xffffffff;
             Size = 0;
             View = 0;
         }
 
+        // Retail: 0x00565830
         ~ImageMappedFile()
         {
-            // FUN_00565830: Close's body, then the IFileSystem member's own release (already
-            // null by then).
+            // Close's body, then the release of Fs, which is already null by then.
             Close();
             if (Fs != nullptr)
             {
@@ -163,8 +161,9 @@ namespace
         ImageMappedFile& operator=(ImageMappedFile const&) = delete;
     };
 
-    // FUN_005657d0 (thiscall on the TGA header): the pixel depth -- byte +7 (colour-map entry
-    // size) for a colour-mapped image, else byte +0x10 -- equal to 32 means 8 alpha bits.
+    // The pixel depth -- header byte 7 (colour-map entry size) for a colour-mapped image, else
+    // byte 16 -- equal to 32 means 8 alpha bits.
+    // Retail: 0x005657d0
     bool TGAHasAlpha(unsigned char const* header)
     {
         unsigned char const bits = ((header[2] & 7) == TGA_COLOUR_MAPPED) ? header[7] : header[0x10];
@@ -172,7 +171,8 @@ namespace
         return alphaBits > 0;
     }
 
-    // FUN_00565800 (thiscall on the TGA header). The header words are signed.
+    // The header words are signed.
+    // Retail: 0x00565800
     int TGAPaletteEntries(unsigned char const* header)
     {
         unsigned char const type = (unsigned char)(header[2] & 7);
@@ -196,7 +196,7 @@ namespace
         return value;
     }
 
-    // The bit count FUN_005650f0 inlines over one DIB colour mask.
+    // The number of set bits in one DIB colour mask.
     unsigned long CountMaskBits(unsigned long mask)
     {
         unsigned long count = 0;
@@ -210,9 +210,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00565080
 IImage::~IImage()
 {
-    // FUN_00565080: the base vptr store only.
 }
 
 CUIImage::CUIImage()
@@ -220,9 +220,10 @@ CUIImage::CUIImage()
 {
 }
 
+// Retail: 0x00565010
 CUIImage::~CUIImage()
 {
-    // FUN_00565010: Release, then the member's own release, which finds it null.
+    // Release, then the member's own release, which finds it null.
     Release();
     if (m_BigImage != nullptr)
     {
@@ -250,7 +251,7 @@ bool CUIImage::Load(char const* path)
         char const* const extension = dot + 1;
         if (_stricmp(extension, "bmp") == 0)
             return LoadBmp(path);
-        // Retail compares against "tga" too; the result is not read.
+        // As in the original, it also compares against "tga" and drops the result.
         (void)_stricmp(extension, "tga");
     }
     return LoadTGA(path);
@@ -262,7 +263,7 @@ bool CUIImage::LoadBmp(char const* path)
     if (m_BigImage != nullptr)
         return true;
 
-    // Data path, a '\\' unless it is empty or already ends in one, tgaPath, then Path.
+    // Data path, a '\\' unless it is empty or already ends in one, tgaPath, then path.
     std::string fullPath(g_Display.DataPath.CStr());
     if (!fullPath.empty() && fullPath[fullPath.size() - 1] != '\\')
         fullPath.append("\\");
@@ -299,9 +300,8 @@ bool CUIImage::LoadBmp(char const* path)
             unsigned long targetFormat = 0;
             PixelFormatFind(&targetFormat, 32, 8, 8, 8, 0);
 
-            // Descriptor +0x10 is the 32-bit target format, +0x14 the DIB's own (the header
-            // calls them srcFormat / dstFormat; ximage uses +0x10 to choose the texture format
-            // and +0x14 to step the pixels).
+            // SrcFormat is the 32-bit target format and DstFormat the DIB's own: ximage chooses
+            // the texture format from SrcFormat and steps the pixels with DstFormat.
             BigImageDesc desc;
             desc.Size = 0x2c;
             desc.InterfaceName = "BigImage";
@@ -345,7 +345,6 @@ bool CUIImage::LoadTGA(char const* path)
     if (DALib::g_DataFileSystem->CreateInstance(&desc,
                                     reinterpret_cast<void**>(&subFs)) != 0)
     {
-        // FUN_00526a20 on the holder.
         if (subFs != nullptr)
         {
             subFs->Release();
@@ -362,7 +361,6 @@ bool CUIImage::LoadTGA(char const* path)
             unsigned char const* const header =
                 reinterpret_cast<unsigned char const*>((uintptr_t)mapped.View);
 
-            // Seeded with FUN_005b7010(0).
             unsigned long imageFormat = (unsigned long)PixelFormatFromD3D(0);
             unsigned char const type = (unsigned char)(header[2] & 7);
             if (type == TGA_COLOUR_MAPPED && header[1] == 1)
@@ -388,7 +386,7 @@ bool CUIImage::LoadTGA(char const* path)
                 unsigned long targetFormat = 0;
                 PixelFormatFind(&targetFormat, 0x20, 8, 8, 8, 8);
 
-                // The pixels follow the 0x12-byte header, the id field and, for a colour-mapped
+                // The pixels follow the 18-byte header, the id field and, for a colour-mapped
                 // image, 3 bytes per palette entry.
                 unsigned char const* pixels = nullptr;
                 if ((header[2] & 7) == TGA_COLOUR_MAPPED)
@@ -401,8 +399,8 @@ bool CUIImage::LoadTGA(char const* path)
                 imageDesc.InterfaceName = "BigImage";
                 imageDesc.Pipeline = DALib::g_Pipeline;
                 imageDesc.ImageSource = nullptr;
-                imageDesc.SrcFormat = &targetFormat; // +0x10 (see LoadBmp)
-                imageDesc.DstFormat = &imageFormat;  // +0x14
+                imageDesc.SrcFormat = &targetFormat; // see LoadBmp
+                imageDesc.DstFormat = &imageFormat;
                 imageDesc.Pixels = pixels;
                 imageDesc.Width = (unsigned long)width;
                 imageDesc.Height = (unsigned long)height;
@@ -422,7 +420,7 @@ bool CUIImage::LoadTGA(char const* path)
                 }
             }
         }
-        // Every exit: FUN_005659b0, then FUN_00526a20 on the (already cleared) +0x10 holder.
+        // Every exit closes the mapping; the destructor then finds Fs already cleared.
         mapped.Close();
     }
     if (subFs != nullptr)
@@ -468,10 +466,9 @@ void CUIImage::Draw()
         pipeline->SetTextureStageState(1, setting->Type, setting->Value);
 
     RECT dest;
-    // Port-only Hor+: the 4:3 picture keeps its own aspect instead of stretching -- centred,
-    // or against the edge ImageSetWidescreenAlign asked for (the main menu logo). Retail
-    // stretches it over the whole surface: left 0, top = height (DAT_00610854), right = width
-    // (DAT_00610850), bottom 0.
+    // Hor+: the 4:3 picture keeps its own aspect instead of stretching -- centred, or against
+    // the edge ImageSetWidescreenAlign asked for (the main menu logo). The original stretches
+    // it over the whole surface: left 0, top = height, right = width, bottom 0.
     LONG const imageWidth = (LONG)(WidescreenEquivalentSurfaceWidth() + 0.5);
     LONG const spare = (LONG)g_RenderSurfaceWidth - imageWidth;
     if (g_ImageWidescreenAlign < 0)
@@ -489,8 +486,8 @@ void CUIImage::Draw()
     m_BigImage->Draw(nullptr, &dest);
 }
 
+// Retail: 0x00565d90
 CUIImage* CreateImage()
 {
-    // FUN_00565d90: operator new(0x18) (MSVCRT, null on failure).
     return new (std::nothrow) CUIImage();
 }

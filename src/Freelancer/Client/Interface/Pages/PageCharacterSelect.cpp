@@ -1,20 +1,20 @@
-// PageCharacterSelect: the multiplayer character list (sortable table of the login manager's
+// CPageCharacterSelect: the multiplayer character list (sortable table of the login manager's
 // character roster). Declared in PageCharacterSelect.h.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageCharacterSelect.
 
 #include "PageCharacterSelect.h"
 
-#include "NeuroNet/Chat/ChatInit.h"         // ChatGetServerMotdRdl / Version, ChatGetShipArchName, ChatGetSystemName, ChatResetForConnect
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Network/ConnectFlow.h"
 #include "Common/ClientMath.h"
 #include "Core/Globals.h"
 #include "Core/FrameTimer.h"
-#include "Common/Fonts/IDsRdl.h"           // AppendTextAsRdl, LoadIDs, LoadIDsCut, PackTextAttributes, ...
+#include "Common/Fonts/IDsRdl.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Interface/LoadingScreen.h"    // CLoadingScreen::SetClear / LoadingScreenStart (FUN_00579280 / 290)
+#include "Interface/LoadingScreen.h"
 #include "Network/LoginMgr.h"
-#include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
+#include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNConfirm.h"
 #include "NeuroNet/Dialogs/NNError.h"
 #include "Core/RegKeyStack.h"
@@ -30,8 +30,8 @@
 #include "Resources/StringIDs.h"
 
 #include <stdint.h>
-#include <stdlib.h>            // qsort
-#include <string.h>            // memset
+#include <stdlib.h>
+#include <string.h>
 #include <wchar.h>
 #include <sstream>
 #include <string>
@@ -40,26 +40,26 @@
 CharacterID g_NoCharacterID;
 
 CharacterCreateSelection g_CharacterCreateSelection;
-// Retail clears all 0x11 dwords, the faction index included.
+// The original clears all 0x11 dwords, the faction index included.
 
 // Types and helpers local to this file.
 namespace
 {
     CPageCharacterSelect g_PageCharacterSelect;
 
-    char const g_CharacterTableKey[] = "CharacterTable"; // s_ 0x005e29a4 (also the widget name)
+    char const g_CharacterTableKey[] = "CharacterTable"; // also the widget name
 
-    // .rdata:005e25c8 -- the column captions.
+    // The column captions.
     unsigned const g_ColumnHeaderIDs[5] = {0xaf1, 0x6002f, 0xaf2, 0x6004a, 0x60049};
-    // .rdata:005e25dc -- the header cells' tool tips.
+    // The header cells' tool tips.
     unsigned const g_ColumnHeaderTipIDs[5] = {0xad2, 0x1b64, 0xad3, 0x1b65, 0x1b66};
-    // .rdata:005e25f0 -- the column edges Create writes when the registry has none.
+    // The column edges Create writes when the registry has none.
     float const g_DefaultColumnEdges[5] = {0.0f, 0.228489995f, 0.316978991f, 0.413801998f,
                                           0.640625f};
 
     // -----------------------------------------------------------------------------------------
-    // The ten qsort comparators (cdecl, on CharacterInfo* elements). Columns: 0 name, 1 rank
-    // (+0x270), 2 money (+0x234), 3 ship (+0x230), 4 system (+0x260).
+    // The ten qsort comparators, on CharacterInfo* elements. Columns: 0 name, 1 rank, 2 money,
+    // 3 ship, 4 system.
 
     CharacterSet::CharacterInfo const* ElementOf(void const* element)
     {
@@ -84,7 +84,7 @@ namespace
         return ElementOf(a)->Money - ElementOf(b)->Money;
     }
 
-    // Retail looks up B's name before A's.
+    // B's name is looked up before A's, as in the original.
     // Retail: 0x00568ff0
     int __cdecl CompareShipUp(void const* a, void const* b)
     {
@@ -137,10 +137,10 @@ namespace
 
     typedef int(__cdecl* CharacterCompareFn)(void const*, void const*);
 
-    // .data:00614b98 -- used while m_Ascending[m_SortColumn] is set.
+    // Used while m_Ascending[m_SortColumn] is set.
     CharacterCompareFn const g_AscendingCompare[5] = {CompareNameUp, CompareRankUp, CompareMoneyUp,
                                                     CompareShipUp, CompareSystemUp};
-    // .data:00614b84 -- used while it is clear.
+    // Used while it is clear.
     CharacterCompareFn const g_DescendingCompare[5] = {CompareNameDown, CompareRankDown,
                                                      CompareMoneyDown, CompareShipDown,
                                                      CompareSystemDown};
@@ -199,6 +199,7 @@ CPageCharacterSelect::CCharacterRowData::~CCharacterRowData()
 
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x00567020
 CPageCharacterSelect::CPageCharacterSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())
     , m_Result(0)
@@ -231,8 +232,9 @@ CPageCharacterSelect::CPageCharacterSelect()
     , m_LoadRequested(0)
     , m_IntroBaseLeft(0)
 {
-    // FUN_00567020. Retail leaves the images, the homes and +0x5e8..+0x5f4 unwritten; the static
-    // object starts zeroed, which is what the initialisers above reproduce.
+    // The original leaves the images, the homes, m_SlideT, m_Leaving and m_LeaveDirection
+    // unwritten; the static object starts zeroed, which is what the initialisers above
+    // reproduce.
     m_CurrentCharacter = g_NoCharacterID;
 }
 
@@ -241,10 +243,11 @@ CPageCharacterSelect::~CPageCharacterSelect()
 {
 }
 
+// Retail: 0x00567350
 bool CPageCharacterSelect::SaveEdges()
 {
-    // FUN_00567350: keys created with KEY_ALL_ACCESS (0x2001f); every key left on the stack is
-    // closed at the end, HKCU included, as retail.
+    // Keys created with KEY_READ | KEY_WRITE (0x2001f); every key left on the stack is closed
+    // at the end, HKCU included, as in the original.
     bool saved = false;
     RegKeyStack keys;
     if (keys.Create(g_FreelancerRegKey, 0x2001f) == nullptr)
@@ -285,9 +288,10 @@ void CPageCharacterSelect::Destroy()
     m_Motd = nullptr;
 }
 
+// Retail: 0x005674a0
 bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // LAB_005674a0. MasterWin::Create with no payload; its result is not tested.
+    // CMasterWin::Create with no payload; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
@@ -308,7 +312,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     RegisterEvent(USER_CANCEL);
 
-    // Tip mode 3: one tip per cell.
+    // One tip per cell.
     m_CharacterTable->SetTipMode(TABLE_TIP_CELL);
     m_CharacterTable->SetToolTipEnabled(true);
     m_UpPip = m_CharacterTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\uppip.bmp");
@@ -327,7 +331,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
             tip->IDsAlt = g_ColumnHeaderTipIDs[column];
     }
 
-    // In retail's order.
+    // In the original's order.
     LoadIDs(m_ServerNameText, IDS_SERVER_NAME);
     LoadIDs(m_DetailsHeader, IDS_SERVER_DESCRIPTION);
     LoadIDs(m_DetailsPassword, IDS_SERVER_REQUIRES_PASSWORD_CONNECT);
@@ -359,11 +363,10 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerDetails->SetAutoScrollbar(true);
     m_Motd->SetAutoScrollbar(true);
 
-    // Retail inlines RefreshMotd's body here.
     m_MotdVersion = 0;
     RefreshMotd();
 
-    // The saved edges from HKCU\...\m_CharacterTable (KEY_READ).
+    // The saved edges from HKCU\...\CharacterTable (KEY_READ).
     bool loaded = false;
     {
         RegKeyStack keys;
@@ -377,7 +380,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         keys.PopClose();
     }
     // Nothing saved: the table's own edges with the default column edges written over the first
-    // five (no size check, as retail).
+    // five (no size check, as in the original).
     if (!loaded)
     {
         m_CharacterTable->GetEdges(&m_Edges);
@@ -401,8 +404,8 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_CharacterTable->GetRow(0)->Hoverable = 0;
     }
 
-    // The server's details, from a copy of the current server (FUN_005684a0) that lives to the
-    // end of the block.
+    // The server's details, from a copy of the current server that lives to the end of the
+    // block.
     {
         ServerInfo const server = g_LoginMgr.GetCurrentServer();
         m_ServerDetails->ClearContent();
@@ -429,7 +432,8 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_ServerDetails->AppendContent(description);
         AppendParagraph(m_ServerDetails);
 
-        // The restrictions. Here the style comes before the left justification, as retail.
+        // The restrictions. Here the style comes before the left justification, as in the
+        // original.
         if (server.AllowNewPlayers == 0 || server.Password != 0)
         {
             AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
@@ -455,7 +459,6 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
         RebuildTable();
 
-    // Retail inlines UpdateButtons' body here.
     m_NewCharacter->ShowAndActivate();
     m_LoadCharacter->ShowAndActivate();
     m_DeleteCharacter->ShowAndActivate();
@@ -551,8 +554,8 @@ void CPageCharacterSelect::RebuildTable()
     else
         m_CharacterScroll->HideAndDeactivate();
 
-    // Retail uses an _alloca'd array; its operator== against +0x399 after each fetch has no
-    // effect and is not ported.
+    // The original also compares each fetched character with m_SelectedCharacter and drops the
+    // result; that is left out.
     std::vector<CharacterSet::CharacterInfo*> characters((size_t)characterCount);
     for (int index = 0; index < characterCount; ++index)
         characters[(size_t)index] = g_LoginMgr.CharacterAt(index);
@@ -584,7 +587,7 @@ void CPageCharacterSelect::RebuildTable()
         }
     }
 
-    // The rows left over are emptied (retail inlines ClearRow).
+    // The rows left over are emptied.
     for (; row < rowCount; ++row)
     {
         for (unsigned column = 0; column < m_CharacterTable->GetColEdges().size(); ++column)
@@ -597,9 +600,10 @@ void CPageCharacterSelect::RebuildTable()
     }
 }
 
+// Retail: 0x00569170
 void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo const* character)
 {
-    // FUN_00569170. Every cell enabled. Retail fills the columns in the order 0, 2, 1, 3, 4.
+    // Every cell enabled. The columns are filled in the order 0, 2, 1, 3, 4, as in the original.
     bool const selected = character->ID == m_SelectedCharacter;
 
     {
@@ -684,8 +688,8 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             return false;
         }
 
-        // The leave sequence retail inlines in each of the four cases: BeginLeave's body with
-        // DisableToolTips for the tips, then the direction.
+        // The leave sequence of the four cases: BeginLeave's body with DisableToolTips for the
+        // tips, then the direction.
         m_Leaving = 1;
         m_SlideT = 0.0;
         m_LoadCharacter->SetInteractive(0);
@@ -758,7 +762,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
                 }
             }
         }
-        UpdateButtons(); // inlined in retail
+        UpdateButtons();
         return true;
     }
 
@@ -902,9 +906,10 @@ void CPageCharacterSelect::DisableToolTips()
     m_Motd->SetToolTipEnabled(false);
 }
 
+// Retail: 0x0056a1b0
 void CPageCharacterSelect::ClearRow(unsigned row)
 {
-    // FUN_0056a1b0. The column count is read again each pass.
+    // The column count is read again each pass.
     for (unsigned column = 0; column < m_CharacterTable->GetColEdges().size(); ++column)
         m_CharacterTable->ClearCell(row, column);
     UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
@@ -921,9 +926,10 @@ void CPageCharacterSelect::UpdateButtons()
     SetButtonActiveAndInteractive(m_NewCharacter, g_LoginMgr.Characters.Count() < 5);
 }
 
+// Retail: 0x0056a300
 bool CPageCharacterSelect::OnEvent(unsigned msgID)
 {
-    // LAB_0056a300 (this = the +0x80 face): event 0xf reconnects unless a leave runs.
+    // USER_CANCEL reconnects unless a leave runs.
     if (msgID != USER_CANCEL)
         return UIPage::CMasterWin::OnEvent(msgID);
     if (m_Leaving != 0)
@@ -933,7 +939,7 @@ bool CPageCharacterSelect::OnEvent(unsigned msgID)
     if (!ConnectToServer(g_Display.INIPath.Text))
     {
         g_LoginMgr.Reset();
-        m_Result = MENU_STATE_MULTIPLAYER; // dead store, overwritten below as retail
+        m_Result = MENU_STATE_MULTIPLAYER; // dead store, overwritten below, as in the original
     }
     m_Result = MENU_STATE_SERVER_SELECT;
     return true;
@@ -1036,7 +1042,7 @@ void CPageCharacterSelect::Update()
             m_DeleteCharacter->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
             m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
             m_MainMenu->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&along), 0);
-            // The same three positions as the slide-in, but built with FUN_00422b80's float sums.
+            // The same three positions as the slide-in, but built with float sums.
             float const out[3] = {negated * 1.20000005f, 0.0f, 0.0f};
             Vector position = {out[0] + m_CharacterBoxHome.x, out[1] + m_CharacterBoxHome.y,
                                out[2] + m_CharacterBoxHome.z};
@@ -1073,7 +1079,7 @@ void CPageCharacterSelect::Update()
             else if (m_LeaveDirection == CHAR_SELECT_LEAVE_NEW)
             {
                 // The character-create pick: faction record 0, its id and the first key of each
-                // set, with no empty test (as retail).
+                // set, with no empty test (as in the original).
                 memset(&g_CharacterCreateSelection, 0, sizeof(g_CharacterCreateSelection));
                 g_CharacterCreateSelection.FactionIndex = 0;
                 NewCharFaction const& faction =
@@ -1098,8 +1104,8 @@ void CPageCharacterSelect::Update()
         }
     }
 
-    // Once IntroFocus has left the intro base, the selected row's character becomes the chosen
-    // one (loading screen first), state 0xc.
+    // Once CIntroFocus has left the intro base, the selected row's character becomes the chosen
+    // one (loading screen first), MENU_STATE_ENTER_GAME.
     if (m_IntroBaseLeft == 0)
         return;
     m_IntroBaseLeft = 0;
@@ -1139,9 +1145,10 @@ void CPageCharacterSelect::RefreshMotd()
     m_Motd->AppendContent(*ChatGetServerMotdRdl());
 }
 
+// Retail: 0x0056ad40
 void CPageCharacterSelect::BeginLeave()
 {
-    // FUN_0056ad40. The caller sets the direction.
+    // The caller sets the direction.
     m_Leaving = 1;
     m_SlideT = 0.0;
     m_LoadCharacter->SetInteractive(0);
@@ -1160,10 +1167,9 @@ void CPageCharacterSelect::BeginLeave()
     m_CharacterTable->HideAndDeactivate();
     m_CharacterScroll->HideAndDeactivate();
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
-    DisableToolTips(); // inlined in retail
+    DisableToolTips();
 }
 
-// Retail: 0x0067b180
 CPageCharacterSelect& GetPageCharacterSelect()
 {
     return g_PageCharacterSelect;

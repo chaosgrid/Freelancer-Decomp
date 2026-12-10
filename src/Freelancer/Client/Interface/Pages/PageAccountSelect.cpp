@@ -1,4 +1,4 @@
-// PageAccountSelect: the multiplayer "enter your CD key" page. Declared in
+// CPageAccountSelect: the multiplayer "enter your CD key" page. Declared in
 // PageAccountSelect.h.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageAccountSelect.
@@ -9,7 +9,7 @@
 #include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNError.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Interface/Controls/ToolTipHoverInfo.h"    // ToolTipHoverInfo
+#include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Interface/UIPage/UIRichTextWin.h"
 #include "Interface/UIPage/UITextEdit.h"
 #include "Interface/UIPage/UITextMsgButton.h"
@@ -33,11 +33,12 @@ namespace
 {
     CPageAccountSelect g_PageAccountSelect;
 
-    // u"0123456789-ABCDEF" (0x00614c74), handed to FUN_0057c860 with a count of 0x12 -- the
+    // The key field's allow list, handed to AddFilterChars with a count of 0x12 -- the
     // seventeen characters and the terminator.
     wchar_t const g_AccountIDChars[] = L"0123456789-ABCDEF";
 } // namespace
 
+// Retail: 0x005726c0
 CPageAccountSelect::CPageAccountSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())
     , Result(0)
@@ -51,9 +52,9 @@ CPageAccountSelect::CPageAccountSelect()
     , m_Explain(nullptr)
     , m_AccountBox(nullptr)
 {
-    // FUN_005726c0. The page data pointer is taken before the descriptor (+0x8c, FUN_00591e30)
-    // is built, as here. +0xb8..+0xdc are not written; the static object starts zeroed, which
-    // is what the initialisers above reproduce.
+    // The page data pointer is taken before the descriptor is built, as in the original. The
+    // original leaves the slide and box members unwritten; the static object starts zeroed,
+    // which is what the initialisers above reproduce.
 }
 
 // Retail: 0x00573470
@@ -61,28 +62,26 @@ CPageAccountSelect::~CPageAccountSelect()
 {
 }
 
+// Retail: 0x005727f0
 bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // FUN_005727f0. MasterWin::Create (FUN_00591cd0) with no payload.
+    // CMasterWin::Create with no payload.
     if (!UIPage::CMasterWin::Create(newParent, nullptr))
         return false;
     Result = MENU_STATE_NONE;
 
-    // Through the IUIPage face (slot 4).
     m_AccountID = static_cast<CUITextEdit*>(FindWidget("AccountID"));
     m_SelectServer = static_cast<CUITextMsgButton*>(FindWidget("SelectServer"));
     m_Back = static_cast<CUITextMsgButton*>(FindWidget("Back"));
     m_Explain = static_cast<CUIRichTextWin*>(FindWidget("Explain"));
     m_AccountBox = FindWidget("AccountBoxShort");
 
-    // Widget slot 46; idsAlt is +4 of the record it returns.
     m_AccountID->GetToolTipHoverInfo()->IDsAlt = 0xaca;
     m_SelectServer->GetToolTipHoverInfo()->IDsAlt = 0xace;
     m_Back->GetToolTipHoverInfo()->IDsAlt = 0xac6;
 
-    RegisterEvent(USER_CANCEL); // FUN_005760d0 on the Event::Handler face
+    RegisterEvent(USER_CANCEL);
 
-    // Inlined twice (the list clear FUN_0046c860, StyleNode 0x9ca4, FUN_0057da40, the cut).
     LoadStyledIDs(m_ExplainText, TEXT_STYLE_BODY, IDS_MP_ACCOUNT_ID_HELP);
     LoadStyledIDs(m_EsrbNoticeText, TEXT_STYLE_BODY, IDS_MP_ESRB_NOTICE);
 
@@ -91,11 +90,11 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_AccountID->SetIMEEnabled(false);
     {
         CStyleNode const style(TEXT_STYLE_BODY);
-        RdlAppendClone(m_AccountID->GetFixedStyle(), style); // +0x4fc
+        RdlAppendClone(m_AccountID->GetFixedStyle(), style);
     }
     {
-        CJustifyNode const justify(TEXT_JUSTIFY_CENTER);  // JustifyNode(1)
-        RdlAppendClone(m_AccountID->GetPrefix(), justify);    // +0x4dc
+        CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
+        RdlAppendClone(m_AccountID->GetPrefix(), justify);
     }
     {
         CTextNode const space(L" ", -1);
@@ -110,7 +109,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_AccountID->SetCaseMode(RICH_CASE_UPPER);
     m_AccountID->SetFilterIsAllowList(true);
 
-    // The explanation shows the +0xf4 list by reference.
+    // The explanation shows m_ExplainText by reference.
     m_Explain->ClearContent();
     {
         CRDLRefNode ref(m_ExplainText);
@@ -118,16 +117,15 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     }
     m_Explain->SetAutoScrollbar(true);
 
-    // Retail's wide buffer is _alloca'd. DEVIATION: retail's frame slot for the key is 0x28
-    // bytes, so a key of 0x28 characters puts its terminator in the next local; the port's
-    // array holds it.
+    // The original's key buffer is 0x28 bytes, so a key of 0x28 characters puts its terminator
+    // past the end; this array has room for it.
     char textKey[0x28 + 1];
     if (CPlayerAccount::GenerateTextKey(textKey))
     {
         size_t const count = strlen(textKey) + 1;
         std::vector<wchar_t> wide(count);
         mbstowcs(wide.data(), textKey, count);
-        m_AccountID->SetText(wide.data(), nullptr); // FUN_0057c0e0(text, 0)
+        m_AccountID->SetText(wide.data(), nullptr);
     }
     m_AccountID->Activate();
 
@@ -142,9 +140,9 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
+// Retail: 0x005727b0
 void CPageAccountSelect::Destroy()
 {
-    // FUN_005727b0. FUN_005760f0 on the Event::Handler face, MasterWin::Destroy FUN_00591de0.
     UnregisterEvent(USER_CANCEL);
     UIPage::CMasterWin::Destroy();
     m_AccountID = nullptr;
@@ -154,9 +152,10 @@ void CPageAccountSelect::Destroy()
     m_AccountBox = nullptr;
 }
 
+// Retail: 0x00572cc0
 void CPageAccountSelect::Update()
 {
-    // LAB_00572cc0. A NaN m_SlideT still runs the slide-in.
+    // A NaN m_SlideT still runs the slide-in.
     if (!(m_SlideT > 1.0) && m_Leaving == 0)
     {
         double dt = GetClientFrameTimeCapped();
@@ -166,7 +165,6 @@ void CPageAccountSelect::Update()
 
         if (m_SlideT < 0.0)
         {
-            // Slot 42 property 6 on the buttons, slot 5 on the box.
             float const t = (float)m_SlideT;
             Vector backOffset = {t, 0.0f, 0.0f};
             Vector serverOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
@@ -224,7 +222,7 @@ void CPageAccountSelect::Update()
         }
     }
 
-    // Win3D's child walk (FUN_005a17b0 inlined).
+    // Win3D's child walk.
     CWin3D::Update();
 }
 
@@ -255,7 +253,6 @@ bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/
 
 bool CPageAccountSelect::SubmitTypedKey()
 {
-    // Inlined at both of FUN_00573010's submit paths; retail's narrow buffer is _alloca'd.
     wchar_t typed[0x2a];
     m_AccountID->GetText(typed, 0x29);
     for (wchar_t* ch = typed; *ch != 0; ++ch)
@@ -274,10 +271,11 @@ bool CPageAccountSelect::SubmitTypedKey()
     return true;
 }
 
+// Retail: 0x005733b0
 bool CPageAccountSelect::OnEvent(unsigned msgID)
 {
-    // LAB_005733b0 (this = the +0x80 face): event 0xf leaves back to the main menu; anything
-    // else is FUN_0053f330 (false).
+    // USER_CANCEL leaves back to the main menu; anything else goes to the base handler, which
+    // returns false.
     if (msgID != USER_CANCEL)
         return UIPage::CMasterWin::OnEvent(msgID);
     BeginLeave(ACCOUNT_SELECT_LEAVE_BACK);
@@ -307,7 +305,6 @@ void CPageAccountSelect::BeginLeave(AccountSelectLeave direction)
     m_LeaveDirection = direction;
 }
 
-// Retail: 0x0067aa10
 CPageAccountSelect& GetPageAccountSelect()
 {
     return g_PageAccountSelect;

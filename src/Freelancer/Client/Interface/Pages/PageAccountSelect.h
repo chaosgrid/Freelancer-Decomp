@@ -1,20 +1,13 @@
-// PageAccountSelect: the multiplayer "enter your CD key" page (PAGE_AccountSelect.page).
-// RTTI .?AVPageAccountSelect@@ : UIPage::MasterWin. One static instance.
+// CPageAccountSelect: the multiplayer "enter your CD key" page (PAGE_AccountSelect.page), a
+// UIPage::CMasterWin. One static instance.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageAccountSelect.
 
 #pragma once
 
-// One static instance, DAT_0067aa10 (static init LAB_005726a0 -> ctor FUN_005726c0, atexit
-// LAB_00573570 -> dtor FUN_00573470). vftables: main 0x005e2ef4, IUIPage face (+0x7c)
-// 0x005e2ed8, Event::Handler face (+0x80) 0x005e2ed0 (slot 0 LAB_005733b0).
-//
-// IntroFocus EnterState case 6 loads the page descriptor (+0x8c), calls Create(0, 0) and makes
-// this the active page (+0x228); IntroFocus::Update moves to the state in +0xb4 (DAT_0067aac4)
-// and clears it; IntroFocus Exit calls Destroy.
-//
-// The offsets below are retail's (MasterWin is +0x00..+0x8b). The port's MasterWin has no
-// retail byte layout (see PageOptions.h), so the members keep only the order.
+// MenuNavState::EnterState (MENU_STATE_ACCOUNT_SELECT) loads the page descriptor, calls
+// Create(0, 0) and makes this the active page; MenuNavState::Update moves to the state in
+// Result and clears it; CIntroFocus::Destroy calls Destroy.
 
 #include "Common/RenderDisplayList.h"
 #include "Interface/UIPage/UIPage.h"
@@ -24,7 +17,7 @@ class CUIRichTextWin;
 class CUITextEdit;
 class CUITextMsgButton;
 
-// The button commands PageAccountSelect::ProcessMessage receives with WIN_MSG_COMMAND.
+// The button commands CPageAccountSelect::ProcessMessage receives with WIN_MSG_COMMAND.
 enum AccountSelectCommand
 {
     ACCOUNT_CMD_BACK = 0x3e9,
@@ -39,54 +32,53 @@ enum AccountSelectLeave : int
     ACCOUNT_SELECT_LEAVE_SERVER_SELECT = 1,
 };
 
+// The CD key page: the key field, its explanation, and the Back and SelectServer buttons that
+// slide in and out.
 class CPageAccountSelect : public UIPage::CMasterWin  // retail: PageAccountSelect
 {
 public:
-    // FUN_005726c0.
     CPageAccountSelect();
     ~CPageAccountSelect() override;
 
-    // slot 9 FUN_005727f0 (RET 8).
     bool Create(CWin3D* newParent, void* payload) override;
-    // slot 10 FUN_005727b0.
     void Destroy() override;
     // The slide in / out, then Win3D's child walk.
     void Update() override;
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // Event::Handler face (+0x80) slot 0 LAB_005733b0 (RET 4).
+    // USER_CANCEL leaves back to the main menu.
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_00573370 (RET 4) -- FUN_00579890(bEnabled) on AccountID, m_SelectServer and Back.
+    // Turns the ToolTips of m_AccountID, m_SelectServer and m_Back on or off.
     void SetToolTipsEnabled(bool enabled);
 
     UIPageDesc const& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
 
 private:
-    UIPageDesc m_Desc;              // +0x8c -- EnterState case 6 loads it (DAT_0067aa9c)
+    UIPageDesc m_Desc;              // MENU_STATE_ACCOUNT_SELECT loads it
 public:
-    int Result;                    // +0xb4 -- DAT_0067aac4: the next IntroFocus state
+    int Result;                    // the next CIntroFocus state
 private:
-    double m_SlideT;                 // +0xb8 -- Create -1.5; 0..2 while in, 0..-0.9 while leaving
+    double m_SlideT;                 // Create -1.5; 0..2 while in, 0..-0.9 while leaving
     unsigned char m_Leaving;
     AccountSelectLeave m_LeaveDirection;
-    Vector m_BoxHome;                // +0xd4 -- AccountBoxShort's position after Create
-    CUITextEdit* m_AccountID;         // +0xe0 -- "AccountID"
-    CUITextMsgButton* m_SelectServer; // +0xe4 -- "m_SelectServer"
-    CUITextMsgButton* m_Back;         // +0xe8 -- "Back"
-    CUIRichTextWin* m_Explain;        // +0xec -- "Explain"
-    CWin3D* m_AccountBox;             // +0xf0 -- "AccountBoxShort" (UIWinObject)
-    RenderDisplayList m_ExplainText; // +0xf4 -- StyleNode 0x9ca4 + IDS 0x60005
-    // +0x100 -- StyleNode 0x9ca4 + IDS 0x601eb (the ESRB online-play notice); no reader here
+    Vector m_BoxHome;                // AccountBoxShort's position after Create
+    CUITextEdit* m_AccountID;         // "AccountID"
+    CUITextMsgButton* m_SelectServer; // "SelectServer"
+    CUITextMsgButton* m_Back;         // "Back"
+    CUIRichTextWin* m_Explain;        // "Explain"
+    CWin3D* m_AccountBox;             // "AccountBoxShort" (UIWinObject)
+    RenderDisplayList m_ExplainText; // TEXT_STYLE_BODY + IDS_MP_ACCOUNT_ID_HELP
+    // TEXT_STYLE_BODY + IDS_MP_ESRB_NOTICE (the ESRB online-play notice); no reader here
     RenderDisplayList m_EsrbNoticeText;
 
-    // The leave sequence retail inlines at four sites in ProcessMessage and OnEvent: leaving from
-    // m_SlideT 0, both buttons inert and their surfaces frozen, the edit field and the explanation
-    // hidden, the slide sound, the three ToolTips off, then the direction.
+    // The leave sequence of ProcessMessage and OnEvent: leaving from m_SlideT 0, both buttons
+    // inert and their surfaces frozen, the edit field and the explanation hidden, the slide
+    // sound, the three ToolTips off, then the direction.
     void BeginLeave(AccountSelectLeave direction);
-    // The key check both "m_SelectServer" (0x3004 / 0x3ea) and 0xf004 spell out: the typed key
-    // lower-cased and narrowed into CPlayerAccount::SetTextKey; refused -> the 0x76a error and
-    // no direction, accepted -> leave towards ServerSelect. Always true.
+    // The key check of the SelectServer command and the Enter key: the typed key lower-cased
+    // and narrowed into CPlayerAccount::SetTextKey; refused -> the IDS_ERR_ACCOUNT_ID_NOT_VALID
+    // error and no direction, accepted -> leave towards the server page. Always true.
     bool SubmitTypedKey();
 
     CPageAccountSelect(CPageAccountSelect const&) = delete;

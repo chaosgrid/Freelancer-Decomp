@@ -1,43 +1,34 @@
-// PageOptions: the main-menu Options page. RTTI .?AUPageOptions@@ : UIPage::MasterWin. One
-// static instance.
+// CPageOptions: the main-menu Options page, a UIPage::CMasterWin. One static instance.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageOptions.
 
 #pragma once
 
-// One static instance, DAT_0067a7d0 (static init LAB_005735b0 -> ctor FUN_005735d0, atexit
-// LAB_00573780 -> dtor FUN_00573710). vftables: main 0x005e2fbc, IUIPage face (+0x7c)
-// 0x005e2fa4, Event::Handler face (+0x80) 0x005e2f9c (slot 0 FUN_0053f330, false).
-//
-// TypeSelect command 0xa -> IntroFocus state 10. EnterState case 10 releases the active page,
-// calls Create(0, 0) and makes this the active page (+0x228). Create builds the NN_Preferences
-// WinControl; IntroFocus::Update watches +0xb8 / +0xb4 to leave the state.
-//
-// Retail layout: MasterWin (+0x00..+0x8b, no page data), the UIPageDesc at +0x8c (never
-// loaded), +0xb4 Result, +0xb8 Preferences. The port's MasterWin does not reproduce retail's
-// byte layout, so the members of this and the other intro pages keep only retail's order.
+// The CTypeSelect command MENU_STATE_OPTIONS enters that state. EnterState releases the active
+// page, calls Create(0, 0) and makes this the active page. Create builds the NN_Preferences
+// CWinControl; MenuNavState::Update watches Preferences and Result to leave the state.
 
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
 class CWinControl;
 
-// The button command PageOptions::ProcessMessage answers with WIN_MSG_COMMAND: back to the main
-// menu state.
+// The button command CPageOptions::ProcessMessage answers with WIN_MSG_COMMAND: back to the
+// main menu state.
 enum OptionsCommand
 {
     OPTIONS_CMD_MAIN_MENU = 0x300c
 };
 
+// The Options page: hosts the NN_Preferences control and names the state to leave to.
 class CPageOptions : public UIPage::CMasterWin  // retail: PageOptions
 {
 public:
-    // FUN_005735d0.
     CPageOptions();
     ~CPageOptions() override;
 
     bool Create(CWin3D* newParent, void* payload) override;
-    // slot 10 is LAB_00573640, a jump to MasterWin::Destroy: not overridden.
+    // Destroy is CMasterWin's: not overridden.
 
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 

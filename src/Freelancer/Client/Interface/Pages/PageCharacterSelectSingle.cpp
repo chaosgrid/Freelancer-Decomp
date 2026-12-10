@@ -1,4 +1,4 @@
-// PageCharacterSelectSingle: the single-player "Load Game" list. Declared in
+// CPageCharacterSelectSingle: the single-player "Load Game" list. Declared in
 // PageCharacterSelectSingle.h.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageCharacterSelectSingle.
@@ -11,9 +11,9 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Interface/LoadingScreen.h"    // CLoadingScreen::SetClear / LoadingScreenStart (FUN_00579280 / 290)
+#include "Interface/LoadingScreen.h"
 #include "Network/LoginMgr.h"
-#include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
+#include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNConfirm.h"
 #include "NeuroNet/Dialogs/NNError.h"
 #include "NeuroNet/NNLoadSave.h"
@@ -26,14 +26,14 @@
 
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
-#include "Common/FixedString.h"    // TString<32> (FUN_00420750)
-#include "Common/Universe.h"   // Universe::get_system
+#include "Common/FixedString.h"
+#include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 
 #include <stdint.h>
-#include <stdlib.h>            // free
-#include <string.h>            // memcmp, memcpy
-#include <wchar.h>             // swprintf, wcslen
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
 #include <string>
 #include <vector>
 
@@ -42,7 +42,7 @@ namespace
 {
     CPageCharacterSelectSingle g_PageCharacterSelectSingle;
 
-    // .rdata:005e2af4 -- L"-", the text of an empty value window.
+    // The text of an empty value window.
     wchar_t const g_DashText[] = L"-";
 
     // The UIListBox rows carry the CharacterInfo* as their data word.
@@ -68,7 +68,7 @@ namespace
         win->AppendNode(node);
     }
 
-    // The {Text, Capacity} local of ShowDetails: free()d on the way out, also by the EH unwind.
+    // The {Text, Capacity} local of ShowDetails: freed on every way out.
     struct ScopedWideText : HUDWideText
     {
         ScopedWideText()
@@ -85,9 +85,9 @@ namespace
         ScopedWideText& operator=(ScopedWideText const&) = delete;
     };
 
-    // The row loop over the three "bImg" statics, inlined twice in Update: the row index runs
-    // 2 down to 0, V = Row * 0.1 (DAT_005c7720) + SlideT; at or below 0.0 (or unordered) the
-    // image goes to {V, 0, 0}, above to {0, 0, 0}.
+    // The row loop over the three "bImg" statics, used twice in Update: the row index runs
+    // 2 down to 0, v = row * 0.1 + slideT; at or below 0.0 (or unordered) the image goes to
+    // {v, 0, 0}, above to {0, 0, 0}.
     void PlaceButtonImages(CWin3D* const* images, double slideT)
     {
         int row = 2;
@@ -110,6 +110,7 @@ namespace
 
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x0056b050
 CPageCharacterSelectSingle::CPageCharacterSelectSingle()
     : UIPage::CMasterWin(m_Desc.GetPageData())
     , m_Result(0)
@@ -139,8 +140,8 @@ CPageCharacterSelectSingle::CPageCharacterSelectSingle()
     , m_LoadRequested(0)
     , m_IntroBaseLeft(0)
 {
-    // FUN_0056b050. Retail leaves the statics +0xf4..+0x104 and the bytes +0x318 / +0x319
-    // unwritten; the static object starts zeroed, which is what the initialisers above reproduce.
+    // The original leaves the statics, m_DeletePending and m_CharacterChosen unwritten; the
+    // static object starts zeroed, which is what the initialisers above reproduce.
 }
 
 // Retail: 0x0056d360
@@ -148,12 +149,13 @@ CPageCharacterSelectSingle::~CPageCharacterSelectSingle()
 {
 }
 
+// Retail: 0x0056b240
 void CPageCharacterSelectSingle::Destroy()
 {
-    // LAB_0056b240. Hidden first.
+    // Hidden first.
     HideAndDeactivate();
 
-    // Every child is destroyed; the StaticControls IntroFocus built are also deleted. The class
+    // Every child is destroyed; the StaticControls BuildStatics built are also deleted. The class
     // name is copied before Destroy and compared afterwards (14 bytes, terminator included).
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
@@ -189,13 +191,14 @@ void CPageCharacterSelectSingle::Destroy()
     m_ScreenTitle = nullptr;
 }
 
+// Retail: 0x0056b330
 bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // LAB_0056b330. MasterWin::Create with no payload; its result is not tested.
+    // CMasterWin::Create with no payload; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
-    // In retail's lookup order.
+    // In the original's lookup order.
     m_CharacterShip = static_cast<CUIRichTextWin*>(FindWidget("CharacterShip"));
     m_LoadCharacter = static_cast<CUITextMsgButton*>(FindWidget("LoadCharacter"));
     m_DeleteCharacter = static_cast<CUITextMsgButton*>(FindWidget("DeleteCharacter"));
@@ -231,7 +234,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     g_LoginMgr.ReloadFactions();
 
-    // Only a 1 fills the lists.
+    // Only SERVER_WAIT_ANSWERED fills the lists.
     if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
     {
         m_CharSelDesc->ItemCount = 0;
@@ -326,7 +329,8 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     AppendStyle(m_ScreenTitle, TEXT_STYLE_SCREEN_TITLE);
     AppendRef(m_ScreenTitle, m_TitleText);
 
-    // Retail repeats ShowDetails(nullptr)'s dash fill here, without the button changes.
+    // ShowDetails(nullptr)'s dash fill once more, without the button changes, as in the
+    // original.
     {
         RenderDisplayList dash;
         AppendTextMaybeXMLRdl(g_DashText, (unsigned)wcslen(g_DashText), dash, false);
@@ -559,7 +563,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
             }
 
             // First press: the confirm box over the page; everything inactive until it answers
-            // (0x3006).
+            // (WIN_MSG_CONFIRM_ANSWER).
             m_DeletePending = 1;
             m_CharScroll->Flags &= ~WIN3D_ACTIVE;
             m_CharSelDesc->Flags &= ~WIN3D_ACTIVE;
@@ -599,8 +603,8 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
 
     if (msg == WIN_MSG_PRESS)
     {
-        // A click on row B (from ListBox::MouseEvent) selects it in both lists when
-        // -1 <= B < count; the details follow even for an out-of-range B.
+        // A click on row b (from CUIListBoxBase::MouseEvent) selects it in both lists when
+        // -1 <= b < count; the details follow even for an out-of-range b.
         int const row = (int)b;
         if (row >= -1 && row < m_CharSelDesc->ItemCount)
             m_CharSelDesc->SelectedIndex = row;
@@ -647,9 +651,10 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
     return false;
 }
 
+// Retail: 0x0056cb40
 void CPageCharacterSelectSingle::RefillLists()
 {
-    // FUN_0056cb40. The same fill as Create's.
+    // The same fill as Create's.
     m_CharSelDesc->ItemCount = 0;
     m_CharSelTime->ItemCount = 0;
     m_CharScroll->SetPage(20.0f);
@@ -685,7 +690,7 @@ void CPageCharacterSelectSingle::RefillLists()
     m_CharScroll->SetPage(20.0f);
     m_CharScroll->SetStep(1.0f);
     m_CharScroll->SetValue(0.0f);
-    UpdateScrollVisibility(); // inlined in retail
+    UpdateScrollVisibility();
     m_CharSelDesc->FirstVisible = (int)m_CharScroll->GetValue();
     m_CharSelTime->FirstVisible = (int)m_CharScroll->GetValue();
 }
@@ -706,11 +711,11 @@ void CPageCharacterSelectSingle::Update()
     if (hover >= -1 && hover < m_CharSelTime->ItemCount)
         m_CharSelTime->HighlightIndex = hover;
 
-    // Not leaving and below 1.0 (DAT_005c89b8) slides in; leaving slides out at any value.
+    // Not leaving and below 1.0 slides in; leaving slides out at any value.
     bool const belowOne = m_SlideT < 1.0;
     if (m_Leaving == 0 && belowOne)
     {
-        // Frame time capped at 0.5 (DAT_005c75e8), 1.3 per second (DAT_005e2a58).
+        // Frame time capped at 0.5, 1.3 per second.
         double dt = GetClientFrameTimeCapped();
         if (dt > 0.5)
             dt = 0.5;
@@ -718,10 +723,10 @@ void CPageCharacterSelectSingle::Update()
 
         PlaceButtonImages(m_ButtonImages, m_SlideT);
 
-        // At or below 0.0, or unordered, the boxes follow SlideT; above, everything arrives.
+        // At or below 0.0, or unordered, the boxes follow m_SlideT; above, everything arrives.
         if (m_SlideT > 0.0)
         {
-            // UpdateScrollVisibility's test is inlined here.
+            // The scroll bar test is UpdateScrollVisibility's.
             Vector const home = {0.0f, 0.0f, 0.0f};
             m_BigBox->SetPosition(&home);
             m_SmallBox->SetPosition(&home);
@@ -750,26 +755,25 @@ void CPageCharacterSelectSingle::Update()
         }
         else
         {
-            // -1.5 is DAT_005e2bb0.
             Vector const bigPosition = {(float)(m_SlideT * -1.5), 0.0f, 0.0f};
             m_BigBox->SetPosition(&bigPosition);
             Vector const smallPosition = {0.0f, (float)m_SlideT, 0.0f};
             m_SmallBox->SetPosition(&smallPosition);
         }
 
-        // -0.5 is DAT_005e2a50, -0.1 DAT_005d5070.
         if (m_SlideT > -0.5 && m_SlideT < -0.1)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
     else if (m_Leaving != 0)
     {
-        // 1.5 per second (DAT_005d3c48), no frame-time cap.
+        // 1.5 per second, no frame-time cap.
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;
 
         PlaceButtonImages(m_ButtonImages, m_SlideT);
 
-        // Not below -0.5, or unordered, the boxes follow; below, the leave ends. Direction 1 asks
-        // IntroFocus to leave the intro base, anything else is state 1.
+        // Not below -0.5, or unordered, the boxes follow; below, the leave ends.
+        // CHAR_SELECT_SINGLE_LEAVE_LOAD asks CIntroFocus to leave the intro base, anything else
+        // is MENU_STATE_MAIN_MENU.
         if (m_SlideT < -0.5)
         {
             m_ButtonImages[0]->HideAndDeactivate();
@@ -791,8 +795,8 @@ void CPageCharacterSelectSingle::Update()
         }
     }
 
-    // Once IntroFocus has left the intro base, the selected row's record becomes the chosen
-    // character (loading screen first), state 0xc.
+    // Once CIntroFocus has left the intro base, the selected row's record becomes the chosen
+    // character (loading screen first), MENU_STATE_ENTER_GAME.
     if (m_IntroBaseLeft == 0)
         return;
     m_IntroBaseLeft = 0;
@@ -806,15 +810,15 @@ void CPageCharacterSelectSingle::Update()
     if (chosen == nullptr)
         return;
     m_CharacterChosen = 1;
-    CharacterID local; // raw copy, then CHARACTER_ID::operator=, as retail
+    CharacterID local; // raw copy, then CharacterID::operator=, as in the original
     memcpy(local.Buffer, chosen->ID.Buffer, sizeof(local.Buffer));
     m_SelectedCharacter = local;
     m_Result = MENU_STATE_ENTER_GAME;
 }
 
+// Retail: 0x0056d310
 bool CPageCharacterSelectSingle::OnEvent(unsigned msgID)
 {
-    // LAB_0056d310 (this = the +0x80 face).
     if (msgID == USER_CANCEL && m_Leaving == 0)
     {
         m_Result = MENU_STATE_MAIN_MENU;
@@ -823,7 +827,6 @@ bool CPageCharacterSelectSingle::OnEvent(unsigned msgID)
     return UIPage::CMasterWin::OnEvent(msgID);
 }
 
-// Retail: 0x0067ae10
 CPageCharacterSelectSingle& GetPageCharacterSelectSingle()
 {
     return g_PageCharacterSelectSingle;

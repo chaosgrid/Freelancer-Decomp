@@ -1,4 +1,4 @@
-// TypeSelect and TextMsgButton: the main-menu button column and its caption buttons. Declared
+// CTypeSelect and CTextMsgButton: the main-menu button column and its caption buttons. Declared
 // in TypeSelect.h.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp.
@@ -22,19 +22,19 @@
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_0067c210 -- set once the multiplayer notice has been accepted.
+    // Set once the multiplayer notice has been accepted.
     unsigned char g_MultiplayerNoticeAccepted = 0;
 
-    // .rdata 0x005e2724 and the WARNING format (0x005e27a0) every ErrorHandler::log_last_error
-    // call of Intro.cpp passes.
+    // The source file and the WARNING format every ErrorHandler::LogLastError call of Intro.cpp
+    // passes.
     char const g_IntroSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
     char g_IntroLastErrorFormat[] = "%s(%d) : WARNING:LastError:%s";
 
-    // DAT_00614ae0 -- 01 in the PE image and never written: the m_IsNetworkAlive call is always
+    // A flag the original sets to 1 and never writes: the m_IsNetworkAlive call is always
     // skipped.
     unsigned char const SKIP_NETWORK_ALIVE_PROBE = 1;
 
-    // DLLVERSIONINFO as the inlined DllGetVersion probe fills it (cbSize = 0x14).
+    // DLLVERSIONINFO as the DllGetVersion probe fills it (cbSize = 0x14).
     struct DllVersionInfo
     {
         DWORD Size;
@@ -53,8 +53,8 @@ namespace
     CTypeSelect g_TypeSelect;
 } // namespace
 
-// Button i's slide position for the current m_AnimTime; retail inlines it in both the
-// slide-in and the slide-out.
+// Button index's slide position for the current m_AnimTime, used by both the slide-in and the
+// slide-out.
 void CTypeSelect::PlaceColumnButton(unsigned index)
 {
     int const count = 6 - (int)index;
@@ -66,9 +66,8 @@ void CTypeSelect::PlaceColumnButton(unsigned index)
                                          (double)COLUMN_STEP_Y);
     position.z = COLUMN_Z;
     Vector staticOffset = {0.0f, 0.0f, 0.0f};
-    // DAT_005e28c8: at or left of -0.455 (or unordered) the button follows the slide and
-    // the mesh is pushed by Offset + m_AnimTime; right of it the button rests at -0.455 and
-    // the mesh at its origin.
+    // At or left of -0.455 (or unordered) the button follows the slide and the mesh is pushed
+    // by offset + m_AnimTime; right of it the button rests at -0.455 and the mesh at its origin.
     if (slideX > -0.45500001311302185)
     {
         position.x = SLIDE_X;
@@ -83,7 +82,7 @@ void CTypeSelect::PlaceColumnButton(unsigned index)
 }
 
 // ---------------------------------------------------------------------------------------
-// TextMsgButton
+// CTextMsgButton
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00566380
@@ -133,9 +132,10 @@ void CTextMsgButton::Init(CWin3D* newParent, wchar_t const* caption, float boxWi
 }
 
 // ---------------------------------------------------------------------------------------
-// TypeSelect
+// CTypeSelect
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x005662a0
 CTypeSelect::CTypeSelect()
     : NextState(MENU_STATE_NONE)
     , m_Version(nullptr)
@@ -148,9 +148,9 @@ CTypeSelect::CTypeSelect()
     , m_Animating(0)
     , m_Phase(0)
 {
-    // FUN_005662a0 (vftables 0x005e27cc / 0x005e27c4). Retail leaves +0x80, +0x534..+0x548 and
-    // +0x554..+0x570 unwritten; the instance is static storage (zero), which the member
-    // initialisers reproduce.
+    // The original leaves NextState, m_Statics, m_Version and the poll and slide members
+    // unwritten; the instance is static storage (zero), which the member initialisers
+    // reproduce.
     for (unsigned index = 0; index < 5; ++index)
         m_Statics[index] = nullptr;
 }
@@ -170,7 +170,7 @@ CTypeSelect::~CTypeSelect()
 
 unsigned char CTypeSelect::ProbeMultiplayerAvailable()
 {
-    // CDPClient::GetClient on g_LoginMgr's CDPClient base (DAT_0067e7bc).
+    // CDPClient::GetClient on g_LoginMgr's CDPClient base.
     if (g_LoginMgr.GetClient() == nullptr)
         return 0;
     if (SKIP_NETWORK_ALIVE_PROBE != 0 || m_IsNetworkAlive == nullptr)
@@ -189,7 +189,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
 
     if (m_SensApi == nullptr)
     {
-        // DllGetVersion of shdocvw.dll, inlined.
+        // DllGetVersion of shdocvw.dll.
         DWORD major;
         DWORD minor;
         bool haveVersion = false;
@@ -229,14 +229,14 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
         }
         else
         {
-            // Retail jumps straight to the version test with whatever the locals held; they are
-            // stack slots the probe owns, so this branch is never taken.
+            // The original goes straight to the version test with whatever the locals held;
+            // the locals are always writable, so this branch is never taken.
             major = 0;
             haveVersion = true;
         }
         (void)minor;
 
-        // Version 5 or later -> sensapi.dll!m_IsNetworkAlive.
+        // Version 5 or later -> sensapi.dll!IsNetworkAlive.
         if (haveVersion && major >= 5)
         {
             m_SensApi = LoadLibraryA("sensapi.dll");
@@ -266,7 +266,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
         }
     }
 
-    m_Buttons[2].SetEnabled(ProbeMultiplayerAvailable()); // +0x34a, Multiplayer
+    m_Buttons[2].SetEnabled(ProbeMultiplayerAvailable()); // Multiplayer
     m_PollIntervalMs = 1000;
     m_LastPollMs = timeGetTime();
     return true;
@@ -334,7 +334,7 @@ void CTypeSelect::Update()
 
     if (slideIn)
     {
-        // dt capped at 0.5 (DAT_005c75e8), times 1.5 (DAT_005d3c48).
+        // dt capped at 0.5, times 1.5.
         double dt = GetClientFrameTimeCapped();
         if (dt > 0.5)
             dt = 0.5;
@@ -357,7 +357,7 @@ void CTypeSelect::Update()
     if (m_AnimTime < 0.0 && m_AnimTime > -0.40000000000000002)
         PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 
-    // At or below -0.9 (DAT_005e1b90) the column is hidden; on the second such frame the
+    // At or below -0.9 the column is hidden; on the second such frame the
     // pending command becomes the next state.
     if (!(m_AnimTime <= -0.90000000000000002))
         return;
@@ -403,7 +403,8 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 
     case MENU_STATE_MULTIPLAYER:
     {
-        // Multiplayer. Until it has been accepted once, the online-play notice (IDS 0x601eb);
+        // Multiplayer. Until it has been accepted once, the online-play notice
+        // (IDS_MP_ESRB_NOTICE);
         // declined -> true, nothing started, the latch left clear.
         if (g_MultiplayerNoticeAccepted == 0)
         {
@@ -434,7 +435,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
             g_InternetServerList = 1;
         g_LoginMgr.ResetServerLists();
 
-        // The slide-out of case 3, inlined.
+        // The slide-out of MENU_STATE_LOAD_GAME.
         if (m_Animating != 0)
             return false;
         m_PendingCommand = (int)a;
@@ -458,16 +459,16 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
     }
 }
 
+// Retail: 0x00566fc0
 bool CTypeSelect::OnEvent(unsigned msgID)
 {
-    // FUN_00566fc0: USER_CANCEL (0xf) raises NN_Exit.
+    // USER_CANCEL raises NN_Exit.
     if (msgID != USER_CANCEL)
         return false;
     RequestClientQuitDialog();
     return true;
 }
 
-// Retail: 0x0067b780
 CTypeSelect& GetTypeSelect()
 {
     return g_TypeSelect;

@@ -11,12 +11,12 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Network/LoginMgr.h"
-#include "Interface/UISounds.h"         // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
+#include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNError.h"
 #include "PageCharacterSelect.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"
-#include "Interface/Controls/ToolTipHoverInfo.h"        // ToolTipHoverInfo
+#include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Interface/UIPage/UIRichTextWin.h"
 #include "Interface/UIPage/UITextEdit.h"
 #include "Interface/UIPage/UITextMsgButton.h"
@@ -35,7 +35,7 @@
 
 #include <stdint.h>
 #include <string.h>
-#include <wchar.h>                // wcscmp, wcscpy
+#include <wchar.h>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -43,22 +43,20 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067a890.
     CPageCharacterCreate g_PageCharacterCreate(&g_CharacterCreateSelection.Info);
 
-    // .rdata 0x005e1b1c -- the FDUMP source name.
+    // The FDUMP source name.
     char const g_CharCreateCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\CharCreate.cpp";
 
-    // .rdata 0x005e1b7c.
     wchar_t const g_Higeneko[] = L"higeneko";
-    // .data 0x00614344 -- the same word in hiragana (U+3072 U+3052 U+306D U+3053).
+    // The same word in hiragana (U+3072 U+3052 U+306D U+3053).
     wchar_t const g_HigenekoKana[] = L"\x3072\x3052\x306d\x3053";
 
-    // .data 0x00614338 -- the characters the name box refuses. Create passes a count of 5, so
-    // the terminator is in the set too.
+    // The characters the name box refuses. Create passes a count of 5, so the terminator is in
+    // the set too.
     wchar_t const g_NameFilter[] = L" \t\r\n";
 
-    // .rdata 0x005cef90 -- the name box's prefix text.
+    // The name box's prefix text.
     wchar_t const g_Space[] = L" ";
 
     // The eight caption loads of Create: the load's result is not tested, the trailing paragraph
@@ -100,7 +98,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x0067a890
 CPageCharacterCreate& GetPageCharacterCreate()
 {
     return g_PageCharacterCreate;
@@ -108,6 +105,7 @@ CPageCharacterCreate& GetPageCharacterCreate()
 
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x0055fea0
 CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
     : UIPage::CMasterWin(m_Desc.GetPageData())
     , m_Result(0)
@@ -126,8 +124,8 @@ CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
     , m_Title(nullptr)
     , m_NameLabel(nullptr)
 {
-    // FUN_0055fea0. Retail leaves +0xd8..+0xfc unwritten; the static object starts zeroed, which
-    // is what the initialisers above reproduce.
+    // The original leaves the slide, leave and data frame members unwritten; the static object
+    // starts zeroed, which is what the initialisers above reproduce.
 }
 
 // Retail: 0x005600c0
@@ -163,13 +161,14 @@ void CPageCharacterCreate::Destroy()
     UIPage::CMasterWin::Destroy();
 }
 
+// Retail: 0x00560310
 bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 {
-    // FUN_00560310. MasterWin::Create with no payload; its result is not tested.
+    // CMasterWin::Create with no payload; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
-    // In retail's lookup order.
+    // In the original's lookup order.
     m_DataFrame = static_cast<CUIWinObject*>(FindWidget("DataFrame"));
     m_BaseCostume = static_cast<CUIWinDeform*>(FindWidget("BaseCostume"));
     m_Back = static_cast<CUITextMsgButton*>(FindWidget("Back"));
@@ -206,15 +205,15 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_BaseCostume->PoseZ = -6.0f;
     m_BaseCostume->PoseHeight = -0.9f;
 
-    // The preview camera's half horizontal fov is the scene camera's (DAT_0067dc90) scaled by the
-    // ratio of the viewport widths, computed in double and stored as float.
+    // The preview camera's half horizontal fov is the scene camera's scaled by the ratio of the
+    // viewport widths, computed in double and stored as float.
     CSpaceCamera* const scene = Win3DGetCamera();
     int const sceneWidth = scene->Viewport[2] - scene->Viewport[0];
     CSpaceCamera* const preview = &m_BaseCostume->Camera;
     int const* const previewRect = AsCamera(preview)->GetViewport();
     int const previewWidth = previewRect[2] - previewRect[0];
-    // Port-only Hor+: the scene's +0x98 is its angle on a 4:3 surface, so the width it spans
-    // is the scene width over the Hor+ factor (retail divides by the scene width itself).
+    // Hor+: the scene's HalfFovXDeg is its angle on a 4:3 surface, so the width it spans is the
+    // scene width over the Hor+ factor (the original divides by the scene width itself).
     preview->SetHalfFovX((float)((double)previewWidth *
                                     (double)scene->HalfFovXDeg /
                                     ((double)sceneWidth / SpaceCameraHorPlusScale(scene))));
@@ -290,7 +289,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
     NewCharPackage const* const package = NewChar::g_TheDB->FindPackage(m_Selection->PackageID);
     if (package != nullptr)
     {
-        // Retail formats the money through a basic_stringstream<unsigned short>.
+        // The original formats the money through a basic_stringstream<unsigned short>.
         AppendStyle(m_StartingDesc, TEXT_STYLE_LIST);
         AppendRef(m_StartingDesc, m_MoneyLabelText);
         AppendParagraph(m_StartingDesc);
@@ -349,8 +348,8 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         body.PlayAnimation(it->c_str(), 0, 0.0f, 1.0f, 2);
     }
 
-    // 0.1 s of animation in steps of at most 0.2f (DAT_005d043c; 0.2f when unordered). The step
-    // body is FUN_004cba60's. The loop tests the double difference, before it is rounded to float.
+    // 0.1 s of animation in steps of at most 0.2f (0.2f when unordered). The loop tests the
+    // double difference, before it is rounded to float.
     float remaining = 0.1f;
     for (;;)
     {
@@ -362,7 +361,6 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
             break;
     }
 
-    // FUN_004c9a30's body.
     body.StopAnimations();
 
     for (std::vector<std::string>::const_iterator it = pilot->BodyAnims.begin();
@@ -444,9 +442,9 @@ bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned a, unsigned /*B
     return false;
 }
 
+// Retail: 0x00561700
 bool CPageCharacterCreate::OnEvent(unsigned msgID)
 {
-    // LAB_00561700 (RET 4, this = the +0x80 face).
     if (msgID == USER_CANCEL)
     {
         m_LeaveDirection = CHAR_CREATE_LEAVE_BACK;
@@ -456,10 +454,11 @@ bool CPageCharacterCreate::OnEvent(unsigned msgID)
     return false;
 }
 
+// Retail: 0x00561730
 bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_00561730 (RET 4): a single press (any button) drops the name box's focus and gives it back
-    // when the mouse ray hits the box. Always false.
+    // A single press (any button) drops the name box's focus and gives it back when the mouse
+    // ray hits the box. Always false.
     if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
 
@@ -502,11 +501,11 @@ void CPageCharacterCreate::Update()
     m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName != 0);
     m_SelectShip->SetInteractive((unsigned char)m_SelectShip->HasFlag(WIN3D_ACTIVE));
 
-    // The compares below follow retail's x87 tests: an unordered m_SlideT skips the slide-in
-    // (1.0, DAT_005c89b8), counts as arrived (0.0) and plays no sound.
+    // The compares below follow the original's x87 tests: an unordered m_SlideT skips the
+    // slide-in, counts as arrived and plays no sound.
     if (m_SlideT <= 1.0 && m_Leaving == 0)
     {
-        // A frame time of 0.5 or more (DAT_005c75e8) does not advance the slide; rate DAT_005d3c48.
+        // A frame time of 0.5 or more does not advance the slide.
         double const dt = GetClientFrameTimeCapped();
         if (dt < 0.5)
             m_SlideT = dt * 1.5 + m_SlideT;
@@ -541,7 +540,7 @@ void CPageCharacterCreate::Update()
             m_SlideT = 2.0;
         }
 
-        // Sound strictly between -0.8 (DAT_005d5078) and -0.1 (DAT_005d5070).
+        // Sound strictly between -0.8 and -0.1.
         if (m_SlideT > -0.8 && m_SlideT < -0.1)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
@@ -561,12 +560,14 @@ void CPageCharacterCreate::Update()
                                       m_DataFrameHome.z};
         m_DataFrame->SetPosition(&framePosition);
 
-        // -0.9 is DAT_005e1b90; unordered keeps sliding.
+        // Unordered keeps sliding.
         if (m_SlideT <= -0.9)
         {
-            // Retail's unsigned switch: back -> the character list, other values above
-            // NAME_IN_USE -> none; NAME_IN_USE -> NN_Error 0x738 then the character list;
-            // created -> the character list; failed -> server select.
+            // An unsigned switch, as in the original: CHAR_CREATE_LEAVE_BACK -> the character
+            // list, other values above CHAR_CREATE_LEAVE_NAME_IN_USE -> none;
+            // CHAR_CREATE_LEAVE_NAME_IN_USE -> the IDS_ERR_CHARACTER_NAME_IN_USE error, then the
+            // character list; CHAR_CREATE_LEAVE_CREATED -> the character list;
+            // CHAR_CREATE_LEAVE_FAILED -> server select.
             unsigned const direction = (unsigned)m_LeaveDirection;
             if (direction > CHAR_CREATE_LEAVE_NAME_IN_USE)
             {
@@ -590,7 +591,7 @@ void CPageCharacterCreate::Update()
         }
     }
 
-    // Retail inlines Win3D's Update here.
+    // Win3D's Update.
     CWin3D::Update();
 }
 
