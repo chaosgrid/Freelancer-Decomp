@@ -10,15 +10,15 @@
 #include "X86Math/X86Math.h"
 
 #include "Common/Object.h"
-#include "Common/IObjDB.h"   // IObjDB::FindByID (the ring hop)
+#include "Common/IObjDB.h"
 #include "Common/Csys.h"
-#include "Common/IObjInspectImpl.h"    // IObjRW / IObjInspect / IObjAffect
+#include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
 #include "Common/Universe.h"
 #include "ivp_physics/ivp_controller.h"
-#include "Math/X87Trig.h"        // retail's inline FSIN / FCOS (BuildRingTransform)
+#include "Math/X87Trig.h"
 
 #include <math.h>
 #include <string.h>
@@ -27,8 +27,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Out = MatrixToQuaternion(In) through the 3D math engine (slot 0x50, no
-    // null test); returns &Out.
+    // out = MatrixToQuaternion(in) through the 3D math engine (no null test); returns &out.
     // Retail: 0x0628b070
     Quaternion* MatrixToQuaternionViaMathEngine(Quaternion& out, Matrix const& in)
     {
@@ -38,18 +37,19 @@ namespace
     }
 } // namespace
 
-// Retail re-derives the watched traveller (`head ? head - 8 : 0`) at every use; TradelaneObj() is
-// that expression, and nothing between two uses changes it.
+// The original re-derives the watched traveller at every use; TradelaneObj() is that
+// expression, and nothing between two uses changes it.
 IObjRW* CLaneAction::TradelaneObj() const
 {
     return const_cast<IObjRW*>(static_cast<IObjRW const*>(m_TradelaneObjWatcher.Target()));
 }
 
+// Retail: 0x062c1220
 CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* inExitRing, IObjRW* inTradelaneObj,
                        bool fastExit, float inSpeed)
 {
-    // FUN_062c1220. Deviation: retail leaves +0xcc..+0xe7 (filled by InitializeApproach)
-    // unwritten; the port zeroes them.
+    // The original leaves the captured pose (filled by InitializeApproach) unwritten; here it
+    // starts at zero.
     m_CapturedShipPos = Vector{ 0.0f, 0.0f, 0.0f };
     memset(&m_CapturedShipOrient, 0, sizeof(m_CapturedShipOrient));
 
@@ -62,8 +62,8 @@ CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* i
 
     m_TradelaneObjWatcher.Set(inTradelaneObj);
 
-    m_EntranceRing = inEntranceRing;   // +0x1c (retail +0x20)
-    m_ExitRing = inExitRing;           // +0x20 (retail +0x24)
+    m_EntranceRing = inEntranceRing;
+    m_ExitRing = inExitRing;
 
     // Set only when the ring after the entrance ring is the exit ring. No null tests.
     m_HPLeftLane = 1;
@@ -75,8 +75,8 @@ CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* i
     BuildRingTransform(m_EntranceRing, m_LegStartXform);
     BuildRingTransform(m_ExitRing, m_LegEndXform);
 
-    m_RingApproachValid = fastExit ? 1 : 0;   // +0x93 (retail +0x97)
-    m_Speed = inSpeed;                          // +0x94 (retail +0x98)
+    m_RingApproachValid = fastExit ? 1 : 0;
+    m_Speed = inSpeed;
     m_LaneState = LANE_STOPPED;
     m_ExitFlag = 0;
     m_TransitElapsed = 0.0f;
@@ -87,14 +87,15 @@ CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* i
     InitializeApproach();
 }
 
+// Retail: 0x062c1420
 CLaneAction::~CLaneAction()
 {
-    // FUN_062c1420: member and base destructors only.
+    // Member and base destructors only.
 }
 
+// Retail: 0x062c13f0
 bool CLaneAction::Update(float dt)
 {
-    // FUN_062c13f0. m_LaneState is +0x8c, retail +0x90 (+0x80 from the IAction base).
     (void)dt;
     return m_LaneState != LANE_STOPPED;
 }
@@ -127,29 +128,29 @@ void CLaneAction::Stop(char skipStopTradelane)
             eq->EnableCollisionsR(true);
 
             if (skipStopTradelane == 0)
-                rw->StopTradelane();          // IObjAffect slot 26
+                rw->StopTradelane();
 
             (void)rw->Cobject();               // result dropped
-            rw->SetThrottle(1.0f);            // IObjAffect slot 0
+            rw->SetThrottle(1.0f);
         }
     }
     m_LaneState = LANE_STOPPED;
 }
 
+// Retail: 0x062c1880
 void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform)
 {
-    // FUN_062c1880. Retail calls the traveller's get_orientation and drops the result.
+    // As in the original, the traveller's GetOrientation is called and its result dropped.
     (void)TradelaneObj()->GetOrientation();
 
     outXform.Ring = ring;
 
-    // get_hardpoint is slot 48.
     Vector hpPos;
     Matrix hpRightOrient;
     ring->GetHardpoint("HpRightLane", &hpPos, &hpRightOrient);
     outXform.Pos = hpPos;
 
-    if (m_HPLeftLane != 0)   // +0x92 (retail +0x96)
+    if (m_HPLeftLane != 0)
     {
         outXform.Orient = hpRightOrient;
         return;
@@ -160,7 +161,7 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
     ring->GetHardpoint("HpLeftLane", &hpPos, &hpLeftOrient);
     outXform.Pos = hpPos;
 
-    // DAT_0639e2d0: float pi widened, not M_PI; cos and sin each rounded to float.
+    // Float pi widened to double, not M_PI; cos and sin each rounded to float.
     double const angle = 3.1415927410125732;
     float const cosA = X87CosF(angle);
     float const sinA = X87SinF(angle);
@@ -168,7 +169,7 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
                       0.0f, 1.0f, 0.0f,
                       -sinA, 0.0f, cosA);
 
-    // MulMatrix (slot 0x20), no null test.
+    // No null test on the math engine.
     Matrix turned;
     Acquire3DMathEngine()->MulMatrix(turned, rotY, hpRightOrient);
     outXform.Orient = turned;
@@ -194,19 +195,19 @@ void CLaneAction::InitializeApproach()
     }
     else
     {
-        // LANE_SPIN_UP: the traveller's speed / 2500 through the inlined 0x5f3759df fast length.
+        // LANE_SPIN_UP: the traveller's speed / 2500 through the fast inverse-square-root
+        // length, written out.
         m_LaneState = LANE_SPIN_UP;
 
         Vector const vel = TradelaneObj()->GetVelocity();   // no null test
 
-        // S stays unrounded; only its float image seeds the guess.
+        // speedSq stays unrounded; only its float image seeds the guess.
         double const speedSq = ((double)vel.x * vel.x + (double)vel.y * vel.y) + (double)vel.z * vel.z;
         float const speedSqImage = (float)speedSq;
         int bits = BitCast<int>(speedSqImage);
         bits = 0x5f3759df - (bits >> 1);
         float const guess = BitCast<float>(bits);
-        // 1.5f DAT_0639e6d0, 0.5f DAT_0639c13c, 2500.0f DAT_0639f3cc; one rounding into each of
-        // m_TransitRampTarget and m_TransitRamp.
+        // One rounding into each of m_TransitRampTarget and m_TransitRamp.
         double const refine = 1.5 - (((double)guess * guess) * speedSq) * 0.5;
         double const ramp = ((speedSq / 2500.0) * refine) * guess;
         m_TransitRampTarget = (float)ramp;
@@ -215,8 +216,8 @@ void CLaneAction::InitializeApproach()
 
     IObjRW* const traveller = TradelaneObj();
 
-    // No null tests on the cobject() result or the CEqObj narrowing.
-    CObject* const dock = (CObject*)traveller->Cobject();                 // slot 84 (+0x150)
+    // No null tests on the Cobject() result or the CEqObj narrowing.
+    CObject* const dock = (CObject*)traveller->Cobject();
     dock->EnableCollisionsR(false);
     CEqObj* const dockEq = ObjectCast<CEqObj>(dock, CObject::CLASS_EQ_OBJ);
     dockEq->SetControlExclusion(3);
@@ -224,14 +225,15 @@ void CLaneAction::InitializeApproach()
 
     Quaternion quatOut{};
     MatrixToQuaternionViaMathEngine(quatOut, traveller->GetTransform().rotation);
-    m_CapturedShipOrient = quatOut;   // +0xd4 (retail +0xd8)
+    m_CapturedShipOrient = quatOut;
 
     m_CapturedShipPos = traveller->GetPosition();
 }
 
+// Retail: 0x062c1660
 void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransform const& b, float* outProgress, Transform* outResult)
 {
-    // FUN_062c1660. No null test on the traveller. Delta is rounded per component; its length
+    // No null test on the traveller. delta is rounded per component; its length
     // (sum z, y, x) is tested unrounded and divided by as a float.
     Vector const objPos = TradelaneObj()->GetPosition();
 
@@ -240,7 +242,7 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
         sqrt(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
     float const segLen = (float)segLenUnrounded;
 
-    // DAT_0639f418; unordered takes the degenerate branch.
+    // Unordered takes the degenerate branch.
     if (!(segLenUnrounded > 1e-05))
     {
         *outProgress = 0.0f;
@@ -249,7 +251,7 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
         return;
     }
 
-    // Retail recomputes the length; the reciprocal stays unrounded.
+    // As in the original, the length is computed again; the reciprocal stays unrounded.
     double const invLen =
         1.0 / sqrt(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
     Vector const dir{ (float)(delta.x * invLen), (float)(delta.y * invLen), (float)(delta.z * invLen) };
@@ -278,14 +280,13 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         return;
     }
 
-    // Slot 4 shares slot 3's body (IObjInspectImpl.h), so this is the full transform; read by
-    // the formation-leader check below.
+    // The full transform, read by the formation-leader check below.
     Transform const snapshot = TradelaneObj()->GetTransform();
 
     float const dt = eventSim->delta_time;
     m_TransitElapsed = m_TransitElapsed + dt;
 
-    // Retail also builds an identity transform on the stack (FUN_062748a0) that nothing reads.
+    // The original also builds an identity transform on the stack that nothing reads.
 
     float progress = 0.0f;
 
@@ -301,7 +302,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
 
         if (m_ExitFlag != 0)
         {
-            // A yaw of Dt * -0.56 (double DAT_0639f460); cos rounded to float, sin not.
+            // A yaw of dt * -0.56; cos rounded to float, sin not.
             double const angle = (double)dt * -0.56;
             float const cosA = X87CosF(angle);
             double const sinA = X87Sin(angle);
@@ -316,13 +317,13 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
                 turn.e[row][2] = (float)((double)c0 * sinA + (double)cosA * c2);
             }
 
-            // MulMatrix (slot 0x20), no null test.
+            // No null test on the math engine.
             Matrix turned;
             Acquire3DMathEngine()->MulMatrix(turned, turn, m_LanePose.rotation);
             m_LanePose.rotation = turned;
         }
 
-        // 0.4 is DAT_0639f458. The unrounded value is compared; greater or unordered goes on.
+        // The unrounded value is compared; greater or unordered goes on.
         double const newRamp =
             (double)m_TransitRamp - ((double)m_ExitRampStart - (double)m_TransitRampTarget * 0.4) * dt;
         m_TransitRamp = (float)newRamp;
@@ -365,7 +366,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         // Ring hop; unordered skips.
         if (progress >= 1.0f)
         {
-            // No null test on the CSimple narrowing (m_ObjectDB +0xac).
+            // No null test on the CSimple narrowing.
             CObject const* const resolved = TradelaneObj()->Cobject();
             CSimple const* const simple = ObjectCast<CSimple>(resolved, CObject::CLASS_SIMPLE);
             IObjDB* const objDB = simple->GetObjectDatabase();
@@ -379,9 +380,9 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
 
                 if (nextRingID != 0)
                 {
-                    BuildRingTransform(objDB->FindByID(&nextRingID), m_LegEndXform);   // IObjDB slot 1
+                    BuildRingTransform(objDB->FindByID(&nextRingID), m_LegEndXform);
 
-                    progress = (float)fmod((double)progress, 1.0);   // _CIfmod
+                    progress = (float)fmod((double)progress, 1.0);
 
                     if (m_LaneState != LANE_LAST_LEG)
                     {
@@ -424,7 +425,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
 
         if (haveOffset)
         {
-            // Math engine slot 0x30, no null test.
+            // No null test on the math engine.
             offset.z = 0.0f;
             Vector rotated{ 0.0f, 0.0f, 0.0f };
             Acquire3DMathEngine()->Rotate(rotated, m_LanePose, offset);
@@ -445,7 +446,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
                 Vector backward{ -snapshot.rotation.e[0][2], -snapshot.rotation.e[1][2], -snapshot.rotation.e[2][2] };
                 Vector const& leaderPos = formationLeader->GetPosition();
 
-                // FUN_06347e60 length, unrounded; each component rounded.
+                // Length unrounded; each component rounded.
                 double const invLen = 1.0 / sqrt(((double)backward.x * backward.x + (double)backward.y * backward.y)
                                                  + (double)backward.z * backward.z);
                 backward.x = (float)(backward.x * invLen);
@@ -459,7 +460,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
                                           + (double)backward.z * snapshot.translation.z)
                                          + (double)backward.y * snapshot.translation.y;
 
-                // DAT_0639f450; unordered does not exit.
+                // Unordered does not exit.
                 if (selfAlong + -leaderAlong > -500.0)
                 {
                     m_LaneState = LANE_LEAVING;
@@ -472,7 +473,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     // Speed schedule.
     if (m_LaneState == LANE_SPIN_UP)
     {
-        // 0.125 is DAT_0639f440; the unrounded sum is compared (unordered stays in LANE_SPIN_UP).
+        // The unrounded sum is compared (unordered stays in LANE_SPIN_UP).
         double const ramped = (double)dt * 0.125 + m_TransitRamp;
         m_TransitRamp = (float)ramped;
         if (ramped >= 1.0)
@@ -487,7 +488,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     }
     else if (m_LaneState == LANE_LAST_LEG)
     {
-        // 400 is the double DAT_0639f448, 2500.0f DAT_0639f3cc.
+        // The ramp falls from 1 to 400 / 2500 over the last leg.
         m_TransitRamp = (float)(1.0 - (1.0 - 400.0 / 2500.0) * progress);
     }
 
@@ -506,7 +507,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     m_CapturedShipPos.y = dy + m_CapturedShipPos.y;
     m_CapturedShipPos.z = (float)(dz + m_CapturedShipPos.z);
 
-    // For the first 3 s (double DAT_0639f438) of LANE_SPIN_UP, blend from the captured pose.
+    // For the first 3 s of LANE_SPIN_UP, blend from the captured pose.
     if (m_LaneState == LANE_SPIN_UP && m_TransitElapsed < 3.0)
     {
         CI3DMathEngine* const math = Acquire3DMathEngine();
@@ -514,7 +515,6 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         Quaternion laneQuat;
         math->MatrixToQuaternion(laneQuat, m_LanePose.rotation);
 
-        // 1/3 is the double DAT_0639e0e8.
         float const blend = (float)((double)m_TransitElapsed * (1.0 / 3.0));
 
         Quaternion blended;
@@ -543,6 +543,6 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         static_cast<CShip*>(committed)->SetTradelaneSpeed(laneSpeed);
     }
 
-    // cobject() again, no null test; beam_object is CObject slot 0x7c.
+    // Cobject() again, no null test.
     ((CObject*)TradelaneObj()->Cobject())->BeamObject(m_LanePose.translation, m_LanePose.rotation, true);
 }

@@ -28,10 +28,11 @@ CMine::~CMine()
 {
 }
 
+// Retail: 0x062aca30
 void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // FUN_062aca30. Name is _itoa(OwnerId, radix 24). No null test on the archetype and no
-    // zero test on the mass.
+    // The name is _itoa(the owner, radix 24). No null test on the archetype and no zero test
+    // on the mass.
     PhySys::CreateParms phy;
     _itoa((int)GetOwner(), phy.Name, 0x18);
 
@@ -41,7 +42,7 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
-    // World-space AngularVelocity rotated into object space.
+    // World-space angularVelocity rotated into object space.
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
@@ -57,9 +58,9 @@ void CMine::ExpireSafeTime()
     PhySys::SetCollisionGroup(this, "");
 }
 
+// Retail: 0x06262d50
 Archetype::CMineArchetype const* CMine::Minearch()
 {
-    // FUN_06262d50 (ICF fold)
     return static_cast<Archetype::CMineArchetype const*>(GetArchetype());
 }
 
@@ -76,9 +77,10 @@ CCounterMeasure::~CCounterMeasure()
 {
 }
 
+// Retail: 0x062a85a0
 void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // FUN_062a85a0. The same body as CMine::init_physics.
+    // The same body as CMine::InitPhysics.
     PhySys::CreateParms phy;
     _itoa((int)GetOwner(), phy.Name, 0x18);
 
@@ -96,14 +98,15 @@ int CCounterMeasure::Update(float dt, unsigned flags)
     return CProjectile::Update(dt, flags);
 }
 
+// One body with CMine::ExpireSafeTime in the original.
+// Retail: 0x062aca10
 void CCounterMeasure::ExpireSafeTime()
 {
-    // FUN_062aca10 (ICF-folded with CMine)
     PhySys::SetCollisionGroup(this, "");
 }
 
+// Retail: 0x06262d50
 Archetype::CCounterMeasureArchetype const* CCounterMeasure::CountermeasureArch()
 {
-    // FUN_06262d50 (ICF fold)
     return static_cast<Archetype::CCounterMeasureArchetype const*>(GetArchetype());
 }

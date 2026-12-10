@@ -6,23 +6,21 @@
 
 #include "Common/ActionDB.h"
 
-// LaneRingTransform -- the lane frame at one ring, 0x34 bytes, LaneAction+0x28 (the current
-// leg's start ring) and +0x5c (its end ring). The ctor (062c1268-062c12b2) seeds an identity Orient and a zero Pos;
-// LaneAction::BuildRingTransform (062c1880) fills all three fields.
+// LaneRingTransform -- the lane frame at one ring: CLaneAction::m_LegStartXform (the current
+// leg's start ring) and m_LegEndXform (its end ring). The CLaneAction constructor seeds an
+// identity Orient and a zero Pos; CLaneAction::BuildRingTransform fills all three fields.
 struct LaneRingTransform
 {
-    IObjInspect const* Ring;  // +0x00: the ring object
-    Matrix Orient;            // +0x04: the "HpRightLane" hardpoint orientation; turned 180 degrees
-                              //        about Y when LaneAction::m_HPLeftLane is zero
-    Vector Pos;               // +0x28: the "HpRightLane" hardpoint position, or "HpLeftLane"'s
-                              //        when m_HPLeftLane is zero
+    IObjInspect const* Ring;  // the ring object
+    // The "HpRightLane" hardpoint orientation; turned 180 degrees about Y when
+    // CLaneAction::m_HPLeftLane is zero.
+    Matrix Orient;
+    // The "HpRightLane" hardpoint position, or "HpLeftLane"'s when m_HPLeftLane is zero.
+    Vector Pos;
 };
 
-// LaneAction — tradelane transit action controller (0x51960 / 0x62c1220)
-// Not exported by retail (no LaneAction name in its export table). The offsets below are 4
-// lower than retail's: the port's PhySys::CController base is 4 bytes smaller than retail's
-// (retail sizeof 0xfc).
-// Retail size 0xfc (port 0xf4).
+// The trade lane transit controller: carries the traveller from ring to ring. Not exported
+// by the original.
 class CLaneAction : public PhySys::CController, public IAction  // retail: LaneAction
 {
 public:
@@ -30,30 +28,28 @@ public:
                bool fastExit, float speed);
     virtual ~CLaneAction();
 
-    // The watched tradelane traveller: Watchable is IObjRW's third base (+8), so retail's
-    // `head ? head - 8 : 0` is this downcast. Retail re-derives it at every use.
+    // The watched trade lane traveller: CWatchable is IObjRW's third base, so the watcher's
+    // target downcast to IObjRW. The original re-derives it at every use.
     IObjRW* TradelaneObj() const;
 
     virtual char const* GetID() const override { return "LaneAction"; }
 
-    // IAction slot 1 (reached through the IAction sub-object at +0xc): the action
-    // stays in the owner's ActionDB while m_LaneState is nonzero.
+    // IAction::Update: the action stays in the owner's ActionDB while m_LaneState is nonzero.
     virtual bool Update(float dt) override;
 
     // The ctor's last step -- picks the start state and ramp, takes the traveller out
     // of collisions and control, registers this controller and captures the start pose.
     void InitializeApproach();
 
-    // Fills OutXform from the ring's lane hardpoints.
+    // Fills outXform from the ring's lane hardpoints.
     void BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform);
 
-    // 062c1660: projects the traveller onto the A.Pos -> B.Pos segment. *OutProgress is the
-    // fraction along it; *OutResult gets A.Orient and the projected point. Retail returns AL = 1,
-    // which its only caller (062c1c0f) ignores.
+    // Projects the traveller onto the a.Pos -> b.Pos segment. *outProgress is the fraction
+    // along it; *outResult gets a.Orient and the projected point. The original returns 1,
+    // which its only caller ignores.
     void ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransform const& b, float* outProgress, Transform* outResult);
 
-    // PhySys::Controller slot 4 (RET 0x8): the per-tick lane drive. Reads
-    // EventSim->delta_time only.
+    // The PhySys controller's per-tick lane drive. Reads eventSim->delta_time only.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
@@ -61,20 +57,19 @@ public:
     LaneRingTransform const& GetLegStartXform() const { return m_LegStartXform; }
 
 private:
-    // Member offsets in the comments are 4 lower than the original's (see above); the port
-    // leaves out the unused members noted below.
-    BaseWatcher m_TradelaneObjWatcher;  // +0x14  watches the tradelane object's Watchable (+8)
+    // The unused members of the original are left out, as noted below.
+    BaseWatcher m_TradelaneObjWatcher;  // watches the trade lane traveller's CWatchable
     IObjInspect const* m_EntranceRing;
     IObjInspect const* m_ExitRing;
-    // +0x24 / +0x58: the current leg. Built from m_EntranceRing / m_ExitRing by the ctor; at each
+    // The current leg. Built from m_EntranceRing / m_ExitRing by the constructor; at each
     // ring hop the end frame becomes the start frame and the end frame is rebuilt from the next
     // ring (m_LegEndXform.Ring is nulled when there is none).
     LaneRingTransform m_LegStartXform;
     LaneRingTransform m_LegEndXform;
 
-    // +0x8c values. 4 is entered by RequestExit, a damaged or missing next ring, the end of the
-    // lane or a departed formation leader; at 5 do_simulation_controller calls stop(0) in the
-    // same tick.
+    // m_LaneState values. LANE_LEAVING is entered by RequestExit, a damaged or missing next
+    // ring, the end of the lane or a departed formation leader; at LANE_DONE
+    // do_simulation_controller calls Stop(0) in the same tick.
     enum
     {
         LANE_STOPPED = 0,
@@ -85,47 +80,48 @@ private:
         LANE_DONE = 5,
     };
     unsigned int m_LaneState;
-    unsigned char m_ExitFlag;          // +0x90: set with LANE_LEAVING; turns the pose while leaving
+    unsigned char m_ExitFlag;          // set with LANE_LEAVING; turns the pose while leaving
 
-    // The original has a byte here (+0x91, retail +0x95) that the constructor zeroes; nothing reads it.
-    // +0x92: 1 when the ring after the entrance ring (traverse_rings forward) is the exit
-    // ring. It is the direction for every later traverse_rings, and BuildRingTransform takes
+    // The original has a byte here that the constructor zeroes; nothing reads it.
+    // 1 when the ring after the entrance ring (TraverseRings forward) is the exit
+    // ring. It is the direction for every later TraverseRings, and BuildRingTransform takes
     // the "HpLeftLane" position and turns the frame 180 degrees when it is zero.
     unsigned char m_HPLeftLane;
-    unsigned char m_RingApproachValid; // +0x93: the ctor's bool (go_tradelane's bFastExit);
-                                      // InitializeApproach starts at state 2 instead of 1
-    float m_Speed;                      // +0x94: the ctor's float (go_tradelane's); no reader in
-                                      // 062c1220..062c242a
+    // The constructor's fastExit (GoTradelane's); InitializeApproach starts at LANE_CRUISE
+    // instead of LANE_SPIN_UP.
+    unsigned char m_RingApproachValid;
+    // The constructor's speed (GoTradelane's); nothing reads it.
+    float m_Speed;
 
-    // +0x98: the pose beamed onto the traveller every tick. Outside state 4 it is the
-    // projection onto the current leg (ProjectOntoSegment); in state 4 the traveller's own
-    // transform, turned by m_ExitFlag.
+    // The pose beamed onto the traveller every tick. Outside LANE_LEAVING it is the
+    // projection onto the current leg (ProjectOntoSegment); in LANE_LEAVING the traveller's
+    // own transform, turned by m_ExitFlag.
     Transform m_LanePose;
 
-    // +0xc8 / +0xd4: the traveller's position and orientation when InitializeApproach ran; the
-    // position advances with the lane every tick, and both feed the state-1 entry blend.
+    // The traveller's position and orientation when InitializeApproach ran; the position
+    // advances with the lane every tick, and both feed the LANE_SPIN_UP entry blend.
     Vector m_CapturedShipPos;
     Quaternion m_CapturedShipOrient;
 
-    // +0xe4: seconds since construction. +0xe8: speed fraction (lane speed = 2500 * it).
-    // +0xec: the fraction the leaving ramp ends at.
+    // m_TransitElapsed: seconds since construction. m_TransitRamp: speed fraction (lane speed
+    // = 2500 * it). m_TransitRampTarget: the fraction the leaving ramp ends at.
     float m_TransitElapsed;
     float m_TransitRamp;
     float m_TransitRampTarget;
 
-    // +0xf0: m_TransitRamp at the first state-4 tick (seeded while it is still 0.0f); the leaving
+    // m_TransitRamp at the first LANE_LEAVING tick (seeded while it is still 0.0f); the leaving
     // ramp's rate is (it - m_TransitRampTarget * 0.4) per second.
     float m_ExitRampStart;
 
-    // The original has 4 bytes here (+0xf4, retail +0xf8) whose first byte the constructor
-    // zeroes; nothing reads them.
+    // The original has 4 bytes here whose first byte the constructor zeroes; nothing reads
+    // them.
 
 public:
-    // State 4 with m_ExitFlag set.
+    // LANE_LEAVING with m_ExitFlag set.
     void RequestExit();
 
-    // Leaves the lane -- state 0, controller unregistered, the traveller's control
-    // exclusion cleared and collisions enabled, IObjAffect::stop_tradelane unless
-    // bSkipStopTradelane, throttle 1.0.
+    // Leaves the lane -- LANE_STOPPED, controller unregistered, the traveller's control
+    // exclusion cleared and collisions enabled, IObjAffect::StopTradelane unless
+    // skipStopTradelane, throttle 1.0.
     void Stop(char skipStopTradelane = 0);
 };

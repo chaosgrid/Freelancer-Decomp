@@ -16,14 +16,14 @@
 #include "Equip.h"
 // SystemManager.h includes this header back, so when this header is read first, SystemManager.h
 // and the headers it includes see only what stands above its include line. It is included
-// further down, after IObjInspect.h and Ship.h: SystemManager embeds a TargetManager at +0x142C
-// (TargetManager.h), and TargetManager derives from IObjInspect::SubtargetEnumerator.
+// further down, after IObjInspect.h and Ship.h: SystemManager embeds a TargetManager
+// (TargetManager.h), and TargetManager derives from IObjInspect::CSubtargetEnumerator.
 // Everything above that point needs SystemManager only by pointer.
 
 #include <cstddef>
 
 class SystemManager;
-class PathfindManager; // PathfindManager.h -- IBehaviorManager+0x0C
+class PathfindManager; // PathfindManager.h
 
 
 #include "IObjInspect.h"
@@ -47,16 +47,12 @@ inline IObjRW* WatchedObject(BaseWatcher const& watcher)
     return ObjRwFromWatchable(watcher.Target());
 }
 
-// Needs IObjInspect complete (the TargetManager at SystemManager+0x142C); see the note at the
+// Needs IObjInspect complete (the TargetManager inside SystemManager); see the note at the
 // top of this file.
 #include "SystemManager.h"
 
-// Every `IObjRW` carries its `IObjInspect` sub-object at offset 0. RTTI-proven, not assumed:
-// Common.dll's ClassHierarchyDescriptor for IObjRW (.rdata:063a8b8c, numBaseClasses=4) lists
-// the bases at .rdata:063a8b78 as IObjRW, IObjInspect, IObjAffect, Watchable, and the
-// CompleteObjectLocator at .rdata:063a8b9c puts the IObjAffect sub-object at offset 4 -- which
-// leaves IObjInspect at 0. That is why the Behavior family's shared context initializer
-// (FUN_062d2090) can do `MOV EAX,[owner]; CALL [EAX+0x20]` on a bare owner pointer.
+// Every `IObjRW` starts with its `IObjInspect` sub-object (its first base), so the Behavior
+// family's shared context initializer can call IObjInspect methods on a bare owner pointer.
 // This helper exists because the Behavior family still holds the owner as a bare `void*`.
 inline IObjInspect const* ObjInspectOf(void const* object)
 {
@@ -64,7 +60,7 @@ inline IObjInspect const* ObjInspectOf(void const* object)
 }
 
 // The RequestType of IObjAffect::RequestEvent / RequestCancel and the first argument of
-// RequestCB::OnResult: the controller message each one sends (DockRequest / DOCK_CANCEL,
+// CRequestCB::OnResult: the controller message each one sends (DockRequest / DOCK_CANCEL,
 // FORMATION_REQUEST / FORMATION_LEAVE, TRADELANE_REQUEST / TRADELANE_RELEASE).
 enum RequestEventType
 {
@@ -74,7 +70,7 @@ enum RequestEventType
 };
 
 // The ArgA of IObjAffect::PlayShipVoice: the client plays the player's ship voice line for it
-// (FClientShipGameobj::PlayShipVoice, FUN_00547250); the other values it is called with (2, 3, 4)
+// (CClientShipGameobj::PlayShipVoice); the other values it is called with (2, 3, 4)
 // are ignored there.
 enum ShipVoiceNotice
 {
@@ -86,186 +82,156 @@ enum ShipVoiceNotice
 // IObjAffect abstract interface — mutation methods.
 struct IObjAffect
 {
-    // No virtual destructor: retail's slot 0 is set_throttle.
+    // No virtual destructor: the original's first method is SetThrottle.
 
-    // ".?AURequestCB@IObjAffect@@" (TypeDescriptor .data:063ebdc8). DockBehavior and
-    // InstantTradeLaneBehavior implement it as a second base at mdisp 0x2c, each with a
-    // one-slot secondary vtable (DockBehavior's .rdata:0639f498 -> LAB_062c53f0, which adjusts
-    // `this` by -0x2c and dispatches). The caller is Server.dll's Ship::RequestReturned
-    // (FUN_06d01e80), which passes its own three arguments; pub::SpaceObj::Dock calls it with
-    // (0, its DOCK_HOST_RESPONSE, the dock port). A false answer drops the callback.
+    // The answer to a RequestEvent. DockBehavior and InstantTradeLaneBehavior implement it as
+    // a second base. The caller is Server.dll's CSrvShip::RequestReturned, which passes its
+    // own three arguments; pub::SpaceObj::Dock calls it with (0, its DockHostResponse, the
+    // dock port). A false answer drops the callback.
     //
-    // Not COMMON_API: retail exports no RequestCB member. No virtual destructor: the
-    // secondary vtables have one slot.
+    // Not COMMON_API: the original exports no CRequestCB member. No virtual destructor: the
+    // interface has the one method.
     struct CRequestCB  // retail: RequestCB
     {
         virtual bool OnResult(int requestType, int response, int arg3) = 0;
     };
 
     // ------------------------------------------------------------------------------------
-    // The thirty slots.
+    // The thirty methods.
     //
-    // Implemented in Server.dll and freelancer.exe:
-    //   * Server.dll GameObject's vftable for IObjAffect is .rdata:06d6576c (its ctor
-    //     .text:06cee360 stores it at +4, .text:06cee444). Eleven of the thirteen Server
-    //     wrappers keep it slot for slot; Ship's (.rdata:06d6709c, ctor .text:06d00f21)
-    //     overrides 29 of the 30, and EqObj/Solar (.rdata:06d651c4, .rdata:06d673ec) share
-    //     Ship's weapon/equipment bodies.
-    //   * freelancer.exe's client wrapper (ctor .text:005392d0) installs .rdata:005de76c,
-    //     which has the same thirty RET n values as Server's GameObject base.
+    // Implemented in Server.dll and freelancer.exe. Server.dll's CSrvGameObject gives every
+    // method a stub that returns an error code (-3; -8 for the formation and follow setters;
+    // 0 for GetFormationFollowerCount). Eleven of the thirteen Server wrappers keep those
+    // stubs; CSrvShip overrides 29 of the 30, and the EqObj and Solar wrappers share
+    // CSrvShip's weapon and equipment bodies. freelancer.exe's client wrapper has the same
+    // stubs. Every method returns int.
     //
-    // Arity comes from GameObject's base bodies, one-instruction `MOV EAX,<err>; RET n`
-    // stubs (every slot returns int):
-    //   .text:06cef3a0  MOV EAX,-3 / RET 4      slots 0-3, 28, 29
-    //   .text:06cef340  MOV EAX,-8 / RET 4      slots 4-7, 9-12
-    //   .text:06d567c0  XOR EAX,EAX / RET       slot 8 (ICF-folded with pub::Player::SetCostume)
-    //   .text:06cef380  MOV EAX,-3 / RET 0x10   slots 13, 17, 25
-    //   .text:06cef370  MOV EAX,-3 / RET 0xc    slots 14-16, 18-20, 22, 24
-    //   .text:06cef350  MOV EAX,-3 / RET 8      slots 21, 27
-    //   .text:06cef360  MOV EAX,-3 / RET 0x14   slot 23
-    //   .text:06cef390  MOV EAX,-3 / RET        slot 26
-    // freelancer.exe's base (.text:0053a8f0..0053a950, .text:004b5010) repeats the same RET
-    // n values slot for slot.
+    // The comments below describe CSrvShip's override ("Ship:") or the body the wrappers
+    // share.
     //
-    // Names are given only where Ship's override forwards to a Common export or writes the
-    // CShip field an IObjInspect getter reads back; the others stay slot_NN with Ship's body
-    // cited.
-    //
-    // `SourceClient`: slots 13-22 end in a dword that Ship first normalises (-1 -> 0,
-    // e.g. .text:06d02362) and then hands to the system notifier, which SKIPS the player
-    // whose id equals it (.text:06d0e6b8 `CMP EAX,[ECX]` against StarSystem player node
-    // +0x40). In single player a non-zero value also skips the local simulation step.
-    // Common.dll's own callers always pass -1.
+    // sourceClient: the methods from FireWeapons to UseItem end in a client id that CSrvShip
+    // first normalises (-1 -> 0) and then hands to the system notifier, which skips the
+    // player whose id equals it. In single player a non-zero value also skips the local
+    // simulation step. Common.dll's own callers always pass -1.
 
     virtual int SetThrottle(float throttle) = 0;
-    // Ship .text:06d01f30: CShip::set_throttle(Throttle) (IAT 06d645c4); return 0; RET 4.
+    // Ship: CShip::SetThrottle(throttle); returns 0.
 
     virtual int SetAxisThrottle(Vector const& axisThrottle) = 0;
-    // Ship .text:06d01f50: CSteering::SetAxisThrottle on retail CShip+0x230 -- exactly the body of
-    // ?set_axis_throttle@CShip@@ (Common .text:06287b80 `ADD ECX,0x230; JMP
-    // CSteering::SetAxisThrottle`), inlined. Paired getter IObjInspect::get_axis_throttle.
+    // Ship: CSteering::SetAxisThrottle on the ship's steering, which is the body of
+    // CShip::SetAxisThrottle, inline. Paired getter IObjInspect::GetAxisThrottle.
 
     virtual int SetNudgeVec(Vector const& nudgeVec) = 0;
-    // Ship .text:06d01f70: CShip::set_nudge_vec (IAT 06d645cc); return 0.
+    // Ship: CShip::SetNudgeVec; returns 0.
 
     virtual int SetStrafeDir(StrafeDir dir) = 0;
-    // Ship .text:06d01f90: CShip::get_strafe_dir, and on a change activates the first
-    // 0x20000-class equipment through this interface's slot 19, then CShip::set_strafe_dir.
+    // Ship: CShip::GetStrafeDir, and on a change activates the first EQUIP_TYPE_ENGINE
+    // equipment through this interface's ToggleItem, then CShip::SetStrafeDir.
 
     virtual int SetFormationLeader(IObjRW* leader) = 0;
-    // Ship .text:06d029c0: BaseWatcher::set_pointer on retail CShip+0x1b8 with Leader+8 (null stays
-    // null) -- the field IObjInspect::get_formation_leader reads (CShip::m_FormationLeader) --
-    // then, for a player ship, reports get_formation_offset + Leader->get_id() to the client.
-    // Caller: pub::AI::update_formation_state (.text:06d5d9c2).
+    // Ship: points CShip::m_FormationLeader at leader (null stays null), the field
+    // IObjInspect::GetFormationLeader reads, then, for a player ship, reports
+    // GetFormationOffset + leader->GetID() to the client.
+    // Caller: pub::AI::UpdateFormationState.
 
     virtual int SetFormationOffset(Vector const& offset) = 0;
-    // Ship .text:06d02940: copies Offset into retail CShip+0x1c0 (CShip::FormationOffset, the field
-    // get_formation_offset reads), then the same player report with get_formation_leader.
+    // Ship: copies offset into CShip::FormationOffset (the field GetFormationOffset reads),
+    // then the same player report with GetFormationLeader.
 
     virtual int AddFormationFollower(IObjRW* follower) = 0;
-    // Ship .text:06d02a50: JMP CShip::add_formation_follower (returns FORMATION_RTYPE).
+    // Ship: CShip::AddFormationFollower (returns FormationRtype).
     virtual int RemoveFormationFollower(IObjRW* follower) = 0;
-    // Ship .text:06d02a60: JMP CShip::remove_formation_follower.
+    // Ship: CShip::RemoveFormationFollower.
     virtual int GetFormationFollowerCount() = 0;
-    // Ship .text:06d02a70: JMP CShip::get_formation_follower_count (RET, no arguments).
+    // Ship: CShip::GetFormationFollowerCount.
     virtual int SetFollowLeader(IObjRW* leader) = 0;
-    // Ship .text:06d02aa0: CShip::set_follow_leader (IAT 06d64608); return 0.
+    // Ship: CShip::SetFollowLeader; returns 0.
     virtual int SetFollowOffset(Vector const& offset) = 0;
-    // Ship .text:06d02a80: CShip::set_follow_offset (IAT 06d64604); return 0.
+    // Ship: CShip::SetFollowOffset; returns 0.
     virtual int AddFollowFollower(IObjRW* follower) = 0;
-    // Ship .text:06d02ac0: JMP CShip::add_follow_follower.
+    // Ship: CShip::AddFollowFollower.
     virtual int RemoveFollowFollower(IObjRW* follower) = 0;
-    // Ship .text:06d02ad0: JMP CShip::remove_follow_follower.
+    // Ship: CShip::RemoveFollowFollower.
 
     virtual int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
                         int sourceClient) = 0;
-    // Ship/EqObj/Solar .text:06ce68a0 (RET 0x10): for each of the Count equipment ids, finds
-    // the equipment and fires it (CEGun / CELauncher; a null TargetPos takes the launcher
-    // path), then notifies the system with the ids that fired. EquipIds is an ARRAY of ids.
+    // Ship, EqObj and Solar: for each of the count equipment ids, finds the equipment and
+    // fires it (CEGun / CELauncher; a null targetPos takes the launcher path), then notifies
+    // the system with the ids that fired. equipIDs is an array of ids.
 
     virtual int JettisonCargo(unsigned short equipID, int count, int sourceClient) = 0;
-    // Ship .text:06d020d0 (RET 0xc): jettisons Count of a cargo item (CECargo). Caller
-    // pub::SpaceObj::JettisonEquipment (.text:06cf93c0) pushes (id by value, count, 0).
+    // Ship: jettisons count of a cargo item (CECargo). pub::SpaceObj::JettisonEquipment
+    // passes (id by value, count, 0).
 
     virtual int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                         int sourceClient) = 0;
-    // .text:06ce6d80: CETractor::AddTarget for each object in Targets (the callee walks the
-    // vector's begin/end); returns -2 when EquipId is not a tractor, -4 when nothing took.
+    // CETractor::AddTarget for each object in targets; returns -2 when equipID is not a
+    // tractor, -4 when nothing took.
 
     virtual int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) = 0;
-    // .text:06ce6ba0: the single-target form of slot 15 (CETractor::AddTarget once).
+    // The single-target form of TractorAll (CETractor::AddTarget once).
 
     virtual int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
                         int sourceClient) = 0;
-    // .text:06ce6f60 (RET 0x10): CEGun::SetTarget(Target->cobject(), SubTarget) on EquipId.
+    // CEGun::SetTarget(target->Cobject(), subTarget) on equipID.
 
     virtual int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) = 0;
-    // Ship .text:06d02340: compares with CShip::get_target / get_sub_target and, on a change,
-    // CShip::set_target(Target) + CShip::set_sub_target(SubTarget) (IAT 06d645dc / 06d645d8).
-    // Paired getters IObjInspect::get_target / get_subtarget. Guided overrides it too
-    // (.text:06cf4c10 in .rdata:06d664bc).
+    // Ship: compares with CShip::GetTarget / GetSubTarget and, on a change,
+    // CShip::SetTarget(target) + CShip::SetSubTarget(subTarget). Paired getters
+    // IObjInspect::GetTarget / GetSubtarget. The server's guided-missile wrapper overrides it
+    // too.
 
     virtual int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) = 0;
-    // .text:06ce70b0: activates / deactivates one equipment (the byte is read as BL).
-    // Caller pub::SpaceObj::ActivateEquipment (.text:06cf9526) pushes (&id, EQInfo byte, 0).
+    // Activates / deactivates one equipment. pub::SpaceObj::ActivateEquipment passes
+    // (&id, the EQInfo flag, 0).
 
     virtual int ToggleCruise(bool engage, bool instant, int sourceClient) = 0;
-    // Ship .text:06d02410: CEEngine::EngageCruise(bEngage, bArg2) (?EngageCruise@CEEngine@@
-    // QAE_N_N0@Z) on the ship's engine. pub::SpaceObj::ActivateEquipment case 0 pushes
-    // (1, 1, 0) at .text:06cf9464.
+    // Ship: CEEngine::EngageCruise(engage, instant) on the ship's engine.
+    // pub::SpaceObj::ActivateEquipment's case 0 passes (1, 1, 0).
 
     virtual int ToggleThrusters(bool activate, int sourceClient) = 0;
-    // Ship .text:06d02500 (RET 8): toggles the thrusters. Paired getter
-    // IObjInspect::are_thrusters_active.
+    // Ship: toggles the thrusters. Paired getter IObjInspect::AreThrustersActive.
 
     virtual int UseItem(unsigned short equipID, unsigned count, int sourceClient) = 0;
-    // .text:06ce7210 (RET 0xc): removes up to Count of a cargo item (CECargo::Remove...,
-    // clamped to what is held) and notifies the system.
+    // Removes up to count of a cargo item (CECargo's remove, clamped to what is held) and
+    // notifies the system.
 
     virtual int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
                         int flag, CRequestCB* callback) = 0;
-    // Ship .text:06d02670 (RET 0x14): unless a request is already pending (+0x94), stores
-    // Callback at +0x98, latches +0x94 and raises controller event 0x12 / 0x19 / 0x14 for
-    // RequestType 0 / 1 / 2. pub::SpaceObj::DockRequest (.text:06cfa6d9) pushes
-    // (0, &TargetId, &<zero dword .rdata:06d66b04>, 1, nullptr); DockBehavior passes itself
-    // as the RequestCB.
+    // Ship: unless a request is already pending, stores callback, marks the request pending
+    // and raises controller event 0x12 / 0x19 / 0x14 for REQUEST_EVENT_DOCK /
+    // REQUEST_EVENT_FORMATION / REQUEST_EVENT_TRADELANE. pub::SpaceObj::DockRequest passes
+    // (0, &targetID, &<a zero dword>, 1, nullptr); DockBehavior passes itself as the
+    // CRequestCB.
 
     virtual int RequestCancel(int requestType, unsigned const* targetID, int arg3) = 0;
-    // Ship .text:06d027a0 (RET 0xc): clears the pending request (+0x98 / +0x94) and raises
-    // controller event 0x10 / 0x1a / 0x15 for RequestType 0 / 1 / 2.
+    // Ship: clears the pending request and raises controller event 0x10 / 0x1a / 0x15 for
+    // REQUEST_EVENT_DOCK / REQUEST_EVENT_FORMATION / REQUEST_EVENT_TRADELANE.
 
     virtual int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
                              bool fastExit, float speed) = 0;
-    // Ship .text:06d028c0 (RET 0x10): CShip::go_tradelane(EntranceRing, ExitRing,
-    // <this IObjRW>, bFastExit, Speed) (IAT 06d645f4), and on success notifies the system.
+    // Ship: CShip::GoTradelane(entranceRing, exitRing, <this IObjRW>, fastExit, speed), and on
+    // success notifies the system.
 
     virtual int StopTradelane() = 0;
-    // Ship .text:06d02880 (RET): CShip::stop_tradelane (IAT 06d645f0), then notifies the
-    // system with the entrance / exit rings.
+    // Ship: CShip::StopTradelane, then notifies the system with the entrance / exit rings.
 
     virtual int PlayShipVoice(int argA, int argB) = 0;
-    // No Server.dll wrapper overrides it: all thirteen tables keep GameObject's
-    // .text:06cef350 (`MOV EAX,-3; RET 8`). Common calls it (4, 0), (1, 0) and (0, 0).
+    // No Server.dll wrapper overrides it: all thirteen keep CSrvGameObject's stub, which
+    // returns -3. Common calls it (4, 0), (1, 0) and (0, 0).
 
     virtual int LaunchComplete(unsigned baseObjID) = 0;
-    // Ship .text:06d02000: clears the one-shot latch at Ship+0xb8, sets invincibility, and
-    // raises controller event 0x28 LaunchComplete {BaseObjId, get_id()}. Common passes a base
-    // object id.
+    // Ship: clears the ship's one-shot launch latch, sets invincibility, and raises controller
+    // event 0x28 LaunchComplete {baseObjID, GetID()}. Common passes a base object id.
 
     virtual int JumpInComplete(unsigned systemID) = 0;
-    // Ship .text:06d02070: raises controller event 0x26 JumpInComplete {SystemId, get_id()} and clears
+    // Ship: raises controller event 0x26 JumpInComplete {systemID, GetID()} and clears
     // invincibility.
 };
 
 // IObjRW — the read/write handle on a simulated object, and the thing the whole AI side
 // passes around. It adds no slots of its own; it exists to bundle the two interfaces and the
 // watcher-list node.
-//
-// RTTI: CHD .rdata:063a8b8c (multiple inheritance, numBaseClasses 4, array .rdata:063a8b78:
-// IObjRW, IObjInspect, IObjAffect, Watchable). The COL at .rdata:063a8b9c (for the
-// IObjAffect table at .rdata:0639f154, 30 _purecall entries since IObjRW is abstract) has
-// offset 4, so IObjInspect is at 0 and Watchable at 8.
-//
 struct IObjRW : IObjInspect, IObjAffect, CWatchable
 {
 };
@@ -298,7 +264,8 @@ inline bool IsWatcherLive(BaseWatcher const& watcher)
     return IsLiveWatchable(watcher.Target());
 }
 
-// The original inlines it at both callers (Server FUN_06d029c0, freelancer.exe LAB_00547140).
+// The original inlines it at both callers (Server.dll's CSrvShip and freelancer.exe's client
+// ship).
 inline void CShip::SetFormationLeader(IObjRW* leader)
 {
     m_FormationLeader.Set(leader != nullptr ? static_cast<CWatchable const*>(leader) : nullptr);
@@ -308,17 +275,8 @@ inline void CShip::SetFormationLeader(IObjRW* leader)
 // IObjInspectImpl — concrete implementation delegating to CObject/CSimple/CShip
 // ============================================================================
 
-// Layout from the ctor (0x062befa0):
-//   +0x00  IObjInspect vtable ptr   \
-//   +0x04  IObjAffect vtable ptr     > IObjRW
-//   +0x08  Watchable::Head          /
-//   +0x0C  CBase vtable ptr         \
-//   +0x10  CBase::Object            / the CObject all the getters delegate to
-// sizeof = 0x14
-//
-// Retail's ClassHierarchyDescriptor for IObjInspectImpl (.rdata:063a8b40, numBaseClasses 6,
-// base array .rdata:063a8b24) lists IObjInspectImpl, IObjRW, IObjInspect, IObjAffect,
-// Watchable, CBase -- i.e. `IObjInspectImpl : IObjRW, CBase`.
+// The IObjRW of a simulated object: the CBase part holds the CObject, and every IObjInspect
+// getter delegates to it.
 struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
 {
     IObjInspectImpl();
@@ -326,7 +284,7 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     virtual ~IObjInspectImpl();
     IObjInspectImpl& operator=(IObjInspectImpl const& other);
 
-    // IObjInspect implementation — delegates to CObject at +0x10
+    // IObjInspect implementation — delegates to the CBase's CObject
     int GetToughness() const override;  // retail: get_toughness
     Vector const& GetPosition() const override;  // retail: get_position
     Vector GetVelocity() const override;  // retail: get_velocity
@@ -402,8 +360,7 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     bool IsPlayer() const override;  // retail: is_player
     // retail: get_hardpoint
     int GetHardpoint(char const* name, Vector* pos, Matrix* orient) const override;
-    // Not a slot of IObjInspect: exported as
-    // `?find_equipment@IObjInspectImpl@@ABEHAAPBVCEquip@@ABG@Z` (`ABE`: private, non-virtual).
+    // Not an IObjInspect method: a private, non-virtual export in the original.
 private:
     // retail: find_equipment
     int FindEquipment(CEquip const*& outEquip, unsigned short const& equipID) const;
@@ -466,7 +423,7 @@ public:
     bool IsDying() const override;  // retail: is_dying
 
     // The port's delegate-cast helpers (CSimple / CShip / CEqObj by ObjectClass mask) are
-    // file-local functions in IObjInspectImpl.cpp: retail inlines those tests and exports no
+    // file-local functions in IObjInspectImpl.cpp: the original exports no
     // such members.
 };
 

@@ -8,25 +8,23 @@
 #include "Common/Simple.h"
 
 // CLoot: cargo container dropped by destroyed ships/solars.
-// CLoot::init 0x4c460 / CLoot::CLoot 0x4c400 / CLoot::update 0x4c680.
-// Size from the allocation site, operator_new(0x104) before CLoot::CLoot.
 struct COMMON_API CLoot : public CSimple
 {
 public:
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned OwnerID;    // +0x5c → this+0xe4
-        int NameID;          // +0x60 → this+0xe8  (IDS override; 0 → falls back to ContentsArch->IdsName)
-        Archetype::CEquipmentArchetype const* ContentsArch; // +0x64 → this+0xec (pre-resolved pointer, not an id)
-        unsigned Units;      // +0x68 → this+0xf0
-        float ContentsHitPts; // +0x6c → this+0xf4
-        bool CanAITractor;  // +0x70 → this+0xfc
-        bool Temporary;     // +0x71 → this+0xfd (+0x72/+0x73: alignment)
+        unsigned OwnerID;    // -> m_OwnerID
+        int NameID;          // -> m_NameID (IDS override; 0 -> falls back to ContentsArch->IDsName)
+        Archetype::CEquipmentArchetype const* ContentsArch; // -> m_ContentsArch (pre-resolved pointer, not an id)
+        unsigned Units;      // -> m_Units
+        float ContentsHitPts; // -> m_ContentsHitPts
+        bool CanAITractor;  // -> m_CanAITractor
+        bool Temporary;     // -> m_Temporary
     };
 
-    // Default argument: CLoot::`default constructor closure' (.text:0629d7f0) pushes 0x803.
+    // The original's default-constructor closure passes CLASS_LOOT.
     explicit CLoot(Class objectClass = CLASS_LOOT);
-    // ??0CLoot@@QAE@ABU0@@Z (.text:0629d530): CSimple(Other) inlined, then CLoot's own fields.
+    // CSimple's copy, then CLoot's own fields.
     CLoot(CLoot const& other);
     virtual ~CLoot();
 
@@ -38,7 +36,7 @@ public:
     virtual unsigned GetName() const;  // retail: get_name
 
 protected:
-    // Retail: ?init_physics@CLoot@@MAEXABVVector@@0@Z (M = protected virtual).
+    // A protected virtual in the original.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
 
@@ -51,20 +49,19 @@ public:
     void SetContentsHitPts(float pts);  // retail: set_contents_hit_pts
     bool IsLootTemporary() const;  // retail: is_loot_temporary
     bool CanAITractor() const;  // retail: can_ai_tractor
-    // Retail returns a non-const pointer from a const method:
-    // ?contents_arch@CLoot@@QBEPAUEquipment@Archetype@@XZ (and container_arch alike).
+    // A non-const pointer from a const method, as in the original (ContainerArch alike).
     Archetype::CEquipmentArchetype* ContentsArch() const;  // retail: contents_arch
     Archetype::CEquipmentArchetype* ContainerArch() const;  // retail: container_arch
     void RemoveUnits(unsigned count) { m_Units = m_Units - count; }
 
 private:
     unsigned m_OwnerID;
-    int m_NameID;                   // +0xe8  IDS override; 0 → falls back to ContentsArch->IdsName
-    Archetype::CEquipmentArchetype const* m_ContentsArch; // +0xec  cached resolved pointer (not an id)
+    int m_NameID;                   // IDS override; 0 -> falls back to m_ContentsArch->IDsName
+    Archetype::CEquipmentArchetype const* m_ContentsArch; // cached resolved pointer (not an id)
     unsigned m_Units;
     float m_ContentsHitPts;
-    float m_OwnerSafeTime;          // +0xf8  counts down from LOOT_OWNER_SAFE_TIME while OwnerId != 0
+    float m_OwnerSafeTime;          // counts down from g_LootOwnerSafeTime while m_OwnerID != 0
     bool m_CanAITractor;
-    bool m_Temporary;              // +0xfd (+0xfe/+0xff: alignment, never written)
-    unsigned Reserved100;         // +0x100  zeroed/copied by retail ctor/copy-ctor; not read anywhere in this module
+    bool m_Temporary;
+    unsigned Reserved100;         // zeroed and copied by the constructors; nothing in this module reads it
 };

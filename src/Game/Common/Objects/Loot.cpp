@@ -20,10 +20,10 @@ using CmnCobject::RotateWorldToObjectSpace;
 // CLoot implementation
 // ============================================================================
 
+// Retail: 0x062ac400
 CLoot::CLoot(Class objectClass)
     : CSimple(objectClass)
 {
-    // FUN_062ac400. The alignment bytes +0xfe/+0xff are not written by retail.
     m_OwnerID = 0;
     m_NameID = 0;
     m_ContentsArch = nullptr;
@@ -36,8 +36,6 @@ CLoot::CLoot(Class objectClass)
     m_TypeBits = 0x10000000;
 }
 
-// With CSimple's copy ctor inlined. The alignment bytes +0xfe/+0xff are not
-// written by retail.
 // Retail: 0x0629d530
 CLoot::CLoot(CLoot const& other)
     : CSimple(other)
@@ -72,9 +70,10 @@ void CLoot::Init(CreateParms const& parms)
     CSimple::Init(parms);
 }
 
+// Retail: 0x062ac4c0
 void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // FUN_062ac4c0. No null test on the container archetype. Name is _itoa(OwnerId, else Id,
+    // No null test on the container archetype. The name is _itoa(m_OwnerID, else the ID,
     // radix 24).
     PhySys::CreateParms phy;
     phy.Mass = GetArchetype()->Mass;
@@ -82,7 +81,7 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     _itoa((int)((m_OwnerID != 0) ? m_OwnerID : GetID()), phy.Name, 0x18);
     PhySys::BuildIVPReal(this, phy);
 
-    // No body (+0x54): report and leave the velocity alone. The contents name is fetched first.
+    // No body: report and leave the velocity alone. The contents name is fetched first.
     if (BodyPtr == nullptr)
     {
         char const* const contentsName = m_ContentsArch->Nickname.GetString();
@@ -94,13 +93,14 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     }
 
     PhySys::AddToVelocity(this, velocity);
-    // World-space AngularVelocity rotated into object space.
+    // World-space angularVelocity rotated into object space.
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
+// Retail: 0x062ac680
 int CLoot::Update(float dt, unsigned flags)
 {
-    // FUN_062ac680. When the owner-safe time lapses, the collision group becomes the loot's own
+    // When the owner-safe time lapses, the collision group becomes the loot's own
     // id, so the owner can collide with it.
     UpdateZones(dt, flags);
     if (m_OwnerSafeTime > 0.0f)
@@ -116,17 +116,19 @@ int CLoot::Update(float dt, unsigned flags)
     return CObject::Update(dt, flags);
 }
 
+// Retail: 0x062ac700
 void CLoot::SetHitPts(float newHitPts)
 {
-    // FUN_062ac700. When the loot is its own cargo, ContentsHitPts mirrors HitPts. No null tests.
+    // When the loot is its own cargo, m_ContentsHitPts mirrors the hit points. No null tests.
     if (ContentsArch()->GetID() == ContainerArch()->GetID())
         m_ContentsHitPts = newHitPts;
     CSimple::SetHitPts(newHitPts);
 }
 
+// Retail: 0x062ac740
 unsigned CLoot::GetName() const
 {
-    // FUN_062ac740. No null test on ContentsArch.
+    // No null test on m_ContentsArch.
     if (m_NameID != 0)
         return (unsigned)m_NameID;
     return (unsigned)m_ContentsArch->IDsName;
@@ -143,9 +145,10 @@ unsigned CLoot::GetUnits() const
     return m_Units;
 }
 
+// Retail: 0x0629d4e0
 float CLoot::GetVolume() const
 {
-    // FUN_0629d4e0. Units is widened as unsigned; no null test on the contents archetype.
+    // m_Units is widened as unsigned; no null test on the contents archetype.
     return (float)((double)m_Units * ContentsArch()->Volume);
 }
 
@@ -181,8 +184,9 @@ Archetype::CEquipmentArchetype* CLoot::ContentsArch() const
     return const_cast<Archetype::CEquipmentArchetype*>(m_ContentsArch);
 }
 
+// One body with CAsteroid::Asteroidarch in the original.
+// Retail: 0x0629d480
 Archetype::CEquipmentArchetype* CLoot::ContainerArch() const
 {
-    // FUN_0629d480, a JMP to the ICF-folded CAsteroid::asteroidarch.
     return static_cast<Archetype::CEquipmentArchetype*>(GetArchetype());
 }

@@ -6,13 +6,9 @@
 
 #include "Common/ActionDB.h"
 
-// CLaunchAction — ship launch action controller (ctor FUN_062afda0). Bases IAction (0x08) +
-// PhySys::Controller (0x0c, retail 0x10) + pub::AI::DirectiveCallback (0x04) = 0x18 bytes
-// (retail 0x1c); the ctor stamps DirectiveCallback's vptr at +0x14 (retail +0x18) like the
-// other two. The member offsets below are the port's, 4 lower than retail's (retail sizeof
-// 0x78).
-// Not exported by retail; only the two LaunchActionVars constants above are.
-// Retail size 0x78 (port 0x74).
+// The ship launch controller: takes a ship out of a dock, either by moving it out from the
+// launch point (a docking ring) or through an AI launch directive. Not exported by the
+// original; only the two LaunchActionVars constants are.
 class CLaunchAction : public IAction, public PhySys::CController, public pub::AI::CDirectiveCallback
 {
 public:
@@ -22,56 +18,55 @@ public:
     virtual char const* GetID() const override { return "Launch"; }
 
     // The synchronous "Start" step run once immediately after
-    // construction (CShip::launch calls it right after ActionDB::add). Either
-    // performs the immediate physical launch (enables collisions/control exclusion,
-    // computes m_LaunchPos/m_LaunchOrient via CEqObj::launch_pos, registers the physics
-    // controller) or, when BaseObj's m_TypeBits say the dock point isn't ready for an
-    // immediate launch, queues an AI DirectiveLaunchOp instead and returns.
+    // construction (CShip::Launch calls it right after adding the action to the ActionDB).
+    // Either performs the immediate physical launch (enables collisions/control exclusion,
+    // computes m_LaunchPos/m_LaunchOrient via CEqObj::LaunchPos, registers the physics
+    // controller) or, when m_BaseObj's type says the dock point isn't ready for an
+    // immediate launch, queues an AI CDirectiveLaunchOp instead and returns.
     void Start();
 
-    // 0x062b0270, IAction slot 1 (PTR_LAB_0639e5a4). Does work only when m_LaunchFlags & 0x20
-    // (the immediate physical launch); on the AI-directive path it just returns
-    // !m_UpdateComplete. See LaunchAction.cpp.
+    // Does work only when m_LaunchFlags has OBJ_DOCKING_RING (the immediate physical
+    // launch); on the AI-directive path it just returns !m_UpdateComplete. See
+    // LaunchAction.cpp.
     virtual bool Update(float dt) override;
 
-    // 0x062b01f0, DirectiveCallback slot 0 (PTR_FUN_0639e57c). Called by IBehaviorManager
-    // when the DirectiveLaunchOp queued by Start() finishes: clears the docked object's
-    // control exclusion, notifies the dock's IObjAffect (slot 28) with BaseObj->Id and sets
-    // m_UpdateComplete -- the only way an AI-directive CLaunchAction leaves its ActionDB.
+    // Called by IBehaviorManager when the CDirectiveLaunchOp queued by Start() finishes:
+    // clears the docked object's control exclusion, calls the dock's
+    // IObjAffect::LaunchComplete with m_BaseObj's ID and sets m_UpdateComplete -- the only way
+    // an AI-directive CLaunchAction leaves its ActionDB.
     virtual void OnDirectiveComplete(int completedBehavior, int directiveResult) override;
 
-    // LAB_062b0560, PhySys::Controller slot 4. While m_LaunchFlags == 0x20, advances
-    // m_CoastElapsed by the event's delta_time, eases the docked ship out along m_LaunchDir
-    // toward m_LaunchPos and beams it there every tick (as CJumpInAction's does).
+    // The PhySys controller's per-tick drive. While m_LaunchFlags == OBJ_DOCKING_RING,
+    // advances m_CoastElapsed by the event's delta_time, eases the docked ship out along
+    // m_LaunchDir toward m_LaunchPos and beams it there every tick (as CJumpInAction's does).
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    BaseWatcher m_DockObjWatcher;       // +0x18  watches the launching object's Watchable (+8)
+    BaseWatcher m_DockObjWatcher;       // watches the launching object's CWatchable
     CEqObj* m_BaseObj;
-    unsigned int m_LaunchFlags;         // +0x24  copy of BaseObj's CSimple::m_TypeBits (ctor); tested for bits 0x20 / 0x200100 in Start()
-    int m_DockPortIndex;                // +0x28  docking sphere for launch_pos and the launch op; forced to 1 by the ctor when m_LaunchFlags & 0x20
-    // +0x2c: advanced by do_simulation_controller; update() compares it with
-    // launch_coast_time + launch_decel_time (3.0).
+    // A copy of m_BaseObj's type (constructor); Start() tests it for OBJ_DOCKING_RING and
+    // OBJ_STATION | OBJ_CAPITAL.
+    unsigned int m_LaunchFlags;
+    // The docking sphere for LaunchPos and the launch op; forced to 1 by the constructor for a
+    // docking ring.
+    int m_DockPortIndex;
+    // Advanced by do_simulation_controller; Update() compares it with
+    // LAUNCH_COAST_TIME + LAUNCH_DECEL_TIME (3.0).
     float m_CoastElapsed;
-    Vector m_LaunchPos;                 // +0x30  filled in by Start() via CEqObj::launch_pos plus a hardpoint offset
-    Vector m_LaunchDir;                 // +0x3c  cached forward column of m_LaunchOrient after Start() runs
-    bool m_NoDockingCamera;            // +0x48  Start(): true when BaseObj's archetype has no docking camera
-    bool m_UpdateComplete;             // +0x49  update(): true once the coast-elapsed threshold is reached or the dock watcher is gone; update() returns !m_UpdateComplete
-                                      // +0x4a .. +0x4b  alignment padding, never written
-    Matrix m_LaunchOrient;              // +0x4c  identity from the ctor, refined by CEqObj::launch_pos in Start()
-    float m_CoastTimer;                 // +0x70  Start(): LaunchActionVars::launch_coast_time (0.5) * 80.0
+    Vector m_LaunchPos;                 // filled in by Start() via CEqObj::LaunchPos plus a hardpoint offset
+    Vector m_LaunchDir;                 // cached forward column of m_LaunchOrient after Start() runs
+    bool m_NoDockingCamera;            // Start(): true when m_BaseObj's archetype has no docking camera
+    // Update(): true once the coast-elapsed threshold is reached or the dock watcher is gone;
+    // Update() returns !m_UpdateComplete.
+    bool m_UpdateComplete;
+    Matrix m_LaunchOrient;              // identity from the constructor, refined by CEqObj::LaunchPos in Start()
+    float m_CoastTimer;                 // Start(): LAUNCH_COAST_TIME (0.5) * 80.0
 };
 
-// CJumpInAction — hyperspace jump-in action controller (0x52d40). Retail inlines the whole
-// constructor into CShip::jump_in (no separate ctor call site).
-// Its Controller vtable (PTR_core_is_going_to_be_deleted_event_0639e680) slot 4 is
-// LAB_062afbe0, the do_simulation_controller override: an eased approach toward m_JumpPos
-// over m_JumpDuration seconds, not an instant teleport.
-// Not exported by retail (no CJumpInAction name in its export table). The member offsets
-// below are 4 lower than retail's: the port's PhySys::CController base is 4 bytes smaller than
-// retail's (retail sizeof 0x68).
-// Retail size 0x68 (port 0x5c).
+// The hyperspace jump-in controller: an eased approach toward m_JumpPos over m_JumpDuration
+// seconds, not an instant teleport. The original inlines the whole constructor into
+// CShip::JumpIn. Not exported by the original.
 class CJumpInAction : public IAction, public PhySys::CController
 {
 public:
@@ -81,21 +76,20 @@ public:
     virtual char const* GetID() const override { return "JumpIn"; }
     virtual bool Update(float dt) override;
 
-    // PhySys::Controller slot 4; Dt is the event's delta_time.
+    // The PhySys controller's per-tick drive; dt is the event's delta_time.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    // Member offsets in the comments are 4 lower than the original's (see above); the port
-    // leaves out the unused members noted below.
-    BaseWatcher m_JumpObjWatcher;       // +0x14  watches the jumping object's Watchable (+8)
-    float m_JumpElapsed;                // +0x1c  elapsed-time accumulator for do_simulation_controller's ease-in
-    float m_JumpDuration;               // +0x20  seconds of the eased approach (the ctor's float)
+    // The unused members of the original are left out, as noted below.
+    BaseWatcher m_JumpObjWatcher;       // watches the jumping object's CWatchable
+    float m_JumpElapsed;                // elapsed-time accumulator for do_simulation_controller's ease-in
+    float m_JumpDuration;               // seconds of the eased approach (the constructor's duration)
 
-    float m_JumpApproachBudget;         // +0x24  m_JumpDuration * 2000.0f; ease-out distance budget
+    float m_JumpApproachBudget;         // m_JumpDuration * 2000.0f; ease-out distance budget
     Matrix m_JumpOrient;
     Vector m_JumpPos;
-    // The original has a float here (+0x58, retail +0x5c) that the constructor sets to 1500.0f; nothing reads it.
-    // The original has a float here (+0x5c, retail +0x60) that the constructor sets to 10.0f; nothing reads it.
-    bool m_JumpComplete;               // +0x60  zeroed by the ctor, set by do_simulation_controller, polled by update(); +0x61..+0x63 padding
+    // The original has a float here that the constructor sets to 1500.0f; nothing reads it.
+    // The original has a float here that the constructor sets to 10.0f; nothing reads it.
+    bool m_JumpComplete;               // zeroed by the constructor, set by do_simulation_controller, polled by Update()
 };
