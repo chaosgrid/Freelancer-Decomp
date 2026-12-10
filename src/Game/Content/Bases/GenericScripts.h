@@ -16,8 +16,8 @@
 
 struct CharacterBehaviorDescription;   // IObjInspectImpl.h
 
-// The [GenericScripts] set_segment names: the .data 06fce380 {value, name} table that
-// FUN_06f01d70 matches (stricmp); each value is its index. The codes are retail's own.
+// The [GenericScripts] set_segment names: the {value, name} table that LoadGenericScripts
+// matches (stricmp); each value is its index. The codes are the original's own.
 enum GenericScriptSegmentType
 {
     GSEG_FIDGET = 0x00,
@@ -89,28 +89,26 @@ enum GenericScriptSegmentType
     GSEG_COUNT = 0x42,   // also the loader's "no segment" default
 };
 
-// DAT_06fcf478: 0x108 vectors of script names, index Posture + 2 * (Gender + 2 * Segment)
-// (0x42 segments x 2 genders x 2 postures). Constructed by LAB_06f01c00 (eh vector ctor,
-// element ctor LAB_06f01c50), destroyed by the atexit FUN_06f01c30.
+// 0x108 vectors of script names, index posture + 2 * (gender + 2 * segment)
+// (0x42 segments x 2 genders x 2 postures).
 extern std::vector<std::string> g_GenericScripts[0x108];
 
-// DAT_06fd04f8: voice id -> script names that voice must not play. Constructed by
-// LAB_06f01af0, destroyed by the atexit FUN_06f01b20.
+// Voice id -> script names that voice must not play.
 extern std::map<unsigned int, std::vector<std::string>> g_GcsExclusions;
 
-// FUN_06f01d70: fill g_GenericScripts from the given ini (BaseSupport ctor).
+// Fill g_GenericScripts from the given ini (BaseSupport ctor).
 void __cdecl LoadGenericScripts(char const* path);
-// FUN_06f01c70: clear every g_GenericScripts vector (BaseSupport dtor).
+// Clear every g_GenericScripts vector (BaseSupport dtor).
 void __cdecl UnloadGenericScripts();
-// FUN_06f02330: fill g_GcsExclusions from the given ini (LoadContentGameTables).
+// Fill g_GcsExclusions from the given ini (LoadContentGameTables).
 void __cdecl LoadGcsExclusions(char const* path);
 
-// FUN_06f020c0: a random script of the (Segment, Gender, Posture) list that VoiceId is not
-// excluded from; null when there is none. Gender 1 selects the "male" lists, Posture 0 the
+// A random script of the (segment, gender, posture) list that voiceID is not excluded
+// from; null when there is none. GENDER_MALE selects the "male" lists, posture 0 the
 // "stand" lists.
 char const* __cdecl PickGenericScript(int segment, int gender, int posture, unsigned int voiceID);
-// FUN_06f020a0: PickGenericScript(GSEG_FIDGET, Gender, Posture, 0).
+// PickGenericScript(GSEG_FIDGET, gender, posture, 0).
 char const* __cdecl PickFidgetScript(int gender, int posture);
 
-// FUN_06f00b60 (cdecl): a character on a placement gets the behavior built by FUN_06f00b90.
+// A character on a placement gets the behavior built for it from its role and offer.
 void __cdecl StartBarCharacterScript(BarCharacterList::iterator character);

@@ -6,16 +6,17 @@
 #include "RTCScripts.h"
 
 #include "Core/ContentInternal.h"
-#include "Core/StaticIDs.h"   // TU23's 16 static-init thunks 06ed4220-06ed4400
+#include "Core/StaticIDs.h"   // the unit's static IDs
 #include "NPCs/NpcArchetypes.h"
 #include "Common/FLIDMaker.h"
-#include "Common/INIReader.h"         // INI_Reader
-#include "Server/Pub.h"      // pub::GetBaseID, pub::GF::*
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
 
 #include <cstring>
 #include <stdlib.h>
 
-// FUN_06ed4420 (06ed4420-06ed446b). +0x00 / +0x04 are left unset, as in retail.
+// LocationID and BaseID are left unset, as in the original.
+// Retail: 0x06ed4420
 CharacterEncounter::CharacterEncounter()
     : Autoplay(false)
     , MissionTextID(0)
@@ -27,7 +28,7 @@ CharacterEncounter::CharacterEncounter()
 {
 }
 
-// FUN_06ed4470 (06ed4470-06ed4494).
+// Retail: 0x06ed4470
 char const* CharacterEncounter::FindActionText(int type) const
 {
     for (std::vector<CharacterEncounterAction>::const_iterator it = Actions.begin();
@@ -39,7 +40,7 @@ char const* CharacterEncounter::FindActionText(int type) const
     return nullptr;
 }
 
-// FUN_06ed44a0 (06ed44a0-06ed5075, thiscall, RET 4).
+// Retail: 0x06ed44a0
 bool CharacterEncounter::Load(char const* path)
 {
     INIReader reader;

@@ -1,12 +1,11 @@
 // The mbases.ini loader and the base code declared in BaseDB.h.
 //
-// The GF_NPC record parsers (TU22, 06ed3d90..06ed4220) are in BaseNpcRecords.cpp, the bar
-// characters, bar offers and bar scenes in BarCharacters.cpp.
+// The GF_NPC record parsers are in BaseNpcRecords.cpp, the bar characters, bar offers and
+// bar scenes in BarCharacters.cpp.
 //
 // Retail: Content.dll.
 
-// 06ea7750-06ea7930: TU17's own 16 static-ID initializers (DAT_06fceec0..DAT_06fcee84),
-// before the g_ContentBases initializer 06ea7950.
+// First, so that the static IDs are initialised before g_ContentBases.
 #include "Core/StaticIDs.h"
 
 #include "BaseDB.h"
@@ -25,12 +24,11 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_06fcee70: static init / atexit thunks at the head of TU17.
+    // The base table, keyed by base id.
     std::map<unsigned int, CContentBase> g_ContentBases;
 
-    // FUN_06ea7f60 (values 1 and 2): clamp of a "misn" difficulty to [0, 100]
-    // (DAT_06fb43d0 = 0.0, DAT_06fb43d4 = 100.0) in retail's x87 compare order: an
-    // unordered value passes the low test and becomes 100 at the high one.
+    // Clamp of a "misn" difficulty (values 1 and 2) to [0, 100] in the original's x87
+    // compare order: an unordered value passes the low test and becomes 100 at the high one.
     float ClampMissionDifficulty(float value)
     {
         float low = (value < 0.0f) ? 0.0f : value;
@@ -41,10 +39,10 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------------------
-// TU17 -- GF_NPC
+// GF_NPC
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ea7f60 (06ea7f60-06ea8360).
+// Retail: 0x06ea7f60
 bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
                          unsigned int baseID)
 {
@@ -75,7 +73,7 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
         }
         else if (reader->IsValue("rumor") || reader->IsValue("rumor_type2"))
         {
-            // 06ea82e9: the whole 0x2c record is zeroed first.
+            // The whole record is zeroed first.
             BaseNpcRumor rumor;
             memset(&rumor, 0, sizeof(rumor));
             if (rumor.Parse(reader))
@@ -94,10 +92,9 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
 }
 
 // ---------------------------------------------------------------------------------------
-// TU17 -- fixtures
+// Fixtures
 // ---------------------------------------------------------------------------------------
 
-// FUN_06eaa820 06eaabe9-06eaac12.
 CBaseFixture::CBaseFixture()
     : Npc(nullptr), Placement(0)
 {
@@ -105,8 +102,7 @@ CBaseFixture::CBaseFixture()
     Role.Clear();
 }
 
-// The copy inside the BaseRoom copy-construct FUN_06eb1ba0 (06eb1bf1-06eb1cae): an empty
-// list, the inlined FUN_06f20230 (nothing to release), Other's pointers copied, AddRef each.
+// The copy inside the BaseRoom copy: other's pointers copied, AddRef each.
 BaseFixtureList::BaseFixtureList(BaseFixtureList const& other)
     : Fixtures(other.Fixtures)
 {
@@ -114,11 +110,10 @@ BaseFixtureList::BaseFixtureList(BaseFixtureList const& other)
         (*it)->AddRef();
 }
 
-// FUN_06f20230 (ICF-shared with MissionDirectiveList::operator=; callers here: the
-// vector<BaseRoom>::insert element assignment 06eb0716/06eb0798/06eb07ce and Unload
-// 06eab291): Release every own element and erase them, then -- unless self-assigned --
-// copy Other's pointers, then AddRef every element now held. A self-assignment therefore
-// leaves the list empty, as in retail.
+// Release every own element and erase them, then -- unless self-assigned -- copy other's
+// pointers, then AddRef every element now held. A self-assignment therefore leaves the
+// list empty, as in the original.
+// Retail: 0x06f20230
 BaseFixtureList& BaseFixtureList::operator=(BaseFixtureList const& other)
 {
     Clear();
@@ -151,19 +146,19 @@ void BaseFixtureList::Clear()
 }
 
 // ---------------------------------------------------------------------------------------
-// TU17 -- MBase
+// CContentBase
 // ---------------------------------------------------------------------------------------
 
 bool g_BaseMissionTypesInSinglePlayer = true;
 bool g_BaseMissionTypesInMultiplayer = true;
 
-// FUN_06ea8f80 (06ea8f80-06ea90de).
+// Retail: 0x06ea8f80
 CContentBase::CContentBase(unsigned int const* inBaseID)
     : BaseID(*inBaseID)
 {
 }
 
-// FUN_06eab350 (06eab350-06eab735).
+// Retail: 0x06eab350
 void CContentBase::LoadFactions(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -173,7 +168,7 @@ void CContentBase::LoadFactions(INIReader* reader)
         else if (reader->IsValue("diff"))
             Diff = reader->GetValueInt(0);
         else
-            ReadCommINIData(*reader);                // vtbl[+8]
+            ReadCommINIData(*reader);
     }
 
     if (!reader->ReadHeader())
@@ -213,7 +208,7 @@ void CContentBase::LoadFactions(INIReader* reader)
                 }
                 else if (reader->IsValue("npc"))
                 {
-                    // 06eab59f-06eab607: unique insert (find, push_back when absent).
+                    // Unique insert (find, push_back when absent).
                     unsigned int npcID = CreateID(reader->GetValueString());
                     std::vector<unsigned int>::iterator it = faction.Npcs.begin();
                     for (; it != faction.Npcs.end(); ++it)
@@ -225,8 +220,8 @@ void CContentBase::LoadFactions(INIReader* reader)
                         faction.Npcs.push_back(npcID);
                 }
             }
-            // Retail inserts a temporary copy carrying Weight (FUN_06eaf080); the local's own
-            // +0x24 is never written.
+            // The original inserts a temporary copy carrying Weight; the local's own Weight is
+            // never written.
             BaseFaction element(faction);
             element.Weight = weight;
             Factions.push_back(element);
@@ -238,7 +233,7 @@ void CContentBase::LoadFactions(INIReader* reader)
     } while (reader->ReadHeader());
 }
 
-// FUN_06eaa820 (06eaa820-06eaaffb).
+// Retail: 0x06eaa820
 void CContentBase::Load(INIReader* reader)
 {
     int previousCount = LoadCount;
@@ -250,8 +245,8 @@ void CContentBase::Load(INIReader* reader)
     INIReader* current = reader;
     if (current == nullptr)
     {
-        // 06eaa87d-06eaa963: find this base's [MBase] in missions\mBases.ini; the next
-        // read_header then starts on the section after its nickname line.
+        // Find this base's [MBase] in missions\mBases.ini; the next ReadHeader then starts
+        // on the section after its nickname line.
         unsigned int id = BaseID;
         current = &ownReader;
         if (OpenContentDataINI("missions\\mBases.ini", &ownReader))
@@ -323,10 +318,9 @@ void CContentBase::Load(INIReader* reader)
                         {
                             fixture->Fidget = current->GetValueString(2);
                             fixture->Role = current->GetValueString(3);
-                            // 06eaacc7-06eaad2c: for the roles "trader", "shipdealer" and
-                            // "equipment" retail computes Npc->Missions.size() (or the
-                            // address of Npc->Bribes when it is empty) into a local that
-                            // 06eaad43 overwrites before any read -- no effect.
+                            // For the roles "trader", "shipdealer" and "equipment" the
+                            // original computes a value from the npc's missions into a
+                            // local that is overwritten before any read -- no effect.
                             room.Fixtures.Add(fixture);
                         }
                     }
@@ -342,11 +336,10 @@ void CContentBase::Load(INIReader* reader)
         }
     }
 
-    // 06eaade1-06eaae41: every [BaseFaction] npc takes the faction as its affiliation.
-    // Retail writes through the lower_bound result unconditionally (+0x4c of the node); a
-    // miss lands at +0x4c of the map's head node -- a full 0xa8 node (FUN_06eb13d0, built by
-    // FUN_06ea8f80 06ea906c) whose value storage is never constructed or read -- so the
-    // write has no observable effect. std::map has no head-node value, so the port skips it.
+    // Every [BaseFaction] npc takes the faction as its affiliation. The original writes
+    // through the lower_bound result without a test; a miss lands in the value storage of
+    // the map's head node, which is never constructed or read, so the write has no
+    // observable effect. std::map has no head-node value, so the port skips it.
     for (std::vector<BaseFaction>::iterator factionIt = Factions.begin();
          factionIt != Factions.end(); ++factionIt)
     {
@@ -360,8 +353,7 @@ void CContentBase::Load(INIReader* reader)
     }
 }
 
-// FUN_06eab1c0 (06eab1c0-06eab34f). Retail's VC6 erase(begin, end) per container is
-// clear() here.
+// Retail: 0x06eab1c0
 void CContentBase::Unload()
 {
     if (--LoadCount != 0)
@@ -371,7 +363,7 @@ void CContentBase::Unload()
     Npcs.clear();
 }
 
-// FUN_06eac110 (06eac110-06eac15b).
+// Retail: 0x06eac110
 BaseRoomState* CContentBase::FindRoomState(unsigned int const* roomID)
 {
     std::map<unsigned int, BaseRoomState>::iterator it = RoomStates.find(*roomID);
@@ -380,7 +372,7 @@ BaseRoomState* CContentBase::FindRoomState(unsigned int const* roomID)
     return &it->second;
 }
 
-// FUN_06eac0c0 (06eac0c0-06eac103): lower_bound + exact key check.
+// Retail: 0x06eac0c0
 CContentBase* FindContentBaseInfo(unsigned int const* baseID)
 {
     std::map<unsigned int, CContentBase>::iterator it = g_ContentBases.find(*baseID);
@@ -389,7 +381,7 @@ CContentBase* FindContentBaseInfo(unsigned int const* baseID)
     return &it->second;
 }
 
-// FUN_06eab770 (06eab770-06eab78d, RET 4).
+// Retail: 0x06eab770
 BaseFaction* CContentBase::FindFaction(unsigned int group)
 {
     for (std::vector<BaseFaction>::iterator it = Factions.begin(); it != Factions.end(); ++it)
@@ -400,7 +392,7 @@ BaseFaction* CContentBase::FindFaction(unsigned int group)
     return nullptr;
 }
 
-// FUN_06eab790 (06eab790-06eabb65).
+// Retail: 0x06eab790
 void __cdecl BuildContentBases()
 {
     unsigned int baseID = 0;
@@ -432,7 +424,7 @@ void __cdecl BuildContentBases()
     }
 }
 
-// FUN_06eabf40 (06eabf40-06eac082).
+// Retail: 0x06eabf40
 void __cdecl LoadDynBaseInfo(INIReader* reader)
 {
     g_ContentBases.clear();
@@ -447,7 +439,7 @@ void __cdecl LoadDynBaseInfo(INIReader* reader)
             if (!reader->IsValue("nickname"))
                 continue;
 
-            // 06eac047-06eac06b: the base is looked up and the result discarded.
+            // The base is looked up and the result discarded.
             unsigned int id;
             pub::GetBaseID(id, reader->GetValueString());
             g_ContentBases.find(id);
@@ -456,13 +448,14 @@ void __cdecl LoadDynBaseInfo(INIReader* reader)
     }
 }
 
-// FUN_06eabe80 (06eabe80-06eabf38).
+// Retail: 0x06eabe80
 void __cdecl UnloadContentBases()
 {
     g_ContentBases.clear();
 }
 
-// FUN_06eac090 (06eac090-06eac0b8): iterates the whole table with an empty body.
+// Iterates the whole table with an empty body.
+// Retail: 0x06eac090
 void __cdecl SaveContentBases(FILE* /*File*/)
 {
     for (std::map<unsigned int, CContentBase>::iterator it = g_ContentBases.begin();
@@ -475,15 +468,16 @@ void __cdecl SaveContentBases(FILE* /*File*/)
 // so that its static initialiser keeps its place in this TU.
 std::map<int, CContentBase*> g_BarSceneBases;
 
-// FUN_06eacd40 (06eacd40-06eacd47). CContentRefObject (ContentRef.h) is defined
-// here, in the TU that holds the retail body.
+// CContentRefObject (ContentRef.h) is defined here, in the unit that holds the original
+// body.
+// Retail: 0x06eacd40
 unsigned int CContentRefObject::AddRef()
 {
     ++m_ReferenceCount;
     return m_ReferenceCount;
 }
 
-// FUN_06eacd50 (06eacd50-06eacd66).
+// Retail: 0x06eacd50
 unsigned int CContentRefObject::Release()
 {
     unsigned int count = --m_ReferenceCount;
@@ -492,7 +486,7 @@ unsigned int CContentRefObject::Release()
     return count;
 }
 
-// FUN_06ea9310 (06ea9310-06ea9339).
+// Retail: 0x06ea9310
 CSystemInfo* CContentBase::GetSystemInfo() const
 {
     unsigned int systemID;
@@ -504,8 +498,8 @@ CSystemInfo* CContentBase::GetSystemInfo() const
 // Types and helpers local to this file.
 namespace
 {
-    // FUN_06eac4d0's local enumerator (vtable slot 0 LAB_06eac560, RET 4): {+4 base,
-    // +8 &ids name, +0xc &position, +0x10 &nickname id}.
+    // The object enumerator of CContentBase::FindDockObject: the nickname id, ids name and
+    // position of the first object that docks with BaseID.
     struct CBaseDockObjectFinder : public pub::System::CSysObjEnumerator
     {
         unsigned int BaseID = 0;
@@ -513,9 +507,8 @@ namespace
         Vector* OutPosition = nullptr;
         unsigned int* OutNickname = nullptr;
 
-        // dock_with (+0x58) != base -> go on; else
-        // nickname id (pub::GetNicknameId of the record's name), ids name (+0x30),
-        // position (+0x20), stop.
+        // DockWith != base -> go on; else nickname id (pub::GetNicknameID of the record's
+        // name), ids name, position, stop.
         // Retail: 0x06eac560
         bool OnObject(pub::System::SysObj const* object) override
         {
@@ -529,7 +522,7 @@ namespace
     };
 } // namespace
 
-// FUN_06eac4d0 (06eac4d0-06eac54e).
+// Retail: 0x06eac4d0
 unsigned int CContentBase::FindDockObject(Vector* outPosition) const
 {
     unsigned int nickname = 0;
@@ -540,8 +533,8 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
     finder.OutPosition = outPosition;
     finder.OutNickname = &nickname;
 
-    // A failed lookup gives a null m_SystemInfo whose +0x48 is read anyway (retail does not
-    // test it).
+    // A failed lookup gives a null CSystemInfo that is read anyway (as in the original,
+    // which does not test it).
     unsigned int systemID;
     CSystemInfo* system = nullptr;
     if (pub::GetSystem(systemID, BaseID) == 0)
@@ -550,7 +543,7 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
     return nickname;
 }
 
-// FUN_06eac2c0 (06eac2c0-06eac2e7).
+// Retail: 0x06eac2c0
 int CContentBase::GetRoomDensity(unsigned int roomID) const
 {
     for (std::vector<BaseRoom>::const_iterator it = Rooms.begin(); it != Rooms.end(); ++it)
@@ -561,8 +554,9 @@ int CContentBase::GetRoomDensity(unsigned int roomID) const
     return 0;
 }
 
-// FUN_06eaa0f0 (06eaa0f0-06eaa24c, RET 4). The count local is unset in retail when the
-// first Market call fails; the port starts it at 0.
+// The original leaves the count unset when the first Market call fails; here it starts
+// at 0.
+// Retail: 0x06eaa0f0
 void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
 {
     int count = 0;
@@ -583,9 +577,10 @@ void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
     }
 }
 
-// FUN_06eaa250 (06eaa250-06eaa3cd, RET 4): as GetCommoditiesForSale over the goods in
-// demand; the second dword is pub::Market::GetMinInventory(BaseId, good) (its out local is
-// unset in retail on a failure; the port starts it at 0).
+// As GetCommoditiesForSale over the goods in demand; Count is
+// pub::Market::GetMinInventory(BaseID, good) (the original leaves it unset on a failure;
+// here it starts at 0).
+// Retail: 0x06eaa250
 void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
 {
     int count = 0;
@@ -608,7 +603,7 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
     }
 }
 
-// FUN_06eaa3e0 (06eaa3e0-06eaa77f).
+// Retail: 0x06eaa3e0
 void CContentBase::OnPlayerEnter(unsigned int playerID)
 {
     for (std::vector<BaseRoom>::iterator room = Rooms.begin(); room != Rooms.end(); ++room)
@@ -617,7 +612,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
         for (std::list<CBaseFixture*>::iterator node = fixtures.begin(); node != fixtures.end();
              ++node)
         {
-            // A counted local reference (FUN_06f28e10), released at the end of the iteration.
+            // A counted local reference, released at the end of the iteration.
             RefHandle<CBaseFixture> fixture;
             fixture = *node;
             if (fixture != nullptr)
@@ -690,7 +685,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
     }
 }
 
-// FUN_06eaa790 (06eaa790-06eaa814).
+// Retail: 0x06eaa790
 void CContentBase::OnPlayerExit(unsigned int playerID)
 {
     for (std::map<unsigned int, BaseRoomState>::iterator state = RoomStates.begin();

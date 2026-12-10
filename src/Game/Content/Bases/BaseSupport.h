@@ -18,58 +18,54 @@
 class INIReader;
 struct CContentPlayerState;     // ContentPlayerState.h
 
-// One [NewsItem] record, 0x80 bytes (element of vector DAT_06fcef24..DAT_06fcef30).
-// Default state is set by the loader FUN_06eb44c0; copy is the
-// member-wise FUN_06eb68a0, destruction FUN_06eb4680.
+// One [NewsItem] record of missions\news.ini.
 struct NewsItem
 {
     NewsItem();
-    NewsItem(NewsItem const& other) = default;          // FUN_06eb68a0
+    NewsItem(NewsItem const& other) = default;
     NewsItem& operator=(NewsItem const& other) = default;
-    ~NewsItem();                                          // FUN_06eb4680
+    ~NewsItem();
 
-    std::vector<unsigned int> Bases;                       // +0x00 "base", unique ids
-    int FromStage;                                         // +0x10 "rank"[0], default 0
-    int ToStage;                                           // +0x14 "rank"[1], default 0x2a
-    CacheString Audio;                                     // +0x18 "audio" (StringAlloc)
-    CacheString Logo;                                      // +0x1c "logo" (StringAlloc)
-    // +0x20. "category" goes to Desc.CategoryName (+0x2c), "headline" to Desc.Headline
-    // (+0x44), "text" to Desc.Text (+0x5c); "breaking" -> bBreaking, "autoselect" ->
-    // bAutoselect, "icon" -> Icon, "logo" -> LogoTexture (+0x74), "audio" -> audioName (+0x78).
+    std::vector<unsigned int> Bases;                       // "base", unique ids
+    int FromStage;                                         // "rank"[0], default 0
+    int ToStage;                                           // "rank"[1], default 0x2a
+    CacheString Audio;                                     // "audio" (StringAlloc)
+    CacheString Logo;                                      // "logo" (StringAlloc)
+    // "category" goes to Desc.CategoryName, "headline" to Desc.Headline, "text" to
+    // Desc.Text; "breaking" -> Breaking, "autoselect" -> Autoselect, "icon" -> Icon,
+    // "logo" -> LogoTexture, "audio" -> AudioName.
     NewsBroadcastDescription Desc;
 };
 
-// DAT_06fcef24: constructed by LAB_06eb4440, destroyed by the atexit FUN_06eb4470.
+// The [NewsItem] records of missions\news.ini.
 extern std::vector<NewsItem> g_NewsItems;
 
-// FUN_06eb44c0: one record per [NewsItem] section, appended to g_NewsItems.
+// One record per [NewsItem] section, appended to g_NewsItems.
 void __cdecl LoadNewsItems(INIReader* reader);
 
-// A mission vendor offer of a docked player (list element, node +8). Built by TU35
-// FUN_06f047e0 from pub::GF::MissionVendorOfferCreate and the generated mission (copied
-// with FUN_06eb2060, the loader reference moves in); released by FUN_06f04a40 or by an
-// accepted offer (BaseSupport msg 0x2c).
+// A mission vendor offer of a docked player. Built by BuildMissionVendorOffers from
+// pub::GF::MissionVendorOfferCreate and the generated mission (the loader reference moves
+// in); released by ClearMissionVendorOffers or by an accepted offer (BaseSupport
+// MISSION_RESPONSE).
 struct BaseVendorOffer
 {
-    unsigned long VendorHandle;             // +0x00 MissionVendorOfferCreate
-    unsigned int OfferID;                   // +0x04 the description's id after Create;
-                                            // matched with MissionResponseMessage::OfferID
-    BarMissionOfferData Data;              // +0x08 loader, mission, type
+    unsigned long VendorHandle;             // MissionVendorOfferCreate
+    // The description's id after Create; matched with MissionResponseMessage::OfferID.
+    unsigned int OfferID;
+    BarMissionOfferData Data;              // loader, mission, type
 };
 
-// The per-player record of a base visit (map value, node +0x10, 0x1c bytes): built by
-// BaseSupport msg 1, dropped by msg 2.
+// The per-player record of a base visit: built by BaseSupport BASE_ENTER, dropped by
+// BASE_EXIT.
 struct BaseVisit
 {
-    std::vector<unsigned long> NewsHandles;         // +0x00 pub::GF::NewsBroadcastCreate
+    std::vector<unsigned long> NewsHandles;         // pub::GF::NewsBroadcastCreate
     std::list<BaseVendorOffer> VendorOffers;
 };
 
-// DAT_06fcef10: player id -> visit (map; find FUN_06f7b0f0, insert FUN_06eb5940, erase
-// FUN_06eb5b50).
+// Player id -> visit.
 extern std::map<unsigned int, BaseVisit> g_BaseVisits;
 
-// FUN_06eb55c0 (cdecl; caller BarOffer::Accept FUN_06ea8d50 06ea8f55, bribe): rebuild the
-// player's mission vendor offers -- release them (FUN_06f04a40), then FUN_06f047e0 for the
-// player's base.
+// Called by BarOffer::Accept for a bribe: rebuild the player's mission vendor offers --
+// ClearMissionVendorOffers, then BuildMissionVendorOffers for the player's base.
 void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state);

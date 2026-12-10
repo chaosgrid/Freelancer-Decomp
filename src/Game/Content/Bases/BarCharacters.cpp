@@ -12,7 +12,7 @@
 #include "NPCs/FactionProps.h"
 #include "GenericScripts.h"
 #include "MissionVendorOffers.h"
-#include "RandomMissions/RandomMission.h"       // CRandomMissionLoader
+#include "RandomMissions/RandomMission.h"
 #include "RandomMissions/RandomMissionGen.h"
 #include "RTCScripts.h"
 #include "Common/IObjInspectImpl.h"
@@ -29,28 +29,27 @@ int g_BarCharacterCount = 0;
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_06fce2f8 (.data, 1): the next bar scene id, post-incremented by
-    // CContentBase::CreateBarScene only.
+    // The next bar scene id, post-incremented by CContentBase::CreateBarScene only.
     int g_BarSceneNextID = 1;
 
-    // {kind, weight} of FUN_06ea8370's local choice vector (8 bytes, reserve 5).
+    // {kind, weight} of BaseNpc::ChooseOffer's choice vector.
     struct BarOfferChoice
     {
         int Kind;
         float Weight;
     };
 
-    // {rumor, weight} of FUN_06ea8370 case 3 (8 bytes).
+    // {rumor, weight} of BaseNpc::ChooseOffer's rumor pick.
     struct BarRumorChoice
     {
         BaseNpcRumor const* Rumor;
         float Weight;
     };
 
-    // FUN_06eace60 (also inlined at 06ea85a8). The weights are summed in x87 extended
-    // precision (double here); only a sum equal to 0 returns end(). The pick is
-    // float(rand() * 2^-15 (DAT_06fb4448) * float(sum)); the first element whose running sum
-    // is >= the pick is taken, end() when none is.
+    // The weights are summed in x87 extended precision (double here); only a sum equal to 0
+    // returns end(). The pick is float(rand() * 2^-15 * float(sum)); the first element whose
+    // running sum is >= the pick is taken, end() when none is.
+    // Retail: 0x06eace60
     template <typename ChoiceType>
     typename std::vector<ChoiceType>::const_iterator PickWeighted(std::vector<ChoiceType> const& choices)
     {
@@ -77,8 +76,8 @@ namespace
         return choices.end();
     }
 
-    // The random-element idiom of FUN_06ea8370 (inlined three times): a vector of one is
-    // taken without calling rand; otherwise index rand() * size / 0x8000.
+    // The random-element idiom of BaseNpc::ChooseOffer: a vector of one is taken without
+    // calling rand; otherwise index rand() * size / 0x8000.
     template <typename T>
     typename std::vector<T>::const_iterator PickRandom(std::vector<T> const& values)
     {
@@ -90,9 +89,9 @@ namespace
         return values.begin() + RandomIndex(count);
     }
 
-    // TU48 FUN_06f50ea0 (06f50ea0-06f50ec9, cdecl): Base minus the feeling of Reputation
-    // towards Group; pub::Reputation::GetReputation (IAT 06fb35e8) leaves 0 on failure.
-    // A TU48 function kept local to this file.
+    // base minus the feeling of reputation towards group; pub::Reputation::GetReputation
+    // leaves 0 on failure.
+    // Retail: 0x06f50ea0
     float GetFeelingShortfall(int reputation, unsigned int group, float base)
     {
         float feeling = 0.0f;
@@ -114,7 +113,8 @@ BarOffer::BarOffer(BarOffer const& other)
         Object->AddRef();
 }
 
-// FUN_06ea8cd0 (06ea8cd0-06ea8d39). No self-assignment test in retail.
+// No self-assignment test, as in the original.
+// Retail: 0x06ea8cd0
 BarOffer& BarOffer::operator=(BarOffer const& other)
 {
     ReleaseObject();
@@ -127,7 +127,6 @@ BarOffer& BarOffer::operator=(BarOffer const& other)
     return *this;
 }
 
-// 06ea874e-06ea8773 with FUN_06eb2060 (06eb2060-06eb20c3).
 CBarMissionOffer::CBarMissionOffer(BarMissionOfferData const* inData)
 {
     m_Data.Loader = inData->Loader;
@@ -135,7 +134,7 @@ CBarMissionOffer::CBarMissionOffer(BarMissionOfferData const* inData)
     m_Data.Type = inData->Type.Data;
 }
 
-// FUN_06ea7b90 (06ea7b90-06ea7bef).
+// Retail: 0x06ea7b90
 CBarMissionOffer::~CBarMissionOffer()
 {
     if (m_Data.Loader != nullptr)
@@ -146,7 +145,7 @@ CBarMissionOffer::~CBarMissionOffer()
     }
 }
 
-// FUN_06ea7c30 (06ea7c30-06ea7c78).
+// Retail: 0x06ea7c30
 BarOffer::~BarOffer()
 {
     ReleaseObject();
@@ -154,7 +153,7 @@ BarOffer::~BarOffer()
     Kind = BAR_OFFER_NONE;
 }
 
-// FUN_06ea7bf0 (06ea7bf0-06ea7c28).
+// Retail: 0x06ea7bf0
 BarCharacterDesc::BarCharacterDesc()
 {
     PlayerID = 0;
@@ -169,7 +168,6 @@ BarCharacterDesc::BarCharacterDesc()
     Nickname.Clear();
 }
 
-// FUN_06ea9340 06ea9361-06ea93af.
 BarCharacter::BarCharacter()
     : UseCount(1), Behavior(0xffffffff), CharacterID(0), RoomID(0), Affiliation(NO_AFFILIATION),
       Placement(-1), PlayerID(0), Gender(-1), Voice(0), TalkCount(0)
@@ -179,7 +177,8 @@ BarCharacter::BarCharacter()
     ++g_BarCharacterCount;
 }
 
-// FUN_06eb15b0 (the list node construct): member-wise; the copy counts like the ctor.
+// Member-wise; the copy counts like the ctor.
+// Retail: 0x06eb15b0
 BarCharacter::BarCharacter(BarCharacter const& other)
     : UseCount(other.UseCount), Behavior(other.Behavior),
       CharacterID(other.CharacterID), RoomID(other.RoomID), Affiliation(other.Affiliation),
@@ -190,17 +189,16 @@ BarCharacter::BarCharacter(BarCharacter const& other)
     ++g_BarCharacterCount;
 }
 
-// FUN_06ea7c80 (06ea7c80-06ea7cd8).
+// Retail: 0x06ea7c80
 BarCharacter::~BarCharacter()
 {
     --g_BarCharacterCount;
 }
 
-// FUN_06ea7d20 (06ea7d20-06ea7ed4).
+// Retail: 0x06ea7d20
 void BarCharacter::Create(BarCharacterDesc const* desc)
 {
-    // The accessory slots past the count are not written in retail (stack garbage), zero
-    // here.
+    // The original leaves the accessory slots past the count unset; here they are zero.
     CharacterDescription character = {};
     character.RoomID = desc->RoomID;
     character.Cost.PartIDs[0] = desc->Appearance.PartIDs[0];
@@ -220,8 +218,8 @@ void BarCharacter::Create(BarCharacterDesc const* desc)
 
     if (desc->Fidget.Length == 0)
     {
-        // Retail puts the posture in the Desc argument's stack slot and ignores the call's
-        // result: a failed lookup leaves the pointer bits.
+        // The original reuses the storage of the desc argument for the posture and ignores
+        // the call's result: a failed lookup leaves the pointer bits.
         unsigned long posture = (unsigned long)reinterpret_cast<uintptr_t>(desc);
         pub::GF::GetCharacterPlacementPosture(desc->RoomID, desc->Placement, posture);
         character.Script = PickFidgetScript(Gender, (int)posture);
@@ -249,7 +247,7 @@ void BarCharacter::Create(BarCharacterDesc const* desc)
     Voice = desc->Voice;
 }
 
-// FUN_06ea7ce0 (06ea7ce0-06ea7d11).
+// Retail: 0x06ea7ce0
 void BarCharacter::SetBehavior(unsigned long newBehavior)
 {
     if (Behavior != 0xffffffff)
@@ -258,20 +256,22 @@ void BarCharacter::SetBehavior(unsigned long newBehavior)
     Behavior = newBehavior;
 }
 
-// FUN_06ea7ef0 (06ea7ef0-06ea7f59).
+// Retail: 0x06ea7ef0
 void BarCharacter::SetOffer(BarOffer const* newOffer)
 {
     Offer = *newOffer;
 }
 
-// FUN_06ea8d50 (06ea8d50-06ea8f75, RET 8). Kind 3 (rumor) and 0 return true untouched.
+// BAR_OFFER_RUMOR and BAR_OFFER_NONE return true untouched.
+// Retail: 0x06ea8d50
 bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 {
     switch (Kind)
     {
     case BAR_OFFER_KNOW:
     {
-        // Retail reads the cash into the State argument slot; the compare is unsigned.
+        // The original reads the cash into the storage of the state argument; the compare
+        // is unsigned.
         int cash = (int)reinterpret_cast<intptr_t>(state);
         pub::Player::InspectCash(state->GetPlayerID(), cash);
         if ((unsigned int)cash < (unsigned int)Know->Price)
@@ -306,7 +306,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 
     case BAR_OFFER_BRIBE:
     {
-        // Retail reads the cash into the Character argument slot.
+        // The original reads the cash into the storage of the character argument.
         CBarBribeOffer* bribe = static_cast<CBarBribeOffer*>(Object);
         int cash = (int)reinterpret_cast<intptr_t>(character);
         pub::Player::InspectCash(state->GetPlayerID(), cash);
@@ -324,7 +324,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
     }
 }
 
-// FUN_06eac160 (06eac160-06eac18b).
+// Retail: 0x06eac160
 bool BaseRoomState::HasLock(unsigned int playerID, int placement) const
 {
     for (std::list<BarPlacementLock>::const_iterator it = Locks.begin(); it != Locks.end(); ++it)
@@ -335,7 +335,7 @@ bool BaseRoomState::HasLock(unsigned int playerID, int placement) const
     return false;
 }
 
-// FUN_06eac190 (06eac190-06eac1bb).
+// Retail: 0x06eac190
 bool BaseRoomState::HasCharacter(unsigned int playerID, int placement) const
 {
     for (BarCharacterList::const_iterator it = Characters.begin(); it != Characters.end(); ++it)
@@ -346,7 +346,7 @@ bool BaseRoomState::HasCharacter(unsigned int playerID, int placement) const
     return false;
 }
 
-// FUN_06eac1c0 (06eac1c0-06eac23d).
+// Retail: 0x06eac1c0
 void BaseRoomState::AddLock(unsigned int playerID, int placement)
 {
     for (std::list<BarPlacementLock>::iterator it = Locks.begin(); it != Locks.end(); ++it)
@@ -364,7 +364,7 @@ void BaseRoomState::AddLock(unsigned int playerID, int placement)
     Locks.push_back(lock);
 }
 
-// FUN_06eac240 (06eac240-06eac293).
+// Retail: 0x06eac240
 bool BaseRoomState::FindCharacter(FixedString<32> const* role, unsigned int playerID,
                                    BarCharacterList::iterator* outCharacter)
 {
@@ -379,7 +379,7 @@ bool BaseRoomState::FindCharacter(FixedString<32> const* role, unsigned int play
     return false;
 }
 
-// FUN_06eac2a0 (06eac2a0-06eac2bd).
+// Retail: 0x06eac2a0
 int BaseRoomState::CountCharacters(unsigned int playerID) const
 {
     int count = 0;
@@ -391,7 +391,7 @@ int BaseRoomState::CountCharacters(unsigned int playerID) const
     return count;
 }
 
-// FUN_06ea9340 (06ea9340-06ea94b4).
+// Retail: 0x06ea9340
 BarCharacterList::iterator CContentBase::AddBarCharacter(BarCharacterDesc const* desc)
 {
     BarCharacter character;
@@ -403,7 +403,7 @@ BarCharacterList::iterator CContentBase::AddBarCharacter(BarCharacterDesc const*
     return state->second.Characters.begin();
 }
 
-// FUN_06ea94c0 (06ea94c0-06ea95d9).
+// Retail: 0x06ea94c0
 void CContentBase::RemoveBarCharacter(int /*Unused*/, BarCharacterList::iterator character,
                                       std::vector<RTCScriptRole> const* keepRoles)
 {
@@ -435,7 +435,7 @@ void CContentBase::RemoveBarCharacter(int /*Unused*/, BarCharacterList::iterator
     state.Characters.erase(character);
 }
 
-// FUN_06eac2f0 (06eac2f0-06eac4ca).
+// Retail: 0x06eac2f0
 void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
 {
     bool keepFirst = false;
@@ -491,7 +491,7 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
     Placements.clear();
 }
 
-// FUN_06ea9640 (06ea9640-06ea9f35).
+// Retail: 0x06ea9640
 int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int playerID,
                                  unsigned int controllerID)
 {
@@ -512,8 +512,6 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
     behavior.BindSingleCharacter = 0;
     behavior.ApplySpatial = 1;
 
-    // greet..offer (1, 0, 2, 3) paired with 0, then decision 1, accept 2, decline 3 --
-    // seven inlined copies of FUN_06f01ab0 in retail.
     behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_WALKUP), SCRIPT_ENTRY_PLAIN);
     behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_GREET), SCRIPT_ENTRY_PLAIN);
     behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_ACTION), SCRIPT_ENTRY_PLAIN);
@@ -552,7 +550,6 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
         RTCScriptRole const* role = &script->Roles[index];
         BarCharacterList::iterator character;
         bool found = false;
-        // FindCharacter is inlined in retail.
         if (role->Role.Length != 0)
             found = roomState->FindCharacter(&role->Role, playerID, &character);
 
@@ -586,7 +583,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
             desc.Role = role->Role.Data;
             desc.Fidget = role->Fidget.c_str();
 
-            // AddBarCharacter (FUN_06ea9340) inlined, via operator[] here.
+            // As AddBarCharacter, via operator[] here.
             BarCharacter newCharacter;
             newCharacter.Create(&desc);
             behavior.StringArray[index] = role->Role.Data;
@@ -616,7 +613,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
     return sceneID;
 }
 
-// FUN_06ea9fc0 (06ea9fc0-06eaa0e7).
+// Retail: 0x06ea9fc0
 void CContentBase::RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const* keepRoles)
 {
     for (std::list<BarScene>::iterator scene = BarScenes.begin(); scene != BarScenes.end();
@@ -632,7 +629,7 @@ void CContentBase::RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const*
     g_BarSceneBases.erase(sceneID);
 }
 
-// FUN_06ea95e0 (06ea95e0-06ea9639).
+// Retail: 0x06ea95e0
 bool CContentBase::FindBarCharacter(BarCharacterList::iterator* outCharacter,
                                     BaseRoomState** outRoomState, unsigned int characterID)
 {
@@ -653,7 +650,7 @@ bool CContentBase::FindBarCharacter(BarCharacterList::iterator* outCharacter,
     return false;
 }
 
-// FUN_06ea8370 (06ea8370-06ea8ca9).
+// Retail: 0x06ea8370
 void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
 {
     out->Kind = BAR_OFFER_NONE;
@@ -748,7 +745,8 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         }
         else
         {
-            // Retail does not test the loader (FUN_06f4d220 stores 0 only when new fails).
+            // The original does not test the loader (it is null only when its allocation
+            // fails).
             offerData.Loader->ReleaseMission(offerData.Mission);
             offerData.Loader->Release();
         }
@@ -769,7 +767,6 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         CBarBribeOffer* bribe = new CBarBribeOffer;
         out->Object = bribe;
         bribe->Discount = GetFeelingShortfall(player->GetReputation(), pick->Group, 0.6f);
-        // 10.0 = DAT_06fb4438.
         double const cost = (double)(unsigned int)pick->Cost;
         bribe->Price = (int)(cost * bribe->Discount * 10.0);
         bribe->Price = (int)RoundRmMoney((unsigned int)bribe->Price);

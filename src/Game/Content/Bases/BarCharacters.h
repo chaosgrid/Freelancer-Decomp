@@ -10,7 +10,7 @@
 #include "Common/Reputation.h"
 #include "Common/FixedString.h"
 #include "Common/FLIDMaker.h"
-#include "Core/ContentRef.h"     // CContentRefObject (vtable 06fb43f8)
+#include "Core/ContentRef.h"
 
 #include <list>
 #include <map>
@@ -23,34 +23,32 @@ struct BaseNpcKnow;                 // BaseDB.h
 struct CContentBase;                // BaseDB.h
 struct CContentPlayerState;         // ContentPlayerState.h
 struct NpcCharacterDesc;            // NpcArchetypes.h
-struct CharacterEncounter;          // RTCScripts.h (TU23)
-class CRandomMissionLoader;         // RandomMission.h (TU47)
-struct CRandomMissionData;          // RandomMission.h (TU27)
+struct CharacterEncounter;          // RTCScripts.h
+class CRandomMissionLoader;         // RandomMission.h
+struct CRandomMissionData;          // RandomMission.h
 
 // The ref-counted offer objects a bar character carries derive from CContentRefObject
-// (ContentRef.h, vtable 06fb43f8); the derived dtors reset the vptr to it
-// (FUN_06ea7b90 06ea7bde).
+// (ContentRef.h).
 
-// Bribe offer (new 0x24 in FUN_06ea8370 06ea893f, vtable 06fb443c: AddRef, Release,
-// FUN_06f06eb0 empty deleting dtor).
+// Bribe offer: a GF_NPC bribe with its price for one player.
 class CBarBribeOffer : public CContentRefObject
 {
 public:
-    int Price = 0;                  // +0x08 FUN_06f35b50(ftol(cost * Discount * 10))
-    unsigned int Group = 0;         // +0x0c the bribe's reputation group
-    unsigned int IDs[3] = {};       // +0x10 GetFactionHostileGroups (TU48 FUN_06f50e10)
-    float Discount = 0.0f;          // +0x1c FUN_06f50ea0(rep, group, 0.6) = 0.6 - feeling
-    int TextIDs = 0;                // +0x20 BaseNpcBribe::TextIDs: the mad-lib id of the
-                                    // offer text (TU34 FUN_06f019c0 begin_mad_lib)
+    int Price = 0;                  // RoundRmMoney(cost * Discount * 10)
+    unsigned int Group = 0;         // the bribe's reputation group
+    unsigned int IDs[3] = {};       // GetFactionHostileGroups
+    float Discount = 0.0f;          // GetFeelingShortfall(rep, group, 0.6) = 0.6 - feeling
+    // BaseNpcBribe::TextIDs: the mad-lib id of the offer text (BeginMadLib).
+    int TextIDs = 0;
 };
 
-// A generated random mission and the loader that made it (0x20 bytes): a local of
-// FUN_06ea8370, filled by TU35 FUN_06f041c0, then the body of CBarMissionOffer.
+// A generated random mission and the loader that made it: a local of
+// BaseNpc::ChooseOffer, then the body of CBarMissionOffer.
 struct BarMissionOfferData
 {
     CRandomMissionLoader* Loader = nullptr;
-    CRandomMissionData* Mission = nullptr;      // +0x04 CRandomMissionLoader::CreateMission
-    FixedString<24> Type;                           // +0x08 the GF_NPC "misn" type
+    CRandomMissionData* Mission = nullptr;      // CRandomMissionLoader::CreateMission
+    FixedString<24> Type;                           // the GF_NPC "misn" type
 
     BarMissionOfferData()
     {
@@ -58,15 +56,13 @@ struct BarMissionOfferData
     }
 };
 
-// Mission offer (new 0x2c in FUN_06ea8370 06ea8727, vtable 06fb43ec: AddRef, Release,
-// deleting dtor over FUN_06ea7b90).
+// Mission offer: a random mission generated for a bar character.
 class CBarMissionOffer : public CContentRefObject
 {
 public:
-    // Inlined in FUN_06ea8370; the copy is FUN_06eb2060. The loader's reference moves in;
-    // nothing is AddRef'd.
+    // The loader's reference moves in; nothing is AddRef'd.
     explicit CBarMissionOffer(BarMissionOfferData const* inData);
-    // FUN_06ea7b90: a held loader gets slot 5 (the mission), Release, and is cleared.
+    // A held loader gets ReleaseMission (the mission), Release, and is cleared.
     ~CBarMissionOffer() override;
 
     BarMissionOfferData const& GetData() const { return m_Data; }
@@ -75,9 +71,9 @@ private:
     BarMissionOfferData m_Data;
 };
 
-// {kind, object} held by a bar character (8 bytes). Kind 1 = CBarBribeOffer, 2 =
-// CBarMissionOffer, 3 = BaseNpcRumor const*, 4 = BaseNpcKnow const*; only kinds 1 and 2
-// are ref-counted.
+// {kind, object} held by a bar character: a CBarBribeOffer, a CBarMissionOffer, a
+// BaseNpcRumor const* or a BaseNpcKnow const*; only BAR_OFFER_BRIBE and BAR_OFFER_MISSION
+// objects are ref-counted.
 enum BarOfferKind
 {
     BAR_OFFER_NONE = 0,
@@ -92,158 +88,150 @@ struct BarOffer
     int Kind = BAR_OFFER_NONE;
     union
     {
-        CContentRefObject* Object;              // kinds 1, 2
-        BaseNpcRumor const* Rumor;             // kind 3
-        BaseNpcKnow const* Know;               // kind 4
+        CContentRefObject* Object;              // BAR_OFFER_BRIBE, BAR_OFFER_MISSION
+        BaseNpcRumor const* Rumor;             // BAR_OFFER_RUMOR
+        BaseNpcKnow const* Know;               // BAR_OFFER_KNOW
     };
 
     BarOffer() : Object(nullptr) {}
-    // FUN_06eb15b0 06eb16b7-06eb16e2 (the copy inside the character copy).
     BarOffer(BarOffer const& other);
-    // FUN_06ea8cd0 (thiscall, RET 4): release the old object, copy, AddRef the new one.
+    // Release the old object, copy, AddRef the new one.
     BarOffer& operator=(BarOffer const& other);
-    // FUN_06ea7c30: release, then Kind = 0, Object = 0.
+    // Release, then Kind = BAR_OFFER_NONE, Object = null.
     ~BarOffer();
 
-    // The shared "release kinds 1 and 2" step of FUN_06ea7c30 / FUN_06ea8cd0.
+    // The shared "release a bribe or mission object" step of the destructor and operator=.
     void ReleaseObject();
 
-    // FUN_06ea8d50 (thiscall, RET 8; caller BaseSupport msg 0x2c 06eb52c2): the player
-    // accepts the offer of Character. Knowledge / bribe: false when the cash is short, else
+    // BaseSupport MISSION_RESPONSE: the player accepts the offer of character. Knowledge / bribe:
+    // false when the cash is short, else
     // pay (knowledge adds the rumor, a bribe moves the reputation and rebuilds the vendor
     // offers); mission: start it unless the group already runs one; true otherwise.
     bool Accept(CContentPlayerState* state, BarCharacter* character);
 };
 
-// Input of CContentBase::AddBarCharacter (0xb8 bytes). Ctor FUN_06ea7bf0; FUN_06eaa3e0 and
-// the BasePop builder fill it from a GF_NPC.
+// Input of CContentBase::AddBarCharacter. CContentBase::OnPlayerEnter and the BasePop
+// builder fill it from a GF_NPC.
 struct BarCharacterDesc
 {
-    BarCharacterDesc();                // FUN_06ea7bf0
+    BarCharacterDesc();
 
-    unsigned int PlayerID;              // +0x00 0, session filter of the character
-    unsigned int Affiliation;           // +0x04 not initialised by the ctor
-    int IndividualName;                 // +0x08 not initialised by the ctor
-    Costume Appearance;                 // +0x0c parts and count zeroed by the ctor
-    unsigned int Voice;                 // +0x40 not initialised by the ctor
-    unsigned int RoomID;                // +0x44 not initialised by the ctor
+    unsigned int PlayerID;              // 0, session filter of the character
+    unsigned int Affiliation;           // not initialised by the ctor
+    int IndividualName;                 // not initialised by the ctor
+    Costume Appearance;                 // parts and count zeroed by the ctor
+    unsigned int Voice;                 // not initialised by the ctor
+    unsigned int RoomID;                // not initialised by the ctor
     int Placement;
-    FixedString<32> Role;                   // +0x4c empty
-    FixedString<64> Fidget;                 // +0x70 empty
-    IDString Nickname;                 // +0xb4 cleared
+    FixedString<32> Role;                   // empty
+    FixedString<64> Fidget;                 // empty
+    IDString Nickname;                 // cleared
 };
 
-// A bar character (0x5c bytes; value of BaseRoomState::Characters, node 0x64). Built on
-// the stack by FUN_06ea9340, copied into the list by FUN_06eb15b0, destroyed by
-// FUN_06ea7c80.
+// A bar character: one pub::GF character in a base room, the value of
+// BaseRoomState::Characters.
 struct BarCharacter
 {
-    // FUN_06ea9340 06ea9361-06ea93af (inlined ctor, ++g_BarCharacterCount).
+    // ++g_BarCharacterCount.
     BarCharacter();
-    // FUN_06eb15b0: member-wise, then ++g_BarCharacterCount (06eb16e4).
+    // Member-wise, then ++g_BarCharacterCount.
     BarCharacter(BarCharacter const& other);
     BarCharacter& operator=(BarCharacter const& other) = delete;
-    // FUN_06ea7c80: --g_BarCharacterCount, then the offer.
+    // --g_BarCharacterCount, then the offer.
     ~BarCharacter();
 
-    // FUN_06ea7d20 (thiscall, RET 4): pub::GF::CharacterCreate from Desc.
+    // pub::GF::CharacterCreate from desc.
     void Create(BarCharacterDesc const* desc);
-    // FUN_06ea7ce0 (thiscall, RET 4): destroy the old behavior, attach the new one.
+    // Destroy the old behavior, attach the new one.
     void SetBehavior(unsigned long newBehavior);
-    // FUN_06ea7ef0 (thiscall, RET 4): Offer = NewOffer.
+    // Offer = *newOffer.
     void SetOffer(BarOffer const* newOffer);
-    // FUN_06ea7ee0 (caller BaseSupport msg 0x1b 06eb4c4d).
+    // BaseSupport GF_OBJ_SELECT.
     void CountTalk() { ++TalkCount; }
 
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    int UseCount;                  // +0x00 1; one per player visit holding it
-    unsigned long Behavior;         // +0x04 -1, pub::GF::CharacterBehaviorCreate handle
-    // The original has an int here (+0x08) that only the copy constructor writes; nothing reads it.
-    unsigned int CharacterID;       // +0x0c 0, pub::GF::CharacterCreate
+    int UseCount;                  // 1; one per player visit holding it
+    unsigned long Behavior;         // -1, pub::GF::CharacterBehaviorCreate handle
+    // The original has an int here that only the copy constructor writes; nothing reads it.
+    unsigned int CharacterID;       // 0, pub::GF::CharacterCreate
     unsigned int RoomID;
     unsigned int Affiliation;
     int Placement;
-    FixedString<32> Role;               // +0x1c empty
+    FixedString<32> Role;               // empty
     unsigned int PlayerID;
-    int Gender;                     // +0x44 -1, pub::GF::GetCostumeSkeletonGender
+    int Gender;                     // -1, pub::GF::GetCostumeSkeletonGender
     unsigned int Voice;
-    IDString Nickname;             // +0x4c cleared
-    int TalkCount;                  // +0x50 0; ++ by CountTalk (BaseSupport msg 0x1b);
-                                    // non-zero picks the bartender scripts 0xd/0xe + 0x15
-                                    // (TU34 FUN_06f01420)
+    IDString Nickname;             // cleared
+    // 0; ++ by CountTalk (BaseSupport GF_OBJ_SELECT); non-zero picks the bartender scripts
+    // GSEG_D01FG/GSEG_D01FGM + GSEG_D02DP.
+    int TalkCount;
     BarOffer Offer;
 };
 
 typedef std::list<BarCharacter> BarCharacterList;
 
-// DAT_06fceec4: incremented by the inlined ctor (FUN_06ea9340, FUN_06ea9640) and by the list
-// copy FUN_06eb15b0 (06eb16e4), decremented by FUN_06ea7c80. Never read.
+// Incremented by the BarCharacter constructors, decremented by the destructor. Never read.
 extern int g_BarCharacterCount;
 
-// DAT_06fcee5c (static init LAB_06ea7a60, _Multi = 0, atexit FUN_06ea7a90): scene id -> the
-// base holding the scene. FUN_06ea9640 inserts (06ea96dd), FUN_06ea9fc0 erases; no reader
-// in the retail listing (XREF[10]: init/atexit, 06ea96b9, 06eaa025-06eaa0cf).
+// Scene id -> the base holding the scene. CContentBase::CreateBarScene inserts,
+// CContentBase::RemoveBarScene erases; nothing reads it.
 extern std::map<int, CContentBase*> g_BarSceneBases;
 
-// BaseRoomState::Locks element (0xc, node 0x14): FUN_06eac1c0 adds / counts.
+// BaseRoomState::Locks element: BaseRoomState::AddLock adds / counts.
 struct BarPlacementLock
 {
     unsigned int PlayerID;
     int Placement;
-    int Count;                      // +0x08 1 on insert, ++ on a repeat
+    int Count;                      // 1 on insert, ++ on a repeat
 };
 
-// MBase +0x70 value (0x24 bytes): per-room bar state. Ctor FUN_06eacef0, copy
-// FUN_06eae320, dtor FUN_06eacf80.
+// Per-room bar state of a base (CContentBase::RoomStates): placement locks, characters and
+// the visits holding them.
 struct BaseRoomState
 {
     std::list<BarPlacementLock> Locks;
     BarCharacterList Characters;
-    std::list<BarCharacterList::iterator> CharacterRefs;   // +0x18 one per visit
+    std::list<BarCharacterList::iterator> CharacterRefs;   // one per visit
 
-    // FUN_06eac160 (thiscall, RET 8): a Locks entry for (PlayerId, Placement).
+    // A Locks entry for (playerID, placement).
     bool HasLock(unsigned int playerID, int placement) const;
-    // FUN_06eac190 (thiscall, RET 8): a character of PlayerId on Placement.
+    // A character of playerID on placement.
     bool HasCharacter(unsigned int playerID, int placement) const;
-    // FUN_06eac1c0 (thiscall, RET 8): ++Count of the entry, or push_back {.., .., 1}.
+    // ++Count of the entry, or push_back {.., .., 1}.
     void AddLock(unsigned int playerID, int placement);
-    // FUN_06eac240 (thiscall, RET 0xc): the character of PlayerId whose Role matches
-    // Role->Data (stricmp).
+    // The character of playerID whose Role matches role->Data (stricmp).
     bool FindCharacter(FixedString<32> const* role, unsigned int playerID,
                        BarCharacterList::iterator* outCharacter);
-    // FUN_06eac2a0 (thiscall, RET 4): characters of PlayerId.
+    // Characters of playerID.
     int CountCharacters(unsigned int playerID) const;
 };
 
-// Element of the character encounter's +0x10 vector (0x3c bytes; CharacterEncounter,
-// RTCScripts.h, TU23 loader FUN_06ed44a0 06ed4a51-06ed4ca7). The bar scene creator
-// FUN_06ea9640 reads every field below; FUN_06ea94c0 / FUN_06eac2f0 compare only Role.Data
-// (+4) of their KeepRoles vectors of it.
+// One role of a CharacterEncounter (RTCScripts.h). CContentBase::CreateBarScene reads every
+// field below; CContentBase::RemoveBarCharacter and BarScene::Release compare only
+// Role.Data of their keepRoles vectors of it.
 struct RTCScriptRole
 {
-    FixedString<32> Role;               // +0x00 empty (Length 0) = no fixed character
-    // +0x24: the g_SpecificNpcs value of the "actor" / "npc" nickname (CreateID); the scene
-    // creator copies its costume into the character description (06ea9b6e-06ea9cb4).
+    FixedString<32> Role;               // empty (Length 0) = no fixed character
+    // The g_SpecificNpcs value of the "actor" / "npc" nickname (CreateID); the scene
+    // creator copies its costume into the character description.
     NpcCharacterDesc const* Character;
-    int Spot;                       // +0x28 GetCharacterPlacementByName, -1 initially
-    std::string Fidget;             // +0x2c VC6 string, c_str() at 06ea9ce1
+    int Spot;                       // GetCharacterPlacementByName, -1 initially
+    std::string Fidget;
 };
 
-// MBase +0x98 list element (0x30 bytes, node alloc 0x38): one bar scene -- the characters an
-// RTC script put into a room for one player, and the placements it locked there. Created by
-// CContentBase::CreateBarScene (FUN_06ea9640), released by FUN_06eac2f0 and destroyed by
-// FUN_06ea9f90 (the two vector destructors, member-wise here).
+// One bar scene (CContentBase::BarScenes) -- the characters an RTC script put into a room
+// for one player, and the placements it locked there. Created by
+// CContentBase::CreateBarScene, released by Release.
 struct BarScene
 {
     CContentBase* Base;
     int SceneID;
     unsigned int PlayerID;
     unsigned int RoomID;
-    std::vector<int> Placements;                        // +0x10 one AddLock each
-    std::vector<BarCharacterList::iterator> Characters; // +0x20 one use each
+    std::vector<int> Placements;                        // one AddLock each
+    std::vector<BarCharacterList::iterator> Characters; // one use each
 
-    // FUN_06eac2f0 (thiscall, RET 4): unless the first character plays one of KeepRoles,
-    // detach its behavior; drop one use of every character (FUN_06ea94c0) and one count of
-    // every placement lock.
+    // Unless the first character plays one of keepRoles, detach its behavior; drop one use
+    // of every character (CContentBase::RemoveBarCharacter) and one count of every
+    // placement lock.
     void Release(std::vector<RTCScriptRole> const* keepRoles);
 };

@@ -1,9 +1,8 @@
 // Parsers and offer tests of the GF_NPC "bribe" / "know" / "rumor" records of
 // missions\mbases.ini.
 //
-// The record types are in BaseDB.h; their loader (FUN_06ea7f60) is in BaseDB.cpp. The unit
-// opens with its own 16 static-ID initializers 06ed3d90..06ed3f70 (DAT_06fcf058..DAT_06fcf01c),
-// which are StaticIDs.h.
+// The record types are in BaseDB.h; their loader (LoadBaseNpc) is in BaseDB.cpp. The unit
+// opens with its own static IDs, which are StaticIDs.h.
 //
 // Retail: Content.dll.
 
@@ -18,10 +17,10 @@
 #include <cstdint>
 #include <cstring>
 
-// DAT_06fce350 (read only by FUN_06ed3f90 06ed3f97 and FUN_06ed4100 06ed411d).
+// Read only by BaseNpcKnow::IsOffered and BaseNpcRumor::GetWeight.
 float const g_BaseNpcRepThresholds[4] = { 0.0f, 0.2f, 0.4f, 0.6f };
 
-// FUN_06ed41c0 (06ed41c0-06ed4215).
+// Retail: 0x06ed41c0
 bool BaseNpcBribe::Parse(INIReader* reader)
 {
     if (pub::Reputation::GetReputationGroup(Group, reader->GetValueString(0)) != 0)
@@ -33,8 +32,8 @@ bool BaseNpcBribe::Parse(INIReader* reader)
     return true;
 }
 
-// FUN_06ed4160 (06ed4160-06ed41ae). The GetReputation result is ignored; 0.6 is
-// DAT_06fb60ac, and an unordered feeling is not offered.
+// The GetReputation result is ignored, and an unordered feeling is not offered.
+// Retail: 0x06ed4160
 bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
 {
     float feeling = 0.0f;
@@ -43,7 +42,8 @@ bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
     return feeling < 0.6f;
 }
 
-// FUN_06ed3f90 (06ed3f90-06ed3fc0). An unordered feeling is not offered.
+// An unordered feeling is not offered.
+// Retail: 0x06ed3f90
 bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) const
 {
     if (!(feeling >= g_BaseNpcRepThresholds[RepLevel]))
@@ -51,7 +51,7 @@ bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) co
     return player->FindRumor((unsigned int)InfoIDs) == 0;
 }
 
-// FUN_06ed3fd0 (06ed3fd0-06ed400b).
+// Retail: 0x06ed3fd0
 bool BaseNpcKnow::Parse(INIReader* reader)
 {
     OfferIDs = reader->GetValueInt(0);
@@ -61,11 +61,11 @@ bool BaseNpcKnow::Parse(INIReader* reader)
     return RepLevel < 4;
 }
 
-// FUN_06ed4010 (06ed4010-06ed40f5).
+// Retail: 0x06ed4010
 bool BaseNpcRumor::Parse(INIReader* reader)
 {
-    // Retail keeps the stage in the stack slot of the Reader argument, never
-    // initialised: a name missing from the table leaves the Reader pointer bits, and a
+    // The original reuses the storage of the reader argument for the stage, never
+    // initialised: a name missing from the table leaves the reader pointer bits, and a
     // missing second name repeats the first result.
     int stage = (int)reinterpret_cast<intptr_t>(reader);
     stage = FindContentStageValue(reader->GetValueString(0), stage);
@@ -74,7 +74,8 @@ bool BaseNpcRumor::Parse(INIReader* reader)
     ToStage = stage;
     RepLevel = reader->GetValueInt(2);
 
-    // Retail has no bound on the 8 slots; missions\mbases.ini never gives more than one id.
+    // As in the original, no bound on the 8 slots; missions\mbases.ini never gives more
+    // than one id.
     unsigned int index = 3;
     while (!reader->IsValueEmpty(index))
     {
@@ -84,7 +85,8 @@ bool BaseNpcRumor::Parse(INIReader* reader)
     return true;
 }
 
-// FUN_06ed4100 (06ed4100-06ed415b). Stage bounds are signed; the rumor test is unsigned.
+// Stage bounds are signed; the rumor test is unsigned.
+// Retail: 0x06ed4100
 int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) const
 {
     int stage = (int)player->GetMissionNumber();

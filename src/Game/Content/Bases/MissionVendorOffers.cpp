@@ -13,15 +13,15 @@
 #include "RandomMissions/RandomMission.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"
-#include "Server/Pub.h"                // pub::GF::MissionVendorOffer*, ReportWhyMissionVendorEmpty
-#include "Common/WeightedVector.h"     // weighted_vector<unsigned int> (vendor candidates)
+#include "Server/Pub.h"
+#include "Common/WeightedVector.h"
 
 #include <cstdlib>
 #include <cstring>
 #include <utility>
 #include <vector>
 
-// FUN_06f041c0 (06f041c0-06f042c2).
+// Retail: 0x06f041c0
 bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState* player,
                                    unsigned int baseID, unsigned int group,
                                    BarMissionOfferData* out)
@@ -29,14 +29,14 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
     out->Type = mission->Type.Data;
     bool const loaderCreated = CreateRandomMissionLoader(mission->Type.Data, &out->Loader);
 
-    // Difficulty 0.0 = DAT_06fb8030.
     RmMissionRequest request;
     request.PlayerID = player->GetPlayerID();
     request.OfferBase = baseID;
     request.OfferGroup = (int)group;
     request.Difficulty = 0.0f;
 
-    // 2 ("no offer") is retried up to five attempts in all; 0, 1 and 3 end the loop.
+    // Any other result ("no offer") is retried, up to five attempts in all; RM_CREATE_OK,
+    // RM_CREATE_NO_ENEMY_GROUP and RM_CREATE_NO_OBJECTIVE end the loop.
     int result = 0;
     for (int attempt = 0; attempt < 5; ++attempt)
     {
@@ -57,14 +57,15 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
 // Types and helpers local to this file.
 namespace
 {
-    // {[BaseFaction] faction, its weight}: the 8-byte candidate of FUN_06f042d0 /
-    // FUN_06f04450 -- an element of Common's weighted_vector<unsigned int> (the local of
-    // FUN_06f047e0 unwinds through the ~weighted_vector import). Retail calls no other
-    // weighted_vector member, not even Pick: every use is inline vector code on the pairs.
+    // {[BaseFaction] faction, its weight}: the candidate of CollectVendorFactions /
+    // GenerateVendorMissions -- an element of Common's WeightedVector<unsigned int>. The
+    // original calls no other WeightedVector member, not even Pick: every use is inline
+    // vector code on the pairs.
     typedef std::pair<unsigned int, float> VendorFaction;
 
-    // FUN_06f042d0 (06f042d0-06f04449, cdecl): one candidate per [BaseFaction] of Base that
-    // has a mission_type, minus those the player's reputation is hostile to.
+    // One candidate per [BaseFaction] of base that has a mission_type, minus those the
+    // player's reputation is hostile to.
+    // Retail: 0x06f042d0
     void __cdecl CollectVendorFactions(CContentBase* base, CContentPlayerState* state,
                                        WeightedVector<unsigned int>* factions)
     {
@@ -79,7 +80,8 @@ namespace
                 items.insert(items.end(), 1, VendorFaction(it->Group, it->Weight));
         }
 
-        // Friendly (1) and neutral (2) keep the candidate; anything else is erased in place.
+        // FEELING_FRIENDLY and FEELING_NEUTRAL keep the candidate; anything else is erased in
+        // place.
         std::vector<VendorFaction>::iterator faction = items.begin();
         while (faction != items.end())
         {
@@ -91,10 +93,12 @@ namespace
         }
     }
 
-    // FUN_06f04450 (06f04450-06f047d0, cdecl): up to Count random missions for Factions into
-    // Out (the offers own their loader reference). Returns 0 when Out is not empty, else the
-    // last failure: 2 no difficulty, 3 no objective zone (CreateMission 3), 4 any other
-    // CreateMission failure; 0 also when nothing was tried.
+    // Up to count random missions for factionList into out (the offers own their loader
+    // reference). Returns MV_EMPTY_REASON_NONE when out is not empty, else the last
+    // failure: MV_EMPTY_REASON_LEVEL for no difficulty, RM_CREATE_NO_OBJECTIVE for no
+    // objective zone, MV_EMPTY_REASON_CREATE_FAILED for any other CreateMission failure;
+    // MV_EMPTY_REASON_NONE also when nothing was tried.
+    // Retail: 0x06f04450
     int __cdecl GenerateVendorMissions(std::vector<BarMissionOfferData>* out,
                                        CContentPlayerState* state, CContentBase* base,
                                        WeightedVector<unsigned int> const* factionList,
@@ -103,26 +107,26 @@ namespace
         std::vector<VendorFaction> const* factions = &factionList->Items;
         int result = MV_EMPTY_REASON_NONE;
 
-        // A negative Count reserves 0.
+        // A negative count reserves 0.
         out->reserve((size_t)(count >= 0 ? count : 0));
 
         if (!factions->empty())
         {
-            // 2 * Count attempts, at least 20 (unsigned compare).
+            // 2 * count attempts, at least 20 (unsigned compare).
             unsigned int maxAttempts = 0x14;
             if ((unsigned int)(count * 2) >= 0x14)
                 maxAttempts = (unsigned int)(count * 2);
             unsigned int attempt = 0;
 
-            // FUN_06f4d5e0 loads the player's system for the missions.
+            // Load the player's system for the missions.
             RegisterRmDestSystem(state->GetSystemRecord()->GetSystemID());
 
             while (count != 0 && attempt <= maxAttempts)
             {
                 // A faction by weight. The sum and the running total are x87 doubles; the
                 // roll is (float)(rand() * 1/32768 * (float)sum); a zero sum skips the roll.
-                // No roll, or none taken, leaves the pointer at end() and retail reads that
-                // slot as a candidate -- the stale copy an erase left there, or the bytes
+                // No roll, or none taken, leaves the pointer at end() and the original reads
+                // that slot as a candidate -- the stale copy an erase left there, or the bytes
                 // past the block; the port reads the same slot.
                 VendorFaction const* picked = factions->data() + factions->size();
                 double factionSum = 0.0;
@@ -182,7 +186,6 @@ namespace
                     // A failed loader spends the attempt.
                     if (CreateRandomMissionLoader(offer.Type.Data, &offer.Loader))
                     {
-                        // Difficulty 0.0 = DAT_06fb8030.
                         RmMissionRequest request;
                         request.PlayerID = state->GetPlayerID();
                         request.OfferBase = base->BaseID;
@@ -199,7 +202,6 @@ namespace
                         }
                         else
                         {
-                            // Loader slot 3.
                             int const code = offer.Loader->CreateMission(&request, &offer.Mission);
                             bool const created = code == RM_CREATE_OK;
                             if (code == RM_CREATE_NO_OBJECTIVE)
@@ -208,7 +210,7 @@ namespace
                                 result = MV_EMPTY_REASON_CREATE_FAILED;
                             if (created)
                             {
-                                // The loader reference moves into Out.
+                                // The loader reference moves into out.
                                 out->insert(out->end(), 1, offer);
                                 --count;
                                 kept = true;
@@ -235,7 +237,8 @@ namespace
     }
 } // namespace
 
-// FUN_06f04ab0 (06f04ab0-06f04b03, thiscall; runs after the three FmtStr default ctors).
+// Runs after the three FmtStr default ctors.
+// Retail: 0x06f04ab0
 void MissionVendorOfferDescription::Init()
 {
     BaseID = 0;
@@ -249,7 +252,7 @@ void MissionVendorOfferDescription::Init()
     Filter = 0;
 }
 
-// FUN_06f047e0 (06f047e0-06f04a21).
+// Retail: 0x06f047e0
 void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
                                       CContentPlayerState* state)
 {
@@ -275,14 +278,13 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     for (std::vector<BarMissionOfferData>::iterator offer = offers.begin();
          offer != offers.end(); ++offer)
     {
-        // Dtor ~MissionVendorOfferDescription = FUN_06f04b10 (BaseProperties.h).
         MissionVendorOfferDescription desc;
         desc.Init();
 
-        // Loader slot 6 fills the description from the mission.
+        // The loader fills the description from the mission.
         offer->Loader->GetOfferDescription(offer->Mission, &desc);
-        // OfferKind = 2 (BaseSupport msg 0x2c reads it back as 2 = vendor offer), OfferId = the
-        // player's next offer id (FUN_06f48c50).
+        // OfferKind = MISSION_OFFER_VENDOR (BaseSupport MISSION_RESPONSE reads it back as a
+        // vendor offer), OfferID = the player's next offer id.
         desc.OfferKind = pub::Controller::MISSION_OFFER_VENDOR;
         desc.OfferID = state->AllocateVendorOfferID();
 
@@ -298,7 +300,8 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     // Retail frees both blocks without element dtors.
 }
 
-// FUN_06f04a40 (06f04a40-06f04aad). Neither loop tests the loader for null.
+// Neither loop tests the loader for null.
+// Retail: 0x06f04a40
 void __cdecl ClearMissionVendorOffers(BaseVisit* visit)
 {
     for (std::list<BaseVendorOffer>::iterator it = visit->VendorOffers.begin();

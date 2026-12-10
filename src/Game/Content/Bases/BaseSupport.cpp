@@ -1,14 +1,11 @@
 // The BaseSupport controller, the news loader and the mission vendor offer refresh.
 //
-// CreateInstance("BaseSupport") builds an 8-byte object (FUN_06eb4ad0); vtable 06fb4618 has
-// slot 0 HandleMessage (LAB_06eb4ba0) and slot 1 the deleting dtor (FUN_06eb4b30).
-// Declarations are in BaseSupport.h.
+// CreateInstance("BaseSupport") builds the CBaseSupport controller. Declarations are in
+// BaseSupport.h.
 //
 // Retail: Content.dll.
 
-// 06eb3ec0-06eb40a0: TU19's own 16 static-ID initializers (DAT_06fcef70..DAT_06fcef34),
-// before g_NewsItems (LAB_06eb4440, _initterm 06fcd548) and g_BaseVisits (LAB_06eb54a0,
-// 06fcd54c).
+// First, so that the static IDs are initialised before g_NewsItems and g_BaseVisits.
 #include "Core/StaticIDs.h"
 
 #include "BaseSupport.h"
@@ -19,7 +16,7 @@
 #include "GenericScripts.h"
 #include "MissionVendorOffers.h"
 #include "BasePop.h"
-#include "RandomMissions/RandomMission.h"      // CRandomMissionLoader::CanAccept / Release
+#include "RandomMissions/RandomMission.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
@@ -38,11 +35,13 @@ std::vector<NewsItem> g_NewsItems;
 // Helpers local to this file.
 namespace
 {
-    // FUN_06eb40c0 (06eb40c0-06eb4430): the values of one [NewsItem] section.
+    // The values of one [NewsItem] section.
+    // Retail: 0x06eb40c0
     void __cdecl LoadNewsItemValues(INIReader* reader, NewsItem* item)
     {
-        // One stage slot shared by both "rank" lookups and kept across values. Retail never initialises it; it is read uninitialised only when the
-        // first rank name is unknown (every rank in news.ini is a table name).
+        // One stage value shared by both "rank" lookups and kept across values. The original
+        // never initialises it; it is read uninitialised only when the first rank name is
+        // unknown (every rank in news.ini is a table name).
         int stageValue = 0;
 
         while (reader->ReadValue())
@@ -71,7 +70,7 @@ namespace
             }
             else if (reader->IsValue("icon"))
             {
-                // Each compare re-reads the value; no match leaves Category alone.
+                // Each compare re-reads the value; no match leaves Icon alone.
                 if (_stricmp(reader->GetValueString(), "critical") == 0)
                     item->Desc.Icon = NEWS_ICON_CRITICAL;
                 else if (_stricmp(reader->GetValueString(), "world") == 0)
@@ -119,7 +118,8 @@ namespace
     }
 } // namespace
 
-// FUN_06eb5f50 (06eb5f50-06eb5fa6, thiscall; runs after the three FmtStr default ctors).
+// Runs after the three FmtStr default ctors.
+// Retail: 0x06eb5f50
 void NewsBroadcastDescription::Init()
 {
     BaseID = 0;
@@ -134,7 +134,6 @@ void NewsBroadcastDescription::Init()
     Filter = 0;
 }
 
-// Inlined in the loader FUN_06eb44c0.
 NewsItem::NewsItem()
     : FromStage(0), ToStage(0x2a)
 {
@@ -143,7 +142,8 @@ NewsItem::NewsItem()
     Desc.Init();
 }
 
-// FUN_06eb4680 (06eb4680-06eb471f). The StringAlloc'd strings are not freed.
+// The StringAlloc'd strings are not freed.
+// Retail: 0x06eb4680
 NewsItem::~NewsItem()
 {
     Desc.CategoryName.Destroy();
@@ -151,7 +151,7 @@ NewsItem::~NewsItem()
     Desc.Text.Destroy();
 }
 
-// FUN_06eb44c0 (06eb44c0-06eb4677).
+// Retail: 0x06eb44c0
 void __cdecl LoadNewsItems(INIReader* reader)
 {
     while (reader->ReadHeader())
@@ -172,10 +172,12 @@ void __cdecl LoadNewsItems(INIReader* reader)
 // Types and helpers local to this file.
 namespace
 {
+    // The BaseSupport controller: base visits, news, vendor offers and the bar characters'
+    // answers of docked players.
     struct CBaseSupport : IDLL
     {
     private:
-        unsigned int m_ControllerID;                            // +4
+        unsigned int m_ControllerID;
 
     public:
         explicit CBaseSupport(unsigned int const& inControllerID);
@@ -187,22 +189,24 @@ namespace
         void OnMissionResponse(pub::Controller::MissionResponseMessage const* msg);
     };
 
-    // FUN_06eb4ad0 (06eb4ad0-06eb4b28). No heartbeat is registered.
+    // No heartbeat is registered.
+    // Retail: 0x06eb4ad0
     CBaseSupport::CBaseSupport(unsigned int const& inControllerID)
         : m_ControllerID(inControllerID)
     {
         LoadGenericScripts("scripts\\gcs\\genericScripts.ini");
     }
 
-    // FUN_06eb4b50 (06eb4b50-06eb4b95).
+    // Retail: 0x06eb4b50
     CBaseSupport::~CBaseSupport()
     {
         UnloadGenericScripts();
     }
 
-    // The "start the script of every character in the player's room" walk, inlined four
-    // times in LAB_06eb4ba0 (msgs 0x1b, 0x29, 0x100b, the 0x2c tail). Base and room are
-    // null-tested; the iterator is advanced after the call and end() is re-read each pass.
+    // The "start the script of every character in the player's room" walk, shared by
+    // HandleMessage (GF_OBJ_SELECT, LOCATION_ENTER, PLAYER_MISSION_CHANGED, the
+    // MISSION_RESPONSE tail). Base and room are null-tested; the iterator is advanced after
+    // the call and end() is re-read each pass.
     void StartRoomCharacterScripts(CContentPlayerState* state)
     {
         CContentBase* base = state->GetBaseRecord();
@@ -217,10 +221,10 @@ namespace
             StartBarCharacterScript(it);
     }
 
-    // FUN_06eb4a00 (06eb4a00-06eb4ac2, cdecl; caller msg 0x1b 06eb4caa): a rumor was told.
-    // Every other character of the room offering the same rumor (Ids[0], FUN_06ea8d40)
-    // loses its offer; each of them, the teller included, restarts its script. Base is not
-    // null-tested, the room is.
+    // Called for GF_OBJ_SELECT: a rumor was told. Every other character of the room offering
+    // the same rumor (IDs[0]) loses its offer; each of them, the teller included, restarts
+    // its script. The base is not null-tested, the room is.
+    // Retail: 0x06eb4a00
     void __cdecl OnRumorTold(CContentPlayerState* state, BarCharacterList::iterator teller)
     {
         CContentBase* base = state->GetBaseRecord();
@@ -243,7 +247,7 @@ namespace
         }
     }
 
-    // Case BASE_ENTER of LAB_06eb4ba0: a player entered a base.
+    // Case BASE_ENTER of HandleMessage: a player entered a base.
     void CBaseSupport::OnBaseEnter(pub::Controller::BaseMessage const* msg)
     {
         CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);
@@ -278,7 +282,7 @@ namespace
         g_BaseVisits.insert(std::pair<unsigned int const, BaseVisit>(msg->PlayerID, visit));
     }
 
-    // Case MISSION_RESPONSE of LAB_06eb4ba0: a mission offer was answered.
+    // Case MISSION_RESPONSE of HandleMessage: a mission offer was answered.
     void CBaseSupport::OnMissionResponse(pub::Controller::MissionResponseMessage const* msg)
     {
         if (!msg->Accepted)
@@ -286,9 +290,9 @@ namespace
         CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);
         if (msg->Kind == pub::Controller::MISSION_OFFER_VENDOR)
         {
-            // A vendor offer. Retail tests neither the visit lookup for end() nor State for
-            // null (06eb50b7..06eb50ce); the port ignores the answer of a player who is not on
-            // a base or has no state.
+            // A vendor offer. The original tests neither the visit lookup for end() nor state
+            // for null; the port ignores the answer of a player who is not on a base or has no
+            // state.
             std::map<unsigned int, BaseVisit>::iterator visit =
                 g_BaseVisits.find(msg->PlayerID);
             if (visit == g_BaseVisits.end() || state == nullptr)
@@ -306,7 +310,6 @@ namespace
                 bool accept = false;
                 if (state->GetGroupLiveMission() == 0)
                 {
-                    // Loader slot 7 (+0x1c).
                     int code = 0;
                     accept = offer->Data.Loader->CanAccept(offer->Data.Mission, &reason,
                                                              &code);
@@ -331,7 +334,7 @@ namespace
                                                  msg->PlayerID);
                 if (accept)
                 {
-                    // No loader slot 5 (ReleaseMission) here, only Release.
+                    // No ReleaseMission here, only Release.
                     pub::GF::MissionVendorOfferDestroy(&offer->VendorHandle);
                     offer->Data.Loader->Release();
                     offers.erase(offer);
@@ -362,7 +365,7 @@ namespace
         StartRoomCharacterScripts(state);
     }
 
-    // LAB_06eb4ba0 (06eb4ba0-06eb537a, RET 8): messages 1, 2, 0x1b, 0x29, 0x2c, 0x100b.
+    // Retail: 0x06eb4ba0
     void CBaseSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
         switch (messageID)
@@ -379,9 +382,9 @@ namespace
             FindContentPlayerState(msg->PlayerID);                            // result unused
             CContentBase* base = FindContentBaseInfo(&msg->BaseID);
             std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(msg->PlayerID);
-            // Retail executes INT3 (an assertion) when the player has no visit record
-            // (06eb4dbc), then goes on to the Base test. Without a debugger the INT3 ends the
-            // process in retail; the port goes on without it.
+            // The original asserts when the player has no visit record, then goes on to the
+            // base test. Without a debugger the assertion ends the process in the original;
+            // the port goes on without it.
             if (visit != g_BaseVisits.end())
             {
                 for (std::vector<unsigned long>::iterator handle =
@@ -396,9 +399,9 @@ namespace
                 break;
             if (BasePopHasPlayer(msg->PlayerID))
             {
-                // Retail executes INT3 here (06eb4dd5, an assertion: BasePop must have let the
-                // player go), which ends the process without a debugger; with one it unloads
-                // the base anyway. The port goes on without the INT3.
+                // The original asserts here (BasePop must have let the player go), which ends
+                // the process without a debugger; with one it unloads the base anyway. The port
+                // goes on without the assertion.
             }
             base->Unload();
             break;
@@ -427,7 +430,7 @@ namespace
                 break;
             }
             state->AddRumor((unsigned int)character->Offer.Rumor->IDs[0]);
-            // To controller 0 (DAT_06fb4554, a constant 0).
+            // To controller 0.
             pub::Controller::RumorHeardMessage rumorMsg;
             rumorMsg.PlayerID = select->PlayerID;
             rumorMsg.Role.Clear();
@@ -441,9 +444,9 @@ namespace
         case pub::Controller::Message::LOCATION_ENTER:
         case pub::Controller::Message::PLAYER_MISSION_CHANGED:
         {
-            // One body in retail for both messages: the player's room restarts. The read through
-            // LocationMessage serves PLAYER_MISSION_CHANGED too: PlayerMissionChangedMessage
-            // holds its playerID at the same offset (+0x04).
+            // One body in the original for both messages: the player's room restarts. The read
+            // through LocationMessage serves PLAYER_MISSION_CHANGED too:
+            // PlayerMissionChangedMessage holds its PlayerID at the same place.
             unsigned int const playerID =
                 static_cast<pub::Controller::LocationMessage const*>(parms)->PlayerID;
             CContentPlayerState* state = FindContentPlayerState(playerID);
@@ -465,7 +468,7 @@ namespace
 
 std::map<unsigned int, BaseVisit> g_BaseVisits;
 
-// FUN_06eb55c0 (06eb55c0-06eb562a).
+// Retail: 0x06eb55c0
 void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state)
 {
     std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(state->GetPlayerID());

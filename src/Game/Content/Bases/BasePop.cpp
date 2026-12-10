@@ -9,7 +9,7 @@
 
 #include "BaseDB.h"
 #include "Core/ContentInternal.h"
-#include "Core/ContentPlayerState.h"        // CContentPlayerState, CContentPlayerShip (TU46)
+#include "Core/ContentPlayerState.h"
 #include "Core/RandomIndex.h"
 #include "GenericScripts.h"
 #include "RandomMissions/RandomMissionDB.h"
@@ -28,9 +28,9 @@
 // Types and helpers local to this file.
 namespace
 {
-    // FUN_06eb2870: vtable 06fb454c (slot 0 FUN_06eb30d0, slot 1 FUN_06eb2940).
+    // The BasePop controller: bar characters for the rooms players enter.
     class CBasePop;
-    // Retail DAT_06fcef08: the BasePop instance is process-wide.
+    // The BasePop instance is process-wide.
     CBasePop* g_BasePopInstance = nullptr;
 
     class CBasePop : public IDLL
@@ -43,17 +43,16 @@ namespace
 
     private:
         unsigned int m_ControllerID;
-        // +0x08 map<player id, the bar characters BasePop created for that player's room
-        // visit> (node value +0x10 = vector of BarCharacterList nodes, first +0x14 / last
-        // +0x18). The dtor FUN_06eb2a30 only destroys this map.
+        // Player id -> the bar characters BasePop created for that player's room visit. The
+        // destructor only destroys this map.
         std::map<unsigned int, std::vector<BarCharacterList::iterator>> m_PlayerNpcs;
     };
 
-    // TU19 FUN_06eb4720 (cdecl; only caller BasePop): Out receives the index of every
-    // character placement of the room whose name, split at '\' and '/' (strtok on a _strdup
-    // copy, DAT_06fb4614), holds the tokens "zg", "npc", one starting with 'm' (tolower) and
-    // "a" in this order (stricmp; other tokens are skipped); each placement is added once, at
-    // the "a".
+    // out receives the index of every character placement of the room whose name, split at
+    // '\' and '/' (strtok on a _strdup copy), holds the tokens "zg", "npc", one starting
+    // with 'm' (tolower) and "a" in this order (stricmp; other tokens are skipped); each
+    // placement is added once, at the "a".
+    // Retail: 0x06eb4720
     void CollectBasePopPlacements(unsigned int roomID, std::vector<int>* out)
     {
         int const count = pub::GF::GetNumCharacterPlacements(roomID);
@@ -93,7 +92,7 @@ namespace
         }
     }
 
-    // Inlined twice in FUN_06eb2ca0: an element uniformly -- none: the end (no rand); one: the
+    // Used twice in SpawnBasePopCharacters: an element uniformly -- none: the end (no rand); one: the
     // first (no rand); otherwise (rand() * n) / 32768 (signed division).
     template <typename T>
     T* PickUniform(std::vector<T>* values)
@@ -106,10 +105,12 @@ namespace
         return values->data() + RandomIndex(count);
     }
 
-    // FUN_06eb2b10 (cdecl): a bar character of Npc for Player on Placement
-    // of RoomId -- the description from the GF_NPC (its nickname's string as the role, no
-    // fidget), created at the front of the room (FUN_06ea9340), given the GF_NPC's offer for
-    // the player (FUN_06ea8370 / FUN_06ea7ef0) and its script (FUN_06f00b60).
+    // A bar character of npc for player on placement of roomID -- the description from the
+    // GF_NPC (its nickname's string as the role, no fidget), created at the front of the room
+    // (CContentBase::AddBarCharacter), given the GF_NPC's offer for the player
+    // (BaseNpc::ChooseOffer / BarCharacter::SetOffer) and its script
+    // (StartBarCharacterScript).
+    // Retail: 0x06eb2b10
     BarCharacterList::iterator CreateBasePopCharacter(CContentPlayerState* player,
                                                        CContentBase* base, unsigned int roomID,
                                                        int placement, BaseNpc const* npc)
@@ -133,16 +134,16 @@ namespace
         desc.Role = npc->Desc.Nickname.GetString();
 
         BarCharacterList::iterator character = base->AddBarCharacter(&desc);
-        BarOffer offer;                                                    // EH state 0
+        BarOffer offer;
         npc->ChooseOffer(&offer, player);
         character->SetOffer(&offer);
         StartBarCharacterScript(character);
-        return character;                                                   // Offer: FUN_06ea7c30
+        return character;
     }
 
     // Fill the room up to its character_density (less
     // the player's characters already there) with GF_NPCs of the base's factions, each on a
-    // placement of Placements (used placements are removed); the created characters go to Out.
+    // placement of placements (used placements are removed); the created characters go to out.
     // Retail: 0x06eb2ca0
     void SpawnBasePopCharacters(std::vector<int>* placements, CContentPlayerState* player,
                                 CContentBase* base, unsigned int roomID,
@@ -157,9 +158,9 @@ namespace
             return;
         out->reserve(wanted);
 
-        // A copy of the factions (FUN_06eb33f0) without the ones of weight <= 0 (NaN stays) or
-        // with no GF_NPC; each kept faction's GF_NPCs lose the ones whose room list is
-        // non-empty and lacks RoomId.
+        // A copy of the factions without the ones of weight <= 0 (NaN stays) or with no
+        // GF_NPC; each kept faction's GF_NPCs lose the ones whose room list is non-empty and
+        // lacks roomID.
         std::vector<BaseFaction> factions = base->Factions;
         std::vector<BaseFaction>::iterator faction = factions.begin();
         while (faction != factions.end())
@@ -169,7 +170,7 @@ namespace
                 std::vector<unsigned int>::iterator id = faction->Npcs.begin();
                 while (id != faction->Npcs.end())
                 {
-                    // FUN_06f7b0f0 (map::find), not tested.
+                    // The find is not tested.
                     std::vector<unsigned int> const& rooms = base->Npcs.find(*id)->second.Rooms;
                     if (!rooms.empty() && std::find(rooms.begin(), rooms.end(), roomID) == rooms.end())
                         id = faction->Npcs.erase(id);
@@ -182,12 +183,12 @@ namespace
                     continue;
                 }
             }
-            faction = factions.erase(faction);            // FUN_06eb3ae0 copy + FUN_06eb3580
+            faction = factions.erase(faction);
         }
 
         // A faction by weight, one of its GF_NPCs and a placement uniformly;
         // the character is created, the placement and the GF_NPC are used up (an emptied
-        // faction is dropped, FUN_06eb3470).
+        // faction is dropped).
         while (!factions.empty() && wanted > 0 && !placements->empty())
         {
             BaseFaction* picked = PickByWeight(
@@ -208,16 +209,16 @@ namespace
         ReleaseRmDestSystems();
     }
 
-    // FUN_06eb2870 (RET 4, ControllerId by value).
+    // Retail: 0x06eb2870
     CBasePop::CBasePop(unsigned int inControllerID)
         : m_ControllerID(inControllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, -1.0f);
         if (g_BasePopInstance != nullptr)
         {
-            // Retail executes INT3 for a second BasePop (06eb291e, an assertion), which ends
-            // the process without a debugger; with one it takes over g_BasePopInstance. The port
-            // takes over without the INT3.
+            // The original asserts on a second BasePop, which ends the process without a
+            // debugger; with one it takes over g_BasePopInstance. The port takes over without
+            // the assertion.
         }
         g_BasePopInstance = this;
     }
@@ -273,7 +274,7 @@ namespace
                  it != found->second.end(); ++it)
             {
                 (*it)->SetBehavior(0xffffffff);
-                BarOffer noOffer;                                          // EH state 0
+                BarOffer noOffer;
                 (*it)->SetOffer(&noOffer);
                 base->RemoveBarCharacter(-1, *it, nullptr);
             }
@@ -295,6 +296,5 @@ bool __cdecl BasePopHasPlayer(unsigned int playerID)
 
 IDLL* CreateBasePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
 {
-    // FUN_06eeec50: operator new(0x1c), FUN_06eb2870(ControllerId).
     return new (std::nothrow) CBasePop(controllerID);
 }

@@ -4,8 +4,8 @@
 // Retail: Content.dll.
 
 #include "LootProps.h"
-#include "Core/StaticIDs.h"   // TU35 static IDs 06f03fa0..06f04180
-#include "Core/DefaultID.h"   // TU35 06f041a0 (CreateID("default") -> DAT_06fd0590)
+#include "Core/StaticIDs.h"   // the unit's static IDs
+#include "Core/DefaultID.h"   // the unit's static CreateID("default")
 #include "Common/INIReader.h"
 
 #include <vector>
@@ -13,17 +13,17 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_06fd05ec (static init 06f04c20, atexit 06f04c50).
+    // The [mLootProps] records.
     std::vector<FLootProps> g_LootProps;
 
-    // DAT_06fd05e8 (06f04c70) and DAT_06fd05e4 (06f04c90).
     unsigned int const ID_DEFAULT_COMMODITY = CreateID("default_commodity");
     unsigned int const ID_DEFAULT_EQUIPMENT = CreateID("default_equipment");
 
-    // DAT_06fd05d4 (static init 06f05090, atexit 06f050c0).
+    // The [PhantomLoot] records.
     std::vector<PhantomLoot> g_PhantomLoots;
 
-    // Shared body of FUN_06f05000 / FUN_06f05030 / FUN_06f05060: linear scan.
+    // Shared body of FindDefaultCommodityLootProps / FindDefaultEquipmentLootProps /
+    // FindLootProps: linear scan.
     FLootProps* FindLootPropsByID(unsigned int id)
     {
         for (int index = 0; index < (int)g_LootProps.size(); ++index)
@@ -35,7 +35,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f04cb0 (06f04cb0-06f04ff8).
+// Retail: 0x06f04cb0
 void __cdecl LoadLootProps(INIReader* reader)
 {
     while (reader->ReadHeader())
@@ -60,7 +60,6 @@ void __cdecl LoadLootProps(INIReader* reader)
             }
             else if (reader->IsValue("drop_properties"))
             {
-                // 0.01f = DAT_06fb8064.
                 record.DropChance = reader->GetValueFloat(0) * 0.01f;
                 record.MinWorth = reader->GetValueInt(1);
                 record.WorthPerUnit = reader->GetValueInt(2);
@@ -74,7 +73,7 @@ void __cdecl LoadLootProps(INIReader* reader)
     }
 }
 
-// FUN_06f050e0 (06f050e0-06f05436).
+// Retail: 0x06f050e0
 void __cdecl LoadPhantomLoot(INIReader* reader)
 {
     while (reader->ReadHeader())
@@ -118,25 +117,25 @@ void __cdecl LoadPhantomLoot(INIReader* reader)
     }
 }
 
-// FUN_06f05000 (06f05000-06f05022).
+// Retail: 0x06f05000
 FLootProps* __cdecl FindDefaultCommodityLootProps()
 {
     return FindLootPropsByID(ID_DEFAULT_COMMODITY);
 }
 
-// FUN_06f05030 (06f05030-06f05052).
+// Retail: 0x06f05030
 FLootProps* __cdecl FindDefaultEquipmentLootProps()
 {
     return FindLootPropsByID(ID_DEFAULT_EQUIPMENT);
 }
 
-// FUN_06f05060 (06f05060-06f05082).
+// Retail: 0x06f05060
 FLootProps* __cdecl FindLootProps(unsigned int const* nickname)
 {
     return FindLootPropsByID(*nickname);
 }
 
-// FUN_06f05440 (06f05440-06f05621).
+// Retail: 0x06f05440
 void __cdecl CollectPhantomLoot(int const* toughness, std::vector<PhantomLoot const*>* out)
 {
     for (std::vector<PhantomLoot>::const_iterator it = g_PhantomLoots.begin();
