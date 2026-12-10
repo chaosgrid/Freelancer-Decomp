@@ -1,7 +1,7 @@
 // Implementation of IVP_Calc_Next_PSI_Solver (ivp_calc_next_psi_solver.h): the per-core
 // integration of position, orientation and speed to the next PSI (physics step).
 //
-// Retail: Common.dll (Ipion physics), IVP_Calc_Next_PSI_Solver (06351310..0635212f).
+// Retail: Common.dll (Ipion physics), IVP_Calc_Next_PSI_Solver.
 
 #include "ivp_calc_next_psi_solver.h"
 #include "ivp_environment.h"
@@ -16,14 +16,15 @@
 #include <cstdint>
 #include "../ivp_utility/ivp_signed_byte.h"
 
-// x87 convention for this file (/arch:IA32): every value retail keeps on the FPU stack is a
-// `double` here, a `float` only where retail stores a dword. Compares are written so the
-// unordered (NaN) case falls on retail's side: (A > B), !(A >= B), or equal-or-unordered.
+// x87 convention for this file (/arch:IA32): every intermediate the original keeps in extended
+// precision is a `double` here, a `float` only where the original rounds to float. Compares are
+// written so the unordered (NaN) case falls on the original's side: (A > B), !(A >= B), or
+// equal-or-unordered.
 
 // Helpers local to this file.
 namespace
 {
-    // .rdata constants.
+    // Constants of the integrator.
     const float GIvpOne = 1.0f;
     const float GIvpZero = 0.0f;
     const float GIvpEpsilon = 0x1.b7cdfep-34f;
@@ -40,7 +41,7 @@ namespace
         return !(A < B) && !(A > B);
     }
 
-    // X*x + y*y + z*z, result left on the FPU stack.
+    // x*x + y*y + z*z, returned in double.
     // Retail: 0x062c4780
     double QuadLength(const Vector& V)
     {
@@ -50,15 +51,14 @@ namespace
         return (X * X + Y * Y) + Z * Z;
     }
 
-    // FSQRT of the same sum, result left on the FPU stack.
+    // Square root of the same sum, returned in double.
     // Retail: 0x06347e60
     double RealLength(const Vector& V)
     {
         return std::sqrt(QuadLength(V));
     }
 
-    // This = A + B * Scale, each component rounded on its
-    // own store.
+    // *Out = A + B * Scale, each component rounded to float on its own.
     // Retail: 0x0628be60
     void AddMultiple(Vector* Out, const Vector* A, const Vector* B, float Scale)
     {
@@ -70,10 +70,9 @@ namespace
         Out->z = Z;
     }
 
-    // The hull check retail inlines three times into FUN_06351f80 and once into
-    // FUN_06351b90 (:06351e02): fire the nearest synapse while the hull value has passed it
+    // The hull check of commit_all_hull_managers and set_transformation: fire the nearest synapse while the hull value has passed it
     // (at most 102 calls: the counter starts at 100 and is tested after each call), then
-    // rebase the manager once its reset time (+0x1c, an int) is behind its edit time.
+    // rebase the manager once its reset time (an int) is behind its edit time.
     void CheckHullSynapsesAndReset(IVP_Hull_Manager* Hull)
     {
         double Delta = (double)(Hull->Pool.PoolMinKey) - Hull->AccumulatedDeltaA;
@@ -105,14 +104,12 @@ namespace
         if (!((double)Hull->TimeOfNextReset >= Hull->LastEditTimeHi))
         {
             Hull->DrainAndShift();
-            // ftol truncation.
+            // Truncated.
             Hull->TimeOfNextReset = (int32_t)((double)Hull->LastEditTimeHi + GIvpHullResetInterval);
         }
     }
 } // namespace
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x06351310
 void IVP_Calc_Next_PSI_Solver::calc_next_PSI_matrix(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Hull_Manager>* ActiveHullManagers)
 {
@@ -158,7 +155,7 @@ void IVP_Calc_Next_PSI_Solver::calc_next_PSI_matrix(IVP_Event_Sim* EventSim, IVP
         }
         else if (!(Core->AxisLock != nullptr && IsEqualOrUnordered(Core->MaxSurfaceDeviation, GIvpZero)))
         {
-            // Retail re-tests the outer condition (always true here; kept as written).
+            // The outer condition is tested again, as in the original (always true here).
             // Fire when |rot_speed|^2 > m*m, m = inv_delta_time * max_angular_velocity_per_psi.
             const double QuadRot = QuadLength(RotSpeed);
             IVP_Environment* Env = Core->Environment;
@@ -206,8 +203,8 @@ void IVP_Calc_Next_PSI_Solver::calc_next_PSI_matrix(IVP_Event_Sim* EventSim, IVP
     // q_world_f_core_last_psi = q_world_f_core_next_psi.
     Core->QWorldFCore = Core->QWorldFCoreNext;
 
-    // q_next = q_next * q_core_f_core (Hamilton product, each component in retail's FPU
-    // order; z and w go through a dword store first, x and y are stored off the stack).
+    // q_next = q_next * q_core_f_core (Hamilton product, each component in the original's
+    // operation order; z and w are rounded to float first, x and y at their stores).
     {
         const double Ax = Core->QWorldFCoreNext.x;
         const double Ay = Core->QWorldFCoreNext.y;
@@ -245,8 +242,8 @@ void IVP_Calc_Next_PSI_Solver::calc_next_PSI_matrix(IVP_Event_Sim* EventSim, IVP
 
     for (int32_t Index = LastObject; Index >= 0; --Index)
     {
-        IVP_Hull_Manager* Hull = &Core->Objects.elems[Index]->hull_manager; // object + 0x44
-        const double CurrentSpeed = Core->CurrentSpeed;                            // core + 0x144
+        IVP_Hull_Manager* Hull = &Core->Objects.elems[Index]->hull_manager;
+        const double CurrentSpeed = Core->CurrentSpeed;
         IVP_Environment* EventEnv = EventSim->environment;
         const float TimeHi = EventEnv->current_time.time_base;
         const float TimeLo = EventEnv->current_time.time_offset;
@@ -272,13 +269,11 @@ void IVP_Calc_Next_PSI_Solver::calc_next_PSI_matrix(IVP_Event_Sim* EventSim, IVP
 
         if (!((double)(Hull->Pool.PoolMinKey) - NextValue >= GIvpZero))
         {
-            ActiveHullManagers->Add(Hull); // FUN_06352140 + inline append
+            ActiveHullManagers->Add(Hull);
         }
     }
 }
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x06351700
 void IVP_Calc_Next_PSI_Solver::calc_rotation_matrix(float DeltaTime, IVP_U_Quat* QCoreFCore)
 {
@@ -290,10 +285,10 @@ void IVP_Calc_Next_PSI_Solver::calc_rotation_matrix(float DeltaTime, IVP_U_Quat*
         const IVP_U_Point* RotSpeedPoint = reinterpret_cast<const IVP_U_Point*>(&RotSpeed);
 
         const double QuadRotStep = QuadLength(RotSpeed) * DeltaTime * DeltaTime;
-        float SubDeltaTime = DeltaTime; // local_38
-        int32_t StepCount = 1;          // local_34
+        float SubDeltaTime = DeltaTime;
+        int32_t StepCount = 1;
 
-        // Sub-step when |rot|^2 * dt^2 > 1/36: n = ftol(sqrt(q * 143.99998f)) + 1.
+        // Sub-step when |rot|^2 * dt^2 > 1/36: n = (int)sqrt(q * 143.99998f) + 1.
         if (QuadRotStep > GIvpRotStepThreshold)
         {
             StepCount = static_cast<int32_t>(std::sqrt(QuadRotStep * GIvpRotStepCountScale)) + 1;
@@ -309,7 +304,7 @@ void IVP_Calc_Next_PSI_Solver::calc_rotation_matrix(float DeltaTime, IVP_U_Quat*
         int32_t Step = 1;
         for (;;)
         {
-            // Torque-free precession; DX stays on the stack, DY / DZ go through dword locals.
+            // Torque-free precession; DX stays in double, DY / DZ are rounded to float.
             const double DX = (double)(CoeffX) * RotSpeed.y * RotSpeed.z;
             const float DY = (float)((double)(CoeffY) * RotSpeed.x * RotSpeed.z);
             const float DZ = (float)((double)(RotSpeed.y) * RotSpeed.x * CoeffZ);
@@ -354,9 +349,9 @@ void IVP_Calc_Next_PSI_Solver::calc_rotation_matrix(float DeltaTime, IVP_U_Quat*
         // The wheel's axis index (0..2).
         const int32_t Axis = Core->AxisLock->Owner->AxisIndex;
         const float* RotSpeedArray = &Core->RotSpeed.x;
-        const float AxisSpeed = RotSpeedArray[Axis]; // local_34
+        const float AxisSpeed = RotSpeedArray[Axis];
 
-        // Copy of the four dwords at +0x94 with the wheel axis zeroed.
+        // Copy of RotSpeed and the pad after it, with the wheel axis zeroed.
         IVP_U_Point Other;
         Other.k[0] = Core->RotSpeed.x;
         Other.k[1] = Core->RotSpeed.y;
@@ -368,13 +363,13 @@ void IVP_Calc_Next_PSI_Solver::calc_rotation_matrix(float DeltaTime, IVP_U_Quat*
         Rotation.set_rot_vector(&Other, DeltaTime);
 
         // The wheel quaternion: sin(axis_speed * dt * 0.5) on the axis
-        // (stored dword), cos = sqrt(1 - s*s) from the unrounded sine.
+        // (rounded to float), cos = sqrt(1 - s*s) from the unrounded sine.
         IVP_U_Point Wheel;
         Wheel.k[0] = 0.0f;
         Wheel.k[1] = 0.0f;
         Wheel.k[2] = 0.0f;
         Wheel.k[3] = Other.k[3];
-        // x87 FSIN: the axis gets one float rounding of the sine, the cosine uses the
+        // The x87 sine: the axis gets one float rounding of the sine, the cosine uses the
         // unrounded value.
         const double SineArg = (double)(AxisSpeed) * DeltaTime * GIvpHalf;
         const double Sine = X87Sin(SineArg);
@@ -400,8 +395,6 @@ void IVP_Calc_Next_PSI_Solver::calc_rotation_matrix(float DeltaTime, IVP_U_Quat*
     QCoreFCore->set_rot_vector(reinterpret_cast<const IVP_U_Point*>(&Core->RotSpeed), DeltaTime);
 }
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x06351a50
 void IVP_Calc_Next_PSI_Solver::calc_psi_rotation_axis(const IVP_U_Quat* QCoreFCore)
 {
@@ -416,7 +409,7 @@ void IVP_Calc_Next_PSI_Solver::calc_psi_rotation_axis(const IVP_U_Quat* QCoreFCo
     // The general case only when QuadLen > 1e-10.
     if (QuadLen > GIvpEpsilon)
     {
-        // Inverse length and length stay on the stack; abs_omega =
+        // Inverse length and length stay in double; abs_omega =
         // 2 * (len + len^3/6 + len^5 * 0.40414f) * i_delta_time.
         const double InvLength = GIvpOne / std::sqrt((double)(QuadLen));
         const double Length = InvLength * QuadLen;
@@ -428,7 +421,7 @@ void IVP_Calc_Next_PSI_Solver::calc_psi_rotation_axis(const IVP_U_Quat* QCoreFCo
         Core->AbsOmega = (float)(AbsOmega + AbsOmega);
 
         // Rotation axis = m_world_f_core rows . q.xyz / |q.xyz|;
-        // row 0 stays on the stack, rows 1 and 2 go through dword locals.
+        // row 0 stays in double, rows 1 and 2 are rounded to float.
         const IVP_U_Matrix& M = Core->MWorldFCore;
         const double Row0 = ((double)(M.rows[0].k[2]) * Qz + (double)(M.rows[0].k[1]) * Qy) +
                             (double)(M.rows[0].k[0]) * Qx;
@@ -452,8 +445,6 @@ void IVP_Calc_Next_PSI_Solver::calc_psi_rotation_axis(const IVP_U_Quat* QCoreFCo
     Core->MaxSurfaceRotSpeed = (float)((double)(Core->AbsOmega) * Core->MaxSurfaceDeviation);
 }
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x06351b90
 void IVP_Calc_Next_PSI_Solver::set_transformation(const IVP_U_Quat* Rotation, const IVP_U_Point* Position, int bOptimizeForRepeatedCalls)
 {
@@ -562,15 +553,13 @@ void IVP_Calc_Next_PSI_Solver::set_transformation(const IVP_U_Quat* Rotation, co
     Core->MaxSurfaceRotSpeed = 0.0f;
 }
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x06351eb0
 void IVP_Calc_Next_PSI_Solver::commit_all_calc_next_PSI_matrix(IVP_Environment* Environment,
                                                                IVP_U_Vector<IVP_Core>* CoresWhichNeedCalcNextPsi,
                                                                IVP_U_Vector<IVP_Hull_Manager>* ActiveHullManagers)
 {
-    // IVP_Event_Sim(env, env->delta_PSI_time). Retail leaves the fourth dword (sim_unit)
-    // as stack garbage; nothing below reads it.
+    // IVP_Event_Sim(env, env->delta_PSI_time). The simulation unit is left unset, as in
+    // the original; nothing below reads it.
     IVP_Event_Sim EventSim;
     EventSim.environment = Environment;
     const double DeltaTime = Environment->delta_time;
@@ -586,7 +575,7 @@ void IVP_Calc_Next_PSI_Solver::commit_all_calc_next_PSI_matrix(IVP_Environment* 
         EventSim.i_delta_time = Environment->inv_delta_time;
     }
 
-    // Last element first (retail unrolls the last two iterations).
+    // Last element first.
     for (int32_t Index = static_cast<int32_t>(CoresWhichNeedCalcNextPsi->n_elems) - 1; Index >= 0; --Index)
     {
         IVP_Calc_Next_PSI_Solver Solver(CoresWhichNeedCalcNextPsi->elems[Index]);
@@ -594,8 +583,6 @@ void IVP_Calc_Next_PSI_Solver::commit_all_calc_next_PSI_matrix(IVP_Environment* 
     }
 }
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x06351f80
 void IVP_Calc_Next_PSI_Solver::commit_all_hull_managers(IVP_Environment* /*Environment*/,
                                                         IVP_U_Vector<IVP_Hull_Manager>* ActiveHullManagers)

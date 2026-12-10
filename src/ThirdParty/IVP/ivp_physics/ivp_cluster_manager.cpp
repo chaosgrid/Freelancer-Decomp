@@ -9,9 +9,8 @@
 #include "ivp_ov_element.h"
 #include "ivp_listener.h"
 
-// FUN_0635d4d0 (IVP_VHash_HashPointer, declared in ivp_utility/ivp_vhash.h via
-// ivp_cluster_manager.h): CRC-32 (table DAT_063edcdc) over the four bytes of
-// the key, OR 0x80000000.
+// IVP_VHash_HashPointer (declared in ivp_utility/ivp_vhash.h via
+// ivp_cluster_manager.h): CRC-32 over the four bytes of the key, OR 0x80000000.
 
 // Helpers local to this file.
 namespace
@@ -21,8 +20,7 @@ namespace
         return IVP_VHash_HashPointer((unsigned)Object);
     }
 
-    // 0635d510 / 0635d450: from index SizeMm down to 0, every stored table is destroyed (06348be0) and
-    // freed (06391d5a).
+    // From index SizeMm down to 0, every stored table is destroyed and freed.
     template <class TTable>
     void DeleteAllTables(IVP_VHash* Hash)
     {
@@ -42,8 +40,8 @@ namespace
 // The callback-table hashes.
 // ============================================================================
 
-// FUN_0635d510, reached through the deleting dtor
-// 0634ae50 (slot 1 of 063a54c0). ~IVP_VHash (063522f0) runs after this body.
+// ~IVP_VHash runs after this body.
+// Retail: 0x0635d510
 IVP_Object_Callback_Table_Hash::~IVP_Object_Callback_Table_Hash()
 {
     DeleteAllTables<IVP_Object_Callback_Table>(this);
@@ -57,8 +55,9 @@ int IVP_Object_Callback_Table_Hash::Compare(void* Elem0, void* Elem1)
            static_cast<IVP_Object_Callback_Table*>(Elem1)->real_object ? 1 : 0;
 }
 
-// FUN_0634aef0 (RET 4): the probe holds only the key; its vector stays empty,
-// so its destructor (06348be0) frees nothing.
+// The probe holds only the key; its vector stays empty, so its destructor
+// frees nothing.
+// Retail: 0x0634aef0
 IVP_Object_Callback_Table* IVP_Object_Callback_Table_Hash::find_table(IVP_Real_Object* Object)
 {
     IVP_Object_Callback_Table Probe;
@@ -66,8 +65,8 @@ IVP_Object_Callback_Table* IVP_Object_Callback_Table_Hash::find_table(IVP_Real_O
     return static_cast<IVP_Object_Callback_Table*>(FindElem(&Probe, HashObjectKey(Object)));
 }
 
-// FUN_0634b350 (RET 4): the same probe through the
-// removing lookup 06352480.
+// The same probe through the removing lookup.
+// Retail: 0x0634b350
 IVP_Object_Callback_Table* IVP_Object_Callback_Table_Hash::remove_table(IVP_Real_Object* Object)
 {
     IVP_Object_Callback_Table Probe;
@@ -75,8 +74,7 @@ IVP_Object_Callback_Table* IVP_Object_Callback_Table_Hash::remove_table(IVP_Real
     return static_cast<IVP_Object_Callback_Table*>(RemoveElem(&Probe, HashObjectKey(Object)));
 }
 
-// FUN_0635d450, through the deleting dtor 0634ae70
-// (slot 1 of 063a54b8).
+// Retail: 0x0635d450
 IVP_Collision_Callback_Table_Hash::~IVP_Collision_Callback_Table_Hash()
 {
     DeleteAllTables<IVP_Collision_Callback_Table>(this);
@@ -90,7 +88,8 @@ int IVP_Collision_Callback_Table_Hash::Compare(void* Elem0, void* Elem1)
            static_cast<IVP_Collision_Callback_Table*>(Elem1)->real_object ? 1 : 0;
 }
 
-// FUN_0634aef0 (one body for both hashes; ECX is the hash).
+// One body serves both hashes.
+// Retail: 0x0634aef0
 IVP_Collision_Callback_Table* IVP_Collision_Callback_Table_Hash::find_table(IVP_Real_Object* Object)
 {
     IVP_Collision_Callback_Table Probe;
@@ -110,10 +109,10 @@ IVP_Collision_Callback_Table* IVP_Collision_Callback_Table_Hash::remove_table(IV
 // IVP_Cluster_Manager
 // ============================================================================
 
-// FUN_0634ad70. All six dwords are zeroed, +0x04 is stored before any
-// allocation, then the root cluster
-// (operator new(0x20) + 06345760), the object table hash (operator new(0x10) +
-// IVP_VHash(0x10) + vtbl 063a54c0) and the collision table hash (vtbl 063a54b8).
+// All members are zeroed and the environment is stored before any allocation,
+// then the root cluster, the object table hash and the collision table hash
+// are created.
+// Retail: 0x0634ad70
 IVP_Cluster_Manager::IVP_Cluster_Manager(IVP_Environment* Environment)
     : root_cluster(nullptr)
     , environment(nullptr)
@@ -128,8 +127,7 @@ IVP_Cluster_Manager::IVP_Cluster_Manager(IVP_Environment* Environment)
     collision_callback_hash = new IVP_Collision_Callback_Table_Hash(0x10);
 }
 
-// Each member is deleted through its slot-0 / slot-1 deleting
-// dtor when set and nulled either way.
+// Each member is deleted when set and nulled either way.
 // Retail: 0x0634b300
 IVP_Cluster_Manager::~IVP_Cluster_Manager()
 {
@@ -169,7 +167,7 @@ void IVP_Cluster_Manager::remove_object(IVP_Real_Object* Object)
     if (ObjTable != nullptr)
     {
         obj_callback_hash->remove_table(Object);
-        delete ObjTable; // 06348be0, then 06391d5a
+        delete ObjTable;
     }
 
     IVP_Collision_Callback_Table* const CollTable = collision_callback_hash->find_table(Object);
@@ -191,7 +189,7 @@ void IVP_Cluster_Manager::remove_object(IVP_Real_Object* Object)
         }
     }
 
-    // environment->universe_manager (+0x2c), slot 2.
+    // The universe manager, when set, hears of the deletion.
     IVP_Universe_Manager* const UniverseManager = environment->universe_manager;
     if (UniverseManager != nullptr)
     {
@@ -199,23 +197,19 @@ void IVP_Cluster_Manager::remove_object(IVP_Real_Object* Object)
     }
 }
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x06345e40
 int32_t IVP_Real_Object::get_collision_check_count() const
 {
-    const IVP_OV_Element* Element = ov_element; // +0x90
+    const IVP_OV_Element* Element = ov_element;
     if (Element == nullptr)
     {
         return -1;
     }
-    return static_cast<int32_t>(Element->collision_fvector.n_elems); // word [element+0x2a], zero-extended
+    return static_cast<int32_t>(Element->collision_fvector.n_elems);
 }
 
 // ============================================================================
-// Control flow follows retail label by label. The +0x1c
-// read is IVP_Cluster::first_object (only done on objects whose type is 1, or
-// on the root).
+// IVP_Cluster::first_object is read only on clusters or on the root.
 // ============================================================================
 // Retail: 0x0634b1a0
 IVP_Object* IVP_Cluster_Manager::get_next_real_object_in_cluster_tree(IVP_Object* Object)
@@ -231,7 +225,7 @@ IVP_Object* IVP_Cluster_Manager::get_next_real_object_in_cluster_tree(IVP_Object
     {
         if (Current == nullptr)
         {
-            Current = get_root_cluster()->first_object; // +0x1c
+            Current = get_root_cluster()->first_object;
             Next = Current;
             if (Current == nullptr)
             {
@@ -240,10 +234,10 @@ IVP_Object* IVP_Cluster_Manager::get_next_real_object_in_cluster_tree(IVP_Object
         }
         else
         {
-            Next = Current->next_object; // +0x08
+            Next = Current->next_object;
         }
 
-        // LAB_0634b1ce -- descend through clusters to the first non-cluster child.
+        // Descend through clusters to the first non-cluster child.
         if (Current->object_type == IVP_CLUSTER)
         {
             for (;;)
@@ -260,13 +254,13 @@ IVP_Object* IVP_Cluster_Manager::get_next_real_object_in_cluster_tree(IVP_Object
             }
         }
 
-        // LAB_0634b1e1 -- no sibling: climb until an ancestor has one.
+        // No sibling: climb until an ancestor has one.
         if (Next == nullptr)
         {
             for (;;)
             {
                 IVP_Object* Child = Current;
-                Current = Current->parent;   // +0x10
+                Current = Current->parent;
                 if (Current == nullptr)
                 {
                     IVP_Cluster* Root = get_root_cluster();
@@ -300,8 +294,6 @@ IVP_Object* IVP_Cluster_Manager::get_next_real_object_in_cluster_tree(IVP_Object
     }
 }
 
-// ============================================================================
-// ============================================================================
 // Retail: 0x0634b230
 void IVP_Cluster_Manager::check_for_unused_objects(IVP_Universe_Manager* UniverseManager)
 {
@@ -311,7 +303,7 @@ void IVP_Cluster_Manager::check_for_unused_objects(IVP_Universe_Manager* Univers
         return;
     }
 
-    // ftol(delta_time * int), truncation.
+    // delta_time times the per-second count, truncated.
     int32_t Remaining = static_cast<int32_t>((double)(environment->delta_time) *
                                              Settings->check_objects_per_second_threshold_0);
     for (; Remaining >= 0; --Remaining)
@@ -363,14 +355,14 @@ void IVP_Cluster_Manager::check_for_unused_objects(IVP_Universe_Manager* Univers
 }
 
 // ============================================================================
-// The fire loops, one shape for all seven (e.g. 0634ae90): find the object's
+// The fire loops, one shape for all seven: find the object's
 // table; if there is one, walk its listeners from the last to the first; after
 // each call with more listeners left (index > 0), look the table up again and
 // stop if it has gone. The loop keeps using the table it found first; only the
 // existence check is repeated.
 // ============================================================================
 
-// Key = Event->Object (+0x04), listener slot 0.
+// Key = Event->Object.
 // Retail: 0x0634ae90
 void IVP_Cluster_Manager::fire_event_object_deleted(IVP_Environment_Object_Notify_Event* Event)
 {
@@ -390,7 +382,6 @@ void IVP_Cluster_Manager::fire_event_object_deleted(IVP_Environment_Object_Notif
     }
 }
 
-// Listener slot 3 (+0xc).
 // Retail: 0x0634af70
 void IVP_Cluster_Manager::fire_event_object_frozen(IVP_Environment_Object_Notify_Event* Event)
 {
@@ -410,7 +401,6 @@ void IVP_Cluster_Manager::fire_event_object_frozen(IVP_Environment_Object_Notify
     }
 }
 
-// Listener slot 2 (+0x8).
 // Retail: 0x0634afd0
 void IVP_Cluster_Manager::fire_event_object_revived(IVP_Environment_Object_Notify_Event* Event)
 {
@@ -430,7 +420,6 @@ void IVP_Cluster_Manager::fire_event_object_revived(IVP_Environment_Object_Notif
     }
 }
 
-// enabled_callbacks bit 1, slot 0 with Event.
 // Retail: 0x0634b030
 void IVP_Cluster_Manager::fire_event_pre_collision(IVP_Real_Object* Object, IVP_Event_Collision* Event)
 {
@@ -454,8 +443,7 @@ void IVP_Cluster_Manager::fire_event_pre_collision(IVP_Real_Object* Object, IVP_
     }
 }
 
-// enabled_callbacks bit 2, slot 1 with the object itself
-// (key and argument are the same stack dword).
+// The object is both the key and the argument.
 // Retail: 0x0634b090
 void IVP_Cluster_Manager::fire_event_collision_object_deleted(IVP_Real_Object* Object)
 {
@@ -479,7 +467,6 @@ void IVP_Cluster_Manager::fire_event_collision_object_deleted(IVP_Real_Object* O
     }
 }
 
-// enabled_callbacks bit 4, slot 2 with Event.
 // Retail: 0x0634b0e0
 void IVP_Cluster_Manager::fire_event_friction_created(IVP_Real_Object* Object, void* Event)
 {
@@ -503,7 +490,6 @@ void IVP_Cluster_Manager::fire_event_friction_created(IVP_Real_Object* Object, v
     }
 }
 
-// enabled_callbacks bit 4, slot 3 with Event.
 // Retail: 0x0634b140
 void IVP_Cluster_Manager::fire_event_friction_deleted(IVP_Real_Object* Object, void* Event)
 {

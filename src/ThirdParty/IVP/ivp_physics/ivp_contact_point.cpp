@@ -8,10 +8,10 @@
 #include "ivp_environment.h"
 #include "ivp_material.h"
 #include "ivp_cluster_manager.h"
-#include "ivp_simulation_unit.h"   // FUN_06348c60 / FUN_06348d80 (06356bc0's sim unit fusion)
-#include "ivp_mindist_settings.h"  // G_IVP_MindistSettings (06359560 / 063595c0)
+#include "ivp_simulation_unit.h"
+#include "ivp_mindist_settings.h"
 #include "ivp_impact.h"
-#include "../ivp_collision/ivp_compact_ledge_solver.h" // give_world_coords_AT (FUN_0635bda0), IVP_U_Point::calc_cross_product (06359d10)
+#include "../ivp_collision/ivp_compact_ledge_solver.h" // give_world_coords_AT, IVP_U_Point::calc_cross_product
 #include "../ivp_collision/ivp_listmanager_topology.h"
 #include "Math/X87Trig.h"
 #include "Math/VectorX87.h"
@@ -24,60 +24,58 @@
 // dist), IVP_Impact_Solver_Long_Term (its long-term contact data).
 
 // ============================================================================
-// 0x063658f0-0x06366008: retail's contact-reaction frame helpers. Overview:
+// The contact-reaction frame helpers:
 //
-//   ReactionFrameInit (FUN_06365d50)(ctx, CoreA, CoreB, Position, TangentDir0,
+//   ReactionFrameInit(ctx, CoreA, CoreB, Position, TangentDir0,
 //     TangentDir1, Aux) -- fills ctx's 2x2 effective-inverse-mass matrix and
 //     relative-velocity pair for the given tangent basis at Position, summing
 //     CoreA's contribution with +1 and CoreB's with -1 (either may be null).
-//   ReactionFrameApplyImpulse (FUN_06365df0)(ctx, CoreA, CoreB, Impulse2D)
+//   ReactionFrameApplyImpulse(ctx, CoreA, CoreB, Impulse2D)
 //     -- applies the solved 2D tangent impulse back onto both cores'
 //        Speed and RotSpeed.
 //
-// All of them are thiscall on a 0x114-byte frame object (the
-// IVP_Friction_Basis_Context below) owned by the contact-reaction kernels
-// FUN_06354120 / FUN_063548e0. No vtable and no RTTI, so the owning class is
-// not named. The "core" argument is an IVP_Core: InvRotInertia and InvMass
-// (read as one 4-float weight), RotSpeed, Speed, MWorldFCore (the core's world
-// rotation) and its world position (MWorldFCore.vv, +0x124).
+// All of them work on a frame object (the IVP_Friction_Basis_Context below)
+// owned by the contact-reaction kernel IVP_ApplyContactReactionPair. The
+// original name of the frame's class is not known. The "core" argument is an
+// IVP_Core: InvRotInertia and InvMass (read as one 4-float weight), RotSpeed,
+// Speed, MWorldFCore (the core's world rotation) and its world position
+// (MWorldFCore.vv).
 //
-// x87: values retail keeps on the FPU stack are doubles here and are rounded
-// to float only where retail stores a float.
+// x87: values the original keeps in extended precision are doubles here and
+// are rounded to float only where the original stores a float.
 // ============================================================================
 // Types and helpers local to this file.
 namespace
 {
-    // The 0x114-byte stack object FUN_06365d50/FUN_063658f0 fill in
-    // (FUN_06354120's frame holds two of them, at +0xa0 and +0x1b4). Its
-    // interior "constructors" (FUN_06273bc0 over an empty ctor) do nothing.
-    // Only the accumulator slots A and RelVel are read back by the caller.
-    // Retail size 0x114.
+    // The stack object ReactionFrameInit / ReactionFrameAccumulateCore fill in
+    // (IVP_ApplyContactReactionPair holds two of them). Only the accumulator
+    // slots A and RelVel are read back by the caller.
     struct IVP_Friction_Basis_Context
     {
-        const float* TangentDir0;   // +0x00: never null-checked
-        const float* TangentDir1;   // +0x04: nullable -- gates the second row
-        const float* AuxAxis;       // +0x08: nullable -- gates the third row
-        // +0x0c / +0x3c: per core (core 0 / core 1), 3 rows of [x,y,z,1].
+        const float* TangentDir0;   // never null-checked
+        const float* TangentDir1;   // nullable -- gates the second row
+        const float* AuxAxis;       // nullable -- gates the third row
+        // Per core (core 0 / core 1), 3 rows of [x,y,z,1].
         float Basis1[2][12];
-        // +0x6c: the last accumulated core's MWorldFCore (written at 06365909).
+        // The last accumulated core's MWorldFCore.
         const IVP_U_Matrix3* LastCoreRotation;
-        uint32_t Field70;           // +0x70: not touched by the frame helpers
-        // +0x74 / +0xa4: per core, Basis1 .* (InvRotInertia, InvMass).
+        uint32_t Field70;           // not touched by the frame helpers
+        // Per core, Basis1 .* (InvRotInertia, InvMass).
         float Basis2[2][12];
-        // +0xd4: the summed effective-inverse-mass matrix, rows of 4 floats;
+        // The summed effective-inverse-mass matrix, rows of 4 floats;
         // only A[0][0..2], A[1][1..2] and A[2][2] are summed. A[0][0] is the
         // term along TangentDir0, A[1][1] the one along TangentDir1, A[0][1]
         // their coupling.
         float A[3][4];
-        // +0x104: the summed relative velocity along each axis; [3] is not
+        // The summed relative velocity along each axis; [3] is not
         // touched.
         float RelVel[4];
     };
 
-    // FUN_06365ce0, thiscall (this = Lhs; Rhs), RET 4: 4-component dot product. The sum is
-    // accumulated w, z, y, x on the x87 stack -- ((t3*p3 + t2*p2) + t1*p1) + t0*p0 -- and
-    // returned unrounded in ST0 (double here). Sole caller: ReactionFrameAccumulateCore at
-    // 06365c51.
+    // 4-component dot product. The sum is accumulated w, z, y, x in extended precision --
+    // ((t3*p3 + t2*p2) + t1*p1) + t0*p0 -- and returned unrounded (double here). Sole
+    // caller: ReactionFrameAccumulateCore.
+    // Retail: 0x06365ce0
     double __fastcall Dot4(const float* Lhs, const float* Rhs)
     {
         return (((double)(Rhs[3]) * Lhs[3] + (double)(Rhs[2]) * Lhs[2]) +
@@ -85,8 +83,8 @@ namespace
                (double)(Rhs[0]) * Lhs[0];
     }
 
-    // FUN_06365d10 (thiscall this = Out): Out[i] = Values[i] * Factors[i] for
-    // i in 0..3, each product rounded to float.
+    // Out[i] = Values[i] * Factors[i] for i in 0..3, each product rounded to float.
+    // Retail: 0x06365d10
     void __fastcall Mul4(float* Out, const float* Values, const float* Factors)
     {
         Out[0] = Values[0] * Factors[0];
@@ -100,18 +98,17 @@ namespace
         return *reinterpret_cast<const float*>(Base + Offset);
     }
 
-    // FUN_0628be40 (thiscall this=A; B), RET 4: ((A.z*B.z + A.y*B.y) + A.x*B.x),
-    // returned unrounded in ST0.
+    // ((A.z*B.z + A.y*B.y) + A.x*B.x), returned unrounded.
+    // Retail: 0x0628be40
     inline double Ivp_ReactionDotZYX(const float* A, const float* B)
     {
         return ((double)(B[2]) * A[2] + (double)(B[1]) * A[1]) +
                (double)(B[0]) * A[0];
     }
 
-    // One reaction row of ReactionFrameAccumulateCore for Axis; the same
-    // instruction sequence at 0636593d-063659df (tangent 0) and
-    // 06365a9d-06365b33 (tangent 1).
-    //   c = Delta x Axis stays on the x87 stack:
+    // One reaction row of ReactionFrameAccumulateCore for Axis (tangent 0 and
+    // tangent 1).
+    //   c = Delta x Axis stays in extended precision:
     //     cx = dy*a.z - dz*a.y, cy = dz*a.x - dx*a.z, cz = dx*a.y - dy*a.x
     //   Out0 = (R2.x*cz + R0.x*cx) + R1.x*cy
     //   Out1 = (cz*R2.y + cy*R1.y) + R0.y*cx
@@ -132,18 +129,18 @@ namespace
         Out2 = (Cz * R[2].k[2] + Cy * R[1].k[2]) + R[0].k[2] * Cx;
     }
 
-    // FUN_063658f0, thiscall (this; posRef,
-    // core, basis1, basis2, sign), RET 0x14. Builds up to three rows (tangent 0,
-    // tangent 1, aux axis) of the core's reaction to a unit impulse along the
-    // axis at posRef and accumulates their products into this's sums.
+    // Builds up to three rows (tangent 0, tangent 1, aux axis) of the core's
+    // reaction to a unit impulse along the axis at posRef and accumulates their
+    // products into the context's sums.
+    // Retail: 0x063658f0
     void
     ReactionFrameAccumulateCore(IVP_Friction_Basis_Context* thisPtr, const float* posRef, IVP_Core* structPtr,
-                                float* basis1, float* basis2, float sign) // formerly FUN_063658f0
+                                float* basis1, float* basis2, float sign)
     {
         const float* TangentDir0 = thisPtr->TangentDir0;
         const IVP_U_Matrix3* const Rotation = &structPtr->MWorldFCore;
         thisPtr->LastCoreRotation = Rotation;
-        const float* Weight = &structPtr->InvRotInertia.x; // [3] is InvMass                // 0636592c
+        const float* Weight = &structPtr->InvRotInertia.x; // [3] is InvMass
         const float* RotSpeed = &structPtr->RotSpeed.x;
         const float* Speed = &structPtr->Speed.x;
         float* const SumA00 = &thisPtr->A[0][0];
@@ -156,7 +153,7 @@ namespace
         float* const SumV1 = &thisPtr->RelVel[1];
         float* const SumV2 = &thisPtr->RelVel[2];
 
-        // 0636590c-06365939: posRef - core position, spilled as three floats.
+        // posRef - core position, rounded to three floats.
         IVP_U_Point Delta;
         Delta.k[0] = (float)((double)(posRef[0]) - Ivp_ReactionFloatAt(reinterpret_cast<unsigned char*>(structPtr), 0x124));
         Delta.k[1] = (float)((double)(posRef[1]) - Ivp_ReactionFloatAt(reinterpret_cast<unsigned char*>(structPtr), 0x128));
@@ -170,20 +167,20 @@ namespace
             const float B1Y = (float)(R1);
             basis1[3] = 1.0f;
             basis1[1] = B1Y;
-            basis1[2] = (float)(R2);                                         // 063659e1 FST, R2 kept
+            basis1[2] = (float)(R2);                                         // R2 kept unrounded
             const float B2Y = (float)((double)(B1Y) * Weight[1]);
             const double ZW2 = R2 * Weight[2];
             basis2[1] = B2Y;
             basis2[0] = (float)((double)(basis1[0]) * Weight[0]);
             basis2[2] = (float)(ZW2);
-            basis2[3] = Weight[3];                                                      // 06365a17 FST
+            basis2[3] = Weight[3];
 
             *SumA00 = (float)(
                 (((ZW2 * basis1[2] + (double)(B2Y) * basis1[1]) + (double)(basis1[0]) * basis2[0]) +
                  (double)(Weight[3]) * basis1[3]) +
                 *SumA00);
 
-            // 06365a46-06365a8f: speed . tangent0 (z, y, x) + rot_speed . row0 (z, y, x).
+            // speed . tangent0 (z, y, x) + rot_speed . row0 (z, y, x).
             const double LinearPart = ((double)(TangentDir0[2]) * Speed[2] +
                                        (double)(TangentDir0[1]) * Speed[1]) +
                                       (double)(TangentDir0[0]) * Speed[0];
@@ -193,7 +190,6 @@ namespace
             *SumV0 = (float)((LinearPart + AngularPart) * sign + *SumV0);
         }
 
-        // 06365a95: TEST tangentDir1; JZ -> return.
         const float* TangentDir1 = thisPtr->TangentDir1;
         if (TangentDir1 == nullptr)
             return;
@@ -209,7 +205,7 @@ namespace
             Basis1Row1[2] = (float)(R2);
             Basis1Row1[3] = 1.0f;
 
-            // 06365b3f-06365b72: each product rounded to float once.
+            // Each product rounded to float once.
             Basis2Row1[3] = (float)((double)(Basis1Row1[3]) * Weight[3]);
             Basis2Row1[2] = (float)((double)(Basis1Row1[2]) * Weight[2]);
             Basis2Row1[0] = (float)((double)(Basis1Row1[0]) * Weight[0]);
@@ -225,8 +221,8 @@ namespace
                  (double)(Basis2Row1[0]) * basis1[0]) +
                 *SumA01);
 
-            // 06365bbf-06365bff: rot_speed . row1 (z, y, x) + speed . tangent1 (z, y, x);
-            // tangent1 is re-read from this+4.
+            // rot_speed . row1 (z, y, x) + speed . tangent1 (z, y, x); tangent1 is read
+            // again from the context.
             const float* TangentDir1Reload = thisPtr->TangentDir1;
             const double AngularPart = ((double)(Basis1Row1[2]) * RotSpeed[2] +
                                         (double)(Basis1Row1[1]) * RotSpeed[1]) +
@@ -237,43 +233,41 @@ namespace
             *SumV1 = (float)((AngularPart + LinearPart) * sign + *SumV1);
         }
 
-        // 06365bea/06365c05: TEST auxAxis; JZ -> return.
         const float* AuxAxis = thisPtr->AuxAxis;
         if (AuxAxis == nullptr)
             return;
 
         // --- row 2 (aux axis) ---
-        // 06365c0b-06365c15: FUN_0628bed0(this=Cross; &Delta, AuxAxis) = Delta x AuxAxis.
+        // Cross = Delta x AuxAxis.
         IVP_U_Point Cross;
         Cross.calc_cross_product(&Delta, reinterpret_cast<const IVP_U_Point*>(AuxAxis));
-        // 06365c1a-06365c25: FUN_06366010(this=core rotation; &Cross, basis1+0x20) = R^T * Cross.
+        // basis1 row 2 = R^T * Cross.
         float* const Basis1Row2 = basis1 + 8;
         float* const Basis2Row2 = basis2 + 8;
         Rotation->vimult(&Cross, reinterpret_cast<IVP_U_Point*>(Basis1Row2));
         basis1[11] = 1.0f;
-        Mul4(Basis2Row2, Basis1Row2, Weight);               // 06365c3f: basis2 row 2 = row 2 .* weight (FUN_06365d10)
+        Mul4(Basis2Row2, Basis1Row2, Weight);               // basis2 row 2 = row 2 .* weight
 
-        // 06365c44-06365c5b: FUN_06365ce0 (Dot4)(this=basis2 row 2; basis1 row 2) + old.
+        // Dot4(basis2 row 2, basis1 row 2) + old.
         *SumA22 = (float)(Dot4(Basis2Row2, Basis1Row2) + *SumA22);
-        // 06365c61-06365c7b: FUN_0628be40(this=basis2 row 2; basis1 row 0) + old.
+        // DotZYX(basis2 row 2, basis1 row 0) + old.
         *SumA02 = (float)(Ivp_ReactionDotZYX(Basis2Row2, basis1) + *SumA02);
-        // 06365c81-06365c96: FUN_0628be40(this=basis2 row 2; basis1 row 1) + old.
+        // DotZYX(basis2 row 2, basis1 row 1) + old.
         *SumA12 = (float)(Ivp_ReactionDotZYX(Basis2Row2, Basis1Row1) + *SumA12);
-        // 06365c9c-06365ca9: FUN_0628be40(this=speed; AuxAxis), spilled as float.
+        // DotZYX(speed, AuxAxis), rounded to float.
         const float LinearPart = (float)(Ivp_ReactionDotZYX(Speed, AuxAxis));
-        // 06365cad-06365cc5: (FUN_0628be40(this=rot_speed; basis1 row 2) + that float) * sign + old.
+        // (DotZYX(rot_speed, basis1 row 2) + that float) * sign + old.
         *SumV2 = (float)((Ivp_ReactionDotZYX(RotSpeed, Basis1Row2) + LinearPart) * sign + *SumV2);
     }
 
-    // FUN_06365d50, thiscall (this; core0, core1, pos, tangentDir0,
-    // tangentDir1, auxAxis), RET 0x18. Stores the three axis pointers; when
-    // tangentDir1 is non-null A and RelVel[0..2] are cleared, otherwise only
-    // A[0][0] and RelVel[0]. Then ReactionFrameAccumulateCore per non-null
-    // core: core0 -> Basis1[0] / Basis2[0] with +1.0f, core1 -> Basis1[1] /
-    // Basis2[1] with -1.0f.
+    // Stores the three axis pointers; when tangentDir1 is non-null A and
+    // RelVel[0..2] are cleared, otherwise only A[0][0] and RelVel[0]. Then
+    // ReactionFrameAccumulateCore per non-null core: core0 -> Basis1[0] /
+    // Basis2[0] with +1.0f, core1 -> Basis1[1] / Basis2[1] with -1.0f.
+    // Retail: 0x06365d50
     void
     ReactionFrameInit(IVP_Friction_Basis_Context* thisPtr, IVP_Core* posA, IVP_Core* posB, const Vector* structShared,
-                      const float* tangentDir0, const float* tangentDir1, const float* auxAxis) // formerly FUN_06365d50
+                      const float* tangentDir0, const float* tangentDir1, const float* auxAxis)
     {
         thisPtr->TangentDir0 = tangentDir0;
         thisPtr->TangentDir1 = tangentDir1;
@@ -299,15 +293,8 @@ namespace
         }
     }
 
-    // FUN_06365df0, thiscall (this; core0, core1, impulse[2]), RET 0xc. Applies
-    // the solved 2D impulse to both cores: Speed += InvMass *
-    // impulse[i] * tangent_i and RotSpeed += impulse[i] * basis2 row i,
-    // core1 with the opposite sign. x87: each "field += scale * v" is rounded
-    // once; the scales stay on the stack except core0's first one, which is
-    // spilled as a float argument to FUN_0628be60.
-
     // Field[i] = float(Scale * V[i] + Field[i]) for i = 0..2; every operand is
-    // read before the first store (FUN_0628be60 and the inlined copies).
+    // read before the first store.
     inline void Ivp_ReactionAddScaled(float* Field, const float* V, double Scale)
     {
         const double Y = Scale * V[1] + Field[1];
@@ -318,9 +305,15 @@ namespace
         Field[1] = (float)(Y);
     }
 
+    // Applies the solved 2D impulse to both cores: Speed += InvMass *
+    // impulse[i] * tangent_i and RotSpeed += impulse[i] * basis2 row i,
+    // core1 with the opposite sign. x87: each "field += scale * v" is rounded
+    // once; the scales stay in extended precision except core0's first one,
+    // which is rounded to float.
+    // Retail: 0x06365df0
     void
     ReactionFrameApplyImpulse(IVP_Friction_Basis_Context* thisPtr, IVP_Core* structA, IVP_Core* structB,
-                              const float* impulse) // formerly FUN_06365df0
+                              const float* impulse)
     {
         if (structA != nullptr)
         {
@@ -329,15 +322,15 @@ namespace
             float* const RotSpeedA = &structA->RotSpeed.x;
             const float* TangentDir0 = thisPtr->TangentDir0;
 
-            // 06365e05-06365e24: FUN_0628be60(this=speed; speed, tangent0, float(inv_mass*impulse[0])).
+            // speed += tangent0 * float(inv_mass*impulse[0]).
             const float Scale0 = (float)((double)(InvMassA) * impulse[0]);
             Ivp_ReactionAddScaled(SpeedA, TangentDir0, Scale0);
 
-            // 06365e29-06365e56: inv_mass*impulse[1] kept extended; tangent1 has no null check.
+            // inv_mass*impulse[1] kept extended; tangent1 has no null check.
             const float* TangentDir1 = thisPtr->TangentDir1;
             Ivp_ReactionAddScaled(SpeedA, TangentDir1, (double)(InvMassA) * impulse[1]);
 
-            // 06365e5a-06365ed9: rot_speed += impulse[0] * basis2 row 0, then impulse[1] * row 1.
+            // rot_speed += impulse[0] * basis2 row 0, then impulse[1] * row 1.
             Ivp_ReactionAddScaled(RotSpeedA, &thisPtr->Basis2[0][0], impulse[0]);
             Ivp_ReactionAddScaled(RotSpeedA, &thisPtr->Basis2[0][4], impulse[1]);
         }
@@ -350,9 +343,9 @@ namespace
 
             // -(inv_mass*impulse[0]) kept extended, times tangent0.
             Ivp_ReactionAddScaled(SpeedB, thisPtr->TangentDir0, -(InvMassB * impulse[0]));
-            // 06365f31-06365f6d: -(inv_mass*impulse[1]), times tangent1.
+            // -(inv_mass*impulse[1]), times tangent1.
             Ivp_ReactionAddScaled(SpeedB, thisPtr->TangentDir1, -(InvMassB * impulse[1]));
-            // 06365f73-06365fff: rot_speed += -impulse[i] * basis2 row i of core1.
+            // rot_speed += -impulse[i] * basis2 row i of core1.
             Ivp_ReactionAddScaled(RotSpeedB, &thisPtr->Basis2[1][0], -(double)(impulse[0]));
             Ivp_ReactionAddScaled(RotSpeedB, &thisPtr->Basis2[1][4], -(double)(impulse[1]));
         }
@@ -363,11 +356,11 @@ namespace
 namespace
 {
 
-    // Retail inlines its dot products with a fixed accumulation order that
-    // is NOT x-then-y-then-z, and keeps the sum on the x87 stack. FUN_06354120
-    // uses the z,y,x form for its four tangent-basis projections
-    // (063542a5-06354372) and the x,z,y form once, for the axis-lock
-    // alignment term (063544a9-063544d0).
+    // The original's dot products use a fixed accumulation order that is not
+    // x-then-y-then-z, and keep the sum in extended precision.
+    // IVP_ApplyContactReactionPair uses the z,y,x form for its four
+    // tangent-basis projections and the x,z,y form once, for the axis-lock
+    // alignment term.
     inline double IVP_DotZYX(const float* A, const float* B)
     {
         return ((double)(A[2]) * B[2] + (double)(A[1]) * B[1]) +
@@ -379,9 +372,9 @@ namespace
                (double)(A[1]) * B[1];
     }
 
-    double IVP_NormalizeX87(Vector* V); // FUN_06347ef0, defined below
+    double IVP_NormalizeX87(Vector* V); // defined below
 
-    // A .rdata float constant by its exact bits.
+    // A float constant by its exact bits.
     inline float IVP_Contact_Float_From_Bits(uint32_t Bits)
     {
         float Value;
@@ -389,10 +382,10 @@ namespace
         return Value;
     }
 
-    // The 2x2 solve both paths of FUN_06354120 inline (06354401 and
-    // 06354793), from the context's A00 = A[0][0], A01 = A[0][1], A11 = A[1][1]:
-    // Det = A00*A11 - A01*A01 kept; Det*Det below 1e-20 (DAT_063a5658 =
-    // 0x1e3ce509, one ulp above 1e-20f) or unordered -> no impulse (false). InvDet = 1/Det kept;
+    // The 2x2 solve both paths of IVP_ApplyContactReactionPair inline, from the
+    // context's A00 = A[0][0], A01 = A[0][1], A11 = A[1][1]:
+    // Det = A00*A11 - A01*A01 kept; Det*Det below 1e-20 (the float one ulp
+    // above 1e-20f) or unordered -> no impulse (false). InvDet = 1/Det kept;
     // M00 = float(A11*InvDet), M01 = float(-(A01*InvDet)), M11 = InvDet*A00
     // kept; Impulse0 = float(M01*B1 + M00*B0), Impulse1 = float(M11*B1 + M01*B0).
     bool IVP_SolveFrictionRow(const IVP_Friction_Basis_Context& Ctx, double B0, double B1, float Impulse[2])
@@ -415,7 +408,7 @@ namespace
     }
 
     // ========================================================================
-    // FUN_063548e0. The single-body ("SolverMode == 1") half of IVP_ListManager::ClampFrictionCone's
+    // The single-body ("SolverMode == 1") half of IVP_ListManager::ClampFrictionCone's
     // per-dist dispatch, and the exact one-dimensional counterpart of
     // IVP_ApplyContactReactionPair below: instead of solving a 2x2 row in a
     // tangent-plane basis, it solves ONE scalar impulse magnitude along a
@@ -424,26 +417,26 @@ namespace
     //   1. Direction = RecomputeTangentDirection(), which in this SolverMode
     //      also returns ClampTangentDirection's refinement scalar.
     //   2. Cores[0..1] = Synapse1.l_obj->friction_core and Synapse2.l_obj->friction_core
-    //      (+0x9c on both, NOT ->core/+0x98). Any core with (Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0
+    //      (friction_core on both, not core). Any core with (Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0
     //      is kinematic and is skipped everywhere below, contributing nothing.
     //   3. RelativeSpeed = dot(v0 - v1, Direction), with vN the world-space
     //      velocity of each body at its own contact point (Owner->CoordOS[N]).
     //   4. Denominator = sum over both bodies of the point-velocity response
     //      to a unit impulse of +-Direction along itself -- the standard
     //      scalar effective mass. Body 0 gets +1, body 1 gets -1
-    //      (DAT_063a5498 = -1.0f, applied at the end of each iteration, so
-    //      the flip happens even for a skipped kinematic body).
-    //   5. If Denominator <= 1e-10f (DAT_063a53d8) nothing is applied.
+    //      (the sign flips at the end of each iteration, so the flip happens
+    //      even for a skipped kinematic body).
+    //   5. If Denominator <= 1e-10f nothing is applied.
     //      Otherwise Scale = (Refinement * EventSim->delta_time -
-    //      RelativeSpeed) / Denominator, clamped -- retail clamps by
-    //      REPLACING with +FrictionLimit whenever |Scale| exceeds it, which
-    //      discards Scale's sign; that is retail's own behaviour (06354b59).
+    //      RelativeSpeed) / Denominator, clamped by REPLACING it with
+    //      +FrictionLimit whenever |Scale| exceeds it, which discards Scale's
+    //      sign, as in the original.
     //   6. Scale * the per-body linear/angular deltas is added into each
-    //      live core's Speed (+0xa4) and RotSpeed (+0x94).
+    //      live core's Speed and RotSpeed.
     //
-    // Step 1's refinement scalar comes from ClampTangentDirection
-    // (FUN_06353b50). x87: FrictionLimit, RelativeSpeed and each Denominator
-    // step are one rounding each; Scale stays extended through the apply loop.
+    // x87: FrictionLimit, RelativeSpeed and each Denominator step are one
+    // rounding each; Scale stays extended through the apply loop.
+    // Retail: 0x063548e0
     void IVP_ApplyContactReactionSingle(IVP_Contact_Point* Contact,
                                          const IVP_Event_Sim* EventSim)
     {
@@ -457,14 +450,14 @@ namespace
         IVP_Impact_Solver_Long_Term* Frame = Contact->Owner;
         const Vector* const ContactPointOS[2] = { &Frame->CoordOS[0], &Frame->CoordOS[1] };
 
-        // (+0x54 * +0x44) * delta_time on the x87 stack, one float rounding
-        // (local_e8).
+        // (NowFrictionPressure * FrictionCoefficient) * delta_time in extended
+        // precision, one float rounding.
         const float FrictionLimit = (float)(
             ((double)(Contact->NowFrictionPressure) * Contact->FrictionCoefficient)
             * EventSim->delta_time);
 
         // Each body's current world-space velocity at its own contact point;
-        // a kinematic core contributes nothing (LAB_0635494d).
+        // a kinematic core contributes nothing.
         Vector PointSpeed[2];
         for (int Side = 0; Side < 2; ++Side)
         {
@@ -474,8 +467,8 @@ namespace
                 Cores[Side]->calc_speed_at_object_position(ContactPointOS[Side], &PointSpeed[Side]);
         }
 
-        // Retail's z,y,x accumulation; the three differences stay on the x87
-        // stack unrounded and the sum is rounded once (local_c4).
+        // The z,y,x accumulation; the three differences stay unrounded and the
+        // sum is rounded once.
         const double DeltaX = (double)(PointSpeed[0].x) - PointSpeed[1].x;
         const double DeltaY = (double)(PointSpeed[0].y) - PointSpeed[1].y;
         const double DeltaZ = (double)(PointSpeed[0].z) - PointSpeed[1].z;
@@ -484,14 +477,14 @@ namespace
 
         Vector LinearDelta[2];
         Vector AngularDelta[2];
-        float Denominator = 0.0f; // local_f0
-        float Sign = 1.0f;        // local_f4
+        float Denominator = 0.0f;
+        float Sign = 1.0f;
 
         for (int Side = 0; Side < 2; ++Side)
         {
             IVP_Core* Core = Cores[Side];
 
-            // Retail zeroes both delta slots BEFORE the kinematic test, so a
+            // Both delta slots are zeroed BEFORE the kinematic test, so a
             // skipped body still contributes a well-defined zero to step 6.
             LinearDelta[Side] = Vector{ 0.0f, 0.0f, 0.0f };
             AngularDelta[Side] = Vector{ 0.0f, 0.0f, 0.0f };
@@ -503,8 +496,7 @@ namespace
                 ImpulseWS.y = Direction.y * Sign;
                 ImpulseWS.z = Direction.z * Sign;
 
-                // FUN_06366010 == IVP_U_Matrix3::vimult: the same
-                // impulse, rotated into this core's object space, which is
+                // The same impulse, rotated into this core's object space, which is
                 // the frame calc_impulse_deltas needs for its cross product.
                 IVP_U_Point ImpulseOS;
                 Core->MWorldFCore.vimult(reinterpret_cast<const IVP_U_Point*>(&ImpulseWS), &ImpulseOS);
@@ -518,7 +510,7 @@ namespace
                 Core->calc_point_speed_ws(ContactPointOS[Side], &LinearDelta[Side],
                                            &AngularDelta[Side], &PointVelocityDelta);
 
-                // The dot product stays on the x87 stack; one rounding per side.
+                // The dot product stays in extended precision; one rounding per side.
                 Denominator = (float)(
                     (((double)(PointVelocityDelta.z) * ImpulseWS.z
                       + (double)(PointVelocityDelta.y) * ImpulseWS.y)
@@ -526,17 +518,17 @@ namespace
                     + Denominator);
             }
 
-            Sign *= -1.0f; // DAT_063a5498, applied on BOTH the taken and skipped paths
+            Sign *= -1.0f; // applied on BOTH the taken and skipped paths
         }
 
-        if (!(Denominator > 1e-10f)) // DAT_063a53d8; <= and unordered return
+        if (!(Denominator > 1e-10f)) // <= and unordered return
             return;
 
-        // Scale stays on the x87 stack for the whole apply loop. |Scale| >
+        // Scale stays in double for the whole apply loop. |Scale| >
         // Limit replaces it with the float Limit; <= or unordered keeps it.
         double Scale = ((double)(Refinement) * EventSim->delta_time - RelativeSpeed) / Denominator;
         if (std::fabs(Scale) > (double)(FrictionLimit))
-            Scale = FrictionLimit; // retail replaces outright -- sign is intentionally dropped
+            Scale = FrictionLimit; // replaced outright, as in the original: the sign is dropped
 
         // One rounding per store.
         for (int Side = 0; Side < 2; ++Side)
@@ -556,58 +548,52 @@ namespace
     }
 
     // ========================================================================
-    // FUN_06354120. The two-body tangential-impulse kernel IVP_ListManager::ClampFrictionCone dispatches
+    // The two-body tangential-impulse kernel IVP_ListManager::ClampFrictionCone dispatches
     // to for every dist whose SolverMode is not 1. It solves the 2x2 friction
     // LCP row for this dist:
     //
     //   [A00 A01] [i0]   [dot(T0, SpanFrictionS)*EventSim->i_delta_time - v0]
     //   [A01 A11] [i1] = [dot(T1, SpanFrictionS)*EventSim->i_delta_time - v1]
     //
-    // where A/v come from FUN_06365d50 (the shared effective-inverse-mass +
+    // where A/v come from ReactionFrameInit (the shared effective-inverse-mass +
     // relative-velocity builder), clamps the solved impulse into the Coulomb
-    // cone, and hands it to FUN_06365df0 to be applied to the cores.
+    // cone, and hands it to ReactionFrameApplyImpulse to be applied to the cores.
     //
-    // Two paths, chosen by the four-test gate at 063541bb:
+    // Two paths, chosen by a four-test gate:
     //
     //  * AXIS-LOCK PATH -- taken only when Owner->ContactCores[0] has an
-    //    AxisLock (IVP_Core+0x10, see ivp_core.h), Owner->ContactCores[1]
-    //    is null, and either the next dist of the system
-    //    (ListManagerListNext, +0x00) is null
-    //    or its NowFrictionPressure (+0x54) is exactly 0. It replaces Owner's
+    //    AxisLock (see ivp_core.h), Owner->ContactCores[1] is null, and either
+    //    the next dist of the system (ListManagerListNext) is null
+    //    or its NowFrictionPressure is exactly 0. It replaces Owner's
     //    own tangent pair with a basis built from the locked axis (column
-    //    [Owner->+0x74] of the lock frame, rotated into world space by the
+    //    AxisIndex of the lock frame, rotated into world space by the
     //    OPPOSING core's MWorldFCore), solves in that basis instead, refreshes
     //    the lock's cached contact point and timestamp, and applies one of
-    //    three different clamps depending on the lock's +0x64 gate. It always
-    //    returns 0 (DAT_063a53d4 on both exits).
+    //    three different clamps depending on the lock's FixWheelConstraint. It
+    //    always returns 0.
     //  * GENERIC PATH -- everything else. Solves in Owner's own
     //    TangentAxis0/TangentAxis1 pair with both cores, clamps the solved
     //    impulse length to the friction limit, applies it, and returns the
-    //    per-PSI INCREMENT of TangentWork (+0x50) -- that increment is what
+    //    per-PSI INCREMENT of TangentWork -- that increment is what
     //    IVP_ListManager::ClampFrictionCone accumulates into the pair's IntegratedAntiEnergy.
     //
-    // Retail constants:
-    //   DAT_063a53d0 = 1.0f       DAT_063a53d4 = 0.0f
-    //   DAT_063a5460 = 0.5f       DAT_063a559c = 0.3f
-    //   DAT_063a5604 = 0.001f     DAT_063a5610 = 1e-6f
-    //   DAT_063a5658 = 0x1e3ce509 (one ulp above 1e-20f)
-    //   .data:063edcd0 = 0.9f (the bytes 66 66 66 3F, read by FMUL; they run into
-    //       the string "ERROR: " that follows).
+    // Constants used: 1.0f, 0.0f, 0.5f, 0.3f, 0.001f, 1e-6f, 0.9f and the float
+    // one ulp above 1e-20f.
     //
-    // x87: values retail keeps on the FPU stack are doubles here, rounded only
-    // where retail stores a float; every compare uses the unrounded operand
-    // and puts NaN on retail's side; the cross products are FUN_0628bed0
-    // (IVP_U_Point::calc_cross_product) and the normalize is FUN_06347ef0.
+    // x87: values the original keeps in extended precision are doubles here,
+    // rounded only where the original stores a float; every compare uses the
+    // unrounded operand and puts NaN on the original's side; the cross products
+    // are IVP_U_Point::calc_cross_product and the normalize is IVP_NormalizeX87.
     //
-    // Both basis contexts are zero-filled before use. Retail leaves everything
-    // outside FUN_06365d50's own accumulator reset (+0xd4..+0x10f) as stack
-    // garbage, and FUN_063658f0 writes every block that is read back, so the
-    // zeroing changes no value retail consumes.
+    // Both basis contexts are zero-filled before use. The original leaves
+    // everything outside ReactionFrameInit's own accumulator reset uninitialized,
+    // and ReactionFrameAccumulateCore writes every block that is read back, so
+    // the zeroing changes no value the original consumes.
+    // Retail: 0x06354120
     float IVP_ApplyContactReactionPair(IVP_Contact_Point* Contact,
                                         const IVP_Event_Sim* EventSim)
     {
-        // (c * p) * dt kept extended (a float copy in local_2b4); only
-        // >= 1e-6f goes on.
+        // (c * p) * dt kept extended, with a float copy; only >= 1e-6f goes on.
         const double FrictionLimitExt =
             ((double)(Contact->FrictionCoefficient) * Contact->NowFrictionPressure) * EventSim->delta_time;
         const float FrictionLimit = (float)(FrictionLimitExt);
@@ -643,8 +629,8 @@ namespace
             IVP_Real_Object* OppObject = *Owner->ObjectSlot;
             IVP_Core* OppCore = OppObject->core;
 
-            // Column `Axis` of the lock frame, rotated to world space
-            // (FUN_06348580 == IVP_U_Matrix3::vmult on OppCore->MWorldFCore).
+            // Column `Axis` of the lock frame, rotated to world space by
+            // OppCore->MWorldFCore.
             IVP_U_Point LockAxisOS;
             LockAxisOS.k[0] = Lock->LockFrame.rows[0].k[Axis];
             LockAxisOS.k[1] = Lock->LockFrame.rows[1].k[Axis];
@@ -654,9 +640,8 @@ namespace
             IVP_U_Point LockAxisWS;
             OppCore->MWorldFCore.vmult(&LockAxisOS, &LockAxisWS);
 
-            // Tangent0 = LockAxisWS x Normal (FUN_0628bed0); ((x*x + z*z) +
-            // y*y) below 0.001f or unordered falls to the generic path
-            // (LAB_06354756).
+            // Tangent0 = LockAxisWS x Normal; ((x*x + z*z) + y*y) below 0.001f
+            // or unordered falls to the generic path.
             IVP_U_Point Tangent0;
             Tangent0.calc_cross_product(&LockAxisWS, NormalPt);
             const double Tangent0LenSq =
@@ -665,7 +650,7 @@ namespace
 
             if (Tangent0LenSq >= (double)(0.001f))
             {
-                // FUN_06347ef0 on Tangent0 (its own 1e-10
+                // IVP_NormalizeX87 on Tangent0 (its own 1e-10
                 // cutoff included), then Tangent1 = Tangent0 x Normal.
                 IVP_NormalizeX87(reinterpret_cast<Vector*>(Tangent0.k));
                 IVP_U_Point Tangent1;
@@ -673,10 +658,10 @@ namespace
 
                 // Projections of the new basis onto Owner's
                 // own tangent pair, one rounding each.
-                const float D00 = (float)(IVP_DotZYX(Tangent0.k, Axis0)); // local_264
-                const float D10 = (float)(IVP_DotZYX(Tangent1.k, Axis0)); // local_250
-                const float D01 = (float)(IVP_DotZYX(Tangent0.k, Axis1)); // local_298
-                const float D11 = (float)(IVP_DotZYX(Tangent1.k, Axis1)); // local_278
+                const float D00 = (float)(IVP_DotZYX(Tangent0.k, Axis0));
+                const float D10 = (float)(IVP_DotZYX(Tangent1.k, Axis0));
+                const float D01 = (float)(IVP_DotZYX(Tangent0.k, Axis1));
+                const float D11 = (float)(IVP_DotZYX(Tangent1.k, Axis1));
 
                 // This dist's span in the locked basis.
                 const float P0 = (float)((double)(D01) * Contact->SpanFrictionS[1] +
@@ -687,7 +672,7 @@ namespace
                 ReactionFrameInit(&Ctx, CoreA, nullptr,
                              &Frame->SolverContactPointWS, Tangent0.k, Tangent1.k, nullptr);
 
-                const float A11 = Ctx.A[1][1]; // raw copy into local_2b8
+                const float A11 = Ctx.A[1][1];
 
                 // A one-axis context for the OPPOSING core
                 // along Tangent1 only; its A00 divides the gain below.
@@ -711,8 +696,8 @@ namespace
                     ((std::fabs(IVP_DotXZY(LockAxisWS.k, Tangent1.k)) * A11) / OppA00 + 1.0) *
                     (double)(0.3f));
 
-                // Impulse0^2 rounded into local_2b8,
-                // Impulse1^2 stays on the stack.
+                // Impulse0^2 rounded to float, Impulse1^2 stays in extended
+                // precision.
                 const float Impulse0Sq = (float)((double)(Impulse[0]) * Impulse[0]);
                 const double Impulse1SqExt = (double)(Impulse[1]) * Impulse[1];
 
@@ -722,13 +707,13 @@ namespace
                 Lock->ContactPoint.k[2] = Frame->SolverContactPointWS.z;
                 Lock->LastUpdateTime = EventSim->environment->current_time;
 
-                const double OppInvMass = OppCore->InvMass; // +0x40, re-read through the lock owner each time
+                const double OppInvMass = OppCore->InvMass; // read again through the lock owner each time
                 const double Pressure = Contact->NowFrictionPressure;
 
                 if (Lock->FixWheelConstraint != nullptr)
                 {
                     // G = ((Impulse1Sq + Impulse0Sq) * Gain) * Gain kept (and a
-                    // float copy); <= FL*FL or unordered -> LAB_063545eb.
+                    // float copy); <= FL*FL or unordered takes the else branch.
                     const double GainedExt = ((Impulse1SqExt + Impulse0Sq) * Gain) * Gain;
                     const float GainedF = (float)(GainedExt);
                     if (GainedExt > (double)(FrictionLimit) * FrictionLimit)
@@ -752,7 +737,7 @@ namespace
                 }
                 else
                 {
-                    // LAB_06354613: FL*FL rounded into local_29c here; only the
+                    // FL*FL rounded to float here; only the
                     // Tangent1 term is gain-weighted in the first test. On
                     // each test <= or unordered skips.
                     const float LimitSqF = (float)((double)(FrictionLimit) * FrictionLimit);
@@ -760,7 +745,7 @@ namespace
                     if (GainedExt > LimitSqF)
                     {
                         const double SolvedExt = Impulse1SqExt + Impulse0Sq;
-                        const float SolvedF = (float)(SolvedExt); // local_294
+                        const float SolvedF = (float)(SolvedExt);
                         if (SolvedExt > LimitSqF)
                         {
                             // Isotropic clamp.
@@ -773,7 +758,7 @@ namespace
                         }
                         else
                         {
-                            // LAB_063546ad: keep Impulse[0], give Impulse[1] the
+                            // Keep Impulse[0], give Impulse[1] the
                             // headroom left, sqrt(LimitSqF - Impulse0Sq), negated
                             // unless the old Impulse[1] > 0 (strictly).
                             const float OldImpulse1 = Impulse[1];
@@ -808,11 +793,11 @@ namespace
                 return 0.0f;
             }
 
-            // Cross product degenerate -- fall through to the generic path
-            // exactly as retail's own LAB_06354756 does.
+            // Cross product degenerate -- fall through to the generic path,
+            // as in the original.
         }
 
-        // --- generic two-core path, LAB_0635475a ----------------------------
+        // --- generic two-core path ------------------------------------------
         ReactionFrameInit(&Ctx, CoreA,
                      CoreB,
                      &Frame->SolverContactPointWS, Axis0, Axis1, nullptr);
@@ -825,9 +810,9 @@ namespace
         if (!IVP_SolveFrictionRow(Ctx, B0, B1, Impulse))
             return 0.0f;
 
-        // S = Impulse1^2 + Impulse0^2 kept, with a float copy (local_2b8,
-        // pre-clamp; the work term below uses it); <= FL*FL or unordered
-        // keeps the impulse.
+        // S = Impulse1^2 + Impulse0^2 kept, with a float copy (pre-clamp;
+        // the work term below uses it); <= FL*FL or unordered keeps the
+        // impulse.
         const double SolvedExt = (double)(Impulse[1]) * Impulse[1] + (double)(Impulse[0]) * Impulse[0];
         const float SolvedF = (float)(SolvedExt);
         if (SolvedExt > (double)(FrictionLimit) * FrictionLimit)
@@ -853,7 +838,7 @@ namespace
         return Delta;
     }
 
-    // FUN_0628be60 applied to Axis0 * Span0: per component float(Span0 * Axis0.c), then
+    // Axis0 * Span0 + Axis1 * Span1: per component float(Span0 * Axis0.c), then
     // float(Span1 * Axis1.c + that).
     Vector IVP_TangentSpanWS(const IVP_Impact_Solver_Long_Term* Frame, const IVP_Contact_Point* Record)
     {
@@ -869,18 +854,20 @@ namespace
         return Out;
     }
 
-    // FUN_06354dc0, with retail's x87 rounding points (extended kept as double, float at
+    // With the original's x87 rounding points (extended kept as double, float at
     // each store):
-    //   Sign = -1 unless A->Synapse1.l_obj->core == B->Synapse1.l_obj->core (+0x10 -> +0x98);
-    //   TA / TB = the two tangential spans in world space (FUN_0628be60);
-    //   R = float(A->Owner->+0x20 - B->Owner->+0x20) per component, then FUN_06347ef0:
+    //   Sign = -1 unless A->Synapse1.l_obj->core == B->Synapse1.l_obj->core;
+    //   TA / TB = the two tangential spans in world space;
+    //   R = float(A->Owner->SolverContactPointWS - B->Owner->SolverContactPointWS) per
+    //       component, then IVP_NormalizeX87:
     //       below 1e-10 (or unordered) R is LEFT AS IS, otherwise normalised;
     //   DA = (Rz*TAz + Ry*TAy) + Rx*TAx;           PA = (float Rx*DA, float Ry*DA, ext Rz*DA)
     //   DB = ((Rz*TBz + Ry*TBy) + Rx*TBx) * Sign;  PB = float(R * DB)
     //   M  = (ext (PBx+PAx)*0.5, float((PBy+PAy)*0.5), float(float(PBz+PAz)*0.5))
     //   DeltaA = float((M - PA) * Weight)  -- ext Mx and ext PAz
     //   DeltaB = float((float(M) - PB) * (Sign * Weight))
-    //   *AccumForA += DeltaA, *AccumForB += DeltaB (FUN_06355020, float adds).
+    //   *AccumForA += DeltaA, *AccumForB += DeltaB (float adds).
+    // Retail: 0x06354dc0
     void IVP_MergeContactPairImpulse(IVP_Contact_Point* A, IVP_Contact_Point* B,
                                       Vector* AccumForA, Vector* AccumForB, float Weight)
     {
@@ -895,7 +882,7 @@ namespace
         R.x = FrameA->SolverContactPointWS.x - FrameB->SolverContactPointWS.x;
         R.y = FrameA->SolverContactPointWS.y - FrameB->SolverContactPointWS.y;
         R.z = FrameA->SolverContactPointWS.z - FrameB->SolverContactPointWS.z;
-        IVP_NormalizeX87(&R); // return value unused (06354eb2)
+        IVP_NormalizeX87(&R); // return value unused
 
         const double Rx = (double)(R.x);
         const double Ry = (double)(R.y);
@@ -940,19 +927,18 @@ namespace
         AccumForB->z = AccumForB->z + DeltaB.z;
     }
 
-    // FUN_06355050, cdecl (pair, arena):
-    //   n = pair->AttachedCtx.n_elems; Copy = arena->GetMem(n*4) (the inlined
-    //     06347380 sequence).
+    //   n = pair->AttachedCtx.n_elems; Copy = arena->GetMem(n*4).
     //   Weight = float(1.0 / (n + 1e-10f)), one rounding.
     //   Accum = _alloca(n * 16); from the top, Copy[i] = elems[i] and
     //     Accum[i].xyz = 0.
     //   for i in 0..n-2, j in i+1..n-1: Dot = ((Ni.z*Nj.z + Ni.y*Nj.y) +
     //     Ni.x*Nj.x) on the owners' normals, kept; | |Dot| - 1 | < 0.001f
-    //     (DAT_063a5604) or unordered merges via 06354dc0(Copy[j], Copy[i],
+    //     or unordered merges via IVP_MergeContactPairImpulse(Copy[j], Copy[i],
     //     &Accum[j], &Accum[i], Weight).
     //   Forward, Copy[k]->AccumulateFrameTangent(&Accum[k]).
     // The 16-byte stack slots become Vectors in a std::vector (stack scratch,
-    // freed on return either way); the arena copy is retail's.
+    // freed on return either way); the arena copy is the original's.
+    // Retail: 0x06355050
     void IVP_MergeRedundantContacts(IVP_ListManager_CorePairEntry* Pair, IVP_U_Memory* Arena)
     {
         const int n = static_cast<int>(Pair->AttachedCtx.n_elems);
@@ -995,9 +981,9 @@ namespace
     }
 } // namespace
 
-// FUN_06354d70, thiscall (&ImpulseChange), RET 4: S0 (+0x38) = float(((T0.z*I.z + T0.y*I.y) + T0.x*I.x)
-// + S0), T0 = Owner(+0x40)->TangentAxis0 (+0x78); S1 (+0x3c) likewise with
-// TangentAxis1 (+0x88). The dot stays on the x87 stack.
+// S0 = float(((T0.z*I.z + T0.y*I.y) + T0.x*I.x) + S0), T0 = Owner->TangentAxis0;
+// S1 likewise with TangentAxis1. The dot stays in extended precision.
+// Retail: 0x06354d70
 void IVP_Contact_Point::AccumulateFrameTangent(const Vector& ImpulseChange)
 {
     const Vector& T0 = Owner->TangentAxis0;
@@ -1012,7 +998,7 @@ void IVP_Contact_Point::AccumulateFrameTangent(const Vector& ImpulseChange)
                                           SpanFrictionS[1]);
 }
 
-// FUN_06353f10. A Baraff-style normal-impulse LCP row solve for one PSI
+// A Baraff-style normal-impulse LCP row solve for one PSI
 // sub-step:
 //   1. RelativeVelocity = Dot(Owner->ContactNormalWS, CoreA->Speed)
 //                        + Dot(Owner->CoordOSCrossNormal[0], CoreA->RotSpeed)
@@ -1026,7 +1012,7 @@ void IVP_Contact_Point::AccumulateFrameTangent(const Vector& ImpulseChange)
 //      Owner->EffectiveMassDenomRecip. Impulse <= 0 clears
 //      NowFrictionPressure to 0; otherwise NowFrictionPressure is set to
 //      Impulse * EventSim->i_delta_time (the only field of the event read;
-//      LAB_06356560 passes the IVP_Event_Sim it was handed).
+//      the caller passes the IVP_Event_Sim it was handed).
 //   4. The impulse is applied to whichever of CoreA/CoreB are non-null:
 //      RotSpeed += (+/-Impulse) * (CoordOSCrossNormal (componentwise) *
 //      InvRotInertia), Speed += (+/-Impulse * InvMass) * Normal -- opposite
@@ -1034,10 +1020,11 @@ void IVP_Contact_Point::AccumulateFrameTangent(const Vector& ImpulseChange)
 //
 // x87 detail: each side's relative speed is ((C.z*Rot.z + C.y*Rot.y) +
 // C.x*Rot.x) + ((Lin.z*N.z + Lin.y*N.y) + Lin.x*N.x), rounded once; D stays
-// on the stack; D < 0 or unordered uses Gain * 20.0f (DAT_063a543c); the
-// impulse is rounded once and <= 0 or unordered clears the pressure. CoreA's
-// speed scale -(InvMass * Impulse) is rounded to float (an FUN_0628be60
-// argument), CoreB's stays on the stack.
+// in extended precision; D < 0 or unordered uses Gain * 20.0f; the impulse is
+// rounded once and <= 0 or unordered clears the pressure. CoreA's speed scale
+// -(InvMass * Impulse) is rounded to float, CoreB's stays in extended
+// precision.
+// Retail: 0x06353f10
 void IVP_Contact_Point::SolveNormalImpulse(const IVP_Event_Sim* EventSim, float Depth, float Gain)
 {
     IVP_Impact_Solver_Long_Term* F = Owner;
@@ -1118,24 +1105,25 @@ void IVP_Contact_Point::SolveNormalImpulse(const IVP_Event_Sim* EventSim, float 
     CoreB->Speed.x = (float)((double)(N.x) * S2 + CoreB->Speed.x);
 }
 
-// FUN_06353e80 converts this dist's 2D SpanFrictionS pair back into a
-// world-space direction (the inverse projection of AccumulateFrameTangent
-// above), normalizes it in place (FUN_06347e90), and in SolverMode 1 refines
-// it via ClampTangentDirection. It returns, on the x87 stack, the
-// pre-normalisation length from FUN_06347e90 (0.0f when lenSq < 1e-10f), or
-// in SolverMode 1 ClampTangentDirection's result (the length is discarded).
-// Its only caller is FUN_063548e0. The definition sits below
+// RecomputeTangentDirection converts this dist's 2D SpanFrictionS pair back
+// into a world-space direction (the inverse projection of
+// AccumulateFrameTangent above), normalizes it in place (IVP_NormalizeX87),
+// and in SolverMode 1 refines it via ClampTangentDirection. It returns the
+// pre-normalisation length (0.0f when lenSq < 1e-10f), or in SolverMode 1
+// ClampTangentDirection's result (the length is discarded). Its only caller is
+// IVP_ApplyContactReactionSingle. The definition sits below
 // ClampTangentDirection to share its x87 helpers.
 
 // Helpers local to this file.
 namespace
 {
-    // The small vector helpers ClampTangentDirection calls, in retail's x87
-    // precision. DAT_063a53d8 = 1e-10f, DAT_063a53d0 = 1.0f.
+    // The small vector helpers ClampTangentDirection calls, in the original's
+    // x87 precision.
 
-    // FUN_06347f50 (this = Out, RET 8): Out = A - (A.N) N.
-    // Dot = (A.x*N.x + N.z*A.z) + A.y*N.y, negated, kept on the FPU; y and z are
-    // computed first (z spilled through the argument slot), x last.
+    // Out = A - (A.N) N.
+    // Dot = (A.x*N.x + N.z*A.z) + A.y*N.y, negated, kept in extended precision;
+    // y and z are computed first, x last.
+    // Retail: 0x06347f50
     void IVP_ProjectOutDirection(Vector* Out, const Vector& A, const Vector& N)
     {
         const double NegDot = -(((double)(A.x) * N.x + (double)(N.z) * A.z) +
@@ -1148,10 +1136,12 @@ namespace
         Out->y = Y;
     }
 
-    // FUN_06347ef0 / FUN_06347e90: lenSq below 1e-10f or unordered leaves V
-    // untouched (ef0 returns 0 in EAX, e90
-    // returns 0.0f); otherwise each component becomes float(c * 1/sqrt(lenSq)),
-    // and e90 returns lenSq * (1/sqrt(lenSq)) unrounded.
+    // lenSq below 1e-10f or unordered leaves V untouched and returns 0;
+    // otherwise each component becomes float(c * 1/sqrt(lenSq)) and
+    // lenSq * (1/sqrt(lenSq)) is returned unrounded. Serves both of the
+    // original's normalize functions: the one that returns a success flag and
+    // the one that returns the length.
+    // Retail: 0x06347e90
     double IVP_NormalizeX87(Vector* V)
     {
         const double LenSq = ((double)(V->x) * V->x + (double)(V->y) * V->y) +
@@ -1168,29 +1158,29 @@ namespace
     }
 } // namespace
 
-// FUN_06353b50 (RET 4). Owner is read once; the "other side" material starts
-// at Materials[1] and steps back per side.
+// Owner is read once; the "other side" material starts at Materials[1] and
+// steps back per side.
 //
-// Per side whose material has SecondFrictionXEnabled (+8):
-//   Axis = column 0 of Object->friction_core->MWorldFCore (+0xf4/+0x104/+0x114)
-//   Perp = FUN_06347f50(Axis, Owner->ContactNormalWS); PerpLen = float(|Perp|)
+// Per side whose material has SecondFrictionXEnabled:
+//   Axis = column 0 of Object->friction_core->MWorldFCore
+//   Perp = IVP_ProjectOutDirection(Axis, Owner->ContactNormalWS); PerpLen = float(|Perp|)
 //   K = Other->get_friction_factor() * float(Side->get_second_friction_factor())
-//       (slot 1 on this side first, then slot 0 on the other)
+//       (get_second_friction_factor on this side first, then get_friction_factor on the other)
 //   FrictionCoefficient < 1e-10f or unordered -> return 0.0f, even on side 1
-//   Range = float(((coef - (coef-K)*PerpLen) * 0.005f) / coef)   (DAT_063a5654)
-//   W = S0*TangentAxis0 + S1*TangentAxis1 (FUN_0628be60: float(S1*T1.c + float(S0*T0.c)))
-//   Perp normalised in place (FUN_06347ef0)
+//   Range = float(((coef - (coef-K)*PerpLen) * 0.005f) / coef)
+//   W = S0*TangentAxis0 + S1*TangentAxis1 (float(S1*T1.c + float(S0*T0.c)))
+//   Perp normalised in place (IVP_NormalizeX87)
 //   D = (Perp.z*W.z + Perp.y*W.y) + Perp.x*W.x; |D| <= Range or unordered -> next side
-//   W2 = W - float(D)*Perp; P = Range*Perp, negated (* -1.0f, DAT_063a5498)
-//     unless float(D) >= 0; P.z is spilled as float, P.x/P.y stay on the FPU
+//   W2 = W - float(D)*Perp; P = Range*Perp, negated unless float(D) >= 0;
+//     P.z is rounded to float, P.x/P.y stay in extended precision
 //   N = W2 + P -> *InOutDir; then S0 = N.T0, S1 = N.T1 ((z + y) + x order)
-// After both sides: InOutDir = S0*T0 + S1*T1 (x, y spilled at float(S0*T.c),
-// z kept unrounded), normalised by FUN_06347e90, whose return value is ours.
+// After both sides: InOutDir = S0*T0 + S1*T1 (x, y rounded at float(S0*T.c),
+// z kept unrounded), normalised by IVP_NormalizeX87, whose return value is ours.
 //
-// One retail write is not reproduced: 06353d94 also copies the uninitialised
-// stack dword at B+0x34 into InOutDir+0xc (the caller's 16-byte point's
-// fourth slot). The port's Vector is 12 bytes and the value is indeterminate,
-// so it is left out.
+// The original also copies an uninitialised stack value into the fourth float
+// of the caller's 16-byte point. The port's Vector has no fourth float and the
+// value is indeterminate, so that write is left out.
+// Retail: 0x06353b50
 float IVP_Contact_Point::ClampTangentDirection(Vector* InOutDir)
 {
     IVP_Material* Materials[2];
@@ -1296,12 +1286,13 @@ float IVP_Contact_Point::ClampTangentDirection(Vector* InOutDir)
     return (float)(IVP_NormalizeX87(InOutDir));
 }
 
-// FUN_06353e80 (see the block above ClampTangentDirection's helpers). OutDir
-// first receives float(S0*T0.c) for y, z, x; then each becomes float(S1*T1.c
-// + that float) (the S1 products are never rounded on their own);
-// FUN_06347e90 normalises; in SolverMode 1 (+0x34) its length is dropped and
-// FUN_06353b50's value returned. The sole caller stores the result as a float
-// at once, so returning float is exact.
+// See the block above ClampTangentDirection's helpers. OutDir first receives
+// float(S0*T0.c) for y, z, x; then each becomes float(S1*T1.c + that float)
+// (the S1 products are never rounded on their own); IVP_NormalizeX87
+// normalises; in SolverMode 1 its length is dropped and
+// ClampTangentDirection's value returned. The sole caller stores the result as
+// a float at once, so returning float is exact.
+// Retail: 0x06353e80
 float IVP_Contact_Point::RecomputeTangentDirection(Vector* OutDir)
 {
     const Vector& T0 = Owner->TangentAxis0;
@@ -1330,13 +1321,13 @@ float IVP_Contact_Point::RecomputeTangentDirection(Vector* OutDir)
 namespace
 {
     // The friction-cone clamp of one dist, shared (identically) by
-    // FUN_06354c10's inner loop (06354ca3) and LAB_06356660 (06356686).
+    // ClampFrictionCone's inner loop and IVP_ListManager::do_simulation_controller.
     //   TangentSq = X*X + Y*Y, stored once as float and kept unrounded for
     //     the compare; the clamp runs only when TangentSq > ConeSq (ordered).
-    //   FUN_06347df0(TangentSq as float) = 1.0f / sqrt (extended).
+    //   InvLen = 1.0f / sqrt(TangentSq as float), extended.
     //   RecheckFeatureFlags = (RecheckFeatureFlags & 0xffffff01) | 1.
-    //   FrictionCorrection = ((InvLen * TangentSqF - Cone) * pressure (+0x54))
-    //     * coefficient (+0x44) + FrictionCorrection, one rounding.
+    //   FrictionCorrection = ((InvLen * TangentSqF - Cone) * NowFrictionPressure)
+    //     * FrictionCoefficient + FrictionCorrection, one rounding.
     //   Scale = InvLen * Cone; SpanFrictionS[0] = Scale * [0]; [1] likewise.
     void IVP_ClampDistIntoFrictionCone(IVP_Contact_Point* Dist, float Cone, double ConeSq)
     {
@@ -1362,14 +1353,16 @@ namespace
     }
 } // namespace
 
-// FUN_06354c10 (RET 4). Pairs from the last; per pair:
-//   Sum = 0.0 (DAT_063a53d4), then for every dist from the top: Sum +=
-//     (pressure (+0x54) * coefficient (+0x44)) * MassFactor (+0x30), unrounded.
+// Pairs from the last; per pair:
+//   Sum = 0.0, then for every dist from the top: Sum +=
+//     (NowFrictionPressure * FrictionCoefficient) * MassFactor, unrounded.
 //   Cone = float((dt * dt) * Sum); no dist -> next pair.
-//   ConeSq = float(Cone * Cone + 1e-6f) -- rounded here, unlike LAB_06356660.
+//   ConeSq = float(Cone * Cone + 1e-6f) -- rounded here, unlike do_simulation_controller.
 //   Per dist, top to bottom: the clamp above, then SolverMode == 1 ->
-//     FUN_063548e0, else FUN_06354120 whose return is added into a float sum.
-//   Sum > 0 (ordered) -> pair+0x24 += sum, one rounding.
+//     IVP_ApplyContactReactionSingle, else IVP_ApplyContactReactionPair whose
+//     return is added into a float sum.
+//   Sum > 0 (ordered) -> IntegratedAntiEnergy += sum, one rounding.
+// Retail: 0x06354c10
 void IVP_ListManager::ClampFrictionCone(const IVP_Event_Sim* EventSim)
 {
     for (int s = static_cast<int>(CorePairEntries.n_elems) - 1; s >= 0; --s)
@@ -1419,9 +1412,10 @@ void IVP_ListManager::ClampFrictionCone(const IVP_Event_Sim* EventSim)
     }
 }
 
-// FUN_063551c0 (no stack arguments). Pairs from the last: --[pair+0x18]; at
-// zero FUN_06355050(pair, environment+0xa0, the IVP_U_Memory arena, re-read
-// per call) and [pair+0x18] = 5.
+// Pairs from the last: --MergeCacheCountdown; at zero
+// IVP_MergeRedundantContacts(pair, the environment's short_term_mem arena,
+// read again per call) and MergeCacheCountdown = 5.
+// Retail: 0x063551c0
 void IVP_ListManager::AgeAndRemergeContactSets()
 {
     for (int s = static_cast<int>(CorePairEntries.n_elems) - 1; s >= 0; --s)
@@ -1435,18 +1429,20 @@ void IVP_ListManager::AgeAndRemergeContactSets()
     }
 }
 
-// FUN_06355590 (RET 4): FUN_06354c10(EventSim) then FUN_063551c0 on this.
+// ClampFrictionCone(EventSim), then AgeAndRemergeContactSets.
+// Retail: 0x06355590
 void IVP_ListManager::StepFrictionSolver(const IVP_Event_Sim* EventSim)
 {
     ClampFrictionCone(EventSim);
     AgeAndRemergeContactSets();
 }
 
-// LAB_06356660 (RET 8): slot 4 of the friction system's vtable (063a54c8),
-// its do_simulation_controller. More than one dist (signed word +0x3e) ->
-// FUN_06355590. Otherwise IVP_ListManager::ClampFrictionCone's inner loop on the single
-// dist CtxListHead, with ConeSq = cone*cone + 1e-6f left unrounded, and
-// FUN_06354120's return discarded. CoreList is not read.
+// The friction system's do_simulation_controller. More than one dist
+// (CtxListCount, as a signed word) -> StepFrictionSolver. Otherwise
+// IVP_ListManager::ClampFrictionCone's inner loop on the single dist
+// CtxListHead, with ConeSq = cone*cone + 1e-6f left unrounded, and
+// IVP_ApplyContactReactionPair's return discarded. CoreList is not read.
+// Retail: 0x06356660
 void IVP_ListManager::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* /*CoreList*/)
 {
     if (static_cast<int16_t>(CtxListCount) > 1)
@@ -1462,7 +1458,7 @@ void IVP_ListManager::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Ve
     const float Cone = (float)(
         (((double)(cp->MassFactor) * (double)(cp->NowFrictionPressure)) *
          (double)(cp->FrictionCoefficient)) * Dt * Dt);
-    // Cone * Cone + 1e-6f, left unrounded (FUN_06354c10 rounds its ConeSq).
+    // Cone * Cone + 1e-6f, left unrounded (ClampFrictionCone rounds its ConeSq).
     const double ConeSq = (double)(Cone) * (double)(Cone) + (double)(1e-6f);
     IVP_ClampDistIntoFrictionCone(cp, Cone, ConeSq);
 
@@ -1477,15 +1473,16 @@ void IVP_ListManager::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Ve
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06356bc0, IVP_Mindist::try_to_generate_managed_friction.
+// IVP_Ledge_Mindist::try_to_generate_managed_friction.
 // ---------------------------------------------------------------------------
 // Types and helpers local to this file.
 namespace
 {
-    // The stack event of 06356cad-06356cc6 (Ipion's IVP_Event_Friction):
-    // environment, contact situation (the record's +0x40), the contact point.
-    // It is passed to FUN_0634cfa0 (environment listeners, slot 2) and
-    // FUN_0634b0e0 (per-object collision listeners, slot 2).
+    // The friction-created event (Ipion's IVP_Event_Friction): environment,
+    // contact situation (the record's Owner), the contact point. It is passed
+    // to the environment's notify_friction_created (environment listeners) and
+    // the cluster manager's fire_event_friction_created (per-object collision
+    // listeners).
     struct FIVP_FrictionCreatedEvent
     {
         IVP_Environment* Environment;
@@ -1495,25 +1492,26 @@ namespace
 } // namespace
 
 //   Obj0 = synapse[(StateFlags >> 8) & 3].l_obj, Obj1 = synapse[((StateFlags
-//     ^ 0x100) >> 8) & 3].l_obj; Core0/Core1 = their friction_core
-//     (+0x9c). When Core0's flags & 0xc is
-//     non-zero the two cores swap (the objects do not).
-//   Info0 = Core0->+0x5c (FUN_0633ba90); cp = FUN_0635a950(this, &Tag).
+//     ^ 0x100) >> 8) & 3].l_obj; Core0/Core1 = their friction_core. When
+//     Core0 has IVP_CORE_PHYSICAL_UNMOVEABLE the two cores swap (the objects
+//     do not).
+//   Info0 = Core0->ObjectHashMap; cp = IVP_FindOrCreatePairRecord(this, &Tag).
 //   Tag != 1 -> *OutFs = Info0->FrictionSystem (no null test), *OutHavingNew
-//     = 0, and with bCallRecalcSvals FUN_0635a1e0(cp) + FUN_06358c50(cp,
-//     cp->Owner); return cp.
+//     = 0, and with bCallRecalcSvals cp->UpdateContactFrame() +
+//     cp->PopulateOwner(cp->Owner); return cp.
 //   New cp -> the same two calls under bCallRecalcSvals; event
-//     {Obj0->environment, cp->Owner, cp}; FUN_0634cfa0 on that environment;
-//     for Obj0 then Obj1 with flags (+0x78) bit 0x2000 -> FUN_0634b0e0
-//     (Obj0's environment for both); *OutHavingNew = 1.
+//     {Obj0->environment, cp->Owner, cp}; notify_friction_created on that
+//     environment; for Obj0 then Obj1 with flags bit 0x2000 ->
+//     fire_event_friction_created (Obj0's environment for both);
+//     *OutHavingNew = 1.
 //   Friction system dispatch (see the branches below).
-//   Info0 / Info1 ->FrDists.Add(cp) (FUN_063556b0); *OutFs = Fs;
-//     FUN_063562d0(cp).
-//   Sim1 = Core1->+0x15c, Sim0 = Core0->+0x15c; when
+//   Info0 / Info1 ->FrDists.Add(cp); *OutFs = Fs; cp->ComputeMassFactor().
+//   Sim1 = Core1->OwningSimUnit, Sim0 = Core0->OwningSimUnit; when
 //     neither core has (Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) and Sim0 != Sim1: the unit that is
-//     SimUnitNotDestroy absorbs the other (FUN_06348c60), and the other is
-//     freed (FUN_06348d80 + operator delete FUN_06391d5a) when non-null.
-// operator new failing is not modelled (retail would store through null).
+//     SimUnitNotDestroy absorbs the other (merge_from), and the other is
+//     freed (free_vector_buffers + operator delete) when non-null.
+// operator new failing is not modelled (the original would store through null).
+// Retail: 0x06356bc0
 IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListManager** OutFrictionSystem,
                                                                        int32_t* OutHavingNew,
                                                                        IVP_Simulation_Unit* SimUnitNotDestroy,
@@ -1571,7 +1569,7 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
 
     IVP_ListManager* Fs = nullptr;
     IVP_Friction_Info_For_Core* Info1 = nullptr;
-    bool bAddDist = true; // 06356d28: InsertCtx + FindOrAttachCorePairEntry
+    bool bAddDist = true; // InsertCtx + FindOrAttachCorePairEntry
     if (Info0 != nullptr)
     {
         Fs = Info0->FrictionSystem;
@@ -1582,7 +1580,7 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
                 ((Core1->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0) ? static_cast<IVP_Friction_Info_For_Core*>(Core1->ObjectHashMap) : nullptr;
             if (Other != nullptr)
             {
-                // 06356d51-06356d5c: fuse the other core's system into ours.
+                // Fuse the other core's system into ours.
                 Info1 = Other;
                 Fs->MergeFrom(Other->FrictionSystem);
             }
@@ -1602,7 +1600,7 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
             ((Core1->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0) ? static_cast<IVP_Friction_Info_For_Core*>(Core1->ObjectHashMap) : nullptr;
         if (Other != nullptr)
         {
-            // 06356de7-06356e01: join the other core's system.
+            // Join the other core's system.
             Info1 = Other;
             Fs = Other->FrictionSystem;
             Info0->FrictionSystem = Fs;
@@ -1611,7 +1609,7 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
         }
         else
         {
-            // 06356e06-06356e98: a brand-new system for the pair.
+            // A brand-new system for the pair.
             Fs = new IVP_ListManager(CoreEnvironment);
             Info1 = new IVP_Friction_Info_For_Core;
             Info0->FrictionSystem = Fs;
@@ -1664,8 +1662,7 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
 }
 
 // ---------------------------------------------------------------------------
-// Impact-system helpers of the contact point (06359380-063596a4); callers in
-// ivp_impact.cpp.
+// Impact-system helpers of the contact point; callers in ivp_impact.cpp.
 // ---------------------------------------------------------------------------
 // Helpers local to this file.
 namespace
@@ -1676,23 +1673,22 @@ namespace
     const float GImpactEpsilon = 0x1.b7cdfep-34f;
     const float GImpactRotSpeedScale = 0x1.a36e2ep-16f;
     const float GImpactRotSpeedClamp = 0.25f;
-    const float GImpactNoPriority = 0x1.5af1d8p+66f;   // immediate 0x60ad78ec stored to +0x5c (1e20f)
+    const float GImpactNoPriority = 0x1.5af1d8p+66f;   // 1e20f
 
-    // FUN_0628be40 (this = A, RET 4): (B.z*A.z + B.y*A.y) + B.x*A.x, left on
-    // the FPU stack.
+    // (B.z*A.z + B.y*A.y) + B.x*A.x, returned unrounded.
     double IVP_Impact_Dot(const Vector& A, const Vector& B)
     {
         return ((double)(B.z) * A.z + (double)(B.y) * A.y) + (double)(B.x) * A.x;
     }
 
-    // FUN_063594d0 (thiscall on the contact point, no arguments, result on the
-    // FPU stack). Sum = 0.0f; for side 0
-    // then 1 -- core = Cp->Owner->contact core (+0x70 / +0x74), type byte =
-    // Cp+0x16 / Cp+0x2a (low byte of Synapse1.status / Synapse2.status) -- a non-null core whose
-    // type byte is not 3 adds
-    //   s = ((w.x*w.x + w.y*w.y) + w.z*w.z) * 2.5e-5f   (w = RotSpeed, +0x94)
+    // Result returned unrounded. Sum = 0.0f; for side 0 then 1 -- core =
+    // Cp->Owner->ContactCores[side], type byte = low byte of Synapse1.status /
+    // Synapse2.status -- a non-null core whose type byte is not IVP_SYNAPSE_BALL
+    // adds
+    //   s = ((w.x*w.x + w.y*w.y) + w.z*w.z) * 2.5e-5f   (w = RotSpeed)
     //   s > 0.25f -> s = 0.25f   (<= or unordered keeps s)
-    //   (1 - cos(sqrt(s))) * core->+0x04 * core->Environment->inv_delta_time
+    //   (1 - cos(sqrt(s))) * core->UpperLimitRadius * core->Environment->inv_delta_time
+    // Retail: 0x063594d0
     double IVP_Contact_Point_Get_Rotation_Rescue_Term(const IVP_Contact_Point* Cp)
     {
         double Sum = GImpactZero;
@@ -1724,12 +1720,12 @@ namespace
     }
 } // namespace
 
-// FUN_06359560 (RET 4). local_4 = 0.0f; gap (Cp+0x58) against DAT_0658aa14
-// (settings +0x004):
-//   below the limit (or unordered): local_4 = float((limit - gap) *
+// Delta = 0.0f; GapDistance against G_IVP_MindistSettings.min_coll_dists:
+//   below the limit (or unordered): Delta = float((limit - gap) *
 //     Env->inv_delta_time);
-//   otherwise: Cp->Owner+0x58 (the long-term rescue speed) = 0.
-// Both tails: (FUN_063594d0() + local_4) doubled, unrounded.
+//   otherwise: Owner->LastImpactTimeStep (the long-term rescue speed) = 0.
+// Both tails: (the rotation rescue term + Delta) doubled, unrounded.
+// Retail: 0x06359560
 double IVP_Contact_Point::GetRescueSpeedImpact(IVP_Environment* Env)
 {
     float Delta = GImpactZero;
@@ -1747,17 +1743,18 @@ double IVP_Contact_Point::GetRescueSpeedImpact(IVP_Environment* Env)
     return Sum + Sum;
 }
 
-// FUN_063595c0 (no arguments).
-//   LongTerm = Cp->+0x40; dword +0x54 = (x & 0xffffff01) | 1 -- the state
-//     byte becomes 1, the upper bytes are kept.
-//   A gap above DAT_0658ab30 (settings +0x120) gives priority 1e20f, return.
-//   Env = Cp->Synapse1.l_obj->environment; LongTerm->+0x58 =
-//     float(FUN_06359560(Cp, Env)).
-//   contact core 0: local_8 = float(Dot(w0, +0xb8) + ((v0.z*n.z + v0.y*n.y)
-//     + v0.x*n.x)), else 0.
-//   contact core 1: local_8 = float(local_8 - (Dot(v1, n) + float(Dot(w1,
-//     +0xc8)))).
-//   +0x5c = float(gap - (LongTerm->+0x58 * 0.5 + local_8) * Env->delta_time).
+//   LongTerm = Owner; LongTerm->StateProcessed = 1 (the flags beside it are
+//     kept).
+//   A gap above G_IVP_MindistSettings.max_distance_for_impact_system gives
+//     priority 1e20f, return.
+//   Env = Synapse1.l_obj->environment; LongTerm->LastImpactTimeStep =
+//     float(GetRescueSpeedImpact(Env)).
+//   contact core 0: Closing = float(Dot(w0, CoordOSCrossNormal[0]) +
+//     ((v0.z*n.z + v0.y*n.y) + v0.x*n.x)), else 0.
+//   contact core 1: Closing = float(Closing - (Dot(v1, n) + float(Dot(w1,
+//     CoordOSCrossNormal[1])))).
+//   WinnerPriority = float(gap - (LastImpactTimeStep * 0.5 + Closing) * Env->delta_time).
+// Retail: 0x063595c0
 void IVP_Contact_Point::CalcImpactPriority()
 {
     IVP_Impact_Solver_Long_Term* const LongTerm = Owner;
@@ -1794,18 +1791,19 @@ void IVP_Contact_Point::CalcImpactPriority()
         ((double)(LongTerm->LastImpactTimeStep) * GImpactHalf + Closing) * Env->delta_time);
 }
 
-// FUN_06359380 (RET 4), the impact twin of FUN_06353b50 above. Materials from
-// FUN_06358bb0. Per side:
-//   material +0x8 (SecondFrictionXEnabled) zero -> next side.
-//   Axis = column 0 of Object->friction_core (+0x9c)->MWorldFCore.
-//   Perp = FUN_06347f50(Axis, Cp->Owner normal); Len = float(FUN_06347e60(Perp)).
-//   T = float(coef - (coef - Other->slot0() * float(This->slot1())) * Len),
-//     coef = Cp->+0x44.
+// The impact twin of ClampTangentDirection above. Materials from
+// ResolveSideMaterials. Per side:
+//   SecondFrictionXEnabled zero -> next side.
+//   Axis = column 0 of Object->friction_core->MWorldFCore.
+//   Perp = IVP_ProjectOutDirection(Axis, Cp->Owner normal); Len = float(|Perp|).
+//   T = float(coef - (coef - Other->get_friction_factor() *
+//     float(This->get_second_friction_factor())) * Len), coef = Cp->FrictionCoefficient.
 //   Len below 1e-10 (or unordered): next side.
-//   found = 1; FUN_06347ef0(Perp); solver +0xdc..+0xe4 = Perp;
-//   FUN_06358c00(T, solver +0xfc, &local_2c, &solver +0xd8) -- the cosine
-//   goes to a scratch slot nobody reads.
-// After both sides: solver +0xd4 = found.
+//   found = 1; IVP_NormalizeX87(Perp); FrictionReferenceAxis = Perp;
+//   IVP_Impact_Solver_Long_Term_Get_Cos_Sin_For_Impact(T, Restitution, &cos,
+//   &ConeBlendScale) -- the cosine goes to a scratch slot nobody reads.
+// After both sides: UseFrictionConeBlend = found.
+// Retail: 0x06359380
 void IVP_Impact_Solver::CalcSecondFriction(IVP_Contact_Point* Cp)
 {
     IVP_Material* Materials[2];
@@ -1854,7 +1852,8 @@ void IVP_Impact_Solver::CalcSecondFriction(IVP_Contact_Point* Cp)
 // Helpers local to this file.
 namespace
 {
-    // The dot products of FUN_06359d10: (A.z*B.z + A.y*B.y) + A.x*B.x on the FPU.
+    // The dot products of CalcFrictionEdgeEdge: (A.z*B.z + A.y*B.y) + A.x*B.x
+    // in extended precision.
     double Dot(const IVP_U_Point& A, const IVP_U_Point& B)
     {
         return ((double)(A.k[2]) * B.k[2] + (double)(A.k[1]) * B.k[1]) +
@@ -1862,31 +1861,30 @@ namespace
     }
 } // namespace
 
-// FUN_06359d10 (RET 0x18). Arguments (K, L, CacheK, CacheL, LongTerm,
-// Scratch); the caller (0635a344) passes the raw edge pointers, two
-// IVP_Cache_Ledge_Point locals and a scratch local.
+// Arguments (K, L, CacheK, CacheL, LongTerm, Scratch); the caller passes the
+// raw edge pointers, two IVP_Cache_Ledge_Point locals and a scratch local.
 //   K0, K1 = world start points of K and next(K) through CacheK; L0, L1 of L
-//     and next(L) through CacheL (FUN_0635bda0, next edge = edge +
-//     DAT_063ee4e0[edge & 0xc]).
-//   Ld = float(L1 - L0), Kd = float(K1 - K0), each normalised in place
-//     (FUN_06347ef0).
-//   N = Kd x Ld (FUN_0628bed0); q = (N.z^2 + N.y^2) + N.x^2 (float copy in
-//     local_44); q not above 1e-12f -> the parallel branch.
+//     and next(L) through CacheL (give_world_coords_AT, next edge =
+//     GetNextEdge).
+//   Ld = float(L1 - L0), Kd = float(K1 - K0), each normalised in place.
+//   N = Kd x Ld; q = (N.z^2 + N.y^2) + N.x^2 (with a float copy); q not above
+//     1e-12f -> the parallel branch.
 //   nK = Kd x N, nL = Ld x N;
 //     tL = float((1/(nK.L0 - nK.L1)) * (nK.L0 - nK.K0)),
 //     tK = float((1/(nL.K0 - nL.K1)) * (nL.K0 - nL.L0)), every dot
 //     (z*z + y*y) + x*x.
-//   Pk = lerp(K0, K1, tK), Pl = lerp(L0, L1, tL) (FUN_06347e00);
-//     D = float(Pl - Pk); len = |D| unrounded (FUN_06347e60).
-//   len > 1e-10: Cp->+0x58 = float(len), normal = float(D * (1/len)); else
-//     Cp->+0x58 = 0, normal = float(N * (1/sqrt(float q))).
-//   LongTerm +0x78 = Kd, +0x20 = Pk.
-//   When the low byte of Cp->+0x60 is 1: it becomes 0, and a tL or tK outside
-//     [0, 1] (< 0 or unordered, or > 1) sets LongTerm dword +0x54 =
-//     (x & 0xfffffdff) | 0x100.
-//   Parallel: the same +0x54 update; Scratch = 0;
-//     Cp->+0x58 = settings +0x110 (DAT_0658ab20); +0x20 = K0; normal =
-//     (1, 0, 0); +0x78 = (0, 1, 0).
+//   Pk = lerp(K0, K1, tK), Pl = lerp(L0, L1, tL);
+//     D = float(Pl - Pk); len = |D| unrounded.
+//   len > 1e-10: GapDistance = float(len), normal = float(D * (1/len)); else
+//     GapDistance = 0, normal = float(N * (1/sqrt(float q))).
+//   LongTerm->TangentAxis0 = Kd, LongTerm->SolverContactPointWS = Pk.
+//   When the low byte of RecheckFeatureFlags is 1: it becomes 0, and a tL or
+//     tK outside [0, 1] (< 0 or unordered, or > 1) sets bit 0 and clears bit 1
+//     of LongTerm->FrictionIsBroken.
+//   Parallel: the same FrictionIsBroken update; Scratch = 0;
+//     GapDistance = G_IVP_MindistSettings.keeper_dist; SolverContactPointWS =
+//     K0; normal = (1, 0, 0); TangentAxis0 = (0, 1, 0).
+// Retail: 0x06359d10
 void IVP_Contact_Point::CalcFrictionEdgeEdge(const IVP_Compact_Edge* K, const IVP_Compact_Edge* L,
                                              const IVP_Cache_Ledge_Point* CacheK,
                                              const IVP_Cache_Ledge_Point* CacheL,
@@ -1913,11 +1911,11 @@ void IVP_Contact_Point::CalcFrictionEdgeEdge(const IVP_Compact_Edge* K, const IV
     N.calc_cross_product(&Kd, &Ld);
     const double QuadLength = ((double)(N.k[2]) * N.k[2] + (double)(N.k[1]) * N.k[1]) +
                               (double)(N.k[0]) * N.k[0];
-    const float QuadLengthFloat = (float)(QuadLength);                     // FST local_44
+    const float QuadLengthFloat = (float)(QuadLength);
 
     if (!(QuadLength > (double)(0x1.197998p-40f)))
     {
-        // :0635a0ef-0635a14d -- parallel edges.
+        // Parallel edges.
         LongTerm->FrictionIsBroken = (uint8_t)((LongTerm->FrictionIsBroken & 0xfdu) | 0x01u);
         OutScratch->x = 0.0f;
         OutScratch->y = 0.0f;
@@ -1989,26 +1987,26 @@ void IVP_Contact_Point::CalcFrictionEdgeEdge(const IVP_Compact_Edge* K, const IV
     }
 }
 
-// FUN_063539d0 (thiscall, RET 4, returns this): the contact point's
-// constructor, run by IVP_FindOrCreatePairRecord (FUN_0635a950) on a fresh
-// operator_new(0x74) block.
-//   Side 1 = sorted synapse 0, side 2 = sorted synapse 1 (`(flags [^ 0x100])
-//   >> 8 & 3`). Per side, the embedded node (+0x08 / +0x1c): Object = synapse
-//   l_obj, Delta = record - node, Next = l_obj->mindist_list, Prev = 0, old
-//   head's Prev = node when non-null, l_obj->mindist_list = node; hash word
-//   (node+0xe) keeps its upper byte and takes the synapse status' low byte;
-//   Feature = synapse edge.
-//   +0x68 / +0x6c = raw dwords of physical synapse 0's
-//   l_obj->environment->current_time.
-//   Side 2 status == 2: +0x4c = float(1.0f / real_length(FUN_0635b940(edge,
-//   edge's ledge))).
-//   +0x50 / +0x54 / +0x48 / +0x38 / +0x3c / +0x64 / +0x70 = 0;
-//   +0x60 = (+0x60 & 0xffffff01) | 1; +0x34 &= 0xffffff00; +0x58 =
-//   DAT_0658ab1c; word +0x5c = 0x14.
-// Retail leaves the rest of the block (+0x00..+0x07, +0x30, +0x40, +0x44,
-// +0x4c off the triangle branch, +0x5e, the hash words' upper bytes and the
-// kept bits of +0x34 / +0x60) as uninitialised heap bytes; the port zeroes
-// the block first so those read as 0 (DEVIATION: owner rule on retail UB).
+// The contact point's constructor, run by IVP_FindOrCreatePairRecord on a
+// fresh block.
+//   Side 1 = sorted synapse 0, side 2 = sorted synapse 1. Per side, the
+//   embedded synapse (Synapse1 / Synapse2): l_obj = synapse l_obj,
+//   contact_point_offset = record - synapse, next = l_obj->mindist_list,
+//   prev = 0, old head's prev = synapse when non-null, l_obj->mindist_list =
+//   synapse; status keeps its upper byte and takes the sorted synapse status'
+//   low byte; edge = synapse edge.
+//   LastRecalcTimeBase / LastRecalcTimeOffset = raw copies of physical
+//   synapse 0's l_obj->environment->current_time.
+//   Side 2 status == IVP_SYNAPSE_POLY: InvFaceNormalLength = float(1.0f /
+//   real_length(the face's unnormalized hesse vector)).
+//   TangentWork, NowFrictionPressure, FrictionCorrection, SpanFrictionS,
+//   HasNegativePullSince and ListManagerOwner = 0; RecheckFeatureFlags =
+//   (x & 0xffffff01) | 1; SolverMode = 0; GapDistance =
+//   G_IVP_MindistSettings.friction_dist; _const5c = 0x14.
+// The original leaves the rest of the block (and the kept bits of the flag
+// words) as uninitialised heap bytes; here the block is zeroed first, so those
+// read as 0.
+// Retail: 0x063539d0
 IVP_Contact_Point::IVP_Contact_Point(IVP_Ledge_Mindist* Mindist)
 {
     std::memset(this, 0, sizeof(IVP_Contact_Point));
@@ -2060,18 +2058,19 @@ IVP_Contact_Point::IVP_Contact_Point(IVP_Ledge_Mindist* Mindist)
     HasNegativePullSince = 0;
     ListManagerOwner = nullptr;
     SolverMode = 0;
-    GapDistance = G_IVP_MindistSettings.friction_dist; // DAT_0658ab1c = IVP_Mindist_Settings+0x10c
+    GapDistance = G_IVP_MindistSettings.friction_dist;
     _const5c = 0x14;
 }
 
-// FUN_0635a160 (thiscall, RET 8). Sole caller IVP_ListManager::reset_time
-// (:06355be7).
-//   +0x68 = float(+0x68 - DeltaBase);
-//   t = +0x6c - DeltaOffset, stored as float, compared unrounded; loop while
-//   t > 1.0f: +0x68 += 1.0f, t = +0x6c - 1.0f.
+// Sole caller IVP_ListManager::reset_time.
+//   LastRecalcTimeBase = float(LastRecalcTimeBase - DeltaBase);
+//   t = LastRecalcTimeOffset - DeltaOffset, stored as float, compared
+//   unrounded; loop while t > 1.0f: base += 1.0f, t = offset - 1.0f.
 //   Then the stored float is reloaded; loop while it is below 0.0f or
-//   unordered: +0x68 -= 1.0f, t = +0x6c + 1.0f, compared unrounded again.
-//   An unordered (NaN) +0x6c never leaves the second loop in retail; the port leaves it.
+//   unordered: base -= 1.0f, t = offset + 1.0f, compared unrounded again.
+//   An unordered (NaN) offset never leaves the second loop in the original;
+//   here it does.
+// Retail: 0x0635a160
 void IVP_Contact_Point::ShiftTimeStamp(float DeltaBase, float DeltaOffset)
 {
     LastRecalcTimeBase = (float)((double)(LastRecalcTimeBase) - DeltaBase);
@@ -2087,12 +2086,12 @@ void IVP_Contact_Point::ShiftTimeStamp(float DeltaBase, float DeltaOffset)
     Value = LastRecalcTimeOffset;
     while (!(Value >= 0.0))
     {
-        // Retail (0635a1d6) keeps looping while the offset is unordered, so a NaN time stamp
-        // hangs the physics step. The port stops; the next recalculation (the stamp store in
-        // IVP_Contact_Point::UpdateContactFrame, ivp_collision/ivp_contact_frame.cpp)
+        // The original keeps looping while the offset is unordered, so a NaN time stamp
+        // hangs the physics step. Here the loop stops; the next recalculation (the stamp store
+        // in IVP_Contact_Point::UpdateContactFrame, ivp_collision/ivp_contact_frame.cpp)
         // overwrites the stamp. Only a NaN is handled: an infinite offset
         // and an offset whose magnitude is beyond about 2^24 (the step of 1.0 is lost in the
-        // rounding to float) still do not leave the loops, in the port as in retail.
+        // rounding to float) still do not leave the loops, here as in the original.
         if (Value != Value)
             break;
         LastRecalcTimeBase = (float)((double)(LastRecalcTimeBase) - 1.0f);

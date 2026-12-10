@@ -1,10 +1,9 @@
 // Declaration of IVP_Calc_Next_PSI_Solver: the per-core PSI integrator that computes a core's
 // speed, rotation, next position and orientation for the next physics step.
 //
-// A one-member helper: every method's `this` points at a stack slot holding the core. Field
-// naming notes are in the block below.
+// A one-member helper that holds the core. Field naming notes are in the block below.
 //
-// Retail: Common.dll (Ipion physics), IVP_Calc_Next_PSI_Solver (06351310..0635212f).
+// Retail: Common.dll (Ipion physics), IVP_Calc_Next_PSI_Solver.
 
 #pragma once
 
@@ -16,20 +15,15 @@ class IVP_Environment;
 class IVP_Event_Sim;
 class IVP_Hull_Manager;
 
-// ============================================================================
-// IVP_Calc_Next_PSI_Solver -- the per-core PSI integrator, Common.dll
-// 06351310-0635212f. A one-member helper: every method's `this` points at a
-// stack slot holding the core; the drivers store the core into their own
-// argument slot and pass its address (06351f1a). The class and method names
-// are the IVP SDK's; retail keeps no symbols here.
+// IVP_Calc_Next_PSI_Solver -- the per-core PSI integrator. A one-member helper
+// that holds the core; the drivers build one per core. The class and method
+// names are the IVP SDK's.
 //
 // IVP_Core field names used below are the port's (ivp_core.h); where they
 // differ from the SDK roles these functions establish, the SDK role is given
 // in the comment at the access:
-//   +0x10 AxisLock            = car_wheel
-//   +0x4c SpinClipping        = spin_clipping (per-axis |rot_speed| bound)
-// ============================================================================
-// Retail size 0x4.
+//   AxisLock            = car_wheel
+//   SpinClipping        = spin_clipping (per-axis |rot_speed| bound)
 class IVP_Calc_Next_PSI_Solver
 {
 public:
@@ -57,16 +51,15 @@ public:
     // Teleport the core to Rotation / Position.
     void set_transformation(const IVP_U_Quat* Rotation, const IVP_U_Point* Position, int bOptimizeForRepeatedCalls);
 
-    // FUN_06351eb0 (cdecl, plain RET). calc_next_PSI_matrix for every core in
-    // CoresWhichNeedCalcNextPsi, last element first.
+    // calc_next_PSI_matrix for every core in CoresWhichNeedCalcNextPsi, last
+    // element first.
     static void commit_all_calc_next_PSI_matrix(IVP_Environment* Environment,
                                                 IVP_U_Vector<IVP_Core>* CoresWhichNeedCalcNextPsi,
                                                 IVP_U_Vector<IVP_Hull_Manager>* ActiveHullManagers);
 
-    // FUN_06351f80 (cdecl, plain RET). Fire the crossed hull synapses of every
-    // collected hull manager, last element first, then rebase managers whose
-    // reset time has passed. Environment is not read (retail never touches its
-    // first argument).
+    // Fire the crossed hull synapses of every collected hull manager, last
+    // element first, then rebase managers whose reset time has passed.
+    // Environment is not read, as in the original.
     static void commit_all_hull_managers(IVP_Environment* Environment,
                                          IVP_U_Vector<IVP_Hull_Manager>* ActiveHullManagers);
 };

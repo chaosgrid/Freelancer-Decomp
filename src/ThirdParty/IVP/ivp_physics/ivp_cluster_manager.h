@@ -22,13 +22,13 @@ struct IVP_Environment_Object_Notify_Event;
 struct IVP_Event_Collision; // ivp_listener.h
 
 // ============================================================================
-// IVP_Universe_Manager -- the caller-supplied object at IVP_Environment+0x2C
-// (IVP_Environment_Create_Parms+0x14, never constructed or owned by IVP).
-// Abstract; no implementation lives in Common.dll. Slots from the call sites:
-//   slot 0  IVP_OV_Element re-file (0634ecbe): (object, &center, radius)
-//   slot 1  check_for_unused_objects 0634b230: (object)
-//   slot 2  IVP_Cluster_Manager::remove_object 0634b3e0: (object)
-//   slot 3  check_for_unused_objects: () -> the four-int settings block
+// IVP_Universe_Manager -- the caller-supplied object the environment keeps
+// (passed in IVP_Environment_Create_Parms, never constructed or owned by IVP).
+// Abstract; no implementation lives in Common.dll. Callers:
+//   ensure_objects_in_environment  the IVP_OV_Element re-file
+//   object_no_longer_needed        check_for_unused_objects
+//   event_object_deleted           IVP_Cluster_Manager::remove_object
+//   provide_universe_settings      check_for_unused_objects (the four-int settings block)
 // Names are the IVP SDK's.
 // ============================================================================
 struct IVP_Universe_Manager_Settings
@@ -49,12 +49,10 @@ public:
 };
 
 // ============================================================================
-// The per-object listener tables the cluster manager keeps in its two hashes.
-// Layout from the stack probe of 0634aef0 and the fire loops: +0x00 the object
-// (the hash key), +0x04 an IVP_U_Vector of listeners whose inline sentinel is
-// +0x0c. FUN_06348be0 is the table's destructor (the vector's Clear).
+// The per-object listener tables the cluster manager keeps in its two hashes:
+// the object (the hash key) and a vector of listeners. The table's destructor
+// clears the vector.
 // ============================================================================
-// Retail size 0xc.
 class IVP_Object_Callback_Table
 {
 public:
@@ -69,15 +67,12 @@ public:
     IVP_U_Vector<IVP_Listener_Collision> listeners;
 };
 
-// The two hashes. Built by the cluster manager's ctor (0634ad70) as
-// IVP_VHash(0x10) (063522a0) with their own vtables:
-//   IVP_Object_Callback_Table_Hash     vtbl 063a54c0 {0635d590 compare, 0634ae50 deleting dtor -> 0635d510}
-//   IVP_Collision_Callback_Table_Hash  vtbl 063a54b8 {0635d590 compare, 0634ae70 deleting dtor -> 0635d450}
-// compare (LAB_0635d590): the two tables' +0x00 keys are equal.
-// The dtors (0635d510 / 0635d450, identical bodies) destroy and free every
-// stored table from index SizeMm down to 0, then run ~IVP_VHash (063522f0).
-// find_table / remove_table are 0634aef0 / 0634b350 (one body serves both
-// hashes): a stack probe table holding only the key, hashed by 0635d4d0.
+// The two hashes, built by the cluster manager's constructor with 0x10 slots.
+// Compare: the two tables' keys are equal (one body serves both hashes).
+// The destructors (identical bodies) destroy and free every stored table from
+// index SizeMm down to 0, then run ~IVP_VHash.
+// find_table / remove_table (one body serves both hashes) look up a probe table
+// holding only the key, hashed by IVP_VHash_HashPointer.
 class IVP_Object_Callback_Table_Hash : public IVP_VHash
 {
 public:
@@ -85,8 +80,8 @@ public:
     ~IVP_Object_Callback_Table_Hash() override;
     int Compare(void* Elem0, void* Elem1) override;
 
-    IVP_Object_Callback_Table* find_table(IVP_Real_Object* Object);   // 0634aef0
-    IVP_Object_Callback_Table* remove_table(IVP_Real_Object* Object); // 0634b350
+    IVP_Object_Callback_Table* find_table(IVP_Real_Object* Object);
+    IVP_Object_Callback_Table* remove_table(IVP_Real_Object* Object);
 };
 
 class IVP_Collision_Callback_Table_Hash : public IVP_VHash
@@ -101,15 +96,13 @@ public:
 };
 
 // ============================================================================
-// IVP_Cluster_Manager -- the 0x18-byte object at IVP_Environment+0x0C, no
-// vtable. ctor 0634ad70 (from the env ctor, 0634c2a9), dtor 0634b300 (env
-// dtor). Class / method names are the IVP SDK's.
+// IVP_Cluster_Manager -- owned by the environment, which creates it in its
+// constructor and deletes it in its destructor. No virtual functions.
+// Class / method names are the IVP SDK's.
 // ============================================================================
-// Retail size 0x18 (operator new at 0634c2a9).
 class IVP_Cluster_Manager
 {
 public:
-    // FUN_0634ad70 (RET 4).
     explicit IVP_Cluster_Manager(IVP_Environment* Environment);
 
     ~IVP_Cluster_Manager();
@@ -125,31 +118,29 @@ public:
     // `Object` starts at the root.
     IVP_Object* get_next_real_object_in_cluster_tree(IVP_Object* Object);
 
-    // FUN_0634b230 (RET 4). Called from simulate_psi (0634d090) only when the
-    // universe manager is set.
+    // Called from simulate_psi only when the universe manager is set.
     void check_for_unused_objects(IVP_Universe_Manager* UniverseManager);
 
-    // The obj_callback_hash fire loops (+0x08), listener slots 0 / 3 / 2:
+    // The obj_callback_hash fire loops:
     void fire_event_object_deleted(IVP_Environment_Object_Notify_Event* Event);
     void fire_event_object_frozen(IVP_Environment_Object_Notify_Event* Event);
     void fire_event_object_revived(IVP_Environment_Object_Notify_Event* Event);
 
-    // The collision_callback_hash fire loops (+0x0c), gated on the listener's
-    // enabled_callbacks (+0x04):
-    void fire_event_pre_collision(IVP_Real_Object* Object, IVP_Event_Collision* Event);  // Flag 1, slot 0
-    void fire_event_collision_object_deleted(IVP_Real_Object* Object);    // Flag 2, slot 1
-    void fire_event_friction_created(IVP_Real_Object* Object, void* Event); // Flag 4, slot 2
-    void fire_event_friction_deleted(IVP_Real_Object* Object, void* Event); // Flag 4, slot 3
+    // The collision_callback_hash fire loops, gated on the listener's
+    // enabled_callbacks:
+    void fire_event_pre_collision(IVP_Real_Object* Object, IVP_Event_Collision* Event);  // Flag 1
+    void fire_event_collision_object_deleted(IVP_Real_Object* Object);    // Flag 2
+    void fire_event_friction_created(IVP_Real_Object* Object, void* Event); // Flag 4
+    void fire_event_friction_deleted(IVP_Real_Object* Object, void* Event); // Flag 4
 
-    // The ICF-shared getter 06261d90 (returns +0x00) reached through
-    // IVP_Environment::get_root_cluster (0634cb90).
+    // Reached through IVP_Environment::get_root_cluster.
     IVP_Cluster* get_root_cluster() { return root_cluster; }
 
     IVP_Cluster* root_cluster;
     IVP_Environment* environment;
     IVP_Object_Callback_Table_Hash* obj_callback_hash;
     IVP_Collision_Callback_Table_Hash* collision_callback_hash;
-    IVP_Object* an_object_to_be_checked;                        // +0x10 round-robin cursor of check_for_unused_objects
+    IVP_Object* an_object_to_be_checked;                        // round-robin cursor of check_for_unused_objects
     int32_t number_of_real_objects;
 };
 
