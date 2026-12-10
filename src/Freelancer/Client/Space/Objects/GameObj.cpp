@@ -111,12 +111,15 @@ void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass,
 
 bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id)
 {
-    // The overload that takes the id by reference.
+    // The overload that takes the id by reference. An id with no object of the class (one the
+    // server already destroyed) connects nothing and answers false.
     self->CBase::Cobject(CObject::Find(id, objectClass));
     self->Advise(true);
-    ObjectCast<CEqObj>(self->GetObject(), objectClass)
-        ->Connect(static_cast<INotify*>(self));
-    return self->GetObject() != nullptr;
+    CEqObj* const eqObj = ObjectCast<CEqObj>(self->GetObject(), objectClass);
+    if (eqObj == nullptr)
+        return false;
+    eqObj->Connect(static_cast<INotify*>(self));
+    return true;
 }
 
 // Helpers local to this file.

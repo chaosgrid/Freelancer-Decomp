@@ -164,8 +164,7 @@ namespace
     // Retail: 0x0043bab0
     void ApplyLocationAudio(unsigned locationID)
     {
-        // A lookup miss writes an error to the debug log and the record is read through null,
-        // as in the original.
+        // Every caller passes a room of a loaded base.
         RoomData* const room = FindLocationRoomEntry(locationID)->Room;
 
         // Unless g_LocationKeepAudio is set, a non-looping music / ambience is cleared.
@@ -597,6 +596,16 @@ BaseData* GetClientCurrentLocationBaseData()
 // Retail: 0x0043a5a0
 void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID)
 {
+    // A start location that is no room of any base is stored as none; the base's own start
+    // room is used then.
+    if (locationID != 0 && LookupClientLocationRoom(locationID) == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Start location 0x%08x of base 0x%08x is no room of any base; "
+              "the base's start room is used\n",
+              g_LocationControllerCpp, __LINE__, locationID, baseID);
+        locationID = 0;
+    }
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->StartLocationID = locationID;
@@ -930,6 +939,17 @@ void TickClientLocationController(float deltaSeconds)
     {
         return;
     }
+    // A change to a location that is no room of any base is refused.
+    if (LookupClientLocationRoom(pending) == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Room change to location 0x%08x, which is no room of any base, "
+              "is refused\n",
+              g_LocationControllerCpp, __LINE__, pending);
+        g_LocationPendingRoom = 0;
+        g_LocationPendingAudio = false;
+        return;
+    }
     ChangeClientLocation(pending);
     // g_LocationPendingRoom is re-read after the change.
     if (g_LocationPendingAudio)
@@ -971,6 +991,15 @@ void EnterClientLocationBase(unsigned baseID)
                   "Failed to get start location\n");
         }
         startLocation = FindLocationBaseEntry(baseID)->Base->StartRoomID;
+    }
+
+    // A base with no room to start in cannot be shown.
+    if (LookupClientLocationRoom(startLocation) == nullptr)
+    {
+        DACOM_FatalError(g_LocationControllerCpp, __LINE__,
+                         "Base 0x%08x has start room 0x%08x, which is no room of the base in its "
+                         "base ini file; the game cannot go on",
+                         baseID, startLocation);
     }
 
     ApplyLocationAudio(startLocation);
@@ -1070,8 +1099,8 @@ void ChangeClientLocation(unsigned location)
     if (server != nullptr)
         server->LocationEnter(location, GetPlayerConnectionID());
 
-    // The room lookup (an error and a read through null on a miss, as in the original); at a
-    // zero count EnsureRoomRuntime loads the room.
+    // The room lookup (every caller passes a room of a loaded base); at a zero count
+    // EnsureRoomRuntime loads the room.
     FLocationRoomEntry* const roomEntry = FindLocationRoomEntry(g_LocationCurrentRoom);
     if (roomEntry->RefCount == 0)
         EnsureRoomRuntime(roomEntry, g_LocationCurrentRoom);

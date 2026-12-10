@@ -23,6 +23,24 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
+        // The source name of this file's FDUMP reports.
+        const char g_RampSource[] = "Ramp.cpp";
+
+        // A nested ramp's segment search ends on the last key only when the outer time or a
+        // key time is not a number. The first such evaluation is reported; the ramp then
+        // answers the last key's value.
+        void ReportOuterTimeOutsideKeys(float outerTime)
+        {
+            static bool s_Reported = false;
+            if (s_Reported)
+                return;
+            s_Reported = true;
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: An Alchemy nested ramp is evaluated at outer time %f, "
+                    "which lies in none of its key segments because it or a key time is not a "
+                    "number; the last key's value is used\n",
+                    g_RampSource, __LINE__, (double)outerTime);
+        }
     } // namespace
 
     // ---- Shared helpers ---------------------------------------------------------------
@@ -909,6 +927,12 @@ namespace AlchemyImpl
         int index = 0;
         while (index < last && !(outerTime < m_Keys.At(index + 1).Time))
             ++index;
+        // The last key has no next key to blend towards.
+        if (index == last)
+        {
+            ReportOuterTimeOutsideKeys(outerTime);
+            return TraitsType::EvalChild(m_Keys.At(last).Value, innerTime);
+        }
 
         if (m_Mode == RAMP_MODE_STEP)
             return TraitsType::EvalChild(m_Keys.At(index).Value, innerTime);
@@ -1198,6 +1222,13 @@ namespace AlchemyImpl
         int index = 0;
         while (index < last && !(outerTime < m_Keys.At(index + 1).Time))
             ++index;
+        // The last key has no next key to blend towards.
+        if (index == last)
+        {
+            ReportOuterTimeOutsideKeys(outerTime);
+            m_Keys.At(last).Value->EvalRGB(out, innerTime);
+            return out;
+        }
 
         if (m_Mode == RAMP_MODE_STEP)
         {
@@ -1288,6 +1319,12 @@ namespace AlchemyImpl
         int index = 0;
         while (index < last && !(outerTime < m_Keys.At(index + 1).Time))
             ++index;
+        // The last key has no next key to blend towards.
+        if (index == last)
+        {
+            ReportOuterTimeOutsideKeys(outerTime);
+            return m_Keys.At(last).Value->EvalPacked(innerTime);
+        }
 
         if (m_Mode == RAMP_MODE_STEP)
             return m_Keys.At(index).Value->EvalPacked(innerTime);

@@ -1592,14 +1592,21 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         }
     }
     // Without a mission (MissionControllerID 0) the player's first objective is resent with its
-    // type or-ed with 0x30.
-    // The first objective is not null-tested.
+    // type or-ed with 0x30. A player with no objective has nothing to resend.
     if (changed->MissionControllerID != 0)
         return;
     CMissionPlayer* player = FindPlayer(PlayerID);
     if (player == nullptr)
         return;
     CMissionObjective* first = player->GetObjectives().GetFront();
+    if (first == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING,
+                "%s(%d) : *** WARNING: Mission controller 0x%08x: player %u has no objective "
+                "when the player's mission ends; no objective is resent\n",
+                "MissionScript.cpp", __LINE__, ControllerID, PlayerID);
+        return;
+    }
     unsigned int const savedType = first->Objective.Type;
     first->Objective.Type = savedType | OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_REQUEST_PENDING;
     player->SetForceResendObjectives(true);

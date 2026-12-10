@@ -163,8 +163,8 @@ namespace Archetype
     protected:
         unsigned char m_StateFlags;
 
-        // The original's compiler-generated operator=: the scalar members copied raw
-        // (m_LODHead shallow), the three vectors assigned, then m_StateFlags.
+        // The scalar members copied raw except m_LODHead, which gets a copy of the donor's
+        // list; the three vectors assigned, then m_StateFlags.
         // Every Inherit runs it.
         void AssignRootMembers(CCliObjArchetype const* src);
         bool BuildMaterialCache(bool applyNow);

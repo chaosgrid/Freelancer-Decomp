@@ -40,6 +40,9 @@
 // Types and helpers local to this file.
 namespace {
 
+// The source file name this file's FDUMP lines carry.
+char const* const ISERVER_S_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\IServerS.cpp";
+
 // One entry of the block RequestGroupPositions sends (SendCommonRequestGroupPositions), after
 // a dword count of the entries. The client reads it as NavMapGroupMember.
 struct GroupPositionEntry {
@@ -100,7 +103,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     CStarSystem* const destSys = SysDB_LookupSystem(destSystemID);
     if (destSys == nullptr) {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: FATAL: Couldn't find gate destination system!",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\IServerS.cpp", 0x6b,
+              ISERVER_S_SOURCE, 0x6b,
               gateSolar->GetNickname().GetString());
         return;
     }
@@ -118,16 +121,18 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     destSys->AddPlayer(sessionID);
 
     // The arrival object picks the spot; without one, an FDUMP, the origin and the
-    // identity orientation.
+    // identity orientation, and the SYSTEM_ENTER message names no arrival object.
     Vector pos;
     Matrix orient;
     CSrvGameObject* const arrival = destSys->FindSolar(&destGate.ID);
     if (arrival != nullptr) {
         static_cast<CSrvSolar*>(arrival)->ChooseSystemArrivalLocation(obj, pos, orient);
     } else {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Couldn't find arrival gate %s.",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\IServerS.cpp", 0x8d,
-              destGate.GetString());
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Gate %s names arrival object %s in system 0x%08x, which "
+              "does not exist; the ship arrives at the system's origin\n",
+              ISERVER_S_SOURCE, __LINE__, gateSolar->GetNickname().GetString(),
+              destGate.GetString(), destSystemID);
         pos = {0.0f, 0.0f, 0.0f};
         orient = Matrix(1.0f, 0.0f, 0.0f,
                         0.0f, 1.0f, 0.0f,
@@ -140,13 +145,11 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
 
     p->SystemID = destSystemID;
 
-    // The arrival object's GetID is called with no null test -- after the "Couldn't find
-    // arrival gate" FDUMP it faults here, as in the original.
     pub::Controller::SystemEnterMessage msg3b;
     msg3b.SystemID = destSys->GetSystemInfo()->NicknameID;
     msg3b.PlayerID = sessionID;
     msg3b.OtherSystemID = sys->GetSystemInfo()->NicknameID;
-    msg3b.ArrivalObjID = arrival->GetID();
+    msg3b.ArrivalObjID = (arrival != nullptr) ? arrival->GetID() : 0;
     msg3b.Position = pos;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &msg3b);
 

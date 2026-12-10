@@ -905,9 +905,9 @@ void CNNDealer::Update()
         m_QuantityTotalText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
     }
 
-    // The ship dealer's help, price and "not enough credits" line. The
-    // partner, m_ShipDealerShipPrice and (on the second path) m_ShipBuyProblem are not
-    // null-tested.
+    // The ship dealer's help, price and "not enough credits" line. The partner is not
+    // null-tested. A player with no ship has no price and no problem line (Create makes them
+    // only with a ship); they are skipped then.
     if (TradeMode == TRADE_MODE_SHIP)
     {
         if (m_SelectedIndex == -1 && Inventory->GetSelectedIndex() == -1)
@@ -923,7 +923,8 @@ void CNNDealer::Update()
         if (shipPrice < 0)
             shipPrice = 0;
         FormatGroupedNumber(m_TextScratch, shipPrice, IDS_SHIP_PRICE);
-        m_ShipDealerShipPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
+        if (m_ShipDealerShipPrice != nullptr)
+            m_ShipDealerShipPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_TextScratch), 0);
 
         int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
         if (m_ShipBuyProblem != nullptr && cost > (int)GetPlayerCredits())
@@ -939,7 +940,8 @@ void CNNDealer::Update()
         {
             m_ContinueButton->Show();
             m_ContinueText->Show();
-            m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+            if (m_ShipBuyProblem != nullptr)
+                m_ShipBuyProblem->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
         }
     }
 

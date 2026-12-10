@@ -235,9 +235,9 @@ public:
     // targets.
     void UpdateNpcShipLives(float deltaTime);
 
-    // *out = a copy of (*m_EncounterParameters)[id] (the original reads the map's head node
-    // for an unknown id). Caller: the zone "encounter" key (ZonePopulation).
-    void GetEncounterParameters(unsigned int id, EncounterParameters* out);
+    // *out = a copy of (*m_EncounterParameters)[id], true; false (out untouched) for an id
+    // with no [EncounterParameters]. Caller: the zone "encounter" key (ZonePopulation).
+    bool GetEncounterParameters(unsigned int id, EncounterParameters* out);
 
     // The zone with this id, or null.
     SystemZone* FindZone(unsigned int zoneID);
@@ -272,7 +272,7 @@ public:
     int BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* rings);
     // Caller LoadFull: m_TradeLanes rebuilt from the live trade lane rings of the system
     // (ScanObjects with OBJ_TRADELANE_RING, chained with GetTradelaneNextAndPrev); then every
-    // ring enters m_TradeLaneByRing (the map is not cleared first) and gets its attack
+    // ring enters m_TradeLaneByRing (emptied first, with the lanes) and gets its attack
     // candidates (CollectRingCandidates); each lane's MaxWeight = the largest candidate
     // weight. Returns the lane count.
     int RebuildTradeLanes();

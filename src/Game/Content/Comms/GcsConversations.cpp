@@ -768,9 +768,16 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
 {
     m_Lines.reserve(1);
 
-    // The guide is not null-tested; retail calls its GetType again for every comparison. Any
-    // type but GUIDE_TYPE_TRADE, GUIDE_TYPE_PATROL_PATH and GUIDE_TYPE_WANDER queues nothing.
-    int const guideType = GetShipGuide(m_Ship)->GetType();
+    // A ship with no guide (a former formation member whose leader had none) has nothing to
+    // talk about; the conversation is invalid and is not queued. Any guide type but
+    // GUIDE_TYPE_TRADE, GUIDE_TYPE_PATROL_PATH and GUIDE_TYPE_WANDER queues nothing.
+    CContentGuide* const guide = GetShipGuide(m_Ship);
+    if (guide == nullptr)
+    {
+        m_System = nullptr;
+        return;
+    }
+    int const guideType = guide->GetType();
     unsigned int const shipID = m_Ship->SpaceObjID;
     CGcsLine* line = nullptr;
     if (guideType == GUIDE_TYPE_TRADE)

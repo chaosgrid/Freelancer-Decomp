@@ -25,6 +25,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Port/BitCast.h"
+#include "DACOM/DACOM.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -532,14 +533,23 @@ void CActPobjIdle::Parse(INIReader& /*Reader*/)
 {
 }
 
-// The player ship is not null-checked.
+// A player who has no ship in space (docked, or dead) is not given the order.
 // Retail: 0x06ecd510
 bool CActPobjIdle::Execute()
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
+    CContentPlayerShip* const ship = m_Mission->PlayerState->GetShipObject();
+    if (ship == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING,
+                "%s(%d) : *** WARNING: Act_PobjIdle: player %u has no ship in space; the act "
+                "does nothing\n",
+                "MissionAct.cpp", __LINE__, m_Mission->PlayerID);
+        return true;
+    }
     pub::AI::CDirectiveIdleOp op;
-    pub::AI::SubmitDirective(m_Mission->PlayerState->GetShipObject()->SpaceObjID, &op);
+    pub::AI::SubmitDirective(ship->SpaceObjID, &op);
     return true;
 }
 

@@ -6,6 +6,7 @@
 // Retail: Common.dll, class PhySys::Controller.
 
 #include "PhySysInternal.h"
+#include "Port/TextOrEmpty.h"
 
 using namespace CmnPhySys;
 
@@ -80,10 +81,21 @@ void PhySys::CController::Wakeup()
         IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(this);
 }
 
-// No null tests.
+// An object with no physics body (its part had no surface, see PhySys::BuildIVPReal) gets
+// no controller: the controller keeps no core and is never simulated.
 // Retail: 0x06285cb0
 void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
 {
+    if (object->BodyPtr == nullptr)
+    {
+        Archetype::CRootArchetype const* const arch = object->GetArchetype();
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: An object of archetype 0x%08x (%s) has no physics body; its "
+              "controller is not attached\n",
+              g_PhySysSource, __LINE__, arch->GetID(), TextOrEmpty(arch->DAArchetype.Value));
+        return;
+    }
+
     IVP_Core* const core = object->BodyPtr->core;
     ctrl->m_Cores.Add(core);
 

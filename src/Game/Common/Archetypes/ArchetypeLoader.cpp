@@ -126,21 +126,31 @@ namespace
             record->Companion->Bind(record);
     }
 
-    // Duplicate tail: the live record is fetched the way ArchDB::Get does (dump at line 0x49 on
-    // a miss) and redefined from the new one. On a miss -- a section without a nickname, which
-    // the insert rejected -- the original dumps and then calls through a null pointer; the same
-    // call is made here, no null test.
-    template <typename T>
-    void RedefineLiveRecord(Archetype::ArchDB<T>& db, T* record)
+    // Logs a section the insert refused for its missing nickname: it has no live record to
+    // redefine and is left out.
+    void LogSectionWithoutNickname(INIReader& reader, char const* sectionName)
     {
-        T* live = db.Get(record->Nickname);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: [%s] has no nickname; the section is left out\n",
+              Archetype::g_ArchetypeSource, __LINE__, reader.GetFileName(), sectionName);
+    }
+
+    // Duplicate tail: the live record with the same nickname is redefined from the new one. A
+    // section without a nickname, which the insert refused, has no live record.
+    template <typename T>
+    void RedefineLiveRecord(INIReader& reader, Archetype::ArchDB<T>& db, T* record,
+                            char const* sectionName)
+    {
+        T* live = db.Find(record->Nickname.ID);
+        if (live == nullptr)
+        {
+            LogSectionWithoutNickname(reader, sectionName);
+            return;
+        }
         live->Redefine(*record);
     }
 
     // [Motor] in LoadEquipment: Read() results ignored, then the insert into g_MotorDB. Not
     // inserted: there is no reload test -- the live motor is redefined and the new one freed.
-    // On a miss (nickname 0) the original calls through a null pointer; the same call is made
-    // here, no null test.
     void LoadMotorSection(INIReader& reader)
     {
         Archetype::MotorData* record = new Archetype::MotorData();
@@ -150,8 +160,7 @@ namespace
         if (Archetype::g_MotorDB.Insert(record, record->Nickname, "Motor"))
             return;
 
-        Archetype::MotorData* live = Archetype::g_MotorDB.Get(record->Nickname);
-        live->Redefine(*record);
+        RedefineLiveRecord(reader, Archetype::g_MotorDB, record, "Motor");
         delete record;
     }
 
@@ -177,7 +186,7 @@ namespace
         bool result = false;
         if (reload)
         {
-            RedefineLiveRecord(Archetype::g_SimpleDB, record);
+            RedefineLiveRecord(reader, Archetype::g_SimpleDB, record, "Simple");
             result = true;
         }
         else
@@ -485,7 +494,7 @@ int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFacto
                     {
                         // Only a reload redefines; no warning on a duplicate.
                         if (reload)
-                            RedefineLiveRecord(g_EquipmentDB, record);
+                            RedefineLiveRecord(reader, g_EquipmentDB, record, kind->Name);
                         delete record;
                         current = nullptr;
                     }
@@ -534,7 +543,7 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
             else
             {
                 // No reload test and no warning: a duplicate always redefines.
-                RedefineLiveRecord(g_SolarDB, record);
+                RedefineLiveRecord(reader, g_SolarDB, record, "Solar");
                 delete record;
                 current = nullptr;
             }
@@ -598,7 +607,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
             else
             {
                 if (reload)
-                    RedefineLiveRecord(g_ShipDB, record);
+                    RedefineLiveRecord(reader, g_ShipDB, record, "Ship");
                 else
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: [Ship] nickname = %s value is not unique. Aborted second version.",

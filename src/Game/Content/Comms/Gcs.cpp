@@ -394,7 +394,12 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
 // Retail: 0x06ee9740
 void CGcsHandlerSet::AddHandler(int const* type)
 {
+    // The handlers are shared by every SpaceSupport instance of the process. A handler that is
+    // in the set already stays there once, so that each message (and each dock hail timer)
+    // reaches it once.
     CGcsHandler* const handler = GetGcsHandler(type);
+    if (std::find(m_Handlers.begin(), m_Handlers.end(), handler) != m_Handlers.end())
+        return;
     m_Handlers.insert(m_Handlers.end(), 1, handler);
 }
 
@@ -434,10 +439,11 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     {
     case Message::TIMER_EXPIRED:
     {
-        // Our timer drops the oldest recent hail (not the entry its UserData points to).
+        // Our timer drops the oldest recent hail (not the entry its UserData points to); a timer
+        // that finds no recent hail drops nothing.
         pub::Controller::TimerExpired const* timer =
             static_cast<pub::Controller::TimerExpired const*>(parms);
-        if (timer->TimerID == GCS_DOCK_HAIL_TIMER_ID)
+        if (timer->TimerID == GCS_DOCK_HAIL_TIMER_ID && !m_RecentHails.empty())
             m_RecentHails.erase(m_RecentHails.begin());
         return;
     }
@@ -480,10 +486,12 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     timer.UserData = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
     pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
 
-    // Only a SpacePop NPC ship outside a formation group is hailed (the system record is
-    // not null-tested).
+    // Only a SpacePop NPC ship outside a formation group is hailed; a system with no record
+    // hails nobody.
     CGcsDockHailEvent event;
     event.System = FindSystemInfo(&touch->SystemID);
+    if (event.System == nullptr)
+        return;
     CContentSpaceObj* const object = event.System->FindSpaceObj(touch->ObjectID);
     if (object == nullptr)
         return;

@@ -32,12 +32,14 @@
 #include "X86Math/X86Math.h"
 #include "Port/BitCast.h"
 #include "Math/VectorX87.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <set>
 #include <utility>
 
 // Helpers local to this file.
@@ -63,6 +65,24 @@ namespace
 
     bool const TRUE_VALUE = true;
     bool const FALSE_VALUE = false;
+
+    // The zones already reported by LogPathlessPatrolZone.
+    std::set<unsigned int> g_ReportedPathlessZones;
+
+    // Logs a zone that holds a patrol_path encounter but gives its leader no path segment,
+    // once per zone.
+    void LogPathlessPatrolZone(CSystemInfo* system, SystemZone const* zone, char const* problem)
+    {
+        if (!g_ReportedPathlessZones.insert(zone->ZoneID).second)
+            return;
+        char systemName[0x40] = "";
+        unsigned int const systemID = system->GetSystemID();
+        pub::GetSystemNickname(systemName, sizeof(systemName), systemID);
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: System %s: zone 0x%08x has a patrol_path encounter but %s; "
+                "its formations are not placed on a path\n",
+                "SpawnPlacement.cpp", __LINE__, systemName, zone->ZoneID, problem);
+    }
 
     // Each difference rounded to float in x, y, z order. Where the original computes z first,
     // SubtractVectors is used.
@@ -994,14 +1014,27 @@ namespace
         bool const pathLeader = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH;
         if (pathLeader)
         {
+            // A zone with no path_label has no path, and a path that does not pass the zone
+            // has no segment in it; the leader is then not placed by cruising.
+            if (zone == nullptr)
+                return false;
             PatrolPath* path = zone->GetPath();
+            if (path == nullptr)
+            {
+                LogPathlessPatrolZone(system, zone, "no path_label");
+                return false;
+            }
             SpacePopExclusionSphere const around = {
                 requestPosition.x, requestPosition.y, requestPosition.z,
                 request->Arrival ? 200.0f : 2500.0f};
             spheres.push_back(around);
             std::vector<PatrolPathSegment> segments;
             path->GetZoneSegments(zone->ZoneID, &segments);
-            // The segment is not range-checked (an empty list is read).
+            if (segments.empty())
+            {
+                LogPathlessPatrolZone(system, zone, "its path has no segment in it");
+                return false;
+            }
             PatrolPathSegment const* segment =
                 segments.data() + RandomIndex((int)segments.size());
             found = FindSegmentSpawnPoint(&spheres, nullptr, nullptr, &zones,

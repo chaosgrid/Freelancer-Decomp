@@ -1617,6 +1617,9 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 {
     if (m_CmnField == nullptr)
         return;
+    // A field whose zone does not exist has no cubes to draw (CliAsteroidCreateAndLoad logs it).
+    if (Zone == nullptr)
+        return;
     if (m_TestPlacement != 0)
         return;
     ICamera* const camera = AsCamera(cam);

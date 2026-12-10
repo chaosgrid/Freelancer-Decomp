@@ -121,11 +121,20 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                     }
                     else if (reader.IsValue("asteroid"))
                     {
-                        // The archetype is used without a null test.
+                        // A line whose asteroid archetype does not exist is left out.
                         IDString nameID;
                         nameID.ID = CreateID(reader.GetValueString(0));
                         Archetype::CAsteroidArchetype* const arch =
                             Archetype::GetAsteroid(Archetype::GetAsteroidID(nameID));
+                        if (arch == nullptr)
+                        {
+                            g_Fdump(FDUMP_ERROR,
+                                  "%s(%d) : *** ERROR: %s: [Cube] asteroid %s names no asteroid "
+                                  "archetype; the line is ignored\n",
+                                  g_AsteroidSystemSource, __LINE__, reader.GetFileName(),
+                                  reader.GetValueString(0));
+                            continue;
+                        }
                         arch->Load();
                         if (arch->Companion != nullptr)
                             Archetype::CliObjLoad(arch->Companion, 0);
@@ -678,7 +687,8 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
     if (!(distSq < (double)distSqThreshold))
         return;
 
-    // No null test on m_Zone. Only an exact 0.0f bails; NaN builds the cube.
+    // m_Zone is set: PopulateAsteroids returns for a field with no zone. Only an exact 0.0f
+    // bails; NaN builds the cube.
     if (m_Zone->GetImmersion(candidate) == 0.0f)
         return;
 
@@ -697,7 +707,10 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
 {
     // pos and dir are an observer's position and negated forward axis. Populates the 2x2x2
     // grid cubes around pos, then one cube ahead along dir. The grid threshold uses 0.99 as a
-    // double.
+    // double. A field whose zone does not exist (its creator logs the zone name) has no cubes.
+    if (m_Zone == nullptr)
+        return;
+
     Vector const grid = ClosestCubePos(pos);
     double const scaledSize = (double)m_CubeSize * 0.99;
     float const distSqThresholdGrid = (float)(scaledSize * scaledSize);
@@ -786,9 +799,9 @@ Universe::IZone const* AsteroidField::GetLootableZone(Vector const& pos) const
             return *it;
     }
 
-    // GetLootableInfo returns the entry SetLootableInfo installed. As in the original, m_Zone
-    // is dereferenced without a null test.
-    if (m_Zone->GetLootableInfo() != nullptr)
+    // GetLootableInfo returns the entry SetLootableInfo installed. A field with no zone has
+    // no lootable zone of its own.
+    if (m_Zone != nullptr && m_Zone->GetLootableInfo() != nullptr)
         return m_Zone;
     return nullptr;
 }

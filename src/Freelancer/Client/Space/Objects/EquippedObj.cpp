@@ -133,8 +133,14 @@ CClientEquippedObj::~CClientEquippedObj()
     // The equip-FX wrappers are deleted first (ClearEquipFX, ClientEquipFX.cpp).
     ClearEquipFX();
 
-    // No null test on the narrowed object.
+    // A gameobj whose create found or made no object (a create the server sent for an object
+    // that is gone, or with an archetype the client does not have) has no fuses to unload.
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+    if (eqObj == nullptr)
+    {
+        m_SubTargets.clear();
+        return;
+    }
     // Every fuse of the archetype's fuse list (a vector pointer, null for an empty list) found
     // in the fuse DB is unloaded.
     Archetype::CEqObjArchetype const* const eqArch = static_cast<Archetype::CEqObjArchetype const*>(eqObj->GetArchetype());
@@ -639,8 +645,12 @@ unsigned CClientEquippedObj::TargetObjectID(IObjRW* target)
 
 void CClientEquippedObj::InvokeServerSetTarget(SetTargetInfo const& info)
 {
-    // IServer::SetTarget(the player's connection, info), no tests.
-    GetLocalServerInterface()->SetTarget(GetPlayerConnectionID(), info);
+    // IServer::SetTarget(the player's connection, info). With the server connection shut down
+    // there is no one to tell.
+    IServer* const server = GetLocalServerInterface();
+    if (server == nullptr)
+        return;
+    server->SetTarget(GetPlayerConnectionID(), info);
 }
 
 // Variables local to this file.

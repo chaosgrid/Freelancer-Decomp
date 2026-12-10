@@ -23,12 +23,14 @@
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
 #include "X86Math/X86Math.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <new>
+#include <set>
 #include <vector>
 
 // Types and helpers local to this file.
@@ -37,6 +39,13 @@ namespace
 
     // Game units per range unit.
     float const RM_RANGE_SCALE = 300.0f;
+
+    // The source name of the error lines.
+    char const RANDOM_MISSION_SOURCE[] = "RandomMission.cpp";
+    // The factions and jump objects already reported by PickObjectiveZone and
+    // CollectZonesThroughJumps.
+    std::set<unsigned int> g_ReportedFactionsWithoutProps;
+    std::set<unsigned int> g_ReportedJumpsWithoutSystem;
 
     // Collects every zone of a system for PickEnemyGroup; the reader is unused.
     struct CRmZoneEnumerator : public pub::System::CZoneEnumerator
@@ -421,8 +430,8 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
     // unsigned int stands in for the unknown element type.
     std::list<unsigned int> unusedList;
 
-    // The offering faction's jump preference (GetFactionProps, no null test); 0 = any jump
-    // type.
+    // The offering faction's jump preference (PickObjectiveZone has made sure the faction has
+    // props); 0 = any jump type.
     unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
     int const jumpPreference = GetFactionProps(&offerGroupID)->JumpPreference;
 
@@ -452,7 +461,19 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         if (IsContentGateLocked(&playerID, &jump.GotoObject))
             continue;
 
+        // A jump whose goto names a system with no record leads nowhere.
         CSystemInfo* target = FindSystemInfo(&jump.GotoSystem);
+        if (target == nullptr)
+        {
+            if (g_ReportedJumpsWithoutSystem.insert(jump.ObjectID).second)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: Jump object 0x%08x names goto system 0x%08x, which "
+                        "does not exist; random missions do not search through it\n",
+                        RANDOM_MISSION_SOURCE, __LINE__, jump.ObjectID, jump.GotoSystem);
+            }
+            continue;
+        }
         RegisterRmDestSystem(target->GetSystemID());
 
         bool found = false;
@@ -494,6 +515,21 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
     std::vector<unsigned int> zones;
     unsigned int picked = 0;
 
+    // The zone search reads the offering faction's [FactionProps] (jump preference,
+    // legality); a faction with none gets no objective zone.
+    unsigned int offerGroup = (unsigned int)m_Mission->OfferGroup;
+    if (GetFactionProps(&offerGroup) == nullptr)
+    {
+        if (g_ReportedFactionsWithoutProps.insert(offerGroup).second)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: faction_prop.ini has no [FactionProps] for faction "
+                    "0x%08x; its random missions are not offered\n",
+                    RANDOM_MISSION_SOURCE, __LINE__, offerGroup);
+        }
+        return picked;
+    }
+
     float const searchRange = range - 10.0f;
     CollectZonesInRange(playerID, system, position, searchRange, &zones);
     CollectZonesAlongTradeLanes(playerID, system, position, searchRange, &zones);
@@ -508,7 +544,7 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
         if (std::find(g_RmObjectiveZones.begin(), g_RmObjectiveZones.end(), *it) ==
             g_RmObjectiveZones.end())
         {
-            // GetFactionProps has no null test and is looked up twice.
+            // The props (known to exist, see above) are looked up twice.
             unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
             if (GetFactionProps(&offerGroupID)->Legality == FACTION_LEGALITY_LAWFUL &&
                 zone->Lawful)

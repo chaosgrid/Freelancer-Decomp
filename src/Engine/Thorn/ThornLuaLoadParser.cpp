@@ -1782,6 +1782,19 @@ namespace
         RegisterParsedEvent(temporary, descriptor, common);
     }
 
+    // The event names a primary entity the scene does not have, or none.
+    void ReportMissingPrimaryEntity(int type, lua_Object primaryName)
+    {
+        const char* const name = lua_isnil(primaryName) == 0 ? lua_getstring(primaryName) : "";
+        char message[0x200];
+        _snprintf(message, sizeof(message),
+                  "THORN: Event of type %d(%s) names primary entity \"%s\", which the scene does "
+                  "not have; the event is left out.\n",
+                  type, ThornEventTypeDebugName((unsigned int)type), TextOrEmpty(name));
+        message[sizeof(message) - 1] = '\0';
+        FdumpLuaError(__LINE__, message);
+    }
+
     // Retail: 0x06f25340
     void ForeachEvent()
     {
@@ -1838,6 +1851,14 @@ namespace
                 common.Type = 0;
             }
         }
+        // Script starts and motions read the primary entity's descriptor, as does a sound with
+        // a position; such an event whose primary entity is not found is left out.
+        if (primaryDesc == nullptr && (type == THORN_TYPE_SCRIPT_START || type == THORN_TYPE_START_MOTION))
+        {
+            ReportMissingPrimaryEntity(type, primaryName);
+            lua_endblock();
+            return;
+        }
         const lua_Object props = ParseEventCommon(table, common);
         // The type may change with the entity descriptors that GetEntityDesc returned.
         if (type == THORN_TYPE_PATH_ANIM && secondaryDesc != nullptr &&
@@ -1848,6 +1869,14 @@ namespace
                 ? THORN_TYPE_START_SOUND : THORN_TYPE_START_MOTION;
         if (type == THORN_TYPE_START_SOUND)
         {
+            if ((common.Flags & THORN_FLAG_POSITION) != 0 && primaryDesc == nullptr)
+            {
+                ReportMissingPrimaryEntity(type, primaryName);
+                if (common.ParamCurve != nullptr)
+                    common.ParamCurve->Release();
+                lua_endblock();
+                return;
+            }
             if ((common.Flags & THORN_FLAG_POSITION) != 0)
             {
                 ThornEntitySnap spatialSnap = *primaryDesc;

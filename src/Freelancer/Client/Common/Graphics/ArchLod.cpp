@@ -335,11 +335,9 @@ namespace Archetype
     // leaked, so every caller sees an empty LOD list (m_LODPick -1). Here the same empty slot
     // results without building the copies.
     //
-    // The base Inherit calls this after its memberwise copy, so *destSlot equals source
-    // there, and the original frees the donor's list and then reads the freed nodes. Here a
-    // list that is also the source is not freed; the recipient still ends with an empty slot.
-    // Shipped data never takes that path: only [Light] archetypes use inherit=, and
-    // CCliEQLightArchetype::Inherit does not call this.
+    // The base Inherit calls this after AssignRootMembers has given the recipient its own copy
+    // of the source list, so the copy is freed and the slot left empty. A list that is also
+    // the source (a companion that inherits from itself) is not freed.
     // Retail: 0x00402500
     void CopyLODChain(FLODNode** destSlot, FLODNode* source)
     {

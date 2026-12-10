@@ -31,6 +31,7 @@
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
 #include "Port/MsvcrtCompat.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cmath>
@@ -39,6 +40,8 @@
 #include <cstring>
 #include <list>
 #include <memory>
+#include <set>
+#include <utility>
 #include <stdlib.h>
 #include <string.h>
 
@@ -1851,8 +1854,57 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
     return true;
 }
 
-// The hit points scale constants 0.7f / 0.3f are widened to double. The critical and bonus
-// loot picks are not null-checked, as in the original.
+// Helpers local to this file.
+namespace
+{
+    // The source name of the error lines.
+    char const RANDOM_MISSION_GEN_SOURCE[] = "RandomMissionGen.cpp";
+    // The faction / mode pairs and the factions already reported by the two loot logs.
+    std::set<std::pair<unsigned int, int>> g_ReportedCriticalLoot;
+    std::set<unsigned int> g_ReportedBonusLoot;
+
+    // The VignetteCriticalLoot.ini "type" word of a critical loot mode.
+    char const* CriticalLootModeName(int mode)
+    {
+        switch (mode)
+        {
+        case RM_CRITICAL_LOOT_DESTROY:
+            return "destroy";
+        case RM_CRITICAL_LOOT_TRACTOR:
+            return "tractor";
+        case RM_CRITICAL_LOOT_RETURN:
+            return "return";
+        default:
+            return "none";
+        }
+    }
+
+    // Logs a faction and mode with no [critical_loot], once per pair.
+    void LogMissingCriticalLoot(unsigned int faction, int mode)
+    {
+        if (!g_ReportedCriticalLoot.insert(std::make_pair(faction, mode)).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: VignetteCriticalLoot.ini has no [critical_loot] for faction "
+                "0x%08x with type %s; random missions that need it are not offered\n",
+                RANDOM_MISSION_GEN_SOURCE, __LINE__, faction, CriticalLootModeName(mode));
+    }
+
+    // Logs a faction with no [RMBonusLoot] at the difficulty, once per faction.
+    void LogMissingBonusLoot(unsigned int faction, float difficulty)
+    {
+        if (!g_ReportedBonusLoot.insert(faction).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: RMLootInfo.ini has no [RMBonusLoot] with a weight for "
+                "faction 0x%08x at difficulty %g; its random mission ships drop no bonus loot\n",
+                RANDOM_MISSION_GEN_SOURCE, __LINE__, faction, (double)difficulty);
+    }
+} // namespace
+
+// The hit points scale constants 0.7f / 0.3f are widened to double. No critical loot for the
+// group and mode fails the group (and with it the offer); no bonus loot leaves the group
+// without loot.
 // Retail: 0x06f979b0
 bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* component,
                               RmShipBlock const* block, Vector const* position,
@@ -1894,14 +1946,19 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
     }
 
     RmLootSpawn loot;
-    RmLootSpawn const* lootArg = nullptr;
-    if (lootFlag)
+    bool hasLoot = lootFlag;
+    if (hasLoot)
     {
         loot.Info.CanAITractor = 0;
         if (block->DropsCriticalLoot != 0)
         {
             RmCriticalLoot* const critical =
                 PickCriticalLoot(groupID, (unsigned int)block->CriticalLootMode);
+            if (critical == nullptr)
+            {
+                LogMissingCriticalLoot(groupID, block->CriticalLootMode);
+                return false;
+            }
             loot.Kind = RM_LOOT_CRITICAL;
             loot.CriticalLoot = critical;
             loot.CriticalLootMode = block->CriticalLootMode;
@@ -1912,14 +1969,25 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
         {
             RmBonusLootEntry const* const bonus =
                 PickRmBonusLoot(query->EnemyGroup, query->Difficulty);
-            loot.Kind = RM_LOOT_BONUS;
-            loot.CriticalLoot = nullptr;
-            loot.CriticalLootMode = RM_CRITICAL_LOOT_NONE;
-            loot.Info.EquipArchID = bonus->Archetype;
-            int const minimum = bonus->NumToDropMin;
-            loot.Info.Units = (unsigned int)(
-                RandomIndex(bonus->NumToDropMax - minimum + 1) + minimum);
+            if (bonus == nullptr)
+            {
+                LogMissingBonusLoot(query->EnemyGroup, query->Difficulty);
+                hasLoot = false;
+            }
+            else
+            {
+                loot.Kind = RM_LOOT_BONUS;
+                loot.CriticalLoot = nullptr;
+                loot.CriticalLootMode = RM_CRITICAL_LOOT_NONE;
+                loot.Info.EquipArchID = bonus->Archetype;
+                int const minimum = bonus->NumToDropMin;
+                loot.Info.Units = (unsigned int)(
+                    RandomIndex(bonus->NumToDropMax - minimum + 1) + minimum);
+            }
         }
+    }
+    if (hasLoot)
+    {
         loot.RelPos = 1;
         loot.Info.SystemID = query->DestSys;
         loot.RelPosOffset = {0.0f, 0.0f, 0.0f};
@@ -1927,12 +1995,11 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
             (double)rand() * (double)(1.0f / 32768.0f) *
                 (double)0.7f +
             (double)0.3f);
-        lootArg = &loot;
     }
 
     int const firstShipKind = (block->HasTargetShip != 0) ? RM_SHIP_KIND_BIG : RM_SHIP_KIND_DEFENSIVE;
     return BuildRmShips(group, groupID, block->Size, firstTargetFlags, otherTargetFlags,
-                        firstShipKind, 1, lootArg, targetName, !friendly);
+                        firstShipKind, 1, hasLoot ? &loot : nullptr, targetName, !friendly);
 }
 
 // The base filter never creates an offer.

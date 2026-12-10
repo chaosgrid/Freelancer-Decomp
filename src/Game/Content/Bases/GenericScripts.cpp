@@ -20,6 +20,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
+#include "DACOM/DACOM.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -31,6 +32,11 @@ std::vector<std::string> g_GenericScripts[0x108];
 // Types and helpers local to this file.
 namespace
 {
+    // The source name of the error lines.
+    char const GENERIC_SCRIPTS_SOURCE[] = "GenericScripts.cpp";
+    // The slot count of g_GenericScripts.
+    int const GENERIC_SCRIPT_SLOTS = (int)(sizeof(g_GenericScripts) / sizeof(g_GenericScripts[0]));
+
     struct GenericScriptSegment
     {
         int Value;
@@ -129,12 +135,21 @@ void __cdecl LoadGenericScripts(char const* path)
             else if (reader.IsValue("script"))
             {
                 std::string script(reader.GetValueString());
-                // Reproduced on purpose: no bounds check. The defaults (gender 2, posture 2,
-                // segment GSEG_COUNT for a missing or unknown set_segment) reach slot 0x10e of
-                // the 0x108-slot table, past its end. Only a corrupt ini gets there; the port
-                // writes into whatever follows its own table -- undefined behaviour, as in the
-                // original.
-                std::vector<std::string>* scripts = g_GenericScripts + (posture + 2 * (gender + 2 * segment));
+                // The defaults (gender 2, posture 2, segment GSEG_COUNT for a missing or unknown
+                // set_segment) can give a slot past the end of the table; such a script is left
+                // out.
+                int const slot = posture + 2 * (gender + 2 * segment);
+                if (slot >= GENERIC_SCRIPT_SLOTS)
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s line %d: [GenericScripts] script %s has no "
+                            "known set_segment, set_gender or set_posture before it; the script "
+                            "is left out\n",
+                            GENERIC_SCRIPTS_SOURCE, __LINE__, reader.GetFileName(),
+                            reader.GetLineNum(), script.c_str());
+                    continue;
+                }
+                std::vector<std::string>* scripts = g_GenericScripts + slot;
                 scripts->insert(scripts->end(), 1, script);
             }
         }
@@ -727,8 +742,7 @@ void __cdecl LoadGcsExclusions(char const* path)
         if (!reader.IsHeader("GCS_Exclusions"))
             continue;
 
-        // A "script" before any "voice" writes through end() in retail as well
-        // (GCSExcl.ini always opens with a voice).
+        // A "script" before any "voice" of the section belongs to no voice and is left out.
         std::map<unsigned int, std::vector<std::string>>::iterator current = g_GcsExclusions.end();
         while (reader.ReadValue())
         {
@@ -746,6 +760,15 @@ void __cdecl LoadGcsExclusions(char const* path)
             else if (reader.IsValue("script"))
             {
                 std::string script(reader.GetValueString());
+                if (current == g_GcsExclusions.end())
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s line %d: [GCS_Exclusions] script %s has no "
+                            "voice line before it; the line is left out\n",
+                            GENERIC_SCRIPTS_SOURCE, __LINE__, reader.GetFileName(),
+                            reader.GetLineNum(), script.c_str());
+                    continue;
+                }
                 current->second.insert(current->second.end(), 1, script);
             }
         }

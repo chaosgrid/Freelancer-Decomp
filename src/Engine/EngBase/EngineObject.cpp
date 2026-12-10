@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -1488,6 +1489,17 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (instance == INVALID_INSTANCE || instance == nullptr)
         return (Genresult)((intptr_t)instance);
+    // A destroyed instance has no callbacks; one still held in the instance pool is refused.
+    if (instance->Callbacks == nullptr)
+    {
+        char message[0x100];
+        std::snprintf(message, sizeof(message),
+                      "Engine: destroy_instance: instance 0x%08lx is already destroyed; the call "
+                      "is ignored",
+                      (unsigned long)(uintptr_t)instance);
+        FdumpAt(FDUMP_ERROR, g_FdumpFileEngine, __LINE__, message);
+        return GR_GENERIC;
+    }
     DestroyInstanceBody(instance);
     return GR_OK;
 }

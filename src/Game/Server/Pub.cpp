@@ -35,12 +35,25 @@
 #include <cmath>
 #include <cstring>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <vector>
 #include <list>
 #include <cwchar>
 
 int g_ReportedFreeTerminal = 0;
+
+// Variables local to this file.
+namespace
+{
+    // The source file name this file's FDUMP lines carry.
+    char const* const PUB_SOURCE = "Pub.cpp";
+
+    // The systems pub::System::EnumerateConnections has reported as having more connections
+    // than a ConnectionEnumerator holds.
+    std::set<unsigned int> g_ReportedFullConnectionSystems;
+} // namespace
+
 namespace pub {
 
 // The first argument is never read.
@@ -283,7 +296,8 @@ SERVER_API int __cdecl GetNestedProperties(const unsigned int& systemID, const V
 
 // GetConnection's (always false) result is not read. CONN_TYPE_ALL takes every record,
 // CONN_TYPE_JUMP_GATE / CONN_TYPE_JUMP_HOLE only that GateType, any other type none.
-// Appended at [Count] with no bound check.
+// Appended at [Count]; a record that finds the arrays full is left out, and the system is
+// logged the first time.
 // Retail: 0x06cfb170
 SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, ConnectionEnumerator& enumerator, ConnectionType connectionType) {
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
@@ -300,6 +314,16 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, Connec
             if (record.GateType != Universe::SOLAR_GATE_JUMP_HOLE) continue;
         } else if (connectionType != CONN_TYPE_ALL) {
             continue;
+        }
+        if (enumerator.Count >= ConnectionEnumerator::CAPACITY) {
+            if (g_ReportedFullConnectionSystems.insert(systemID).second) {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: System %s has more than %u jump gates and jump "
+                      "holes; the ones past the %uth are left out of its connection list\n",
+                      PUB_SOURCE, __LINE__, sys->GetNickname(),
+                      ConnectionEnumerator::CAPACITY, ConnectionEnumerator::CAPACITY);
+            }
+            break;
         }
         unsigned int const slot = enumerator.Count;
         enumerator.GotoSystemID[slot] = record.GotoSystemID;

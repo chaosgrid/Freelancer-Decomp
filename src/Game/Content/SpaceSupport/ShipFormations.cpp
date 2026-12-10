@@ -185,7 +185,9 @@ void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentS
 void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* formation,
                            bool releaseLeaderFollowers)
 {
-    if (ships->empty())
+    // With no formation (a random encounter pack whose formation does not exist, or none
+    // picked) there are no slots; the ships stay as they are.
+    if (ships->empty() || formation == nullptr)
         return;
 
     CContentShipBase* first = ships->front();

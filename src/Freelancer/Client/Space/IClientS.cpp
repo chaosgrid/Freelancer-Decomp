@@ -515,7 +515,13 @@ namespace
         // not have makes no ship, as the single-player arm makes none for a missing CObject.
         Archetype::CShipArchetype* const arch = Archetype::GetShip(info->ArchetypeNickname);
         if (arch == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: The server creates ship 0x%08x with ship archetype 0x%08x, "
+                    "which this client does not have; the ship is left out\n",
+                    g_IClientSCpp, __LINE__, info->ObjID, info->ArchetypeNickname);
             return false;
+        }
         arch->Load();
         go->Create(arch);
         arch->Release();
@@ -1056,13 +1062,23 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
         return;
     }
 
-    // A missing gate is an ERROR. The original goes on and reads the gate; here the call stops
-    // after the ERROR.
+    // A missing gate is an ERROR and the call stops there; for the player's own ship the game
+    // ends with a message.
     CClientGameobj* const gate = ClientObjDB_FindObject(info.GateID, (int)ClientGameobjKind::SOLAR);
     if (gate == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_IClientSCpp, 0x54e,
               "No facilitator found for SystemSwitchOut");
+        // The gate names the system the player's ship goes to; without it the switch never
+        // completes.
+        if (IsPlayerGameobj(ship))
+        {
+            DACOM_FatalError(g_IClientSCpp, __LINE__,
+                             "The server switches the player's ship out of the system through "
+                             "solar 0x%08x, which this client's system files do not have; the "
+                             "game cannot go on",
+                             info.GateID);
+        }
         return;
     }
     // A gate gameobj that is not a solar warns.
@@ -1206,9 +1222,10 @@ void IClientImpl::SendServerLand(unsigned int /*clientID*/, const ServerLandInfo
 // ch2 LAUNCH. The original looks the launch object up in every bucket after the beam and hands
 // it to LaunchFromDock, which returns at once for a ship that is not the player's character;
 // for the character's ship, CShip's launch builds a CLaunchAction on its untested CEqObj (which
-// reads its base object's type bits) and the camera reads it again. Here it is looked up first,
-// and a LAUNCH of the character's ship whose launch object is not a solar the client has is
-// dropped.
+// reads its base object's type bits) and the camera reads it again. Here it is looked up first.
+// A launch object the client does not have ends the game with a message when the character's
+// ship launches from it: the client and server system files differ, and the ship cannot leave
+// the base. A LAUNCH of the character's ship from an object that is not a solar is dropped.
 // Retail: 0x0053d7e0
 void IClientImpl::SendServerLaunch(unsigned int /*clientID*/, const ServerLaunchInfo& info)
 {
@@ -1225,6 +1242,13 @@ void IClientImpl::SendServerLaunch(unsigned int /*clientID*/, const ServerLaunch
     if (info.LaunchObjID != 0)
     {
         launchGo = ClientObjDB_FindObject(info.LaunchObjID, 0);
+        if (launchGo == nullptr && ship->GetID() == GetPlayerCharacterID())
+        {
+            DACOM_FatalError(g_IClientSCpp, __LINE__,
+                             "The server launches the player's ship from object 0x%08x, which "
+                             "this client's system files do not have; the game cannot go on",
+                             info.LaunchObjID);
+        }
         if ((launchGo == nullptr || launchGo->GetManagerKind() != ClientGameobjKind::SOLAR) &&
             ship->GetID() == GetPlayerCharacterID())
         {

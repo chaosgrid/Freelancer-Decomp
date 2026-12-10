@@ -16,8 +16,16 @@
 #include "Common/GoodList.h"
 #include "Common/Hardpoint.h"
 
+#include <set>
 #include <stdint.h>
 #include <string.h>
+
+// Variables local to this file.
+namespace
+{
+    // The archetype ids FindEquipment has reported.
+    std::set<unsigned> g_ReportedMissingEquipment;
+} // namespace
 
 // Retail: 0x00457d60
 EquipVisualSet::EquipVisualSet()
@@ -96,14 +104,29 @@ void EquipVisualSet::Populate(long rootInstance)
     }
 }
 
+Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
+                                                              char const* hardpoint)
+{
+    Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
+    if (equip != nullptr)
+        return equip;
+    if (g_ReportedMissingEquipment.insert(archID).second)
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Equipment 0x%08x on hardpoint %s of a ship is not an "
+              "equipment archetype; it is not shown\n",
+              "EquipVisualSet.cpp", __LINE__, archID, hardpoint);
+    }
+    return nullptr;
+}
+
 // Retail: 0x00457fe0
 bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip)
 {
     if (m_Instances[hpIndex] != -1)
         return false;
 
-    // The original reads the archetype with no test; here nothing is mounted for an archetype
-    // the client does not have, as for a good without a visual.
+    // An archetype the client does not have mounts nothing, as a good without a visual.
     if (equip == nullptr)
         return false;
 
@@ -172,13 +195,12 @@ void EquipVisualSet::AttachAll(EquipDescList const* list)
     for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
     {
         EquipDesc const& desc = *it;
-        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(desc.ArchID);
         if (desc.IsInternal())
             continue;
         int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
         if (hpIndex == -1)
             continue;
-        Attach(hpIndex, equip);
+        Attach(hpIndex, FindEquipment(desc.ArchID, desc.Hardpoint.Value));
     }
 }
 
@@ -194,9 +216,8 @@ void EquipVisualSet::AddFlashLights(EquipDescList const* list)
         int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
         if (hpIndex == -1)
             continue;
-        // Always-on lights only (A_CLASS_LIGHT).
-        // The original reads the archetype with no test; here one the client does not have is
-        // skipped.
+        // Always-on lights only (A_CLASS_LIGHT). An archetype the client does not have is
+        // skipped; AttachAll has logged it.
         if (equip == nullptr)
             continue;
         Archetype::ICliObj* const companion = equip->Companion;

@@ -11,14 +11,17 @@
 #include "Core/RandomIndex.h"
 #include "NpcArchetypes.h"
 #include "Comms/Voices.h"
+#include "Encounters/Formations.h"
 #include "Guides/Guides.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <utility>
 
 std::vector<unsigned int> g_FactionGroups;
@@ -140,11 +143,26 @@ namespace
         pub::SetTimer(g_SpaceSupportControllerID, timer, 30.0f);
     }
 
-    // The original's second linear find has no effect.
+    // The source name of the loader's error lines.
+    const char g_FactionPropsSource[] = "FactionProps.cpp";
+
+    // The original's second linear find has no effect. A group with no [FactionProps] flies
+    // no NPC ships; it is left out, so that the faction lookups over all groups find props for
+    // every group.
     struct CFactionGroupCollector : public pub::Reputation::CEnumerator
     {
+        char const* FileName = "";
+
         char Execute(unsigned int groupID) override
         {
+            if (g_FactionProps.find(groupID) == g_FactionProps.end())
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: reputation group 0x%08x has no [FactionProps]; "
+                        "it is left out of the encounter factions\n",
+                        g_FactionPropsSource, __LINE__, FileName, groupID);
+                return 1;
+            }
             if (std::find(g_FactionGroups.begin(), g_FactionGroups.end(), groupID) ==
                 g_FactionGroups.end())
             {
@@ -730,11 +748,14 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 
         CFactionProps props;
         FactionNames names;
+        // Kept for the error lines below; the reader reuses its value buffer.
+        std::string affiliationName;
 
         while (reader->ReadValue())
         {
             if (reader->IsValue("affiliation"))
             {
+                affiliationName = reader->GetValueString();
                 pub::Reputation::GetReputationGroup(group, reader->GetValueString());
                 names.ReadINIValue(reader);                              // result ignored
             }
@@ -744,8 +765,19 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("formation"))
             {
+                // A formation that formations.ini does not define is left out; the faction's
+                // ships of that guide type fly without a formation layout.
                 unsigned int const key = CreateID(reader->GetValueString(0));
                 unsigned int const value = CreateID(reader->GetValueString(1));
+                if (FindFormation(&value) == nullptr)
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s: [FactionProps] %s names formation %s, which "
+                            "does not exist; the line is left out\n",
+                            g_FactionPropsSource, __LINE__, reader->GetFileName(),
+                            affiliationName.c_str(), reader->GetValueString(1));
+                    continue;
+                }
                 if (props.Formations.find(key) == props.Formations.end())
                     props.Formations.insert(std::make_pair(key, value));
             }
@@ -755,7 +787,17 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("npc_ship"))
             {
+                // An npc_ship that the npcships files do not define is left out.
                 unsigned int const arch = CreateID(reader->GetValueString());
+                if (FindNpcShipArch(&arch, &g_NpcShipArchs) == nullptr)
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s: [FactionProps] %s names npc_ship %s, which "
+                            "does not exist; the line is left out\n",
+                            g_FactionPropsSource, __LINE__, reader->GetFileName(),
+                            affiliationName.c_str(), reader->GetValueString());
+                    continue;
+                }
                 props.NpcShips.insert(props.NpcShips.end(), 1, arch);
             }
             else if (reader->IsValue("scan_for_cargo"))
@@ -861,6 +903,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
     }
 
     CFactionGroupCollector collector;
+    collector.FileName = reader->GetFileName();
     pub::Reputation::EnumerateGroups(collector);
 }
 

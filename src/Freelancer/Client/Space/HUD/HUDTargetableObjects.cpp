@@ -383,9 +383,9 @@ void CHUDTargetableObjects::SetTarget(IObjRW* target)
             ship = static_cast<CShip*>(object);
         }
     }
-    // No null test, as in the original: a watched object that is not a ship reaches
-    // EquipManager::FindFirst through a null ship. The only caller hands every HUD item the
-    // player's ship.
+    // A watched object that is not a ship has no scanner.
+    if (ship == nullptr)
+        return;
     CEquip const* const equip = ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER);
     m_Scanner = CEScanner::Cast(const_cast<CEquip*>(equip));
 }
@@ -534,9 +534,9 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
 // Retail: 0x004ed180
 void CHUDTargetableObjects::RebuildContacts()
 {
-    // No null test on m_Scanner, as in the original: Render only runs with the player's ship,
-    // which always carries a scanner.
-    m_ScanEntries = &m_Scanner->Scans;
+    // A player ship with no scanner scans nothing: its contacts come from an empty list.
+    static ScanList s_NoScans;
+    m_ScanEntries = m_Scanner != nullptr ? &m_Scanner->Scans : &s_NoScans;
     m_Contacts.clear();
 
     // The player (kept for the tail) and its ship.

@@ -14,11 +14,23 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/CallDacomStricmp.h"
+#include "DACOM/DACOM.h"
 
 #include <cstddef>
 #include <list>
 #include <new>
+#include <set>
 #include <vector>
+
+// Variables local to this file.
+namespace
+{
+    // The source file name this file's FDUMP lines carry.
+    char const* const EQUIP_DESC_SOURCE = "EquipDesc.cpp";
+
+    // The equipment ids GetCargoSpaceOccupied has reported as missing.
+    std::set<unsigned> g_ReportedMissingCargoArchIDs;
+} // namespace
 
 // ---------------------------------------------------------------------------
 // EquipDesc
@@ -160,13 +172,25 @@ void EquipDesc::SetOwner(int newOwner)
 }
 
 // Only cargo-bay items with a nonzero ArchID occupy space. The product is returned unrounded
-// (hence double); GetEquipment's result is not tested.
+// (hence double). An item whose equipment does not exist (from a save file or the network)
+// occupies no space; the silent lookup keeps the log to one line per id.
 // Retail: 0x06309b90
 double EquipDesc::GetCargoSpaceOccupied() const
 {
     if (Hardpoint.Value != CARGO_BAY_HP_NAME.Value || ArchID == 0)
         return 0.0;
-    Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(ArchID);
+    Archetype::CEquipmentArchetype* arch = Archetype::g_EquipmentDB.Find(ArchID);
+    if (arch == nullptr)
+    {
+        if (g_ReportedMissingCargoArchIDs.insert(ArchID).second)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Equipment 0x%08x of a cargo item does not exist; the "
+                  "item occupies no cargo space\n",
+                  EQUIP_DESC_SOURCE, __LINE__, ArchID);
+        }
+        return 0.0;
+    }
     return (double)Count * arch->Volume;
 }
 

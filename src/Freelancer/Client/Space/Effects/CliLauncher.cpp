@@ -326,7 +326,7 @@ void CCliLauncherFX::PlayMuzzleFX()
 
     // The barrel position is taken before the launcher is tested.
     Vector const barrelWs = launch->GetBarrelPosWS(0);
-    if (launch == nullptr || launch->IsDestroyed())
+    if (launch == nullptr || launch->IsDestroyed() || companion == nullptr)
         return;
 
     // The use-animation, when there is one.
@@ -390,9 +390,10 @@ void CCliLauncherFX::PlayMuzzleFX()
         m_MuzzleEffect = nullptr;
     }
 
-    // Barrel info not tested; no engine part -> done.
+    // No first barrel (a launcher model without the HpFire01 hardpoint, which CELauncher::Connect
+    // logs) or no engine part -> done.
     CELauncher::Barrel const* const barrel = launch->GetBarrelInfo(0);
-    if (barrel->EngineIndex == -1)
+    if (barrel == nullptr || barrel->EngineIndex == -1)
         return;
 
     // The arch is not tested; the effect is null when the pool is empty.

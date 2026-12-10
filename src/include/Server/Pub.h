@@ -273,17 +273,19 @@ enum ConnectionType {
 namespace pub {
 namespace System {
 // Not an interface: pub::System::EnumerateConnections writes straight into the caller's
-// arrays at index Count, with no bound check on the count. Each array holds one field of a
+// arrays at index Count and stops when they are full. Each array holds one field of a
 // SystemConnection.
 struct ConnectionEnumerator {
-    unsigned int GotoSystemID[10];
-    IDString Object[10];
-    unsigned int ObjectID[10];
-    Vector Pos[10];
+    static unsigned int const CAPACITY = 10;
+    unsigned int GotoSystemID[CAPACITY];
+    IDString Object[CAPACITY];
+    unsigned int ObjectID[CAPACITY];
+    Vector Pos[CAPACITY];
     unsigned int Count;
 };
 
-// Appends from enumerator.Count on (the caller zeroes Count and clears Object[] first).
+// Appends from enumerator.Count on (the caller zeroes Count and clears Object[] first);
+// connections past CAPACITY are left out and logged once per system.
 SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID,
                                             ConnectionEnumerator& enumerator,
                                             ConnectionType connectionType);

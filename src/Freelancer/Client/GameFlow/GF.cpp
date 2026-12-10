@@ -541,6 +541,15 @@ namespace
                       g_GameflowCpp, 0xa7, location);
                 location = 0;
             }
+            // A location that is no room of any base gives way to the base's start room.
+            if (location != 0 && LookupClientLocationRoom(location) == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: Location 0x%08x of the player is no room of any base; "
+                      "the start room of base 0x%08x is used\n",
+                      g_GameflowCpp, __LINE__, location, base);
+                location = 0;
+            }
             if ((base & ID_VALUE_MASK) != 0)
                 EnterGameflowBase(base, location, state->m_FromIntro != 0);
             RefreshLoadingProgress();

@@ -47,6 +47,9 @@ namespace GlobalReputation = ::Reputation;
 // Variables local to this file.
 namespace
 {
+    // The source file name this file's FDUMP lines carry.
+    char const* const PUB_SPACE_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\pubSpace.cpp";
+
     // The two file-static trees, written by pub::SpaceObj::Create, erased by
     // pub::SpaceObj::Destroy, and referenced nowhere else:
     //   g_SpaceObjCreatedShips -- the ship ids Create made.
@@ -61,14 +64,15 @@ namespace pub {
 namespace SpaceObj {
 
 // Builds a CShipCreateRequest from the ShipInfo and hands it to CStarSystem::CreateShip
-// (return value unused). No null test on the ship archetype or the loadout. The id is
-// FLIDMaker::AllocateObjectID; a zero id leaves the result at -1.
+// (return value unused). A ship archetype that does not exist gives -1 and no ship; an
+// unknown loadout is left out. The id is FLIDMaker::AllocateObjectID; a zero id leaves the
+// result at -1.
 // Retail: 0x06cf7c90
 SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& info) {
     FLIDMaker* const idMaker = FLIDMaker::GetInstance();
     if (idMaker == nullptr) {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\pubSpace.cpp", 0x3f,
+              PUB_SPACE_SOURCE, 0x3f,
               "Failed to grab instance of global ID maker.\n");
         return -1;
     }
@@ -104,6 +108,13 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     request.HitPts = info.HitPts;
     request.MarkPlayerID = info.MarkPlayerID;
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(info.ShipArchID);
+    if (shipArch == nullptr) {
+        // A ship whose archetype does not exist is not created.
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Ship archetype 0x%08x does not exist; the ship is not created\n",
+              PUB_SPACE_SOURCE, __LINE__, info.ShipArchID);
+        return result;
+    }
     shipArch->GetUndamagedCollisionGroupList(request.CollisionGroups);
 
     SubObjectID::EquipIDMaker equipIDs;
@@ -114,7 +125,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Loadout 0x%08x of a ship of archetype 0x%08x does not "
                   "exist; the ship is created without it\n",
-                  "E:\\FL\\Scratch\\Source\\Server\\space\\pubSpace.cpp", __LINE__, info.LoadoutID,
+                  PUB_SPACE_SOURCE, __LINE__, info.LoadoutID,
                   info.ShipArchID);
             request.LoadoutID = 0;
         } else {
@@ -144,8 +155,8 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
 }
 
 // The system lookup fails before the request exists. The id is CreateID(nickname), written
-// to outID before the archetype is touched; no null test on the solar archetype. A null
-// result of CStarSystem::CreateSolar gives -1.
+// to outID before the archetype is touched. A solar archetype that does not exist and a null
+// result of CStarSystem::CreateSolar give -1.
 // Retail: 0x06cf80d0
 SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInfo& solarInfo) {
     CStarSystem* const system = SysDB_LookupSystem(solarInfo.SystemID);
@@ -180,6 +191,14 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
         request.Orientation = solarOrient;
         request.LoadoutID = solarInfo.LoadoutID;
         Archetype::CSolarArchetype* const solarArch = Archetype::GetSolar(solarInfo.SolarArchID);
+        if (solarArch == nullptr) {
+            // A solar whose archetype does not exist is not created.
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Solar %s names archetype 0x%08x, which does not exist; "
+                  "the solar is not created\n",
+                  PUB_SPACE_SOURCE, __LINE__, solarInfo.Nickname, solarInfo.SolarArchID);
+            return -1;
+        }
         solarArch->GetUndamagedCollisionGroupList(request.CollisionGroups);
         request.MarkPlayerID = solarInfo.MarkPlayerID;
         request.VisitValue = solarInfo.VisitValue;
@@ -1194,10 +1213,12 @@ SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int
     return obj->RequestEvent(REQUEST_EVENT_DOCK, &targetID, &zeroSecondID, 1, nullptr);
 }
 
-// Neither the CSrvShip nor the CSrvEqObj cast is tested; a failed ship lookup still falls
-// through to the host part. For a CShip, every follower watcher with a behaviour manager
-// gets EVENT_DOCK_REQUEST while the target resolves. DequeueDockRequest's bool is ignored.
-// The original writes only EQInfo's Type and the EquipID byte; here the rest is zero.
+// A failed ship lookup still falls through to the host part; an object that is no ship
+// skips the request answer. For a CShip, every follower watcher with a behaviour manager
+// gets EVENT_DOCK_REQUEST while the target resolves. A host that is no CSrvEqObj (loot,
+// a munition, an asteroid) has no dock queue: the request is refused with -3.
+// DequeueDockRequest's bool is ignored. The original writes only EQInfo's Type and the
+// EquipID byte; here the rest is zero.
 // Retail: 0x06cfa6e0
 SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
                              int dockPort, DockHostResponse dockHostResponse) {
@@ -1206,7 +1227,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
     CSrvGameObject* const obj = Server_LookupLiveObject(shipID);
     if (obj != nullptr) {
         ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
-        if (shipRw->GetDockInUse() != 0) {
+        if (shipRw != nullptr && shipRw->GetDockInUse() != 0) {
             shipRw->RequestReturned(REQUEST_EVENT_DOCK, (int)dockHostResponse, dockPort);
             result = 0;
         }
@@ -1252,6 +1273,13 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
     CSrvGameObject* const host = Server_LookupLiveObject(targetID);
     if (host == nullptr) return -3;
     ::CSrvEqObj* const hostEq = dynamic_cast< ::CSrvEqObj*>(host);
+    if (hostEq == nullptr) {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Ship 0x%08x asks to dock with object 0x%08x, which is not a "
+              "ship or solar; the request is refused\n",
+              PUB_SPACE_SOURCE, __LINE__, shipID, targetID);
+        return -3;
+    }
     if (dockPort >= 0)
         hostEq->QueueDockRequest(dockPort, shipID);
     else

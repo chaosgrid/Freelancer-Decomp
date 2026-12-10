@@ -263,6 +263,17 @@ void SrvAsteroidSystem::Load(const char* path) {
         if (fileLen == 0 || zoneLen == 0)
             continue;
 
+        // A field whose zone does not exist is left out: its exclusion zones and cubes are
+        // placed relative to the zone.
+        Universe::IZone const* zone = Universe::GetZone(m_SystemID, zoneName);
+        if (zone == nullptr) {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: [Asteroids] file %s names zone %s, which does not "
+                  "exist; the field is left out\n",
+                  g_SrvAsteroidSource, __LINE__, reader.GetFileName(), fileName, zoneName);
+            continue;
+        }
+
         CmnAsteroid::AsteroidField* field = CmnAsteroid::CreateAsteroidField(m_SystemID);
         m_Fields.push_back(new SrvAsteroidField());
         SrvAsteroidField* entry = m_Fields.back();
@@ -273,12 +284,7 @@ void SrvAsteroidSystem::Load(const char* path) {
         }
         entry->SystemID = m_SystemID;
 
-        Universe::IZone const* zone = Universe::GetZone(m_SystemID, zoneName);
-        if (zone == nullptr)
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: AsteroidField linked to missing Zone (%s)",
-                  g_SrvAsteroidSource, 0xa1, zoneName);
-        // The shape type is read and discarded. A null zone faults here, as in the
-        // original.
+        // The shape type is read and discarded.
         (void)zone->GetShapeType();
         field->SetZone(zone);
         entry->Load(fileName);

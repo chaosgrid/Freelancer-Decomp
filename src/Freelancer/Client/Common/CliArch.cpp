@@ -561,6 +561,21 @@ namespace Archetype
             vec->End += 1;
             return added;
         }
+
+        // A copy of the LOD list from head on, node by node; null for an empty list.
+        FLODNode* CloneLODList(FLODNode const* head)
+        {
+            FLODNode* first = nullptr;
+            FLODNode** tail = &first;
+            for (FLODNode const* node = head; node != nullptr; node = node->Next)
+            {
+                FLODNode* copy = new FLODNode(*node);
+                copy->Next = nullptr;
+                *tail = copy;
+                tail = &copy->Next;
+            }
+            return first;
+        }
     } // namespace
 
     void CliDistanceRecord::PushEffectID(CliDistanceRecord* record, unsigned effectID)
@@ -719,7 +734,13 @@ namespace Archetype
     // Retail: 0x004086c0
     void CCliObjArchetype::AssignRootMembers(CCliObjArchetype const* src)
     {
-        m_LODHead = src->m_LODHead;
+        // Each companion owns its LOD list, which its destructor frees: the donor's list is
+        // copied node by node and the own list it replaces is freed.
+        if (m_LODHead != src->m_LODHead)
+        {
+            FreeLODList(m_LODHead);
+            m_LODHead = CloneLODList(src->m_LODHead);
+        }
         m_DistanceRender = src->m_DistanceRender;
         m_LODPick = src->m_LODPick;
         m_EnvmapMaterial.Value = src->m_EnvmapMaterial.Value;
@@ -742,7 +763,8 @@ namespace Archetype
         CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
         int savedRef = m_RefCount;
 
-        // m_LODHead is first copied shallow, then CopyLODChain deep-copies it at the end.
+        // AssignRootMembers copies the donor's LOD list; CopyLODChain then frees the copy and
+        // leaves the list empty.
         AssignRootMembers(src);
 
         m_RefCount = savedRef;
@@ -1168,8 +1190,8 @@ namespace Archetype
         }
     }
 
-    // The root members are assigned without a deep LOD copy, so the LOD list stays shared with
-    // the donor; then BayDoorsOpenSnd..CamTurnLookAhead are copied, with m_RefCount kept. The
+    // The root members are assigned (the LOD list as a copy of the donor's); then
+    // BayDoorsOpenSnd..CamTurnLookAhead are copied, with m_RefCount kept. The
     // original also copies the unused field before BayDoorsOpenSnd that this class leaves out.
     // Retail: 0x00407990
     void CCliShipArchetype::Inherit(ICliObj* donor)
@@ -1267,8 +1289,8 @@ namespace Archetype
         return false;
     }
 
-    // The root members are assigned without a deep LOD copy, so the LOD list stays shared with
-    // the donor; then the solar fields, with m_RefCount kept.
+    // The root members are assigned (the LOD list as a copy of the donor's); then the solar
+    // fields, with m_RefCount kept.
     // Retail: 0x00407d20
     void CCliSolarArchetype::Inherit(ICliObj* donor)
     {
@@ -1386,8 +1408,8 @@ namespace Archetype
             m_ConstEffect.ID = src->m_ConstEffect.ID;
     }
 
-    // The root members and the three projectile fields are copied, with m_RefCount kept. No
-    // deep LOD copy: the LOD list stays shared with the donor.
+    // The root members (the LOD list as a copy of the donor's) and the three projectile fields
+    // are copied, with m_RefCount kept.
     // Retail: 0x00407fc0
     void CCliProjArchetype::Inherit(ICliObj* donor)
     {

@@ -48,6 +48,9 @@
 // Helpers local to this file.
 namespace
 {
+    // The source file name this file's FDUMP lines carry.
+    char const* const STAR_SYSTEM_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp";
+
     // The multiplayer collision filter CStarSystem::Init installs into
     // PhySys::g_CollisionFilter. Collides when either side's client object is a munition (beam
     // or guided: CLASS_MUNITION). GetRoot is called on both and the results are dropped, as in
@@ -236,7 +239,7 @@ void CStarSystem::LoadSolars()
     }
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-          "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x129,
+          STAR_SYSTEM_SOURCE, 0x129,
           "failed to find any solar objects\n");
 }
 
@@ -876,6 +879,17 @@ void CStarSystem::ProcessDockQueue()
     {
         CSrvGameObject* const obj = SystemDockEntry::WatchedObject(entry->Object);
         CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(entry->Target);
+
+        // A ship deleted after it was queued (destroyed in the same step) has cleared its
+        // watcher; its entry is dropped.
+        if (obj == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: A ship queued to dock at base 0x%08x no longer exists; "
+                  "its dock is dropped\n",
+                  STAR_SYSTEM_SOURCE, __LINE__, entry->BaseID);
+            continue;
+        }
 
         // The target's id, but only when its CEqObj has no docking base. The base is read
         // without a null test on the narrowed CEqObj, as in the original; every producer

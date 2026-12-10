@@ -468,11 +468,21 @@ namespace
                         CopyTruncated(zone, sizeof(zone), reader.GetValueString());
                     }
                 }
-                if (nebula != nullptr)
+                if (nebula == nullptr)
+                    continue;
+                // A nebula lives in its zone; one whose zone the system does not have is left
+                // out.
+                if (Universe::GetZone(StarSysGetActiveSystemID(), zone) == nullptr)
                 {
-                    nebula->Load(file, zone);
-                    g_Nebulae.push_back(nebula);
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s: [Nebula] file %s names zone %s, which the "
+                            "system does not have; the nebula is left out\n",
+                            g_StarSysFile, __LINE__, path, file, zone);
+                    NebulaDestroy(nebula);
+                    continue;
                 }
+                nebula->Load(file, zone);
+                g_Nebulae.push_back(nebula);
             }
         }
         reader.Close();

@@ -224,6 +224,13 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
         // The original does not test find() against end(), so an unknown group's `rep` lines go
         // into the head node's uninitialised map; here the lines are skipped.
         Group* group = FindGroup(id);
+        if (group == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: [Group] %s names no group of the [Data] groups file "
+                  "(initialworld.ini); its rep lines are ignored\n",
+                  g_ReputationSource, __LINE__, reader.GetFileName(), name.Data);
+        }
         unsigned repCount = 0;
         while (reader.ReadValue())
         {

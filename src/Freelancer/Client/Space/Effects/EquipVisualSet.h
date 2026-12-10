@@ -40,10 +40,13 @@ struct EquipVisualSet
     // A new CHardpointSummary analysed on rootInstance, and both
     // per-hardpoint arrays sized to its count (-1 / 0).
     void Populate(long rootInstance);
+    // The equipment archetype of archID; null, logged once per id, when there is none.
+    // hardpoint names the item's hardpoint in the log line.
+    static Archetype::CEquipmentArchetype* FindEquipment(unsigned archID, char const* hardpoint);
     // Put equip's visual attachment on hardpoint hpIndex: either connect the attachment's
     // HPChild hardpoint to it (DALib::g_Hardpoint's ConnectHardpoints) or join it to the
-    // hardpoint's frame (IEngine::CreateJoint). False when the hardpoint is taken, the good is
-    // unknown or has no visual attachment.
+    // hardpoint's frame (IEngine::CreateJoint). False when equip is null, the hardpoint is
+    // taken, the good is unknown or has no visual attachment.
     bool Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip);
     // Destroy the instance on hpIndex (when there is one) and clear
     // its archetype id.

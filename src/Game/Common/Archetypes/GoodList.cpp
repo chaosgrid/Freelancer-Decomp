@@ -461,20 +461,37 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("hull"))
         {
-            // The lookup goes to the global good list's id map, not this one, and a miss
-            // dereferences null, as in the original.
+            // The lookup goes to the global good list's id map, so the hull good must come
+            // earlier in the goods files. A ship package whose hull good does not exist is left
+            // out of the list.
             unsigned const hullID = CreateID(reader->GetValueString());
             std::map<unsigned, CGoodInfo*>::const_iterator found = g_GoodInfoList.m_ByID.find(hullID);
-            CGoodInfo* hull = nullptr;
-            if (found != g_GoodInfoList.m_ByID.end())
-                hull = found->second;
-            info->HullGoodID = hull->ID;
+            if (found == g_GoodInfoList.m_ByID.end())
+            {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s: [Good] %s names hull %s, which is no earlier good; "
+                      "the good is left out\n",
+                      g_GoodListSource, __LINE__, reader->GetFileName(), nickname,
+                      reader->GetValueString());
+                g_GoodBlockRejected = true;
+                return;
+            }
+            info->HullGoodID = found->second->ID;
         }
         else if (reader->IsValue("addon"))
         {
             // value(1) is StringAlloc'd before anything is decided, even when it turns out to be
-            // "internal".
+            // "internal". An addon whose equipment does not exist is left out of the package.
             unsigned const addonArch = CreateID(reader->GetValueString(0));
+            if (Archetype::g_EquipmentDB.Find(addonArch) == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s: [Good] %s names addon %s, which is no equipment; "
+                      "the addon is left out\n",
+                      g_GoodListSource, __LINE__, reader->GetFileName(), nickname,
+                      reader->GetValueString(0));
+                continue;
+            }
             CacheString hp;
             hp.Value = StringAlloc(reader->GetValueString(1), false);
             int count = reader->GetValueInt(2);

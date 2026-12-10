@@ -26,11 +26,13 @@
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "Port/BitCast.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <utility>
 
 std::map<unsigned int, CSystemInfo> g_SystemInfos;
@@ -87,6 +89,9 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
             // "nickname = ...", "filename = ...", by position.
             reader->ReadValue();
             unsigned int encounterID = CreateID(reader->GetValueString());
+            // Kept for the error line below; the next read reuses the reader's value buffer.
+            char const* const nicknameValue = reader->GetValueString();
+            std::string const nickname(nicknameValue != nullptr ? nicknameValue : "");
             reader->ReadValue();
             char fileName[0x104];
             char const* fileNameValue = reader->GetValueString();
@@ -101,7 +106,16 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
             }
 
             INIReader encounterReader;
-            if (OpenContentDataINI(fileName, &encounterReader))
+            if (!OpenContentDataINI(fileName, &encounterReader))
+            {
+                // The zones that name this encounter leave it out (ZonePopulation::ParseValue).
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [EncounterParameters] %s names file %s, which "
+                        "cannot be opened; the encounter is left out\n",
+                        "SystemInfo.cpp", __LINE__, reader->GetFileName(), nickname.c_str(),
+                        fileName);
+            }
+            else
             {
                 // A repeated id keeps its node; the old object leaks, as in the original.
                 EncounterParameters* parameters =
@@ -1006,13 +1020,17 @@ SystemZone* CSystemInfo::FindSmallestZoneAt(Vector const* position)
     return best;
 }
 
-// For an unknown id the original copies the map's head node value (whatever the head holds);
-// the find() == end() dereference here faults instead. The copy is then assigned field by
-// field.
+// An unknown id gives false and leaves out untouched. The copy is assigned field by field.
 // Retail: 0x06f78ef0
-void CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* out)
+bool CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* out)
 {
-    EncounterParameters const found = *m_EncounterParameters->find(id)->second;
+    if (m_EncounterParameters == nullptr)
+        return false;
+    std::map<unsigned int, EncounterParameters*>::const_iterator const entry =
+        m_EncounterParameters->find(id);
+    if (entry == m_EncounterParameters->end() || entry->second == nullptr)
+        return false;
+    EncounterParameters const found = *entry->second;
     out->m_Nickname = found.m_Nickname;
     out->m_SystemID = found.m_SystemID;
     out->m_ZoneID = found.m_ZoneID;
@@ -1036,6 +1054,7 @@ void CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* o
              found.Factions.Items.begin();
          it != found.Factions.Items.end(); ++it)
         out->Factions.Items.insert(out->Factions.Items.end(), *it);
+    return true;
 }
 
 // Helpers local to this file.

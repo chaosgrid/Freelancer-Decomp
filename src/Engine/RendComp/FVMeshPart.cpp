@@ -15,6 +15,25 @@
 #include <cstdlib>
 #include <cstring>
 #include <new>
+#include <set>
+
+// Helpers local to this file.
+namespace
+{
+    // A part whose VMeshRef names mesh data that is not loaded has no vertices, faces or
+    // materials. Its face-group, triangle and index queries are refused, and the mesh data
+    // id is reported once.
+    void ReportMissingMeshData(const VmeshRef* ref)
+    {
+        static std::set<unsigned long> s_Reported;
+        if (!s_Reported.insert(ref->CRC).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: A VMesh part names mesh data 0x%08lx, which is not loaded; "
+                "the part has no geometry\n",
+                g_FileVMPartArch, __LINE__, ref->CRC);
+    }
+} // namespace
 
 // The vertex descriptor is left as allocated.
 // Retail: 0x06c30920
@@ -135,6 +154,11 @@ bool CFVMeshPart::ChannelPresent(unsigned int channelID) const
 // Retail: 0x06c31110
 int CFVMeshPart::TriangleCount() const
 {
+    if (m_Data == nullptr)
+    {
+        ReportMissingMeshData(m_Ref);
+        return 0;
+    }
     int total = 0;
     const VmeshFacegroup* facegroup = Facegroups() + m_Ref->FacegroupStart;
     for (int remaining = m_Ref->FacegroupCount; remaining > 0; --remaining)
@@ -411,6 +435,12 @@ int DACOM_API CFVMeshPartMesh::OpenFaceGroup(int index, int /*Mode*/)
         return -1;
     if ((unsigned int)index >= m_Owner->m_Ref->FacegroupCount)
         return -1;
+    // Every face-group query of the selection reads the mesh data.
+    if (m_Owner->m_Data == nullptr)
+    {
+        ReportMissingMeshData(m_Owner->m_Ref);
+        return -1;
+    }
     m_Owner->m_Cursor = index;
     return 0;
 }
@@ -706,6 +736,11 @@ int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int coun
     const unsigned int expected = m_Owner->m_Ref->IndexCount;
     if ((unsigned int)count != expected)
         return -1;
+    if (m_Owner->m_Data == nullptr)
+    {
+        ReportMissingMeshData(m_Owner->m_Ref);
+        return -1;
+    }
     const VmeshDataHeader* header = m_Owner->m_Data->Header;
     const unsigned int scaled =
         m_Owner->m_Ref->FacegroupStart + (unsigned int)header->FaceGroups * 2;

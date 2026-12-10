@@ -164,8 +164,9 @@ uint16_t IVP_Priority_Pool::Insert(void* Payload, float Key)
     NewEntry->Payload = Payload;
     NewEntry->ExpressNext = 0xfffe;
 
-    // Key <= PoolMinKey (or NaN) makes the entry the new head.
-    if (!(Key > PoolMinKey))
+    // Key <= PoolMinKey (or NaN) makes the entry the new head. In an empty pool the entry is
+    // the head whatever the key: the sorted insert below needs a live entry to start from.
+    if (!(Key > PoolMinKey) || PoolLiveIndex == 0xffff)
     {
         PoolMinKey = Key;
         NewEntry->Next = PoolLiveIndex;

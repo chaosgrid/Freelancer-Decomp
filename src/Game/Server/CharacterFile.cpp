@@ -63,6 +63,13 @@ namespace {
 // The __FILE__ every FDUMP in this family passes.
 char const* const g_PlayerDBSource = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp";
 
+// The fields of one value of a `log` line: data, type tag, flags.
+unsigned int const MISSION_LOG_VALUE_FIELDS = 3;
+
+// The accessory slots of a Costume.
+unsigned int const COSTUME_ACCESSORY_CAPACITY =
+    sizeof(Costume::AccessoryIDs) / sizeof(Costume::AccessoryIDs[0]);
+
 // ---------------------------------------------------------------------------
 // Every caller stores the result as a TString length.
 // ---------------------------------------------------------------------------
@@ -132,7 +139,9 @@ unsigned int CostumeTarget::FindAccessoryID(char const* name, char const* file) 
 // ---------------------------------------------------------------------------
 // One `log` line back into a FmtStr -- the inverse of the writer
 // Server_FormatMissionLogEntry ("%u, %u" then ", %u, %u, %u" per Val, recursing for
-// TAG_FMT_STR).
+// TAG_FMT_STR). A value needs three fields; a count past the fields the line holds ends the
+// entry there. A TAG_NAV_MARKER value's payload is a pointer the writer printed, so it gets
+// an empty NavMarker of its own.
 // ---------------------------------------------------------------------------
 // Retail: 0x06d4ca60
 FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index) {
@@ -144,6 +153,13 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index) {
     local.EndMadLib();
 
     for (int i = 0; i < count; ++i) {
+        if (index + MISSION_LOG_VALUE_FIELDS > reader.GetNumParameters()) {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: a log line counts %d values for text 0x%08x but "
+                  "holds only %d; the rest is left out\n",
+                  g_PlayerDBSource, __LINE__, reader.GetFileName(), count, madLibID, i);
+            break;
+        }
         int const data = reader.GetValueInt(index++);
         int const tag = reader.GetValueInt(index++);
         unsigned char const flags = (unsigned char)reader.GetValueInt(index++);
@@ -151,6 +167,13 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index) {
         if ((short)tag == FmtStr::TAG_FMT_STR) {
             // The Val below owns it (FmtStr::Val::~Val deletes a TAG_FMT_STR subtree).
             dataPointer = new FmtStr(ReadMissionLogEntry(reader, index));
+        } else if ((short)tag == FmtStr::TAG_NAV_MARKER) {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: a log line holds a nav marker for text 0x%08x, "
+                  "which a character file cannot restore; the marker is left empty\n",
+                  g_PlayerDBSource, __LINE__, reader.GetFileName(), madLibID);
+            // The Val below owns it (FmtStr::Val::~Val deletes a TAG_NAV_MARKER block).
+            dataPointer = new FmtStr::NavMarker();
         }
         FmtStr::Val* node = new FmtStr::Val((unsigned short)tag, dataPointer, flags);
         local.Append(node);
@@ -229,6 +252,15 @@ bool LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* 
     if (strcmp(suffix, "accessory") == 0) {
         unsigned int const id =
             holder.FindAccessoryID(reader.GetValueString(), file);
+        // A costume holds COSTUME_ACCESSORY_CAPACITY accessories; further lines are left out.
+        if (holder.Target->AccessoryCount >= COSTUME_ACCESSORY_CAPACITY) {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: [Player] has more than %u %s lines in one costume; "
+                  "accessory %s is left out\n",
+                  g_PlayerDBSource, __LINE__, file, COSTUME_ACCESSORY_CAPACITY,
+                  reader.GetNamePtr(), reader.GetValueString());
+            return true;
+        }
         holder.Target->AddAccessory(id); // an id of 0 (the miss above) is appended too
         return true;
     }
@@ -263,7 +295,7 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record
               g_PlayerDBSource, lineBeforeShip, name.Value);
         return;
     }
-    // No null test on GetShip.
+    // The ship exists: LoadSaveRecord stops at a ship_archetype that names none.
     Archetype::CShipArchetype const* ship = Archetype::GetShip(record.ShipArchetype);
     Archetype::CollisionGroup const* group = ship->GetGroupByName(name);
     if (group == nullptr) {
@@ -407,8 +439,15 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                     nickname.ID = CreateID(reader.GetValueString());
                     record.ShipArchetype = Archetype::GetShipID(nickname);
                 }
-                // No null test on GetShip.
+                // A character whose ship does not exist cannot be played; it is not loaded.
                 Archetype::CShipArchetype const* ship = Archetype::GetShip(record.ShipArchetype);
+                if (ship == nullptr) {
+                    g_Fdump(FDUMP_ERROR,
+                          "%s(%d) : *** ERROR: %s: [Player] ship_archetype = %s names no ship; "
+                          "the character is not loaded\n",
+                          g_PlayerDBSource, __LINE__, path, reader.GetValueString());
+                    return false;
+                }
                 ship->GetUndamagedCollisionGroupList(record.CollisionGroups);
                 ship->GetUndamagedCollisionGroupList(record.BaseCollisionGroups);
                 continue;

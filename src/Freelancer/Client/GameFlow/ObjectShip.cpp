@@ -641,7 +641,7 @@ void CObjectShip::MountEquipment(int combined, unsigned archID, unsigned short /
     }
     // Only an item that was not folded into an existing one.
     if (combined == 0)
-        m_Visuals.Attach(index, Archetype::GetEquipment(archID));
+        m_Visuals.Attach(index, EquipVisualSet::FindEquipment(archID, hardpoint->Value));
 }
 
 // Retail: 0x00447850

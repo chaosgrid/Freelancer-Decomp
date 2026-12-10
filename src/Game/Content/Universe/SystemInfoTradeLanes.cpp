@@ -100,7 +100,10 @@ namespace
 // Retail: 0x06f77090
 int CSystemInfo::RebuildTradeLanes()
 {
+    // The ring map points into m_TradeLanes, so it is rebuilt with the lanes: a ring that is
+    // gone since the last build has no lane.
     m_TradeLanes.clear();
+    m_TradeLaneByRing.clear();
 
     // Every trade lane ring of the system (any distance).
     unsigned int rings[0x80];

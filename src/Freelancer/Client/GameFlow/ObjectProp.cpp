@@ -304,9 +304,20 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
     m_Hardpoints = new CObjectPropHardpoints();
     m_Hardpoints->AnalyzeInstance(reinterpret_cast<long>(m_Instance));
 
+    // An item that names no equipment archetype is left out of the prop.
     std::vector<EquipDesc>::const_iterator it = loadoutMap->Items.begin();
     for (; it != loadoutMap->Items.end(); ++it)
+    {
+        if (Archetype::GetEquipment(it->GetArchID()) == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Loadout %s names equipment 0x%08x, which is not an equipment "
+                  "archetype; the item is left out\n",
+                  g_ObjectPropCpp, __LINE__, loadoutName, it->GetArchID());
+            continue;
+        }
         AttachEquipment(&*it, m_Hardpoints);
+    }
 }
 
 // Retail: 0x004468f0

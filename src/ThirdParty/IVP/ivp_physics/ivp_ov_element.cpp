@@ -362,8 +362,8 @@ void IVP_OV_Tree_Manager::remove_ov_element(IVP_OV_Element* Element)
     Element->node = nullptr;
 
     // An ordered remove-by-value: scan backward, decrement n_elems, then
-    // shift the tail down re-reading n_elems. A not-found element (index -1)
-    // still shrinks the vector, as in the original.
+    // shift the tail down re-reading n_elems. An element missing from its
+    // node leaves the node as it is.
     const uint16_t OldCount = Node->Elements.n_elems;
     int32_t Index = static_cast<int32_t>(OldCount) - 1;
     while (Index >= 0)
@@ -372,6 +372,8 @@ void IVP_OV_Tree_Manager::remove_ov_element(IVP_OV_Element* Element)
             break;
         --Index;
     }
+    if (Index < 0)
+        return;
 
     Node->Elements.n_elems = static_cast<uint16_t>(OldCount - 1);
     for (; Index < static_cast<int32_t>(Node->Elements.n_elems); ++Index)
@@ -910,8 +912,8 @@ IVP_OV_Tree_Manager::~IVP_OV_Tree_Manager()
 IVP_OV_Node::~IVP_OV_Node()
 {
     // Unlink from the parent: the same shape as remove_ov_element's inlined
-    // copy (backward scan, decrement, shift even when not found), as in the
-    // original.
+    // copy (backward scan, decrement, shift). A node missing from its
+    // parent's children leaves the parent as it is.
     if (Parent != nullptr)
     {
         const int32_t OldCount = static_cast<int32_t>(Parent->Children.n_elems);
@@ -923,9 +925,12 @@ IVP_OV_Node::~IVP_OV_Node()
             --Index;
         }
 
-        Parent->Children.n_elems = static_cast<uint16_t>(OldCount - 1);
-        for (; Index < static_cast<int32_t>(Parent->Children.n_elems); ++Index)
-            Parent->Children.elems[Index] = Parent->Children.elems[Index + 1];
+        if (Index >= 0)
+        {
+            Parent->Children.n_elems = static_cast<uint16_t>(OldCount - 1);
+            for (; Index < static_cast<int32_t>(Parent->Children.n_elems); ++Index)
+                Parent->Children.elems[Index] = Parent->Children.elems[Index + 1];
+        }
     }
 
     // Destroy every child. Taking element 0 repeatedly terminates because each

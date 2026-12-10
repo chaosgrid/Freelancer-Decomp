@@ -14,6 +14,8 @@
 #include <cstdio>
 #include <cstring>
 #include <new>
+#include <set>
+#include <string>
 
 namespace AlchemyImpl
 {
@@ -23,6 +25,34 @@ namespace AlchemyImpl
     // The node-name hash of the folder record whose node becomes the effect's transform node
     // (m_TransformExtra); the name behind it is not known.
     constexpr unsigned long TRANSFORM_FOLDER_NAME_HASH = 0xEE223B51;
+
+    // The source path every FDUMP report of this file names.
+    static const char g_FxEffectSource[] =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp";
+
+    // Every instance of an effect meets the same faults of its archetype; each is reported
+    // once per effect and node ids.
+    static bool IsFirstReport(IFxEffectArchetype* archetype, unsigned long firstID,
+                              unsigned long secondID)
+    {
+        static std::set<std::string> s_Reported;
+        char key[ALE_NAME_MAX + 24];
+        std::snprintf(key, sizeof(key), "%s/%08lx/%08lx", archetype->GetName(), firstID, secondID);
+        return s_Reported.insert(key).second;
+    }
+
+    // Reports one of the effect's node pairs (emitter to appearance, appearance to field)
+    // that cannot be bound.
+    static void ReportBadNodePair(IFxEffectArchetype* archetype, const ALERec8& pair,
+                                  const char* problem)
+    {
+        if (!IsFirstReport(archetype, pair.a, pair.b))
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: Effect %s pairs node 0x%08lx with node 0x%08lx, %s; the "
+                "pair is left out\n",
+                g_FxEffectSource, __LINE__, archetype->GetName(), pair.a, pair.b, problem);
+    }
 
     // Every node this object holds is an IGenericFx; the original calls their methods
     // straight off the stored pointer with no QueryInterface, so this is a cast.
@@ -192,7 +222,7 @@ namespace AlchemyImpl
             if (fx->SetNodeTransform(slotIndex, source) == GR_OK)
                 continue;
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp",
+                  g_FxEffectSource,
                   0x19e, "Failed to set node transform. Continuing.");
         }
         return GR_OK;
@@ -656,7 +686,7 @@ namespace AlchemyImpl
                 if (lookup < 0)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                          "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp",
+                          g_FxEffectSource,
                           0x113, "couldn't create instace of node\n");
                     return GR_GENERIC;
                 }
@@ -669,7 +699,7 @@ namespace AlchemyImpl
                 if (DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&node)) < 0)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                          "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp",
+                          g_FxEffectSource,
                           0x11d, "couldn't create instace of folder\n");
                     return GR_GENERIC;
                 }
@@ -706,7 +736,15 @@ namespace AlchemyImpl
             unsigned long index = 0;
             while (index < m_NodeCount && m_Nodes[index].ID != overrideID)
                 ++index;
-            m_TransformExtra = &m_Nodes[index];
+            // A transform folder naming no node of the effect leaves the effect without a
+            // transform node.
+            if (index < m_NodeCount)
+                m_TransformExtra = &m_Nodes[index];
+            else if (IsFirstReport(initialArchetype, overrideID, NODE_PARENT_ROOT))
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: Effect %s names node 0x%08lx as its transform node, "
+                        "which the effect does not have; the effect has no transform node\n",
+                        g_FxEffectSource, __LINE__, initialArchetype->GetName(), overrideID);
         }
         FXEffectNodeRec* const attachedEnd = AttachAlchemyTree(desc);
         BindRec8Associates(initialArchetype);
@@ -775,7 +813,10 @@ namespace AlchemyImpl
             IDAComponent* nodeA = FindNodeByID(rec8.a);
             // A pair naming a node this effect does not have is skipped.
             if (nodeA == nullptr)
+            {
+                ReportBadNodePair(initialArchetype, rec8, "but the effect has no node with the first id");
                 continue;
+            }
             FXTemporaryInterface emitter;
             FXTemporaryInterface appearance;
             if (nodeA->QueryInterface(Iids::g_FXEmitter,
@@ -784,9 +825,16 @@ namespace AlchemyImpl
                 appearance.Reset();
                 IDAComponent* nodeB = FindNodeByID(rec8.b);
                 if (nodeB == nullptr)
+                {
+                    ReportBadNodePair(initialArchetype, rec8, "but the effect has no node with the second id");
                     continue;
-                nodeB->QueryInterface(Iids::g_FXAppearance,
-                                      reinterpret_cast<void**>(&appearance.Value));
+                }
+                // An emitter paired with a node of another kind keeps no appearance. Two nodes
+                // of one name share their id, so the lookup can find either of them.
+                if (nodeB->QueryInterface(Iids::g_FXAppearance,
+                                          reinterpret_cast<void**>(&appearance.Value)) < 0)
+                    ReportBadNodePair(initialArchetype, rec8,
+                                      "but the second node is no appearance; two nodes may share one name");
                 AsFX(emitter.Value)->AssociateAppearance(appearance.Value);
                 continue;
             }
@@ -797,14 +845,25 @@ namespace AlchemyImpl
                 FXTemporaryInterface field;
                 IDAComponent* nodeB = FindNodeByID(rec8.b);
                 if (nodeB == nullptr)
+                {
+                    ReportBadNodePair(initialArchetype, rec8, "but the effect has no node with the second id");
                     continue;
-                nodeB->QueryInterface(Iids::g_FXField, reinterpret_cast<void**>(&field.Value));
+                }
+                // Every field an appearance holds is run on each update, so a node of another
+                // kind is not stored. Two nodes of one name share their id, so the lookup can
+                // find either of them.
+                if (nodeB->QueryInterface(Iids::g_FXField, reinterpret_cast<void**>(&field.Value)) < 0)
+                {
+                    ReportBadNodePair(initialArchetype, rec8,
+                                      "but the second node is no field; two nodes may share one name");
+                    continue;
+                }
                 AsFX(appearance.Value)->AssociateField(field.Value);
                 continue;
             }
 
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                  "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxEffect.cpp",
+                  g_FxEffectSource,
                   0x17b, "Unknown associate combination\n");
         }
     }

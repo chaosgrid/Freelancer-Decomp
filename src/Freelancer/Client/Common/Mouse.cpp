@@ -334,9 +334,26 @@ namespace
     void CreateDevice(bool buffered)
     {
         g_Mouse.DoubleClickTime = GetDoubleClickTime();
-        DirectInput8Create(GetModuleHandleA(nullptr), DIRECTINPUT_VERSION, IID_IDirectInput8A,
-                           reinterpret_cast<void**>(&g_Mouse.DirectInput), nullptr);
-        g_Mouse.DirectInput->CreateDevice(GUID_SysMouse, &g_Mouse.Device, nullptr);
+        // The game cannot be played without the mouse device.
+        HRESULT result = DirectInput8Create(GetModuleHandleA(nullptr), DIRECTINPUT_VERSION,
+                                            IID_IDirectInput8A,
+                                            reinterpret_cast<void**>(&g_Mouse.DirectInput),
+                                            nullptr);
+        if (FAILED(result) || g_Mouse.DirectInput == nullptr)
+        {
+            DACOM_FatalError(g_MouseCpp, __LINE__,
+                             "DirectInput 8 cannot be created (error 0x%08x); the game cannot go "
+                             "on without the mouse",
+                             (unsigned)result);
+        }
+        result = g_Mouse.DirectInput->CreateDevice(GUID_SysMouse, &g_Mouse.Device, nullptr);
+        if (FAILED(result) || g_Mouse.Device == nullptr)
+        {
+            DACOM_FatalError(g_MouseCpp, __LINE__,
+                             "DirectInput 8 has no system mouse device (error 0x%08x); the game "
+                             "cannot go on without the mouse",
+                             (unsigned)result);
+        }
         g_Mouse.Device->SetDataFormat(&c_dfDIMouse2);
 
         unsigned char const flags = (unsigned char)(g_Mouse.Flags | MOUSE_NEEDS_POLL);

@@ -371,6 +371,36 @@ namespace
         return true;
     }
 
+    // The fixed part of a TGA file before the image id.
+    static const unsigned long TGA_HEADER_SIZE = 18;
+
+    // Whether a TGA file of size bytes, with a supported header, holds everything
+    // DecodeTGATexture reads: the header, the image id, the palette of a colour-mapped image
+    // and height rows of pixels. Run-length packets are not decompressed, so a run-length file
+    // is shorter than its rows.
+    bool TGAImageFitsFile(const unsigned char* blob, unsigned long size)
+    {
+        unsigned long format = 0;
+        GetTGASourceFormat(blob, &format);
+        const long long width = (short)ReadU16(blob, 12);
+        const long long height = (short)ReadU16(blob, 14);
+        if (width < 0 || height < 0)
+            return false;
+        const long long pitch = (long long)((PixelFormatGetDesc(format)->Bpp + 7) >> 3) * width;
+        long long pixelStart = (long long)TGA_HEADER_SIZE + blob[0];
+        if ((blob[2] & 7) == TGA_COLOR_MAPPED)
+        {
+            const long long paletteEnd = pixelStart + 256LL * (blob[7] >> 3);
+            if (paletteEnd > (long long)size)
+                return false;
+            const long long mapEntries = (long long)(short)ReadU16(blob, 3) + (short)ReadU16(blob, 5);
+            if (mapEntries < 0)
+                return false;
+            pixelStart += mapEntries * 3;
+        }
+        return pixelStart + height * pitch <= (long long)size;
+    }
+
     Genresult PipeDestroyTexture(IRenderPipeline* pipeline, void* handle)
     {
         if (pipeline == nullptr)
@@ -1158,10 +1188,13 @@ namespace
         }
     };
 
+    // One mapped record per mip file, MIP0 to MIP9.
+    const int TGA_MIP_RECORD_COUNT = 10;
+
     TextureTGAMap* TGAMappedResources()
     {
         // Lazily constructed persistent records, kept also for failed mappings.
-        static TextureTGAMap records[10];
+        static TextureTGAMap records[TGA_MIP_RECORD_COUNT];
         return records;
     }
 
@@ -1199,6 +1232,13 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
             return -8; // Retail retains mappings and the find handle on this early return.
         }
         const int index = (signed char)findData.cFileName[3] - '0';
+        // Mip files are MIP0 to MIP9, one record each.
+        if (index < 0 || index >= TGA_MIP_RECORD_COUNT)
+        {
+            TextureTGAWarning(__LINE__, "load_tga_mips: %s: %s is no mip name from MIP0 to MIP9; "
+                              "the file is left out", name, findData.cFileName);
+            continue;
+        }
         if (index >= largestIndex)
             largestIndex = index;
         TextureTGAMap& map = maps[index];
@@ -1219,7 +1259,11 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
     unsigned long skip = 0;
     int levels = 0;
     const unsigned char* header = maps[0].View;
-    if (GetTGASourceFormat(header, &sourceFormat))
+    // MIP0 gives the texture's format and size; a texture without it is not created.
+    if (header == nullptr || maps[0].Size < TGA_HEADER_SIZE)
+        TextureTGAWarning(__LINE__, "load_tga_mips: %s: has no readable MIP0; the texture is not "
+                          "loaded", name);
+    else if (GetTGASourceFormat(header, &sourceFormat))
     {
         unsigned long width = (short)ReadU16(header, 12);
         unsigned long height = (short)ReadU16(header, 14);
@@ -1250,9 +1294,23 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
         const unsigned char* blob = maps[skip].View;
         if (blob == nullptr)
             continue;
+        const unsigned long size = maps[skip].Size;
+        if (size < TGA_HEADER_SIZE)
+        {
+            TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %lu holds %lu bytes, fewer than a "
+                              "TGA header; the mip is left out", name, skip, size);
+            continue;
+        }
         if (!IsTGAHeaderSupported(blob))
         {
             TextureTGAWarning(0x11b, "load_tga_mips: %s: mip invalid!", name);
+            continue;
+        }
+        if (!TGAImageFitsFile(blob, size))
+        {
+            TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %lu holds %lu bytes, fewer than "
+                              "its header describes (run-length TGA files are not supported); "
+                              "the mip is left out", name, skip, size);
             continue;
         }
         unsigned long uploadFormat = 0;
@@ -1269,7 +1327,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
         if (result < 0)
             TextureTGAWarning(0x125, "load_tga_mips: %s: dx couldnt load mip %d !", name, skip);
     }
-    for (int index = 0; index < 10; ++index)
+    for (int index = 0; index < TGA_MIP_RECORD_COUNT; ++index)
     {
         // Normal completion cleans only mapped records; atexit handles failed records.
         if (maps[index].View != nullptr)

@@ -17,6 +17,8 @@
 #include <cstring>
 #include <map>
 #include <new>
+#include <set>
+#include <string>
 
 
 // Helpers local to this file.
@@ -246,6 +248,27 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
 // BindTracks report.
 const char* const g_FdumpFileAnim =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\Anim.cpp";
+
+// Helpers local to this file.
+namespace
+{
+    // A playback whose animation bound none of its channels to the object has no longest
+    // channel to read the time or the play state from. Reported once per animation.
+    void ReportNoBoundChannel(const AnimPlayback* playback)
+    {
+        static std::set<std::string> s_Reported;
+        const char* const name = TextOrEmpty(playback->Name->Name);
+        if (!s_Reported.insert(name).second)
+            return;
+        char message[0x200];
+        _snprintf(message, sizeof(message),
+                  "%s binds none of its channels to the object it plays on; the animation has no "
+                  "time",
+                  name);
+        message[sizeof(message) - 1] = '\0';
+        FdumpAt(FDUMP_ERROR, g_FdumpFileAnim, __LINE__, message);
+    }
+} // namespace
 
 AnimNameEntry* FindAnimName(CAnimScript* script, unsigned long crc)
 {
@@ -587,6 +610,11 @@ unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float sp
 // Retail: 0x066127e0
 unsigned long AnimPlayback::EvalStoredTyped()
 {
+    if (LongestTyped == nullptr)
+    {
+        ReportNoBoundChannel(this);
+        return 0xFFFFFFFF;
+    }
     CTypedChannel* longest = LongestTyped;
     const float start = -2.0f;
     PlayHeader header;
@@ -669,6 +697,12 @@ void AnimPlayback::SetTypedTime(float time)
 // Retail: 0x066129f0
 float AnimPlayback::StoredDuration()
 {
+    // -1, the answer for an unknown playback.
+    if (LongestTyped == nullptr)
+    {
+        ReportNoBoundChannel(this);
+        return -1.0f;
+    }
     return LongestTyped->Time;
 }
 

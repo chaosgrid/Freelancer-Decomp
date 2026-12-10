@@ -22,12 +22,16 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include <set>
 
 // Types and helpers local to this file.
 namespace
 {
     // The most merged indices a cached wireframe may have; Build gives up above it.
     const int MAX_WIRE_INDICES = 16000;
+
+    // The source path the FDUMP lines carry.
+    const char g_PartCacheSource[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\cached_wire.cpp";
 
     // This file's lazily filled CI3DMathEngine (BuildFromWire, BuildFromMesh and
     // PartCache::Draw are its only users).
@@ -80,6 +84,22 @@ namespace
         unsigned byteIndex = 0;
         for (; byteIndex < rem; ++byteIndex)
             bytes[byteIndex] = 0xFF;
+    }
+
+    // The VMeshData CRCs LogBadWire has reported.
+    std::set<unsigned> g_ReportedBadWires;
+
+    // Logs a wire whose indices do not fit its mesh, once per VMeshData CRC.
+    void LogBadWire(unsigned meshCrc, unsigned meshVertex, unsigned meshVertices,
+                    unsigned remapCount)
+    {
+        if (!g_ReportedBadWires.insert(meshCrc).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: VMeshWire of VMeshData 0x%08x uses vertex %u of a mesh with "
+              "%u vertices or more than its %u remapped vertices; the part is left out of the "
+              "wireframe\n",
+              g_PartCacheSource, __LINE__, meshCrc, meshVertex, meshVertices, remapCount);
     }
 } // namespace
 
@@ -163,7 +183,8 @@ void PartCache::Clear()
     m_MergedIndices = nullptr;
 }
 
-// The wire is used untested.
+// A wire with no mesh or wire data is left empty; one whose indices do not fit its mesh is
+// logged and left empty.
 // Retail: 0x00405fb0
 void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
 {
@@ -230,6 +251,20 @@ void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
         {
             unsigned short rawIndex = partIndices[indexIter];
             unsigned short ibBias = partHeader->IBBias;
+            // A wire whose index lies past the mesh's vertices, or that uses more vertices
+            // than its remap count, is left out of the wireframe.
+            unsigned meshVertex = (unsigned)ibBias + (unsigned)rawIndex;
+            bool fits = meshVertex < headerVerts
+                && (remap[rawIndex] != 0xFFFF || compacted < m_VertexCount);
+            if (!fits)
+            {
+                LogBadWire(partHeader->CRC, meshVertex, headerVerts, m_VertexCount);
+                operator delete(remap);
+                Destroy();
+                m_VertexCount = 0;
+                m_IndexCount = 0;
+                return;
+            }
             unsigned short* remapSlot = remap + rawIndex;
             unsigned short mapped = *remapSlot;
             if (mapped == 0xFFFF)
@@ -609,7 +644,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     {
         g_Fdump(FDUMP_TRACE1,
               "%s(%d) : TRACE_1:General:%s",
-              "E:\\FL\\Scratch\\Source\\Client\\cmn\\cached_wire.cpp",
+              g_PartCacheSource,
               0xE0,
               "way too many indicies in the wireframe object");
         Clear();

@@ -23,6 +23,7 @@
 #include <map>
 #include <math.h>
 #include <memory>
+#include <set>
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
@@ -39,6 +40,9 @@ namespace Archetype
                 return value;
             return HP_TYPE_GUN;
         }
+
+        // The guns CGunArchetype::GetHPType has reported a missing projectile for.
+        std::set<unsigned> g_ReportedGunsWithoutProjectile;
     } // namespace
 
     // Retail: 0x062f6f90
@@ -334,7 +338,8 @@ namespace Archetype
 
     // Turret guns report HP_TYPE_TURRET; otherwise, if a projectile archetype is linked, it is
     // looked up in g_EquipmentDB and the linked munition's HPType field is returned (its
-    // GetHPType() is not called).
+    // GetHPType() is not called). A gun whose projectile does not exist fits no hardpoint
+    // (HP_TYPE_NONE); the silent lookup keeps the log to one line per gun.
     // Retail: 0x062f67f0
     HPAttachmentType CGunArchetype::GetHPType() const
     {
@@ -342,9 +347,18 @@ namespace Archetype
             return HP_TYPE_TURRET;
         if (ProjectileArchetype.IsEmpty())
             return HP_TYPE_NONE;
-        // A miss reads HPType through null, as in the original (a deterministic fault); no
-        // null test.
-        CEquipmentArchetype* found = g_EquipmentDB.Get(ProjectileArchetype.ID);
+        CEquipmentArchetype* found = g_EquipmentDB.Find(ProjectileArchetype.ID);
+        if (found == nullptr)
+        {
+            if (g_ReportedGunsWithoutProjectile.insert(Nickname.ID).second)
+            {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: [Gun] 0x%08x names projectile_archetype 0x%08x, which "
+                      "does not exist; the gun fits no hardpoint\n",
+                      g_ArchetypeSource, __LINE__, Nickname.ID, ProjectileArchetype.ID);
+            }
+            return HP_TYPE_NONE;
+        }
         return (HPAttachmentType)(static_cast<CMunitionArchetype*>(found))->HPType;
     }
 

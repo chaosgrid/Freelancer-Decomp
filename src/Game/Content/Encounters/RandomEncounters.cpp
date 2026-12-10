@@ -32,6 +32,7 @@
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
 #include "Port/MsvcrtCompat.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cmath>
@@ -39,6 +40,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <set>
 #include <string.h>
 
 // =======================================================================================
@@ -54,6 +56,25 @@ namespace
 
     // SYSTEM_ENTER restores tl_attack_chance only while it is at most this percentage.
     constexpr int TL_ATTACK_CHANCE_RESET_LIMIT = 50;
+
+    // The formation nicknames HasFormationLayout has reported.
+    std::set<unsigned int> g_ReportedFormations;
+
+    // Whether the formation line names a formation that formations.ini defines. A line that
+    // names none cannot lay its ships out; it is logged once per nickname.
+    bool HasFormationLayout(RandEncFormation const& formation)
+    {
+        if (formation.FormationArch != nullptr)
+            return true;
+        if (g_ReportedFormations.insert(formation.Nickname.ID).second)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: Random encounter formation 0x%08x does not exist; the "
+                    "formation is not spawned\n",
+                    "RandomEncounters.cpp", __LINE__, formation.Nickname.ID);
+        }
+        return false;
+    }
 
     // The weighted pick of RandEncPickWeighted (RandomEncounters.h).
     template <typename ElementType>
@@ -185,6 +206,8 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
     if (picked == Formations.end())
         return false;
     RandEncFormation& formation = *picked;
+    if (!HasFormationLayout(formation))
+        return false;
     if (count == -1)
     {
         int const range = formation.MaxCount - formation.MinCount + 1;
@@ -630,6 +653,9 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     if (picked == Formations.end())
         return true;
     RandEncFormation& formation = *picked;
+    // A formation line with no formation creates nothing, as a missing pick does.
+    if (!HasFormationLayout(formation))
+        return true;
 
     if (count == -1)
     {

@@ -315,12 +315,18 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
         }
         else if (reader.IsValue("shape"))
         {
-            // At most eight shapes (m_ExteriorShapes); a miss warns and stores null, the
-            // count goes up either way.
+            // At most eight shapes (m_ExteriorShapes); a miss is logged and stores null, the
+            // count goes up either way. Rebuild makes no bits while a shape is null.
             if (m_ExteriorShapeCount < 8)
             {
                 char const* const name = reader.GetValueString();
                 TexShape* const shape = m_Shapes.Find(name);
+                if (shape == nullptr)
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s: [Exterior] shape %s is in none of the "
+                            "nebula's texture panels; the nebula has no exterior bits\n",
+                            "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", __LINE__,
+                            reader.GetFileName(), name);
                 m_ExteriorShapes[m_ExteriorShapeCount] =
                     shape;
                 ++m_ExteriorShapeCount;
@@ -1391,6 +1397,16 @@ void CNebulaEffect::Rebuild()
     if ((double)g_NebulaDetail < 0.05 || m_Zone == nullptr)
         return;
 
+    // Every bit is drawn with a shape of [Exterior]: a nebula with no shape (no nebula file or
+    // no shape line), or with one that is in none of its texture panels, has no bits.
+    if (m_ExteriorShapeCount == 0)
+        return;
+    for (int i = 0; i < m_ExteriorShapeCount; ++i)
+    {
+        if (m_ExteriorShapes[i] == nullptr)
+            return;
+    }
+
     Vector const zonePos = m_Zone->GetPos();
 
     // Intermediates stay on the FPU.
@@ -1480,10 +1496,12 @@ void CNebulaEffect::Rebuild()
         bit->Axis.x = (float)sin(angle);
         bit->Axis.y = (float)cos(angle);
         bit->Axis.z = 0.0f;
-        // The weights accumulate on the FPU. No match leaves Shape as it was.
+        // The weights accumulate on the FPU. A pick past the last running sum (weights that
+        // are zero or no numbers) takes the last shape.
         int const rPick = rand();
         float const pick = (float)((double)rPick * 3.0517578125e-05f);
         int const weightCount = m_ExteriorShapeCount;
+        bit->Shape = m_ExteriorShapes[weightCount - 1];
         double running = 0.0f;
         for (int j = 0; j < weightCount; ++j)
         {

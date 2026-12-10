@@ -34,6 +34,7 @@
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"  // the records of controller messages 0x0d, 0x13, 0x39
 #include "Port/BitCast.h"
+#include "DACOM/DACOM.h"
 
 #include <cmath>
 #include <cstdint>
@@ -62,6 +63,10 @@ namespace
     // that timer cancels the player's music. g_ContentNextUniqueID is constant-initialised, so
     // it is ready before this dynamic initialiser runs.
     unsigned int g_SpaceSupportMusicTimerID = g_ContentNextUniqueID++;
+
+    // Whether PrepareLoot has reported the missing default loot record of commodities
+    // ([0]) and of equipment ([1]).
+    bool g_ReportedMissingDefaultLoot[2] = {false, false};
 
     struct CSpaceSupport : IDLL
     {
@@ -339,7 +344,10 @@ namespace
             current = next;
         }
 
-        // Neither caller tests the FindSystemInfo result.
+        // Neither caller tests the FindSystemInfo result; a ship in a system with no record
+        // keeps its loot as it is.
+        if (system == nullptr)
+            return;
         CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(shipID));
         if (ship == nullptr)
             return;
@@ -364,7 +372,7 @@ namespace
                  ++item)
             {
                 // The loot properties of the item's good, else the default commodity /
-                // equipment record (not null-tested).
+                // equipment record. With neither, the item is not dropped.
                 // The original keeps the previous item's values when a query fails; here each
                 // item starts at good 0, not a commodity.
                 unsigned int const archID = item->ArchID;
@@ -379,12 +387,22 @@ namespace
                         props = FindDefaultCommodityLootProps();
                     else
                         props = FindDefaultEquipmentLootProps();
+                    bool& reported = g_ReportedMissingDefaultLoot[commodity ? 0 : 1];
+                    if (props == nullptr && !reported)
+                    {
+                        reported = true;
+                        g_Fdump(FDUMP_ERROR,
+                                "%s(%d) : *** ERROR: lootprops.ini has no [mLootProps] %s; "
+                                "loot without its own record is not dropped\n",
+                                "SpaceSupport.cpp", __LINE__,
+                                commodity ? "default_commodity" : "default_equipment");
+                    }
                 }
 
                 int const count = item->Count;
                 int newCount = 0;
                 // Worth below drop_properties[1] (signed) -> 0.
-                if (worthValue >= props->MinWorth)
+                if (props != nullptr && worthValue >= props->MinWorth)
                 {
                     // The excess worth, per drop_properties[2], capped at the count, rounded;
                     // a divisor 0 keeps the count; no excess gives 0.

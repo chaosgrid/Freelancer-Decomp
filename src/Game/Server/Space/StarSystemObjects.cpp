@@ -33,6 +33,13 @@
 #include "Common/Ship.h"
 #include "Common/Solar.h"
 
+// Constants local to this file.
+namespace
+{
+    // The source file name this file's FDUMP lines carry.
+    char const* const STAR_SYS_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp";
+} // namespace
+
 // See StarSystem.h.
 // Retail: 0x06d08940
 bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
@@ -159,8 +166,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     FLIDMaker* const maker = FLIDMaker::GetInstance();
     if (maker == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x3aa,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", STAR_SYS_SOURCE, 0x3aa,
               "Failed to get instance of global ID maker.\n");
         return;
     }
@@ -455,13 +461,21 @@ namespace
 {
     // The loadout's items into the still-empty Equipment of CreateSolar's and CreateShip's
     // parms: VC6's vector operator=, of which only the reallocating branch for a non-empty
-    // source can run (an exactly-sized new block, End = Cap). Loadout::Get's result is not
-    // tested; a zero id leaves Equipment empty.
-    void CopyLoadout(EquipDescVector& equipment, unsigned int loadoutID)
+    // source can run (an exactly-sized new block, End = Cap). A zero id leaves Equipment empty;
+    // so does a loadout that does not exist, which is logged with the object's id.
+    void CopyLoadout(EquipDescVector& equipment, unsigned int loadoutID, unsigned int objID)
     {
         if (loadoutID == 0)
             return;
         Loadout::Map const* const map = Loadout::Get(loadoutID);
+        if (map == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Loadout 0x%08x of object 0x%08x does not exist; the "
+                  "object is created without it\n",
+                  STAR_SYS_SOURCE, __LINE__, loadoutID, objID);
+            return;
+        }
         int const count = (int)map->Items.size();
         if (count <= 0)
             return;
@@ -590,7 +604,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
         parms.SpaceCostume.AccessoryIDs[index] = req.CostumeAccessory[index];
 
-    CopyLoadout(parms.Equipment, req.LoadoutID);
+    CopyLoadout(parms.Equipment, req.LoadoutID, req.ObjID);
     parms.Equipment.Append(req.Equipment);
 
     parms.ArchGroupDescs = req.CollisionGroups;
@@ -694,7 +708,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
             parms.SpaceCostume.AccessoryIDs[index] = copy.CostumeAccessory[index];
 
-        CopyLoadout(parms.Equipment, copy.LoadoutID);
+        CopyLoadout(parms.Equipment, copy.LoadoutID, copy.ObjID);
         parms.Equipment.Append(copy.Equipment);
 
         parms.ArchGroupDescs = copy.CollisionGroups;

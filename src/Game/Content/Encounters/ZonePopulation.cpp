@@ -22,6 +22,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
+#include "DACOM/DACOM.h"
 
 #include <cstdlib>
 #include <utility>
@@ -31,6 +32,28 @@
 // The zone population block (ZonePopulation.h). The constructor is the member initialisers
 // of ZonePopulation.
 // ---------------------------------------------------------------------------------------
+
+// Helpers local to this file.
+namespace
+{
+    // Reads past the "faction" lines that follow an "encounter" line; the first other line is
+    // put back.
+    void SkipFactionLines(INIReader* reader)
+    {
+        for (;;)
+        {
+            INIReader::State saved;
+            reader->GetState(saved);
+            if (!reader->ReadValue())
+                return;
+            if (!reader->IsValue("faction"))
+            {
+                reader->SetState(saved);
+                return;
+            }
+        }
+    }
+} // namespace
 
 // Retail: 0x06ef9000
 bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, SystemZone* zone)
@@ -44,8 +67,20 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
         float const chance = reader->GetValueFloat(2);
 
         // The system's parameters for that id, bound to this zone and tagged with the level.
+        // An id with no [EncounterParameters] in the system leaves the encounter out, together
+        // with the "faction" lines that follow it.
         EncounterParameters parameters;
-        inSystem->GetEncounterParameters(encounterID, &parameters);
+        if (!inSystem->GetEncounterParameters(encounterID, &parameters))
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s line %d: [Zone] 0x%08x names encounter %s, which has "
+                    "no [EncounterParameters] in the system; the encounter is left out\n",
+                    "ZonePopulation.cpp", __LINE__, reader->GetFileName(), reader->GetLineNum(),
+                    zone->ZoneID, reader->GetValueString(0));
+            SkipFactionLines(reader);
+            PopulationKeysRead = true;
+            return true;
+        }
         parameters.SetZoneID(zone->ZoneID);
         parameters.ApplyDifficulty(level);
 

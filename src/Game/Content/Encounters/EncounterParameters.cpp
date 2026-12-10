@@ -28,10 +28,22 @@
 #include "Common/FixedString.h"
 #include "X86Math/X86Math.h"
 #include "Port/BitCast.h"
+#include "DACOM/DACOM.h"
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <set>
+
+// Variables local to this file.
+namespace
+{
+    // The source name of the error lines.
+    const char g_EncounterParametersSource[] = "EncounterParameters.cpp";
+
+    // The missing formations reported so far (one error line per formation id).
+    std::set<unsigned int> g_ReportedFormations;
+} // namespace
 
 // The defaults of one ship line; ParseSection builds one per ship_by_class /
 // ship_by_npc_arch line.
@@ -326,10 +338,71 @@ bool EncounterParameters::Load(INIReader* reader)
         }
     }
 
-    // Retail reads the first formation's ship vector through the begin pointer without
-    // testing it, so a file with no [EncounterFormation] faults there; operator[] on the
-    // empty vector fails the same way.
-    bool const hasShips = !m_Formations[0].Ships.empty();
+    // A file with no [EncounterFormation] has nothing to spawn: its permutations are dropped,
+    // and the default permutation below has no entries.
+    if (m_Formations.empty())
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: encounter 0x%08x has no [EncounterFormation]; it spawns "
+                "nothing\n",
+                g_EncounterParametersSource, __LINE__, reader->GetFileName(), m_Nickname.ID);
+        m_Permutations.clear();
+    }
+    bool const hasShips = !m_Formations.empty() && !m_Formations[0].Ships.empty();
+
+    // A permutation entry names a formation by its index; an index with no [EncounterFormation]
+    // is left out of its permutation.
+    int const formationCount = (int)m_Formations.size();
+    for (unsigned int line = 0; line < m_Permutations.size(); ++line)
+    {
+        std::vector<EncounterPermutationEntry>& entries = m_Permutations[line].Entries;
+        std::vector<EncounterPermutationEntry>::iterator entry = entries.begin();
+        while (entry != entries.end())
+        {
+            if (entry->FormationIndex >= 0 && entry->FormationIndex < formationCount)
+            {
+                ++entry;
+                continue;
+            }
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [Creation] permutation line %u names formation %d, but "
+                    "the file has %d [EncounterFormation] sections; the entry is left out\n",
+                    g_EncounterParametersSource, __LINE__, reader->GetFileName(), line + 1,
+                    entry->FormationIndex, formationCount);
+            entry = entries.erase(entry);
+        }
+    }
+
+    // feeling_to_formation names another formation by its index; with an index that has no
+    // [EncounterFormation] the faction is picked as if the line were missing.
+    for (unsigned int index = 0; index < m_Formations.size(); ++index)
+    {
+        EncounterFormation& formation = m_Formations[index];
+        if (formation.FeelingToFormation != 1)
+            continue;
+        if (formation.FeelingValue >= 0 && formation.FeelingValue < formationCount)
+            continue;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [EncounterFormation] %u names formation %d in "
+                "feeling_to_formation, but the file has %d; the line is ignored\n",
+                g_EncounterParametersSource, __LINE__, reader->GetFileName(), index,
+                formation.FeelingValue, formationCount);
+        formation.FeelingToFormation = 0;
+    }
+
+    // The first ship line of a formation gives its leader; with a minimum count below 1 a
+    // spawn can have no leader, and SpawnFormation drops such a spawn.
+    for (unsigned int index = 0; index < m_Formations.size(); ++index)
+    {
+        std::vector<EncounterShip> const& ships = m_Formations[index].Ships;
+        if (ships.empty() || ships.front().MinCount >= 1)
+            continue;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: the first ship line of [EncounterFormation] %u has a "
+                "minimum count of %d; a spawn without a ship from it is dropped\n",
+                g_EncounterParametersSource, __LINE__, reader->GetFileName(), index,
+                ships.front().MinCount);
+    }
 
     // No permutation -> one permutation {0, 1, ..., n-1}, weight 1.0.
     if (m_Permutations.empty())
@@ -346,6 +419,20 @@ bool EncounterParameters::Load(INIReader* reader)
         permutation.Entries = entries;
         permutation.Weight = 1.0f;
         m_Permutations.insert(m_Permutations.end(), 1, permutation);
+    }
+
+    // Refresh picks a permutation by weight; with weights that add up to 0 or less it picks
+    // none, and Spawn spawns nothing.
+    float weightSum = 0.0f;
+    for (std::vector<EncounterPermutation>::const_iterator it = m_Permutations.begin();
+         it != m_Permutations.end(); ++it)
+        weightSum += it->Weight;
+    if (!(weightSum > 0.0f))
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: the [Creation] permutation weights add up to %g; the "
+                "encounter spawns nothing\n",
+                g_EncounterParametersSource, __LINE__, reader->GetFileName(), (double)weightSum);
     }
     return hasShips;
 }
@@ -680,8 +767,11 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
                                 std::list<DensityRestriction> const* restrictions)
 {
     int result = 0;
-    // m_CurrentPermutation is dereferenced as is (Refresh leaves it at the end of the list
-    // only when every weight is 0).
+    // Refresh leaves m_CurrentPermutation at the end of the list when no weight lets it pick
+    // one (Load reports such a file); then nothing is spawned.
+    if (m_CurrentPermutation == nullptr ||
+        m_CurrentPermutation == m_Permutations.data() + m_Permutations.size())
+        return result;
     std::vector<EncounterPermutationEntry> const& entries = m_CurrentPermutation->Entries;
     for (std::vector<EncounterPermutationEntry>::const_iterator entry = entries.begin();
          entry != entries.end(); ++entry)
@@ -860,6 +950,14 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
     CSystemInfo* system = FindSystemInfo(&m_SystemID);
     SystemZone* zone = system->FindZone(m_ZoneID);
     BuildFormationBlocks(formation, blocks, zone, request->ControllerID);
+    // The first block leads the formation and carries its guide description. When the first
+    // ship line gives no ship (Load reports a minimum count below 1), no block can lead and
+    // nothing is spawned.
+    if (blocks->empty() || blocks->front().GuideDesc.Pointer == nullptr)
+    {
+        blocks->clear();
+        return;
+    }
     // Arrivals in single player: the first block's InitialLifeTime = 76.0f.
     if (pub::SinglePlayer() && request->Arrival && !blocks->empty())
         blocks->front().InitialLifeTime = 76.0f;
@@ -870,6 +968,25 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
                                              plan, &formation->Faction, blocks);
     if (!placed)
     {
+        blocks->clear();
+        return;
+    }
+
+    // A patrol_path leader follows the path of its placement; a placement other than cruising
+    // gives it none, and the formation is then not spawned.
+    CGuideDescBase const* leaderDesc = blocks->front().GuideDesc.Pointer;
+    if (leaderDesc != nullptr && leaderDesc->Type == GUIDE_TYPE_PATROL_PATH && plan->Path == nullptr)
+    {
+        // One error line per encounter.
+        static std::set<unsigned int> s_ReportedPathlessEncounters;
+        if (s_ReportedPathlessEncounters.insert(m_Nickname.ID).second)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: Encounter 0x%08x has behavior patrol_path and an arrival "
+                    "other than cruise; a formation placed that way has no path and is not "
+                    "spawned\n",
+                    g_EncounterParametersSource, __LINE__, m_Nickname.ID);
+        }
         blocks->clear();
         return;
     }
@@ -931,7 +1048,24 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
     else if (!formation->Formation.IsEmpty())
         formationID.ID = formation->Formation.ID;
     if (!formationID.IsEmpty() && blocks->size() > 1)
-        PlaceFormationBlocks(blocks, FindFormation(&formationID.ID), &placement);
+    {
+        // A formation that formations.ini does not define cannot lay the ships out; the
+        // formation is not spawned.
+        Formation* const layout = FindFormation(&formationID.ID);
+        if (layout == nullptr)
+        {
+            if (g_ReportedFormations.insert(formationID.ID).second)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: Encounter 0x%08x names formation 0x%08x, which does "
+                        "not exist; the encounter formation is not spawned\n",
+                        g_EncounterParametersSource, __LINE__, m_Nickname.ID, formationID.ID);
+            }
+            blocks->clear();
+            return;
+        }
+        PlaceFormationBlocks(blocks, layout, &placement);
+    }
 
     for (std::list<CContentNpcShipParams>::iterator block = blocks->begin(); block != blocks->end(); ++block)
         SpacePopClampBlockAttitudes(request->PlayerShip, &*block);

@@ -82,6 +82,11 @@ namespace
         {
             for (;;)
             {
+                // An empty pool has no synapse to fire.
+                if (Hull->Pool.PoolLiveIndex == 0xffff)
+                {
+                    break;
+                }
                 // The payload of the minimum entry.
                 IVP_Listener_Hull* Listener = static_cast<IVP_Listener_Hull*>(Hull->Pool.PoolEntries[Hull->Pool.PoolLiveIndex].Payload);
                 Listener->hull_limit_exceeded_event(Hull, DeltaStored);

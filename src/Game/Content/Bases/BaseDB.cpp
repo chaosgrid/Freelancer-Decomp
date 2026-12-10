@@ -17,6 +17,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
+#include "DACOM/DACOM.h"
 
 #include <cstring>
 #include <utility>
@@ -336,19 +337,30 @@ void CContentBase::Load(INIReader* reader)
         }
     }
 
-    // Every [BaseFaction] npc takes the faction as its affiliation. The original writes
-    // through the lower_bound result without a test; a miss lands in the value storage of
-    // the map's head node, which is never constructed or read, so the write has no
-    // observable effect. std::map has no head-node value, so the port skips it.
+    // Every [BaseFaction] npc takes the faction as its affiliation. An npc with no [GF_NPC]
+    // is left out of the faction, so that the bar population (BasePop) only draws NPCs that
+    // exist.
     for (std::vector<BaseFaction>::iterator factionIt = Factions.begin();
          factionIt != Factions.end(); ++factionIt)
     {
-        for (std::vector<unsigned int>::iterator npcID = factionIt->Npcs.begin();
-             npcID != factionIt->Npcs.end(); ++npcID)
+        std::vector<unsigned int>::iterator npcID = factionIt->Npcs.begin();
+        while (npcID != factionIt->Npcs.end())
         {
             std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(*npcID);
-            if (npcIt != Npcs.end())
-                npcIt->second.Desc.Affiliation = factionIt->Group;
+            if (npcIt == Npcs.end())
+            {
+                char baseNickname[0x40] = "";
+                unsigned int const baseID = BaseID;
+                pub::GetBaseNickname(baseNickname, sizeof(baseNickname), baseID);
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: mBases.ini: [mBase] %s: [BaseFaction] 0x%08x names "
+                        "npc 0x%08x, which has no [GF_NPC]; the npc is left out\n",
+                        "BaseDB.cpp", __LINE__, baseNickname, factionIt->Group, *npcID);
+                npcID = factionIt->Npcs.erase(npcID);
+                continue;
+            }
+            npcIt->second.Desc.Affiliation = factionIt->Group;
+            ++npcID;
         }
     }
 }

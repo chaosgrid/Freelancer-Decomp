@@ -726,12 +726,15 @@ void CostumeDescriptions::GetCostume(int nicknameID, Costume& out) const
     FillCostume(desc, out);
 }
 
+// A part id that names no body part counts as a part with no gender.
+// Retail: 0x062ffb90
 int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
 {
     // Costume is head/body/left/right; the maps are body/head/left/right.
     const unsigned partIDs[4] = {
         cost.PartIDs[1], cost.PartIDs[0], cost.PartIDs[2], cost.PartIDs[3],
     };
+    static char const* const SLOT_NAMES[4] = { "body", "head", "left hand", "right hand" };
     int gender = 0;
     int slot = 0;
     for (; slot < 4; ++slot)
@@ -740,8 +743,15 @@ int CostumeDescriptions::GetCostumeGender(Costume const& cost) const
         if (partID == 0)
             continue;
 
-        // As in the original, the found part is dereferenced without a null test.
         Bodypart const* const part = FindBodypart(slot, partID);
+        if (part == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Costume %s 0x%08x names no body part of the bodyparts "
+                  "file; it counts as a part with no gender\n",
+                  g_CharDescripSource, __LINE__, SLOT_NAMES[slot], partID);
+            continue;
+        }
         if (part->Sex == 0)
             continue;
 

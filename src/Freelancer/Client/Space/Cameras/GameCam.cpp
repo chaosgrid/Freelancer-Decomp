@@ -467,8 +467,8 @@ namespace
 
         const Vector playerPos = player->GetPosition();
 
-        // Pass 1: the object DB's spatial bucket (OBJ_SOLAR_NO_WAYPOINT_MASK, used unchecked),
-        // everything within 20000 of the player.
+        // Pass 1: the object DB's spatial bucket (OBJ_SOLAR_NO_WAYPOINT_MASK), everything within
+        // 20000 of the player. A system with no solar has no bucket and skips the pass.
         {
             ISpatialPartition* const bucket =
                 GetClientObjDB()->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
@@ -478,7 +478,7 @@ namespace
             SpatialQueryResult result;
             result.Capacity = 0x800;
             result.Count = 0;
-            if (SpatialFill(bucket, &query, &result) != 0)
+            if (bucket != nullptr && SpatialFill(bucket, &query, &result) != 0)
             {
                 for (unsigned index = 0; index < result.Count; ++index)
                 {

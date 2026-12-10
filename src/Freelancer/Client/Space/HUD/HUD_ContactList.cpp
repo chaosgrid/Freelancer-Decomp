@@ -1435,7 +1435,8 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
         }
 
         // Everything within 14000 of the player in the object DB's spatial bucket
-        // (OBJ_SOLAR_NO_WAYPOINT_MASK), large solars left out.
+        // (OBJ_SOLAR_NO_WAYPOINT_MASK), large solars left out. A system with no solar has no
+        // bucket and adds nothing here.
         ISpatialPartition* const spatial =
             GetClientObjDB()->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
         Geometry::Sphere query;
@@ -1444,7 +1445,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
         SpatialQueryResult result;
         result.Capacity = 0x800;
         result.Count = 0;
-        if (SpatialFill(spatial, &query, &result) != 0 && result.Count != 0)
+        if (spatial != nullptr && SpatialFill(spatial, &query, &result) != 0 && result.Count != 0)
         {
             for (unsigned item = 0; item < result.Count; ++item)
             {

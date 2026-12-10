@@ -367,24 +367,27 @@ void CFuse::Burn(float dt)
 // Retail: 0x062bdf50
 bool CFuse::UnBurn(unsigned short subObjID, float atTIn)
 {
-    // Every action in the window that reports itself triggered at all (the no-argument
-    // IsTriggered) is untriggered for subObjID, then the burn is removed.
+    // The burn is removed, then every action in its window that reports itself triggered at
+    // all (the no-argument IsTriggered) is untriggered for its sub-object. The removal comes
+    // first because an ignite_fuse action whose chain leads back to this fuse unlights it again
+    // from inside the loop; that inner call finds no burn and changes nothing.
     for (std::list<FuseBurn>::iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
         if (it->SubObjID != subObjID || !(it->IgniteT == atTIn))
             continue;
 
-        std::multimap<float, CFuseAction*>::iterator first = m_Actions.lower_bound(it->Lower);
-        std::multimap<float, CFuseAction*>::iterator last = m_Actions.upper_bound(it->Upper);
+        FuseBurn const burn = *it;
+        m_Burns.erase(it);
+
+        std::multimap<float, CFuseAction*>::iterator first = m_Actions.lower_bound(burn.Lower);
+        std::multimap<float, CFuseAction*>::iterator last = m_Actions.upper_bound(burn.Upper);
         for (std::multimap<float, CFuseAction*>::iterator actionIt = first; actionIt != last;
              ++actionIt)
         {
             CFuseAction* action = actionIt->second;
             if (action->IsTriggered())
-                action->UnTrigger(it->SubObjID);
+                action->UnTrigger(burn.SubObjID);
         }
-
-        m_Burns.erase(it);
         return true;
     }
     return false;
