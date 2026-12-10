@@ -5,28 +5,25 @@
 
 #pragma once
 
-// Retail 0x004582e0..0x004588ea, the singleton DAT_0066d320 -- the
-// table interface\InfocardMap.ini ([InfocardMapTable], `map = key, ids[, a, b, c]`) loads. The
-// key is an object's ids_info; the entry names a second ids appended to that object's info card
-// and switches the three base sections FUN_00476080 builds (read by the NavMap info card
-// FUN_00497970 and the two CHAR_infowindow builders).
-//
-// Retail object: operator_new(0x14) -- a VC6 std::map (allocator byte, head node +0x04, own nil
-// node +0x08, +0x0c byte, size +0x10) of key (node +0x0c) -> InfocardMapEntry (node +0x10).
+// The singleton g_InfocardMap holds the table interface\InfocardMap.ini ([InfocardMapTable],
+// `map = key, ids[, a, b, c]`) loads. The key is an object's ids_info; the entry names a second
+// ids appended to that object's info card and switches the three base sections of the info
+// card's base goods text (read by the NavMap info card and the two CHAR_infowindow builders).
 
 #include <map>
 
-// The value of one `map` line (node +0x10, 0x10 bytes). Each field is ftol of the line's value;
-// values 2..4 default to 1 when the line leaves them empty.
+// The value of one `map` line. Each field is ftol of the line's value; values 2..4 default to 1
+// when the line leaves them empty.
 struct InfocardMapEntry
 {
-    int ExtraIDs;   // +0x00 value 1: appended after the info text (FUN_00497970, visit bit 2)
-    int ShowEquipment; // +0x04 value 2: (visit & 8) && it -> FUN_00476080's 4th argument, the
-                    //       equipment list (ids 0x66a; NNHelpAppendBaseGoods)
-    int ShowCommodities; // +0x08 value 3: (visit & 4) && it -> 3rd argument, the commodity lists
-                    //       (ids 0x668 / 0x667)
-    int ShowShips; // +0x0c value 4: (visit & 0x10) && it -> 5th argument, the ships for sale
-                    //       (ids 0x669)
+    // Value 1: appended after the info text (visit bit 2).
+    int ExtraIDs;
+    // Value 2: with visit bit 8, the equipment list (ids 0x66a; NNHelpAppendBaseGoods).
+    int ShowEquipment;
+    // Value 3: with visit bit 4, the commodity lists (ids 0x668 / 0x667).
+    int ShowCommodities;
+    // Value 4: with visit bit 0x10, the ships for sale (ids 0x669).
+    int ShowShips;
 };
 
 struct InfocardMap
@@ -34,16 +31,15 @@ struct InfocardMap
     // Read interface\InfocardMap.ini into Entries (first line of a key wins).
     void Load();
 
-    // FUN_004582e0 is the map's clear, run by FUN_00458860 before the delete: the destructor.
     std::map<unsigned, InfocardMapEntry> Entries;
 };
 
 extern InfocardMap* g_InfocardMap;
 
-// FUN_00458790 (cdecl) -- make and load the singleton when there is none. Caller: FUN_0045a100.
+// Make and load the singleton when there is none.
 void InfocardMapCreate();
-// FUN_00458860 (cdecl) -- free the singleton. Caller: FUN_0045a140.
+// Free the singleton.
 void InfocardMapDestroy();
-// The entry of Key into *OutEntry; false without the singleton or the
+// The entry of key into *outEntry; false without the singleton or the
 // key.
 bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry);

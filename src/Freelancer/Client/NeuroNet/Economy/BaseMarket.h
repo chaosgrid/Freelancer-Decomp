@@ -6,14 +6,9 @@
 
 #pragma once
 
-// Every loaded base's runtime (the 0x4c-byte object FUN_004397a0 allocates, see
-// LocationController.cpp) carries at +0x30 a std::map from good id to ClientMarketGood,
-// constructed by FUN_0042abc0 and filled by FUN_00437de0 from the base's BaseData market with a
-// random price scale. FUN_0043a510 (GetClientLocationBaseMarket) hands out its address; the
-// methods below are thiscall on it.
-//
-// Map node: left +0x0, parent +0x4, right +0x8, key +0xc, value +0x10 (0x28 bytes), colour +0x38,
-// _Isnil +0x39.
+// Every loaded base's runtime (see LocationController.cpp) carries a std::map from good id to
+// ClientMarketGood, filled by ClientMarketFill from the base's BaseData market with a random
+// price scale. GetClientLocationBaseMarket hands out its address; the functions below work on it.
 
 #include "Common/BaseData.h"
 
@@ -22,60 +17,58 @@
 
 class BaseData;
 
-// The mapped value (0x28 bytes, copied as ten dwords).
+// The mapped value: one good of a base's market as the client keeps it.
 struct ClientMarketGood
 {
-    MarketGoodInfo Info; // +0x00 BaseData's entry, or {Id, GoodInfo price} when the base has none
-    int Stock;           // +0x1c 0x7f000000 when Info.MinInventory != 0 and Info.MaxInventory > 0
-    float PriceScale;    // +0x20 1 - variance + rand() / 32768 * 2 * variance
-    // +0x24 -- never written by FUN_00437de0 (the ten-dword copies take it from an unset stack
-    // slot) and never read by the market methods. Its low byte is NN_Dealer::CanBuyGood's result,
-    // stored by the dealer's list sorts (FUN_00482f10, FUN_00483230) and read by their
-    // comparisons; the list refresh FUN_00482a90 passes it on to the row.
+    MarketGoodInfo Info; // BaseData's entry, or {good id, CGoodInfo price} when the base has none
+    int Stock;           // 0x7f000000 when Info.MinInventory != 0 and Info.MaxInventory > 0
+    float PriceScale;    // 1 - variance + rand() / 32768 * 2 * variance
+    // Not read by the market functions. Its low byte is CNNDealer::CanBuyGood's result, stored by
+    // the dealer's list sorts (SortMarketGoodsByName, SortEquipmentMarketGoods) and read by their
+    // comparisons; RefreshMarketList passes it on to the row. The original leaves it unset in
+    // ClientMarketFill; here it starts at zero.
     unsigned CanBuyFlags;
 };
 
 typedef std::map<unsigned, ClientMarketGood> ClientMarket;
 
-// FUN_00437de0 (thiscall, RET 8) -- one entry per good of GoodList_get(), in list order: Base's
-// market entry (Base == null: the current base's BaseData, FUN_0043b630) or a default one, its
-// stock, and a price scale drawn with rand(). Existing entries are overwritten.
+// One entry per good of GoodListGet(), in list order: base's market entry (base == null: the
+// current base's BaseData, GetClientCurrentLocationBaseData) or a default one, its stock, and a
+// price scale drawn with rand(). Existing entries are overwritten.
 void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const* base);
 
-// Append to Out every entry with Stock > 0 whose good's
-// Category (GoodInfo +0x4c) is Category, in key order; the count appended.
+// Append to out every entry with Stock > 0 whose good's Category is category, in key order;
+// the count appended.
 int ClientMarketCollectCategory(ClientMarket const* market,
                                 std::list<ClientMarketGood const*>* out, unsigned category);
 
-// ftol(Price * priceScale) clamped to 9999999, a negative
+// ftol(Info.Price * PriceScale) clamped to 9999999, a negative
 // result 1.0; 0.0 for a good the market does not hold.
 float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID);
 
-// The entry's TransactionType (+0x10), -1 without an entry.
+// The entry's Info.Type, -1 without an entry.
 int ClientMarketGetTransactionType(ClientMarket const* market, unsigned goodID);
 
-// The entry's minLevel (+0x14), 0.0 without an entry.
+// The entry's Info.MinLevel, 0.0 without an entry.
 float ClientMarketGetMinLevel(ClientMarket const* market, unsigned goodID);
 
-// The entry's minRep (+0x18), -1.0 without an entry.
+// The entry's Info.MinRep, -1.0 without an entry.
 float ClientMarketGetMinRep(ClientMarket const* market, unsigned goodID);
 
-// The entry of GoodId (map node +0x10), null without one.
+// The entry of goodID, null without one.
 ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID);
 
-// FUN_00438220 (thiscall, RET 0xc; the market itself is not read) -- ask the server to sell the
-// player Count of GoodId at BaseId: IServer slot 45 GFGoodBuy({BaseId, 0, GoodId, Count}) with
-// the player's connection id.
+// Ask the server to sell the player count of goodID at baseID: IServer::GFGoodBuy({baseID, 0,
+// goodID, count}) with the player's connection id. The market itself is not read.
 void ClientMarketRequestBuy(ClientMarket const* market, unsigned baseID, unsigned goodID, int count);
 
-// FUN_00438270 (thiscall, RET 0xc; the market itself is not read) -- the reverse: IServer slot 46
-// GFGoodSell({BaseId, GoodId, Count}) with the player's connection id.
+// The reverse: IServer::GFGoodSell({baseID, goodID, count}) with the player's connection id. The
+// market itself is not read.
 void ClientMarketRequestSell(ClientMarket const* market, unsigned baseID, unsigned goodID, int count);
 
-// FUN_0043a510 (thiscall on DAT_00668708, RET 4) -- the market of BaseId's runtime (+0x30). On a
-// miss retail FDUMPs (LocationController.cpp:0x100) and reads through the null entry.
+// The market of baseID's runtime. On a miss the lookup reads through the null entry, as in the
+// original.
 ClientMarket* GetClientLocationBaseMarket(unsigned baseID);
 
-// FUN_0043b630 (thiscall on DAT_00668708) -- the BaseData of the base the player is at
-// (controller +0x34). Same miss behaviour.
+// The BaseData of the base the player is at. Same miss behaviour.
 BaseData* GetClientCurrentLocationBaseData();

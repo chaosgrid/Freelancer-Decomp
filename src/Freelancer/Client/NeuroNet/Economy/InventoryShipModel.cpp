@@ -1,18 +1,16 @@
-// The inventory window's ship model (InventoryShipModel, NN_Inventory +0x330) and the base
+// The inventory window's ship model (InventoryShipModel, a member of CNNInventory) and the base
 // market's resale values of a loadout and of a hull. See InventoryShipModel.h.
 //
-// Retail: freelancer.exe, FUN_004c6140..FUN_004c6f70 (the source file name is not known).
+// Retail: freelancer.exe (the source file name is not known).
 
 #include "InventoryShipModel.h"
 
-#include "NNInventory.h"        // NNItemFilterMode (FUN_0047e460), NN_FILTER_*,
-                                                  // NNListHasLauncherFor (FUN_00482d80)
+#include "NNInventory.h"
 #include "BaseMarket.h"
-#include "Core/Player.h"                    // GetPlayerHealthScale (FUN_004c4f70),
-                                                  // GetPlayerCollisionGroupList (FUN_004c3f00)
+#include "Core/Player.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "GameFlow/LocationController.h"
-#include "Interface/Controls/ShipViewControl.h"          // CShipViewControl, ShipViewEquipDescHPClass
+#include "Interface/Controls/ShipViewControl.h"
 #include "Interface/UISounds.h"
 #include "NeuroNet/NNMessaging.h"
 
@@ -27,9 +25,10 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------------------------
-// InventoryShipModel (+0x330)
+// InventoryShipModel
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x004c6140
 InventoryShipModel::InventoryShipModel()
     : ShipView(nullptr)
     , NameText(nullptr)
@@ -40,16 +39,17 @@ InventoryShipModel::InventoryShipModel()
     , Loadout()
     , DPConnect(0)
 {
-    // FUN_004c6140. Retail leaves +0x10 and +0x14 unwritten; the port zeroes them with the rest.
+    // The original leaves Toggle and InfoText unset; here they start at null with the rest.
     InfoText = nullptr;
 
-    // FUN_004c6250 inlined; the list is still empty and the view null.
+    // The list is still empty and the view null.
     Clear();
 }
 
+// Retail: 0x004c6200
 InventoryShipModel::~InventoryShipModel()
 {
-    // FUN_004c6200; the EquipDescList member's own destructor frees the list.
+    // The EquipDescList member's own destructor frees the list.
 }
 
 // Retail: 0x004c6250
@@ -75,7 +75,6 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
     if (shipArch == nullptr)
         return;
 
-    // FUN_004c6250's body, inlined in retail.
     Clear();
 
     DPConnect = newDPConnect;
@@ -107,9 +106,10 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
     DamageBar->SetProperty(WIN_PROP_TOOL_TIP, 0x408, 0);
 }
 
+// Retail: 0x004c63e0
 void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outUsed) const
 {
-    // FUN_004c63e0 (RET 8). The ship lookup is not null-tested.
+    // The ship lookup is not null-tested.
     *outCapacity = 0.0f;
     *outUsed = 0.0f;
     if (ShipArchID == 0)
@@ -118,9 +118,10 @@ void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outU
     *outUsed = Loadout.GetCargoSpaceOccupied();
 }
 
+// Retail: 0x004c6430
 bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
 {
-    // FUN_004c6430 (RET 8). Count 0 takes Desc's own count (read before the search).
+    // count 0 takes desc's own count (read before the search).
     unsigned take = (unsigned)count;
     if (take == 0)
         take = (unsigned)desc->Count;
@@ -147,9 +148,10 @@ bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
     return true;
 }
 
+// Retail: 0x004c64b0
 bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
 {
-    // FUN_004c64b0 (RET 0xc). Desc's count is swapped for Count while the copy is added.
+    // desc's count is swapped for count while the copy is added.
     if (desc == nullptr)
         return false;
     int add = count;
@@ -210,7 +212,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
             desc->SetCount(saved);
             if (playSound)
             {
-                // "insufficient_cargo_space" voice line (DAT_0067339c).
+                // "insufficient_cargo_space" voice line.
                 NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, 0);
             }
             return false;
@@ -263,7 +265,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
             if (desc->IsInternal())
                 PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
             else
-                PlayMountSound(desc->ArchID); // the same switch, inlined in retail
+                PlayMountSound(desc->ArchID);
         }
     }
 
@@ -272,15 +274,15 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
     return true;
 }
 
+// Retail: 0x004c6860
 void InventoryShipModel::PlayMountSound(unsigned archID)
 {
-    // FUN_004c6860; retail switches through the byte table 0x004c68e8.
     Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
     if (arch == nullptr)
         return;
     switch (arch->GetClassType())
     {
-    case Archetype::A_CLASS_EQUIPMENT:       // 6
+    case Archetype::A_CLASS_EQUIPMENT:
     case Archetype::A_CLASS_COMMODITY:
     case Archetype::A_CLASS_SCANNER:
     case Archetype::A_CLASS_LIGHT:
@@ -333,7 +335,7 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
         PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
         return;
     }
-    PlayMountSound(desc->ArchID); // the same switch, inlined in retail
+    PlayMountSound(desc->ArchID);
 }
 
 // Retail: 0x004c6a50
@@ -374,8 +376,7 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
 // Types and helpers local to this file.
 namespace
 {
-    // FUN_004c6b80's 0x90-byte sort record.
-    // Retail size 0x90.
+    // SortFrom's sort record.
     struct InventorySortRecord
     {
         EquipDesc const* Desc;
@@ -505,7 +506,7 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
     if (baseID == 0)
         return 0;
 
-    // The null test never fails (the market is runtime + 0x30).
+    // The null test never fails (the market is a member of the base's runtime).
     ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
     if (market == nullptr)
         return 0;
@@ -516,7 +517,7 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
          ++it)
     {
         EquipDesc const& item = *it;
-        CGoodInfo const* const good = GoodList::FindByArchetype(item.ArchID); // node +0xc
+        CGoodInfo const* const good = GoodList::FindByArchetype(item.ArchID);
         if (good == nullptr)
             continue;
         if (owner != nullptr && item.Owner != ownerTag)
@@ -526,9 +527,9 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
         if (saved != nullptr && saved->FindEquipmentItem(item.ID) == nullptr)
             held = false;
 
-        if (NNItemFilterMode(item.ArchID) != NN_FILTER_COMMODITY && !good->Combinable && held) // +0x70
+        if (NNItemFilterMode(item.ArchID) != NN_FILTER_COMMODITY && !good->Combinable && held)
         {
-            // Used goods (DAT_005d6d3c / DAT_005d1914).
+            // Used goods: 0.3 of the market price, rounded, times the count and the health.
             int const unit = (int)(
                 (double)ClientMarketGetPrice(market, good->ID) * 0.30000001192092896 +
                 0.4999989867210388);
@@ -558,12 +559,11 @@ int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
     CGoodInfo const* const good = GoodListGet()->FindByShipArch(shipArchID);
     if (good == nullptr)
         return 0;
-    int const price = (int)ClientMarketGetPrice(market, good->ID); // +0x48
+    int const price = (int)ClientMarketGetPrice(market, good->ID);
     if (!applyCondition)
         return price;
 
-    // Hull scale (FUN_004c4f70) and the mean collision-group health (FUN_004c3f00), 1.0
-    // without any.
+    // Hull scale and the mean collision-group health, 1.0 without any group.
     double const hullScale = (double)GetPlayerHealthScale();
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     double mean = 0.0;
@@ -579,7 +579,7 @@ int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
     else
         mean = 1.0;
 
-    // Two truncations; 0.8 is DAT_005d6d38.
+    // Two truncations.
     int const conditioned = (int)((double)price * mean * hullScale);
     return (int)((double)conditioned * 0.800000011920929);
 }

@@ -1,7 +1,7 @@
 // The dealer's item-stat and tip text builder: one branch per archetype kind, each appending its
 // lines to the output list. Declared in DealerEquipStats.h, which names the branch table.
 //
-// Retail: freelancer.exe, FUN_00484090.
+// Retail: freelancer.exe.
 
 #include "DealerEquipStats.h"
 
@@ -21,12 +21,12 @@
 // Helpers local to this file.
 namespace
 {
-    // The line and unit-suffix scratch are retail's shared DAT_0066fc60 / DAT_0066dc60
-    // (TextScratch.h). FUN_00484090 itself only ever writes 0xff chars into them.
+    // The line and unit-suffix scratch are the shared NeuroNet text buffers (TextScratch.h).
+    // This builder writes at most 0xff chars into them.
     wchar_t* const g_DealerStatLine = g_NNTextScratchB;
     wchar_t* const g_DealerStatUnit = g_NNTextScratchA;
 
-    // .rdata:DAT_005d1d00 / DAT_005d1cfc — thruster speed estimate.
+    // Thruster speed estimate: (max thrust + bias) * scale.
     const float THRUSTER_SPEED_BIAS = 48000.0f;
     const float THRUSTER_SPEED_SCALE = 0.0016666667f; // 1/600
 
@@ -91,7 +91,7 @@ namespace
         wcscat(dest, L"\n");
     }
 
-    // HpAttachmentType band → class IDS; returns 0 if outside the five special bands.
+    // HPAttachmentType band → class IDS; returns 0 if outside the five special bands.
     unsigned ClassIDsForHPType(HPAttachmentType hp)
     {
         const int value = (int)hp;
@@ -108,7 +108,7 @@ namespace
         return 0;
     }
 
-    // Tech level 1..10 inside a special band; 0 if unknown (matches jumptable case 10).
+    // Tech level 1..10 inside a special band; 0 outside the bands.
     int TechLevelForHPType(HPAttachmentType hp)
     {
         const int value = (int)hp;
@@ -286,7 +286,7 @@ namespace
         float explEnergy = 0.0f;
         LoadExplosionDamage(mun->ExplosionArch, explHull, explEnergy);
 
-        // Retail adds munition hull into the explosion-hull scratch before energy uses it.
+        // The munition's hull damage is added to the explosion's before the energy total uses it.
         const float hullTotal = explHull + mun->HullDamage;
         const float energyTotal =
             EnergyFromHullAndEnergy(hullTotal, explEnergy + mun->EnergyDamage);
@@ -294,8 +294,8 @@ namespace
         EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, hullTotal, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT, energyTotal, emitLabels, emitValues);
 
-        // Range lines. MuzzleVelocity kept separately; guided path leaves seekerRange on the
-        // FPU for the first displayed value.
+        // Range lines: the range and the muzzle velocity, or for a guided munition the seeker
+        // range and the guided range.
         const float muzzleVelocity = gun->MuzzleVelocity;
         const float simpleRange = mun->Lifetime * muzzleVelocity;
 
@@ -404,6 +404,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00484090
 void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
                                   bool emitValues)
 {

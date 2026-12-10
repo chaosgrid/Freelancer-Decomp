@@ -5,13 +5,10 @@
 
 #include "NNDealer.h"
 
-#include "BaseMarket.h"     // GetClientLocationBaseMarket (FUN_0043a510), the market
+#include "BaseMarket.h"
 #include "Interface/Controls/NNButtonControl.h"
-                                    // queries FUN_00438060 / 00438160 / 004381c0 / 00438220
 #include "Interface/Controls/CargoBarControl.h"
-#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830),
-                                    // GetPlayerBaseID (DAT_00673358 via FUN_004c4900),
-                                    // GetPlayerRepVibe (FUN_004c4670)
+#include "Core/Player.h"
 #include "Interface/EventHandler.h"
 #include "Space/HUD/WeaponGroups.h"
 #include "Common/Fonts/IDsStrings.h"
@@ -23,7 +20,7 @@
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/TextScratch.h"
-#include "Interface/Controls/NNTextControl.h"        // CNNTextControl::GetFontString (Font::String +0x334)
+#include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
@@ -31,9 +28,9 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"          // WireStaticControl::m_SoundSlot (+0x380)
+#include "Interface/Controls/WireControls.h"
 
-#include "Common/Archetype.h"       // Archetype::Gun / Munition (the equipment sort)
+#include "Common/Archetype.h"
 #include "Common/Constants.h"
 #include "Common/EqObjArchetype.h"
 #include "Common/GoodList.h"
@@ -53,18 +50,18 @@
 #include <wchar.h>
 #include <windows.h>
 
-// Retail WINFACTORY<NN_Dealer> "NN_Dealer" (static init FUN_004857f0, vftable 0x005d1d28,
-// Create FUN_00485860).
+// The window factory that makes "NN_Dealer".
 CWinfactory<CNNDealer> g_NNDealerFactory("NN_Dealer");
 
+// Retail: 0x0047fbe0
 CNNDealer::CNNDealer()
     : CNNInventory()
 {
-    // FUN_0047fbe0 (NN_Inventory's ctor inlined); FUN_00477ee0 runs a second time.
+    // The base constructor already ran it; it runs a second time.
     ResetFields();
 
-    // The control pointers +0x994..+0x9f0, +0x97c and +0x9fc are not
-    // written here in retail (operator_new memory); the port starts them at zero.
+    // The original leaves the control pointers, m_ShipPackageGoodID and
+    // m_PlayerShipTradeInValue unset; here they start at zero.
     m_ShipPackageGoodID = 0;
     m_WelcomeText = nullptr;
     m_WelcomeLine = nullptr;
@@ -91,9 +88,9 @@ CNNDealer::CNNDealer()
     m_ShipDealerShipPrice = nullptr;
     m_PlayerShipTradeInValue = 0;
 
-    TradeMode = TRADE_MODE_COMMODITY;      // +0x978
-    m_DealerMode = 1;    // +0x35c
-    Inventory = nullptr; // +0x974
+    TradeMode = TRADE_MODE_COMMODITY;
+    m_DealerMode = 1;
+    Inventory = nullptr;
     Quantity = 1;
     m_TransferPanelHidden = 1;
     m_PreviewingShip = 0;
@@ -102,8 +99,8 @@ CNNDealer::CNNDealer()
 
     m_BaseFeeling = GetBaseFactionFeeling();
 
-    // Single player asks for the rank level (FUN_004c55f0), multiplayer
-    // for the player stats (IServer slot 73, +0x124) with a zeroed 4-byte block.
+    // Single player asks for the rank level, multiplayer
+    // for the player stats (IServer::RequestPlayerStats) with a zeroed 4-byte block.
     if (SinglePlayer())
     {
         HUDMessageQueueRequestRankRefresh();
@@ -116,8 +113,9 @@ CNNDealer::CNNDealer()
 // Helpers local to this file.
 namespace
 {
-    // The TextControl idiom retail inlines after several creations: the label's Font::String (+0x334) goes
-    // multi-line and drops its layout, unless it already is. The factory's result is not tested.
+    // The text control step that follows several creations: the label's
+    // FontString goes multi-line and drops its layout, unless it already is. The factory's
+    // result is not tested.
     void NNDealerMakeMultiLine(CWinControl* control)
     {
         FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
@@ -125,14 +123,15 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00480d10
 void CNNDealer::CreateControls()
 {
-    // FUN_00480d10 -- every position is absolute (the dealer half of the screen); where x87 keeps
+    // Every position is absolute (the dealer half of the screen); where x87 keeps
     // an intermediate at extended precision across two operations, the port carries it in
-    // double. The results of the row controls are not kept: NN_Inventory's BindControls finds
+    // double. The results of the row controls are not kept: CNNInventory's BindControls finds
     // them by name.
-    float priceColumn = 0.025f; // [ESP+0x2c] (0x3ccccccd)
-    if (TradeMode == TRADE_MODE_COMMODITY)         // +0x978
+    float priceColumn = 0.025f;
+    if (TradeMode == TRADE_MODE_COMMODITY)
         priceColumn = 0.0f;
 
     // "m_PlayerTitle"; the result is not kept.
@@ -143,7 +142,7 @@ void CNNDealer::CreateControls()
     }
 
     // The price column's x.
-    float const priceX = priceColumn + 1.1290001f; // DAT_005d1cec, one ulp above 1.129f
+    float const priceX = priceColumn + 1.1290001f; // one ulp above 1.129f
 
     // The five item rows. Names count from 1, the row offset from 0.
     char name[0x100];
@@ -152,11 +151,11 @@ void CNNDealer::CreateControls()
         int const number = row + 1;
 
         // "m_ItemButton%d". The product is exact in double; x87 subtracts the
-        // double 0.131 (DAT_005d1538) from it before the float stores.
+        // double 0.131 from it before the float stores.
         sprintf(name, "ItemButton%d", number);
         double const rowOffset = (double)row * (double)(-0.068f);
         float const rowY = (float)rowOffset;
-        float const buttonY = (float)(rowOffset - 0.131); // [ESP+0x3c] / [ESP+0x70]
+        float const buttonY = (float)(rowOffset - 0.131);
         {
             Vector const buttonPosition = {0.903f, buttonY, 0.0f};
             Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
@@ -196,8 +195,7 @@ void CNNDealer::CreateControls()
                               0);
         }
 
-        // "ItemQuantity0%d". Its y is kept for the "good deal" marker
-        // ([ESP+0x3c]).
+        // "ItemQuantity0%d". Its y is kept for the "good deal" marker.
         sprintf(name, "ItemQuantity0%d", number);
         float const quantityY =
             (float)((double)rowY - (double)0.148f);
@@ -230,28 +228,28 @@ void CNNDealer::CreateControls()
                             0, &dealVector338);
     }
 
-    // The info card (FUN_005a10e0). "InfoCard_Info" is not kept; the three
-    // panes start hidden (flags bits 0..1 cleared). FUN_005a10e0's result is not tested.
+    // The info card. "InfoCard_Info" is not kept; the three panes start hidden and inactive.
+    // CreateRichTextWin's result is not tested.
     {
         Vector const infoOffset = {0.09f, -0.537f, 0.0f};
         CreateRichTextWin("InfoCard_Info", 1.09f, 0.255f, &infoOffset, true);
-        m_InfoCardFacts = CreateRichTextWin("InfoCard_Facts", 0.5f, 0.265f, &infoOffset, true); // +0x398
+        m_InfoCardFacts = CreateRichTextWin("InfoCard_Facts", 0.5f, 0.265f, &infoOffset, true);
         m_InfoCardFacts->HideAndDeactivate();
         Vector const statsOffset = {0.69f, -0.537f, 0.0f};
-        m_InfoCardStats = CreateRichTextWin("InfoCard_Stats", 0.29f, 0.265f, &statsOffset, true); // +0x39c
+        m_InfoCardStats = CreateRichTextWin("InfoCard_Stats", 0.29f, 0.265f, &statsOffset, true);
         m_InfoCardStats->HideAndDeactivate();
         Vector const valuesOffset = {0.99f, -0.537f, 0.0f};
-        m_InfoCardValues = CreateRichTextWin("InfoCard_Values", 0.17f, 0.265f, &valuesOffset, true); // +0x3a0
+        m_InfoCardValues = CreateRichTextWin("InfoCard_Values", 0.17f, 0.265f, &valuesOffset, true);
         m_InfoCardValues->HideAndDeactivate();
     }
 
-    // "Inventory_Scroll" (FUN_005a17e0); the result is not kept.
+    // "Inventory_Scroll"; the result is not kept.
     {
         Vector const scrollPosition = {1.2349f, -0.099f, 0.0f};
         CreateUIScroll("Inventory_Scroll", &scrollPosition, 0.019f, 0.335f, 0, 5, 5, 0);
     }
 
-    // "Inventory_Close" (FUN_005a0c90) -> +0x4d8.
+    // "Inventory_Close" -> m_CloseButton.
     {
         Vector const closePosition = {1.251f, -0.04f, 0.0f};
         Vector const closeHalfExtents = {0.02f, 0.02f, 0.0f};
@@ -260,7 +258,7 @@ void CNNDealer::CreateControls()
                                           nullptr, &closeHalfExtents, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
     }
 
-    // "m_WelcomeText" -> +0x994, multi-line.
+    // "m_WelcomeText", multi-line.
     {
         Vector const welcomePosition = {0.645f, -0.05f, 0.0f};
         m_WelcomeText = CreateTextControl("WelcomeText", "SubHeader", &welcomePosition, nullptr,
@@ -269,7 +267,7 @@ void CNNDealer::CreateControls()
     }
 
     // The ship dealer's welcome block sits higher.
-    float helpY = -0.2f;   // [ESP+0x24] (0xbe4ccccd)
+    float helpY = -0.2f;
     float lineY = -0.143f;
     if (TradeMode == TRADE_MODE_SHIP)
     {
@@ -277,7 +275,7 @@ void CNNDealer::CreateControls()
         lineY = -0.072f;
     }
 
-    // "m_WelcomeLine" -> +0x998.
+    // "m_WelcomeLine".
     {
         Vector const linePosition = {0.643f, lineY, 0.0f};
         Vector const lineHalfExtents = {0.0f, 0.0f, 0.0f};
@@ -289,8 +287,8 @@ void CNNDealer::CreateControls()
     }
 
     // The dealer's title (64 wchars) and the help ids.
-    // FUN_004347e0 failures leave an empty title.
-    wchar_t title[0x40]; // [ESP+0xc0]
+    // GetIDsStringWWithRawFallback failures leave an empty title.
+    wchar_t title[0x40];
     title[0] = 0;
     unsigned helpIDs = 0;
     if (TradeMode == TRADE_MODE_COMMODITY)
@@ -312,7 +310,7 @@ void CNNDealer::CreateControls()
         helpIDs = 0x47d;
     }
 
-    // "m_WelcomeHelp" -> +0x99c, multi-line.
+    // "m_WelcomeHelp", multi-line.
     {
         Vector const helpPosition = {0.657f, helpY, 0.0f};
         m_WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &helpPosition, nullptr, 0.35f,
@@ -320,20 +318,19 @@ void CNNDealer::CreateControls()
         NNDealerMakeMultiLine(m_WelcomeHelp);
     }
 
-    // FUN_0043bbe0 on DAT_00668708 -- the strid_name of the base the player is docked at; zero
-    // skips the block. With one, m_WelcomeText's text (property
-    // 0x1d, vt+0xa8) is the title alone for the ship dealer (TradeMode 2, EBP); otherwise the
-    // base name (64 wchars, empty when FUN_004347e0 fails) and the title go through ids 0x477
-    // (63 wchars, the result not tested) with swprintf into [ESP+0x344] (256 wchars), upper-cased
-    // by FUN_005b74d9 (the delay-loaded CharUpperW).
+    // The strid_name of the base the player is docked at; zero skips the block. With one,
+    // m_WelcomeText's text is the title alone for the ship dealer; otherwise the base name
+    // (64 wchars, empty when the lookup fails) and the title go through
+    // IDS_WELCOME_TO_THE_BASE (63 wchars, the result not tested) with swprintf into 256 wchars,
+    // upper-cased by CharUpperW.
     {
         int const baseIDs = GetClientCurrentBaseStridName();
         if (baseIDs != 0)
         {
             wchar_t const* welcomeString = title;
-            wchar_t baseName[0x40];      // [ESP+0x244]
-            wchar_t format[0x3f];        // [ESP+0x2c4]
-            wchar_t welcome[0x100];      // [ESP+0x344]
+            wchar_t baseName[0x40];
+            wchar_t format[0x3f];
+            wchar_t welcome[0x100];
             if (TradeMode != TRADE_MODE_SHIP)
             {
                 if (GetIDsStringWWithRawFallback((unsigned)baseIDs, baseName, 0x40) ==
@@ -384,8 +381,8 @@ void CNNDealer::CreateControls()
                                                      IDS_BUY, 0, 0);
     }
 
-    // The partner inventory's transfer panel, kept on this window
-    // (+0x364..+0x37c); NN_Inventory's SetProperty 0x48 copies them to the partner.
+    // The partner inventory's transfer panel, kept on this window;
+    // CNNInventory's SetProperty 0x48 copies them to the partner.
     {
         Vector const buttonPosition = {0.502f, -0.171f, 0.0f};
         Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
@@ -415,11 +412,11 @@ void CNNDealer::CreateControls()
         Vector const quantityPosition = {0.60899997f, -0.188f, 0.0f}; // one ulp below 0.609f
         m_TransferItemQuantity = CreateTextControl("TransferItemQuantity", "ItemName",
                                                  &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0,
-                                                 FONT_ALIGN_START, IDS_TIP_QUANTITY, 0); // +0x9d0
+                                                 FONT_ALIGN_START, IDS_TIP_QUANTITY, 0);
     }
     {
-        // A horizontal cargo bar with the empty mesh path DAT_005c865c and the
-        // colour DAT_00679bac for both states, then property 0x19 (0x10000, 0).
+        // A horizontal cargo bar with an empty mesh path and the green palette colour for both
+        // states, then WIN_PROP_RENDER_FLAGS with RENDER_ARG_NO_WIRE_RENDER.
         Vector const damagePosition = {0.502f, -0.19800001f, 0.001f}; // one ulp below -0.198f
         Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
         m_TransferItemDamage = CreateCargoBarControl("TransferItemDamage", "", &damagePosition,
@@ -429,7 +426,7 @@ void CNNDealer::CreateControls()
         m_TransferItemDamage->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
     }
     {
-        // x = the price column + 0.728 (the float at 0x005d1b40).
+        // x = the price column + 0.728.
         Vector const pricePosition = {priceColumn + 0.72800004f, -0.192f, 0.0f};
         m_TransferItemPrice = CreateTextControl("TransferItemPrice", "ItemName", &pricePosition,
                                               nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE, 0);
@@ -441,15 +438,15 @@ void CNNDealer::CreateControls()
             "TransferItemGoodDeal", "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",
             &dealPosition, nullptr, &dealHalfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
             &zeroVector);
-        m_TransferItemGoodDeal->HitPriority = 100; // +0x74, no null test
+        m_TransferItemGoodDeal->HitPriority = 100; // no null test
     }
 
     // The quantity panel's rows; the ship dealer's sit higher.
     float promptY = -0.26f;
-    float totalY = -0.461f;                  // [ESP+0x28]
-    float textY = -0.359f;                   // [ESP+0x24]
-    float sliderY = -0.28f;                  // [ESP+0x3c]
-    float priceY = -0.41f;                   // [ESP+0x2c]
+    float totalY = -0.461f;
+    float textY = -0.359f;
+    float sliderY = -0.28f;
+    float priceY = -0.41f;
     if (TradeMode == TRADE_MODE_SHIP)
     {
         totalY = -0.424f;
@@ -465,16 +462,16 @@ void CNNDealer::CreateControls()
                                            0.384f, 0.06f, 1.8f, IDS_SELECT_QUANTITY, FONT_ALIGN_CENTER, 0, 0);
     }
 
-    // "m_QuantitySlider" -> +0x9b8 (no null test before the two stores).
+    // "m_QuantitySlider" (no null test before the two calls).
     {
         Vector const sliderPosition = {0.494f, sliderY, 0.0f};
         m_QuantitySlider = CreateUIScroll("QuantitySlider", &sliderPosition, 0.314f, 0.019f, 0, 5, 1,
                                         1);
-        m_QuantitySlider->SetStepMode(true);  // +0x3b4 = 1
-        m_QuantitySlider->SetPageField(1.0f); // +0x3cc = 1.0f
+        m_QuantitySlider->SetStepMode(true);
+        m_QuantitySlider->SetPageField(1.0f);
     }
 
-    // "m_QuantityText" +0x9bc, "m_QuantityPrice" +0x9c0, "m_QuantityTotal" +0x9c4.
+    // "m_QuantityText", "m_QuantityPrice", "m_QuantityTotal".
     {
         Vector const textPosition = {0.706f, textY, 0.0f};
         m_QuantityText = CreateTextControl("QuantityText", "Normal", &textPosition, nullptr, 0.384f,
@@ -487,7 +484,7 @@ void CNNDealer::CreateControls()
                                           0.384f, 0.06f, 1.6f, IDS_TOTAL, FONT_ALIGN_START, 0, 0);
     }
 
-    // "m_TransferPriceText" (+0x380) and "m_QuantityTotalText" (+0x9c8).
+    // "m_TransferPriceText" and "m_QuantityTotalText".
     {
         Vector const pricePosition = {0.864f, priceY, 0.0f};
         m_TransferPriceText = CreateTextControl("TransferPriceText", "Normal", &pricePosition,
@@ -497,9 +494,8 @@ void CNNDealer::CreateControls()
                                               nullptr, 0.384f, 0.06f, 1.6f, 0, FONT_ALIGN_START, 0, 0);
     }
 
-    // "m_ErrorHelp" -> +0x9d4, multi-line, then property 0x33 with the colour
-    // {0xff, 0xff, 0xff, 0xff} ([ESP+0x40]) and 1.
-    unsigned char white[4] = {0xff, 0xff, 0xff, 0xff}; // [ESP+0x40]
+    // "m_ErrorHelp", multi-line, then WIN_PROP_COLOUR with opaque white.
+    unsigned char white[4] = {0xff, 0xff, 0xff, 0xff};
     {
         Vector const errorPosition = {0.645f, -0.072f, 0.0f};
         m_ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &errorPosition, nullptr, 0.352f,
@@ -514,8 +510,7 @@ void CNNDealer::CreateControls()
                                       0.06f, 1.8f, IDS_PLUS_SIGN, FONT_ALIGN_START, 0, 0);
     }
 
-    // "m_QuantityEdit" (FUN_005a0e90) -> +0x9cc, then properties 0x43 (1, 8)
-    // and 0x44 (1, 0).
+    // "m_QuantityEdit", then EDIT_PROP_EDITABLE (1, 8) and EDIT_PROP_DIGITS_ONLY (1, 0).
     {
         Vector const editPosition = {0.864f, textY, 0.0f};
         m_QuantityEdit = CreateEditControl("QuantityEdit", "Normal", &editPosition, nullptr, 0.384f,
@@ -524,10 +519,10 @@ void CNNDealer::CreateControls()
         m_QuantityEdit->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
     }
 
-    m_ContinueButton = nullptr;   // +0x9e0
-    m_ContinueText = nullptr;     // +0x9e4
-    m_ShipBuyProblem = nullptr;   // +0x9e8
-    m_BackToShipDealer = nullptr; // +0x9ec
+    m_ContinueButton = nullptr;
+    m_ContinueText = nullptr;
+    m_ShipBuyProblem = nullptr;
+    m_BackToShipDealer = nullptr;
     if (TradeMode != TRADE_MODE_SHIP)
         return;
 
@@ -548,7 +543,7 @@ void CNNDealer::CreateControls()
     if (GetPlayerShipArchetypeID() == 0)
         return;
 
-    // "m_BackToShipDealer" (FUN_005a0c90) -> +0x9ec.
+    // "m_BackToShipDealer".
     {
         Vector const backPosition = {1.21f, -0.04f, 0.0f};
         Vector const backHalfExtents = {0.02f, 0.02f, 0.0f};
@@ -564,8 +559,7 @@ void CNNDealer::CreateControls()
                                                 nullptr, 0.403f, 0.03f, 1.4f, IDS_SHIP_PRICE, FONT_ALIGN_CENTER, 0, 0);
     }
 
-    // "m_ShipBuyProblem" -> +0x9e8, multi-line, property 0x33 with the same
-    // white colour.
+    // "m_ShipBuyProblem", multi-line, WIN_PROP_COLOUR with the same white.
     {
         Vector const problemPosition = {0.474f, -0.431f, 0.0f};
         m_ShipBuyProblem = CreateTextControl("ShipBuyProblem", "SubHeader", &problemPosition, nullptr,
@@ -575,21 +569,22 @@ void CNNDealer::CreateControls()
     }
 }
 
+// Retail: 0x0047fef0
 void CNNDealer::Update()
 {
-    // FUN_0047fef0 (slot 11). The partner's visibility bit (flags bit 1) and,
-    // while it has none, this window's three info card panes.
+    // The partner's WIN3D_VISIBLE bit and, while it has no panes of its own, this window's three
+    // info card panes.
     if (Inventory != nullptr)
     {
         Flags = (unsigned char)((Flags & ~WIN3D_VISIBLE) | (Inventory->Flags & WIN3D_VISIBLE));
         if (Inventory->GetInfoCardFacts() == nullptr)
         {
-            Inventory->SetInfoCardPanes(m_InfoCardFacts, m_InfoCardStats, m_InfoCardValues); // +0x398..+0x3a0
+            Inventory->SetInfoCardPanes(m_InfoCardFacts, m_InfoCardStats, m_InfoCardValues);
         }
     }
 
-    // Every child -- bit0 ? slot 11 : slot 12, the next sibling read before
-    // the call.
+    // Every child -- Update when active, otherwise UpdateInactive; the next sibling is read
+    // before the call.
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
@@ -620,20 +615,20 @@ void CNNDealer::Update()
     m_ErrorHelp->Hide();
 
     // A selection here and on the partner; a
-    // window in dealer mode (+0x35c) tests its row, otherwise its item. The partner is not
-    // null-tested. The ship purchase step (+0x98c) counts as no selection.
+    // window in dealer mode (m_DealerMode) tests its row, otherwise its item. The partner is not
+    // null-tested. The ship purchase step (m_PreviewingShip) counts as no selection.
     bool const ownSelection =
         m_DealerMode != 0 ? m_SelectedIndex != -1 : GetSelectedItem() != nullptr;
     bool partnerSelection = Inventory->GetDealerMode() != 0 ? Inventory->GetSelectedIndex() != -1
                                                          : Inventory->GetSelectedItem() != nullptr;
-    bool anySelection = ownSelection || partnerSelection; // BL
+    bool anySelection = ownSelection || partnerSelection;
     if (m_PreviewingShip != 0)
     {
         anySelection = false;
         partnerSelection = false;
     }
 
-    // Property 1 (hide) on the welcome block with a selection, on the buy
+    // WIN_PROP_HIDE on the welcome block with a selection, on the buy
     // side without one here, on the sell side without one on the partner, on the transfer panel
     // without any.
     uintptr_t const hideWelcome = anySelection ? 1 : 0;
@@ -648,16 +643,16 @@ void CNNDealer::Update()
     m_SellText->SetProperty(WIN_PROP_HIDE, hideSell, 0);
     m_SellArrow->SetProperty(WIN_PROP_HIDE, hideSell, 0);
     m_BuySellTradeButton->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_TransferItemButton->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);   // +0x364
-    m_TransferItemView->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);     // +0x368
-    m_TransferItemMesh->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);     // +0x36c
-    m_TransferItemName->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);     // +0x370
-    m_TransferItemQuantity->SetProperty(WIN_PROP_HIDE, hideTransfer, 0); // +0x9d0
-    m_TransferItemDamage->SetProperty(WIN_PROP_HIDE, hideSell, 0);       // +0x374
-    m_TransferItemPrice->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);    // +0x378
+    m_TransferItemButton->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
+    m_TransferItemView->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
+    m_TransferItemMesh->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
+    m_TransferItemName->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
+    m_TransferItemQuantity->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
+    m_TransferItemDamage->SetProperty(WIN_PROP_HIDE, hideSell, 0);
+    m_TransferItemPrice->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
 
     // The good-deal marker only for the commodity dealer, whose trade button
-    // plays UI sound 0x25 on a buy (WireStaticControl +0x380).
+    // plays UI sound 0x25 on a buy.
     if (TradeMode != TRADE_MODE_COMMODITY)
     {
         m_TransferItemGoodDeal->HideAndDeactivate();
@@ -673,12 +668,12 @@ void CNNDealer::Update()
     m_QuantityText->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
     m_QuantityPrice->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
     m_QuantityTotal->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-    m_TransferPriceText->SetProperty(WIN_PROP_HIDE, hideTransfer, 0); // +0x380
+    m_TransferPriceText->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
     m_QuantityTotalText->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
     m_QuantityEdit->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
     m_PlusMinus->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
 
-    // The button's caption (property 3) and the plus / minus sign.
+    // The button's caption and the plus / minus sign.
     if (TradeMode == TRADE_MODE_SHIP)
         m_BuySellTradeButton->SetProperty(WIN_PROP_TOOL_TIP, 0x32d, 0);
     else
@@ -699,7 +694,7 @@ void CNNDealer::Update()
         m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
     }
 
-    int maxCount = 0; // [ESP+0x14]
+    int maxCount = 0;
     if (anySelection)
     {
         // The unit price, and a quantity of at least 1.
@@ -716,9 +711,9 @@ void CNNDealer::Update()
         {
             // How many can be bought / taken.
             maxCount = m_TransferItemMaxCount;
-            float rankRequired = 0.0f; // [ESP+0x1c]
-            // [ESP+0x18]: GetMaxBuyCount writes it; on the ship dealer's path retail leaves it
-            // uninitialised unless a cap below sets it -- the port starts it at 0 (no message).
+            float rankRequired = 0.0f;
+            // GetMaxBuyCount writes it; on the ship dealer's path the original leaves it unset
+            // unless a cap below sets it; here it starts at 0 (no message).
             int reason = 0;
             if (TradeMode != TRADE_MODE_SHIP)
             {
@@ -726,23 +721,22 @@ void CNNDealer::Update()
                 maxCount = GetMaxBuyCount(goodID, &reason);
                 if (reason == BUY_REASON_NONE || reason == BUY_REASON_NO_CREDITS)
                 {
-                    // Docked (DAT_0066873c, unsigned) at a base with a market
-                    // (FUN_0043a510 on DAT_00668708, null-tested).
+                    // Docked at a base with a market (null-tested).
                     unsigned const baseID = GetClientLocationCurrentBase();
                     ClientMarket* const market =
                         baseID != 0 ? GetClientLocationBaseMarket(baseID) : nullptr;
                     if (market != nullptr)
                     {
                         // The good's required rank, the
-                        // player's rank, the good's required feeling ([ESP+0x24]).
+                        // player's rank, the good's required feeling.
                         rankRequired = ClientMarketGetMinLevel(market, goodID);
                         int const rank = GetPlayerRankLevel();
                         float const feelingRequired = ClientMarketGetMinRep(market, goodID);
 
                         // In single player, a rank in 0..0x3e6 below the requirement (x87:
                         // only "less" is taken) --
-                        // reason 5; otherwise the base's feeling (+0x990) below the good's --
-                        // reason 6. Either leaves nothing to buy.
+                        // BUY_REASON_RANK_TOO_LOW; otherwise m_BaseFeeling below the good's --
+                        // BUY_REASON_FEELING_TOO_LOW. Either leaves nothing to buy.
                         if (SinglePlayer() && rank >= 0 && rank < 0x3e7 &&
                             (double)rank < (double)rankRequired)
                         {
@@ -756,14 +750,14 @@ void CNNDealer::Update()
                             maxCount = 0;
                         }
 
-                        // The partner's weapons / equipment filters (+0x32c
-                        // 0 or 2; the partner is not null-tested): no hardpoint for the good at
-                        // all (FUN_00585f20(GoodId, 1)) -- reason 7; with something to buy, no
-                        // free one (FUN_00585f20(GoodId, 0)) -- reason 8.
+                        // The partner's weapons / equipment filters (the partner is not
+                        // null-tested): no hardpoint for the good at all --
+                        // BUY_REASON_NO_HARDPOINT; with something to buy, no free one --
+                        // BUY_REASON_NO_FREE_HARDPOINT.
                         int const filter = Inventory->GetMode();
                         if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
                         {
-                            CShipViewControl* const view = Inventory->GetShip().ShipView; // +0x330
+                            CShipViewControl* const view = Inventory->GetShip().ShipView;
                             if (view->FindHardpointForGood(goodID, true) == nullptr)
                             {
                                 maxCount = 0;
@@ -791,11 +785,11 @@ void CNNDealer::Update()
                         Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(item->ArchID);
                         if (equipment != nullptr)
                         {
-                            float const volume = equipment->Volume; // +0x5c
+                            float const volume = equipment->Volume;
                             if (volume > 0.0f)
                             {
                                 float capacity = 0.0f;
-                                float used = 0.0f;     // [ESP+0x28]
+                                float used = 0.0f;
                                 Inventory->GetShip().GetCargoCapacityAndUsed(&capacity, &used);
                                 int const fit = (int)(
                                     ((double)capacity - (double)used) /
@@ -812,15 +806,15 @@ void CNNDealer::Update()
                     if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
                     {
                         Archetype::CShipArchetype const* const shipArch =
-                            Archetype::GetShip(Inventory->GetShip().ShipArchID); // +0x348
+                            Archetype::GetShip(Inventory->GetShip().ShipArchID);
                         if (shipArch != nullptr)
                         {
                             bool const nanobots = archID == g_NanobotArchID;
                             EquipDesc const* const carried =
                                 Inventory->GetShip().Loadout.FindMatchingCargo(archID, 0, 1.0f);
                             int const carriedCount = carried != nullptr ? carried->Count : 0;
-                            int const limit = nanobots ? shipArch->NanobotLimit       // +0x140
-                                                        : shipArch->ShieldBatteryLimit; // +0x144
+                            int const limit = nanobots ? shipArch->NanobotLimit
+                                                        : shipArch->ShieldBatteryLimit;
                             int const room = limit - carriedCount;
                             if (maxCount > room && limit >= 0)
                                 maxCount = room;
@@ -892,7 +886,7 @@ void CNNDealer::Update()
             if ((TradeMode == TRADE_MODE_COMMODITY || TradeMode == TRADE_MODE_EQUIPMENT) && Inventory != nullptr)
             {
                 EquipDesc* const partnerItem = Inventory->GetSelectedItem();
-                if (partnerItem != nullptr && partnerItem->Mission) // +0x18
+                if (partnerItem != nullptr && partnerItem->Mission)
                     ShowErrorText(IDS_ERR_MISSION_CARGO_NOT_SELLABLE, 0);
             }
             Archetype::CEquipmentArchetype* const shown = Archetype::GetEquipment(m_TransferItemArchID);
@@ -911,7 +905,8 @@ void CNNDealer::Update()
     }
 
     // The ship dealer's help, price and "not enough credits" line. The
-    // partner, +0x9f0 and (on the second path) +0x9e8 are not null-tested.
+    // partner, m_ShipDealerShipPrice and (on the second path) m_ShipBuyProblem are not
+    // null-tested.
     if (TradeMode == TRADE_MODE_SHIP)
     {
         if (m_SelectedIndex == -1 && Inventory->GetSelectedIndex() == -1)
@@ -924,13 +919,13 @@ void CNNDealer::Update()
         int const partnerResale = NNLoadoutResaleValue(&Inventory->GetShip().Loadout, &Inventory->GetShip(),
                                                        &Inventory->GetSavedLoadout());
         int shipPrice = m_ShipHullPrice - ownResale + partnerResale;
-        if (shipPrice < 0) // JNS
+        if (shipPrice < 0)
             shipPrice = 0;
         FormatGroupedNumber(m_ToolTipText, shipPrice, IDS_SHIP_PRICE);
         m_ShipDealerShipPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
 
         int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
-        if (m_ShipBuyProblem != nullptr && cost > (int)GetPlayerCredits()) // JLE
+        if (m_ShipBuyProblem != nullptr && cost > (int)GetPlayerCredits())
         {
             m_ContinueButton->Hide();
             m_ContinueText->Hide();
@@ -947,7 +942,7 @@ void CNNDealer::Update()
         }
     }
 
-    // The partner just traded (+0x3b8) -- the buy / sell controls hide.
+    // The partner just traded -- the buy / sell controls hide.
     if (Inventory->GetTradePending() != 0)
     {
         m_BuySellTradeButton->Hide();
@@ -981,7 +976,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-        // The row hover goes to NN_Inventory (FUN_00479d10).
+        // The row hover goes to CNNInventory.
         return CNNInventory::SetProperty(msg, a, b);
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
@@ -1047,12 +1042,12 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // A slider moved -- the list scroll or the quantity slider.
         CWinControl* const slider = reinterpret_cast<CWinControl*>(a);
-        if (slider == m_InventoryScroll) // +0x3d0
+        if (slider == m_InventoryScroll)
         {
             m_FirstRow = (int)b;
             return 0;
         }
-        if (slider != m_QuantitySlider) // +0x9b8
+        if (slider != m_QuantitySlider)
             return 0;
         Quantity = (int)b;
         if (Quantity < 0)
@@ -1090,19 +1085,19 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_NOTIFY_CLICK:
     {
         CWinControl* const control = reinterpret_cast<CWinControl*>(a);
-        if (control == m_CloseButton) // +0x4d8
+        if (control == m_CloseButton)
         {
             NNMainButtonOnModalOpen();
             return 1;
         }
-        if (control == m_BackToShipDealer) // +0x9ec
+        if (control == m_BackToShipDealer)
         {
             NNMainButtonOnModalOpen();
-            // FUN_00442200(7) -- the NavBar activates its ship dealer tab.
+            // The NavBar activates its ship dealer tab.
             CNavBar::OpenButton(7);
             return 1;
         }
-        if (control == m_ContinueButton && Inventory != nullptr) // +0x9e0
+        if (control == m_ContinueButton && Inventory != nullptr)
         {
             if (GetPlayerShipArchetypeID() == 0)
             {
@@ -1114,7 +1109,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
             BuyShip();
             return 1;
         }
-        if (control == m_BuySellTradeButton) // +0x9b0
+        if (control == m_BuySellTradeButton)
         {
             if (TradeMode == TRADE_MODE_SHIP)
             {
@@ -1137,8 +1132,8 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
                         if (partner->Dealer->m_Ship.AddItem(item, count, true))
                             partner->GetShip().RemoveItem(item, count);
                         partner->ClearSelection();
-                        partner->ClearSelectedItem();         // +0x4f4
-                        partner->Dealer->ClearSelectedItem(); // dealer +0x4f4
+                        partner->ClearSelectedItem();
+                        partner->Dealer->ClearSelectedItem();
                     }
                 }
             }
@@ -1193,7 +1188,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 Inventory->SetMode(m_Mode, true);
             return 0;
         }
-        if (control == m_Ship.InfoText) // +0x344 "ShipView_Info"
+        if (control == m_Ship.InfoText) // "ShipView_Info"
         {
             SelectDealerRow(-1, 1);
             m_ShowShipInfoCard = 1;
@@ -1206,54 +1201,54 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x0047fd50
 void CNNDealer::ShowErrorText(unsigned ids, int arg)
 {
-    // FUN_0047fd50 (RET 8). No control pointer is null-tested.
-    m_ErrorHelp->Show(); // +0x9d4 shown
+    // No control pointer is null-tested.
+    m_ErrorHelp->Show();
 
-    // Hide the rest (property 1, 1).
-    m_BuyText->Hide();            // +0x9a0
-    m_BuyArrow->Hide();           // +0x9a4
-    m_SellText->Hide();           // +0x9a8
-    m_SellArrow->Hide();          // +0x9ac
-    m_BuySellTradeButton->Hide(); // +0x9b0
-    m_QuantityPrompt->Hide();     // +0x9b4
-    m_QuantitySlider->Hide();     // +0x9b8
-    m_QuantityText->Hide();       // +0x9bc
-    m_QuantityPrice->Hide();      // +0x9c0
-    m_QuantityTotal->Hide();      // +0x9c4
-    m_TransferPriceText->Hide();  // +0x380
-    m_QuantityTotalText->Hide();  // +0x9c8
-    m_QuantityEdit->Hide();       // +0x9cc
-    m_PlusMinus->Hide();          // +0x9d8
+    // Hide the rest.
+    m_BuyText->Hide();
+    m_BuyArrow->Hide();
+    m_SellText->Hide();
+    m_SellArrow->Hide();
+    m_BuySellTradeButton->Hide();
+    m_QuantityPrompt->Hide();
+    m_QuantitySlider->Hide();
+    m_QuantityText->Hide();
+    m_QuantityPrice->Hide();
+    m_QuantityTotal->Hide();
+    m_TransferPriceText->Hide();
+    m_QuantityTotalText->Hide();
+    m_QuantityEdit->Hide();
+    m_PlusMinus->Hide();
 
-    // No argument -- the ids goes to the control as is (property 0x1e).
+    // No argument -- the ids goes to the control as is.
     if (arg == 0)
     {
         m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
         return;
     }
 
-    // The ids' string (FUN_004347e0, DAT_006119f8 wchars into
-    // DAT_0066dc60) is the format of swprintf into DAT_0066fc60 (property 0x1d).
+    // The ids' string (into g_NNTextScratchA) is the format of swprintf into g_NNTextScratchB.
     GetIDsStringWWithRawFallback(ids, g_NNTextScratchA, g_NNTextScratchCapacity);
     swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, arg);
     m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 }
 
+// Retail: 0x00482120
 void CNNDealer::SelectDealerRow(int row, int /*Unused*/)
 {
-    // FUN_00482120 (RET 8). The second argument is never read.
+    // The second argument is never read.
     SelectRow(row, 1);
 
     // Quantity 1 on the slider and the edit box.
     Quantity = 1;
     m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, 1, 0);
-    swprintf(m_ToolTipText, 0xff, L"%d", Quantity); // PTR_DAT_005d0ec4, into +0x508
+    swprintf(m_ToolTipText, 0xff, L"%d", Quantity);
     m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
 
-    // The row's item on the ship model; the flag byte reuses the first
-    // argument's slot ([ESP+0x10]).
+    // The row's item on the ship model.
     bool const flag = TradeMode == TRADE_MODE_SHIP || TradeMode == TRADE_MODE_EQUIPMENT;
     EquipDesc* const item = GetSelectedItem();
     m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->ArchID) : NN_FILTER_NONE);
@@ -1262,7 +1257,7 @@ void CNNDealer::SelectDealerRow(int row, int /*Unused*/)
     if (Inventory != nullptr && TradeMode == TRADE_MODE_COMMODITY && Inventory->GetMode() != NN_FILTER_COMMODITY)
         Inventory->SetMode(NN_FILTER_COMMODITY, false);
 
-    // The partner's +0x394 names the hardpoint the selected good would go
+    // The partner's pending mount hardpoint names the hardpoint the selected good would go
     // on (this dealer's weapons / equipment filters).
     if (Inventory != nullptr)
     {
@@ -1277,8 +1272,7 @@ void CNNDealer::SelectDealerRow(int row, int /*Unused*/)
         }
     }
 
-    // The partner's selection is cleared (the inlined sequence, including
-    // its dealer's +0x4e8 / +0x4ec).
+    // The partner's selection is cleared, its dealer's included.
     if (Inventory != nullptr)
         Inventory->ClearSelection();
 }
@@ -1286,27 +1280,26 @@ void CNNDealer::SelectDealerRow(int row, int /*Unused*/)
 // Retail: 0x00483ae0
 void CNNDealer::BuyShip()
 {
-    // Retail reads the partner window (+0x974) here and below without a test; the port leaves
-    // without a purchase when there is none, as RestorePlayerShipView does.
+    // The original reads the partner window here and below without a test; here a missing one
+    // leaves without a purchase, as RestorePlayerShipView does.
     if (Inventory == nullptr)
         return;
 
-    // FUN_00483ae0. The cost: the package's price less the old ship's trade-in, less what the
+    // The cost: the package's price less the old ship's trade-in, less what the
     // market pays for this window's loadout, plus what it pays for the partner's.
     int const ownResale = NNLoadoutResaleValue(&m_Ship.Loadout, &m_Ship,
                                                &Inventory->GetSavedLoadout());
     int const partnerResale = NNLoadoutResaleValue(&Inventory->GetShip().Loadout, &Inventory->GetShip(),
                                                    &Inventory->GetSavedLoadout());
     int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
-    if ((int)GetPlayerCredits() < cost) // FUN_004c4ce0, signed (JGE)
+    if ((int)GetPlayerCredits() < cost) // signed
     {
-        // FUN_00489e80(DAT_00671c74, 0) -- the "not_enough_money" voice.
+        // The "not_enough_money" voice.
         NNVoiceEnqueue(g_NNVoiceNotEnoughMoneyID, 0);
         return;
     }
 
-    // FUN_0043a510(DAT_0066873c) on DAT_00668708 (not null-tested), then
-    // FUN_00438220(base, +0x97c, 1) -- the server is asked to sell the player the package.
+    // The market is not null-tested; the server is asked to sell the player the package.
     {
         unsigned const baseID = GetClientLocationCurrentBase();
         ClientMarketRequestBuy(GetClientLocationBaseMarket(baseID), baseID,
@@ -1316,14 +1309,14 @@ void CNNDealer::BuyShip()
     // The new loadout is the partner's (it shows the new ship); the ship
     // archetype is this window's.
     EquipDescList newLoadout = Inventory->GetShip().Loadout; // std::list copy ctor
-    unsigned const shipArchID = m_Ship.ShipArchID;      // +0x348
+    unsigned const shipArchID = m_Ship.ShipArchID;
 
     // The player's collision groups, every one at full health.
     std::list<CollisionGroupDesc> groups;
     std::list<CollisionGroupDesc> const& playerGroups = GetPlayerCollisionGroupList();
     groups.insert(groups.begin(), playerGroups.begin(), playerGroups.end());
     for (std::list<CollisionGroupDesc>::iterator it = groups.begin(); it != groups.end(); ++it)
-        it->Health = 1.0f; // +0xc of the node
+        it->Health = 1.0f;
     ReqPlayerCollisionGroups(&groups);
 
     m_Ship.Clear();
@@ -1334,21 +1327,20 @@ void CNNDealer::BuyShip()
     ReqPlayerShipArch(shipArchID);
     ReqPlayerHullStatus(1.0f);
 
-    // FUN_004427e0(1) -- the NavBar's repair tab disabled (the new ship
-    // is undamaged).
+    // The NavBar's repair tab disabled (the new ship is undamaged).
     CNavBar::RefreshBarRepairTab(true);
 
     g_WeaponGroups.Clear();
     HUDPostCommand(USER_INVENTORY_CLOSE, 0);
 
-    // FUN_00489e80(DAT_00671c60, 0) -- the "ship_purchase_complete" voice.
+    // The "ship_purchase_complete" voice.
     NNVoiceEnqueue(g_NNVoiceShipPurchaseCompleteID, 0);
 }
 
+// Retail: 0x00482a90
 void CNNDealer::RefreshMarketList()
 {
-    // FUN_00482a90. FUN_0043a510(DAT_0066873c) on DAT_00668708 (not
-    // null-tested: FUN_00437f70 runs on it as it is).
+    // The market is not null-tested: ClientMarketCollectCategory runs on it as it is.
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
 
     // The commodity dealer lists the cargo filter and collects category 0, the equipment dealer
@@ -1357,12 +1349,12 @@ void CNNDealer::RefreshMarketList()
     // never taken.
     unsigned category = 0;
     if (TradeMode == TRADE_MODE_COMMODITY)
-        m_Mode = 4; // +0x32c
+        m_Mode = 4;
     else if (TradeMode == TRADE_MODE_EQUIPMENT)
         category = 1;
 
-    // The market's goods of that category (FUN_00437f70) into a local list,
-    // then FUN_00483230 (mode 3) or FUN_00482f10 orders it.
+    // The market's goods of that category into a local list, then SortEquipmentMarketGoods
+    // (equipment dealer) or SortMarketGoodsByName orders it.
     std::list<ClientMarketGood const*> goods;
     ClientMarketCollectCategory(market, &goods, category);
     if (TradeMode == TRADE_MODE_EQUIPMENT)
@@ -1370,10 +1362,10 @@ void CNNDealer::RefreshMarketList()
     else
         SortMarketGoodsByName(&goods);
 
-    // One row per entry in stock (+0x1c > 0; the signed clamp
+    // One row per entry in stock (Stock > 0; the signed clamp
     // is then always taken).
-    int counter = 0;                           // [ESP+0x14]
-    ClientMarketGood const* selected = nullptr; // [ESP+0x1c]
+    int counter = 0;
+    ClientMarketGood const* selected = nullptr;
     for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end(); ++it)
     {
         ClientMarketGood const* const entry = *it;
@@ -1381,9 +1373,9 @@ void CNNDealer::RefreshMarketList()
             continue;
         int const stock = entry->Stock;
 
-        // The filter -- the archetype's own in mode 3, otherwise 4, or 5
-        // while docked at a base whose market prices the good at exactly 0.0 (FCOMP 0, TEST
-        // AH,0x44 + JP: only "equal" falls through to the 5).
+        // The filter -- the archetype's own for the equipment dealer, otherwise
+        // NN_FILTER_COMMODITY, or NN_FILTER_NONE while docked at a base whose market prices the
+        // good at exactly 0.0.
         unsigned const archID = Good2Arch(entry->Info.GoodID);
         int filter = NN_FILTER_COMMODITY;
         if (TradeMode == TRADE_MODE_EQUIPMENT)
@@ -1401,7 +1393,7 @@ void CNNDealer::RefreshMarketList()
             }
         }
 
-        // FillItemRow(&Counter, arch, filter, stock, package price, 0, 0,
+        // FillItemRow(&counter, arch, filter, stock, package price, 0, 0,
         // 0, 0, the CanBuyGood byte, 0, 0, 0).
         int const price = GetMarketPackagePrice(entry->Info.GoodID);
         unsigned char const canBuy = (unsigned char)(entry->CanBuyFlags & 0xff);
@@ -1454,14 +1446,14 @@ void CNNDealer::RefreshMarketList()
     }
 }
 
+// Retail: 0x00482e00
 bool CNNDealer::CanBuyGood(unsigned goodID)
 {
-    // FUN_00482e00. Callers: the market list sorts FUN_00482f10 and FUN_00483230.
-    if (TradeMode != TRADE_MODE_EQUIPMENT) // +0x978
+    // Callers: the market list sorts SortMarketGoodsByName and SortEquipmentMarketGoods.
+    if (TradeMode != TRADE_MODE_EQUIPMENT)
         return true;
 
-    // Not docked (DAT_0066873c), or no market (FUN_0043a510 on
-    // DAT_00668708, null-tested) -- false.
+    // Not docked, or no market (null-tested) -- false.
     unsigned const baseID = GetClientLocationCurrentBase();
     if (baseID == 0)
         return false;
@@ -1469,7 +1461,7 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
     if (market == nullptr)
         return false;
 
-    // The good's required rank, the player's rank, then the required feeling against +0x990:
+    // The good's required rank, the player's rank, then the required feeling against m_BaseFeeling:
     // x87 goes on when the requirement is below or equal (or unordered); above the base's
     // feeling -- false.
     float const rankRequired = ClientMarketGetMinLevel(market, goodID);
@@ -1484,9 +1476,8 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
         (double)rank < (double)rankRequired && SinglePlayer())
         return false;
 
-    // The partner's weapons / equipment filters (+0x32c 0 or 2): no hardpoint for the good at
-    // all (FUN_00585f20(GoodId, 1)) -- false. Retail (0x00482ea1) reads the partner untested;
-    // the port treats a missing partner as one with no filter.
+    // The partner's weapons / equipment filters: no hardpoint for the good at all -- false. The
+    // original reads the partner untested; here a missing partner counts as one with no filter.
     int const filter = (Inventory != nullptr) ? Inventory->GetMode() : NN_FILTER_NONE;
     if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
     {
@@ -1495,7 +1486,7 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
     }
 
     // The ammo filter needs a launcher for it in the partner's loadout
-    // (FUN_00482d80 on +0x34c with Good2Arch(GoodId)); every other case -- true.
+    // (NNListHasLauncherFor); every other case -- true.
     if (Inventory != nullptr && Inventory->GetMode() == 1)
         return NNListHasLauncherFor(&Inventory->GetShip().Loadout, Good2Arch(goodID));
     return true;
@@ -1504,9 +1495,9 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
 // Helpers local to this file.
 namespace
 {
-    // The CanBuyGood byte the two sorts keep in the low byte of the market entry's +0x24. Retail
-    // writes through the list's entry pointer into the market itself; the port's list holds const
-    // pointers (ClientMarketCollectCategory), so the store casts the const away.
+    // The CanBuyGood byte the two sorts keep in the low byte of the market entry's CanBuyFlags.
+    // The store writes through the list's entry pointer into the market itself; the list holds
+    // const pointers (ClientMarketCollectCategory), so the store casts the const away.
     void NNDealerSetCanBuyByte(ClientMarketGood const* entry, bool canBuy)
     {
         ClientMarketGood* const writable = const_cast<ClientMarketGood*>(entry);
@@ -1519,11 +1510,11 @@ namespace
     }
 } // namespace
 
-// FUN_00482f10's 8-byte record: the entry and its index into the name buffer.
+// SortMarketGoodsByName's record: the entry and its index into the name buffer.
 struct NNDealerNameSortRecord
 {
-    ClientMarketGood const* Entry; // +0
-    int NameIndex;                  // +4
+    ClientMarketGood const* Entry;
+    int NameIndex;
 };
 
 // Retail: 0x00482f10
@@ -1533,9 +1524,9 @@ void CNNDealer::SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods)
     std::vector<NNDealerNameSortRecord> records((size_t)count);
     std::vector<wchar_t> names((size_t)count * 0x40);
 
-    // Per node, in list order: the record {entry, i}, the entry's CanBuyGood
-    // byte (FUN_00482e00), and the name -- FUN_004347e0(DAT_0067eca8, Equipment +0x14, name,
-    // 0x40) of GetEquipment(Good2Arch(good)), or an empty string without one.
+    // Per node, in list order: the record {entry, index}, the entry's CanBuyGood byte, and the
+    // name (IDsName, 0x40 wchars) of GetEquipment(Good2Arch(good)), or an empty string without
+    // one.
     int index = 0;
     for (std::list<ClientMarketGood const*>::iterator it = goods->begin(); it != goods->end();
          ++it, ++index)
@@ -1582,19 +1573,19 @@ void CNNDealer::SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods)
         }
     }
 
-    // Every node erased (FUN_00516f70), then one node per record appended
+    // Every node erased, then one node per record appended
     // in order; the two buffers freed.
     goods->clear();
     for (int out = 0; out < count; ++out)
         goods->push_back(records[out].Entry);
 }
 
-// FUN_00483230's 0x10-byte record.
+// SortEquipmentMarketGoods's record.
 struct NNDealerEquipSortRecord
 {
     ClientMarketGood const* Entry;
-    int ClassValue;                      // +0x4 Equipment vt+0x10 (get_class_type), 0 without one
-    int Special;                   // +0x8 the byte flag, zero-extended
+    int ClassValue;                      // GetClassType(), 0 without an archetype
+    int Special;                   // the special flag, 0 or 1
     float Price;
 };
 
@@ -1624,12 +1615,11 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
             Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
         if (equip != nullptr)
         {
-            classValue = (int)equip->GetClassType(); // vt+0x10
+            classValue = (int)equip->GetClassType();
             if (classValue == Archetype::A_CLASS_GUN)
             {
-                // A gun is special when it is an auto turret (+0xba), or when its projectile
-                // (+0x98, not IsEmpty, GetEquipmentByName) is a munition (0x1f) with a seeker
-                // (+0x90 != 0).
+                // A gun is special when it is an auto turret, or when its projectile is a
+                // munition with a seeker.
                 Archetype::CGunArchetype const* const gun = static_cast<Archetype::CGunArchetype const*>(equip);
                 if (gun->AutoTurret)
                     special = true;
@@ -1645,7 +1635,8 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
             }
             else if (classValue == Archetype::A_CLASS_MUNITION)
             {
-                // A munition is special when its hp type (+0xa8) is 0xa or 0x23.
+                // A munition is special when its HPType is HP_TYPE_TORPEDO or
+                // HP_TYPE_TORPEDO_SPECIAL2.
                 unsigned const hpType = static_cast<Archetype::CMunitionArchetype const*>(equip)->HPType;
                 if (hpType == HP_TYPE_TORPEDO || hpType == HP_TYPE_TORPEDO_SPECIAL2)
                     special = true;
@@ -1658,9 +1649,10 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
         records[index].Price = price;
     }
 
-    // Bubble passes until one makes no swap. A pair swaps when the first cannot be bought and the second can; with equal bytes,
-    // when the first's class is greater (JG), or with equal classes its flag is greater (JG),
-    // or with equal flags its price is greater (x87: less, equal and unordered keep the order).
+    // Bubble passes until one makes no swap. A pair swaps when the first cannot be bought and
+    // the second can; with equal bytes, when the first's class is greater, or with equal
+    // classes its flag is greater, or with equal flags its price is greater (x87: less, equal
+    // and unordered keep the order).
     bool sorted = false;
     while (!sorted)
     {
@@ -1704,9 +1696,10 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
         goods->push_back(records[out].Entry);
 }
 
+// Retail: 0x004837a0
 int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
 {
-    // FUN_004837a0. Caller: Update.
+    // Caller: Update.
     *outReason = BUY_REASON_NONE;
     if (GetPlayerShipArchetypeID() == 0)
     {
@@ -1716,16 +1709,15 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     if (goodID == 0)
         return 0;
 
-    // FUN_0043a510(DAT_0066873c) on DAT_00668708 (not null-tested) and its
-    // entry FUN_00437d90(GoodId); no entry, or none in stock (+0x1c <= 0) -- 0.
+    // The market (not null-tested) and its entry of goodID; no entry, or none in stock -- 0.
     ClientMarketGood const* const entry =
         ClientMarketFindEntry(GetClientLocationBaseMarket(GetClientLocationCurrentBase()), goodID);
     if (entry == nullptr || entry->Stock <= 0)
         return 0;
 
-    // n = credits / the package price (unsigned); n <= 0 (signed) -- reason 2. Retail divides
-    // without a zero test (0048381a, a divide error for a package price of 0); the port reads
-    // a price of 0 as "no credit limit" (INT_MAX), so the hold, the stock and the other caps
+    // n = credits / the package price (unsigned); n <= 0 (signed) -- BUY_REASON_NO_CREDITS. The
+    // original divides without a zero test (a divide error for a package price of 0); here a
+    // price of 0 reads as "no credit limit" (INT_MAX), so the hold, the stock and the other caps
     // below decide.
     unsigned const packagePrice =
         (unsigned)GetMarketPackagePrice(entry->Info.GoodID);
@@ -1738,10 +1730,9 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
         return 0;
     }
 
-    // With a partner, refresh its hardpoint hint (+0x394) when it is empty:
-    // clear it, then for this window's weapons / equipment filters (+0x32c 0 or 2) the
-    // hardpoint FUN_00585f20(selected good, 0) finds. A named hardpoint means one at a time:
-    // min(n, min(stock, 1)).
+    // With a partner, refresh its pending mount hardpoint when it is empty: clear it, then for
+    // this window's weapons / equipment filters the free hardpoint FindHardpointForGood finds
+    // for the selected good. A named hardpoint means one at a time: min(n, min(stock, 1)).
     if (Inventory != nullptr)
     {
         if (Inventory->GetPendingMountHardpoint().Value[0] == '\0')
@@ -1765,9 +1756,9 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
         }
     }
 
-    // The hold cap -- (hold size FUN_004c4610 - used FUN_004c4640) / the good's volume
-    // (Equipment +0x5c) when Good2Arch and GetEquipment answer and the volume is not 0.0 (x87:
-    // only "equal" takes the stock branch); otherwise the stock. ftol either way.
+    // The hold cap -- (hold size - used) / the good's Volume when Good2Arch and GetEquipment
+    // answer and the volume is not 0.0 (x87: only "equal" takes the stock branch); otherwise the
+    // stock. ftol either way.
     unsigned const archID = Good2Arch(entry->Info.GoodID);
     double holdValue = (double)entry->Stock;
     if (archID != 0)
@@ -1782,7 +1773,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
                         (double)equip->Volume;
         }
     }
-    int const holdCap = (int)holdValue; // ftol, [ESP+0x14]
+    int const holdCap = (int)holdValue; // ftol
 
     // n = min(n, hold cap, stock), at least 0.
     if (count >= holdCap)
@@ -1792,12 +1783,12 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
     if (count < 0)
         count = 0;
 
-    // The partner's weapons / equipment / cargo filters (+0x32c 0, 2, 3) take one at a time (a
-    // missing partner caps nothing; retail reads it untested), except the
-    // nanobots (DAT_00674a8c) and shield batteries (DAT_00674a88) under the cargo filter, which
-    // are capped by the player ship's limit (Ship +0x140 / +0x144, a negative limit caps
-    // nothing) less the count already carried (find_matching_cargo(arch, 0, 1.0f) on the
-    // partner's loadout); none left -- reason 9 / 10 and n = 0.
+    // The partner's weapons / equipment / cargo filters take one at a time (a missing partner
+    // caps nothing; the original reads it untested), except the nanobots and shield batteries
+    // under the cargo filter, which are capped by the player ship's NanobotLimit /
+    // ShieldBatteryLimit (a negative limit caps nothing) less the count already carried
+    // (FindMatchingCargo(arch, 0, 1.0f) on the partner's loadout); none left --
+    // BUY_REASON_NANOBOT_LIMIT / BUY_REASON_SHIELD_BATTERY_LIMIT and n = 0.
     int const partnerMode = (Inventory != nullptr) ? Inventory->GetMode() : NN_FILTER_NONE;
     if (partnerMode == NN_FILTER_WEAPONS || partnerMode == NN_FILTER_EQUIPMENT || partnerMode == NN_FILTER_CARGO_BAY)
     {
@@ -1817,7 +1808,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
                     EquipDesc const* const carried =
                         Inventory->GetShip().Loadout.FindMatchingCargo(g_NanobotArchID, 0, 1.0f);
                     int const carriedCount = carried != nullptr ? carried->Count : 0;
-                    int const limit = playerShipArch->NanobotLimit; // retail +0x140
+                    int const limit = playerShipArch->NanobotLimit;
                     int const room = limit - carriedCount;
                     if (count > room && limit >= 0)
                         count = room;
@@ -1832,7 +1823,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
                     EquipDesc const* const carried =
                         Inventory->GetShip().Loadout.FindMatchingCargo(g_ShieldBatteryArchID, 0, 1.0f);
                     int const carriedCount = carried != nullptr ? carried->Count : 0;
-                    int const limit = playerShipArch->ShieldBatteryLimit; // retail +0x144
+                    int const limit = playerShipArch->ShieldBatteryLimit;
                     int const room = limit - carriedCount;
                     if (count > room && limit >= 0)
                         count = room;
@@ -1846,9 +1837,9 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
         }
     }
 
-    // The ammo filter (partner +0x32c == 1), with no reason yet: capped by
-    // MAX_PLAYER_AMMO less the count carried; none left -- reason 11, 0. A reason already set
-    // returns n as it stands.
+    // The partner's ammo filter, with no reason yet: capped by MAX_PLAYER_AMMO less the count
+    // carried; none left -- BUY_REASON_AMMO_LIMIT, 0. A reason already set returns n as it
+    // stands.
     if (Inventory != nullptr && Inventory->GetMode() == 1)
     {
         if (*outReason != BUY_REASON_NONE)
@@ -1866,7 +1857,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
         }
     }
 
-    // A reason, or a positive hold cap, returns n; otherwise reason 1, 0.
+    // A reason, or a positive hold cap, returns n; otherwise BUY_REASON_HOLD_FULL, 0.
     if (*outReason != BUY_REASON_NONE)
         return count;
     if (holdCap > 0)
@@ -1887,8 +1878,7 @@ void CNNDealer::RestorePlayerShipView()
     m_BuyText->SetProperty(TEXT_PROP_SET_IDS, 0x48a, 0);
     m_SellText->SetProperty(TEXT_PROP_SET_IDS, 0x48a, 0);
 
-    // +0x9fc = FUN_004c6e90(partner ship arch (+0x348), 1), the value of
-    // the partner's ship at this base.
+    // The value of the partner's ship, with its condition, at this base.
     m_PlayerShipTradeInValue = NNShipResaleValue(Inventory->GetShip().ShipArchID, true);
 
     // The partner shows this dealer's ship and loadout.
@@ -1896,13 +1886,13 @@ void CNNDealer::RestorePlayerShipView()
     Inventory->GetShip().LoadShip(&m_Ship.Loadout, 1);
     Inventory->GetShip().ShipView->BuildHardpointList();
 
-    // Tail jump to FUN_0047af30 on the partner.
     Inventory->TransferEquipmentFromDealer();
 }
 
+// Retail: 0x00483d40
 void CNNDealer::ShowShipPackage(unsigned goodID)
 {
-    // FUN_00483d40 (RET 4). Only the ship dealer (trade mode 2) shows packages.
+    // Only the ship dealer shows packages.
     if (TradeMode != TRADE_MODE_SHIP)
         return;
 
@@ -1914,39 +1904,39 @@ void CNNDealer::ShowShipPackage(unsigned goodID)
         return;
 
     // Remember the package, show its hull (the hull good is not
-    // null-tested) with the package's first addon list (GoodInfo +0x94).
+    // null-tested) with the package's first addon list (AddonLow).
     m_ShipPackageGoodID = (int)package->ID;
     CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
     m_Ship.ShipArchID = hull->ShipArchID;
-    // Retail hands the GoodInfo's list itself to FUN_004c62b0; the port's GoodInfo keeps the
-    // addons in a vector (GoodList.h), so they are copied into an EquipDescList first.
+    // CGoodInfo keeps the addons in a vector (GoodList.h), so they are copied into an
+    // EquipDescList first.
     EquipDescList addons;
     addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
     m_Ship.LoadShip(&addons, 0);
 
-    // +0x9f8 = ftol(the hull's price in the market of the base the player
-    // is at): FUN_0043a510(DAT_0066873c) on DAT_00668708 (null-tested), then
-    // FUN_00438060(Hull->Id).
+    // m_ShipHullPrice = ftol(the hull's price in the market of the base the player is at); the
+    // market is null-tested.
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     if (market != nullptr)
         m_ShipHullPrice = (int)ClientMarketGetPrice(market, hull->ID);
 }
 
+// Retail: 0x00483580
 unsigned CNNDealer::GetSelectedMarketGood()
 {
-    // FUN_00483580. A selection, and a commodity or equipment dealer.
+    // A selection, and a commodity or equipment dealer.
     if (m_SelectedIndex == -1)
         return 0;
     if (TradeMode != TRADE_MODE_COMMODITY && TradeMode != TRADE_MODE_EQUIPMENT)
         return 0;
 
-    // No room loaded (DAT_00668740) -- 0.
+    // No room loaded -- 0.
     if (GetClientLocationCurrentRoom() == 0)
         return 0;
 
-    // FUN_0043a510(DAT_0066873c) on DAT_00668708 (not null-tested); its
-    // goods of category TradeMode == TRADE_MODE_EQUIPMENT (FUN_00437f70) into a local list, ordered by
-    // FUN_00483230 (trade mode 3) or FUN_00482f10 -- the same list RefreshMarketList shows.
+    // The market (not null-tested); its goods of category TradeMode == TRADE_MODE_EQUIPMENT into
+    // a local list, ordered by SortEquipmentMarketGoods (equipment dealer) or
+    // SortMarketGoodsByName -- the same list RefreshMarketList shows.
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> goods;
     ClientMarketCollectCategory(market, &goods, TradeMode == TRADE_MODE_EQUIPMENT ? 1u : 0u);
@@ -1955,8 +1945,8 @@ unsigned CNNDealer::GetSelectedMarketGood()
     else
         SortMarketGoodsByName(&goods);
 
-    // Count the entries in stock (+0x1c > 0) -- in trade mode 3 only those whose
-    // NNItemFilterMode(Good2Arch(good)) is this window's filter (+0x32c) -- and return the good
+    // Count the entries in stock (Stock > 0) -- for the equipment dealer only those whose
+    // NNItemFilterMode(Good2Arch(good)) is this window's m_Mode -- and return the good
     // id of the m_SelectedIndex-th; 0 when the list runs out.
     int row = 0;
     for (std::list<ClientMarketGood const*>::iterator it = goods.begin(); it != goods.end(); ++it)
@@ -1982,12 +1972,12 @@ float CNNDealer::GetBaseFactionFeeling()
         return 1.0f;
 
     // The system object the player's base docks with.
-    unsigned const baseID = GetPlayerBaseID(); // *FUN_004c4900 = DAT_00673358
+    unsigned const baseID = GetPlayerBaseID();
     Universe::SystemObject object;
-    unsigned const count = (unsigned)system->GetObjectCount(); // vt+0x3c
+    unsigned const count = (unsigned)system->GetObjectCount();
     for (unsigned index = 0; index < count; ++index)
     {
-        if (!system->GetSystemObject(index, &object)) // vt+0x40
+        if (!system->GetSystemObject(index, &object))
             continue;
         if (object.DockWith != baseID)
             continue;
@@ -2006,9 +1996,9 @@ float CNNDealer::GetBaseFactionFeeling()
     return 1.0f;
 }
 
+// Retail: 0x00483f30
 void CNNDealer::ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* table)
 {
-    // FUN_00483f30 (cdecl; the only caller is FUN_004a8e40).
     CNNDealer* const dealer = static_cast<CNNDealer*>(Win3DFindByName("NN_Dealer"));
     if (dealer == nullptr)
         return;
@@ -2017,23 +2007,23 @@ void CNNDealer::ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* ta
     if (system == nullptr)
         return;
 
-    // The first system object whose dock_with (+0x80) is the player's base; an index Slot16
+    // The first system object whose DockWith is the player's base; an index GetSystemObject
     // refuses is passed over. The count is unsigned.
     unsigned const baseID = GetPlayerBaseID();
     Universe::SystemObject object;
-    unsigned const objectCount = (unsigned)system->GetObjectCount(); // vt+0x3c
+    unsigned const objectCount = (unsigned)system->GetObjectCount();
     unsigned index = 0;
     for (;;)
     {
         if (index >= objectCount)
             return;
-        if (system->GetSystemObject(index, &object) && object.DockWith == baseID) // vt+0x40
+        if (system->GetSystemObject(index, &object) && object.DockWith == baseID)
             break;
         ++index;
     }
 
-    // Retail calls FUN_004c4670 and drops its result; it only reads DAT_0061226c, so the call
-    // has no effect and is not ported. The nickname's length is clamped to 15.
+    // The original calls GetPlayerRepVibe and drops its result; the call has no effect and is
+    // left out. The nickname's length is clamped to 15.
     FixedString<16> groupName;
     groupName = object.Reputation.Data;
     // -1 ends the call.
@@ -2042,7 +2032,7 @@ void CNNDealer::ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* ta
         return;
 
     // The first entry with that group id (signed count) hands
-    // its value to the dealer's +0x990.
+    // its value to the dealer's m_BaseFeeling.
     for (int entry = 0; entry < count; ++entry)
     {
         if (table[entry].GroupID == group)

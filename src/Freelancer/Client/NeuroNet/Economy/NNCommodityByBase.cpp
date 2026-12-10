@@ -12,7 +12,7 @@
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Common/Mouse.h"          // GetClientSoftwareCursor, GetClientMouseCursorDrawFlag
+#include "Common/Mouse.h"
 #include "Common/MiscUtil.h"
 #include "GameFlow/NavBar.h"
 #include "NeuroNet/NNModal.h"
@@ -20,16 +20,16 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextScratch.h"
-#include "Interface/Controls/UIPulse.h"            // NNUIPulseBlendARGB (FUN_00561da0), palette colours
+#include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
-#include "Space/Cameras/SpaceCamera.h"           // CSpaceCamera
+#include "Space/Cameras/SpaceCamera.h"
 #include "Space/Letterbox.h"
 #include "Interface/UIPage/UIScroll.h"
-#include "Interface/Win3D.h"                  // Win3DFindByName, CWin3D::DeleteTree, Win3DGetCamera
+#include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 
 #include "Common/Archetype.h"
-#include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "Common/BaseData.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/GoodList.h"
@@ -47,13 +47,13 @@ std::vector<CommodityByBaseRow> g_CommodityByBaseRows;
 std::map<unsigned, std::wstring> g_CommodityByBaseBaseNames;
 std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;
 
-// Retail DAT_0066dacc -- WINFACTORY<NN_CommodityByBase> static (LAB_0046ed70).
+// The window factory that makes "NN_CommodityByBase".
 CWinfactory<CNNCommodityByBase> g_NNCommodityByBaseFactory("NN_CommodityByBase");
 
 // Helpers local to this file.
 namespace
 {
-    // DAT_0066db04 -- this TU's 3DMathEngine, acquired on first use by Update.
+    // This file's 3DMathEngine, acquired on first use by Update.
     CI3DMathEngine* g_CommodityByBaseMath = nullptr;
 
     char const g_CommodityByBaseMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
@@ -109,10 +109,10 @@ namespace
         return false;
     }
 
-    // DAT_005d0214 L"???" -- what every name lookup below falls back to on a miss.
+    // What every name lookup below falls back to on a miss.
     wchar_t const g_CommodityUnknownName[] = L"???";
 
-    // The inlined `find(key)` + `== end ? L"???" : node+0x10` of FUN_00470040 / FUN_004704d0.
+    // The name of spaceObjectID in names, L"???" without one.
     wchar_t const* CommodityByBaseName(std::map<unsigned, std::wstring> const& names,
                                        unsigned spaceObjectID)
     {
@@ -130,9 +130,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004a2310
 bool IsCommodityByBaseListedName(int ids)
 {
-    // FUN_004a2310, compares in retail's order.
+    // Compares in the original's order.
     if (ids == 0x3fc27 || ids == 0x3fc2e || ids == 0x3fc28 || ids == 0xeb41 || ids == 0 ||
         ids == 0xeb3f || ids == 0x300ea || ids == 0x30052 || ids == 0x3009c ||
         ids == 0x3009d || ids == 0x300bf)
@@ -159,7 +160,7 @@ void BuildCommodityByBaseRows(unsigned archID)
             continue;
 
         // The player's visit flags (nothing written on a miss) OR the object's own visit byte;
-        // bit 4 (known) is required.
+        // VISIT_COMMODITIES is required.
         unsigned char visitFlags = 0;
         GetPlayerVisitFlags(spaceObjectID, &visitFlags, 0, 0);
         visitFlags = (unsigned char)(visitFlags | base->SpaceObjectVisit);
@@ -217,9 +218,10 @@ void BuildCommodityByBaseRows(unsigned archID)
     }
 }
 
+// Retail: 0x00470040
 void SortCommodityByBaseRows(int column)
 {
-    // FUN_00470040 -- a bubble sort until a pass swaps nothing.
+    // A bubble sort until a pass swaps nothing.
     int const count = (int)g_CommodityByBaseRows.size();
     int const last = count - 1;
     if (column != COMMODITY_COLUMN_PRICE && column != COMMODITY_COLUMN_BASE && column != COMMODITY_COLUMN_SYSTEM &&
@@ -314,13 +316,13 @@ void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
     BuildCommodityByBaseRows(archID);
     SortCommodityByBaseRows(COMMODITY_COLUMN_PRICE);
 
-    // One line per row, built in DAT_0066fc60 with DAT_0066dc60 as scratch.
+    // One line per row, built in g_NNTextScratchB with g_NNTextScratchA as scratch.
     int const count = (int)g_CommodityByBaseRows.size();
     for (int index = 0; index < count; ++index)
     {
         CommodityByBaseRow const& row = g_CommodityByBaseRows[index];
 
-        // FUN_004779a0 prefixes ids 0x2140.
+        // The info card builder that calls this prefixes ids 0x2140.
         wcscpy(g_NNTextScratchB, L"\n");
         FormatGroupedNumber(g_NNTextScratchA, row.Price, -1);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
@@ -339,7 +341,7 @@ void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
         }
 
-        // ids 0x3dd (" (Best Known Price)") on the first row.
+        // " (Best Known Price)" on the first row.
         if (index == 0)
         {
             GetIDsStringWWithRawFallback(IDS_BEST_KNOWN_PRICE_SUFFIX, g_NNTextScratchA, g_NNTextScratchCapacity);
@@ -353,7 +355,6 @@ void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
 
 CNNCommodityByBase::CNNCommodityByBase()
 {
-    // Inlined in FUN_00470790.
 }
 
 // Retail: 0x00470870
@@ -363,12 +364,11 @@ CNNCommodityByBase::~CNNCommodityByBase()
 
 void CNNCommodityByBase::Close()
 {
-    // FUN_0043d2a0, which the original inlines at each close site.
     CWin3D::DeleteTree(this);
 }
 
 // Retail: 0x0046ef80
-bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
+bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
 {
     m_ArchID = (unsigned)reinterpret_cast<uintptr_t>(data);
     m_FirstRow = 0;
@@ -382,7 +382,8 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
         "CommodityByBaseTitle", "PageHeader", &titlePosition, nullptr, 0.837f,
         0.06f, 1.5f, 0, FONT_ALIGN_CENTER, 0, 1);
 
-    // ids 0x3d5, then " - " and the equipment's name when the archetype is equipment.
+    // IDS_TRADE_ROUTE_INFORMATION, then " - " and the equipment's name when the archetype is
+    // equipment.
     GetIDsStringWWithRawFallback(IDS_TRADE_ROUTE_INFORMATION, g_NNTextScratchB, g_NNTextScratchCapacity);
     if (m_ArchID != 0)
     {
@@ -396,7 +397,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
         }
     }
 
-    // CharUpperW is delay-loaded in retail (FUN_005b74d9); the title is not null-tested.
+    // The title is not null-tested.
     CharUpperW(g_NNTextScratchB);
     title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 
@@ -498,7 +499,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
     SetOffset(0.0f, 0.076f, -1.288f);
     SetPosition(&Placement.translation);
 
-    // FUN_004b5060 with the window's current parent and no data, not Create's arguments.
+    // CWin3D::Create with the window's current parent and no data, not Create's arguments.
     return CWin3D::Create(m_Parent, nullptr);
 }
 
@@ -560,10 +561,11 @@ void CNNCommodityByBase::RefreshRows()
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(extra + 2));
 }
 
+// Retail: 0x0046f550
 intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_0046f550. 0x3e from the scroll bar moves the first row; 0x3e from anything else and
-    // 0x26 are clicks.
+    // WIN_NOTIFY_SCROLL_VALUE from the scroll bar moves the first row; WIN_NOTIFY_SCROLL_VALUE
+    // from anything else and WIN_NOTIFY_CLICK are clicks.
     if (msg != WIN_NOTIFY_CLICK)
     {
         if (msg != WIN_NOTIFY_SCROLL_VALUE)
@@ -637,7 +639,7 @@ void CNNCommodityByBase::Update()
     Vector ray;
     Win3DCursorRayThroughEngine(&ray, g_CommodityByBaseMath);
 
-    // Column titles: the sorted column is amber (DAT_00679ba4), one under the mouse pulses.
+    // Column titles: the sorted column is amber, one under the mouse pulses.
     CWinControl* const titles[5] = {nullptr, m_PriceTitle, m_BaseTitle, m_SystemTitle, m_BuySellTitle};
     for (int column = 1; column < 5; ++column)
     {
@@ -680,9 +682,9 @@ void CNNCommodityByBase::Update()
     }
 }
 
+// Retail: 0x0046ffe0
 bool CNNCommodityByBase::OnEvent(unsigned msgID)
 {
-    // FUN_0046ffe0 on the +0x32c face.
     if (HUDIsMousePickBlocked())
         return false;
     if (msgID != USER_CANCEL)

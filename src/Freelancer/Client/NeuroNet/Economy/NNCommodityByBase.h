@@ -8,23 +8,12 @@
 
 #pragma once
 
-// The window is WINFACTORY DAT_0066dacc (ctor FUN_0046ef80); the info card's trade report is
-// FUN_004704d0. Both read the same three tables:
+// The window and the info card's trade report read the same three tables: the rows, and the
+// base and system names keyed by space-object id.
 //
-//   DAT_0066dabc  std::vector of 0xc-byte rows (static init LAB_0046eda0, dtor LAB_0046edd0)
-//   DAT_0066daa4  std::map space-object id -> base name   (static init LAB_0046ee10 via
-//                 FUN_004706b0, dtor LAB_0046ee40)
-//   DAT_0066da90  std::map space-object id -> system name (static init LAB_0046ef30 via
-//                 FUN_004706b0, dtor LAB_0046ef60)
-//
-// The rows are keyed by the base's space object (Universe::IBase::SpaceObjectId, retail BASE
-// vt+0x5c), the id the player's visit map is keyed by too. Retail's map value is a two-dword
-// wide string {wchar_t* Ptr; unsigned Capacity} assigned with FUN_00413df0 (malloc / realloc
-// + wcsncpy) and freed with free() (FUN_0046fa50); the port keeps std::wstring.
-//
-// NN_Inventory opens the window with the selected commodity's archetype (its "trade routes"
-// button); a row click closes it and hands the row's space object to the nav map
-// (FUN_004a2aa0).
+// The rows are keyed by the base's space object (Universe::IBase::SpaceObjectID), the id the
+// player's visit map is keyed by too. The original's map value is a malloc'd wide string; here
+// it is a std::wstring.
 
 #include "Common/RenderDisplayList.h"
 #include "Interface/EventHandler.h"
@@ -37,12 +26,12 @@
 
 class CUIScroll;
 
-// One row of DAT_0066dabc (0xc bytes).
+// One row of g_CommodityByBaseRows.
 struct CommodityByBaseRow
 {
-    unsigned SpaceObjectID; // +0x00 the base's space object (IBase vt+0x5c)
-    int Price;              // +0x04 ftol of the market price, or of GoodInfo::Price
-    bool BaseSells;        // +0x08 ids 0x3e5 " - Base Sells this Item"
+    unsigned SpaceObjectID; // the base's space object
+    int Price;              // ftol of the market price, or of CGoodInfo::Price
+    bool BaseSells;        // the report appends " - Base Sells this Item"
 };
 
 extern std::vector<CommodityByBaseRow> g_CommodityByBaseRows;
@@ -54,7 +43,7 @@ extern std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;
 bool IsCommodityByBaseListedName(int ids);
 
 // Empty the three tables, then one row for every base whose space
-// object the player knows (visit flag 4), with the price of ArchId's good there.
+// object the player knows (VISIT_COMMODITIES), with the price of archID's good there.
 void BuildCommodityByBaseRows(unsigned archID);
 
 // The sort columns of the commodity-by-base list (CNNCommodityByBase::m_SortColumn, the column
@@ -67,68 +56,63 @@ enum CommodityByBaseColumn
     COMMODITY_COLUMN_BUY_SELL = 4
 };
 
-// Bubble-sort the rows by Column: 1 price (high first) then base
-// name, 2 base name, 3 system name then price then base name, 4 base-sells first then price;
-// any other value leaves the rows as they are.
+// Bubble-sort the rows by column: COMMODITY_COLUMN_PRICE price (high first) then base name,
+// COMMODITY_COLUMN_BASE base name, COMMODITY_COLUMN_SYSTEM system name then price then base
+// name, COMMODITY_COLUMN_BUY_SELL base-sells first then price; any other value leaves the rows
+// as they are.
 void SortCommodityByBaseRows(int column);
 
-// The info card's trade report for ArchId: rebuild the rows, sort
+// The info card's trade report for archID: rebuild the rows, sort
 // them by price, and append one "\n<price> <base>, <system>[ sells][ best]" line per row.
 void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID);
 
-// One visible line of the window: four TextControls ("m_ItemName" style), 0x10 bytes.
+// One visible line of the window: four text controls ("ItemName" style).
 struct CommodityByBaseRowControls
 {
-    CWinControl* Price;   // +0x0 "CommodityByBasePrice%d"
-    CWinControl* BuySell; // +0x4 "CommodityByBuySellPrice%d"
-    CWinControl* Base;    // +0x8 "CommodityByBaseBase%d"
-    CWinControl* System;  // +0xc "CommodityByBaseSystem%d"
+    CWinControl* Price;   // "CommodityByBasePrice%d"
+    CWinControl* BuySell; // "CommodityByBuySellPrice%d"
+    CWinControl* Base;    // "CommodityByBaseBase%d"
+    CWinControl* System;  // "CommodityByBaseSystem%d"
 };
 
-// Retail NN_CommodityByBase (RTTI .?AVNN_CommodityByBase@@ : WinControl, Event::Handler).
-//
-// WINFACTORY<NN_CommodityByBase> DAT_0066dacc: static init LAB_0046ed70, Create FUN_00470790
-// (operator_new(0x424)).
-//
-// vftable 0x005d027c (45 slots), scalar deleting dtor FUN_00470850. IDataViewOwner face +0x7c
-// vftable 0x005d026c; Event::Handler face +0x32c vftable 0x005d0264.
+// The commodity-by-base window: a control that also handles the cancel event.
 class CNNCommodityByBase : public CWinControl, public CEventHandler
 {
 public:
-    // Inlined into FUN_00470790; no member is written before Create.
+    // No member is written before Create.
     CNNCommodityByBase();
     // Only the base destructors.
     ~CNNCommodityByBase() override;
 
-    // Build the table for the archetype in Data.
+    // Build the table for the archetype in data.
     bool Create(CWin3D* newParent, void* data) override;
     // Close when the window may not stand, else update the children
     // and colour the column titles and the rows under the mouse.
     void Update() override;
-    // The scroll bar (0x3e) and the clicks (0x26 / 0x3e).
+    // The scroll bar value and the clicks.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // Event::Handler face FUN_0046ffe0 (RET 4) -- event 0xf closes the window.
+    // USER_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;
 
     // Fill the 13 visible lines from m_FirstRow and set up the scroll bar.
     void RefreshRows();
 
 private:
-    unsigned m_ArchID;                      // +0x330 Create's Data
-    CWinControl* m_CloseButton;              // +0x334 "CommodityByBaseCloseButton"
-    CWinControl* m_PriceTitle;               // +0x338 "CommodityByBasePriceTitle"   (column 1)
-    CWinControl* m_BaseTitle;                // +0x33c "CommodityByBaseBaseTitle"    (column 2)
-    CWinControl* m_SystemTitle;              // +0x340 "CommodityByBaseSystemTitle"  (column 3)
-    CWinControl* m_BuySellTitle;             // +0x344 "CommodityByBaseBuySellTitle" (column 4)
-    CUIScroll* m_Scroll;                     // +0x348 "CommodityByBaseScroll"
+    unsigned m_ArchID;                      // Create's data
+    CWinControl* m_CloseButton;              // "CommodityByBaseCloseButton"
+    CWinControl* m_PriceTitle;               // "CommodityByBasePriceTitle"   (COMMODITY_COLUMN_PRICE)
+    CWinControl* m_BaseTitle;                // "CommodityByBaseBaseTitle"    (COMMODITY_COLUMN_BASE)
+    CWinControl* m_SystemTitle;              // "CommodityByBaseSystemTitle"  (COMMODITY_COLUMN_SYSTEM)
+    CWinControl* m_BuySellTitle;             // "CommodityByBaseBuySellTitle" (COMMODITY_COLUMN_BUY_SELL)
+    CUIScroll* m_Scroll;                     // "CommodityByBaseScroll"
     int m_SortColumn;
     int m_FirstRow;
     CommodityByBaseRowControls m_Rows[13];
 
 private:
-    // The close sequence of the close button, a row click, Update and OnEvent: every child tree
-    // (FUN_0043d2a0), slot 10 Destroy, then the scalar deleting destructor.
+    // The close sequence of the close button, a row click, Update and OnEvent:
+    // CWin3D::DeleteTree, which destroys every child tree and then the window.
     void Close();
 
     CNNCommodityByBase(CNNCommodityByBase const&) = delete;

@@ -4,7 +4,7 @@
 
 #include "InfocardMap.h"
 
-#include "Common/INIReader.h"   // INI_Reader
+#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 
 InfocardMap* g_InfocardMap = nullptr;
@@ -49,7 +49,7 @@ void InfocardMap::Load()
             {
                 entry.ShowShips = (int)reader.GetValueFloat(4);
             }
-            // FUN_00458d00: a key already in the tree keeps its first line.
+            // A key already in the map keeps its first line.
             Entries.insert(std::pair<unsigned const, InfocardMapEntry>(key, entry));
         } while (reader.ReadValue());
     } while (reader.ReadHeader());

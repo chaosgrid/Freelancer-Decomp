@@ -10,7 +10,7 @@
 
 #include "Common/GoodList.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h" // IServer::GFGoodBuy / GFGoodSell, SGFGoodBuyInfo / SGFGoodSellInfo
+#include "Server/IServer.h"
 
 #include <stdlib.h>
 
@@ -29,13 +29,13 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
 
     for (std::list<CGoodInfo*>::const_iterator it = list->begin(); it != list->end(); ++it)
     {
-        CGoodInfo const* const good = *it; // node +0x08
+        CGoodInfo const* const good = *it;
 
         ClientMarketGood entry;
         entry.Stock = 0;
         entry.PriceScale = 0.0f;
         entry.CanBuyFlags = 0;
-        unsigned const key = good->ID; // +0x48
+        unsigned const key = good->ID;
 
         std::map<unsigned, MarketGoodInfo> const* const source =
             base != nullptr ? &base->Market : &GetClientCurrentLocationBaseData()->Market;
@@ -47,8 +47,8 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
         }
         else
         {
-            entry.Info.GoodID = good->ID;   // +0x48
-            entry.Info.Price = good->Price; // +0x58
+            entry.Info.GoodID = good->ID;
+            entry.Info.Price = good->Price;
             entry.Info.MinInventory = 0;
             entry.Info.MaxInventory = 0;
             entry.Info.Type = TRANSACTION_BUY_AND_SELL;
@@ -57,7 +57,7 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
         if (entry.Info.MinInventory != 0 && entry.Info.MaxInventory > 0)
             entry.Stock = 0x7f000000;
 
-        // 2^-15 is DAT_005caeec; the sum is kept in double until the final store.
+        // The sum is kept in double until the final store.
         int const roll = rand();
         entry.PriceScale = (float)((double)roll * (1.0 / 32768.0) *
                                                   (double)range +
@@ -67,14 +67,15 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
     }
 }
 
+// Retail: 0x00437f70
 int ClientMarketCollectCategory(ClientMarket const* market,
                                 std::list<ClientMarketGood const*>* out, unsigned category)
 {
-    // FUN_00437f70 (thiscall, RET 8): the map in key order.
+    // The map in key order.
     int count = 0;
     for (ClientMarket::const_iterator it = market->begin(); it != market->end(); ++it)
     {
-        ClientMarketGood const& entry = it->second; // node +0x10
+        ClientMarketGood const& entry = it->second;
         if (entry.Stock <= 0)                        // signed
             continue;
         CGoodInfo const* const good = GoodList::FindByID(entry.Info.GoodID);
@@ -91,7 +92,7 @@ int ClientMarketCollectCategory(ClientMarket const* market,
 // Retail: 0x00438060
 float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
 {
-    ClientMarket::const_iterator it = market->find(goodID); // FUN_0052c7a0 + key test
+    ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
         return 0.0f;
 
@@ -103,7 +104,7 @@ float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
 
     if ((double)truncated > 9999999.0)
         price = 9999999.0f;
-    // Below 0 becomes 1.0 (DAT_005c75dc).
+    // Below 0 becomes 1.0.
     if (price < 0.0f)
         price = 1.0f;
     return price;
@@ -145,9 +146,10 @@ ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID)
     return &it->second;
 }
 
+// Retail: 0x00438220
 void ClientMarketRequestBuy(ClientMarket const* market, unsigned baseID, unsigned goodID, int count)
 {
-    // FUN_00438220 (thiscall, RET 0xc). Retail does not test g_Server for null.
+    // g_Server is not tested for null, as in the original.
     (void)market;
     GFGoodBuyInfo info;
     info.BaseID = baseID;
