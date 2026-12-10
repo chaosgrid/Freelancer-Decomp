@@ -15,7 +15,7 @@ IVP_Collision_Filter_Coll_Group_Ident::IVP_Collision_Filter_Coll_Group_Ident(int
 {
 }
 
-// Compares each object's 8-byte group tag at +0x84.
+// Compares the first 8 bytes of each object's name, its group tag.
 // Retail: 0x0634bc60
 int32_t IVP_Collision_Filter_Coll_Group_Ident::check_objects_for_collision_detection(IVP_Real_Object* A,
                                                                                      IVP_Real_Object* B)

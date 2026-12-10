@@ -1,7 +1,7 @@
-// Implementation of the IVP impact system (ivp_impact.h): IVP_Mindist::do_impact,
-// IVP_Impact_Solver_Long_Term::do_impact_long_term and IVP_Impact_System.
+// Implementation of the IVP impact system (ivp_impact.h): IVP_Mindist_Do_Impact,
+// IVP_Impact_Solver_Long_Term::DoImpactLongTerm and IVP_Impact_System.
 //
-// Retail: Common.dll (Ipion physics), IVP_Impact_System (06358680..063596ff).
+// Retail: Common.dll (Ipion physics), IVP_Impact_System.
 
 #include "ivp_impact.h"
 #include "ivp_environment.h"
@@ -29,8 +29,8 @@ namespace
     const float GIvpHalf = 0.5f;
     const float GIvpOneTwentyFourth = 0x1.555556p-5f;
 
-    // A core's kinetic energy as FUN_06358680 computes it inline four times
-    // (two instruction orders, same expression), left on the x87 stack.
+    // A core's kinetic energy as IVP_Mindist_Do_Impact computes it four times,
+    // left unrounded on the x87 stack.
     double IVP_Impact_Core_Energy(const IVP_Core* Core)
     {
         const double RotIx = (double)(Core->RotSpeed.x) * Core->RotInertia.x;
@@ -48,7 +48,7 @@ namespace
 
 // ---------------------------------------------------------------------------
 // cos(atan(t)) by its Taylor terms; c and t stay unrounded until
-// the two float stores. FPATAN via X87Atan.
+// the two float stores. The arctangent comes from X87Atan.
 // ---------------------------------------------------------------------------
 // Retail: 0x06358c00
 void IVP_Impact_Solver_Long_Term_Get_Cos_Sin_For_Impact(float FrictionVal, float OrthComp,
@@ -63,11 +63,10 @@ void IVP_Impact_Solver_Long_Term_Get_Cos_Sin_For_Impact(float FrictionVal, float
 }
 
 // ---------------------------------------------------------------------------
-// The 0x110-byte IVP_Impact_Solver lives on the stack; the
-// vector-constructor call on its +0x84 runs a no-op ctor and is not ported.
+// The IVP_Impact_Solver lives on the stack.
 // With no second contact core the sides are swapped and the normal negated.
 // Friction only when neither core has an AxisLock. No null test anywhere: a
-// null contact core 0 in the first branch is dereferenced, as in retail.
+// null contact core 0 in the first branch is dereferenced, as in the original.
 // ---------------------------------------------------------------------------
 // Retail: 0x06358d60
 void IVP_Impact_Solver_Long_Term::DoImpactLongTerm(IVP_Core* PushedCores[2], float RescueSpeedVal,
@@ -103,7 +102,7 @@ void IVP_Impact_Solver_Long_Term::DoImpactLongTerm(IVP_Core* PushedCores[2], flo
 
     const float Elasticity = ContactElasticity;
     ImpactSolver.Restitution = Elasticity;
-    // +0x10 of the long-term data is Ipion's contact-situation speed.
+    // Speed is Ipion's contact-situation speed.
     ImpactSolver.FrictionVectorWS = &Speed;
     ImpactSolver.UseFrictionConeBlend = 0;
 
@@ -127,8 +126,8 @@ void IVP_Impact_Solver_Long_Term::DoImpactLongTerm(IVP_Core* PushedCores[2], flo
 
 // ---------------------------------------------------------------------------
 // The sim unit not to destroy is ObjB's when ObjA's low flags
-// byte (signed) is < 8, else ObjA's. Energy deltas: +0x48 = float(E0' - float
-// E0) with E0' unrounded, +0x4c = float(float E1' - float E1). The contact
+// byte (signed) is < 8, else ObjA's. Energy deltas: EnergyDelta0 = float(E0' - float
+// E0) with E0' unrounded, EnergyDelta1 = float(float E1' - float E1). The contact
 // speed is saved (negated when CoreB is fixed) around the impact system and
 // written back before the collision listeners and, for objects with flag
 // 0x2000, the cluster manager's pre-collision event fire.
@@ -150,7 +149,7 @@ void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IV
     IVP_ListManager_CorePairEntry* const Pair = Fs->FindCorePairEntryExact(CoreA, CoreB);
 
     IVP_Environment* const Env = Mindist->synapse[0].l_obj->environment;
-    // +0x1c/+0x20 of the core pair is an IVP_Time (Ipion last_impact_time).
+    // Ipion's last_impact_time of the core pair.
     IVP_Time* const LastImpactTime = &Pair->LastImpactTime;
     const IVP_Time OldTime = *LastImpactTime;
     const IVP_Time NowTime = Env->current_time;
@@ -205,7 +204,7 @@ void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IV
 
 // ---------------------------------------------------------------------------
 // Loops test_loop_all_pairs; past 5000 iterations the mindist
-// is deleted (slot 4, when non-null) and the loop left.
+// is deleted (when non-null) and the loop left.
 // ---------------------------------------------------------------------------
 // Retail: 0x06358f40
 void IVP_Impact_System::init_and_solve_impact_system(IVP_Ledge_Mindist* Mindist, IVP_ListManager* Fs,
@@ -251,7 +250,7 @@ void IVP_Impact_System::init_and_solve_impact_system(IVP_Ledge_Mindist* Mindist,
             {
                 if (Mindist != nullptr)
                 {
-                    delete Mindist; // slot 4, deleting destructor
+                    delete Mindist;
                 }
                 break;
             }
@@ -267,10 +266,11 @@ void IVP_Impact_System::init_and_solve_impact_system(IVP_Ledge_Mindist* Mindist,
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06358ee0. n_elems read once, elems every pass; Cp->Owner is read after
-// FUN_0635a1e0. Dists whose owner's +0x54 dword has (& 0x300) == 0x100 are
+// n_elems read once, elems every pass; Cp->Owner is read after
+// UpdateContactFrame. Dists whose owner's FrictionIsBroken has (& 3) == 1 are
 // removed from the friction system.
 // ---------------------------------------------------------------------------
+// Retail: 0x06358ee0
 void IVP_Impact_System::recalc_pair_dists_except(IVP_ListManager_CorePairEntry* Pair,
                                                  IVP_Contact_Point* CpNot)
 {
@@ -293,14 +293,14 @@ void IVP_Impact_System::recalc_pair_dists_except(IVP_ListManager_CorePairEntry* 
 
 // ---------------------------------------------------------------------------
 // `this` is not used. Synchronises when the signed low byte of
-// MovementState (+0x60) is below 8.
+// MovementState is below IVP_MT_NOT_SIM.
 // ---------------------------------------------------------------------------
 // Retail: 0x063590c0
 void IVP_Impact_System::synchronize_core_if_simulated(IVP_Core* Core)
 {
     if (IVP_SignedLowByte(Core->MovementState) < IVP_MT_NOT_SIM)
     {
-        Core->recalc_interpolated_frame(); // FUN_06347240 (Ipion synchronize_with_rot_z)
+        Core->recalc_interpolated_frame(); // Ipion synchronize_with_rot_z
     }
 }
 
@@ -336,12 +336,13 @@ void IVP_Impact_System::add_pushed_core_with_pairs_except(IVP_Core* Core, IVP_Li
 }
 
 // ---------------------------------------------------------------------------
-// FUN_063591a0. Picks the dist with the lowest priority (below
-// max_coll_dist, DAT_0658ab18; NaN also wins) over all pairs whose two cores'
-// packed state bits do not intersect (the bit packing is retail's, kept as
-// is), impacts it and extends the system by the pushed cores. Returns 0 when
-// no dist qualifies.
+// Picks the dist with the lowest priority (below
+// G_IVP_MindistSettings.max_coll_dist; NaN also wins) over all pairs whose two
+// cores' packed state bits do not intersect (the bit packing is as in the
+// original), impacts it and extends the system by the pushed cores. Returns 0
+// when no dist qualifies.
 // ---------------------------------------------------------------------------
+// Retail: 0x063591a0
 int32_t IVP_Impact_System::test_loop_all_pairs()
 {
     IVP_Contact_Point* BestCp = nullptr;
@@ -422,8 +423,10 @@ int32_t IVP_Impact_System::test_loop_all_pairs()
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06359340. No null test on the hash entry (FUN_06347c40).
+// No null test on the hash entry find_object_hash_entry returns, as in the
+// original.
 // ---------------------------------------------------------------------------
+// Retail: 0x06359340
 void IVP_Impact_System::clear_processed_state_of_core_dists(IVP_Core* Core)
 {
     IVP_Friction_Info_For_Core* const Info = Core->find_object_hash_entry(static_cast<unsigned>(reinterpret_cast<uintptr_t>(AssociatedFs)));
@@ -434,7 +437,7 @@ void IVP_Impact_System::clear_processed_state_of_core_dists(IVP_Core* Core)
 }
 
 // ---------------------------------------------------------------------------
-// The event sim's +0xc is never written. Delta > 1e-10 is an
+// The event sim's sim_unit is never written. Delta > 1e-10 is an
 // ordered compare (NaN takes the environment's step).
 // ---------------------------------------------------------------------------
 // Retail: 0x063596b0

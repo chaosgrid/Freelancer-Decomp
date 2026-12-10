@@ -1,8 +1,6 @@
 // Declarations of the IVP phantoms: IVP_Template_Phantom, IVP_Listener_Phantom and
 // IVP_Controller_Phantom, which track the objects and mindists inside a volume.
 //
-// The naming evidence is in the block below.
-//
 // Public header: Common.dll's PhySys::CPhyCollisionStateManager
 // (Common/PhyCollisionStateManager.h) derives from IVP_Listener_Phantom, so the phantom
 // classes are part of the exported class layout.
@@ -20,20 +18,17 @@
 
 // ============================================================================
 // IVP phantoms: IVP_Template_Phantom, IVP_Listener_Phantom and
-// IVP_Controller_Phantom. Names are the IVP SDK's; Common.dll exports
-// PhySys::PhyCollisionStateManager methods whose mangled names spell
-// IVP_Controller_Phantom / IVP_Mindist_Base, and the RTTI type descriptor
-// ".?AVIVP_Listener_Phantom@@" sits at .data:063ead78.
+// IVP_Controller_Phantom. Names are the IVP SDK's, as in the original.
 //
 // A phantom is the volume controller an IVP_Real_Object gets from
-// convert_to_phantom (06345f10); it is stored in the object's IVP_Object
-// +0x1c slot (controller_phantom). The mindist manager hands it every mindist that
-// enters or leaves the object (06350310 / 06350350 -> 06344400 / 06344580);
-// it keeps the set of those mindists and, on request, reference-counted sets
-// of the intruding objects and cores, and tells its listeners.
+// convert_to_phantom; it is stored in the object's controller_phantom. The
+// mindist manager hands it every mindist that enters or leaves the object
+// (IVP_AddMindistToPhantoms / IVP_RemoveMindistFromPhantoms); it keeps the
+// set of those mindists and, on request, reference-counted sets of the
+// intruding objects and cores, and tells its listeners.
 //
-// IVP_Mindist_Base is the mindist base layer (vtable 063a55a4) of the port's
-// IVP_Ledge_Mindist (ivp_mindist.h, retail IVP_Mindist); it is only forward-
+// IVP_Mindist_Base is the mindist base layer of the port's
+// IVP_Ledge_Mindist (ivp_mindist.h, Ipion's IVP_Mindist); it is only forward-
 // declared here and the phantom upcasts the IVP_Ledge_Mindist* it is handed
 // where a listener or the mindist set needs it.
 // ============================================================================
@@ -45,20 +40,20 @@ class IVP_Ledge_Mindist;
 class IVP_Controller_Phantom;
 
 // ----------------------------------------------------------------------------
-// IVP_Template_Phantom: 0x18 bytes. Ctor FUN_06344210 zeroes it, then sets
-// +0x0c = +0x10 = 0.5f. Built on the stack by
-// PhySys::PhyCollisionStateManager::enable_collisions (06281594) and the
-// three PhySys::CreatePhantom bodies (0628af8d, 0628b16f, 0628b373).
+// IVP_Template_Phantom: the ctor zeroes it, then sets
+// exit_policy_extra_radius = Field_0x10 = 0.5f. Built on the stack by
+// PhySys::CPhyCollisionStateManager::EnableCollisions and the
+// three PhySys::CreatePhantom bodies.
 // ----------------------------------------------------------------------------
 class IVP_Template_Phantom
 {
 public:
-    int32_t manage_intruding_objects;   // +0x00: nonzero -> the phantom builds its object set/store
-    int32_t manage_intruding_cores;     // +0x04: nonzero -> core set/store
-    int32_t dont_check_for_unmoveables; // +0x08: zero -> an unmoveable owner is re-filed
-    float exit_policy_extra_radius;     // +0x0c: copied to the phantom's +0x04
-    float Field_0x10;                   // +0x10: 0.5f from the ctor; no reader found.
-    void* client_data;                  // +0x14: copied to the phantom's +0x40
+    int32_t manage_intruding_objects;   // nonzero -> the phantom builds its object set/store
+    int32_t manage_intruding_cores;     // nonzero -> core set/store
+    int32_t dont_check_for_unmoveables; // zero -> an unmoveable owner is re-filed
+    float exit_policy_extra_radius;     // copied to the phantom's exit_policy_extra_radius
+    float Field_0x10;                   // 0.5f from the ctor; nothing reads it.
+    void* client_data;                  // copied to the phantom's client_data
 
     IVP_Template_Phantom()
         : manage_intruding_objects(0)
@@ -72,10 +67,9 @@ public:
 };
 
 // ----------------------------------------------------------------------------
-// IVP_Listener_Phantom: vtable .rdata:0639b874, three _purecall slots and no
-// destructor slot (the next COL pointer follows at 0639b880).
-// PhySys::PhyCollisionStateManager (vtable 0639b864) implements it and
-// registers itself through add_listener_phantom (062815bb).
+// IVP_Listener_Phantom: three pure methods and no virtual destructor.
+// PhySys::CPhyCollisionStateManager implements it and registers itself
+// through add_listener_phantom.
 // ----------------------------------------------------------------------------
 class IVP_Listener_Phantom
 {
@@ -86,32 +80,30 @@ public:
 };
 
 // ----------------------------------------------------------------------------
-// IVP_Controller_Phantom: 0x44 bytes, no vtable (operator new(0x44) at
-// 06345f41; destroyed with FUN_063442c0 + operator delete at 06345ece /
-// 06345f33 / 06345337). Defined in src/ThirdParty/IVP/ivp_physics/ivp_phantom.cpp.
+// IVP_Controller_Phantom: no vtable. Defined in
+// src/ThirdParty/IVP/ivp_physics/ivp_phantom.cpp.
 // ----------------------------------------------------------------------------
 class IVP_Controller_Phantom
 {
 public:
     IVP_Real_Object* object;
     float exit_policy_extra_radius;
-    IVP_U_Vector<IVP_Listener_Phantom> listeners;        // +0x08 (n_elems +0x0a, elems +0x0c)
+    IVP_U_Vector<IVP_Listener_Phantom> listeners;
     IVP_U_Set_Active<IVP_Mindist_Base> mindist_set;
-    IVP_U_Set_Active<IVP_Real_Object>* set_of_objects;   // +0x28: null unless manage_intruding_objects
-    IVP_VHash_Store* object_store;                       // +0x2c: object -> mindist count, paired with +0x28
-    IVP_VHash_Store* core_store;                         // +0x30: core -> mindist count, paired with +0x34
-    IVP_U_Set_Active<IVP_Core>* set_of_cores;            // +0x34: null unless manage_intruding_cores
-    uint32_t Field_0x38;                                 // +0x38: not written by the ctor; no access found.
-    uint32_t Field_0x3c;                                 // +0x3c: not written by the ctor; no access found.
+    IVP_U_Set_Active<IVP_Real_Object>* set_of_objects;   // null unless manage_intruding_objects
+    IVP_VHash_Store* object_store;                       // object -> mindist count, paired with set_of_objects
+    IVP_VHash_Store* core_store;                         // core -> mindist count, paired with set_of_cores
+    IVP_U_Set_Active<IVP_Core>* set_of_cores;            // null unless manage_intruding_cores
+    uint32_t Field_0x38;                                 // not written by the ctor; no access is known.
+    uint32_t Field_0x3c;                                 // not written by the ctor; no access is known.
     void* client_data;
 
-    // FUN_06344710
     IVP_Controller_Phantom(IVP_Real_Object* Object, const IVP_Template_Phantom* Template);
     ~IVP_Controller_Phantom();
 
-    // FUN_06344400. Called by IVP_AddMindistToPhantoms (06350310).
+    // Called by IVP_AddMindistToPhantoms.
     void mindist_entered_volume(IVP_Ledge_Mindist* Mindist);
-    // FUN_06344580. Called by IVP_RemoveMindistFromPhantoms (06350350).
+    // Called by IVP_RemoveMindistFromPhantoms.
     void mindist_left_volume(IVP_Ledge_Mindist* Mindist);
 
     void add_listener_phantom(IVP_Listener_Phantom* Listener);

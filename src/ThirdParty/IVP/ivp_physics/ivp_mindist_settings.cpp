@@ -1,19 +1,19 @@
 // Implementation of IVP_Mindist_Settings (ivp_mindist_settings.h): the constructor of the global
 // mindist and friction tolerance object.
 //
-// Retail keeps intermediates on the FPU stack (53-bit precision under the VC6 runtime), so
-// chained values are `double` here and cast to float where retail stores one.
+// The original keeps intermediates on the x87 stack (53-bit precision under the VC6 runtime),
+// so chained values are `double` here and cast to float where the original stores one.
 //
-// Retail: Common.dll (Ipion physics), IVP_Mindist_Settings (0634da50..0634db66).
+// Retail: Common.dll (Ipion physics), IVP_Mindist_Settings.
 
 #include "ivp_mindist_settings.h"
 
 #include <cmath>
 
-// Constructed at DLL load (LAB_0634da30 -> LAB_0634da40 -> FUN_0634db40).
+// Constructed at DLL load.
 IVP_Mindist_Settings G_IVP_MindistSettings;
 
-// +0x134 is left alone.
+// ToleranceDecayCounter is left alone.
 // Retail: 0x0634db40
 IVP_Mindist_Settings::IVP_Mindist_Settings()
 {
@@ -28,9 +28,7 @@ void IVP_Mindist_Settings::SetEventNudgeEpsScale(float Value)
     EventNudgeEpsScale = Value;
 }
 
-// FUN_0634da50. Constants: DAT_063a5464 0.1f, DAT_063a53fc 0.9f, DAT_063a55a0
-// 0.015625f, DAT_063a559c 0.3f, DAT_063a5598 19.62f, DAT_063a5404 0.01f,
-// DAT_063a5594 2.5f, DAT_063a543c 20.0f.
+// Retail: 0x0634da50
 void IVP_Mindist_Settings::SetCollisionTolerance(float D)
 {
     const double Dd = D;

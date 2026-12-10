@@ -45,8 +45,8 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
     // The set pointer is stored before the store is allocated.
     if (Template->manage_intruding_objects != 0)
     {
-        set_of_objects = new IVP_U_Set_Active<IVP_Real_Object>(0x10); // operator new(0x18)
-        object_store = new IVP_VHash_Store(0x10);                     // operator new(0x14), FUN_063525f0
+        set_of_objects = new IVP_U_Set_Active<IVP_Real_Object>(0x10);
+        object_store = new IVP_VHash_Store(0x10);
     }
     else
     {
@@ -54,7 +54,7 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
         object_store = nullptr;
     }
 
-    // The same for cores (+0x34 before +0x30).
+    // The same for cores (set_of_cores before core_store).
     if (Template->manage_intruding_cores != 0)
     {
         set_of_cores = new IVP_U_Set_Active<IVP_Core>(0x10);
@@ -66,7 +66,7 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
         core_store = nullptr;
     }
 
-    // An owner whose movement byte (+0x78) is exactly 0x10 becomes 9 and is
+    // An owner whose low flags byte is exactly 0x10 becomes 9 and is
     // re-checked by the mindist manager, unless the template forbids it.
     if (Template->dont_check_for_unmoveables == 0 && static_cast<uint8_t>(object->flags) == 0x10)
     {
@@ -77,7 +77,7 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
     exit_policy_extra_radius = Template->exit_policy_extra_radius;
     client_data = Template->client_data;
 
-    // Every invalid mindist of the owner (+0x24) enters: 0x1000 set / 0x2000
+    // Every invalid mindist of the owner enters: 0x1000 set / 0x2000
     // cleared before the call, 0x400 set / 0x800 cleared after it (re-read).
     // The next link is read after the call.
     for (IVP_Synapse_Real* Synapse = object->invalid_synapse_list_head; Synapse != nullptr; Synapse = Synapse->next)
@@ -88,7 +88,7 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
         Mindist->StateFlags = (Mindist->StateFlags & 0xfffff7ffu) | 0x400u;
     }
 
-    // Every exact mindist of the owner (+0x20): a gap below 0 (or NaN) enters;
+    // Every exact mindist of the owner: a gap below 0 (or NaN) enters;
     // otherwise the precomputed flags are stored with 0xc00 cleared, without
     // re-reading.
     for (IVP_Synapse_Real* Synapse = object->synapse_list_head; Synapse != nullptr; Synapse = Synapse->next)
@@ -107,7 +107,7 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
         }
     }
 
-    // Walk the owner's hull-manager pool (+0x64) from PoolLiveIndex. A null
+    // Walk the owner's hull-manager pool from PoolLiveIndex. A null
     // payload ends the walk; a listener with get_type() == 0 is a synapse, and
     // its mindist gets 0x1000 / ~0x2000 unless 0x3000 is already set.
     IVP_Priority_Pool& Pool = object->hull_manager.Pool;
@@ -133,13 +133,13 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
         Mindist->StateFlags = (Mindist->StateFlags & 0xffffdfffu) | 0x1000u;
     }
 
-    // +0x38 / +0x3c are not written (left as allocated).
+    // Field_0x38 / Field_0x3c are not written (left as allocated).
 }
 
 // Retail: 0x063442c0
 IVP_Controller_Phantom::~IVP_Controller_Phantom()
 {
-    // Every listener, last first, slot 2.
+    // Every listener, last first.
     for (int32_t I = static_cast<int32_t>(listeners.n_elems) - 1; I >= 0; --I)
     {
         listeners.elems[I]->phantom_is_going_to_be_deleted_event(this);
@@ -147,8 +147,8 @@ IVP_Controller_Phantom::~IVP_Controller_Phantom()
 
     object->controller_phantom = nullptr;
 
-    // In this order: +0x30, +0x2c (FUN_06352620 + operator delete), +0x28,
-    // +0x34 (slot 1). Each pointer is nulled after its test.
+    // In this order: core_store, object_store, set_of_objects,
+    // set_of_cores. Each pointer is nulled after its test.
     delete core_store;
     core_store = nullptr;
     delete object_store;
@@ -158,7 +158,7 @@ IVP_Controller_Phantom::~IVP_Controller_Phantom()
     delete set_of_cores;
     set_of_cores = nullptr;
 
-    // mindist_set (inline FUN_06344a00) and the listener vector follow as
+    // mindist_set and the listener vector follow as
     // member destructors.
 }
 
@@ -186,7 +186,7 @@ void IVP_Controller_Phantom::mindist_entered_volume(IVP_Ledge_Mindist* Mindist)
         }
     }
 
-    // The same for the object's core (+0x98).
+    // The same for the object's core.
     if (set_of_cores != nullptr)
     {
         IVP_Core* const Core = IVP_Phantom_OtherObject(Mindist, object)->core;
@@ -202,14 +202,15 @@ void IVP_Controller_Phantom::mindist_entered_volume(IVP_Ledge_Mindist* Mindist)
         }
     }
 
-    // Every listener, last first, slot 0.
+    // Every listener, last first.
     for (int32_t I = static_cast<int32_t>(listeners.n_elems) - 1; I >= 0; --I)
     {
         listeners.elems[I]->mindist_entered_volume(this, MindistBase);
     }
 }
 
-// FUN_06344580: the mirror of FUN_06344400.
+// The mirror of mindist_entered_volume.
+// Retail: 0x06344580
 void IVP_Controller_Phantom::mindist_left_volume(IVP_Ledge_Mindist* Mindist)
 {
     IVP_Mindist_Base* const MindistBase = IVP_Phantom_AsMindistBase(Mindist);
@@ -247,7 +248,7 @@ void IVP_Controller_Phantom::mindist_left_volume(IVP_Ledge_Mindist* Mindist)
         }
     }
 
-    // Every listener, last first, slot 1.
+    // Every listener, last first.
     for (int32_t I = static_cast<int32_t>(listeners.n_elems) - 1; I >= 0; --I)
     {
         listeners.elems[I]->mindist_left_volume(this, MindistBase);
@@ -260,7 +261,7 @@ void IVP_Controller_Phantom::add_listener_phantom(IVP_Listener_Phantom* Listener
     listeners.Add(Listener);
 }
 
-// Inlined remove_element (backward search, then shift down).
+// An ordered remove (backward search, then shift down).
 // Retail: 0x06344260
 void IVP_Controller_Phantom::remove_listener_phantom(IVP_Listener_Phantom* Listener)
 {
@@ -275,7 +276,7 @@ void IVP_Controller_Phantom::remove_listener_phantom(IVP_Listener_Phantom* Liste
         --Index;
     }
 
-    // Retail has no not-found test (06344288): the count drops regardless (an empty vector
+    // The original has no not-found test: the count drops regardless (an empty vector
     // wraps to 0xffff) and the shift starts at -1, so an absent listener writes
     // elems[-1] = elems[0] and shifts everything down; on an empty vector it walks 0x10000
     // slots of foreign memory. The port leaves the vector alone when Listener is not in it.

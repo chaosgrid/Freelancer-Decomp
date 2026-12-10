@@ -1,7 +1,7 @@
 // Implementation of IVP_Impact_Solver (declared in ivp_mindist.h): the impact response of a
 // colliding pair, built on the stack by the long-term impact solve.
 //
-// Retail: Common.dll (Ipion physics), IVP_Impact_Solver (06356f30..0635867c).
+// Retail: Common.dll (Ipion physics), IVP_Impact_Solver.
 
 #include "../ivp_collision/ivp_mindist.h"
 #include "ivp_mindist_settings.h"
@@ -10,12 +10,11 @@
 #include <cmath>
 
 // ============================================================================
-// IVP_Impact_Solver (retail 06356f30-0635867c): the 0x110-byte stack object
-// built by do_impact_long_term FUN_06358d60 (ivp_impact.cpp). x87 stack
-// values are double here and rounded where retail stores a float. Retail
-// helpers used: IVP_U_Matrix3::vimult (FUN_06366010), IVP_U_Matrix::vmult4
-// (FUN_063484e0), IVP_U_Point::normize (FUN_06347ef0) and
-// real_length_plus_normize (FUN_06347e90), in ivp_math.h.
+// IVP_Impact_Solver: the stack object built by
+// IVP_Impact_Solver_Long_Term::DoImpactLongTerm (ivp_impact.cpp). x87 stack
+// values are double here and rounded where the original stores a float.
+// Helpers used: IVP_U_Matrix3::vimult, IVP_U_Matrix::vmult4,
+// IVP_U_Point::normize and real_length_plus_normize, in ivp_math.h.
 // ============================================================================
 
 // Helpers local to this file.
@@ -33,9 +32,8 @@ namespace
         return reinterpret_cast<const Vector*>(P);
     }
 
-    // The 4th-order cosine retail inlines twice in FUN_06357120, on the
-    // unrounded _CIasin result. DAT_063a53d0 = 1.0f, DAT_063a5460 = 0.5f,
-    // DAT_063a5660 = 0.041666668f.
+    // The 4th-order cosine the original inlines twice in
+    // ClampPushDirectionToFrictionCone, on the unrounded asin result.
     double IVP_ImpactSolver_CosTaylor(double Angle)
     {
         const double AngleSq = Angle * Angle;
@@ -43,7 +41,7 @@ namespace
                (AngleSq * AngleSq) * (double)(0.041666668f);
     }
 
-    // FUN_06358350's inlined WS -> OS rotation. Unlike FUN_06366010 every
+    // StepImpulse2's inlined WS -> OS rotation. Unlike IVP_U_Matrix3::vimult every
     // component uses the same order, (r2.c*Z + r1.c*Y) + r0.c*X, rounded once.
     void IVP_ImpactSolver_RotateWSToOSInline(const IVP_U_Matrix* M, double X, double Y, double Z, Vector* Out)
     {
@@ -63,9 +61,9 @@ namespace
 // Pushes the contact apart until the relative speed along
 // -PushVector reaches RescueSpeed. With bNormalDirection == 1 a positive
 // relative speed counts as 0. Returns early when the needed speed or the
-// magnitude is negative or NaN. The denominator sums core 1's term (with P0),
-// rounded to float, and core 0's (with -P0). Core 0's deltas land in the
-// solver fields +0x84 / +0x64, core 1's in +0x94 / +0x74.
+// magnitude is negative or NaN. The denominator sums core 1's term (with Push0),
+// rounded to float, and core 0's (with -Push0). Core 0's deltas land in
+// SpeedDelta0 / RotSpeedDelta0, core 1's in SpeedDelta1 / RotSpeedDelta1.
 // Retail: 0x06357400
 void IVP_Impact_Solver::PushContactPoint(const Vector* PushVector, int32_t bNormalDirection)
 {
@@ -137,7 +135,7 @@ void IVP_Impact_Solver::PushContactPoint(const Vector* PushVector, int32_t bNorm
     }
 
     const double MagnitudeExt = (double)(Needed) / Denominator;
-    const float Magnitude = (float)(MagnitudeExt);              // FST: the test uses the unrounded value
+    const float Magnitude = (float)(MagnitudeExt);              // the test uses the unrounded value
     if (!(MagnitudeExt >= 0.0))
     {
         return;
@@ -194,9 +192,10 @@ void IVP_Impact_Solver::UpdateRelativeSpeed()
     RelativePointSpeed.z = PointSpeed1.z - PointSpeed0.z;
 }
 
-// FUN_06358560. Core 1 first; the normal is negated between the two cores.
-// Afterwards a core with Flags & 0xC takes the other core's value times
-// 100000.0f (DAT_063a5670), core 0's override first.
+// Core 1 first; the normal is negated between the two cores.
+// Afterwards a core with IVP_CORE_PHYSICAL_UNMOVEABLE takes the other core's
+// value times 100000.0f, core 0's override first.
+// Retail: 0x06358560
 void IVP_Impact_Solver::PopulateEffectiveMasses(const Vector* NormalWS)
 {
     Vector LocalNormal = *NormalWS;
@@ -217,7 +216,7 @@ void IVP_Impact_Solver::PopulateEffectiveMasses(const Vector* NormalWS)
             EffectiveMass0 = EffectiveMass;
         }
 
-        LocalNormal.x = -LocalNormal.x; // 063585bb-063585ed, FMUL DAT_063a5498
+        LocalNormal.x = -LocalNormal.x;
         LocalNormal.y = -LocalNormal.y;
         LocalNormal.z = -LocalNormal.z;
     }
@@ -245,9 +244,9 @@ double IVP_Impact_Solver::CalcImpulseNeeded2()
     return (Doubled * InvSum) * EffectiveMass0;
 }
 
-// FUN_06358350. Core 0's deltas land in SpeedDelta0 / RotSpeedDelta0; core 1
-// gets the negated impulse into SpeedDelta1 / RotSpeedDelta1. The adds are
-// FUN_06355020 except core 1's linear one, which is inline.
+// Core 0's deltas land in SpeedDelta0 / RotSpeedDelta0; core 1
+// gets the negated impulse into SpeedDelta1 / RotSpeedDelta1.
+// Retail: 0x06358350
 void IVP_Impact_Solver::StepImpulse2(float ImpulseMagnitude)
 {
     Vector Impulse;
@@ -457,8 +456,8 @@ void IVP_Impact_Solver::ClearPendingCoreChanges()
     Cores[1]->SpeedChange    = Vector{0.0f, 0.0f, 0.0f};
 }
 
-// Past MaxCollisionsPerPsi (signed word compare) the anomaly
-// manager's slot 3 result goes into MovementState bits 8..15.
+// Past MaxCollisionsPerPsi (signed word compare) the result of the anomaly
+// manager's MaxCollisionsExceededCheckFreezing goes into MovementState bits 8..15.
 // Retail: 0x063572b0
 void IVP_Impact_Solver::CommitCoreVelocityImmediate(int32_t CoreIndex)
 {
@@ -491,11 +490,12 @@ void IVP_Impact_Solver::CommitCoreVelocityDeferred(int32_t CoreIndex)
     Core->RotSpeedChange.z = WorkingRotSpeed.z - Core->RotSpeed.z;
 }
 
-// FUN_06358070. TypeCode is the sign-extended Flags[3:2]. The winner is core 0
+// TypeCode is the sign-extended Flags[3:2]. The winner is core 0
 // only when EffectiveMass0 > EffectiveMass1 (ties and NaN pick core 1). The
 // winner's commit is deferred only when the relative point speed along the
-// normal (negated for winner 1) is below RescueSpeed * -0.8333333f
-// (DAT_063a566c); otherwise both commit immediately.
+// normal (negated for winner 1) is below RescueSpeed * -0.8333333f;
+// otherwise both commit immediately.
+// Retail: 0x06358070
 void IVP_Impact_Solver::FinalizeImpact(IVP_Core* CoresOut[2])
 {
     auto BumpPendingCount = [](IVP_Core* Core)
@@ -563,11 +563,12 @@ void IVP_Impact_Solver::FinalizeImpact(IVP_Core* CoresOut[2])
 // Helpers local to this file.
 namespace
 {
-    // The velocity-sanity block retail inlines once per core in DoImpactSystem's
-    // tail, on the solver's working velocities. SpinClipping (+0x4C) clamps per
+    // The velocity-sanity block the original inlines once per core in DoImpactSystem's
+    // tail, on the solver's working velocities. SpinClipping clamps per
     // axis; otherwise (unless AxisLock is set and MaxSurfaceDeviation is 0 or NaN) the
-    // anomaly manager's slot 1 limits the angular speed. Slot 0 then always limits
-    // the linear speed. Both limit calls also fire on unordered compares.
+    // anomaly manager's MaxAngularVelocityExceeded limits the angular speed.
+    // MaxVelocityExceeded then always limits the linear speed. Both limit calls
+    // also fire on unordered compares.
     void ClampResolvedCoreVelocities(IVP_Core* Core, Vector* WorkingRotSpeed, Vector* WorkingSpeed)
     {
         IVP_Environment* Env = Core->Environment;
@@ -628,9 +629,8 @@ namespace
     }
 } // namespace
 
-// FUN_063578a0. Only caller: do_impact_long_term FUN_06358d60. DAT_0658ab38 is
-// min_vertical_speed_at_collision, DAT_063a5668 = 1.2f, DAT_063a5464 = 0.1f,
-// DAT_063a5664 = -1e-4f, DAT_063a5404 = 0.01f, DAT_063a547c = 1e-4f.
+// Only caller: IVP_Impact_Solver_Long_Term::DoImpactLongTerm.
+// Retail: 0x063578a0
 void IVP_Impact_Solver::DoImpactSystem(IVP_Core* CoresOut[2], int32_t bAllowDeferred, int32_t ImpactCounter,
                                        float RescueSpeedAddon)
 {
@@ -667,7 +667,7 @@ void IVP_Impact_Solver::DoImpactSystem(IVP_Core* CoresOut[2], int32_t bAllowDefe
     Speed1.y = Cores[1]->Speed.y + Cores[1]->SpeedChange.y;
     Speed1.z = Cores[1]->Speed.z + Cores[1]->SpeedChange.z;
 
-    // A dword zero at +0x18; nothing in retail reads +0x10..+0x1B.
+    // Only the third word of Unread_0x10 is zeroed; nothing reads the array.
     Unread_0x10[2] = 0;
 
     // ---- 2. initial relative contact velocity ------------------------------
@@ -764,7 +764,7 @@ void IVP_Impact_Solver::DoImpactSystem(IVP_Core* CoresOut[2], int32_t bAllowDefe
     {
         IVP_Core* Core = Cores[Idx];
 
-        // Retail: x ^ ((x ^ (0x100 - (TypeCode << 8))) & 0xff00).
+        // Same result as the original's x ^ ((x ^ (0x100 - (TypeCode << 8))) & 0xff00).
         const int32_t TypeCode = static_cast<int32_t>(Core->Flags << 28) >> 30;
         const uint32_t NewBits = static_cast<uint32_t>(0x100 - (TypeCode << 8)) & 0xFF00u;
         Core->MovementState = (Core->MovementState & 0xFFFF00FFu) | NewBits;

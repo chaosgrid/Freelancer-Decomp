@@ -3,15 +3,14 @@
 //
 // The mapping from the port's class names to the Ipion SDK's is in the block below.
 //
-// Retail: Common.dll (Ipion physics), IVP_Impact_System (06358680..063596ff).
+// Retail: Common.dll (Ipion physics), IVP_Impact_System.
 
 #pragma once
 
-// The Ipion impact system (retail 06358680-063596ff). Names are the Ipion
-// SDK's roles (IVP_Mindist::do_impact, IVP_Impact_Solver_Long_Term
-// ::do_impact_long_term, IVP_Impact_System). Port names of the classes, from
-// ivp_mindist.h:
-//   IVP_Impact_Solver_Long_Term    = Ipion's name (the contact point's +0x40)
+// The Ipion impact system. Names are the Ipion SDK's roles (IVP_Mindist::do_impact,
+// IVP_Impact_Solver_Long_Term::do_impact_long_term, IVP_Impact_System). Port names of the
+// classes, from ivp_mindist.h:
+//   IVP_Impact_Solver_Long_Term    = Ipion's name (the contact point's Owner)
 //   IVP_Contact_Point              = Ipion's name
 //   IVP_ListManager                = Ipion IVP_Friction_System
 //   IVP_ListManager_CorePairEntry  = Ipion IVP_Friction_Core_Pair
@@ -19,35 +18,32 @@
 
 #include "../ivp_collision/ivp_mindist.h"
 
-// Ipion's IVP_Old_Sync_Rot_Z: the 0x24-byte record IVP_Core::OldSyncInfo
-// (+0x1b4) points at while an impact system runs. FUN_06347240 allocates it
-// from the environment's frozen core arena (FUN_06347380) and fills it;
-// FUN_063473b0 restores the core from it.
-// Retail size 0x24.
+// Ipion's IVP_Old_Sync_Rot_Z: the record IVP_Core::OldSyncInfo points at while an impact
+// system runs. IVP_Core::recalc_interpolated_frame allocates it from the environment's
+// frozen core arena and fills it; IVP_Core::restore_fast_sim_snapshot restores the core
+// from it.
 struct IVP_Old_Sync_Rot_Z
 {
-    Vector OldSyncRotSpeed;        // +0x00: core RotSpeed (+0x94..+0x9c) at sync time
-    float Field_0x0c;              // +0x0c: 4th float of the OldSyncRotSpeed point; never written (06347240) or read
-                                   // (063473b0)
-    IVP_U_Quat OldSyncQWorldFCore; // +0x10: core QWorldFCoreNext (+0xe4) at sync time
-    // +0x20: 0 at allocation; FUN_063590e0 sets 1 when the impact system
+    Vector OldSyncRotSpeed;        // core RotSpeed at sync time
+    // The 4th float of the OldSyncRotSpeed point; nothing writes or reads it.
+    float Field_0x0c;
+    IVP_U_Quat OldSyncQWorldFCore; // core QWorldFCoreNext at sync time
+    // 0 at allocation; add_pushed_core_with_pairs_except sets 1 when the impact system
     // pushes the core.
     int32_t WasPushedDuringImpactSystem;
 };
 
-// The impact system, built on do_impact's stack. The vectors are constructed
-// with FUN_06344cf0(0) and destroyed with FUN_063449d0 (out-of-line copy of
-// that sequence: FUN_06358b00). +0x00, +0x04 and +0x20 are only written by
+// The impact system, built on do_impact's stack. The vectors start without storage.
+// LEnvironment, ImpactsWhileSystem and AssociatedFs are only written by
 // init_and_solve_impact_system.
-// Retail size 0x24.
 class IVP_Impact_System
 {
 public:
-    IVP_Environment* LEnvironment;                    // +0x00: Pair->CoreA->Environment
-    int32_t ImpactsWhileSystem;                       // +0x04: loop guard, at most 5000
-    IVP_U_Vector<IVP_Core> PushedCores;               // +0x08: cores whose speed the system changed
-    IVP_U_Vector<IVP_Core> SyncedCores;               // +0x10: cores whose IVP_Old_Sync_Rot_Z the system owns
-    IVP_U_Vector<IVP_ListManager_CorePairEntry> Pairs; // +0x18: core pairs taking part
+    IVP_Environment* LEnvironment;                    // Pair->CoreA->Environment
+    int32_t ImpactsWhileSystem;                       // loop guard, at most 5000
+    IVP_U_Vector<IVP_Core> PushedCores;               // cores whose speed the system changed
+    IVP_U_Vector<IVP_Core> SyncedCores;               // cores whose IVP_Old_Sync_Rot_Z the system owns
+    IVP_U_Vector<IVP_ListManager_CorePairEntry> Pairs; // core pairs taking part
     IVP_ListManager* AssociatedFs;
 
     IVP_Impact_System()
@@ -60,30 +56,29 @@ public:
     void init_and_solve_impact_system(IVP_Ledge_Mindist* Mindist, IVP_ListManager* Fs,
                                       IVP_ListManager_CorePairEntry* Pair, IVP_Contact_Point* Cp);
 
-    // FUN_06358ee0: re-runs the contact frame and the materials of every dist
+    // Re-runs the contact frame and the materials of every dist
     // of Pair except CpNot, and drops a dist from the friction system when its
     // long-term state says so.
     void recalc_pair_dists_except(IVP_ListManager_CorePairEntry* Pair, IVP_Contact_Point* CpNot);
 
-    // FUN_063590c0 (`this` is not read).
+    // `this` is not read.
     void synchronize_core_if_simulated(IVP_Core* Core);
 
     void add_pushed_core_with_pairs_except(IVP_Core* Core, IVP_ListManager_CorePairEntry* PairNot);
 
-    // FUN_063591a0: one impact of the system; 1 when an impact was done, 0
+    // One impact of the system; 1 when an impact was done, 0
     // when nothing is left.
     int32_t test_loop_all_pairs();
 
-    // FUN_06359340
     void clear_processed_state_of_core_dists(IVP_Core* Core);
 
     void recalc_all_affected_cores();
 };
 
-// FUN_06358680: Ipion IVP_Mindist::do_impact. Only caller: FUN_06358cb0.
+// Ipion's IVP_Mindist::do_impact. Only caller: IVP_Ledge_Mindist::do_impact.
 void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IVP_Real_Object* ObjB);
 
-// FUN_06358c00 (ECX is set by every caller but never read). Callers 06358e7d,
-// 06358eb0, 0635948e.
+// Ipion's IVP_Impact_Solver_Long_Term::get_cos_sin_for_impact, a free function here because
+// the original never reads its `this`.
 void IVP_Impact_Solver_Long_Term_Get_Cos_Sin_For_Impact(float FrictionVal, float OrthComp,
                                                          float* OutCos, float* OutSin);

@@ -7,7 +7,7 @@
 #include "../ivp_collision/ivp_mindist.h"
 
 // ============================================================================
-// +0x04 is not written.
+// Field_0x04 is not written.
 // ============================================================================
 // Retail: 0x0634bec0
 IVP_Material_Simple::IVP_Material_Simple(float FrictionValue, float ElasticityValue)
@@ -20,10 +20,10 @@ IVP_Material_Simple::IVP_Material_Simple(float FrictionValue, float ElasticityVa
 }
 
 // ============================================================================
-// FUN_0634be10, IVP_Material_Manager slot 0 (both arguments unread). A
-// function-local static (DAT_0658a9f0, guard bit 0 of DAT_0658a9f4); no atexit
+// Both arguments unread. A function-local static; no atexit
 // is registered, so the material is never freed.
 // ============================================================================
+// Retail: 0x0634be10
 IVP_Material* IVP_Material_Manager::get_material_by_index(const IVP_U_Point* WorldPosition, int Index)
 {
     (void)WorldPosition;
@@ -33,7 +33,7 @@ IVP_Material* IVP_Material_Manager::get_material_by_index(const IVP_U_Point* Wor
 }
 
 // ============================================================================
-// The second side (+0x44) is asked first and spilled to float.
+// The second side (Materials[1]) is asked first and spilled to float.
 // ============================================================================
 // Retail: 0x0634bcf0
 float IVP_Material_Manager::get_friction_factor(IVP_Impact_Solver_Long_Term* Contact)
@@ -43,7 +43,7 @@ float IVP_Material_Manager::get_friction_factor(IVP_Impact_Solver_Long_Term* Con
 }
 
 // ============================================================================
-// As slot 1, but the first side (+0x40) is asked first.
+// As get_friction_factor, but the first side (Materials[0]) is asked first.
 // ============================================================================
 // Retail: 0x0634bd20
 float IVP_Material_Manager::get_elasticity(IVP_Impact_Solver_Long_Term* Contact)
@@ -63,7 +63,7 @@ float IVP_Material_Manager::get_adhesion(IVP_Impact_Solver_Long_Term* Contact)
 }
 
 // ============================================================================
-// Deletes through slot 4; retail's `this != null` test is the
+// Deletes through the virtual destructor; the original's `this != null` test is the
 // delete expression's own.
 // ============================================================================
 // Retail: 0x0634bda0
