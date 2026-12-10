@@ -309,13 +309,9 @@ void CContentShipBase::RestartDirectives()
     AdvanceDirective();
 }
 
-// Same double release + clear pass as SetDirectives. A leading OBJLIST_DOCK directive gets
-// this ship's docking target written into it, although the directive object is shared with
-// the leader.
-// OBJLIST_DOCK is answered by two classes, CObjListDock and CObjListInstantTradelane, and the
-// original writes the Dock fields at fixed offsets into either. For a
-// CObjListInstantTradelane the last of them lies past the object; the port does not
-// reproduce that heap write.
+// Same double release + clear pass as SetDirectives. A leading Dock directive gets this
+// ship's docking target written into it, although the directive object is shared with the
+// leader. Any other leading directive, an InstantTradelane included, stays as it is.
 // Retail: 0x06f579c0
 void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
 {
@@ -335,25 +331,15 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
     for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
         (*it)->AddRef();
 
-    if (!items.empty() && items.front()->GetType() == OBJLIST_DOCK)
+    CObjListDock* dock = items.empty() ? nullptr : dynamic_cast<CObjListDock*>(items.front());
+    if (dock != nullptr)
     {
         unsigned int ownID = SpaceObjID;
         int dockIndex = 0;
-        CObjListDock* dock = dynamic_cast<CObjListDock*>(items.front());
-        if (dock != nullptr)
+        if (GetShipDockingTarget(&ownID, &dock->Op.DockObjectID, &dockIndex, nullptr))
         {
-            if (GetShipDockingTarget(&ownID, &dock->Op.DockObjectID, &dockIndex, nullptr))
-            {
-                dock->Op.HasDockPortIndex = 1;
-                dock->Op.DockPortIndex = dockIndex;
-            }
-        }
-        else
-        {
-            CObjListInstantTradelane* lane =
-                static_cast<CObjListInstantTradelane*>(items.front());
-            if (GetShipDockingTarget(&ownID, &lane->Op.TradeLaneID, &dockIndex, nullptr))
-                reinterpret_cast<unsigned char*>(&lane->Op.LaneSpeed)[0] = 1;
+            dock->Op.HasDockPortIndex = 1;
+            dock->Op.DockPortIndex = dockIndex;
         }
     }
 

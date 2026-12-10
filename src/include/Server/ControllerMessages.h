@@ -424,11 +424,10 @@ struct GuideNotFollowedMessage
     unsigned int ShipID;
     // Always 0 from the sender; the receivers fail the mission only when it is 0.
     unsigned int NoFail;
-    // The mission's failure text, from the first queued directive by its GetType code
-    // (the m_FailTextID of GotoShip, GotoSpline, GotoVec and Follow; for Guide and GuideShip,
-    // which report GotoVec's code, the bits of the float m_Op.GotoParams.TetherFarRange),
-    // or 1 without a directive or when that code is none of 3, 4, 5, 7, 8, 9. The mission
-    // script shows 0x5462 for 1 and the value itself for any other.
+    // The mission's failure text: the fail text of the first queued directive (of a GotoShip,
+    // GotoSpline, GotoVec, Follow, Guide or GuideShip; 1 for any other directive), or 1
+    // without a directive. The mission script shows 0x5462 for 1 and the value itself for any
+    // other.
     unsigned int FailTextID;
 };
 

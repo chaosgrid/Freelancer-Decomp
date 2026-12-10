@@ -17,6 +17,9 @@
 class INIReader;
 class CContentShipBase;
 
+// The fail text id that stands for the default failure text "You failed to follow your guide."
+constexpr int DEFAULT_FAIL_TEXT_ID = 1;
+
 // The base of every [ObjList] directive, reference-counted through CContentRefObject.
 class CObjListDirective : public CContentRefObject
 {
@@ -48,6 +51,14 @@ public:
     {
         if (m_Name.Length != 0)
             fprintf(file, "%s\n", m_Name.Data);
+    }
+
+    // The text the mission fails with when the player does not follow the ship while this is
+    // its first directive (GUIDE_NOT_FOLLOWED, CContentNpcShip::OnCommLineDone). The goto,
+    // follow and guide directives give their own.
+    virtual int GetFailTextID() const
+    {
+        return DEFAULT_FAIL_TEXT_ID;
     }
 };
 

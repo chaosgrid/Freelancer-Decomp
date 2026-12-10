@@ -370,7 +370,7 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
 // Retail: 0x06f26190
 void CObjListGotoShip::Parse(INIReader* reader)
 {
-    m_FailTextID = 1;
+    m_FailTextID = DEFAULT_FAIL_TEXT_ID;
     ParseGotoKind(reader->GetValueString(0), &Op.GotoNoCruise, &Op.GotoCruise);
     Op.GotoKind = GOTO_KIND_OBJECT;
     m_TargetName = reader->GetValueString(1);
@@ -420,7 +420,7 @@ bool CObjListGotoSpline::Execute(CContentShipBase* ship)
 // Retail: 0x06f26e60
 void CObjListGotoSpline::Parse(INIReader* reader)
 {
-    m_FailTextID = 1;
+    m_FailTextID = DEFAULT_FAIL_TEXT_ID;
     ParseGotoKind(reader->GetValueString(0), &m_Op.GotoNoCruise, &m_Op.GotoCruise);
     m_Op.GotoKind = GOTO_KIND_SPLINE;
 
@@ -460,20 +460,20 @@ int CObjListGotoSpline::GetType()
 
 CObjListGotoVec::CObjListGotoVec()
 {
-    ObjectName.Clear();
+    m_ObjectName.Clear();
 }
 
 // Retail: 0x06f263a0
 bool CObjListGotoVec::Execute(CContentShipBase* ship)
 {
-    return ExecuteGotoToObject(ship, &Op, &ObjectName);
+    return ExecuteGotoToObject(ship, &Op, &m_ObjectName);
 }
 
 // The point and the arrival range are read as ints.
 // Retail: 0x06f264d0
 void CObjListGotoVec::Parse(INIReader* reader)
 {
-    FailTextID = 1;
+    m_FailTextID = DEFAULT_FAIL_TEXT_ID;
     ParseGotoKind(reader->GetValueString(0), &Op.GotoNoCruise, &Op.GotoCruise);
     Op.GotoKind = GOTO_KIND_POINT;
     Op.Destination = {(float)reader->GetValueInt(1),
@@ -485,13 +485,13 @@ void CObjListGotoVec::Parse(INIReader* reader)
         Op.MaxSpeed = (float)reader->GetValueInt(6);
     if (reader->IsValueEmpty(7))
         return;
-    ObjectName = reader->GetValueString(7);
+    m_ObjectName = reader->GetValueString(7);
     Op.TetherNearRange = (float)reader->GetValueInt(8);
     Op.TetherFarRange = (float)reader->GetValueInt(9);
     if (!reader->IsValueEmpty(10))
         Op.TetherCruiseRatio = (float)reader->GetValueFloat(10);
     if (!reader->IsValueEmpty(11))
-        FailTextID = reader->GetValueInt(11);
+        m_FailTextID = reader->GetValueInt(11);
 }
 
 // Retail: 0x06ee99a0
@@ -593,7 +593,7 @@ bool CObjListFollow::Execute(CContentShipBase* ship)
 // Retail: 0x06f27400
 void CObjListFollow::Parse(INIReader* reader)
 {
-    m_FailTextID = 1;
+    m_FailTextID = DEFAULT_FAIL_TEXT_ID;
     m_TargetName = reader->GetValueString(0);
     m_Op.FollowDistance = (float)reader->GetValueInt(1);
     if (m_Op.FollowDistance == FOLLOW_DISTANCE_USE_DEFAULT)
@@ -648,7 +648,7 @@ bool CObjListGuide::Execute(CContentShipBase* ship)
 // Retail: 0x06f26810
 void CObjListGuide::Parse(INIReader* reader)
 {
-    m_FailTextID = 1;
+    m_FailTextID = DEFAULT_FAIL_TEXT_ID;
     m_TargetName = reader->GetValueString(0);
     m_Op.FollowParams.FollowOffsetX = (float)reader->GetValueInt(1);
     m_Op.FollowParams.FollowOffsetY = (float)reader->GetValueInt(2);
@@ -745,7 +745,7 @@ bool CObjListGuideShip::Execute(CContentShipBase* ship)
 // Retail: 0x06f26bb0
 void CObjListGuideShip::Parse(INIReader* reader)
 {
-    m_FailTextID = 1;
+    m_FailTextID = DEFAULT_FAIL_TEXT_ID;
     m_TargetName = reader->GetValueString(0);
     m_Op.FollowParams.FollowOffsetX = (float)reader->GetValueInt(1);
     m_Op.FollowParams.FollowOffsetY = (float)reader->GetValueInt(2);

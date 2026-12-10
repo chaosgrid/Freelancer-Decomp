@@ -3653,6 +3653,10 @@ int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
     // +0x5C tether object, +0x60 / +0x64 tether near / far range.
     unsigned int gotoWords[0x68 / 4] = {};
     const bool haveGoto = haveOp && words[1] == 3 && ReadDwordsGuarded(op, gotoWords, 0x68 / 4);
+    // CDirectiveInstantTradelaneOp (op type 15): +0x0C trade lane ring, +0x10 exit ring,
+    // +0x14 lane speed (float bits).
+    unsigned int laneWords[6] = {};
+    const bool haveLane = haveOp && words[1] == 15 && ReadDwordsGuarded(op, laneWords, 6);
     const int result = g_OrigSubmitDirective(ship, op);
     char msg[512];
     int len = std::snprintf(msg, sizeof(msg),
@@ -3670,6 +3674,15 @@ int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
     (void)len;
     WriteGameEvent(msg);
     CountGameEvent("submit_directive");
+    if (haveLane) {
+        char laneMsg[384];
+        std::snprintf(laneMsg, sizeof(laneMsg),
+                      "\"event\":\"instant_tradelane\",\"frame\":%d,\"ship_id\":%u,\"lane_id\":%u,\"exit_ring\":%u,\"lane_speed_bits\":%u,\"lane_speed_hex\":\"0x%08x\",\"result\":%d",
+                      g_TotalFrames, ship, laneWords[3], laneWords[4], laneWords[5], laneWords[5],
+                      result);
+        WriteGameEvent(laneMsg);
+        CountGameEvent("instant_tradelane");
+    }
     return result;
 }
 

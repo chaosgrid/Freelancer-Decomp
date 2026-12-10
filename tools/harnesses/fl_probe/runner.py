@@ -344,9 +344,9 @@ def check_expectations(
     """Evaluate `[expect]` entries against the probe events.
 
     A key is `<event>.<field>` or `<event>.<type>.<field>`; it selects the first event with
-    that `event` name (and that `type` value). The fields `min_count` and `max_count` compare
-    the number of matching events instead. Numbers compare as numbers (hex allowed), other values as
-    case-insensitive text."""
+    that `event` name (and that `type` value), or with `<event>#<n>` the n-th (counted from 1).
+    The fields `min_count` and `max_count` compare the number of matching events instead.
+    Numbers compare as numbers (hex allowed), other values as case-insensitive text."""
     results: list[dict[str, Any]] = []
     for key, expected in checks:
         parts = key.split(".")
@@ -355,6 +355,14 @@ def check_expectations(
                             "detail": "key needs <event>.<field>"})
             continue
         name, field = parts[0], parts[-1]
+        position = 1
+        if "#" in name:
+            name, _, ordinal = name.partition("#")
+            position = _parse_number(ordinal)
+            if not isinstance(position, int) or position < 1:
+                results.append({"key": key, "expected": expected, "observed": None, "ok": False,
+                                "detail": "the ordinal after # must be 1 or more"})
+                continue
         type_filter = ".".join(parts[1:-1]) or None
         matching = [
             ev for ev in events
@@ -370,11 +378,11 @@ def check_expectations(
                 ok = len(matching) <= want
             results.append({"key": key, "expected": expected, "observed": len(matching), "ok": ok})
             continue
-        if not matching:
+        if len(matching) < position:
             results.append({"key": key, "expected": expected, "observed": None, "ok": False,
                             "detail": "no matching event"})
             continue
-        observed = matching[0].get(field)
+        observed = matching[position - 1].get(field)
         want_num = _parse_number(expected)
         got_num = _parse_number(observed)
         if want_num is not None and got_num is not None:

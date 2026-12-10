@@ -26,23 +26,6 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 
-#include <cstring>
-
-// Helpers local to this file.
-namespace
-{
-    // OnCommLineDone's read for OBJLIST_GOTO_VEC: the dword at a fixed byte offset of the
-    // directive, whichever of the three classes that report that type it is (no cast in the
-    // original). MissionObjList.h pins the members at that offset with static_asserts.
-    unsigned int ReadDirectiveDword(CObjListDirective const* directive, size_t offset)
-    {
-        unsigned int value;
-        memcpy(&value, reinterpret_cast<unsigned char const*>(directive) + offset,
-               sizeof(value));
-        return value;
-    }
-} // namespace
-
 // ---------------------------------------------------------------------------------------
 // Parameters
 // ---------------------------------------------------------------------------------------
@@ -699,14 +682,8 @@ bool CContentNpcShip::IsCommMuted() const
 // The counter starts at 5 whenever NpcShipEventList::StartTimer mutes the ship; each comm
 // line that SetCommLine registered (the tether and lead lines that call the player back)
 // counts it down when it has played. At 0 the ship's controller gets GUIDE_NOT_FOLLOWED,
-// which fails the mission, with the failure text of the first directive. The original reads
-// that dword at an offset chosen by the type code alone: OBJLIST_GOTO_SHIP,
-// OBJLIST_GOTO_SPLINE and OBJLIST_FOLLOW give the m_FailTextID of CObjListGotoShip,
-// CObjListGotoSpline and CObjListFollow; OBJLIST_GOTO_VEC is reported by CObjListGotoVec and
-// also by CObjListGuide and CObjListGuideShip, whose dword there is the float
-// m_Op.GotoParams.tetherFarRange read as an integer; no directive reports OBJLIST_GUIDE or
-// OBJLIST_GUIDE_SHIP, so the m_FailTextID of CObjListGuide and CObjListGuideShip is never
-// read.
+// which fails the mission, with the failure text of the first directive (its
+// GetFailTextID), or the default text without a directive.
 // Retail: 0x06f34100
 void CContentNpcShip::OnCommLineDone()
 {
@@ -717,24 +694,9 @@ void CContentNpcShip::OnCommLineDone()
     pub::Controller::GuideNotFollowedMessage msg;
     msg.ShipID = SpaceObjID;
     msg.NoFail = 0;
-    msg.FailTextID = 1;
+    msg.FailTextID = DEFAULT_FAIL_TEXT_ID;
     if (!GetDirectives().Items.empty())
-    {
-        CObjListDirective* first = GetDirectives().Items.front();
-        int directiveType = first->GetType();
-        if (directiveType == OBJLIST_GOTO_SHIP)
-            msg.FailTextID = (unsigned int)static_cast<CObjListGotoShip*>(first)->GetFailTextID();
-        else if (directiveType == OBJLIST_GOTO_SPLINE)
-            msg.FailTextID = (unsigned int)static_cast<CObjListGotoSpline*>(first)->GetFailTextID();
-        else if (directiveType == OBJLIST_GOTO_VEC)
-            msg.FailTextID = ReadDirectiveDword(first, 0x17c);
-        else if (directiveType == OBJLIST_FOLLOW)
-            msg.FailTextID = (unsigned int)static_cast<CObjListFollow*>(first)->GetFailTextID();
-        else if (directiveType == OBJLIST_GUIDE)
-            msg.FailTextID = (unsigned int)static_cast<CObjListGuide*>(first)->GetFailTextID();
-        else if (directiveType == OBJLIST_GUIDE_SHIP)
-            msg.FailTextID = (unsigned int)static_cast<CObjListGuideShip*>(first)->GetFailTextID();
-    }
+        msg.FailTextID = (unsigned int)GetDirectives().Items.front()->GetFailTextID();
     unsigned int controller = GetControllerID();
     pub::Controller::_SendMessage(controller, pub::Controller::Message::GUIDE_NOT_FOLLOWED, &msg);
 }
