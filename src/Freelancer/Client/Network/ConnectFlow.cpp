@@ -2,7 +2,7 @@
 // error dialog on failure) and the player list reset run before a connect and when it is torn
 // down.
 //
-// Retail: freelancer.exe, Client\main.cpp, FUN_004c4a80 and FUN_004c4bc0 (the list reset).
+// Retail: freelancer.exe, Client\main.cpp.
 
 #include "ConnectFlow.h"
 
@@ -10,12 +10,12 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/CmnMisc.h"
-#include "NeuroNet/Missions/BestPath.h"              // g_BestPaths -- DAT_0067294c
-#include "Core/Player.h" // the player-state lists (DAT_00672960 / DAT_0067296c / ...)
+#include "NeuroNet/Missions/BestPath.h"
+#include "Core/Player.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
 #include "LoginMgr.h"
 #include "NeuroNet/Dialogs/NNError.h"
-#include "Space/PlayerSpawn.h"   // GetPlayerConnectionID (DAT_00673344)
+#include "Space/PlayerSpawn.h"
 #include "ServerConnect.h"
 #include "Resources/StringIDs.h"
 
@@ -34,7 +34,7 @@ bool ConnectToServer(char const* iniPath)
         {
             return true;
         }
-        // A generic failure is not reported when the server already dropped us (DAT_0067ecbe).
+        // A generic failure is not reported when the server already dropped us.
         if (result == SERVER_WAIT_SESSION_FULL)
         {
             CNNError::RunModal(IDS_ERR_SERVER_FULL, true, nullptr);
@@ -49,7 +49,7 @@ bool ConnectToServer(char const* iniPath)
         }
     }
 
-    ShutdownServerConnection(); // inlined in retail
+    ShutdownServerConnection();
     return false;
 }
 
@@ -79,14 +79,14 @@ bool LoginToServer()
 
     if (result == SERVER_WAIT_ANSWERED)
     {
-        ChatResetForConnect(); // FUN_0046b2b0 (returns at once in single player)
+        ChatResetForConnect(); // returns at once in single player
         return true;
     }
 
     if (result != SERVER_WAIT_CANCELLED)
     {
-        // Keyed on the login status byte (DAT_0067e969); a generic failure is not reported when
-        // the server already dropped us (DAT_0067ecbe).
+        // Keyed on the login status; a generic failure is not reported when the server already
+        // dropped us.
         if (g_LoginMgr.GetLoginStatus() == LOGIN_BANNED)
         {
             CNNError::RunModal(IDS_ERR_ACCOUNT_BANNED, true, nullptr);
@@ -105,7 +105,7 @@ bool LoginToServer()
         }
     }
 
-    ShutdownServerConnection(); // inlined in retail
+    ShutdownServerConnection();
     return false;
 }
 
@@ -122,11 +122,11 @@ bool ConnectAndLogin(char const* iniPath)
 // Helpers local to this file.
 namespace
 {
-    // The steps FUN_004c4a80 and FUN_004c4bc0 share, in retail order.
+    // The steps PreConnectReset and TeardownConnectLists share, in the original order.
     void ClearPlayerConnectLists()
     {
         GetPlayerCollisionGroupList().clear();
-        // DAT_00672960; neither revision counter is touched.
+        // Neither revision counter is touched.
         GetPlayerEquipDescList().Clear();
         g_BestPaths.clear();
         ClearPlayerVisitMap();
@@ -143,8 +143,9 @@ void PreConnectReset()
     ClearPlayerConnectLists();
 }
 
+// PreConnectReset without the ship archetype and health reset and the waypoint reset.
+// Retail: 0x004c4bc0
 void TeardownConnectLists()
 {
-    // FUN_004c4bc0: FUN_004c4a80 without the two stores and the waypoint reset.
     ClearPlayerConnectLists();
 }

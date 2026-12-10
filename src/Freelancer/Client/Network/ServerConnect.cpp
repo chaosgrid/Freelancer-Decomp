@@ -27,8 +27,8 @@
 IServer* g_Server = nullptr;
 IChatServer* g_ChatServer = nullptr;
 
-// .data:00615aec -- "Server.dll", overwritten (at most 31 characters) by [Freelancer]
-// local_server in FUN_005a82d0.
+// "Server.dll", overwritten (at most 31 characters) by [Freelancer] local_server in
+// CLoginMgr::LoadConfig.
 char g_LocalServerDll[32] = "Server.dll";
 
 // Types and helpers local to this file.
@@ -41,7 +41,8 @@ namespace
     typedef IServer*(__cdecl* GetServerInterfaceFn)();
     typedef IChatServer*(__cdecl* GetChatServerInterfaceFn)();
 
-    // FUN_00564b00: DAT_0067c200 != 0.
+    // Whether the menu has an intro mode request pending.
+    // Retail: 0x00564b00
     bool IsIntroModeRequested()
     {
         return MenuNavGetIntroModeRequest() != INTRO_MODE_NONE;
@@ -78,7 +79,8 @@ IChatServer* GetLoadedChatServer()
     return g_LoadedChatServer;
 }
 
-// FUN_005b6fd0 (the pushed argument is not read).
+// The original takes an argument that it does not read.
+// Retail: 0x005b6fd0
 void FreeServerModule()
 {
     if (g_ServerModule == nullptr)
@@ -90,13 +92,13 @@ void FreeServerModule()
     g_LoadedServer = nullptr;
 }
 
-// FUN_005a8260. The same block is inlined at the head of FUN_005a8080 and in the failure
-// tails of FUN_005a8770 / FUN_005a8840.
+// StartServer runs it first; ConnectToServer and LoginToServer run it on failure.
+// Retail: 0x005a8260
 void ShutdownServerConnection()
 {
     if (!IsIntroModeRequested())
     {
-        ChatResetForDisconnect(); // FUN_0046b170 (returns at once in SP)
+        ChatResetForDisconnect(); // returns at once in single player
         if (g_Server != nullptr)
         {
             g_LoginMgr.Logout();
@@ -115,7 +117,7 @@ void ShutdownServerConnection()
 bool StartServer(char const* iniPath)
 {
     RefreshLoadingProgress();
-    ShutdownServerConnection(); // inlined in retail
+    ShutdownServerConnection();
     RefreshLoadingProgress();
 
     if (SinglePlayer())
@@ -137,10 +139,10 @@ bool StartServer(char const* iniPath)
         return false;
     }
 
-    // Retail fills only the fields below of an uninitialised stack object.
+    // The original leaves the other fields uninitialised; here they start at zero.
     StartupInfo info;
     memset(&info, 0, sizeof(info));
-    // DAT_0067eca4 is the exe's own module handle; nullptr names the same module.
+    // The original passes the exe's own module handle; nullptr names the same module.
     GetModuleFileNameA(nullptr, info.ModulePath, 0x104);
     strcpy(info.INIPath, iniPath);
     info.MaxPlayers = 1;

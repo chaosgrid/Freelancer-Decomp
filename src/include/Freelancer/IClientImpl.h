@@ -1,35 +1,17 @@
 // IClientImpl: freelancer.exe's receiver of the server's IClient calls.
 //
-// One object carries both interfaces: the IClient vptr at +0 and the IChatClient vptr at +4 (126
-// IClient entries); GetChatClientInterface returns the +4 sub-object of the same instance. The
-// object (`Client`, ordinal 66) and the two getters live in ClientExports.cpp; the slot bodies
-// are split along retail's translation units, listed below.
+// One object carries both interfaces; GetChatClientInterface returns the IChatClient
+// sub-object of the same instance, not a second object. The object (g_Client) and the two
+// getters live in ClientExports.cpp. The slot bodies are split along the original's translation
+// units: IClientS.cpp holds the space side, IClientImpl.cpp everything else (the game-flow mirror
+// forwards, the player-state / chat / trade block, the login forwards and three shared stubs).
 //
-// Retail: freelancer.exe, class IClientImpl (IClientS.cpp, 0053aaa0..0053e4a0).
+// The first argument of every slot is the client (connection) id, which almost no receiver
+// reads.
+//
+// Retail: freelancer.exe, class IClientImpl.
 
 #pragma once
-
-// IClientImpl -- freelancer.exe's receiver of the server's IClient calls.
-//
-// Retail class IClientImpl (RTTI .data:00615bf0 ".?AVIClientImpl@@", reached from the
-// complete-object locator .rdata:005e6670 that precedes its IClient vftable at
-// .rdata:005e6674, 126 entries). ONE object carries both interfaces: the static initializer
-// .text:005b0840 stores the IClient vptr (.rdata:005e6674) at .data:Client+0, the IChatClient
-// vptr (.rdata:005e6668, one slot) at +4 and zero at +8, and GetChatClientInterface returns
-// Client+4 -- the IChatClient sub-object of the same instance, not a second object. The
-// object (`Client`, ordinal 66) and the two getters live in ClientExports.cpp.
-//
-// The slot bodies are split along retail's translation units:
-//   IClientS.cpp -- IClientS.cpp (.text:0053aaa0..0053e4a0, the FDUMP path string
-//                               .rdata:005dec60), the space side;
-//   IClientImpl.cpp       -- everything else: the GF mirror forwards (.text:00437510..
-//                               00437b30), the player-state / chat / trade block (.text:
-//                               005a5a60..005a64f0), the login forwards (.text:005a81f0..
-//                               005a8240) and the three shared stubs (0052fba0, 00401e90,
-//                               0051ca40).
-//
-// The argument COUNT of every slot is retail's RET n / 4 (IClient.h); the first argument
-// is the client (connection) id, which almost no receiver reads.
 
 #include "RPC/IClient.h"
 
@@ -194,11 +176,10 @@ public:
     void SendServerPlaySoundEffect(unsigned int clientID, unsigned int soundID) override;
     void DumpPacketStats(const char* name) override;
 
-    // IChatClient slot 0 (retail .text:005a6250, ch1 CHATMSG).
+    // IChatClient (FLPACKET_COMMON_CHATMSG).
     void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) override;
 
-    // +0x08, zeroed by .text:005b0840; no other reference to .data:0067ea6c in the retail
-    // listing.
+    // Zeroed by the constructor; nothing else reads or writes it.
     unsigned int Field_0x08;
 };
 

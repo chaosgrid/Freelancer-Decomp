@@ -1,16 +1,16 @@
 // The connect handshake: the exported HandleConnectError that remoteserver.dll calls with the
 // DirectPlay connect result, and WaitForServerResponse, which polls for the server's answer.
 //
-// Retail: freelancer.exe, HandleConnectError (export ordinal 69) and WaitForServerResponse.
+// Retail: freelancer.exe.
 
 #include "ConnectHandshake.h"
 
 #include "Core/RenderMgr.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"    // IServer
+#include "Server/IServer.h"
 #include "SDK/DPlay8Min.h"
 #include "Common/CmnMisc.h"
-#include "Common/Timing.h"        // Timing::read
+#include "Common/Timing.h"
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
 #include "LoginMgr.h"
@@ -21,15 +21,14 @@
 #include "Interface/Win3D.h"
 #include "Resources/StringIDs.h"
 
-// Retail .data:0067ea50 -- the DirectPlay connect HRESULT HandleConnectError records; zeroed
-// and polled by WaitForServerResponse.
+// The DirectPlay connect HRESULT HandleConnectError records; zeroed and polled by
+// WaitForServerResponse.
 long g_ConnectResult = 0;
 
-// Retail .data:0067ea54 -- 1 while WaitForServerResponse runs. Nothing in freelancer.exe
-// reads it.
+// True while WaitForServerResponse runs. Nothing in freelancer.exe reads it.
 bool g_WaitingForServer = false;
 
-// Retail .text:005a8760 HandleConnectError.
+// Retail: 0x005a8760
 extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
 {
     g_ConnectResult = result;
@@ -41,7 +40,8 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
     g_WaitingForServer = true;
     ServerWaitResult result = SERVER_WAIT_ANSWERED;
     g_ConnectResult = 0;
-    float const startTime = (float)Timing::Read(); // FSTP float
+    // Kept as a float, as in the original.
+    float const startTime = (float)Timing::Read();
 
     if (!SinglePlayer())
     {
@@ -51,7 +51,7 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
     // x87: the loop ends only when Timeout < Elapsed; equal or unordered keeps pumping.
     while (*response == 0 && !g_ServerDisconnected && g_ConnectResult == 0 && g_Server != nullptr)
     {
-        g_Server->Update(); // +0x2c
+        g_Server->Update();
         double const elapsed = Timing::Read() - (double)startTime;
         double const timeout = (double)(SinglePlayer() ? spTimeout : mpTimeout);
         if (timeout < elapsed)
@@ -75,7 +75,7 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
         {
             // The NN_NetworkOperation wait.
             NNNetworkOperationOpen(IDS_MP_PLEASE_WAIT);
-            int exitCode = 0;              // FUN_005b0b60's out slot
+            int exitCode = 0;              // PumpMessages' exit code
             while (*response == 0)
             {
                 // A drop or a DirectPlay error ends the wait as it is.
@@ -94,7 +94,7 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
                     result = SERVER_WAIT_FAILED;
                     break;
                 }
-                g_Server->Update(); // +0x2c
+                g_Server->Update();
                 // x87, against the float start: equal or unordered goes on.
                 double const elapsed = Timing::Read() - (double)startTime;
                 if ((double)spTimeout < elapsed)
@@ -139,7 +139,7 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
     if (result == SERVER_WAIT_CANCELLED && !SinglePlayer())
     {
         // The player dismissed the NN_NetworkOperation wait. Unless the server-select page is
-        // up (DAT_0067c204), drop the connection and send the menu back to server select.
+        // up, drop the connection and send the menu back to server select.
         if (!MenuNavIsServerSelectActive())
         {
             ShutdownServerConnection();

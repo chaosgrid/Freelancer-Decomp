@@ -5,12 +5,8 @@
 
 #pragma once
 
-// Retail functions:
-//   FUN_005b6f40  LoadServerModule        FUN_005b6fb0  GetLoadedServer
-//   FUN_005b6fc0  GetLoadedChatServer     FUN_005b6fd0  FreeServerModule
-//   FUN_005a8080  StartServer             FUN_005a8260  ShutdownServerConnection
-// The loaded interfaces live in .data:0067ed58 / 0067ed5c; the ones the client talks to are
-// G_Server / G_ChatServer (.data:0067ecd0 / 0067ecd4, LoginMgr.h).
+// The loaded interfaces stay inside ServerConnect.cpp; the ones the client talks to are
+// g_Server / g_ChatServer (LoginMgr.h).
 
 struct IServer;
 class IChatServer;
@@ -23,9 +19,9 @@ void FreeServerModule();
 bool StartServer(char const* iniPath);
 void ShutdownServerConnection();
 
-// Accessor for the port's callers that still take an untyped pointer (G_Server).
+// Accessor for the callers that still take an untyped pointer (g_Server).
 IServer* GetLocalServerInterface();
 
-// The server half of retail FUN_005b2890: when G_Server is set and FUN_0042d740 does not hold
-// the local server, Update (+0x2c) then ElapseTime (+0x30).
+// The server half of the client frame tick: when g_Server is set and ShouldSkipLocalServerTick
+// does not hold the local server, Update then ElapseTime.
 void TickLocalServer(float deltaSeconds);
