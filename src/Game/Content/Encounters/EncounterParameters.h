@@ -107,7 +107,7 @@ struct EncounterFormation
     // The faction choices of the formation (BuildFormationFactions builds them, PickFaction
     // picks from them).
     WeightedVector<unsigned int> Factions;
-    unsigned int Faction;               // the faction picked by PickFaction (-1)
+    unsigned int Faction;               // the faction picked by PickFaction (NO_AFFILIATION)
     std::vector<EncounterShip> Ships;  // ship_by_class / ship_by_npc_arch
     IDString Formation;                // "formation" (set only while both are empty)
     IDString FormationByClass;         // "formation_by_class" (same rule)
@@ -148,7 +148,9 @@ private:
     int m_Difficulty;                     // -1 until ApplyDifficulty
     std::vector<EncounterPermutation> m_Permutations;   // [Creation] "permutation"
     // The permutation picked by Refresh (read by Spawn). The constructor sets it to the
-    // (null) end of the empty m_Permutations; the copy constructor copies the pointer as is.
+    // (null) end of the empty m_Permutations; the copy constructor and
+    // CSystemInfo::GetEncounterParameters copy the pointer as is, as the original does, so a
+    // copy points into the source's list until its own Refresh picks again.
     EncounterPermutation* m_CurrentPermutation;
     std::vector<EncounterFormation> m_Formations;
 public:

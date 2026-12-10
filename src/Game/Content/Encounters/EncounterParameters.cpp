@@ -51,7 +51,7 @@ EncounterFormation::EncounterFormation(INIReader* reader)
     , RerollFrequency(ENCOUNTER_REROLL_EVERY)
     , FeelingMask(ENCOUNTER_FEELING_ANY)
     , FeelingValue(-1)
-    , Faction(0xffffffff)
+    , Faction(NO_AFFILIATION)
     , Behavior(0)
     , ZoneCreationDistance(1500.0)
     , TimesToCreate(-1)
@@ -737,7 +737,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         if (entry->Star == *starred &&
             (formation->AllowSimultaneousCreation || formation->CreatedObjects.empty()) &&
             (formation->TimesToCreate == -1 || formation->TimesCreated < formation->TimesToCreate) &&
-            formation->Faction != 0xffffffff && !formation->Ships.empty())
+            formation->Faction != NO_AFFILIATION && !formation->Ships.empty())
         {
             // Every ship line needs an arch -- its npc arch, else a pick for the faction
             // (PickFactionShipLineArch with level -1).

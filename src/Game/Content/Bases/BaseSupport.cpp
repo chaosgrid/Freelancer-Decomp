@@ -26,6 +26,9 @@
 #include <cstring>
 #include <new>
 
+// Refusal text of a mission vendor offer while the player's group is already on a mission.
+constexpr unsigned int ALREADY_ON_MISSION_STRID = 0x730;
+
 // ---------------------------------------------------------------------------------------
 // News (missions\news.ini)
 // ---------------------------------------------------------------------------------------
@@ -327,7 +330,7 @@ namespace
                 }
                 else
                 {
-                    reason.BeginMadLib(0x730);
+                    reason.BeginMadLib(ALREADY_ON_MISSION_STRID);
                     reason.EndMadLib();
                 }
                 pub::GF::MissionVendorAcceptance(offer->VendorHandle, accept, reason,

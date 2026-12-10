@@ -25,6 +25,17 @@
 // Helpers local to this file.
 namespace
 {
+    // Seconds an NPC ship's comms stay muted after a goto / guide / follow starts.
+    constexpr float DIRECTIVE_COMM_MUTE_TIME = 10.0f;
+    // An ObjList Follow distance value that asks for DEFAULT_FOLLOW_DISTANCE.
+    constexpr float FOLLOW_DISTANCE_USE_DEFAULT = -1.0f;
+    constexpr float DEFAULT_FOLLOW_DISTANCE = 2500.0f;
+    // Tether ranges of the goto parameters SetGuide builds.
+    constexpr float GUIDE_TETHER_NEAR_RANGE = 200.0f;
+    constexpr float GUIDE_TETHER_FAR_RANGE = 500.0f;
+    // Follow distance of ObjList FollowPlayer.
+    constexpr float FOLLOW_PLAYER_DISTANCE = 1000.0f;
+
     // The objects in a system's space-object list are NPC ships.
     CContentNpcShip* AsNpcShip(CContentSpaceObj* object)
     {
@@ -47,8 +58,8 @@ namespace
             op->Priority = (uint32_t)ship->GetPriority();
     }
 
-    // Before a goto / guide / follow, mutes the comms of an NPC ship for 10 seconds unless it
-    // is a space-pop ship or already muted.
+    // Before a goto / guide / follow, mutes the comms of an NPC ship for
+    // DIRECTIVE_COMM_MUTE_TIME unless it is a space-pop ship or already muted.
     void MuteNpcShip(CContentShipBase* ship)
     {
         if (!ship->IsNpcShip())
@@ -58,7 +69,7 @@ namespace
             return;
         if (npcShip->IsCommMuted())
             return;
-        g_NpcShipEvents.StartTimer(npcShip, 10.0f);
+        g_NpcShipEvents.StartTimer(npcShip, DIRECTIVE_COMM_MUTE_TIME);
     }
 
     // Submits the op to the ship's formation mates (Avoidance and the zone directives): every
@@ -579,15 +590,16 @@ bool CObjListFollow::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// The follow distance is read as an int; exactly -1 becomes 2500.
+// The follow distance is read as an int; exactly FOLLOW_DISTANCE_USE_DEFAULT (-1) becomes
+// DEFAULT_FOLLOW_DISTANCE.
 // Retail: 0x06f27400
 void CObjListFollow::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
     m_TargetName = reader->GetValueString(0);
     m_Op.FollowDistance = (float)reader->GetValueInt(1);
-    if (m_Op.FollowDistance == -1.0f)
-        m_Op.FollowDistance = 2500.0f;
+    if (m_Op.FollowDistance == FOLLOW_DISTANCE_USE_DEFAULT)
+        m_Op.FollowDistance = DEFAULT_FOLLOW_DISTANCE;
     if (!reader->IsValueEmpty(2))
     {
         m_Op.FollowOffsetX = (float)reader->GetValueInt(2);
@@ -687,8 +699,8 @@ void CObjListGuide::SetGuide(unsigned int const* targetID, Vector const* followO
     m_Op.GotoParams.TetherObjectID = *targetID;
     m_Op.GotoParams.GotoNoCruise = noCruise ? 1 : 0;
     m_Op.GotoParams.GotoCruise = cruise ? 1 : 0;
-    m_Op.GotoParams.TetherNearRange = 200.0f;
-    m_Op.GotoParams.TetherFarRange = 500.0f;
+    m_Op.GotoParams.TetherNearRange = GUIDE_TETHER_NEAR_RANGE;
+    m_Op.GotoParams.TetherFarRange = GUIDE_TETHER_FAR_RANGE;
     m_Op.FollowParams.TargetID = *targetID;
     m_Op.FollowParams.FollowOffsetX = followOffset->x;
     m_Op.FollowParams.FollowOffsetY = followOffset->y;
@@ -1105,8 +1117,8 @@ int CObjListMakeNewFormation::GetType()
 // As in the original, calls IsNpcShip() and drops the result, and builds a local list holding
 // only the ship that nothing reads. The leader slot is the last slot when IsPlayerSlot says it
 // is the player's (no range check: an empty formation reads slot -1), else -1. Neither
-// m_Formation nor the ship's system is null-checked. Each member follows the ship at 1000
-// with the offset slot(n) - slot(leader). Returns the last SubmitDirective result (true
+// m_Formation nor the ship's system is null-checked. Each member follows the ship at
+// FOLLOW_PLAYER_DISTANCE with the offset slot(n) - slot(leader). Returns the last SubmitDirective result (true
 // without members).
 // Retail: 0x06f28840
 bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
@@ -1137,7 +1149,7 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
 
         pub::AI::CDirectiveFollowOp followOp;
         followOp.TargetID = ship->SpaceObjID;
-        followOp.FollowDistance = 1000.0f;
+        followOp.FollowDistance = FOLLOW_PLAYER_DISTANCE;
         Vector leaderPosition = m_Formation->GetSlotPosition((unsigned int)leaderSlot);
         Vector memberPosition = m_Formation->GetSlotPosition(memberSlot);
         ++memberSlot;

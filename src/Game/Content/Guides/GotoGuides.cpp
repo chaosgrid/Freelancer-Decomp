@@ -23,6 +23,10 @@
 // Helpers local to this file.
 namespace
 {
+    // The path flags the goto and dock guides pass to BuildNNPath / BuildPathDirectives
+    // (which do not read them).
+    constexpr int GUIDE_PATH_FLAGS = 0x19;
+
     // (z*z + y*y) + x*x of a - b, the order of most guide distance checks.
     double DistanceSquaredZyx(Vector const& a, Vector const& b)
     {
@@ -91,8 +95,8 @@ CFLineGuide::CFLineGuide(CMetaBehavior const* desc)
 // m_TargetName = the description's (clamped to 0x30), m_Path = its legs, m_Restart /
 // m_NodeEndSent false, m_State GOTO_START. With a ship: m_TargetID = FindObjectIDByName on the
 // ship's system (the first call does not test the system), again on a non-null system, whose
-// path is then built (range 1000, flags 0x19) when m_Path is empty; m_Timer / m_NagCount 0 and
-// the ship joins the guided ships (RegisterGuidedShip).
+// path is then built (range 1000, GUIDE_PATH_FLAGS) when m_Path is empty; m_Timer /
+// m_NagCount 0 and the ship joins the guided ships (RegisterGuidedShip).
 // Retail: 0x06f07ef0
 CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
     : CFLineGuide(desc)
@@ -117,7 +121,8 @@ CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
         {
             float const pathRange = 1000.0f;
             Vector const shipPosition = GetShipPosition(m_Ship);
-            BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, 0x19, &pathRange, 0);
+            BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, GUIDE_PATH_FLAGS,
+                        &pathRange, 0);
         }
     }
     m_Timer = 0.0f;
@@ -218,7 +223,8 @@ void CGotoGuide::SetShip(CContentNpcShip* inShip)
         m_Path.clear();
         float const pathRange = 1000.0f;
         Vector const shipPosition = GetShipPosition(m_Ship);
-        BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, 0x19, &pathRange, 0);
+        BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, GUIDE_PATH_FLAGS,
+                    &pathRange, 0);
     }
     RegisterGuidedShip(m_Ship);
 }
@@ -683,7 +689,8 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
                 m_Path.clear();
                 float const pathRange = 1000.0f;
                 Vector const shipPosition = GetShipPosition(m_Ship);
-                BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, 0x19, &pathRange, 0);
+                BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, GUIDE_PATH_FLAGS,
+                            &pathRange, 0);
             }
             SetState(GOTO_APPROACH);
         }
@@ -704,9 +711,9 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
             m_Ship->GetPosition(&shipPosition);
             Vector targetPosition;
             target->GetPosition(&targetPosition);
-            // Retail quirk: the node is passed only when the distance is below 0 (never for a
-            // real distance), else the "at node end" line below.
-            if (DistanceSquaredZyx(targetPosition, shipPosition) < 0.0)
+            // The node is passed once the target is within 2000 of the ship, else the "at node
+            // end" line below.
+            if (DistanceSquaredZyx(targetPosition, shipPosition) < 4000000.0)
             {
                 m_NodeEndSent = false;
                 m_Path.pop_front();
@@ -805,7 +812,8 @@ void CGotoGuide::Start()
         if (system == nullptr)
             break;
         Vector const shipPosition = GetShipPosition(m_Ship);
-        BuildPathDirectives(system, &shipPosition, &m_Waypoint, &directives.Items, 0x19, &m_Range);
+        BuildPathDirectives(system, &shipPosition, &m_Waypoint, &directives.Items,
+                            GUIDE_PATH_FLAGS, &m_Range);
         break;
     }
     case GOTO_DESTINATION:
@@ -831,7 +839,7 @@ void CGotoGuide::Start()
 
 // The goto guide, then m_DockTargetID, the two flags false; the target id refreshed with a
 // ship; m_Destination = the dock target's position; with a ship in a system the path is
-// rebuilt to it (range 1000, flags 0x19).
+// rebuilt to it (range 1000, GUIDE_PATH_FLAGS).
 // Retail: 0x06f0a270
 CDockGuide::CDockGuide(CMbDockGuide const* desc)
     : CGotoGuide(desc)
@@ -849,7 +857,7 @@ CDockGuide::CDockGuide(CMbDockGuide const* desc)
     m_Path.clear();
     float const pathRange = 1000.0f;
     Vector const shipPosition = GetShipPosition(m_Ship);
-    BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, 0x19, &pathRange, 0);
+    BuildNNPath(system, &shipPosition, &m_Destination, &m_Path, GUIDE_PATH_FLAGS, &pathRange, 0);
 }
 
 // The goto part copied, m_DockTargetID and m_DockRestart copied, m_Docking false; the target

@@ -363,21 +363,21 @@ void CContentPlayerState::SetMissionNumber(unsigned int missionNumber, unsigned 
     {
         switch (missionNumber)
         {
-        case 3:
-        case 5:
+        case STORY_CHAPTER_MISSION01B:
+        case STORY_CHAPTER_FREETIME_01_02:
         case STORY_CHAPTER_MISSION02:
-        case 9:
+        case STORY_CHAPTER_FREETIME_02_03:
         case STORY_CHAPTER_MISSION03:
-        case 12:
+        case STORY_CHAPTER_FREETIME_03_04:
         case STORY_CHAPTER_MISSION04:
-        case 15:
+        case STORY_CHAPTER_FREETIME_04_05:
         case STORY_CHAPTER_MISSION05:
-        case 18:
+        case STORY_CHAPTER_FREETIME_05_06:
         case STORY_CHAPTER_MISSION06:
         case STORY_CHAPTER_MISSION07:
-        case 24:
+        case STORY_CHAPTER_FREETIME_07_08:
         case STORY_CHAPTER_MISSION08:
-        case 27:
+        case STORY_CHAPTER_FREETIME_08_09:
         case STORY_CHAPTER_MISSION09:
         case STORY_CHAPTER_MISSION10:
         case STORY_CHAPTER_COMPLETE:

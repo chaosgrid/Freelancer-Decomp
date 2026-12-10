@@ -58,7 +58,18 @@ enum StoryChapter
     STORY_CHAPTER_MISSION11 = 34,    // "Mission_11"
     STORY_CHAPTER_MISSION12 = 37,    // "Mission_12"
     STORY_CHAPTER_MISSION13 = 40,    // "Mission_13"
-    STORY_CHAPTER_COMPLETE = 42      // the story is over
+    STORY_CHAPTER_COMPLETE = 42,     // the story is over
+
+    // Further stages at which CContentPlayerState::SetMissionNumber raises the rank (names
+    // after the stage name table of ContentStageNames.cpp).
+    STORY_CHAPTER_MISSION01B = 3,    // "mission_01b_loaded"
+    STORY_CHAPTER_FREETIME_01_02 = 5,
+    STORY_CHAPTER_FREETIME_02_03 = 9,
+    STORY_CHAPTER_FREETIME_03_04 = 12,
+    STORY_CHAPTER_FREETIME_04_05 = 15,
+    STORY_CHAPTER_FREETIME_05_06 = 18,
+    STORY_CHAPTER_FREETIME_07_08 = 24,
+    STORY_CHAPTER_FREETIME_08_09 = 27,
 };
 
 // The parms the story hands to a story mission controller it creates: the player and the

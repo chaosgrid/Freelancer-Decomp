@@ -270,8 +270,8 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
     {
     case BAR_OFFER_KNOW:
     {
-        // The original reads the cash into the storage of the state argument; the compare
-        // is unsigned.
+        // The original reads the cash into the storage of the state argument, so a failed
+        // InspectCash compares the price against the pointer bits; the compare is unsigned.
         int cash = (int)reinterpret_cast<intptr_t>(state);
         pub::Player::InspectCash(state->GetPlayerID(), cash);
         if ((unsigned int)cash < (unsigned int)Know->Price)
@@ -306,7 +306,8 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 
     case BAR_OFFER_BRIBE:
     {
-        // The original reads the cash into the storage of the character argument.
+        // The original reads the cash into the storage of the character argument, so a
+        // failed InspectCash compares the price against the pointer bits.
         CBarBribeOffer* bribe = static_cast<CBarBribeOffer*>(Object);
         int cash = (int)reinterpret_cast<intptr_t>(character);
         pub::Player::InspectCash(state->GetPlayerID(), cash);
@@ -421,7 +422,8 @@ void CContentBase::RemoveBarCharacter(int /*Unused*/, BarCharacterList::iterator
         }
     }
 
-    // Retail does not test the find.
+    // The character lives in its room's state, so the find always succeeds (the original
+    // does not test it either).
     BaseRoomState& state = RoomStates.find(character->RoomID)->second;
     if (character->Offer.Kind != BAR_OFFER_NONE)
     {
@@ -755,7 +757,8 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     case BAR_OFFER_BRIBE:
     {
         // A random offered bribe of a local copy (not offered ones are erased and the pick
-        // repeats).
+        // repeats). The bribe choice exists only when some bribe is offered, so the loop ends
+        // before the copy is empty.
         std::vector<BaseNpcBribe> candidates(Bribes);
         std::vector<BaseNpcBribe>::const_iterator pick = PickRandom(candidates);
         while (!pick->IsOffered(player))
@@ -779,7 +782,8 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     case BAR_OFFER_KNOW:
     {
         // The same repeat-until-offered pick over a copy of Knows, then the first element of
-        // Knows bitwise equal to it.
+        // Knows bitwise equal to it. As with the bribes, some know is offered, so the loop
+        // ends before the copy is empty.
         std::vector<BaseNpcKnow> candidates(Knows);
         std::vector<BaseNpcKnow>::const_iterator pick = PickRandom(candidates);
         while (!pick->IsOffered(player, feeling))

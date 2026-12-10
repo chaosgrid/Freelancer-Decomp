@@ -12,6 +12,7 @@
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStageNames.h"
 #include "Common/INIReader.h"
+#include "Content/Content.h"
 #include "Server/Pub.h"
 
 #include <cstdint>
@@ -19,6 +20,10 @@
 
 // Read only by BaseNpcKnow::IsOffered and BaseNpcRumor::GetWeight.
 float const g_BaseNpcRepThresholds[4] = { 0.0f, 0.2f, 0.4f, 0.6f };
+
+// Weight of a rumor whose stage window lies inside the story (starts after the first stage
+// and ends before STORY_CHAPTER_COMPLETE).
+constexpr int STORY_WINDOW_RUMOR_WEIGHT = 64;
 
 // Retail: 0x06ed41c0
 bool BaseNpcBribe::Parse(INIReader* reader)
@@ -96,7 +101,7 @@ int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) co
         return 0;
     if (player->FindRumor((unsigned int)IDs[0]) >= 1)
         return 0;
-    if (FromStage > 0 && ToStage < 0x2a)
-        return 0x40;
+    if (FromStage > 0 && ToStage < STORY_CHAPTER_COMPLETE)
+        return STORY_WINDOW_RUMOR_WEIGHT;
     return (RepLevel + 1) * 5;
 }

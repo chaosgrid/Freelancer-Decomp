@@ -62,7 +62,7 @@ unsigned int CContentPlayerStateBase::GetAffiliation() const
     return affiliation;
 }
 
-// Retail: 0x06eb7080
+// Retail: 0x06f33f80
 int CContentPlayerStateBase::GetReputation() const
 {
     return m_Reputation;
@@ -121,7 +121,7 @@ void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
     pub::SpaceObj::GetType(*newTargetID, type);
 
     CContentPlayerState* owner = FindContentPlayerStateByShip(&SpaceObjID);
-    if (owner == nullptr || (type & OBJ_CRUISER) == 0)
+    if (owner == nullptr || (type & OBJ_JUMP_HOLE) == 0)
         return;
 
     // The hole and its jump target, each once, into holes_visited.

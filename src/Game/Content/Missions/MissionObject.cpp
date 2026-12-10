@@ -40,6 +40,13 @@
 // Helpers local to this file.
 namespace
 {
+    // Seconds between two forced resends of the objectives.
+    constexpr double OBJECTIVE_RESEND_INTERVAL = 180.0;
+    // How far above a jump gate a jumper of a mission is placed.
+    constexpr float JUMP_GATE_ARRIVAL_OFFSET = 700.0f;
+    // The Longevity a random-encounter NPC gets once its encounter takes it.
+    constexpr float RAND_ENC_NPC_LONGEVITY = 24.0f;
+
     // Retail: 0x06f0e240
     FixedString<0x30> MakePlayerLabel()
     {
@@ -88,7 +95,7 @@ CMissionObject::CMissionObject(unsigned int const* inControllerID, void const* p
 
 // The virtual calls below reach this class's bodies; the members' destructors do the rest of
 // the teardown.
-// Retail: 0x06f0e770
+// Retail: 0x06f0ed00
 CMissionObject::~CMissionObject()
 {
     RandEncs.clear();
@@ -393,7 +400,7 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
     double const sum = (double)(*static_cast<float const*>(messageParms)) +
                        (double)ObjectiveResendTimer;
     ObjectiveResendTimer = (float)sum;
-    if (!(sum >= 180.0))
+    if (!(sum >= OBJECTIVE_RESEND_INTERVAL))
         return;
     std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
     for (; it != Players.end(); ++it)
@@ -1431,7 +1438,7 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         if ((type & OBJ_JUMP_GATE) != 0)
         {
             pub::SpaceObj::GetLocation(systemEnter->ArrivalObjID, position, orientation);
-            position.z = position.z + 700.0f;
+            position.z = position.z + JUMP_GATE_ARRIVAL_OFFSET;
             kind = 0;
         }
         else if ((type & OBJ_JUMP_HOLE) != 0)
@@ -1584,7 +1591,7 @@ MissionRandEnc::MissionRandEnc()
 }
 
 // The encounter whose nickname id is in the NPC's label list takes it (the NPC's Longevity =
-// 24.0f). Once all of the encounter's ships exist, an encounter with an arrival object
+// RAND_ENC_NPC_LONGEVITY). Once all of the encounter's ships exist, an encounter with an arrival object
 // (Params->DockTarget) regroups them into a formation picked by weight, then
 // ENCOUNTER_LAUNCHED (Cnd_EncLaunched) goes out.
 // Retail: 0x06f14e80
@@ -1600,7 +1607,7 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
     if (encIt == RandEncs.end())
         return;
 
-    npc->Longevity = 24.0f;
+    npc->Longevity = RAND_ENC_NPC_LONGEVITY;
     std::list<MissionRandEncArm>::iterator armIt = encIt->Arms.begin();
     for (; armIt != encIt->Arms.end(); ++armIt)
     {

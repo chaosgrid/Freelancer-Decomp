@@ -1120,7 +1120,8 @@ private:
     Transform m_Placement;
     unsigned char m_Position;   // (ctor 0) value 2 present
     unsigned char m_Orientation; // (ctor 0) value 5 present
-    unsigned char m_Rename;     // (ctor 0) Parse never sets it
+    // (ctor 0) Parse never sets it, as in the original, so Execute's rename branch never runs.
+    unsigned char m_Rename;
     unsigned int m_ObjList;      // CreateID(s1): the first slot's init_objectives
 };
 

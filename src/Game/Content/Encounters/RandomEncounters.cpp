@@ -52,6 +52,9 @@ namespace
     // The turn of a spawned formation towards its target, (double)(float)pi.
     double const RAND_ENC_TURN_ANGLE = 3.1415927410125732;
 
+    // SYSTEM_ENTER restores tl_attack_chance only while it is at most this percentage.
+    constexpr int TL_ATTACK_CHANCE_RESET_LIMIT = 50;
+
     // The weighted pick of RandEncPickWeighted (RandomEncounters.h).
     template <typename ElementType>
     typename std::list<ElementType>::iterator PickWeighted(std::list<ElementType>* elements,
@@ -1054,7 +1057,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
     if (messageID == pub::Controller::Message::SYSTEM_ENTER)
     {
-        if (lane->TlAttackChance <= 0x32)
+        if (lane->TlAttackChance <= TL_ATTACK_CHANCE_RESET_LIMIT)
             lane->TlAttackChance = lane->TlAttackChanceReadIn;
     }
     return trigger;

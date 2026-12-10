@@ -27,6 +27,10 @@
 #include <cstdio>
 #include <cstdlib>
 
+// One below the string id of the first formation designation, so that a designation's id
+// minus this value is its 1-based "gcs_refer_formationdesig_NN" number.
+constexpr int FORMATION_DESIG_STRID_BASE = 0x304af;
+
 // =======================================================================================
 // Voice line names
 // =======================================================================================
@@ -166,7 +170,8 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
             if (!static_cast<CNpcNameReputation*>(object->ReputationHandle)
                      ->GetFormationDesig(&value))
                 return result;
-            FormatTString64(&result, "gcs_refer_formationdesig_%02d", value - 0x304af);
+            FormatTString64(&result, "gcs_refer_formationdesig_%02d",
+                            value - FORMATION_DESIG_STRID_BASE);
             return result;
         }
         result = "gcs_refer_formationdesig_01";
@@ -1422,8 +1427,9 @@ CGcsLineCombatNoEngaging::CGcsLineCombatNoEngaging(CSystemInfo* inSystem,
         return;
     BeginText(2);
     PushText(MakeVoiceLineName(MakeTString64("gcs_combat_noengaging").Data, "+", VoiceID).Data);
-    PushText(reason == 2 ? "gcs_combat_noengagereason_tootough_01-"
-                         : "gcs_combat_noengagereason_toofar_01-");
+    PushText(reason == pub::AI::CContentCallback::CSN_NO_ENGAGE
+                 ? "gcs_combat_noengagereason_tootough_01-"
+                 : "gcs_combat_noengagereason_toofar_01-");
 }
 
 // Retail: 0x06eddc10
@@ -1457,8 +1463,9 @@ CGcsLineCombatOrderNoEngage::CGcsLineCombatOrderNoEngage(CSystemInfo* inSystem,
     BeginText(2);
     PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_noengage").Data, "-",
                                VoiceID).Data);
-    PushText(reason == 2 ? "gcs_combat_noengagereason_tootough_01-"
-                         : "gcs_combat_noengagereason_toofar_01-");
+    PushText(reason == pub::AI::CContentCallback::CSN_NO_ENGAGE
+                 ? "gcs_combat_noengagereason_tootough_01-"
+                 : "gcs_combat_noengagereason_toofar_01-");
 }
 
 // Retail: 0x06ede1e0

@@ -35,6 +35,9 @@
 // Helpers local to this file.
 namespace
 {
+    // The mission message Act_Save shows before it saves.
+    constexpr unsigned int SAVE_MESSAGE_STRID = 0x762;
+
     // The Parse shared by Act_GCSClamp, Act_LockManeuvers, Act_NagClamp, Act_RandomPop,
     // Act_RpopAttClamp and Act_RpopTLAttacksEnabled.
     unsigned char ParseBoolSlot0(INIReader& reader)
@@ -335,7 +338,7 @@ bool CActSave::Execute()
     // Retail does this lookup and discards the result.
     (void)m_Mission->GetTriggerMap().lower_bound(m_SaveTriggerID);
     FmtStr text;
-    text.BeginMadLib(0x762);
+    text.BeginMadLib(SAVE_MESSAGE_STRID);
     text.EndMadLib();
     pub::Player::DisplayMissionMessage(m_Mission->PlayerID, text,
                                        MISSION_MSG_OBJECTIVE, true);
@@ -2686,6 +2689,10 @@ CActRepChangeRequest::CActRepChangeRequest(CMissionScript* inMission)
 {
 }
 
+// The value index the group list of Act_RepChangeRequest stops before (value 0 is the system,
+// so at most 49 groups).
+constexpr int REP_CHANGE_VALUE_LIMIT = 50;
+
 // At most 49 groups.
 // Retail: 0x06ece4c0
 void CActRepChangeRequest::Parse(INIReader& reader)
@@ -2694,7 +2701,7 @@ void CActRepChangeRequest::Parse(INIReader& reader)
     int index = 1;
     if (!reader.IsValueEmpty(index))
     {
-        while (index < 0x32)
+        while (index < REP_CHANGE_VALUE_LIMIT)
         {
             unsigned int group = (unsigned int)(-1);
             pub::Reputation::GetReputationGroup(group, reader.GetValueString(index));

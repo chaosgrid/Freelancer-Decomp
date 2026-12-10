@@ -853,6 +853,9 @@ namespace
         double const roll = (double)rand() * (1.0 / 32768.0);
         return roll < (double)chance;
     }
+
+    // Chance per heartbeat that a player gets a fidget conversation (1/120).
+    constexpr float FIDGET_CHANCE = 0.0083333338f;
 } // namespace
 
 float g_GcsFidgetRangeSquared = 6250000.0f;
@@ -878,7 +881,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             continue;
         if (std::find(handled.begin(), handled.end(), player) != handled.end())
             continue;
-        if (!IsRandBelow(0.0083333338f))
+        if (!IsRandBelow(FIDGET_CHANCE))
             continue;
         CContentPlayerShip* const playerShip = player->GetShipObject();
         if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->SpaceObjID))
@@ -1060,7 +1063,9 @@ bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int sp
     }
 
     // Categories 1..4 need the speaker as a ship or a solar: a solar NPC must not be in
-    // combat, a ship must not be an NPC ship; a player listener is then always allowed.
+    // combat, a ship must not be an NPC ship; a player listener is then always allowed. The
+    // original calls one virtual here, which is IsInCombat on a solar and IsNpcShip on a ship,
+    // so NPC ship speakers are refused there too.
     if (category > 0 && category <= 4)
     {
         CContentSpaceObj* const speakerObject = system->FindShipOrSolar(speaker);

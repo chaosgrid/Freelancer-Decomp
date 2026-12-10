@@ -308,16 +308,21 @@ namespace
         text->EndMadLib();
     }
 
-    // The knowledge texts -- DescFmtStr mad-lib 0x3efe with InfoIDs; NameFmtStr mad-lib
-    // 0x3efd + rand() / 0x8000 (always 0: rand() < 0x8000, but the draw is made) with
-    // OfferIDs and the price.
+    // Mad-lib texts of a knowledge offer: the description around the info text and the
+    // name around the offer text and price.
+    constexpr unsigned int KNOW_OFFER_DESC_STRID = 0x3efe;
+    constexpr unsigned int KNOW_OFFER_NAME_STRID = 0x3efd;
+
+    // The knowledge texts -- DescFmtStr mad-lib KNOW_OFFER_DESC_STRID with InfoIDs;
+    // NameFmtStr mad-lib KNOW_OFFER_NAME_STRID + rand() / 0x8000 (always 0: rand() < 0x8000,
+    // but the draw is made) with OfferIDs and the price.
     // Retail: 0x06f01a30
     void FormatKnowOfferText(CharacterBehaviorDescription* behavior, BaseNpcKnow const* know)
     {
-        behavior->DescFmtStr.BeginMadLib(0x3efe);
+        behavior->DescFmtStr.BeginMadLib(KNOW_OFFER_DESC_STRID);
         behavior->DescFmtStr.AppendString((unsigned int)know->InfoIDs);
         behavior->DescFmtStr.EndMadLib();
-        behavior->NameFmtStr.BeginMadLib((unsigned int)(rand() / 0x8000 + 0x3efd));
+        behavior->NameFmtStr.BeginMadLib(rand() / 0x8000 + KNOW_OFFER_NAME_STRID);
         behavior->NameFmtStr.AppendString((unsigned int)know->OfferIDs);
         behavior->NameFmtStr.AppendInt((unsigned int)know->Price);
         behavior->NameFmtStr.EndMadLib();

@@ -1632,6 +1632,10 @@ bool CCndMsnResponse::Matches(pub::Controller::Message /*eventID*/, void const* 
 // Cnd_NPCSystemEnter / Cnd_NPCSystemExit
 // ---------------------------------------------------------------------------------------
 
+// The value index the ship lists of Cnd_NPCSystemEnter / Cnd_NPCSystemExit (script and save
+// lines) stop before.
+constexpr int NPC_SYSTEM_VALUE_LIMIT = 50;
+
 // Retail: 0x06ec32e0
 CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* inMission)
     : CCnd(inMission)
@@ -1653,9 +1657,9 @@ void CCndNpcSystemEnter::Parse(INIReader& reader)
     else
         pub::GetSystemID(m_SystemID, reader.GetValueString(0));
 
-    // Slots 1..0x31; "Player" is skipped here and appended below.
+    // Slots 1..49; "Player" is skipped here and appended below.
     int slot = 1;
-    while (!reader.IsValueEmpty((unsigned int)slot) && slot < 0x32)
+    while (!reader.IsValueEmpty((unsigned int)slot) && slot < NPC_SYSTEM_VALUE_LIMIT)
     {
         if (_stricmp(reader.GetValueString((unsigned int)slot), "Player") != 0)
         {
@@ -1805,7 +1809,7 @@ void CCndNpcSystemEnter::Save(FILE* file)
         fprintf(file, "%s,%u, ", it->Label.Data, it->SystemID);
 }
 
-// At most 0x32 slots.
+// At most NPC_SYSTEM_VALUE_LIMIT slots.
 // Retail: 0x06ec3970
 void CCndNpcSystemEnter::Load(INIReader* reader)
 {
@@ -1819,7 +1823,7 @@ void CCndNpcSystemEnter::Load(INIReader* reader)
         int slot = 0;
         if (!reader->IsValueEmpty(0))
         {
-            while (slot < 0x32)
+            while (slot < NPC_SYSTEM_VALUE_LIMIT)
             {
                 NpcSystemEntry entry;
                 entry.Label.Clear();
@@ -1860,7 +1864,7 @@ void CCndNpcSystemExit::Parse(INIReader& reader)
         pub::GetSystemID(m_SystemID, reader.GetValueString(0));
 
     int slot = 1;
-    while (!reader.IsValueEmpty((unsigned int)slot) && slot < 0x32)
+    while (!reader.IsValueEmpty((unsigned int)slot) && slot < NPC_SYSTEM_VALUE_LIMIT)
     {
         NpcSystemEntry entry;
         entry.Label.Data[0] = '\0';
@@ -1941,7 +1945,7 @@ void CCndNpcSystemExit::Save(FILE* file)
 }
 
 // Unlike Cnd_NPCSystemEnter's, it stops at an empty label and reads the system
-// ids as floats.
+// ids as floats, as the original does (ids above 2^24 lose precision).
 // Retail: 0x06ec3fd0
 void CCndNpcSystemExit::Load(INIReader* reader)
 {
@@ -1954,7 +1958,7 @@ void CCndNpcSystemExit::Load(INIReader* reader)
         next.Clear();
         next = reader->GetValueString(0);
         int slot = 0;
-        while (next.Length != 0 && slot < 0x32)
+        while (next.Length != 0 && slot < NPC_SYSTEM_VALUE_LIMIT)
         {
             NpcSystemEntry entry;
             entry.Label.Clear();
