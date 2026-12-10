@@ -41,10 +41,10 @@ using namespace CmnCequip;
 namespace
 {
 // Owner ship's world Transform (CEngineObject::GetTransform) composed with the hardpoint-local
-// m_HPXform via CI3DMathEngine::MulTransform.
-// FUN_0629de50 and the identical inline code in FUN_0629e730/0629e660/0629df20. Shared by
+// m_HPXform via CI3DMathEngine::MulTransform. Shared by
 // CETractor::GetSourcePos/CanSeeTarget/VerifyTarget and, via GetSourcePos, TractorArm
-// (which cannot reach the protected m_HPXform). Retail tests neither the owner nor the engine.
+// (which cannot reach the protected m_HPXform). Neither the owner nor the engine is tested.
+// Retail: 0x0629de50
 Transform ResolveTractorSourceXform(CEqObj const* owner, Transform const& localXform)
 {
     Transform const& ownerXform = owner->GetTransform();
@@ -55,14 +55,14 @@ Transform ResolveTractorSourceXform(CEqObj const* owner, Transform const& localX
 }
 }  // namespace
 
+// Retail: 0x0629e030
 CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTractorArchetype const* archObj,
                      bool missionFlagIn)
     : CInternalEquip(EQUIP_TYPE_TRACTOR, ownerObj, equipID, archObj, missionFlagIn)
     , m_Arms()
 {
-    // FUN_0629e030. Identity unless Owner is a ship (ObjectClass & 0x503) with a hpTractorSource
-    // hardpoint, which then supplies the ship-space Transform. Retail does not test the archetype
-    // or hardpoint name; on failure it rewrites the same identity.
+    // Identity unless the owner is a ship with a HPTractorSource hardpoint, which then supplies
+    // the ship-space Transform. The archetype and the hardpoint name are not tested.
     m_HPXform.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     m_HPXform.translation = Vector{0.0f, 0.0f, 0.0f};
 
@@ -80,23 +80,23 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
     }
 }
 
+// Retail: 0x0629d9a0
 CETractor::CETractor(CETractor const& other)
     : CInternalEquip(other)
     , m_HPXform(other.m_HPXform)
     , m_Arms(other.m_Arms)
 {
-    // FUN_0629d9a0. Retail's inlined vector<TractorArm> copy is TractorArm(TractorArm const&)
-    // per arm. Quirk kept: each copied arm's Owner still points at the source CETractor.
+    // The vector<TractorArm> copy is TractorArm(TractorArm const&) per arm. As in the original,
+    // each copied arm's Owner still points at the source CETractor.
 }
 
+// Retail: 0x0629e170
 CETractor::~CETractor()
 {
-    // FUN_0629e170. CEquip::Destroy, then the inlined ~vector<TractorArm> (the Arms member's
-    // destructor here), which runs before ~CInternalEquip as in retail.
+    // CEquip::Destroy, then the m_Arms destructor, which runs before ~CInternalEquip.
     CEquip::Destroy();
 }
 
-// IsFunctioning is vtable+0xc, Activate vtable+0x30.
 // Retail: 0x0629e440
 bool CETractor::Update(float dt, unsigned flags)
 {
@@ -131,10 +131,11 @@ int CETractor::CountActiveArms() const
     return count;
 }
 
+// Retail: 0x0629e270
 TractorFailureCode CETractor::AddTarget(CLoot* target)
 {
-    // FUN_0629e270. On a verify failure Notify(TRACTOR_TARGET_REJECTED) gets the address of the
-    // failure code (retail reuses the dead param_1 slot for it), not the CLoot.
+    // On a verify failure Notify(TRACTOR_TARGET_REJECTED) gets the address of the failure code,
+    // not the CLoot.
     TractorFailureCode code = VerifyTarget(target);
     if (code != TRACTOR_OK)
     {
@@ -154,7 +155,6 @@ TractorFailureCode CETractor::AddTarget(CLoot* target)
 
     if (slot == nullptr)
     {
-        // Retail's VC6 vector insert helper FUN_0629e840.
         m_Arms.insert(m_Arms.end(), 1, TractorArm(this));
         slot = &m_Arms.back();
     }
@@ -209,11 +209,11 @@ TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
             return TRACTOR_OUT_OF_RANGE;
     }
 
-    // Retail calls the accessors below on ShipOwner and reads the contents archetype with no
+    // The accessors below are called on shipOwner, and the contents archetype is read, with no
     // null test.
     CShip* const shipOwner = ObjectCast<CShip>(m_Owner, CObject::CLASS_SHIP);
 
-    Archetype::CEquipmentArchetype const* contentsArch = target->ContentsArch();   // [Target+0xec]
+    Archetype::CEquipmentArchetype const* contentsArch = target->ContentsArch();
     // Only a positive volume is tested; full only when the unrounded remainder is strictly below.
     float const volume = contentsArch->Volume;
     if (volume > 0.0f && shipOwner->GetCargoHoldRemaining() < volume)
@@ -248,9 +248,10 @@ Vector CETractor::GetSourcePos() const
     return ResolveTractorSourceXform(m_Owner, m_HPXform).translation;
 }
 
+// Retail: 0x0629e660
 bool CETractor::CanSeeTarget(CLoot const* target) const
 {
-    // FUN_0629e660. A range check only, no line-of-sight raycast. Unlike VerifyTarget the
+    // A range check only, no line-of-sight raycast. Unlike VerifyTarget the
     // differences stay unrounded in double and the sum order is (dz^2 + dy^2) + dx^2.
     Vector const sourcePos = GetSourcePos();
     double const dx = (double)target->GetPosition().x - sourcePos.x;

@@ -61,12 +61,12 @@ CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
     m_BoundCenter.x = 0.0f;
     m_BoundCenter.y = 0.0f;
     m_BoundCenter.z = 0.0f;
-    // Arch->load() with no null test, then the non-virtual CEquip::GetMaxHitPoints. The pad
-    // bytes +0x39..+0x3b are not written.
+    // m_Arch->Load() with no null test, then the non-virtual CEquip::GetMaxHitPoints.
     m_Arch->Load();
     m_HitPts = CEquip::GetMaxHitPoints();
 }
 
+// Retail: 0x06292a70
 CAttachedEquip::CAttachedEquip(CAttachedEquip const& other)
     : CExternalEquip(other)
     , m_Attachment(other.m_Attachment)
@@ -77,8 +77,7 @@ CAttachedEquip::CAttachedEquip(CAttachedEquip const& other)
     , m_BoundRadius(other.m_BoundRadius)
     , m_BoundCenter(other.m_BoundCenter)
 {
-    // RVA 0x32a70: a raw field copy, no AddRef on Attachment/Debris/Arch. Only the +0x38 byte
-    // is copied; the pad bytes +0x39..+0x3b are not.
+    // A raw field copy, no AddRef on m_Attachment, m_Debris or m_Arch.
 }
 
 // Retail: 0x06293160
@@ -96,15 +95,17 @@ CAttachedEquip::~CAttachedEquip()
     m_Arch->Release();
 }
 
+// Retail: 0x06293200
 int CAttachedEquip::GetToughness() const
 {
-    // RVA 0x33200; no null check.
+    // No null check.
     return static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch)->Toughness;
 }
 
+// Retail: 0x06293210
 bool CAttachedEquip::Update(float dt, unsigned flags)
 {
-    // FUN_06293210: destroyed with un-retrieved debris -> true.
+    // Destroyed with un-retrieved debris -> true.
     if (IsDestroyed() && m_Debris != nullptr)
         return true;
     return CExternalEquip::Update(dt, flags);
@@ -120,6 +121,7 @@ void CAttachedEquip::SetHitPoints(float hit)
     m_HitPts = hit;
 }
 
+// Retail: 0x063275d0
 void CAttachedEquip::SetFate(DamageEntry::SubObjFate fateValue)
 {
     m_Fate = (int)(fateValue);
@@ -132,9 +134,10 @@ bool CAttachedEquip::IsConnected() const
     return m_Attachment->GetRootIndex() != -1;
 }
 
+// Retail: 0x062932a0
 bool CAttachedEquip::Connect(char const* hpName)
 {
-    // FUN_062932a0. No null tests on HpName, the parent's user data or its part.
+    // No null tests on hpName, the parent's user data or its part.
     if (!CExternalEquip::Connect(hpName))
         return false;
 
@@ -169,10 +172,10 @@ void CAttachedEquip::Disconnect()
             ComputeExplosiveImpulses(GetRootIndex(), parentPush, childPush, point);
             Archetype::CAttachedEquipmentArchetype const* attachedArch =
                 static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch);
-            parentPush.x = parentPush.x * attachedArch->ParentImpulse; // Arch+0x7c
+            parentPush.x = parentPush.x * attachedArch->ParentImpulse;
             parentPush.y = parentPush.y * attachedArch->ParentImpulse;
             parentPush.z = parentPush.z * attachedArch->ParentImpulse;
-            childPush.x = childPush.x * attachedArch->ChildImpulse;    // Arch+0x78
+            childPush.x = childPush.x * attachedArch->ChildImpulse;
             childPush.y = childPush.y * attachedArch->ChildImpulse;
             childPush.z = childPush.z * attachedArch->ChildImpulse;
             m_Debris = m_Attachment->Disconnect(this, true);
@@ -189,10 +192,10 @@ void CAttachedEquip::Disconnect()
         {
             m_Owner->Notify(INotify::EQUIP_DETACHED_IN_PLACE, this);
             m_Attachment->Disconnect(this, false);
-            // Retail (RVA 0x33380) warns for every fate but 3 and 4, including 5, which
-            // Server.dll's destroy_hp_attachment fuse writes for "fate = loot" and which
-            // CArchGroup::Destroy (0x062a0450) accepts with 3 and 4. The port treats 5 as
-            // known too; the detach in place is the same either way.
+            // The original warns for every fate but 3 and 4, including 5, which Server.dll's
+            // destroy_hp_attachment fuse writes for "fate = loot" and which ArchGroup::Destroy
+            // accepts with 3 and 4. Here 5 counts as known too; the detach in place is the
+            // same either way.
             if (m_Fate != 3 && m_Fate != 4 && m_Fate != 5)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CAttachedEquipSource, 0xd1,
                       "Disconnecting equipment with FATE_UNKNOWN, using FATE_DISAPPEAR");
@@ -211,6 +214,7 @@ long CAttachedEquip::GetRootIndex() const
     return m_Attachment->GetRootIndex();
 }
 
+// Retail: 0x062934e0
 bool CAttachedEquip::GetVelocity(Vector& out) const
 {
     out.x = 0.0f;
@@ -225,18 +229,19 @@ bool CAttachedEquip::GetVelocity(Vector& out) const
     return true;
 }
 
+// Retail: 0x06293740
 void CAttachedEquip::ComputeBoundingSphere(float& outRadius, Vector& outCenter) const
 {
-    // FUN_06293740: the root instance's extent.
+    // The root instance's extent.
     long root = GetRootIndex();
     DALib::g_Engine->GetInstanceExtent(root, 0, &outRadius,
                                      &outCenter);
 }
 
+// Retail: 0x06293570
 bool CAttachedEquip::GetCenterOfMass(Vector& out) const
 {
-    // FUN_06293570: the lazily cached local center through the root instance's world transform
-    // (math engine singleton DAT_063fc114).
+    // The lazily cached local center through the root instance's world transform.
     Vector world;
     world.x = 0.0f;
     world.y = 0.0f;
@@ -256,9 +261,10 @@ bool CAttachedEquip::GetCenterOfMass(Vector& out) const
     return true;
 }
 
+// Retail: 0x06293650
 bool CAttachedEquip::GetRadius(float& outRadius) const
 {
-    // FUN_06293650: the same lazy cache; the radius is not transformed.
+    // The same lazy cache; the radius is not transformed.
     if (!IsConnected())
         return false;
     if (!m_BoundsValid)
@@ -280,7 +286,7 @@ CObject* CAttachedEquip::GetPhysicsOwner() const
 // Retail: 0x062936a0
 bool CAttachedEquip::IsInstOnEquip(long instIndex) const
 {
-    // RVA 0x336a0: the virtual GetRootIndex is called again for IsDescendant.
+    // The virtual GetRootIndex is called again for IsDescendant.
     if (instIndex == -1)
         return false;
     if (instIndex == GetRootIndex())
@@ -304,16 +310,15 @@ CAttachedEquip* __cdecl CAttachedEquip::Cast(CEquip* equip)
 
 CAttachedEquip const* __cdecl CAttachedEquip::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast(const_cast<CEquip*>(equip));
 }
 
 // ============================================================
-// Archetype accessors and small retail members restored by name
+// Archetype accessors
 // ============================================================
 
-// Every leaf *Arch accessor is one ICF-folded body (RVA 0x3fb90): the base Arch field, typed as
-// the leaf archetype.
+// The base m_Arch field, typed as the leaf archetype.
+// Retail: 0x0629fb90
 Archetype::CAttachedEquipmentArchetype const* CAttachedEquip::AttachedEquipArch() const
 {
     return static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch);

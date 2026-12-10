@@ -2,7 +2,7 @@
 // cargo on an object, and the collections of them.
 //
 // Also EquipDesc::CARGO_BAY_HP_NAME and the exported std::list / std::vector<EquipDesc> and
-// weighted_vector<unsigned int> instantiations. CARGO_BAY_HP_NAME is StringAlloc'd by a dynamic
+// WeightedVector<unsigned int> instantiations. CARGO_BAY_HP_NAME is StringAlloc'd by a dynamic
 // initialiser, so StringCache.cpp (GStringCacheOwner) must precede this file; among the
 // goods files this one comes first (then Constants.cpp, Loadout.cpp,
 // GoodList.cpp).
@@ -24,7 +24,7 @@
 // EquipDesc
 // ---------------------------------------------------------------------------
 
-// Dynamic initialiser FUN_06309bc0 (static-init table entry .data:063ea484).
+// Allocated by a dynamic initialiser.
 CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
 
 // Field offsets are asserted below.
@@ -56,17 +56,19 @@ EquipDesc::EquipDesc(EquipDesc const& other)
     Owner = other.Owner;
 }
 
-// get_id FUN_06263b70, get_hardpoint FUN_06263b80, get_status FUN_06263ba0.
+// Retail: 0x06263b70
 unsigned short EquipDesc::GetID() const
 {
     return ID;
 }
 
+// Retail: 0x06263b80
 CacheString const& EquipDesc::GetHardpoint() const
 {
     return Hardpoint;
 }
 
+// Retail: 0x06263ba0
 float EquipDesc::GetStatus() const
 {
     return Health;
@@ -119,26 +121,31 @@ bool EquipDesc::GetTemporary() const
     return Mission;
 }
 
+// Retail: 0x06309ad0
 unsigned EquipDesc::GetArchID() const
 {
     return ArchID;
 }
 
+// Retail: 0x06263b90
 unsigned char EquipDesc::IsEquipped() const
 {
     return Equipped;
 }
 
+// Retail: 0x06263bb0
 int EquipDesc::GetCount() const
 {
     return Count;
 }
 
+// Retail: 0x06263bd0
 void EquipDesc::SetTemporary(bool on)
 {
     Mission = on;
 }
 
+// Retail: 0x062629e0
 int EquipDesc::GetOwner() const
 {
     return (int)Owner;
@@ -149,8 +156,8 @@ void EquipDesc::SetOwner(int newOwner)
     Owner = (unsigned)newOwner;
 }
 
-// Only cargo-bay items with a nonzero archID occupy space. The product is left
-// in ST0 (hence double); GetEquipment's result is not tested.
+// Only cargo-bay items with a nonzero ArchID occupy space. The product is returned unrounded
+// (hence double); GetEquipment's result is not tested.
 // Retail: 0x06309b90
 double EquipDesc::GetCargoSpaceOccupied() const
 {
@@ -198,7 +205,7 @@ void EquipDesc::AddToStack(EquipDesc const& added)
     }
 }
 
-// FUN_06266310, ICF-folded with weighted_vector<unsigned int>'s default ctor.
+// Retail: 0x06266310
 EquipDescVector::EquipDescVector()
     : AllocPad(0)
     , Begin(nullptr)
@@ -207,7 +214,7 @@ EquipDescVector::EquipDescVector()
 {
 }
 
-// Allocates exactly Other.size() elements, also when that is 0 (operator new(0)).
+// Allocates exactly other.size() elements, also when that is 0 (operator new(0)).
 // Retail: 0x06263cf0
 EquipDescVector::EquipDescVector(EquipDescVector const& other)
     : AllocPad(other.AllocPad)
@@ -216,7 +223,7 @@ EquipDescVector::EquipDescVector(EquipDescVector const& other)
     , Cap(nullptr)
 {
     int count = (other.Begin != nullptr) ? (int)(other.End - other.Begin) : 0;
-    if (count < 0) // the VC6 allocator's own clamp
+    if (count < 0) // the original allocator's own clamp
         count = 0;
     Begin = (EquipDesc*)::operator new(count * sizeof(EquipDesc));
     EquipDesc* dst = Begin;
@@ -226,7 +233,7 @@ EquipDescVector::EquipDescVector(EquipDescVector const& other)
     Cap = dst;
 }
 
-// EquipDesc is trivially destructible; retail runs no element destructor.
+// EquipDesc is trivially destructible; no element destructor runs.
 // Retail: 0x06269110
 EquipDescVector::~EquipDescVector()
 {
@@ -236,9 +243,10 @@ EquipDescVector::~EquipDescVector()
     Cap = nullptr;
 }
 
-// FUN_06263d90, the VC6 vector assignment (unsigned size compares). AllocPad is never touched.
+// The original's vector assignment (unsigned size compares). AllocPad is never touched.
 // Shrinking or equal assigns in place; within capacity assigns then copy-constructs the rest
-// after End (FUN_0626c1e0); otherwise reallocates to exactly Other.size().
+// after End; otherwise reallocates to exactly other.size().
+// Retail: 0x06263d90
 EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
 {
     if (this == &other)
@@ -271,7 +279,7 @@ EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
 
     ::operator delete(Begin);
     int newCount = (other.Begin != nullptr) ? (int)(other.End - other.Begin) : 0;
-    if (newCount < 0) // the VC6 allocator's own clamp
+    if (newCount < 0) // the original allocator's own clamp
         newCount = 0;
     Begin = (EquipDesc*)::operator new(newCount * sizeof(EquipDesc));
     EquipDesc* dst = Begin;
@@ -282,8 +290,8 @@ EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
     return *this;
 }
 
-// Growth helper for append / ctor-from-list / add_equipment_item. Retail roughly doubles
-// the capacity; the helper grows to exactly the size needed.
+// Growth helper for Append, the ctor from a list and AddEquipmentItem. The original roughly
+// doubles the capacity; this grows to exactly the size needed.
 void EquipDescVector::EnsureCapacity(unsigned extraCount)
 {
     const unsigned oldCount = (unsigned)(End - Begin);
@@ -346,9 +354,9 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
     if (combinable)
     {
-        // Retail (0630a109..0630a122) restarts the scan at Begin when the first entry with the
-        // archetype differs in mission flag, owner or hardpoint (DACOM stricmp), finds it again
-        // and never ends; the port goes on to the next entry with the archetype and appends when
+        // The original restarts the scan at Begin when the first entry with the archetype
+        // differs in mission flag, owner or hardpoint (DACOM stricmp), finds it again and never
+        // ends; here the scan goes on to the next entry with the archetype and appends when
         // none matches all three.
         for (EquipDesc* it = Begin; it != End; ++it)
         {
@@ -389,7 +397,7 @@ static_assert(offsetof(EquipDesc, Mission) == 0x18, "EquipDesc+0x18 mission");
 static_assert(offsetof(EquipDesc, Owner) == 0x1C, "EquipDesc+0x1C owner");
 
 // ---------------------------------------------------------------------------
-// EquipDescList. freelancer.exe holds one static instance (DAT_00672960).
+// EquipDescList. freelancer.exe holds one static instance.
 // ---------------------------------------------------------------------------
 EquipDescList::EquipDescList()
     : m_Items()
@@ -400,17 +408,17 @@ EquipDescList::~EquipDescList()
 {
 }
 
-// Returns 0/1 and never assigns an Id; same health-aware merge as
-// EquipDescVector::add_equipment_item.
+// Returns 0/1 and never assigns an ID; same health-aware merge as
+// EquipDescVector::AddEquipmentItem.
 // Retail: 0x0630a4d0
 int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
     if (combinable)
     {
-        // Retail (0630a4e6) restarts the scan at begin() when the first entry with the
-        // archetype differs in mission flag, owner or hardpoint (DACOM stricmp), finds it
-        // again and never ends; the port goes on to the next entry with the archetype and
-        // appends when none matches all three.
+        // The original restarts the scan at begin() when the first entry with the archetype
+        // differs in mission flag, owner or hardpoint (DACOM stricmp), finds it again and
+        // never ends; here the scan goes on to the next entry with the archetype and appends
+        // when none matches all three.
         for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
         {
             if (!it->IsSameStack(desc))
@@ -442,8 +450,8 @@ EquipDescList::EquipDescList(EquipDescVector const& other)
         m_Items.push_back(other.begin()[index]);
 }
 
-// CountToRemove -1 removes the whole stack; a partial removal resets Health to
-// 1.0. Returns -1 if Id is not found, 0 if the item was erased, 1 if some Count is left.
+// countToRemove -1 removes the whole stack; a partial removal resets Health to
+// 1.0. Returns -1 if id is not found, 0 if the item was erased, 1 if some Count is left.
 // Retail: 0x0630a660
 int EquipDescList::RemoveEquipmentItem(unsigned short id, int countToRemove)
 {
@@ -500,12 +508,14 @@ EquipDesc* EquipDescList::FindEquipmentItem(CacheString const& hp)
     return nullptr;
 }
 
+// Retail: 0x0630a6e0
 EquipDesc const* EquipDescList::FindEquipmentItem(CacheString const& hp) const
 {
     return const_cast<EquipDescList*>(this)->FindEquipmentItem(hp);
 }
 
-// FUN_0630a710 / FUN_0630a750. First match, or the next one after Prev.
+// First match, or the next one after prev.
+// Retail: 0x0630a710
 EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
 {
     for (std::list<EquipDesc>::iterator node = m_Items.begin(); node != m_Items.end(); ++node)
@@ -522,12 +532,13 @@ EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* 
     return nullptr;
 }
 
+// Retail: 0x0630a750
 EquipDesc const* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* prev) const
 {
     return const_cast<EquipDescList*>(this)->TraverseEquipmentType(type, prev);
 }
 
-// Retail restarts the list scan on each rejected candidate; both branches here
+// The original restarts the list scan on each rejected candidate; both branches here
 // scan directly, with the same result (first eligible match, or the global best).
 // Retail: 0x0630a790
 EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, float targetHealth) const
@@ -544,14 +555,14 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
     }
 
     EquipDesc const* best = nullptr;
-    float bestDiff = 2.0f; // bit pattern 0x40000000
+    float bestDiff = 2.0f; // nothing found yet
     for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
         EquipDesc const& item = *it;
         if (item.ArchID != type || item.Mission || item.Equipped)
             continue;
 
-        // The difference stays unrounded on the x87 stack; unordered keeps the old best and
+        // The difference stays unrounded; unordered keeps the old best and
         // only the winner is rounded to float.
         double const diff = (double)targetHealth - item.Health;
         if (diff < bestDiff)
@@ -574,14 +585,14 @@ float EquipDescList::GetCargoSpaceOccupied() const
 }
 
 // ===========================================================================
-// Retail Common.dll exports every member of its VC6 std::list<EquipDesc> (55) and
+// The original Common.dll exports every member of its std::list<EquipDesc> (55) and
 // std::vector<EquipDesc> (47); FreeLancer.exe, Server.dll and rpclocal.dll import them by
-// name. The port exports the modern instantiations; importing declarations are in EquipDesc.h.
+// name. Here the current instantiations are exported; the importing declarations are in
+// EquipDesc.h.
 // ===========================================================================
 template class COMMON_API std::list<EquipDesc>;
 template class COMMON_API std::vector<EquipDesc>;
 
-// weighted_vector<unsigned int>: retail exports nine members (ctors 06266310 / 06261100 /
-// 06266330, dtor 06269110, operator= 062665c0 / 06266490, GetSumOfWeights 062666e0, Pick
-// const/non-const 06266700).
+// WeightedVector<unsigned int>: the original exports nine members (three ctors, the dtor, two
+// operator=, GetSumOfWeights and the const and non-const Pick).
 template class COMMON_API WeightedVector<unsigned int>;

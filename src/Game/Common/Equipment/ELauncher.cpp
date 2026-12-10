@@ -13,7 +13,7 @@
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"    // EquipStatus, EquipStatusFlag*
+#include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
@@ -41,9 +41,9 @@ namespace
 {
     const char g_CELauncherSource[] = "E:\\FL\\Scratch\\Source\\Common\\CELauncher.cpp";
 
-    // The barrel count every CELauncher member inlines: the leading run of bound barrels.
-    // Deviation: retail has no upper bound, so with all eight bound it reads past Barrels[7]
-    // (CEGun's yaw joint, or whatever follows) until it meets a -1; the port stops at eight.
+    // The barrel count every CELauncher member uses: the leading run of bound barrels. The
+    // original has no upper bound, so with all eight bound it reads past m_Barrels[7] (CEGun's
+    // yaw joint, or whatever follows) until it meets a -1; here it stops at eight.
     unsigned CountLauncherBarrels(CELauncher const& launcher)
     {
         unsigned count = 0;
@@ -57,8 +57,7 @@ namespace
         return count;
     }
 
-    // A barrel-local point through the barrel instance's engine transform (inlined in three
-    // members). No guards.
+    // A barrel-local point through the barrel instance's engine transform. No guards.
     Vector BarrelPointWS(long instance, Vector const& local)
     {
         Transform const xform = *DALib::g_Engine->GetInstanceTransform(instance);
@@ -81,19 +80,20 @@ namespace
         return out;
     }
 
-    // DAT_063eb6b0: Connect's hardpoint name ("HPFire0", capital P in the raw PE); the digit at
-    // +7 is patched per barrel.
+    // Connect's hardpoint name ("HPFire0", capital P as in the original); the digit at index 7
+    // is patched per barrel.
     char g_LauncherHPFireName[9] = { 'H', 'P', 'F', 'i', 'r', 'e', '0', '\0', '\0' };
 } // namespace
 
+// Retail: 0x062992b0
 CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
                        Archetype::CLauncherArchetype const* archObj, bool missionFlag)
     : CAttachedEquip(typeBits, ownerObj, equipID, archObj, missionFlag)
     , m_Projectile(nullptr)
     , m_RefireElapsed(0.0f)
 {
-    // FUN_062992b0. Deviation: retail only sets each barrel's EngineIndex; the port zeroes the
-    // rest of the records.
+    // The original only sets each barrel's EngineIndex; here the rest of the records starts at
+    // zero.
     memset(m_Barrels, 0, sizeof(m_Barrels));
     unsigned barrel = 0;
     for (; barrel < 8; ++barrel)
@@ -113,6 +113,7 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
     }
 }
 
+// Retail: 0x062969d0
 CELauncher::CELauncher(CELauncher const& other)
     : CAttachedEquip(other)
     , m_Projectile(other.m_Projectile)
@@ -121,9 +122,10 @@ CELauncher::CELauncher(CELauncher const& other)
     memcpy(m_Barrels, other.m_Barrels, sizeof(m_Barrels));
 }
 
+// Retail: 0x06299380
 CELauncher::~CELauncher()
 {
-    // FUN_06299380. The projectile is released with no null test (a missing one was only
+    // The projectile is released with no null test (a missing one was only
     // reported by the ctor).
     CExternalEquip::Destroy();
     m_Projectile->Release();
@@ -142,7 +144,6 @@ CELauncher* __cdecl CELauncher::Cast(CEquip* equip)
 
 CELauncher const* __cdecl CELauncher::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast(const_cast<CEquip*>(equip));
 }
 
@@ -153,17 +154,18 @@ bool CELauncher::Update(float dt, unsigned flags)
     return CAttachedEquip::Update(dt, flags);
 }
 
+// Retail: 0x06299470
 bool CELauncher::IsDisabled() const
 {
-    // FUN_06299470. NaN health is not disabled. No Owner null test.
+    // NaN health is not disabled. No m_Owner null test.
     if (m_Owner->GetWeaponsOffline() == 0)
         return false;
     return GetRelativeHealth() <= 0.0f;
 }
 
+// Retail: 0x06299410
 void CELauncher::GetStatus(EquipStatus& outStatus) const
 {
-    // RVA 0x39410. EquipFlags: 4 out of ammo (and stop), 8 power met, 2 refire elapsed.
     CEquip::GetStatus(outStatus);
     if ((outStatus.Flags & (EQUIP_STATUS_FLAG_DESTROYED | EQUIP_STATUS_FLAG_DISABLED)) != 0)
         return;
@@ -179,9 +181,10 @@ void CELauncher::GetStatus(EquipStatus& outStatus) const
         outStatus.EquipFlags |= LAUNCHER_STATUS_REFIRE_ELAPSED;
 }
 
+// Retail: 0x062994a0
 bool CELauncher::Connect(char const* hpName)
 {
-    // FUN_062994a0. Retail patches the shared .data name buffer in place for every barrel.
+    // As in the original, the shared name buffer is patched in place for every barrel.
     if (!CAttachedEquip::Connect(hpName))
         return false;
 
@@ -189,7 +192,7 @@ bool CELauncher::Connect(char const* hpName)
     for (; barrel < 8; ++barrel)
     {
         g_LauncherHPFireName[7] = (char)('1' + barrel);
-        long found = -1;   // retail reuses the HpName argument slot; read only after a hit
+        long found = -1;   // read only after a hit
         HardpointInfo info;
         if (!FindHardpointOS(GetRootIndex(), g_LauncherHPFireName, found, info))
         {
@@ -228,10 +231,11 @@ void CELauncher::ConsumeFireResources()
     DrawPower(count);
 }
 
+// Retail: 0x06299630
 void CELauncher::ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector const& target) const
 {
-    // FUN_06299630 (push_back is FUN_0629a4c0). Deviation: the default record's Orient and pad
-    // bytes are unwritten in retail; zeroed here.
+    // The original leaves the default record's Orient and padding unset; here they start at
+    // zero.
     unsigned count = CountLauncherBarrels(*this);
     unsigned barrel = 0;
     for (; barrel < count; ++barrel)
@@ -244,16 +248,18 @@ void CELauncher::ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector cons
     }
 }
 
+// Retail: 0x06299580
 double CELauncher::GetPowerDrawPerFire() const
 {
-    // FUN_06299580: returned unrounded in ST0. No Arch test.
+    // Returned unrounded. No m_Arch test.
     return (double)CountLauncherBarrels(*this) * LauncherArch()->PowerUsage;
 }
 
+// Retail: 0x06299a10
 int CELauncher::GetAmmoCount() const
 {
-    // FUN_06299a10: -1 when no ammo is needed, else the first matching cargo's count, else 0.
-    // No Projectile / Owner / Arch tests.
+    // -1 when no ammo is needed, else the first matching cargo's count, else 0.
+    // No m_Projectile / m_Owner / m_Arch tests.
     Archetype::CProjectileArchetype const* proj = static_cast<Archetype::CProjectileArchetype const*>(m_Projectile);
     if (!proj->RequiresAmmo)
         return -1;
@@ -280,10 +286,11 @@ bool CELauncher::AmmoNeedsMet() const
     return true;
 }
 
+// Retail: 0x06299f80
 FireResult CELauncher::CanFire(Vector const& target) const
 {
-    // FUN_06299f80. m_CloakPercent is read with no Owner test, yet the tradelane check tests
-    // Owner -- both as in retail.
+    // The cloak percentage is read with no m_Owner test, yet the tradelane check tests m_Owner
+    // -- both as in the original.
     (void)target;
     if (IsDestroyed())
         return FIRE_DESTROYED;
@@ -306,16 +313,18 @@ FireResult CELauncher::CanFire(Vector const& target) const
     return FIRE_OK;
 }
 
+// Retail: 0x0629a140
 bool CELauncher::PowerNeedsMet() const
 {
-    // FUN_0629a140: unrounded; NaN fails. No Owner test.
+    // Unrounded; NaN fails. No m_Owner test.
     double const left = (double)(m_Owner->GetPower()) - GetPowerDrawPerFire();
     return left >= 0.0;
 }
 
+// Retail: 0x0629a180
 void CELauncher::DrawPower(int barrelCount)
 {
-    // FUN_0629a180: unrounded until the store, clamped at 0. No Owner / Arch tests.
+    // Unrounded until the store, clamped at 0. No m_Owner / m_Arch tests.
     double const cost = (double)(barrelCount) *
                         LauncherArch()->PowerUsage;
     if (!(cost > 0.0))
@@ -326,9 +335,10 @@ void CELauncher::DrawPower(int barrelCount)
     m_Owner->SetPower((float)(next));
 }
 
+// Retail: 0x0629a0a0
 void CELauncher::DrawAmmoFromCargo(int barrelCount)
 {
-    // FUN_0629a0a0: the first matching cargo gives up the ammo. No null guards.
+    // The first matching cargo gives up the ammo. No null guards.
     Archetype::CProjectileArchetype* proj = static_cast<Archetype::CProjectileArchetype*>(m_Projectile);
     if (!proj->RequiresAmmo)
         return;
@@ -349,18 +359,20 @@ void CELauncher::DrawAmmoFromCargo(int barrelCount)
           g_CELauncherSource, 0x197, barrelCount);
 }
 
+// Retail: 0x0629a1d0
 bool CELauncher::RefireDelayElapsed() const
 {
-    // FUN_0629a1d0: NaN fails. No Arch test.
+    // NaN fails. No m_Arch test.
     return LauncherArch()->RefireDelay <= m_RefireElapsed;
 }
 
+// Retail: 0x062996e0
 void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
                                             Vector const& target) const
 {
-    // FUN_062996e0. Leaves lockTarget / LockSubId as the caller's default. No Owner test.
+    // Leaves out.LockTarget / out.LockSubID as the caller's default. No m_Owner test.
     Vector const ownerVel = m_Owner->GetVelocity();
-    // FUN_06299880 for the barrel point.
+    // The barrel point.
     Vector muzzle;
     muzzle.x = 0.0f;
     muzzle.y = 0.0f;
@@ -388,10 +400,11 @@ void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     out.Orient = LookMatrix(dirVel);
 }
 
+// Retail: 0x062998d0
 void CELauncher::ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& vel, int barrel,
                                                           Vector const& target) const
 {
-    // FUN_062998d0. Unlike ComputeLaunchInfo_OneBarrel, dx and dy stay unrounded, dz and the
+    // Unlike ComputeLaunchInfoOneBarrel, dx and dy stay unrounded, dz and the
     // scale are rounded to float. No zero-length guard.
     Vector muzzle;
     muzzle.x = 0.0f;
@@ -416,9 +429,10 @@ unsigned CELauncher::GetProjectilesPerFire() const
     return CountLauncherBarrels(*this);
 }
 
+// Retail: 0x06299a90
 CELauncher::Barrel const* CELauncher::GetBarrelInfo(unsigned index) const
 {
-    // FUN_06299a90; no index test.
+    // No index test.
     if (IsDestroyed())
         return nullptr;
     if (m_Barrels[index].EngineIndex == -1)
@@ -426,9 +440,10 @@ CELauncher::Barrel const* CELauncher::GetBarrelInfo(unsigned index) const
     return &m_Barrels[index];
 }
 
+// Retail: 0x06299ac0
 Vector CELauncher::GetBarrelPosWS(unsigned barrel) const
 {
-    // FUN_06299ac0. No index or -1 test.
+    // No index or -1 test.
     Vector out;
     out.x = 0.0f;
     out.y = 0.0f;
@@ -438,9 +453,10 @@ Vector CELauncher::GetBarrelPosWS(unsigned barrel) const
     return out;
 }
 
+// Retail: 0x06299b70
 Vector CELauncher::GetBarrelDirWS(unsigned barrel) const
 {
-    // FUN_06299b70. No index or -1 test.
+    // No index or -1 test.
     Vector out;
     out.x = 0.0f;
     out.y = 0.0f;
@@ -450,9 +466,10 @@ Vector CELauncher::GetBarrelDirWS(unsigned barrel) const
     return out;
 }
 
+// Retail: 0x06299c40
 Vector CELauncher::GetAvgBarrelPosWS() const
 {
-    // FUN_06299c40: float sums times an unrounded reciprocal (no zero-count guard). Not called
+    // Float sums times an unrounded reciprocal (no zero-count guard). Not called
     // inside Common.dll.
     Vector sum;
     sum.x = 0.0f;
@@ -474,9 +491,10 @@ Vector CELauncher::GetAvgBarrelPosWS() const
     return out;
 }
 
+// Retail: 0x06299da0
 Vector CELauncher::GetAvgBarrelDirWS() const
 {
-    // FUN_06299da0, as GetAvgBarrelPosWS. Not called inside Common.dll.
+    // As GetAvgBarrelPosWS. Not called inside Common.dll.
     Vector sum;
     sum.x = 0.0f;
     sum.y = 0.0f;
@@ -497,11 +515,13 @@ Vector CELauncher::GetAvgBarrelDirWS() const
     return out;
 }
 
+// Retail: 0x0629fb90
 Archetype::CLauncherArchetype const* CELauncher::LauncherArch() const
 {
     return static_cast<Archetype::CLauncherArchetype const*>(m_Arch);
 }
 
+// Retail: 0x062969c0
 Archetype::CProjectileArchetype const* CELauncher::ProjectileArch() const
 {
     return static_cast<Archetype::CProjectileArchetype const*>(m_Projectile);

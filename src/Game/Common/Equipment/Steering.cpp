@@ -10,17 +10,17 @@
 #include "Common/Equip.h"
 #include "X86Math/X86Math.h"
 
-#include "Common/AnimDB.h"  // AnimDB::Add/Rem (AnimDB.cpp)
+#include "Common/AnimDB.h"
 
 #include "Common/Object.h"
-#include "Common/Csys.h"     // Acquire3DMathEngine (MatrixToQuaternionViaMathEngine)
+#include "Common/Csys.h"
 #include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"    // EquipStatus, EquipStatusFlag* (CEquip::GetStatus)
+#include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"     // ComputeExplosiveImpulses (CAttachedEquip::Disconnect)
+#include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
-#include "Common/Spatial.h"  // ISpatialPartition (ScanList::add_in_range bucket query)
-#include "Common/Timing.h"   // Timing::GetGlobalTime (CEShieldGenerator / CEShield)
+#include "Common/Spatial.h"
+#include "Common/Timing.h"
 #include "Common/Universe.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -42,17 +42,12 @@ using namespace CmnCequip;
 // CPhysControllerEquip — base equipment physics controller
 // ============================================================
 
-// The .text descriptions in this file give retail offsets. The port's PhySys::CController base
-// leaves out retail's unused +0x0c, so from there on every member of these classes sits 4 lower.
-
-// Controller(), then [this+0x10] = 0. Nothing past +0x10 -- the base ends there.
 // Retail: 0x06286e40
 CPhysControllerEquip::CPhysControllerEquip()
     : m_ControllerEnabled(false)
 {
 }
 
-// Controller's three dwords (+4/+8/+0xc), then the +0x10 byte.
 // Retail: 0x06286e70
 CPhysControllerEquip::CPhysControllerEquip(CPhysControllerEquip const& other)
     : PhySys::CController(other)
@@ -60,9 +55,8 @@ CPhysControllerEquip::CPhysControllerEquip(CPhysControllerEquip const& other)
 {
 }
 
-// .text:06287870 (one body for the CPhysControllerEquip, CSteering, CNudgeEngine and
-// CStrafeEngine destructors): a direct DisableController call when the controller is
-// registered, then ~Controller.
+// A direct DisableController call when the controller is registered, then ~CController.
+// Retail: 0x06287870
 CPhysControllerEquip::~CPhysControllerEquip()
 {
     if (m_ControllerEnabled)
@@ -71,9 +65,10 @@ CPhysControllerEquip::~CPhysControllerEquip()
     }
 }
 
+// Retail: 0x06280ad0
 CPhysControllerEquip& CPhysControllerEquip::operator=(CPhysControllerEquip const& other)
 {
-    // 0x06280ad0 (ICF-folded with PhyCollisionStateManager::operator=); no self test.
+    // No self test.
     PhySys::CController::operator=(other);
     m_ControllerEnabled = other.m_ControllerEnabled;
     return *this;
@@ -100,9 +95,9 @@ bool CPhysControllerEquip::DisableController()
     return m_ControllerEnabled;
 }
 
+// Retail: 0x06286e60
 bool CPhysControllerEquip::IsControllerEnabled() const
 {
-    // 0x26e60 (ICF-shared with CEquip::IsActive).
     return m_ControllerEnabled;
 }
 
@@ -110,9 +105,8 @@ bool CPhysControllerEquip::IsControllerEnabled() const
 // CSteering — ship steering controller
 // ============================================================
 
-float const CSteering::AXIS_CHANGE_THRESHOLD = 1e-6f; // retail DAT_0639ecc8 = 0.000001, not 1e-12
+float const CSteering::AXIS_CHANGE_THRESHOLD = 1e-6f;
 
-// Base (+0x10 = 0), then +0x14 OwnerShip, +0x18 bActive, +0x1c..+0x24 zeroed.
 // Retail: 0x062bb5e0
 CSteering::CSteering()
     : m_OwnerShip(nullptr)
@@ -123,7 +117,6 @@ CSteering::CSteering()
     m_AxisThrottle.z = 0.0f;
 }
 
-// Base copy (+4..+0x10), then +0x14 dword, +0x18 byte, +0x1c Vector.
 // Retail: 0x06287810
 CSteering::CSteering(CSteering const& other)
     : CPhysControllerEquip(other)
@@ -133,13 +126,15 @@ CSteering::CSteering(CSteering const& other)
 {
 }
 
+// Retail: 0x06287870
 CSteering::~CSteering()
 {
 }
 
+// Retail: 0x06287950
 CSteering& CSteering::operator=(CSteering const& other)
 {
-    // .text:06287950 (ICF-folded with CNudgeEngine::operator=); no self test.
+    // No self test.
     CPhysControllerEquip::operator=(other);
     m_OwnerShip = other.m_OwnerShip;
     m_Active = other.m_Active;
@@ -147,11 +142,11 @@ CSteering& CSteering::operator=(CSteering const& other)
     return *this;
 }
 
+// Retail: 0x062ad330
 bool CSteering::EnableController()
 {
-    // 0x4d330, one body shared by CNudgeEngine/CSteering/CStrafeEngine::EnableController
-    // (CPhysControllerEquip's own slot is _purecall): an unconditional virtual
-    // ControlObject(OwnerShip) (+0x28), with no guard; ControlObject is the idempotency check.
+    // An unconditional virtual ControlObject(m_OwnerShip), with no guard; ControlObject is the
+    // idempotency check.
     return ControlObject(m_OwnerShip);
 }
 
@@ -161,17 +156,18 @@ bool CSteering::Activate(bool on)
     return m_Active;
 }
 
+// Retail: 0x062877f0
 bool CSteering::IsActive() const
 {
-    // .text:062877f0 (one body for CSteering/CNudgeEngine::IsActive): the virtual
-    // IsControllerEnabled (vtable +0x24), then bActive.
+    // The virtual IsControllerEnabled, then m_Active.
     return IsControllerEnabled() && m_Active;
 }
 
+// Retail: 0x062bb610
 double CSteering::GetAxisSteeringTorque(unsigned axis, float factor) const
 {
-    // .text:062bb610. OwnerShip and its archetype (+0x88) are dereferenced without a test; any
-    // other axis returns the local 0.0f times Factor. The product stays unrounded in ST0.
+    // m_OwnerShip and its archetype are dereferenced without a test; any other axis returns the
+    // local 0.0f times factor. The product stays unrounded (x87).
     float const zero = 0.0f;
     if (!IsControllerEnabled() || !m_Active)
         return zero;
@@ -190,9 +186,10 @@ Vector const& CSteering::GetAxisThrottle() const
     return m_AxisThrottle;
 }
 
+// Retail: 0x062bb6a0
 void CSteering::SetAxisThrottle(Vector const& throttle)
 {
-    // .text:062bb6a0. Each axis (z, y, x) is clamped to [-1, 1]; a NaN passes through.
+    // Each axis (z, y, x) is clamped to [-1, 1]; a NaN passes through.
     float const clampedZ = throttle.z < -1.0f ? -1.0f : (throttle.z > 1.0f ? 1.0f : throttle.z);
     float const clampedY = throttle.y < -1.0f ? -1.0f : (throttle.y > 1.0f ? 1.0f : throttle.y);
     float const clampedX = throttle.x < -1.0f ? -1.0f : (throttle.x > 1.0f ? 1.0f : throttle.x);
@@ -218,10 +215,10 @@ void CSteering::SetOwner(CShip* ship)
     m_OwnerShip = ship;
 }
 
+// Retail: 0x062bb7c0
 void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // .text:062bb7c0, RET 8. The math engine is acquired lazily (DAT_063fc490); OwnerShip+0x08
-    // is the transform; SteeringTorque X/Y/Z are Archetype::Ship +0x114/+0x118/+0x11c.
+    // The math engine is acquired lazily.
     (void)coreList;
     if (!IsControllerEnabled())
         return;
@@ -237,7 +234,7 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
     CI3DMathEngine* math = Acquire3DMathEngine();
     Vector local;
     math->InverseRotate(local, shipXform,
-                        m_AxisThrottle); // +0x34
+                        m_AxisThrottle);
 
     Archetype::CShipArchetype const* shipArch = m_OwnerShip->Shiparch();
     Vector scaled;
@@ -248,7 +245,7 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
     math = Acquire3DMathEngine();
     Vector torque;
     math->Rotate(torque, shipXform,
-                 scaled); // +0x30
+                 scaled);
     Rotate(torque, eventSim->delta_time);
 }
 
@@ -256,9 +253,9 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
 // CNudgeEngine — lightweight controller that applies a nudge vector
 // ============================================================
 
-float const CNudgeEngine::NUDGE_CHANGE_THRESHOLD = 9.9999997e-05f; // retail DAT_0639e518 = ~1e-4, not 1e-8
+float const CNudgeEngine::NUDGE_CHANGE_THRESHOLD = 9.9999997e-05f;
 
-// Same shape as CSteering's ctor -- OwnerShip (+0x14) is this class's own.
+// Same shape as CSteering's ctor; m_OwnerShip is this class's own.
 // Retail: 0x062ad220
 CNudgeEngine::CNudgeEngine()
     : m_OwnerShip(nullptr)
@@ -269,7 +266,6 @@ CNudgeEngine::CNudgeEngine()
     m_CurrentNudge.z = 0.0f;
 }
 
-// Base copy, then +0x14 OwnerShip, +0x18 bActive, +0x1c m_CurrentNudge.
 // Retail: 0x062878f0
 CNudgeEngine::CNudgeEngine(CNudgeEngine const& other)
     : CPhysControllerEquip(other)
@@ -279,13 +275,15 @@ CNudgeEngine::CNudgeEngine(CNudgeEngine const& other)
 {
 }
 
+// Retail: 0x06287870
 CNudgeEngine::~CNudgeEngine()
 {
 }
 
+// Retail: 0x06287950
 CNudgeEngine& CNudgeEngine::operator=(CNudgeEngine const& other)
 {
-    // .text:06287950 (ICF-folded with CSteering::operator=); no self test.
+    // No self test.
     CPhysControllerEquip::operator=(other);
     m_OwnerShip = other.m_OwnerShip;
     m_Active = other.m_Active;
@@ -293,9 +291,9 @@ CNudgeEngine& CNudgeEngine::operator=(CNudgeEngine const& other)
     return *this;
 }
 
+// Retail: 0x062ad330
 bool CNudgeEngine::EnableController()
 {
-    // 0x4d330, shared; see CSteering::EnableController.
     return ControlObject(m_OwnerShip);
 }
 
@@ -305,9 +303,10 @@ bool CNudgeEngine::Activate(bool on)
     return m_Active;
 }
 
+// Retail: 0x062877f0
 bool CNudgeEngine::IsActive() const
 {
-    // .text:062877f0: the virtual IsControllerEnabled (vtable +0x24), then bActive.
+    // The virtual IsControllerEnabled, then m_Active.
     return IsControllerEnabled() && m_Active;
 }
 
@@ -316,9 +315,10 @@ Vector CNudgeEngine::GetNudgeVec() const
     return m_CurrentNudge;
 }
 
+// Retail: 0x062ad250
 void CNudgeEngine::SetNudgeVec(Vector const& vec)
 {
-    // .text:062ad250. Same change test as CSteering::SetAxisThrottle.
+    // Same change test as CSteering::SetAxisThrottle.
     float const thresholdSq = NUDGE_CHANGE_THRESHOLD * NUDGE_CHANGE_THRESHOLD;
     double const diffX = (double)m_CurrentNudge.x - vec.x;
     double const diffY = (double)m_CurrentNudge.y - vec.y;
@@ -326,7 +326,7 @@ void CNudgeEngine::SetNudgeVec(Vector const& vec)
     if (diffX * diffX <= thresholdSq && diffY * diffY <= thresholdSq && diffZ * diffZ <= thresholdSq)
         return;
 
-    // wakeup() comes before m_CurrentNudge is written, as in retail.
+    // Wakeup() comes before m_CurrentNudge is written, as in the original.
     Wakeup();
 
     // Only an ordered length > 1 normalises, by the unrounded reciprocal.
@@ -346,10 +346,10 @@ void CNudgeEngine::SetOwner(CShip* ship)
     m_OwnerShip = ship;
 }
 
+// Retail: 0x062ad340
 void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // .text:062ad340, RET 8. The math engine is acquired lazily (DAT_063fc324); nudgeForce is
-    // Archetype::Ship +0x120.
+    // The math engine is acquired lazily.
     (void)coreList;
     if (!IsControllerEnabled())
         return;
@@ -365,7 +365,7 @@ void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     Vector world;
     math->Rotate(world,
                  m_OwnerShip->GetTransform(),
-                 m_CurrentNudge); // +0x30
+                 m_CurrentNudge);
 
     float const scale = m_OwnerShip->Shiparch()->NudgeForce;
     Vector force;
@@ -379,7 +379,6 @@ void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
 // CStrafeEngine — strafe thruster controller
 // ============================================================
 
-// Base (+0x10 = 0), then +0x14 OwnerShip and +0x18 m_CurrentStrafe zeroed.
 // Retail: 0x062bb920
 CStrafeEngine::CStrafeEngine()
     : m_OwnerShip(nullptr)
@@ -387,7 +386,6 @@ CStrafeEngine::CStrafeEngine()
 {
 }
 
-// Base copy, then +0x14 OwnerShip and +0x18 m_CurrentStrafe.
 // Retail: 0x06287a00
 CStrafeEngine::CStrafeEngine(CStrafeEngine const& other)
     : CPhysControllerEquip(other)
@@ -396,22 +394,24 @@ CStrafeEngine::CStrafeEngine(CStrafeEngine const& other)
 {
 }
 
+// Retail: 0x06287870
 CStrafeEngine::~CStrafeEngine()
 {
 }
 
+// Retail: 0x06287a50
 CStrafeEngine& CStrafeEngine::operator=(CStrafeEngine const& other)
 {
-    // .text:06287a50; no self test.
+    // No self test.
     CPhysControllerEquip::operator=(other);
     m_OwnerShip = other.m_OwnerShip;
     m_CurrentStrafe = other.m_CurrentStrafe;
     return *this;
 }
 
+// Retail: 0x062ad330
 bool CStrafeEngine::EnableController()
 {
-    // 0x4d330, shared; see CSteering::EnableController.
     return ControlObject(m_OwnerShip);
 }
 
@@ -437,10 +437,10 @@ void CStrafeEngine::SetOwner(CShip* ship)
     m_OwnerShip = ship;
 }
 
+// Retail: 0x062bb960
 void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // .text:062bb960, RET 8. strafePowerUsage is Archetype::Ship +0x128, StrafeForce +0x124;
-    // jump table at 062bbae0. An unknown direction returns after the power has been drained.
+    // An unknown direction returns after the power has been drained.
     (void)coreList;
     if (m_CurrentStrafe == STRAFE_NONE)
         return;

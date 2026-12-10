@@ -44,29 +44,31 @@ namespace
     const char g_CEShieldSource[] = "E:\\FL\\Scratch\\Source\\Common\\CEShield.cpp";
 } // namespace
 
+// Retail: 0x0629cd30
 CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
                                      Archetype::CShieldGeneratorArchetype const* archObj, bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_SHIELD_GEN, ownerObj, equipID, archObj, missionFlag)
 {
-    // FUN_0629cd30: +0x54 is not written; the non-virtual CEquip::Activate.
+    // The non-virtual CEquip::Activate.
     m_LinkedShield = nullptr;
     m_LastUpdateTime = Timing::GetGlobalTime();
     CEquip::Activate(true);
 }
 
-// RVA 0x3bc50. Retail quirk: m_LinkedShield is copied raw, not re-linked into the shield's
-// generator list (as in CEShield's copy ctor).
+// As in the original, m_LinkedShield is copied raw, not re-linked into the shield's generator
+// list (as in CEShield's copy ctor).
+// Retail: 0x0629bc50
 CEShieldGenerator::CEShieldGenerator(CEShieldGenerator const& other)
     : CAttachedEquip(other)
 {
-    // The +0x54 gap is not copied.
     m_LinkedShield = other.m_LinkedShield;
     m_LastUpdateTime = other.m_LastUpdateTime;
 }
 
+// Retail: 0x0629cdb0
 CEShieldGenerator::~CEShieldGenerator()
 {
-    // RVA 0x3cdb0: unlink, then the non-virtual CExternalEquip::Destroy().
+    // Unlink, then the non-virtual CExternalEquip::Destroy().
     if (m_LinkedShield != nullptr)
     {
         m_LinkedShield->RemGen(this);
@@ -75,17 +77,19 @@ CEShieldGenerator::~CEShieldGenerator()
     CExternalEquip::Destroy();
 }
 
+// Retail: 0x0629ce20
 bool CEShieldGenerator::IsFunctioning() const
 {
-    // FUN_0629ce20: CEquip::IsFunctioning plus a linked shield.
+    // CEquip::IsFunctioning plus a linked shield.
     if (IsActive() && !IsDisabled() && !IsDestroyed() && m_LinkedShield != nullptr)
         return true;
     return false;
 }
 
+// Retail: 0x0629ce60
 bool CEShieldGenerator::Update(float dt, unsigned flags)
 {
-    // FUN_0629ce60. Retail quirk: Dt is replaced by the real elapsed global time (read twice).
+    // As in the original, dt is replaced by the real elapsed global time (read twice).
     (void)dt;
     float realDt = (float)(Timing::GetGlobalTime() - m_LastUpdateTime);
     m_LastUpdateTime = Timing::GetGlobalTime();
@@ -95,7 +99,7 @@ bool CEShieldGenerator::Update(float dt, unsigned flags)
         // NaN health does not recharge.
         bool recharging = m_LinkedShield->GetRelativeHealth() < 1.0f;
         Archetype::CShieldGeneratorArchetype const* genArch = static_cast<Archetype::CShieldGeneratorArchetype const*>(m_Arch);
-        // Kept on the x87 stack in retail.
+        // Kept unrounded (x87).
         double draw = (double)(realDt) * genArch->ConstantPowerDraw;
         if (recharging)
             draw += (double)(realDt) * genArch->RebuildPowerDraw;
@@ -115,9 +119,10 @@ bool CEShieldGenerator::Update(float dt, unsigned flags)
     return CAttachedEquip::Update(realDt, flags);
 }
 
+// Retail: 0x0629cf30
 void CEShieldGenerator::Destroy()
 {
-    // RVA 0x3cf30, as the destructor.
+    // As the destructor.
     if (m_LinkedShield != nullptr)
     {
         m_LinkedShield->RemGen(this);
@@ -126,9 +131,10 @@ void CEShieldGenerator::Destroy()
     CExternalEquip::Destroy();
 }
 
+// Retail: 0x0629cf50
 void CEShieldGenerator::LinkShield(CEShield* shield)
 {
-    // FUN_0629cf50; no null test.
+    // No null test.
     m_LinkedShield = shield;
     shield->AddGen(this);
 }
@@ -138,6 +144,7 @@ bool CEShieldGenerator::IsLinked() const
     return m_LinkedShield != nullptr;
 }
 
+// Retail: 0x0629cf70
 void CEShieldGenerator::UnLinkShield()
 {
     if (m_LinkedShield != nullptr)
@@ -156,15 +163,15 @@ CEShieldGenerator* __cdecl CEShieldGenerator::Cast(CEquip* equip)
 
 CEShieldGenerator const* __cdecl CEShieldGenerator::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast(const_cast<CEquip*>(equip));
 }
 
+// Retail: 0x0629bd70
 CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldArchetype const* archObj,
                    bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_SHIELD, ownerObj, equipID, archObj, missionFlag)
 {
-    // RVA 0x3bd70, in retail order.
+    // In the original's order.
     m_Online = 0;
     m_CurrentHitPoints = 0.0f;
     m_OfflineEndTime = 0.0;
@@ -176,18 +183,17 @@ CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldA
     m_MaxHitPoints = 0.0f;
     m_IntruderChecker = nullptr;
 
-    // Retail overrides the inherited Fate (1) with 3; the meaning of 3 is not identified.
+    // The inherited m_Fate (1) is overridden with 3; the meaning of 3 is not known.
     m_Fate = 3;
 
-    // Retail inlines CEShield::Activate(true) here.
     Activate(true);
 }
 
+// Retail: 0x0629ba70
 CEShield::CEShield(CEShield const& other)
     : CAttachedEquip(other)
 {
-    // RVA 0x3ba70. Retail quirk: the generators are copied without re-linking them to the new
-    // shield.
+    // As in the original, the generators are copied without re-linking them to the new shield.
     m_Online = other.m_Online;
     m_CurrentHitPoints = other.m_CurrentHitPoints;
     m_OfflineEndTime = other.m_OfflineEndTime;
@@ -200,28 +206,28 @@ CEShield::CEShield(CEShield const& other)
     m_IntruderChecker = other.m_IntruderChecker;
 }
 
+// Retail: 0x0629bf00
 CEShield::~CEShield()
 {
-    // FUN_0629bf00: CEShield::Destroy() inlined.
     Destroy();
     delete m_Gens;
     m_Gens = nullptr;
 }
 
+// Retail: 0x0629c110
 void CEShield::Destroy()
 {
-    // FUN_0629c110. No null test of the generators.
+    // No null test of the generators.
     unsigned index = 0;
     for (; index < m_Gens->size(); ++index)
         (*m_Gens)[index]->SetLinkedShield(nullptr);
     m_Gens->clear();
     if (m_IntruderChecker != nullptr)
     {
-        // Retail (0629c15b..0629c173, the inlined checker destructor) calls
-        // DestroyPhantom(0) only when the checker's phantom is already null, so a live phantom
-        // is never destroyed, and leaves m_IntruderChecker pointing at the deleted checker. The
-        // port destroys a live phantom and clears the pointer. Nothing creates a checker, so
-        // this does not run.
+        // The original calls DestroyPhantom(0) only when the checker's phantom is already null,
+        // so a live phantom is never destroyed, and leaves m_IntruderChecker pointing at the
+        // deleted checker. Here a live phantom is destroyed and the pointer cleared. Nothing
+        // creates a checker, so this does not run.
         if (m_IntruderChecker->GetPhantom() != nullptr)
             PhySys::DestroyPhantom(m_IntruderChecker->GetPhantom());
         delete m_IntruderChecker;
@@ -230,22 +236,25 @@ void CEShield::Destroy()
     CExternalEquip::Destroy();
 }
 
+// Retail: 0x0629ba10
 bool CEShield::GetEquipDesc(EquipDesc& desc) const
 {
-    // RVA 0x3ba10 (an ICF-shared "return false"): unlike its siblings, no descriptor.
+    // Unlike its siblings, no descriptor.
     (void)desc;
     return false;
 }
 
+// Retail: 0x0629bfe0
 bool CEShield::IsFunctioning() const
 {
-    // FUN_0629bfe0: CEquip::IsFunctioning plus m_Online.
+    // CEquip::IsFunctioning plus m_Online.
     return IsActive() && !IsDisabled() && !IsDestroyed() && m_Online != 0;
 }
 
+// Retail: 0x0629ca50
 bool CEShield::CanActivate() const
 {
-    // FUN_0629ca50. NaN fails both tests.
+    // NaN fails both tests.
     if (!(Timing::GetGlobalTime() >= m_OfflineEndTime))
         return false;
     if (!(GetRelativeHealth() > m_OfflineThreshold))
@@ -275,6 +284,7 @@ bool CEShield::ActivateInternal(bool on)
     return m_Online != 0;
 }
 
+// Retail: 0x0629c190
 bool CEShield::Activate(bool on)
 {
     CEquip::Activate(on);
@@ -289,6 +299,7 @@ bool CEShield::Activate(bool on)
     return false;
 }
 
+// Retail: 0x0629c020
 bool CEShield::Update(float dt, unsigned flags)
 {
     if (!IsFunctioning() && IsActive() && CanActivate())
@@ -299,6 +310,7 @@ bool CEShield::Update(float dt, unsigned flags)
     return CAttachedEquip::Update(dt, flags);
 }
 
+// Retail: 0x0629c2d0
 void CEShield::SetHitPoints(float hit)
 {
     if (m_MaxHitPoints < hit)
@@ -321,32 +333,32 @@ void CEShield::SetHitPoints(float hit)
     }
 }
 
+// Retail: 0x0629ba30
 float CEShield::GetHitPoints() const
 {
-    // RVA 0x3ba30 (ICF-shared with CEEngine::GetCruiseChargeTimeElapsed).
     return m_CurrentHitPoints;
 }
 
+// Retail: 0x0629c470
 bool CEShield::Connect(char const* hpName)
 {
     if (!CAttachedEquip::Connect(hpName))
         return false;
 
-    // inst_to_part is inlined in retail. No Attachment or owner test.
+    // No attachment or owner test.
     CObject* physicsOwner = GetAttachment()->GetPhysicsOwner();
     physicsOwner->FlagPartAsShield(physicsOwner->InstToPart(GetAttachment()->GetRootIndex()));
     GetAttachment()->EnableCollisions(m_Online != 0);
 
     if (m_IntruderChecker != nullptr)
     {
-        // AttachIntruderChecker inlined.
+        // As in AttachIntruderChecker.
         m_IntruderChecker->Attach(this);
         PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), m_Online == 0);
     }
 
     // Publish the shield's physical sphere as the root instance's local-space extent. The
-    // radius argument is the rounded float local. No null tests; math engine
-    // DAT_063fc204.
+    // radius argument is the rounded float local. No null tests.
     long const root = GetAttachment()->GetRootIndex();
     CObject* radiusOwner = GetAttachment()->GetPhysicsOwner();
     Vector worldCenter;
@@ -360,9 +372,9 @@ bool CEShield::Connect(char const* hpName)
     return true;
 }
 
+// Retail: 0x0629c5a0
 void CEShield::Disconnect()
 {
-    // FUN_0629c5a0: DestroyIntruderChecker inlined.
     DestroyIntruderChecker();
     CAttachedEquip::Disconnect();
 }
@@ -414,7 +426,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     }
     if (shield == nullptr)
         return;
-    CObject* body = shield->GetPhysicsOwner();   // non-virtual in retail
+    CObject* body = shield->GetPhysicsOwner();
     if (body == nullptr)
         return;
 
@@ -431,7 +443,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     unsigned byte = 0;
     do
     {
-        parms.Name[byte] = group[byte];   // inline strcpy, unbounded as in retail
+        parms.Name[byte] = group[byte];   // unbounded strcpy, as in the original
     } while (group[byte++] != '\0');
     parms.SystemID = body->PhysicsSystemID;
     shield->GetConnectionPosition(&parms.Position, &parms.Orientation);
@@ -454,9 +466,10 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
           g_CEShieldSource, 0x1e9, body->GetArchetype()->Nickname.GetString());
 }
 
+// Retail: 0x0629caa0
 void CEShield::ShieldBatteryBoost(float amount)
 {
-    // FUN_0629caa0: the argument is the new absolute hit points, not an increment.
+    // The argument is the new absolute hit points, not an increment.
     if (m_MaxHitPoints > 0.0f)
     {
         m_OfflineEndTime = 0.0;
@@ -464,9 +477,10 @@ void CEShield::ShieldBatteryBoost(float amount)
     }
 }
 
+// Retail: 0x0629c5e0
 void CEShield::AddGen(CEShieldGenerator* gen)
 {
-    // FUN_0629c5e0. No Gen or Gen->Arch test.
+    // No gen or generator archetype test.
     Archetype::CShieldGeneratorArchetype* genArch = static_cast<Archetype::CShieldGeneratorArchetype*>(gen->GetArch());
 
     // The toughest generator's archetype dominates (signed compare).
@@ -491,10 +505,11 @@ void CEShield::AddGen(CEShieldGenerator* gen)
     Update(0.0f, 0);
 }
 
+// Retail: 0x0629c820
 void CEShield::RemGen(CEShieldGenerator* gen)
 {
-    // RVA 0x3c820: the aggregates are rebuilt from the remaining generators (the threshold is
-    // an average). No Gen, element or element Arch test.
+    // The aggregates are rebuilt from the remaining generators (the threshold is an average).
+    // No gen, element or element archetype test.
     Archetype::CShieldGeneratorArchetype* oldDominantGenArch = m_DominantGenArch;
 
     m_DominantGenArch = nullptr;
@@ -549,7 +564,6 @@ CEShield* __cdecl CEShield::Cast(CEquip* equip)
 
 CEShield const* __cdecl CEShield::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast(const_cast<CEquip*>(equip));
 }
 
@@ -568,16 +582,18 @@ float CEShield::GetOfflineRebuildTime() const
     return m_OfflineRebuildTime;
 }
 
+// Retail: 0x0629ba60
 Archetype::CShieldGeneratorArchetype const* CEShield::ShieldGenArch() const
 {
-    // RVA 0x3ba60: the dominant (toughest) generator's archetype.
+    // The dominant (toughest) generator's archetype.
     return m_DominantGenArch;
 }
 
+// Retail: 0x0629c9b0
 double CEShield::GetWeaponModifier(IDString const& weaponType) const
 {
-    // FUN_0629c9b0: the float-summed mean of FUN_06341c70 over the generators, left unrounded
-    // in ST0 (hence double); 1.0 with none. No Gen / Arch test.
+    // The float-summed mean of WeaponModDBGetShieldMod over the generators, left unrounded
+    // (hence double); 1.0 with none. No generator or archetype test.
     float sum = 0.0f;
     unsigned const count = (unsigned)m_Gens->size();
     for (unsigned index = 0; index < count; ++index)
@@ -590,23 +606,26 @@ double CEShield::GetWeaponModifier(IDString const& weaponType) const
     return (double)sum / (double)count;
 }
 
+// Retail: 0x0629fb90
 Archetype::CShieldGeneratorArchetype const* CEShieldGenerator::ShieldGenArch() const
 {
     return static_cast<Archetype::CShieldGeneratorArchetype const*>(m_Arch);
 }
 
+// Retail: 0x0629fb90
 Archetype::CShieldArchetype const* CEShield::ShieldArch() const
 {
     return static_cast<Archetype::CShieldArchetype const*>(m_Arch);
 }
 
+// Retail: 0x0629ba00
 bool CEShield::IsLootable() const
 {
     return false;
 }
 
+// Retail: 0x062ed730
 void CEShield::SetFate(DamageEntry::SubObjFate fateValue)
 {
-    // RVA 0x8d730 (an ICF-shared empty body).
     (void)fateValue;
 }

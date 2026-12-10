@@ -16,7 +16,7 @@
 // Helpers local to this file.
 namespace
 {
-    // CLoot* -> its CSimple::m_SelfWatchable; null stays null, as retail tests it.
+    // CLoot* -> its CSimple::m_SelfWatchable; null stays null, as in the original.
     CWatchable const* LootWatchable(CLoot* target)
     {
         if (target == nullptr)
@@ -25,6 +25,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0629db80
 TractorArm::TractorArm(CETractor* ownerTractor)
     : Owner(ownerTractor)
     , State(MODE_OFF)
@@ -32,9 +33,10 @@ TractorArm::TractorArm(CETractor* ownerTractor)
     , Timer(0.0f)
     , ErrorCode(TRACTOR_OK)
 {
-    // FUN_0629db80. m_TargetWatch (+0x08/+0x0c) default-constructs unlinked.
+    // TargetWatch default-constructs unlinked.
 }
 
+// Retail: 0x0629d890
 TractorArm::TractorArm(TractorArm const& other)
     : Owner(other.Owner)
     , State(other.State)
@@ -42,16 +44,17 @@ TractorArm::TractorArm(TractorArm const& other)
     , Timer(other.Timer)
     , ErrorCode(other.ErrorCode)
 {
-    // FUN_0629d890. Retail relinks through the CLoot round trip (W - 0x9c, then + 0x9c, each
-    // step tested), so a watched pointer equal to 0x9c is not relinked.
+    // The target is relinked through the CLoot round trip (watchable to CLoot and back, each
+    // step tested).
     CLoot* target = other.GetTarget();
     if (target != nullptr)
         TargetWatch.Set(LootWatchable(target));
 }
 
+// Retail: 0x0629d920
 TractorArm& TractorArm::operator=(TractorArm const& other)
 {
-    // FUN_0629d920. Same CLoot round trip as the copy ctor.
+    // Same CLoot round trip as the copy ctor.
     Owner = other.Owner;
     State = other.State;
     TargetWatch.Set(LootWatchable(other.GetTarget()));
@@ -61,9 +64,11 @@ TractorArm& TractorArm::operator=(TractorArm const& other)
     return *this;
 }
 
+// Retail: 0x0629dbd0
 TractorArm::~TractorArm()
 {
-    // FUN_0629dbd0. Retail unwatches here and then again in the BaseWatcher member destructor.
+    // As in the original, the target is unwatched here and then again in the BaseWatcher
+    // member destructor.
     TargetWatch.Set(nullptr);
     State = MODE_OFF;
     PullOffset = Vector{0.0f, 0.0f, 0.0f};
@@ -102,12 +107,12 @@ void TractorArm::TurnOff()
     ErrorCode = TRACTOR_OK;
 }
 
+// Retail: 0x0629dc40
 void TractorArm::Update(float dt)
 {
-    // FUN_0629dc40. Retail's FUN_0629de50 is CETractor::GetSourcePos here. MODE_REACHING
-    // extends the tip toward the target at up to reachSpeed units/sec; when this frame's step
-    // reaches it, pullOffset snaps onto the target and MODE_HOLDING counts ACQUIRE_DELAY down to
-    // TRACTOR_ARM_ACQUIRE_TIME_UP.
+    // MODE_REACHING extends the tip toward the target at up to ReachSpeed units/sec; when this
+    // frame's step reaches it, PullOffset snaps onto the target and MODE_HOLDING counts
+    // ACQUIRE_DELAY down to TRACTOR_ARM_ACQUIRE_TIME_UP.
     if (State == MODE_OFF)
         return;
 
@@ -129,8 +134,8 @@ void TractorArm::Update(float dt)
         Vector const delta{target->GetPosition().x - candidate.x, target->GetPosition().y - candidate.y,
                             target->GetPosition().z - candidate.z};
 
-        // x87 precision: dx and dz are rounded to float, dy, MaxStep, the sum and Frac are not.
-        // Only "greater" pulls; equal or unordered snap. dx * Frac is added unrounded, the y and
+        // x87 precision: dx and dz are rounded to float, dy, maxStep, the sum and frac are not.
+        // Only "greater" pulls; equal or unordered snap. dx * frac is added unrounded, the y and
         // z steps are rounded to float first.
         double const dx = delta.x;
         double const dy = (double)target->GetPosition().y - candidate.y;
@@ -165,11 +170,11 @@ void TractorArm::Update(float dt)
     }
 }
 
+// Retail: 0x0629df10
 Vector TractorArm::GetTipPos() const
 {
-    // FUN_0629df10. MODE_REACHING: source + pullOffset. MODE_HOLDING: the target's position, or
-    // the source if it is gone. Otherwise the source. Retail's read of the literal
-    // 0x2c/0x30/0x34 sits behind a re-test of an already non-null pointer, so it is dead.
+    // MODE_REACHING: source + PullOffset. MODE_HOLDING: the target's position, or the source if
+    // it is gone. Otherwise the source.
     if (State == MODE_REACHING)
     {
         Vector const source = Owner->GetSourcePos();
@@ -186,8 +191,7 @@ Vector TractorArm::GetTipPos() const
     return Owner->GetSourcePos();
 }
 
-// Ordinals 1174 and 1481, .rdata 0x0639d80c / 0x0639d810. ACQUIRE_DELAY is the MODE_HOLDING
-// countdown (TractorArm+0x1c) before the towed CLoot is consumed. GRAB_TOLERANCE_SQUARED has no
-// reader in Common.dll; exported for symbol parity only.
+// ACQUIRE_DELAY is the MODE_HOLDING countdown before the towed CLoot is consumed.
+// GRAB_TOLERANCE_SQUARED has no reader in Common.dll; exported for symbol parity only.
 float const TractorArm::ACQUIRE_DELAY = 1.0f;
 float const TractorArm::GRAB_TOLERANCE_SQUARED = 1.0f;

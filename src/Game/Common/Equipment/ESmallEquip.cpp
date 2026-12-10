@@ -47,9 +47,10 @@ CEArmor::CEArmor(CEArmor const& other)
 {
 }
 
+// Retail: 0x062951d0
 CEArmor::~CEArmor()
 {
-    // RVA 0x351d0: the non-virtual CEquip::Destroy().
+    // The non-virtual CEquip::Destroy().
     CEquip::Destroy();
 }
 
@@ -72,14 +73,16 @@ CECargoPod::CECargoPod(CECargoPod const& other)
 {
 }
 
+// Retail: 0x062958f0
 CECargoPod::~CECargoPod()
 {
-    // RVA 0x358f0: EmptyPod inlined, then the non-virtual CExternalEquip::Destroy().
+    // EmptyPod, then the non-virtual CExternalEquip::Destroy().
     EmptyPod();
     CExternalEquip::Destroy();
 }
 
-// RVA 0x35980; no null test.
+// No null test.
+// Retail: 0x06295980
 void CECargoPod::FillPod(CECargo* cargoObj)
 {
     m_Cargo = cargoObj;
@@ -109,15 +112,15 @@ CECargoPod* __cdecl CECargoPod::Cast(CEquip* equip)
 
 CECargoPod const* __cdecl CECargoPod::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast((CEquip*)equip);
 }
 
+// Retail: 0x0629fbc0
 CERepairDroid::CERepairDroid(CEqObj* ownerObj, unsigned short equipID,
                              Archetype::CRepairDroidArchetype const* archObj, bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_REPAIR_DROID, ownerObj, equipID, archObj, missionFlag)
 {
-    // RVA 0x3fbc0. Deviation: retail leaves HitPts unwritten; the port zeroes it.
+    // The original leaves m_HitPts unset; here it starts at zero.
     m_HitPts = 0.0f;
 }
 
@@ -127,10 +130,10 @@ CERepairDroid::CERepairDroid(CERepairDroid const& other)
 {
 }
 
+// Retail: 0x0629fbf0
 CERepairDroid::~CERepairDroid()
 {
-    // RVA 0x3fbf0: the non-virtual CEquip::Destroy(), so CEquipManager's plain deletes still
-    // notify.
+    // The non-virtual CEquip::Destroy(), so EquipManager's plain deletes still notify.
     CEquip::Destroy();
 }
 
@@ -139,10 +142,9 @@ float CERepairDroid::GetHitPoints() const
     return m_HitPts;
 }
 
+// Retail: 0x0629fc50
 void CERepairDroid::SetHitPoints(float hit)
 {
-    // RVA 0x3fc50: the virtual call is Activate(false) (vtable +0x30), not a recursive
-    // SetHitPoints.
     m_HitPts = hit;
     if (hit <= 0.0f)
         Activate(false);
@@ -157,7 +159,6 @@ CERepairDroid* __cdecl CERepairDroid::Cast(CEquip* equip)
 
 CERepairDroid const* __cdecl CERepairDroid::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast((CEquip*)equip);
 }
 
@@ -177,20 +178,22 @@ CETradeLaneEquip::CETradeLaneEquip(CETradeLaneEquip const& other)
 {
 }
 
+// Retail: 0x06294ef0
 CETradeLaneEquip::~CETradeLaneEquip()
 {
-    // FUN_06294ef0: the non-virtual CEquip::Destroy.
+    // The non-virtual CEquip::Destroy.
     CEquip::Destroy();
 }
 
+// Retail: 0x0629fca0
 CETradeLaneEquip* __cdecl CETradeLaneEquip::Cast(CEquip* equip)
 {
-    // FUN_0629fca0, shared by both overloads.
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_TRADE_LANE)
         return nullptr;
     return static_cast<CETradeLaneEquip*>(equip);
 }
 
+// Retail: 0x0629fca0
 CETradeLaneEquip const* __cdecl CETradeLaneEquip::Cast(CEquip const* equip)
 {
     return Cast((CEquip*)equip);

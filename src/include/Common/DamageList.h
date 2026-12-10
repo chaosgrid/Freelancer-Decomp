@@ -10,34 +10,32 @@
 // DamageEntry — single damage record
 // ============================================================================
 
-// Retail has no names for these values: DamageList::DmgCauseToString (.text:062bbce0)
-// returns the string "???" (.rdata:0639ed24); DamageList::set_cause (.text:06332f50) is
-// ICF-folded with EquipDesc::set_status and others, and its six Common.dll call sites all
-// belong to those; get_cause (.text:06263a70) is a folded one-liner. Server.dll writes 0x19
-// into +0x10 of a stack DamageList at .text:06cf61d2 / 06d07f8a.
-// DamageCause values, from Server.dll, Common.dll, FLSDK and FLHook:
-//   0    = Unknown (default)
-//   1    = Collision (StarSystem::CollisionDamage 0x06d0d730 & non-bullet/non-guided fallback)
-//   2    = Gun (objectType 0x2000000 BULLET munition hit, 0x06d0d604)
-//   3    = GUIDED_HIT (objectType 0x1000000 GUIDED direct hit, 0x06d0d61d)
-//   4    = Explosion (countermeasure / fuse / loot blast)
-//   5    = MISSILE_TORPEDO (guided splash blast, cruiseDisruptor == 0)
-//   6    = CRUISE_DISRUPTER (guided splash blast, cruiseDisruptor != 0; drops cruise)
-//   7    = Mine (mine explosion blast)
-//   8    = ZONE_DAMAGE (Ship::TickZoneDamage 0x06d01250; FLHook: Suicide)
-//   0x11 = RepairDroid (SrvRepairDroid::update's repair list)
-//   0x12 = RepairKit (EqObj::UseRepairKits)
-//   0x13 = ShieldBattery (EqObj::UseShieldBatteries; a cause-0x13 list boosts the shield)
-//   0x14 = LOOT_DECAY (loot expiration / equipment removal notify, 0x062abb06)
-//   0x15 = Fuse (fuse damage / disruptor)
-//   0x16 = CARGO_POD_JETTISON (cargo pod jettison destruction)
-//   0x17 = DrainShields (pub::SpaceObj::DrainShields, 0x06cf89d6)
-//   0x18 = Pending (GameObject::m_PendingDamage default / Admin, 0x06cee452)
-//   0x19 = INITIAL_SYNC (StarSystem::AddPlayer / initial damage-state sync, 0x06cf61d2, 0x06d07f8a)
-//   0x1a = WEAPON_RECOVERY (EqObj::update restores a weapons-offline hull and the disabled launchers after 60 s)
-// The causes below 0x10 are the combat ones: they are what a lit death fuse and
-// GameObject::IsDamageBlocked test (`< 0x10` / `>= 0x10`).
-//   0xC0 = DUMMY_DISRUPTER (FLSDK sentinel)
+// The cause recorded in a DamageList. Common.dll has no names for these values
+// (DamageList::DmgCauseToString returns "???"); the names and uses come from Server.dll,
+// Common.dll, FLSDK and FLHook:
+//   UNKNOWN             the default
+//   COLLISION           CStarSystem collision damage, and hits that are neither bullet nor guided
+//   GUN                 a bullet munition hit
+//   GUIDED_HIT          a direct guided-munition hit
+//   EXPLOSION           countermeasure, fuse or loot blast
+//   MISSILE_TORPEDO     guided splash blast without a cruise disruptor
+//   CRUISE_DISRUPTER    guided splash blast of a cruise disruptor; drops cruise
+//   MINE                mine explosion blast
+//   ZONE_DAMAGE         CSrvShip::TickZoneDamage (FLHook: Suicide)
+//   REPAIR_DROID        CSrvRepairDroid's repair list
+//   REPAIR_KIT          CSrvEqObj::UseRepairKits
+//   SHIELD_BATTERY      CSrvEqObj::UseShieldBatteries; such a list boosts the shield
+//   LOOT_DECAY          loot expiration, equipment removal notify
+//   FUSE                fuse damage, disruptor
+//   CARGO_POD_JETTISON  cargo pod jettison destruction
+//   DRAIN_SHIELDS       pub::SpaceObj::DrainShields
+//   PENDING             the default of CSrvGameObject::m_PendingDamage; Admin
+//   INITIAL_SYNC        a player joining a system, the initial damage-state sync
+//   WEAPON_RECOVERY     CSrvEqObj restores a weapons-offline hull and the disabled launchers
+//                       after 60 s
+//   DUMMY_DISRUPTER     FLSDK sentinel
+// The causes below 0x10 are the combat ones: a lit death fuse and
+// CSrvGameObject::IsDamageBlocked test against 0x10.
 enum class DamageCause : int
 {
     UNKNOWN = 0,
@@ -62,13 +60,8 @@ enum class DamageCause : int
     DUMMY_DISRUPTER = 0xC0,
 };
 
-// Retail is 0xC bytes: {ushort SubObjId; float HitPts; SubObjFate Fate;} -- confirmed via
-// DamageEntry::DamageEntry (Common.dll.c 0x20f00: zeroes a ushort at +0, sets a float at +4
-// to -1.0f, zeroes a dword at +8) and DamageEntry::operator= (Common.dll.c 0x20f20: copies
-// exactly 3 dwords). operator== (0x5bb20) compares all 3 fields; operator</> (0x5bb90/0x5bbb0)
-// compare only SubObjId. A previous port revision fabricated extra InflictorId/Time/Cause/
-// inflictorOwner fields (0x18 sizeof) that don't exist on this type in retail -- those fields
-// actually belong to DamageList itself (see below), not to each per-subobject entry.
+// The damage of one sub-object: its id, the hit points left and its fate. operator== compares
+// all three fields; operator< and operator> compare only SubObjID.
 struct COMMON_API DamageEntry
 {
     enum class SubObjFate : int
@@ -81,8 +74,8 @@ struct COMMON_API DamageEntry
     };
 
     DamageEntry();
-    // Retail exports operator= (0x06280f20) but no copy ctor; the implicit trivial copy
-    // ctor is not exported. The user-declared operator= also keeps move members away.
+    // Common.dll exports operator= but no copy constructor; the implicit trivial copy
+    // constructor is not exported. The user-declared operator= also keeps move members away.
     DamageEntry& operator=(DamageEntry const&) = default;
 
     bool operator==(DamageEntry const& other) const;
@@ -93,13 +86,13 @@ struct COMMON_API DamageEntry
     static char const* FateToString(SubObjFate fate);
 
     unsigned short SubObjID;
-    float HitPts;              // +0x04  default -1.0f
-    SubObjFate Fate;           // +0x08  default None
+    float HitPts;              // default -1.0f
+    SubObjFate Fate;           // default SubObjFate::NONE
 };
 
-// Retail Common.dll exports every member of this STL instantiation (VC6 std::list, 55
-// members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The port
-// exports the modern MSVC instantiation instead: the definition is in DamageList.cpp; other modules
+// Common.dll exports every member of this STL instantiation (imported by name by
+// FreeLancer.exe, Server.dll and rpclocal.dll). Here the current instantiation
+// is exported: the definition is in DamageList.cpp; other modules
 // import it through this declaration. It must precede the first use that would implicitly
 // instantiate the class, which is why it sits directly after the element type.
 #ifndef COMMON_EXPORTS
@@ -110,22 +103,9 @@ extern template class COMMON_API std::list<DamageEntry>;
 // DamageList — list of damage entries for an object
 // ============================================================================
 
-// Retail is a real (unbounded) std::list<DamageEntry>, not a fixed 8-slot array: ctor
-// (Common.dll.c 0x20f70) allocates a VC6 std::list sentinel/proxy node pair at +0x00/+0x04,
-// zeroes an int Count at +0x08, a bool bDestroyed at +0x0c, and three more dwords at
-// +0x10/+0x14/+0x18 identified via their accessors' ICF-shared bodies: get_cause reads
-// +0x10 (DamageList@@get_cause ICF'd with IObjInspectImpl::cobject-family @ Common.dll.c
-// 0x3a70), get_inflictor_id reads +0x14 (ICF'd with CEquip::GetType-family @ 0x3bb0),
-// get_inflictor_owner_player / is_inflictor_a_player read +0x18 (ICF'd with
-// CArchGroup::GetFate-family @ 0x40160). Total retail sizeof is 0x1C, matching the ctor's
-// last write at +0x18. add_damage_entry (0x5bc00) dedups by SubObjId instead of appending
-// unconditionally: an existing entry gets HitPts replaced by min(old, new) and Fate replaced
-// by max(old, new) (i.e. keep the more severe fate); only a genuinely new SubObjId gets a new
-// list node, with no 8-entry cap. It also auto-sets bDestroyed when SubObjId==1 (the
-// root/hull entry) reaches HitPts<=0. get_hit_pts_left (0x5bbd0) returns the first (only)
-// matching entry's HitPts, or -1.0f (not 0) if the SubObjId isn't present. Per this
-// codebase's "no retail ABI" convention (see Net.h CDPMsgList, EngineCharacter.h) the list is
-// ported as std::list<DamageEntry> rather than reproducing the VC6 node layout.
+// The damage of one hit or explosion: an unbounded list with one DamageEntry per sub-object id,
+// the cause, the inflictor and its owning player, and whether the hull (sub-object 1) reached
+// zero hit points. AddDamageEntry keeps the lower hit points and the more severe fate.
 struct COMMON_API DamageList
 {
     DamageList();
@@ -138,8 +118,7 @@ struct COMMON_API DamageList
     float GetHitPtsLeft(unsigned short subObjID) const;  // retail: get_hit_pts_left
     DamageCause GetCause() const;  // retail: get_cause
     void SetCause(DamageCause cause);  // retail: set_cause
-    // Retail: ?get_inflictor_id@DamageList@@QBEIXZ, ?set_inflictor_id@DamageList@@QAEXI@Z and
-    // the owner-player pair alike -- unsigned int (I), not unsigned long.
+    // The inflictor id and owner player are unsigned int, as in Common.dll's exports.
     unsigned int GetInflictorID() const;  // retail: get_inflictor_id
     void SetInflictorID(unsigned int id);  // retail: set_inflictor_id
     unsigned int GetInflictorOwnerPlayer() const;  // retail: get_inflictor_owner_player
@@ -150,7 +129,7 @@ struct COMMON_API DamageList
 
     static char const* DmgCauseToString(DamageCause cause);
 
-    std::list<DamageEntry> Entries;   // +0x00/+0x04  retail VC6 std::list head+proxy
+    std::list<DamageEntry> Entries;
     int Count;
     bool Destroyed;
     DamageCause Cause;

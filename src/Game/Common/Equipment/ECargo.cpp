@@ -51,6 +51,7 @@ CECargo::CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipment
     CEquip::Activate(false);   // non-virtual
 }
 
+// Retail: 0x06295380
 CECargo::CECargo(CECargo const& other)
     : CInternalEquip(other)
     , m_CargoPod(other.m_CargoPod)
@@ -59,9 +60,10 @@ CECargo::CECargo(CECargo const& other)
 {
 }
 
+// Retail: 0x062954b0
 CECargo::~CECargo()
 {
-    // RVA 0x354b0: the same pod unlink as Destroy(), then the non-virtual CEquip::Destroy().
+    // The same pod unlink as Destroy(), then the non-virtual CEquip::Destroy().
     if (m_CargoPod != nullptr)
         m_CargoPod->EmptyPod();
     CEquip::Destroy();
@@ -74,9 +76,10 @@ bool CECargo::IsDestroyed() const
     return true;
 }
 
+// Retail: 0x062957f0
 void CECargo::Destroy()
 {
-    // RVA 0x357f0: EmptyPod() clears both sides of the link.
+    // EmptyPod() clears both sides of the link.
     if (m_CargoPod != nullptr)
         m_CargoPod->EmptyPod();
     CEquip::Destroy();
@@ -117,9 +120,10 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
           m_Owner->GetArchetype()->Nickname.GetString());
 }
 
+// Retail: 0x06295630
 void CECargo::AddToStack(unsigned amount, float healthFrac)
 {
-    // FUN_06295630. GetRelativeHealth is left unrounded (x87). NaN takes the `!(x < 1)` branch.
+    // GetRelativeHealth is used unrounded. NaN takes the `!(x < 1)` branch.
     if (!(GetRelativeHealth() < 1.0))
     {
         m_Count += amount;
@@ -159,17 +163,19 @@ float CECargo::GetHitPoints() const
     return m_HitPts;
 }
 
+// Retail: 0x06295820
 void CECargo::SetHitPoints(float hit)
 {
-    // RVA 0x35820; overrides the base CEquip no-op.
+    // Overrides the base CEquip no-op.
     m_HitPts = hit;
 }
 
+// Retail: 0x06295750
 bool CECargo::GetEquipDesc(EquipDesc& desc) const
 {
-    // FUN_06295750. Unlike CEquip::GetEquipDesc: fails on Count == 0, not equipped, the
-    // hardpoint from the linked pod (else internal). No Arch null test; the health is the
-    // inline HitPts / Arch->HitPts, not the virtual GetRelativeHealth.
+    // Unlike CEquip::GetEquipDesc: fails on m_Count == 0, not equipped, the hardpoint from
+    // the linked pod (else internal). No m_Arch null test; the health is
+    // m_HitPts / m_Arch->HitPts, not the virtual GetRelativeHealth.
     if (m_Count == 0)
         return false;
     desc.SetArchID(m_Arch->GetID());
@@ -197,9 +203,10 @@ void CECargo::SetCount(unsigned newCount)
     m_Count = newCount;
 }
 
+// Retail: 0x06295710
 float CECargo::GetDecayDamagePerSecond() const
 {
-    // FUN_06295710; no Arch null test.
+    // No m_Arch null test.
     if (m_Arch->GetClassType() != Archetype::A_CLASS_COMMODITY)
         return 0.0f;
     return static_cast<Archetype::CCommodityArchetype*>(m_Arch)->GetDecayPerSecond();
@@ -214,15 +221,16 @@ CECargo* __cdecl CECargo::Cast(CEquip* equip)
 
 CECargo const* __cdecl CECargo::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast((CEquip*)equip);
 }
 
+// Retail: 0x06295740
 unsigned CECargo::GetType() const
 {
     return EQUIP_TYPE_CARGO;
 }
 
+// Retail: 0x0629d880
 CECargoPod const* CECargo::GetContainer() const
 {
     return m_CargoPod;

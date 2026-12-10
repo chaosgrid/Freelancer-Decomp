@@ -18,9 +18,10 @@ namespace SubObjectID
     {
     }
 
+    // Retail: 0x06334560
     unsigned short CollGroupIDMaker::CreateGroupID()
     {
-        // FUN_06334560, ICF-folded with CreateEquipID/CreateShieldID. Pre-increment.
+        // Pre-increment.
         ++m_NextID;
         return m_NextID;
     }
@@ -37,9 +38,9 @@ namespace SubObjectID
     {
     }
 
+    // Retail: 0x06334560
     unsigned short EquipIDMaker::CreateEquipID()
     {
-        // FUN_06334560 (ICF-folded, see CreateGroupID)
         ++m_NextID;
         return m_NextID;
     }
@@ -56,9 +57,9 @@ namespace SubObjectID
     {
     }
 
+    // Retail: 0x06334560
     unsigned short ShieldIDMaker::CreateShieldID()
     {
-        // FUN_06334560 (ICF-folded, see CreateGroupID)
         ++m_NextID;
         return m_NextID;
     }
@@ -69,15 +70,17 @@ namespace SubObjectID
         m_NextID = 0xfff0;
     }
 
+    // Retail: 0x063344f0
     bool IsArchGroupID(unsigned short id)
     {
-        // FUN_063344f0. Range checks, not bit tests.
+        // Range checks, not bit tests.
         return id >= 3 && id < 0x21;
     }
 
+    // Retail: 0x06334510
     bool IsEquipID(unsigned short id)
     {
-        // FUN_06334510. Also covers the shield sub-range; callers test IsShieldEquipID first
+        // Also covers the shield sub-range; callers test IsShieldEquipID first
         // to tell shields apart.
         return id >= 0x21 && id < 0xffff;
     }

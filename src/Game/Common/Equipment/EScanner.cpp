@@ -19,7 +19,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
-#include "Common/Spatial.h"  // ISpatialPartition (ScanList::add_in_range bucket query)
+#include "Common/Spatial.h"
 #include "Common/Timing.h"
 #include "Common/Universe.h"
 #include "DALib/DALib.h"
@@ -47,10 +47,10 @@ namespace
 {
     const float SCANNER_ONE = 1.0f;
 
-    // IObjRW's Watchable base lives at +8; every ScanList member converts null-preservingly.
+    // Every ScanList member converts an IObjRW to its CWatchable base, keeping null as null.
     CWatchable const* ScannerWatchableOf(IObjRW* obj)
     {
-        return obj;   // the IObjRW -> Watchable base conversion keeps null as null
+        return obj;   // the IObjRW -> CWatchable base conversion keeps null as null
     }
 } // namespace
 
@@ -58,14 +58,14 @@ namespace
 // ScanList
 // ============================================================
 
-// FUN_062c2610 (entries by FUN_062c2920(0)).
+// Retail: 0x062c2610
 ScanList::ScanList()
     : m_Count(0)
     , m_Capacity(0x100)
 {
 }
 
-// The BaseWatcher copy ctor inlined per entry. A target that names no object
+// The BaseWatcher copy constructor, per entry. A target that names no object
 // counts as none.
 // Retail: 0x062948b0
 ScanList::ScanList(ScanList const& other)
@@ -80,8 +80,8 @@ ScanList::ScanList(ScanList const& other)
     }
 }
 
-// FUN_06294960. Not BaseWatcher::operator= (0x06280ee0, a raw two-dword copy with no chain
-// maintenance), which retail does not call here.
+// Not BaseWatcher::operator=, which is a raw copy with no chain maintenance.
+// Retail: 0x06294960
 ScanList& ScanList::operator=(ScanList const& other)
 {
     for (int index = 0; index < 256; ++index)
@@ -114,7 +114,7 @@ bool ScanList::Add(IObjRW* obj)
     return true;
 }
 
-// Erase-remove compaction over [0, Count); entries beyond keep their old links.
+// Erase-remove compaction over [0, m_Count); entries beyond keep their old links.
 // Retail: 0x062c26c0
 void ScanList::Remove(IObjRW* obj)
 {
@@ -127,7 +127,7 @@ void ScanList::Remove(IObjRW* obj)
             : nullptr;
         if (watchedOwner != obj)
         {
-            // Rebuilt from the owner, so a watcher on 8 (owner null) is written back as null.
+            // Rebuilt from the owner, so a watcher whose owner is null is written back as null.
             m_Entries[writeIndex].Set(ScannerWatchableOf(watchedOwner));
             ++writeIndex;
         }
@@ -135,11 +135,11 @@ void ScanList::Remove(IObjRW* obj)
     m_Count = writeIndex;
 }
 
-// FUN_062c2720 (the 0x2030-byte frame is probed through __chkstk).
-// Two phases, each candidate gated through Filt->add_obj (no null check on
-// Filt): a spatial-bucket sphere query of up to 0x800 hits for the 0xfdff types, then a
-// get-next walk for the 0xffff0200 types tested strictly closer than Range. A full list ends
+// Two phases, each candidate gated through filt->AddObj (no null check on filt): a
+// spatial-bucket sphere query of up to 0x800 hits for the OBJ_SOLAR_NO_WAYPOINT_MASK types, then
+// a GetNext walk for the other types tested strictly closer than range. A full list ends
 // phase 1 but returns from phase 2. Returns the number appended.
+// Retail: 0x062c2720
 int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned typeMask,
                            CFilter* filt)
 {
@@ -208,7 +208,7 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
 // Helpers local to this file.
 namespace
 {
-    // Inlined twice: a static CSolar gets the restricted mask.
+    // A static CSolar gets the restricted mask.
     bool OwnerIsStaticSolar(CEqObj const* owner)
     {
         if (owner == nullptr)
@@ -239,7 +239,7 @@ CEScanner::CEScanner(CEScanner const& other)
     , Scans(other.Scans)
     , MissionFlag(other.MissionFlag)
 {
-    // The VC6 vector<EquipDesc> copy: exact-fit, allocated even for an empty source.
+    // The vector<EquipDesc> copy: exact fit, allocated even for an empty source.
     int srcSize = (other.CargoVecBegin == nullptr) ? 0 : (int)(other.CargoVecEnd - other.CargoVecBegin);
     if (srcSize < 0)
         srcSize = 0;
@@ -277,7 +277,7 @@ void CEScanner::ScanForTypes(unsigned typeMask)
 
     unsigned const newTypes = effectiveMask & ~CachedTypeMask;
 
-    // Unrounded until the float range. Even a zero type mask queries Db.
+    // Unrounded until the float range. Even a zero type mask queries the database.
     double const interference = m_Owner->GetScannerInterference();
     float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->RadarRange);
 
@@ -295,10 +295,11 @@ void CEScanner::ClearCache()
     CachedTypeMask = 0;
 }
 
-// RVA 0x3f6f0: the scan is redone every tick; Flags & CObject::NO_SCANNER skips it. Retail loads
-// the bit from the exported constant (0629f719 `test [0639e52ch],ecx`); the volatile read keeps
-// the load, which link-time optimisation would otherwise replace by the constant's value.
-// IsFunctioning is tested twice, as in retail.
+// The scan is redone every tick; flags & CObject::NO_SCANNER skips it. As in the original, the
+// bit is loaded from the exported constant; the volatile read keeps the load, which link-time
+// optimisation would otherwise replace by the constant's value. IsFunctioning is tested twice,
+// as in the original.
+// Retail: 0x0629f6f0
 bool CEScanner::Update(float dt, unsigned flags)
 {
     Scans.Reset();
@@ -337,8 +338,8 @@ Done:
     return CEquip::Update(dt, flags);
 }
 
-// FUN_0629f7c0 (the Filter base at +0x20). Distance is re-checked only when the target has
-// stronger interference than the owner.
+// Distance is re-checked only when the target has stronger interference than the owner.
+// Retail: 0x0629f7c0
 bool CEScanner::AddObj(IObjRW* obj)
 {
     if (obj->GetID() == m_Owner->GetID())
@@ -348,7 +349,7 @@ bool CEScanner::AddObj(IObjRW* obj)
 
     float const targetInterference = obj->GetScannerInterference();
     double const ownerInterference = m_Owner->GetScannerInterference();
-    // NaN accepts; add_in_range already applied the owner's range.
+    // NaN accepts; AddInRange already applied the owner's range.
     if (!(ownerInterference < targetInterference))
         return true;
 
@@ -422,7 +423,7 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
             continue;
         }
 
-        // The inlined VC6 vector insert at End; growth is size + max(size, 1).
+        // A vector insert at CargoVecEnd; growth is size + max(size, 1).
         if (CargoVecEnd == CargoVecCapacityEnd)
         {
             unsigned const curSize = CargoVecBegin == nullptr ? 0 :
@@ -454,7 +455,7 @@ Archetype::CScannerArchetype const* CEScanner::ScannerArch() const
     return static_cast<Archetype::CScannerArchetype const*>(m_Arch);
 }
 
-// RVA 0x3fba0, shared by both overloads.
+// Retail: 0x0629fba0
 CEScanner* __cdecl CEScanner::Cast(CEquip* equip)
 {
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_SCANNER)
@@ -462,6 +463,7 @@ CEScanner* __cdecl CEScanner::Cast(CEquip* equip)
     return static_cast<CEScanner*>(equip);
 }
 
+// Retail: 0x0629fba0
 CEScanner const* __cdecl CEScanner::Cast(CEquip const* equip)
 {
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_SCANNER)

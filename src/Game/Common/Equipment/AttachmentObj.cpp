@@ -3,7 +3,8 @@
 //
 // Connect / Disconnect link or release the equipment's engine instance (optionally leaving debris
 // behind), and EnableCollisions switches its collisions. Declared in Equip.h; engine
-// instances are IEngine void* handles that the attachments keep as long ids, as retail does.
+// instances are IEngine void* handles that the attachments keep as long ids, as in the
+// original.
 //
 // Retail: Common.dll.
 
@@ -26,7 +27,7 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
-    // FUN_0628f700 (VC6 vector _Insert_n); every call site inserts one element at the end.
+    // Appends one entry to the owner's PartMap.
     void AppendPartMapEntry(CObject* owner, unsigned partID, long instanceID, bool shieldPart)
     {
         PartMapEntry entry;
@@ -36,8 +37,8 @@ namespace
         owner->PartMap.push_back(entry);
     }
 
-    // Inlined in EnableCollisions(false): the first entry for InstanceId is erased and its
-    // shield byte handed back; false when there is none. No null check on Owner.
+    // For EnableCollisions(false): the first entry for instanceID is erased and its shield
+    // byte handed back; false when there is none. No null check on owner.
     bool RemovePartMapEntryByInstance(CObject* owner, long instanceID, unsigned char& outFlag)
     {
         for (std::vector<PartMapEntry>::iterator it = owner->PartMap.begin(); it != owner->PartMap.end(); ++it)
@@ -53,8 +54,8 @@ namespace
     }
 
 
-    // Inlined twice in FUN_062940c0. Retail quirk: the range is wrapped against 360 (degrees,
-    // DAT_0639c9d8) in steps of 2pi (DAT_0639c9e0). Kept on the x87 stack, so double here.
+    // As in the original, the range is wrapped against 360 (degrees) in steps of 2pi. Kept
+    // unrounded (x87), so double here.
     double WrapLimitRange(double range)
     {
         while (range < 0.0)
@@ -64,8 +65,8 @@ namespace
         return range;
     }
 
-    // Connects ChildInst's ChildHp to
-    // ParentInst's ParentHp. When both hardpoints are revolute (type 2) it builds a revolute
+    // Connects childInst's childHP to
+    // parentInst's parentHP. When both hardpoints are revolute (JOINT_TYPE_REV) it builds a revolute
     // joint (narrower of the two limit ranges, orientation = parent * child, axis = child axis in
     // that frame) through IEngine::CreateJoint; otherwise IHardpoint::ConnectHardpoints. Returns
     // the child's IEngine::GetInstanceRelative block, or null when either archetype or
@@ -82,7 +83,7 @@ namespace
             parentKey.Name = parentHP;
             parentKey.CRC = DACOM_CRC::GetCRC32(parentHP);
             HardpointInfo parentData;
-            // Retail tests only AL.
+            // Only the low byte of the result is tested.
             if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(parentHandle, &parentKey, &parentData) != 0)
             {
                 ArchetypeIndex childHandle = DALib::g_Engine->GetInstanceArchetype(childInst);
@@ -98,7 +99,7 @@ namespace
                         {
                             EngineJointBlock joint;
                             joint.Type = JOINT_TYPE_REV;
-                            joint.Min2 = 0;  // retail: unwritten stack (see EngineJointBlock)
+                            joint.Min2 = 0;  // the original leaves them unset (see EngineJointBlock)
                             joint.Max2 = 0;
                             joint.ParentPos = parentData.Position;
                             joint.ChildPos = childData.Position;
@@ -168,16 +169,18 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06292bf0
 CAttachmentObj::~CAttachmentObj()
 {
 }
 
-// GetRootIndex / GetPhysicsOwner / EnableCollisions / Connect / Disconnect are pure in retail
-// (_purecall slots 1-5 of .rdata:0639c6b0) and have no CAttachmentObj body or export.
+// GetRootIndex / GetPhysicsOwner / EnableCollisions / Connect / Disconnect are pure virtual and
+// have no CAttachmentObj body.
 
+// Retail: 0x062937a0
 CNonPhysAttachment::CNonPhysAttachment()
 {
-    // FUN_062937a0. Deviation: retail leaves m_CachedShieldFlag (+0xd) unwritten; the port zeroes it.
+    // The original leaves m_CachedShieldFlag unset; here it starts at zero.
     m_EngineInstanceID = -1;
     m_HPCRC = 0;
     m_Collisions = 0;
@@ -193,9 +196,10 @@ CNonPhysAttachment::CNonPhysAttachment(const CNonPhysAttachment& other)
     m_CachedShieldFlag = other.m_CachedShieldFlag;
 }
 
+// Retail: 0x06292c30
 CNonPhysAttachment& CNonPhysAttachment::operator=(const CNonPhysAttachment& other)
 {
-    // FUN_06292c30; no self test.
+    // No self test.
     m_EngineInstanceID = other.m_EngineInstanceID;
     m_HPCRC = other.m_HPCRC;
     m_Collisions = other.m_Collisions;
@@ -203,9 +207,10 @@ CNonPhysAttachment& CNonPhysAttachment::operator=(const CNonPhysAttachment& othe
     return *this;
 }
 
+// Retail: 0x06292bf0
 CNonPhysAttachment::~CNonPhysAttachment()
 {
-    // FUN_06292bf0, ICF-folded with ~CAttachmentObj. The engine instance is not destroyed: on a
+    // The engine instance is not destroyed: on a
     // FATE_STAY disconnect it stays a child of the owner's instance (with its PartMap entry) and
     // goes away with the owner's instance tree.
 }
@@ -215,17 +220,19 @@ long CNonPhysAttachment::GetRootIndex() const
     return m_EngineInstanceID;
 }
 
+// Retail: 0x062937c0
 CObject* CNonPhysAttachment::GetPhysicsOwner() const
 {
-    // FUN_062937c0: only -1 means "no instance".
+    // Only -1 means "no instance".
     if (m_EngineInstanceID == -1)
         return nullptr;
     return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(m_EngineInstanceID));
 }
 
+// Retail: 0x062937e0
 void CNonPhysAttachment::EnableCollisions(bool enable)
 {
-    // RVA 0x337e0: nothing unless the state changes and there is an instance.
+    // Nothing unless the state changes and there is an instance.
     if ((unsigned char)enable == m_Collisions)
         return;
     if (m_EngineInstanceID == -1)
@@ -293,7 +300,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         CObject* parentObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(inst));
         if (parentObj != nullptr)
         {
-            // Erase the first PartMap entry whose PartId (hardpoint CRC) is m_HPCRC.
+            // Erase the first PartMap entry whose PartID (hardpoint CRC) is m_HPCRC.
             for (std::vector<PartMapEntry>::iterator it = parentObj->PartMap.begin();
                  it != parentObj->PartMap.end(); ++it)
             {
@@ -361,9 +368,10 @@ CPhysAttachment::CPhysAttachment()
     m_EquipObject = nullptr;
 }
 
+// Retail: 0x06292cc0
 CPhysAttachment::CPhysAttachment(const CPhysAttachment& other)
 {
-    // RVA 0x32cc0: a shallow pointer copy, no AddRef.
+    // A shallow pointer copy, no AddRef.
     m_EquipObject = other.m_EquipObject;
 }
 
@@ -388,9 +396,10 @@ CObject* CPhysAttachment::GetPhysicsOwner() const
     return m_EquipObject;
 }
 
+// Retail: 0x06293d60
 void CPhysAttachment::EnableCollisions(bool enable)
 {
-    // RVA 0x33d60: only on a change of the physics collision state.
+    // Only on a change of the physics collision state.
     if (m_EquipObject == nullptr)
         return;
     if (PhySys::GetCollisionState(m_EquipObject) != enable)
@@ -403,7 +412,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     CEqObj* parentObj = equip->GetOwner();
     Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
 
-    // create_instance writes the instance through IEngineInstance; the returned id is not stored.
+    // CreateInstance writes the instance through IEngineInstance; the returned id is not stored.
     m_EquipObject = CObject::Alloc(CObject::CLASS_EQUIPMENT_OBJ);
     m_EquipObject->Open(arch);
     arch->CreateInstance(m_EquipObject);
@@ -411,8 +420,8 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
 
     if (m_EquipObject == nullptr)
     {
-        // Unreachable (m_EquipObject was dereferenced above). Retail then calls Release on the
-        // null pointer.
+        // Unreachable (m_EquipObject was dereferenced above). As in the original, Release is
+        // then called on the null pointer.
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: CAttachedEquip: Object (%s) failed to create attachment instance (Ignorable)\n",
               g_CAttachedEquipSource, 0x2ab, parentObj->GetArchetype()->Nickname.GetString());
@@ -421,7 +430,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
         return false;
     }
 
-    // Retail evaluation order.
+    // Evaluated in the original's order.
     char const* childHP = arch->HPChild.Value;
     long const inst = m_EquipObject->GetIndex();
     char const* parentHP = equip->GetParentHPName().Value;

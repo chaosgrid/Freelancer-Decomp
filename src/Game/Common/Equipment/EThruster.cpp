@@ -35,33 +35,36 @@
 
 using namespace CmnCequip;
 
+// Retail: 0x0629d120
 CEThruster::CEThruster(CEqObj* ownerObj, unsigned short equipID, Archetype::CThrusterArchetype const* archObj,
                        bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_THRUSTER, ownerObj, equipID, archObj, missionFlag)
     , CPhysControllerEquip()
 {
-    // FUN_0629d120: registers with the owner's physics at once (the non-virtual
-    // ControlObject). The pad bytes +0x61..+0x63 (retail offsets) are not written.
+    // Registers with the owner's physics at once (the non-virtual ControlObject).
     m_CouldThrust = false;
     CPhysControllerEquip::ControlObject(m_Owner);
 }
 
+// Retail: 0x0629d1b0
 CEThruster::~CEThruster()
 {
-    // FUN_0629d1b0: Destroy(), then the base destructors (~CPhysControllerEquip disables the
+    // Destroy(), then the base destructors (~CPhysControllerEquip disables the
     // controller when enabled).
     CExternalEquip::Destroy();
 }
 
+// Retail: 0x0629d2a0
 float CEThruster::GetThrust() const
 {
-    // FUN_0629d2a0; no Arch test.
+    // No m_Arch test.
     return ThrusterArch()->MaxThrust;
 }
 
+// Retail: 0x0629d2b0
 float CEThruster::GetPowerDraw() const
 {
-    // FUN_0629d2b0; no Arch test.
+    // No m_Arch test.
     return ThrusterArch()->PowerUsage;
 }
 
@@ -71,12 +74,12 @@ bool CEThruster::CouldThrust() const
     return m_CouldThrust;
 }
 
+// Retail: 0x0629d2d0
 void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // FUN_0629d2d0 (CoreList is never read; retail's `this` is the CPhysControllerEquip
-    // subobject at +0x4c). The ship cast result is dereferenced with no null test. The cost
-    // stays unrounded; above the pool or NaN notifies and returns. The push direction is read
-    // from Owner, not the cast Ship.
+    // coreList is never read. The ship cast result is dereferenced with no null test. The
+    // cost stays unrounded; above the pool or NaN notifies and returns. The push direction is
+    // read from m_Owner, not from the cast ship.
     (void)coreList;
     m_CouldThrust = false;
     if (!IsFunctioning())
@@ -102,9 +105,10 @@ void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     m_CouldThrust = true;
 }
 
+// Retail: 0x0629d290
 bool CEThruster::IsControllerEnabled() const
 {
-    // FUN_0629d290: the CPhysControllerEquip base's flag.
+    // The CPhysControllerEquip base's flag.
     return GetControllerEnabled();
 }
 
@@ -120,15 +124,16 @@ bool CEThruster::Activate(bool on)
     return false;
 }
 
+// Retail: 0x0629d270
 bool CEThruster::EnableController()
 {
-    // FUN_0629d270: the virtual ControlObject of the CPhysControllerEquip base.
+    // The virtual ControlObject of the CPhysControllerEquip base.
     return ControlObject(m_Owner);
 }
 
+// Retail: 0x0629d280
 bool CEThruster::DisableController()
 {
-    // FUN_0629d280 (this-adjusting thunk).
     return CPhysControllerEquip::DisableController();
 }
 
@@ -141,7 +146,6 @@ CEThruster* __cdecl CEThruster::Cast(CEquip* equip)
 
 CEThruster const* __cdecl CEThruster::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast(const_cast<CEquip*>(equip));
 }
 

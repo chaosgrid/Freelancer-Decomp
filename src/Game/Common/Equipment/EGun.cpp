@@ -1,4 +1,4 @@
-// CEGun: the gun equipment, with its JointChannel and the turret aiming helpers.
+// CEGun: the gun equipment, with its CJointChannel and the turret aiming helpers.
 //
 // Declared in ELauncher.h; shared helpers are in EquipInternal.h (namespace
 // CmnCequip).
@@ -25,8 +25,8 @@
 #include "Common/Universe.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
-#include "Math/X87Trig.h"        // retail's inline FCOS / FPTAN / FPATAN
-#include "Port/OptionalFixes.h"  // FL_FIX_TURRET_ALIGNED_TEST
+#include "Math/X87Trig.h"
+#include "Port/OptionalFixes.h"
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"
 
@@ -52,8 +52,8 @@ namespace
     const float TARGET_POINT_HOLD = 2.0f;
     const float SEEKER_LEAD_SPEED = 1.0e9f;
 
-    // CEGun's lock watcher watches CSimple::m_SelfWatchable; retail recovers the CSimple from it
-    // (null stays null) and then tests the result for null as well.
+    // CEGun's lock watcher watches CSimple::m_SelfWatchable; as in the original, the CSimple is
+    // recovered from it (null stays null) and the result is then tested for null as well.
     CSimple* DecodeLockWatchable(CWatchable const* watch)
     {
         if (watch == nullptr)
@@ -73,17 +73,17 @@ namespace
 
 double CEGun::CJointChannel::AbsDelta() const
 {
-    // Inlined in Update, CanSeeTargetObject and FUN_06297560.
+    // The joint's angular error, for Update, CanSeeTargetObject and IsWithin.
     double delta = fabs((double)(m_Current) - m_Desired);
 #if FL_FIX_TURRET_ALIGNED_TEST
-    // Retail (FSUBR pi, .text:06298611) folds an unlimited joint's delta above pi to
-    // pi - delta, a negative value that every "within angle" test accepts. The port uses the
-    // short-way error 2pi - delta, as JointChannel::Tick already turns.
+    // The original turns an unlimited joint's delta above pi into pi - delta, a negative value
+    // that every "within angle" test accepts. Here the short-way error 2pi - delta is used, as
+    // CJointChannel::Tick already turns.
     if (Joint.bLimited == 0 && kGunPi < Delta)
         Delta = (double)(kGunTwoPi) - Delta;
 #else
-    // Retail: an unlimited joint folds a delta above pi to pi - delta, not 2pi - delta
-    // (FSUBR pi, .text:06298611).
+    // As in the original, an unlimited joint turns a delta above pi into pi - delta, not
+    // 2pi - delta.
     if (m_Limited == 0 && GUN_PI < delta)
         delta = (double)(GUN_PI) - delta;
 #endif
@@ -102,13 +102,13 @@ namespace
     void ComputeAimAngles(CEGun const& gun, float& outYaw, float& outPitch, bool useLead,
                           Vector const& storedRel)
     {
-        // Inlined three times. Uses the fixed parent connector, not the rotating gun root:
-        // Local = transpose(ConnectorOrientation * m_TurretFrame) * Dir.
+        // Uses the fixed parent connector, not the rotating gun root:
+        // local = transpose(connector orientation * m_TurretFrame) * dir.
         Vector dir;
         if (useLead)
         {
-            // Deviation: retail ignores ComputeTgtLeadPosition's result, and on false (a
-            // destroyed gun) the lead is uninitialised stack. Zeroed here.
+            // ComputeTgtLeadPosition's result is ignored, as in the original. On false (a
+            // destroyed gun) the original leaves the lead unset; here it starts at zero.
             Vector lead;
             lead.x = 0.0f;
             lead.y = 0.0f;
@@ -135,7 +135,7 @@ namespace
                    combined.e[0][2], combined.e[1][2], combined.e[2][2]);
         Vector local;
         Acquire3DMathEngine()->TransformMatrix(local, inv, dir);
-        // x87 FPATAN with one float rounding of each angle; the pitch keeps the zero-direction
+        // x87 arctangent with one float rounding of each angle; the pitch keeps the zero-direction
         // NaN of y / sqrt(z*z + x*x).
         outYaw = -X87Atan2F((double)(local.x), -(double)(local.z));
         double const horiz = sqrt((double)(local.z) * local.z +
@@ -145,10 +145,9 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------
-// CEGun::JointChannel (vftable .rdata:0639d200)
+// CEGun::CJointChannel
 // ---------------------------------------------------------------------------
 
-// Inlined in CEGun::CEGun and CEGun::LoseJoints.
 CEGun::CJointChannel::CJointChannel()
     : m_Owner(nullptr)
     , m_EngineIndex(INVALID_ENGINE_INSTANCE)
@@ -174,7 +173,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
 {
     m_Owner = newOwner;
     m_EngineIndex = (int)(instance);
-    // A full-rotation joint (range >= 2pi, DAT_0639c9e0) is unlimited.
+    // A full-rotation joint (range >= 2pi) is unlimited.
     EngineJointBlock const* const rel = InstanceRelative(instance);
     if (rel != nullptr)
     {
@@ -191,7 +190,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
           m_Owner->m_Arch->DAArchetype.Value);
 }
 
-// Values kept on the x87 stack (Delta, the unrounded Step) are doubles here.
+// Values kept unrounded (delta, step) are doubles here.
 // Retail: 0x06299130
 void CEGun::CJointChannel::Tick(float dt)
 {
@@ -210,7 +209,7 @@ void CEGun::CJointChannel::Tick(float dt)
         (m_Owner != nullptr) ? m_Owner->GunArch()->TurnRate : 0.0f;
     double const step = (double)(rate) * (double)(dt);
     float const stepF = (float)(step);
-    // A step past the remaining delta lands exactly on Desired; NaN steps backwards.
+    // A step past the remaining delta lands exactly on m_Desired; NaN steps backwards.
     if (step > fabs(delta))
     {
         next = (float)((double)(next) + delta);
@@ -233,7 +232,7 @@ void CEGun::CJointChannel::Tick(float dt)
     DALib::g_Engine->SetJointParams(m_EngineIndex, 0, &next);
     DALib::g_Engine->GetJointParams(m_EngineIndex, 0, &next);
 
-    // Settled when the move was below 1e-4 (DAT_0639c2b8); NaN is not settled.
+    // Settled when the move was below 1e-4; NaN is not settled.
     m_Settled = (fabs((double)(m_Current) - (double)(next)) < 1.0e-4) ? 1 : 0;
     m_Current = next;
 }
@@ -244,6 +243,7 @@ int CEGun::CJointChannel::GetID() const
     return m_EngineIndex;
 }
 
+// Retail: 0x06296f40
 CEGun::CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype const* archObj,
              bool missionFlag)
     : CELauncher(EQUIP_TYPE_GUN, ownerObj, equipID, archObj, missionFlag)
@@ -251,7 +251,7 @@ CEGun::CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype 
     , m_LockSubID(SUBOBJ_ID_NONE)
     , m_LockElapsed(0.0f)
 {
-    // FUN_06296f40. m_TargetPointAge starts at FLT_MAX; +0x25a is padding, not written.
+    // m_TargetPointAge starts at FLT_MAX.
     MatrixSetIdentity(m_TurretFrame);
     m_TargetPoint.x = 0.0f;
     m_TargetPoint.y = 0.0f;
@@ -259,6 +259,7 @@ CEGun::CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype 
     m_TargetPointAge = BitCast<float>(0x7f7fffffu);
 }
 
+// Retail: 0x06296d00
 CEGun::CEGun(CEGun const& other)
     : CELauncher(other)
     , m_Yaw(other.m_Yaw)
@@ -270,18 +271,19 @@ CEGun::CEGun(CEGun const& other)
     , m_TargetPointAge(other.m_TargetPointAge)
     , m_LockElapsed(other.m_LockElapsed)
 {
-    // FUN_06296d00: the watcher starts empty and is linked into the same target's watcher
-    // chain as Other's.
+    // The watcher starts empty and is linked into the same target's watcher chain as
+    // other's.
     CSimple* otherTarget = DecodeLockWatchable(other.m_LockWatcher.Target());
     if (otherTarget != nullptr)
         m_LockWatcher.Set(EncodeLockWatchable(otherTarget));
 }
 
+// Retail: 0x06297070
 CEGun::~CEGun()
 {
-    // RVA 0x37070: Destroy() with CEGun's vtable still active, so its Disconnect reaches
-    // CEGun::Disconnect (LoseJoints); ~CELauncher destroys again. m_LockWatcher's destructor then
-    // unlinks the gun, in retail's order.
+    // Destroy() while the object is still a CEGun, so its Disconnect reaches CEGun::Disconnect
+    // (LoseJoints); ~CELauncher destroys again. m_LockWatcher's destructor then unlinks the gun,
+    // in the original's order.
     CExternalEquip::Destroy();
 }
 
@@ -294,13 +296,13 @@ CEGun* __cdecl CEGun::Cast(CEquip* equip)
 
 CEGun const* __cdecl CEGun::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast(const_cast<CEquip*>(equip));
 }
 
+// Retail: 0x062970e0
 bool CEGun::Activate(bool on)
 {
-    // RVA 0x370e0: a change dirties the owning ship's gun stats.
+    // A change dirties the owning ship's gun stats.
     bool wasActive = IsActive();
     bool result = CEquip::Activate(on);
     if (wasActive != result && m_Owner != nullptr &&
@@ -311,9 +313,10 @@ bool CEGun::Activate(bool on)
     return result;
 }
 
+// Retail: 0x06296ce0
 bool CEGun::IsGuided() const
 {
-    // FUN_06296ce0; no null or class test.
+    // No null or class test.
     return MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE;
 }
 
@@ -323,22 +326,23 @@ FireResult CEGun::Fire(Vector const& target)
     return CELauncher::Fire(target);
 }
 
+// Retail: 0x062976f0
 FireResult CEGun::CanFire(Vector const& target) const
 {
-    // FUN_062976f0. No barrel-count or zero-length guard: a zero Delta gives a NaN dot, which
-    // lands on FIRE_MUZZLE_CONE.
+    // No barrel-count or zero-length guard: a zero delta gives a NaN dot, which lands on
+    // FIRE_MUZZLE_CONE.
     FireResult result = CELauncher::CanFire(target);
     if (result != FIRE_OK)
         return result;
 
-    // Rounded to float before the FCOS.
+    // Rounded to float before the cosine.
     float const coneAngle = g_MuzzleConeAngle * DEG_TO_RAD;
     Vector muzzle = GetBarrelPosWS(0);
     Vector delta;
     delta.x = target.x - muzzle.x;
     delta.y = target.y - muzzle.y;
     delta.z = target.z - muzzle.z;
-    // Length and inverse kept on the x87 stack; each component rounded to float.
+    // Length and inverse kept unrounded; each component rounded to float.
     double const len = sqrt((double)(delta.z) * delta.z + (double)(delta.y) * delta.y +
                             (double)(delta.x) * delta.x);
     double const inv = 1.0 / len;
@@ -371,11 +375,12 @@ void CEGun::ConsumeFireResources()
     m_LockElapsed = 0.0f;
 }
 
+// Retail: 0x06297870
 void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
                                        Vector const& target) const
 {
-    // FUN_06297870. lockTarget / LockSubId keep the caller's default unless the lock block at
-    // the end writes them. No null or class tests on Projectile, Owner or Arch.
+    // out.LockTarget / out.LockSubID keep the caller's default unless the lock block at the end
+    // writes them. No null or class tests on the projectile, m_Owner or m_Arch.
     Archetype::CMunitionArchetype const* const munition = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
     if (munition->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
     {
@@ -393,7 +398,7 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
         CELauncher::ComputeLaunchInfoOneBarrel(out, barrel, target);
     }
 
-    // Dispersion. Intermediates stay on the x87 stack where noted; each float cast is a store.
+    // Dispersion. Intermediates stay unrounded where noted; each float cast is a store.
     float const spread = GunArch()->DispersionAngle;
     if (spread > 0.0f)
     {
@@ -406,7 +411,7 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
         float const speed = (float)(sqrt(((double)(vel.x) * vel.x +
                                                      (double)(vel.y) * vel.y) +
                                                     (double)(vel.z) * vel.z));
-        // 2^-15 is DAT_063997d0; FPTAN; no zero-length guard.
+        // The random value is scaled by 2^-15; no zero-length guard.
         int const randValue = rand();
         double const lean = X87Tan((double)(randValue) * (1.0 / 32768.0) * spread) * speed;
         double const scale = lean / sqrt(((double)(perp.z) * perp.z +
@@ -445,9 +450,10 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     }
 }
 
+// Retail: 0x062981e0
 bool CEGun::SetTarget(CSimple* target, unsigned short subID)
 {
-    // RVA 0x381e0: re-aims the turret at once when it has joints and no fresh target point.
+    // Re-aims the turret at once when it has joints and no fresh target point.
     CSimple* current = DecodeLockWatchable(m_LockWatcher.Target());
     if (target == current && subID == m_LockSubID)
         return false;
@@ -479,9 +485,10 @@ void CEGun::GetTarget(CSimple*& outTarget, unsigned short& outSubID) const
     outSubID = m_LockSubID;
 }
 
+// Retail: 0x06298470
 void CEGun::SetTargetPoint(Vector const& point)
 {
-    // RVA 0x38470: stored relative to the turret origin.
+    // Stored relative to the turret origin.
     Vector origin = GetTurretOrigin();
     m_TargetPoint.x = point.x - origin.x;
     m_TargetPoint.y = point.y - origin.y;
@@ -489,16 +496,17 @@ void CEGun::SetTargetPoint(Vector const& point)
     m_TargetPointAge = 0.0f;
 }
 
+// Retail: 0x06297120
 bool CEGun::Update(float dt, unsigned flags)
 {
-    // FUN_06297120: turret aim, then the seeker lock.
+    // Turret aim, then the seeker lock.
     if (!CELauncher::Update(dt, flags))
         return false;
 
     if (m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE ||
         m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE)
     {
-        // FST stores float age, but the following comparison retains the unrounded sum.
+        // The age is stored as a float, but the comparison below uses the unrounded sum.
         double const newAge = (double)(dt) + m_TargetPointAge;
         m_TargetPointAge = (float)(newAge);
         float yawRad = -0.0f;
@@ -544,7 +552,7 @@ bool CEGun::Update(float dt, unsigned flags)
             m_LockElapsed = 0.0f;
             return true;
         }
-        // FUN_06297560: an unbound pitch is within.
+        // An unbound pitch is within.
         if (m_Pitch.IsWithin(SEE_TARGET_ANGLE))
             increment = true;
     }
@@ -556,7 +564,7 @@ bool CEGun::Update(float dt, unsigned flags)
     return true;
 }
 
-// The joint walk inlined in CEGun::Connect and CEGun::LocateJoints. The root's relative block is
+// The joint walk of CEGun::Connect and CEGun::LocateJoints. The root's relative block is
 // dereferenced with no null test; a revolute root is the yaw joint, and the last revolute child
 // is the pitch joint.
 void CEGun::BindTurretJoints(long root)
@@ -594,7 +602,7 @@ void CEGun::Disconnect()
 // Retail: 0x06297c70
 void CEGun::ComputeTurretFrame()
 {
-    // m_TurretFrame = Transpose(ConnOri) * [PitchAxisWS | YawAxisWS | PitchAxisWS x YawAxisWS],
+    // m_TurretFrame = transpose(connOri) * [pitchAxisWS | yawAxisWS | pitchAxisWS x yawAxisWS],
     // i.e. the turret basis relative to the connector, not a world matrix. The two fallbacks
     // read different sources: unbound yaw uses the root's relative rest orientation, unbound
     // pitch the root's raw instance orientation. No null tests anywhere.
@@ -603,7 +611,7 @@ void CEGun::ComputeTurretFrame()
     Matrix const connOri = *DALib::g_Engine->GetInstanceOrientation(conn);
 
     // Bound yaw: the root's relative axis; unbound: (0,1,0) through the rest orientation. Either
-    // way it then goes through ConnOri.
+    // way it then goes through connOri.
     Vector localYaw;
     if (m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE)
     {
@@ -650,7 +658,7 @@ void CEGun::ComputeTurretFrame()
     crossAxisWS.z = (float)((double)(yawAxisWS.y) * pitchAxisWS.x -
                                        (double)(pitchAxisWS.y) * yawAxisWS.x);
 
-    // FUN_06284f70 (the 9-float Matrix ctor) fed ConnOri transposed.
+    // The 9-float Matrix ctor fed connOri transposed.
     Matrix const connOriT(connOri.e[0][0], connOri.e[1][0], connOri.e[2][0],
                           connOri.e[0][1], connOri.e[1][1], connOri.e[2][1],
                           connOri.e[0][2], connOri.e[1][2], connOri.e[2][2]);
@@ -662,11 +670,11 @@ void CEGun::ComputeTurretFrame()
     m_TurretFrame = frame;
 }
 
+// Retail: 0x06297fc0
 void CEGun::DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPitch) const
 {
-    // FUN_06297fc0: Dir in the transposed (ConnOri * m_TurretFrame) frame, then yaw = atan2(x, -z)
-    // and pitch = atan(y / hypot(x, z)) through x87 FPATAN (math engine DAT_063fc184). No null
-    // tests.
+    // dir in the transposed (connOri * m_TurretFrame) frame, then yaw = atan2(x, -z) and
+    // pitch = atan(y / hypot(x, z)) through the x87 arctangent. No null tests.
     long conn = GetParentConnector(false);
     const Matrix* ori = DALib::g_Engine->GetInstanceOrientation(conn);
     Matrix connOri(ori->e[0][0], ori->e[0][1], ori->e[0][2], ori->e[1][0], ori->e[1][1], ori->e[1][2], ori->e[2][0], ori->e[2][1], ori->e[2][2]);
@@ -687,17 +695,18 @@ void CEGun::DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPit
     outPitch = X87AtanF((double)(local.y) / horiz);
 }
 
+// Retail: 0x062980d0
 void CEGun::LocateJoints()
 {
-    // FUN_062980d0: Connect's joint walk without the CELauncher::Connect gate. Referenced only
-    // by its export.
+    // Connect's joint walk without the CELauncher::Connect gate. Referenced only by its export.
     BindTurretJoints(GetRootIndex());
     ComputeTurretFrame();
 }
 
+// Retail: 0x06297b20
 Vector CEGun::GetTurretOrigin() const
 {
-    // FUN_06297b20. No null tests.
+    // No null tests.
     if (m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE)
     {
         // The pitch joint's world position minus its oriented relative child position.
@@ -718,9 +727,10 @@ Vector CEGun::GetTurretOrigin() const
     return *DALib::g_Engine->GetInstancePosition(GetRootIndex());
 }
 
+// Retail: 0x06297b00
 bool CEGun::IsJointInMotion() const
 {
-    // FUN_06297b00. Despite the export's name, this is true when both joints have settled.
+    // Despite the export's name, this is true when both joints have settled.
     return m_Yaw.IsSettled() && m_Pitch.IsSettled();
 }
 
@@ -729,9 +739,10 @@ bool CEGun::IsMovable() const
     return !(m_Yaw.GetEngineIndex() == INVALID_ENGINE_INSTANCE && m_Pitch.GetEngineIndex() == INVALID_ENGINE_INSTANCE);
 }
 
+// Retail: 0x06298e70
 float CEGun::GetMunitionRange() const
 {
-    // FUN_06298e70. No null or class tests.
+    // No null or class tests.
     if (IsDestroyed())
         return 0.0f;
     Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
@@ -740,9 +751,10 @@ float CEGun::GetMunitionRange() const
     return GunArch()->GetMunitionRange();
 }
 
+// Retail: 0x06298ee0
 float CEGun::GetSecondsTillLock() const
 {
-    // FUN_06298ee0: clamped at 0 (NaN passes through). No null or class tests.
+    // Clamped at 0 (NaN passes through). No null or class tests.
     Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
     if (proj->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return 0.0f;
@@ -752,9 +764,10 @@ float CEGun::GetSecondsTillLock() const
     return (float)(remaining);
 }
 
+// Retail: 0x062984d0
 bool CEGun::CanSeeTargetPoint(Vector const& point, float angle) const
 {
-    // FUN_062984d0. No zero-length guard: a zero Delta gives a NaN dot, which is false.
+    // No zero-length guard: a zero delta gives a NaN dot, which is false.
     // x and y stay unrounded; z is rounded but its unrounded value feeds one factor of z*z.
     Vector muzzle = GetBarrelPosWS(0);
     double const dx = (double)(point.x) - muzzle.x;
@@ -780,7 +793,7 @@ bool CEGun::CanSeeTargetObject(float angle) const
     if (DecodeLockWatchable(m_LockWatcher.Target()) == nullptr)
         return false;
 
-    // A turret without a fresh target point answers from its joints alone (pi is DAT_0639d208).
+    // A turret without a fresh target point answers from its joints alone.
     if ((m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE || m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE) &&
         TARGET_POINT_HOLD < m_TargetPointAge)
     {
@@ -791,7 +804,6 @@ bool CEGun::CanSeeTargetObject(float angle) const
         return true;
     }
 
-    // CanSeeTargetPoint is inlined here in retail.
     Vector lead;
     if (!ComputeTgtLeadPosition(lead))
         return false;
@@ -801,9 +813,9 @@ bool CEGun::CanSeeTargetObject(float angle) const
 // Helpers local to this file.
 namespace
 {
-    // One joint's leg of CEGun::CanPointAt (inlined twice). The window [-Angle, Angle] is widened
-    // by a bound joint's limits (no null test), the low end rounded to float, then normalised by
-    // steps of 2pi (DAT_0639c9e8) so Lo <= 0 <= Hi. NaN fails.
+    // One joint's leg of CEGun::CanPointAt. The window [-angle, angle] is widened by a bound
+    // joint's limits (no null test), the low end rounded to float, then normalised by steps of
+    // 2pi so lo <= 0 <= hi. NaN fails.
     bool JointWindowContains(int engineIndex, float angle, float negAngle, float value)
     {
         float lo = negAngle;
@@ -839,7 +851,6 @@ bool CEGun::CanPointAt(Vector const& point, float angle) const
     dir.x = point.x - origin.x;
     dir.y = point.y - origin.y;
     dir.z = point.z - origin.z;
-    // DecomposeJointMotion is inlined here in retail.
     float yawRad = 0.0f;
     float pitchRad = 0.0f;
     DecomposeJointMotion(dir, yawRad, pitchRad);
@@ -853,9 +864,10 @@ bool CEGun::CanPointAt(Vector const& point, float angle) const
     return true;
 }
 
+// Retail: 0x06298750
 bool CEGun::GetTargetObjectPos(Vector& out) const
 {
-    // FUN_06298750. Out is untouched on false.
+    // out is untouched on false.
     CSimple* target = DecodeLockWatchable(m_LockWatcher.Target());
     if (target == nullptr)
         return false;
@@ -870,11 +882,12 @@ bool CEGun::GetTargetObjectPos(Vector& out) const
     return true;
 }
 
+// Retail: 0x06298f40
 bool CEGun::ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float speed,
                              float& outTime)
 {
-    // FUN_06298f40. Only the quadratic coefficient and the roots are rounded to float; the rest
-    // stays on the x87 stack.
+    // Only the quadratic coefficient and the roots are rounded to float; the rest stays
+    // unrounded (x87).
     double const dot = (double)(relPos.y) * relVel.y +
                        (double)(relPos.z) * relVel.z +
                        (double)(relPos.x) * relVel.x;
@@ -889,21 +902,22 @@ bool CEGun::ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float s
     if (!(disc >= 0.0))
         return false;
     double const root = sqrt(disc);
-    double const inv = 1.0 / vel2; // retail has no zero-denominator guard
+    double const inv = 1.0 / vel2; // no zero-denominator guard, as in the original
     float const t1 = (float)((root - dot) * inv);
     float const t2 = (float)((-dot - root) * inv);
     bool const firstPositive = t1 > 0.0f;
     bool const secondPositive = t2 > 0.0f;
     if (!firstPositive && !secondPositive)
         return false;
-    // Both positive: the smaller, T2 on a tie or NaN.
+    // Both positive: the smaller, t2 on a tie or NaN.
     outTime = firstPositive && (!secondPositive || t1 < t2) ? t1 : t2;
     return true;
 }
 
+// Retail: 0x06298b10
 bool CEGun::ComputeTgtLeadPosition(Vector& out) const
 {
-    // FUN_06298b10. Out is written only on the true paths.
+    // out is written only on the true paths.
     CSimple* target = DecodeLockWatchable(m_LockWatcher.Target());
     if (target == nullptr)
         return false;
@@ -953,29 +967,33 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
         out = tgtPos;
         return true;
     }
-    // Retail leads with the relative velocity (target minus shooter); product unrounded.
+    // Leads with the relative velocity (target minus shooter), as in the original; product
+    // unrounded.
     out.x = (float)((double)(relVel.x) * time + tgtPos.x);
     out.y = (float)((double)(relVel.y) * time + tgtPos.y);
     out.z = (float)((double)(relVel.z) * time + tgtPos.z);
     return true;
 }
 
-// Exported constant (ordinal 2046, .rdata 0x0639cedc).
+// Exported constant.
 float const CEGun::TARGET_POINT_VALID_TIME = 2.0f;
 
+// Retail: 0x0629fb90
 Archetype::CGunArchetype const* CEGun::GunArch() const
 {
     return static_cast<Archetype::CGunArchetype const*>(m_Arch);
 }
 
+// Retail: 0x062969c0
 Archetype::CMunitionArchetype const* CEGun::MunitionArch() const
 {
     return static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
 }
 
+// Retail: 0x06298170
 void CEGun::LoseJoints()
 {
-    // FUN_06298170: JointChannel's ctor body inlined per joint (the vftable is left alone).
+    // CJointChannel's initial state per joint.
     if (m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE)
         AnimDB::Rem(&m_Yaw);
     m_Yaw.Reset();

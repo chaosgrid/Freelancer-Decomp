@@ -8,8 +8,7 @@
 #include "Common/StrafeDir.h"
 #include "IVP/ivp_controller.h"
 
-// CSteering — ship steering controller (pitch/yaw/roll torques) (0x5b5e0)
-// Retail size 0x28 (port 0x24).
+// CSteering — ship steering controller (pitch/yaw/roll torques)
 class COMMON_API CSteering : public CPhysControllerEquip
 {
 public:
@@ -22,33 +21,31 @@ public:
 
     bool Activate(bool on);
     bool IsActive() const;
-    // .text:062bb610: the product is left unrounded in ST0 and every retail caller (CShip,
-    // 062b3d25..062b4717) FDIVs it directly, hence double.
+    // The product is left unrounded and every caller in CShip divides by it directly, hence
+    // double.
     double GetAxisSteeringTorque(unsigned axis, float factor) const;
     Vector const& GetAxisThrottle() const;
     void SetAxisThrottle(Vector const& throttle);
     void SetOwner(CShip* ship);
 
 protected:
-    // .text:062bb7c0 (ordinal 2446, protected virtual, slot 4). When IsControllerEnabled(),
-    // bActive and m_AxisThrottle is non-zero: the throttle is taken into the ship's frame
-    // (CI3DMathEngine::InverseRotate), scaled per axis by Archetype::Ship::SteeringTorque{X,Y,Z},
-    // rotated back out (CI3DMathEngine::Rotate) and applied with PhySys::Controller::rotate.
+    // When IsControllerEnabled(), m_Active and m_AxisThrottle is non-zero: the throttle is
+    // taken into the ship's frame (CI3DMathEngine::InverseRotate), scaled per axis by the ship
+    // archetype's SteeringTorqueX/Y/Z, rotated back out (CI3DMathEngine::Rotate) and applied
+    // with PhySys::CController::Rotate.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    // ?AXIS_CHANGE_THRESHOLD@CSteering@@1MB: protected static.
+    // Protected static, as in the original.
     static float const AXIS_CHANGE_THRESHOLD;
 
 private:
     CShip* m_OwnerShip;
-    bool m_Active;            // +0x14 (retail +0x18)  (+0x15..+0x17 alignment padding, never
-                              // written)
+    bool m_Active;
     Vector m_AxisThrottle;
 };
 
-// CNudgeEngine — lightweight controller that applies a nudge vector to a ship (0x5b7e0)
-// Retail size 0x28 (port 0x24).
+// CNudgeEngine — lightweight controller that applies a nudge vector to a ship
 class COMMON_API CNudgeEngine : public CPhysControllerEquip
 {
 public:
@@ -66,25 +63,23 @@ public:
     void SetOwner(CShip* ship);
 
 protected:
-    // .text:062ad340 (ordinal 2444, protected virtual, slot 4). When IsControllerEnabled(),
-    // bActive and m_CurrentNudge is non-zero (length squared compared with 0.0, not with
-    // NUDGE_CHANGE_THRESHOLD): the nudge is rotated into world space (CI3DMathEngine::Rotate by
-    // the ship's transform), scaled by Archetype::Ship::nudgeForce and pushed.
+    // When IsControllerEnabled(), m_Active and m_CurrentNudge is non-zero (length squared
+    // compared with 0.0, not with NUDGE_CHANGE_THRESHOLD): the nudge is rotated into world
+    // space (CI3DMathEngine::Rotate by the ship's transform), scaled by the ship archetype's
+    // NudgeForce and pushed.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    // ?NUDGE_CHANGE_THRESHOLD@CNudgeEngine@@1MB: protected static.
+    // Protected static, as in the original.
     static float const NUDGE_CHANGE_THRESHOLD;
 
 private:
     CShip* m_OwnerShip;
-    bool m_Active;            // +0x14 (retail +0x18)  (+0x15..+0x17 alignment padding, never
-                              // written)
+    bool m_Active;
     Vector m_CurrentNudge;
 };
 
-// CStrafeEngine — strafe thruster controller (0x5b920)
-// Retail size 0x1c (port 0x18).
+// CStrafeEngine — strafe thruster controller
 class COMMON_API CStrafeEngine : public CPhysControllerEquip
 {
 public:
@@ -100,10 +95,10 @@ public:
     void SetOwner(CShip* ship);
 
 protected:
-    // .text:062bb960 (ordinal 2447, protected virtual, slot 4). While m_CurrentStrafe is set:
-    // drains Archetype::Ship::strafePowerUsage * dt from CShip::m_ThrustPower (or, when the pool
-    // cannot cover it, drops m_CurrentStrafe to STRAFE_NONE) and pushes strafeForce along -/+ the
-    // ship's X column (Left/Right) or +/- its Y column (Up/Down).
+    // While m_CurrentStrafe is set: drains the ship archetype's StrafePowerUsage * dt from the
+    // ship's thrust power (or, when the pool cannot cover it, drops m_CurrentStrafe to
+    // STRAFE_NONE) and pushes StrafeForce along -/+ the ship's X column (STRAFE_LEFT /
+    // STRAFE_RIGHT) or +/- its Y column (STRAFE_UP / STRAFE_DOWN).
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 

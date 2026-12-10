@@ -9,15 +9,16 @@
 
 class CEShield;
 
-// Listing CEShieldGenerator operator_new(0x60). Type 0x200. CAttachedEquip + m_LinkedShield +0x4c.
+// A shield generator: attached equipment that adds its capacity to a linked CEShield and
+// recharges it from the owner's power.
 class COMMON_API CEShieldGenerator : public CAttachedEquip
 {
 public:
     CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
                       Archetype::CShieldGeneratorArchetype const* arch, bool missionFlag);
-    // 0x3bc50: memberwise copy, then m_LinkedShield as a raw pointer (not re-linked: the
-    // shield's generator list still points at the original, as in CEShield's copy ctor)
-    // plus LastUpdateTime; the +0x54 gap is not copied.
+    // Memberwise copy, then m_LinkedShield as a raw pointer (not re-linked: the shield's
+    // generator list still points at the original, as in CEShield's copy ctor) plus
+    // m_LastUpdateTime.
     CEShieldGenerator(CEShieldGenerator const& other);
     virtual ~CEShieldGenerator();
 
@@ -27,45 +28,34 @@ public:
 
     void LinkShield(CEShield* shield);
     bool IsLinked() const;
-    // 0x3cf70. Inverse of LinkShield: if still linked, removes this
+    // Inverse of LinkShield: if still linked, removes this
     // generator from the CEShield's generator list, then clears m_LinkedShield.
     void UnLinkShield();
     static CEShieldGenerator* __cdecl Cast(CEquip* equip);  // retail: cast
     static CEShieldGenerator const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;
     CEShield* GetLinkedShield() const { return m_LinkedShield; }
     void SetLinkedShield(CEShield* shield) { m_LinkedShield = shield; }
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     CEShield* m_LinkedShield;
-    // The original has a float here (+0x50) that the constructor zeroes and the copy
+    // The original has a float here that the constructor zeroes and the copy
     // constructor copies; nothing reads it.
-    double m_LastUpdateTime;             // +0x58: Timing::GetGlobalTime() snapshot; Update()
-                                        // computes its OWN Dt from (Now - LastUpdateTime)
-                                        // instead of trusting the Dt parameter it's passed.
+    // Timing::GetGlobalTime() snapshot; Update() computes its own dt from the time since then
+    // instead of using its dt parameter.
+    double m_LastUpdateTime;
 };
 
-// Listing CEShield operator_new(0x88). Type 0x100. Built in link_shields, not alloc_equip.
-// Base is CAttachedEquip: the ctor (0x3bd70) calls CAttachedEquip::CAttachedEquip, the copy
-// ctor (0x3ba70) stamps the CEquip/CExternalEquip/CAttachedEquip tables in turn, and the
-// dtor and Update/Connect/Disconnect call the CAttachedEquip versions. Vtable .rdata
-// 0x0639d50c; its +0x44 slot is CEquip::GetRelativeHealth.
-//
-// CEShieldIntruderChecker: RTTI .?AVCEShieldIntruderChecker@@ (COL .rdata:063a7dc0, bases
-// itself + PhySys::CObjectCB), vftable .rdata:0639d6a8 with two slots. Not exported. Retail
-// code only ever destroys one (the vptr store at 0629bf7e/0629c160 is the inlined destructor
-// in ~CEShield/CEShield::Destroy); no constructor or other writer of CEShield+0x80 exists in
-// Common.dll (the ctor zeroes it, the copy ctor copies it), so the checker is never created
-// in retail and every path below is dead there. Ported 1:1 anyway.
-// Retail size 0x10.
+// CEShieldIntruderChecker: a phantom callback that counts the objects inside a shield. Not
+// exported. Common.dll only ever destroys one; nothing creates it (the CEShield ctor zeroes
+// m_IntruderChecker, the copy ctor copies it), so every path below is dead in the original.
+// Kept anyway.
 class CEShieldIntruderChecker : public PhySys::CObjectCB
 {
 public:
-    // INC [this+0xc] (an intruder entered the phantom).
+    // An intruder entered the phantom: IntruderCount + 1.
     virtual void Added(CObject* obj) override;
-    // DEC [this+0xc] (an intruder left it).
+    // An intruder left it: IntruderCount - 1.
     virtual void Deleted(CObject* obj) override;
     // (re)build the phantom on the shield's geometry.
     void Attach(CEShield* shield);
@@ -74,50 +64,51 @@ public:
     void SetPhantom(void* value) { m_Phantom = value; }
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    // The original has 4 bytes here (+0x04) that nothing writes or reads.
-    void* m_Phantom;      // +0x08  PhySys phantom handle
+    // The original has 4 bytes here that nothing writes or reads.
+    void* m_Phantom;      // PhySys phantom handle
 public:
-    int IntruderCount;  // +0x0c  -1 while torn down, 0 after Attach, +1/-1 per intruder
+    int IntruderCount;  // -1 while torn down, 0 after Attach, +1/-1 per intruder
 };
 
+// The shield: its hit points and limits come from the linked CEShieldGenerators; it goes
+// offline at a health threshold and comes back after a rebuild time. Built in LinkShields.
 class COMMON_API CEShield : public CAttachedEquip
 {
 public:
     CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldArchetype const* arch,
              bool missionFlag);
-    // 0x3ba70. Memberwise copy, base level first.
+    // Memberwise copy, base level first.
     CEShield(CEShield const& other);
     virtual ~CEShield();
 
     virtual bool GetEquipDesc(EquipDesc& desc) const;
-    // 0x3bfe0: IsActive() && !IsDisabled() && !IsDestroyed() && m_Online.
+    // IsActive() && !IsDisabled() && !IsDestroyed() && m_Online.
     virtual bool IsFunctioning() const override;
-    // 0x3c020. If not currently functioning but active and CanActivate() holds,
+    // If not currently functioning but active and CanActivate() holds,
     // fires INotify::SHIELD_CAN_REACTIVATE and brings the shield back online via
-    // Activate_Internal(true), then forwards to CAttachedEquip::Update.
+    // ActivateInternal(true), then forwards to CAttachedEquip::Update.
     virtual bool Update(float dt, unsigned flags) override;
     virtual void Destroy() override;
-    // 0x3c190. CEquip::Activate(bOn) first; if now active, tries
-    // CanActivate()/Activate_Internal(true); if now inactive and still online, deactivates via
-    // Activate_Internal(false).
+    // CEquip::Activate(on) first; if now active, tries
+    // CanActivate()/ActivateInternal(true); if now inactive and still online, deactivates via
+    // ActivateInternal(false).
     virtual bool Activate(bool on) override;
-    // 0x3c2d0. Clamps to m_MaxHitPoints, sets m_CurrentHitPoints, then either fires
-    // SHIELD_WENT_OFFLINE + Activate_Internal(false) (a functioning shield's relative health
+    // Clamps to m_MaxHitPoints, sets m_CurrentHitPoints, then either fires
+    // SHIELD_WENT_OFFLINE + ActivateInternal(false) (a functioning shield's relative health
     // dropped to/below m_OfflineThreshold; also arms the m_OfflineEndTime cooldown) or
-    // SHIELD_CAN_REACTIVATE + Activate_Internal(true) (an inactive-but-active shield recovered
+    // SHIELD_CAN_REACTIVATE + ActivateInternal(true) (an inactive-but-active shield recovered
     // above m_OfflineThreshold) -- the same online/offline pattern as Update/Activate.
     virtual void SetHitPoints(float hit) override;
-    // Returns m_CurrentHitPoints (COMDAT-folded with CEEngine::GetCruiseChargeTimeElapsed).
+    // Returns m_CurrentHitPoints.
     virtual float GetHitPoints() const override;
-    // 0x3c470. CAttachedEquip::Connect(), then flag_part_as_shield on the owner's part for
-    // the root instance, sync the Attachment's collisions to m_Online, and publish the
+    // CAttachedEquip::Connect(), then FlagPartAsShield on the owner's part for
+    // the root instance, sync the attachment's collisions to m_Online, and publish the
     // shield's physical sphere as the root instance's engine extent
-    // (IEngine::SetInstanceExtent, with the rounded Radius local).
+    // (IEngine::SetInstanceExtent, with the radius rounded to float).
     virtual bool Connect(char const* hpName) override;
-    // Listing 0x3ba00 (ICF-shared "xor al,al; ret"): a shield is never lootable.
+    // A shield is never lootable.
     virtual bool IsLootable() const override;
-    // Listing 0x8d730 (ICF-shared bare "ret 4"): a shield ignores sub-object fate.
+    // A shield ignores sub-object fate.
     virtual void SetFate(DamageEntry::SubObjFate fateValue) override;
     static CEShield* __cdecl Cast(CEquip* equip);  // retail: cast
     static CEShield const* __cdecl Cast(CEquip const* equip);  // retail: cast
@@ -125,11 +116,10 @@ public:
     float GetOfflineThreshold() const;
     float GetOfflineRebuildTime() const;
     Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;
-    // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CShieldArchetype const* ShieldArch() const;
-    // 0x3c9b0: average, over Gens, of WeaponModDBGetShieldMod(WeaponType.Id,
-    // Gen->Arch->shieldType.Id) -- see Fuse.h. Defaults to 1.0 with no generators.
-    // Returns double: retail leaves the average unrounded in ST0 (.text:0629ca29 FDIVR; RET).
+    // Average, over m_Gens, of WeaponModDBGetShieldMod(weaponType.ID, the generator
+    // archetype's ShieldType.ID) -- see Fuse.h. Defaults to 1.0 with no generators.
+    // Returns double: the average is left unrounded.
     double GetWeaponModifier(IDString const& weaponType) const;
 
 protected:
@@ -138,46 +128,40 @@ protected:
     friend class CEShieldGenerator;
 
     virtual void Disconnect() override;
-    // ?AddGen@CEShield@@IAEXPAVCEShieldGenerator@@@Z / ?RemGen@... (protected).
     void AddGen(CEShieldGenerator* gen);
     void RemGen(CEShieldGenerator* gen);
-    // 0x3ca50 (?CanActivate@CEShield@@IBE_NXZ). Out-of-line twin of the identical
-    // condition inlined into the ctor/Update/Activate/SetHitPoints: not in the post-damage
-    // cooldown window, relative health above m_OfflineThreshold, and (if ever allocated) the
-    // intruder-checker phantom idle.
+    // Not in the post-damage cooldown window, relative health above m_OfflineThreshold, and
+    // (if ever allocated) the intruder-checker phantom idle.
     bool CanActivate() const;
-    // 0x3cad0 (?Activate_Internal@CEShield@@IAE_N_N@Z). Flips m_Online via
-    // Attachment->EnableCollisions(bOn) + Notify(SHIELD_OFFLINE_STATE_CHANGED, &m_Online); a no-op
-    // if m_Online already equals bOn. Warns (does not crash) when called with no Attachment.
+    // Flips m_Online via GetAttachment()->EnableCollisions(on) +
+    // Notify(SHIELD_OFFLINE_STATE_CHANGED, &m_Online); a no-op if m_Online already equals on.
+    // Warns (does not crash) when called with no attachment.
     bool ActivateInternal(bool on);  // retail: Activate_Internal
 
 public:
-    // Listing 0x3c950: if the checker exists, Attach(this) and set its phantom's collision
-    // state to !m_Online.
+    // If the checker exists, Attach(this) and set its phantom's collision state to !m_Online.
     void AttachIntruderChecker();
-    // Listing 0x3c980: if the checker exists, count = -1, destroy its phantom, phantom = 0.
+    // If the checker exists, count = -1, destroy its phantom, phantom = 0.
     void DestroyIntruderChecker();
-    // 0x3caa0 (?ShieldBatteryBoost@CEShield@@QAEXM@Z). If m_MaxHitPoints > 0, clears
-    // the post-damage cooldown window (m_OfflineEndTime = 0) and adds Amount to m_CurrentHitPoints
-    // via SetHitPoints (vtable+0x40), re-running the online/offline check.
+    // If m_MaxHitPoints > 0, clears the post-damage cooldown window (m_OfflineEndTime = 0) and
+    // sets the hit points to amount (an absolute value, not an increment) via SetHitPoints,
+    // re-running the online/offline check.
     void ShieldBatteryBoost(float amount);
     Archetype::CShieldGeneratorArchetype* GetDominantGenArch() const { return m_DominantGenArch; }
 
 private:
-    unsigned char m_Online;         // +0x4c (+0x4d..+0x4f: alignment)
-    float m_CurrentHitPoints;         // +0x50 (CEShield::GetHitPoints() override)
-    // +0x54..+0x57: alignment before the double.
-    double m_OfflineEndTime;          // +0x58, compared against Timing::GetGlobalTime()
-    unsigned char m_MissionFlagCopy;  // +0x60: ctor's bMissionFlag argument, never read (+0x61..+0x63: alignment)
-    std::vector<CEShieldGenerator*>* m_Gens; // +0x64 heap; retail VC6 vector at +0x64
-    unsigned char m_Opaque68[8];      // +0x68 .. +0x6f: rest of retail's inline vector block
-    // AddGen (0x3c5e0): the linked generator with the highest
-    // Arch->Toughness (Archetype::AttachedEquipment+0x84). Retail stores the WINNING
-    // GENERATOR'S ARCHETYPE pointer here, not the CEShieldGenerator* itself.
+    unsigned char m_Online;
+    float m_CurrentHitPoints;         // returned by GetHitPoints()
+    double m_OfflineEndTime;          // compared against Timing::GetGlobalTime()
+    unsigned char m_MissionFlagCopy;  // the ctor's missionFlag argument, never read
+    std::vector<CEShieldGenerator*>* m_Gens; // heap-allocated
+    unsigned char m_Opaque68[8];      // the rest of the original's vector block; unused
+    // Set by AddGen: the archetype of the linked generator with the highest Toughness (the
+    // archetype, not the CEShieldGenerator itself).
     Archetype::CShieldGeneratorArchetype* m_DominantGenArch;
     float m_OfflineThreshold;
     float m_OfflineRebuildTime;
     float m_MaxHitPoints;
-    // See CEShieldIntruderChecker above (never created by retail code).
+    // See CEShieldIntruderChecker above (never created).
     CEShieldIntruderChecker* m_IntruderChecker;
 };

@@ -39,7 +39,7 @@ CEPower::CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArch
                  bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_POWER, ownerObj, equipID, archObj, missionFlag)
 {
-    // The non-virtual CEquip::Activate (.text:0629f378).
+    // The non-virtual CEquip::Activate.
     CEquip::Activate(true);
 }
 
@@ -49,24 +49,25 @@ CEPower::CEPower(CEPower const& other)
 {
 }
 
+// Retail: 0x0629f3b0
 CEPower::~CEPower()
 {
-    // RVA 0x3f3b0: the non-virtual CEquip::Destroy(), so CEquipManager's plain deletes still
-    // notify.
+    // The non-virtual CEquip::Destroy(), so EquipManager's plain deletes still notify.
     CEquip::Destroy();
 }
 
+// Retail: 0x0629f410
 bool CEPower::Update(float dt, unsigned flags)
 {
-    // RVA 0x3f410: GetChargeRate inlined (IsDestroyed re-tested). The sums are compared
-    // unrounded; equal, above or NaN store the cap.
+    // The rates are read as in GetChargeRate, with IsDestroyed tested again. The sums are
+    // compared unrounded; equal, above or NaN store the cap.
     if (IsFunctioning())
     {
         float const chargeRate = IsDestroyed() ? 0.0f : PowerArch()->ChargeRate;
         double const newPower = (double)(chargeRate) * dt + m_Owner->GetPower();
         m_Owner->SetPower((newPower < m_Owner->GetMaxPower()) ? (float)(newPower) : m_Owner->GetMaxPower());
 
-        // The thrust capacitor exists only on ships (Owner is null-tested only here).
+        // The thrust capacitor exists only on ships (m_Owner is null-tested only here).
         if (m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
         {
             float const thrustChargeRate =
@@ -79,9 +80,10 @@ bool CEPower::Update(float dt, unsigned flags)
     return CEquip::Update(dt, flags);
 }
 
+// Retail: 0x06294b40
 float CEPower::GetChargeRate() const
 {
-    // FUN_06294b40; no Arch null or class test (likewise below).
+    // No m_Arch null or class test (likewise below).
     if (IsDestroyed())
         return 0.0f;
     return PowerArch()->ChargeRate;
@@ -120,7 +122,6 @@ CEPower* __cdecl CEPower::Cast(CEquip* equip)
 
 CEPower const* __cdecl CEPower::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast(const_cast<CEquip*>(equip));
 }
 

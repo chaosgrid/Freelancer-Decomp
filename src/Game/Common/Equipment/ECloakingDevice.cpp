@@ -35,37 +35,39 @@
 
 using namespace CmnCequip;
 
+// Retail: 0x06294460
 CECloakingDevice::CECloakingDevice(CEqObj* ownerObj, unsigned short equipID,
                                    Archetype::CCloakingDeviceArchetype const* archObj, bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_CLOAK, ownerObj, equipID, archObj, missionFlag)
     , m_FadeTarget(0)
     , m_BaselineState(0)
 {
-    // FUN_06294460. The pad bytes +0x52/+0x53 are not written; the timer is set only by
-    // Activate and then overwritten with cloakOutTime.
+    // The timer is set only by Activate and then overwritten with CloakOutTime.
     Activate(true);
     m_CloakTimer = CloakArch()->CloakOutTime;
 }
 
+// Retail: 0x06292fb0
 CECloakingDevice::CECloakingDevice(CECloakingDevice const& other)
     : CAttachedEquip(other)
     , m_CloakTimer(other.m_CloakTimer)
     , m_FadeTarget(other.m_FadeTarget)
     , m_BaselineState(other.m_BaselineState)
 {
-    // RVA 0x32fb0. The pad bytes +0x52/+0x53 are not copied.
 }
 
+// Retail: 0x06294520
 CECloakingDevice::~CECloakingDevice()
 {
-    // RVA 0x34520: the non-virtual CExternalEquip::Destroy(); ~CAttachedEquip does the rest.
+    // The non-virtual CExternalEquip::Destroy(); ~CAttachedEquip does the rest.
     CExternalEquip::Destroy();
 }
 
+// Retail: 0x06294660
 bool CECloakingDevice::Update(float dt, unsigned flags)
 {
-    // FUN_06294660. The fade compare uses the unrounded sum (x87); only a strictly greater,
-    // ordered sum settles the fade. The tail is CAttachedEquip::Update inlined.
+    // The fade compare uses the unrounded sum (x87); only a strictly greater, ordered sum
+    // settles the fade. The tail repeats CAttachedEquip::Update.
     if (!IsDestroyed() && m_FadeTarget != m_BaselineState)
     {
         Archetype::CCloakingDeviceArchetype const* cloakingArch = CloakArch();
@@ -85,14 +87,15 @@ bool CECloakingDevice::Update(float dt, unsigned flags)
     return CExternalEquip::Update(dt, flags);
 }
 
+// Retail: 0x06294770
 bool CECloakingDevice::Activate(bool active)
 {
-    // FUN_06294770. Mid-fade, the timer is rescaled from the unrounded cloak_percent (x87).
+    // Mid-fade, the timer is rescaled from the unrounded CloakPercent (x87).
     if (IsActive() == active)
         return active;
 
     bool const result = CEquip::Activate(active);
-    unsigned char const newFadeTarget = this->m_Active; // CEquip::bActive, post-toggle
+    unsigned char const newFadeTarget = this->m_Active; // CEquip::m_Active after the toggle
     unsigned char const oldFadeTarget = m_FadeTarget;
     if (oldFadeTarget == newFadeTarget)
         return result;
@@ -112,9 +115,10 @@ bool CECloakingDevice::Activate(bool active)
     return result;
 }
 
+// Retail: 0x062945d0
 double CECloakingDevice::CloakPercent() const
 {
-    // FUN_062945d0. A fade time not greater than 0.001 (or NaN) counts as instant. The result
+    // A fade time not greater than 0.001 (or NaN) counts as instant. The result
     // is left unrounded (x87).
     if (m_FadeTarget == m_BaselineState)
         return (m_BaselineState != 0) ? 1.0f : 0.0f;

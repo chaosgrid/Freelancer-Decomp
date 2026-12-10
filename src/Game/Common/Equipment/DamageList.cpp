@@ -34,23 +34,24 @@ bool DamageEntry::operator!=(DamageEntry const& other) const
     return !(*this == other);
 }
 
+// Retail: 0x062bbb90
 bool DamageEntry::operator<(DamageEntry const& other) const
 {
-    // FUN_062bbb90. Retail quirk kept: operator< and operator> are swapped (this one is
-    // "greater than").
+    // As in the original, operator< and operator> are swapped (this one is "greater than").
     return other.SubObjID < SubObjID;
 }
 
+// Retail: 0x062bbbb0
 bool DamageEntry::operator>(DamageEntry const& other) const
 {
-    // FUN_062bbbb0. Swapped with operator<, see above.
+    // Swapped with operator<, see above.
     return SubObjID < other.SubObjID;
 }
 
+// Retail: 0x062bbce0
 char const* DamageEntry::FateToString(SubObjFate value)
 {
-    // FUN_062bbce0, ICF-folded with DamageList::DmgCauseToString: returns .rdata:0639ed24 "???"
-    // for every value.
+    // Returns "???" for every value.
     (void)value;
     return "???";
 }
@@ -59,6 +60,7 @@ char const* DamageEntry::FateToString(SubObjFate value)
 // DamageList
 // ============================================================================
 
+// Retail: 0x06280f70
 DamageList::DamageList()
     : Count(0)
     , Destroyed(false)
@@ -66,8 +68,6 @@ DamageList::DamageList()
     , InflictorID(0)
     , InflictorOwner(0)
 {
-    // FUN_06280f70. Retail allocates the VC6 std::list sentinel node here. Count/m_Destroyed/
-    // Cause/InflictorId/inflictorOwner are +0x08/+0x0c/+0x10/+0x14/+0x18.
 }
 
 // Retail: 0x06280fc0
@@ -98,12 +98,13 @@ DamageList& DamageList::operator=(DamageList const& other)
 
 DamageList::~DamageList()
 {
-    // Retail frees the list nodes; std::list's own destructor does that here.
+    // std::list's own destructor frees the nodes.
 }
 
+// Retail: 0x062bbc00
 void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEntry::SubObjFate fate)
 {
-    // FUN_062bbc00. One entry per SubObjId, unbounded list. An existing entry keeps
+    // One entry per SubObjID, unbounded list. An existing entry keeps
     // min(HitPts) and the more severe (higher) Fate.
     bool found = false;
     for (DamageEntry& entry : Entries)
@@ -128,14 +129,15 @@ void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEnt
         ++Count;
     }
 
-    // SubObjId 1 is the root/hull: hull at or below zero marks the object destroyed.
+    // SubObjID 1 is the root/hull: hull at or below zero marks the object destroyed.
     if (subObjID == 1 && hitPts <= 0.0f)
         Destroyed = true;
 }
 
+// Retail: 0x062bbbd0
 float DamageList::GetHitPtsLeft(unsigned short subObjID) const
 {
-    // FUN_062bbbd0. -1.0f (DamageEntry's default) when there is no entry.
+    // -1.0f (DamageEntry's default) when there is no entry.
     for (DamageEntry const& entry : Entries)
     {
         if (entry.SubObjID == subObjID)
@@ -150,10 +152,9 @@ DamageCause DamageList::GetCause() const
     return Cause;
 }
 
+// Retail: 0x06332f50
 void DamageList::SetCause(DamageCause newCause)
 {
-    // FUN_06332f50 (ICF-folded with TRANode::set_default_mask,
-    // StateMachineMessage::set_delivery_state, EquipDesc::set_status)
     Cause = newCause;
 }
 
@@ -196,16 +197,16 @@ bool DamageList::IsInflictorAPlayer() const
     return InflictorOwner != 0;
 }
 
+// Retail: 0x062bbce0
 char const* DamageList::DmgCauseToString(DamageCause value)
 {
-    // FUN_062bbce0, ICF-folded with DamageEntry::FateToString: returns .rdata:0639ed24 "???"
-    // for every value; Common.dll has no per-value strings.
+    // Returns "???" for every value; Common.dll has no per-value strings.
     (void)value;
     return "???";
 }
 
 // ===========================================================================
-// Retail Common.dll exports all 55 members of its VC6 std::list<DamageEntry>; the port exports
-// the modern instantiation. The importing declaration is in DamageList.h.
+// Common.dll exports its std::list<DamageEntry> instantiation. The importing declaration is in
+// DamageList.h.
 // ===========================================================================
 template class COMMON_API std::list<DamageEntry>;
