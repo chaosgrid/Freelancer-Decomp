@@ -1,25 +1,24 @@
-// The Goto behavior: flies the ship to a point or an object with the Move, Face and SplineMove
-// ideas.
+// The Goto behavior: flies the ship to a point or an object with m_Move, m_Face and
+// m_SplineMove.
 //
-// The class is declared in GotoBehavior.h and is the base of FreeFlightBehavior.
-// OnApplyDirective takes a DirectiveGotoOp.
+// The class is declared in GotoBehavior.h and is the base of CFreeFlightBehavior.
+// OnApplyDirective takes a CDirectiveGotoOp.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GotoBehavior.
 
 #include "GotoBehavior.h"
-#include "Common/IObjInspectImpl.h"   // IObjInspect / IObjRW, ObjInspectOf, ObjRwFromWatchable
-#include "Common/Csys.h"          // Transform, Matrix, Acquire3DMathEngine
-#include "Common/SystemManager.h" // SystemManager: CachedPhysicalCenter/Radius, Flags1578, ExternalIface
-#include "X86Math/X86Math.h"              // CI3DMathEngine::TransformMatrix, Vector, Matrix
-#include "Common/PathfindManager.h"      // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
-#include "Port/BitCast.h"                // BitCopy -- the spline control points
+#include "Common/IObjInspectImpl.h"
+#include "Common/Csys.h"
+#include "Common/SystemManager.h"
+#include "X86Math/X86Math.h"
+#include "Common/PathfindManager.h"
+#include "Port/BitCast.h"
 
 #include <cmath>
 #include <cstdint>
-#include "AI/AISteerInternal.h"  // the free AI geometry functions
+#include "AI/AISteerInternal.h"
 
-// FUN_062fd620. Behavior's ctor FUN_062d2020 runs first. The sub-ideas are FUN_062d4e60 (MoveIdea), FUN_062d6750 (FaceIdea) and
-// FUN_062d9bf0 (SplineMoveIdea); m_ProxWatcher is the ProximityWatcher FUN_062c29b0 builds.
+// Retail: 0x062fd620
 CGotoBehavior::CGotoBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_Move()
@@ -33,14 +32,14 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_Flag2eb(0)
     , m_BrakeReverse(0)
     , m_GotoKind(GOTO_KIND_NONE)
-    , m_ActiveTargetPos{}    // not written by retail's ctor; value-initialised (OnApplyDirective/Update write it first)
+    , m_ActiveTargetPos{}    // the original leaves it unset; OnApplyDirective/Update write it first
     , m_Destination{}
     , m_DestinationWatcher()
     , m_Spline()
     , m_ArrivalRange(200.0f)
     , m_MaxSpeed(-1.0f)
     , m_MaxThrottle(1.0f)
-    , m_FarEnoughToCruise(0)    // not written by retail's ctor; Update writes it before any read
+    , m_FarEnoughToCruise(0)    // the original leaves it unset; Update writes it before any read
     , m_CruiseRangePending(1)
     , m_FlyThrough(0)
     , m_Cruising(0)
@@ -48,18 +47,17 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_GotoCruise(0)
     , m_GotoNoCruise(0)
     , m_WaitForFace(1)
-    // Deviation: retail's FUN_062c29b0 zeroes only the watcher's first four dwords and leaves
-    // CruiseSpeedRatio, m_ZoneFlags and PrevZoneFlags uninitialised (as DockBehavior's ctor
-    // does at +0x460/+0x464/+0x468); AllZero zeroes them too because Update reads m_ZoneFlags
-    // (062fe1c4) on a path reachable before FUN_062c2af0 writes it.
+    // The original zeroes only the watcher's target and its two ranges and leaves
+    // CruiseSpeedRatio, ZoneFlags and PrevZoneFlags unset (as CDockBehavior's constructor
+    // does); here AllZero zeroes them too, because Update can read ZoneFlags before
+    // RecomputeZoneFlags writes it.
     , m_ProxWatcher(ProximityWatcher::AllZero())
     , m_GotoOp()
 {
 }
 
-// FUN_062fd7a0 (scalar deleting FUN_062fd780). Retail unwatches six watchers in this order:
-// +0x370, +0x310, +0x204 (m_SplineMove.Face), +0x18c (m_SplineMove.Move), +0xb8 (Face),
-// +0x40 (Move). ~Behavior (FUN_062d2080) chains after.
+// Unwatches the six watchers in the original's order; ~CBehavior chains after.
+// Retail: 0x062fd7a0
 CGotoBehavior::~CGotoBehavior()
 {
     m_ProxWatcher.TargetWatcher.Set(nullptr);
@@ -69,14 +67,8 @@ CGotoBehavior::~CGotoBehavior()
     m_Move.ClearWatcher();
 }
 
-// ============================================================================
-// GotoBehavior's vtable slots (.rdata:063a2284). Sub-objects, from the ctor's LEAs:
-// +0x2c MoveIdea (0x78), +0xa4 FaceIdea (0xc0), +0x164 SplineMoveIdea (0x174, ends +0x2d8).
-// FUN_062d5a10 and FUN_062d88b0 are /OPT:ICF folds of one-line setters shared with other
-// BaseIdea siblings, so they do not by themselves identify the receiver's class.
-// ============================================================================
-
-// Slot 1, LAB_062fd890. The ideas are bound only when BindContext (FUN_062d2090) succeeds.
+// The ideas are bound only when BindContext succeeds.
+// Retail: 0x062fd890
 bool CGotoBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
     bool const bound = BindContext(owner, manager, sys);
@@ -123,7 +115,8 @@ void CGotoBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// Slot 5, LAB_062fda20 (argument unread).
+// The argument is unread.
+// Retail: 0x062fda20
 int CGotoBehavior::OnEvaluateReadiness(float value)
 {
     (void)value;
@@ -136,7 +129,8 @@ int CGotoBehavior::OnEvaluateReadiness(float value)
     return result;
 }
 
-// Slot 6, LAB_062fda60 (argument unread).
+// The argument is unread.
+// Retail: 0x062fda60
 EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
 {
     (void)context;
@@ -155,7 +149,7 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
     if (inLane)
         return EVAL_SKIP;
 
-    // Only a zero get_type return with a ship-class bit reaches get_behavior_id.
+    // Only a zero GetType return with a ship-class bit reaches GetBehaviorID.
     unsigned int type = 0;
     int const typeResult = target->GetType(type);
     if (typeResult == 0 && (type & OBJ_SHIP_MASK) != 0)
@@ -167,7 +161,7 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
     if ((type & OBJ_LOOT) != 0)
         return EVAL_BLOCKED;
 
-    // DAT_063a227c = 25.0f; unordered gives EVAL_BLOCKED.
+    // A squared speed above 25.0f skips; unordered gives EVAL_BLOCKED.
     Vector const velocity = target->GetVelocity();
     double const speedSq = (double)velocity.x * velocity.x
                          + (double)velocity.y * velocity.y
@@ -193,8 +187,9 @@ IObjRW const* CGotoBehavior::GetTarget()
 }
 
 // ============================================================================
-// GotoBehavior::Update -- vtable slot 7, LAB_062fdb80. RunTick and its steps below are parts
-// of it. m_GotoKind selects the arm: 0 flies to an object, 1 to a point, 2 along a spline.
+// CGotoBehavior::Update. RunTick and its steps below are parts of it. m_GotoKind selects the
+// arm: GOTO_KIND_OBJECT flies to an object, GOTO_KIND_POINT to a point, GOTO_KIND_SPLINE along
+// a spline.
 // ============================================================================
 
 // Helpers local to this file.
@@ -208,6 +203,7 @@ namespace
 } // namespace
 
 // Runs one tick of the goto and keeps its result in m_UpdateResult.
+// Retail: 0x062fdb80
 int CGotoBehavior::Update()
 {
     int const result = RunTick();
@@ -219,7 +215,7 @@ int CGotoBehavior::Update()
 // on arrival or failure and returns the update result.
 int CGotoBehavior::RunTick()
 {
-    // A pending disengage request finishes the tick with 2.
+    // A pending disengage request finishes the tick with BEHAVIOR_UPDATE_FINISHED.
     if ((m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED) != 0)
         return BEHAVIOR_UPDATE_FINISHED;
 
@@ -241,7 +237,8 @@ int CGotoBehavior::RunTick()
     float const throttle = ChooseThrottle(self);
     float clearance = 0.0f;
 
-    // Everything but kinds 0 and 1 goes straight to the proximity watcher.
+    // Every kind but GOTO_KIND_POINT and GOTO_KIND_OBJECT goes straight to the proximity
+    // watcher.
     if (m_GotoKind == GOTO_KIND_POINT)
     {
         clearance = static_cast<float>(GetSignedRadialClearanceToPoint(self, m_Destination));
@@ -497,8 +494,8 @@ unsigned char CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
 // can cancel cruise; outside one the FaceIdea turns at full throttle.
 void CGotoBehavior::ApplyFormationEnvelope(float& throttle, unsigned char& cruise)
 {
-    // Retail zeroes only the out-struct's first four dwords; the flag byte is value-initialised
-    // here too (the callee writes it on every path returning true).
+    // The original zeroes only the envelope's first four fields; here the flag byte starts at
+    // zero too (the callee writes it on every path returning true).
     FormationFollowerEnvelope envelope{};
     if (!m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
     {
@@ -592,7 +589,7 @@ bool CGotoBehavior::WaitsForTether() const
     return WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0;
 }
 
-// Apply a pub::AI::DirectiveGotoOp.
+// Apply a pub::AI::CDirectiveGotoOp.
 // Retail: 0x062fe670
 bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
@@ -606,7 +603,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
     case GOTO_KIND_OBJECT:
     {
-        // FUN_062e74a0: watch the object Op.TargetId names.
+        // Watch the object op.TargetID names.
         IObjRW* const dest = static_cast<IObjRW*>(
             objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_GotoOp.TargetID)));
         m_DestinationWatcher.Set(dest != nullptr ? static_cast<CWatchable const*>(dest) : nullptr);
@@ -637,7 +634,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         BitCopy(m_Spline.P3.z, op.SplineP3Z);
         m_Spline.CalculateArclength();
         m_SplineMove.SetSpline(&m_Spline);
-        m_SplineMove.SetWideMode(op.GotoCruise);                        // FUN_062da410 (raw byte)
+        m_SplineMove.SetWideMode(op.GotoCruise);                        // the raw byte
         m_ActiveTargetPos = m_Spline.P2;
         break;
     default:
@@ -648,7 +645,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_ArrivalRange = op.ArrivalRange;
     m_Move.SetArrivalRange(m_ArrivalRange);
     m_MaxSpeed = op.MaxSpeed;
-    // DAT_0639f418 = 1.0e-5 (double); greater or unordered takes the projected throttle.
+    // Above 1.0e-5 (double) or unordered takes the projected throttle.
     if (!(static_cast<double>(op.MaxSpeed) <= 1.0e-5))
         m_MaxThrottle = Behavior_GetProjectedThrottle(m_OwnerContext, op.MaxSpeed,
                                                 IObject::THRUST_EQUIP_ENGINE);
@@ -661,8 +658,8 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_GotoCruise = op.GotoCruise;
     m_GotoNoCruise = op.GotoNoCruise;
 
-    // Only a nonzero op+0x5c is looked up, and only then are op+0x60/+0x64/+0x68 passed;
-    // otherwise all four arguments are zero.
+    // Only a nonzero TetherObjectID is looked up, and only then are the tether ranges and
+    // cruise ratio passed; otherwise all four arguments are zero.
     IObjRW* proxTarget = nullptr;
     float proxNear = 0.0f;
     float proxFar = 0.0f;
@@ -683,7 +680,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // Copies the goto op back out (the inverse of OnApplyDirective's copy) and
-// returns StateFlags bit 0x2.
+// returns whether BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED is set.
 // Retail: 0x062fe940
 bool CGotoBehavior::CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const
 {
@@ -694,7 +691,7 @@ bool CGotoBehavior::CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const
 // Helpers local to this file.
 namespace
 {
-    // Retail's clamp to [-1, 1] (062fea1a, again for +0x2dc): NaN becomes -1.0f.
+    // The clamp to [-1, 1]: NaN becomes -1.0f.
     float GotoClampUnit(float value)
     {
         if (!(value > -1.0f))
@@ -708,7 +705,7 @@ namespace
 // Retail: 0x062fe970
 void CGotoBehavior::SetDirection(Vector const& dir)
 {
-    // Kind 1 always proceeds; kind 0 only on a strictly positive |Dir|^2.
+    // GOTO_KIND_POINT always proceeds; GOTO_KIND_OBJECT only on a strictly positive |dir|^2.
     bool proceed = false;
     if (m_GotoKind == GOTO_KIND_POINT)
     {

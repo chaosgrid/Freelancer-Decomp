@@ -1,62 +1,47 @@
-// FormationBehavior: the AI behavior (type 10, "Formation") that places the ship in its slot of
-// the leader's formation. Derives from BaseFollowerBehavior; sizeof is 0x2b8. The vtable notes
-// are below the includes.
+// CFormationBehavior: the AI behavior (type 10, "Formation") that places the ship in its slot
+// of the leader's formation. Derives from CBaseFollowerBehavior.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FormationBehavior.
 
 #pragma once
 
 #include "Common/Exports.h"
-#include "BaseFollowerBehavior.h"  // BaseFollowerBehavior
+#include "BaseFollowerBehavior.h"
 
 #include <cstddef>
 
-// ============================================================================
-// FormationBehavior -- RTTI ".?AVFormationBehavior@@" (COL 0639fb60 -> 063a8fb8), behavior
-// type 10 ("Formation"). vftable .rdata:0639fb64, 29 slots; factory .text:062d1b67
-// `PUSH 0x2b8` before the ctor FUN_062cbfe0, so sizeof is 0x2b8.
-//
-// Own slots (the rest are BaseFollowerBehavior's):
-//    3  FUN_062cc3b0  OnEngage          4  LAB_062cc410  OnDisengage
-//    5  FUN_062cc030  OnEvaluateReadiness          6  LAB_062cc0d0  evaluate
-//   10  LAB_062cd630  OnApplyDirective        12  LAB_062cc990  SetDirection
-//   27  LAB_062cc470  UpdateFollowerSteering        28  LAB_062cc8f0  GetRotatedOffset
-// ============================================================================
 class CFormationBehavior : public CBaseFollowerBehavior  // retail: FormationBehavior
 {
 public:
-    // FUN_062cbfe0 (RET 4): FUN_062cb2b0(TypeId); +0x280 = +0x281 = +0x2a8 = 0; vptr;
-    // +0x2a0 = 200.0f; +0x2a4 = 500.0f.
     explicit CFormationBehavior(int inTypeID);
 
     void OnEngage() override;
     void OnDisengage() override;
-    // Slot 5, FUN_062cc030 (RET 4, argument unread).
+    // The argument is unread.
     int OnEvaluateReadiness(float value) override;
-    // Slot 6, LAB_062cc0d0 (RET 4, argument unread): 1 when the owner's target is a valid
-    // formation candidate, else 2.
+    // The argument is unread. EVAL_BLOCKED when the owner's target is a valid formation
+    // candidate, else EVAL_SKIP.
     EvaluateResult Evaluate(unsigned int context) override;
-    // Slot 10, LAB_062cd630: `OR byte [ECX+0x28],0x2; MOV AL,1; RET 4` (shared with
-    // IdleBehavior's slot 10).
+    // Sets BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED and returns true.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void SetDirection(Vector const& dir) override;
 
-    // Slot 27, LAB_062cc470 (362 instructions): place the ship in the leader's formation slot.
+    // Places the ship in the leader's formation slot.
     void UpdateFollowerSteering() override;
-    // Slot 28, LAB_062cc8f0 (`RET 4` = hidden return buffer): the owner's formation offset
-    // rotated into the leader's frame.
+    // The owner's formation offset rotated into the leader's frame.
     Vector GetRotatedOffset() override;
 
 private:
-    // ---- FormationBehavior's own fields (+0x2a0..+0x2b8) ----
-    // +0x2a0 / +0x2a4: the standoff UpdateFollowerSteering adds to the own physical radius -- +0x2a4 when
-    // cruising outside a trade lane, +0x2a0 otherwise. Ctor 200.0f / 500.0f (062cc007/062cc011).
+    // ---- CFormationBehavior's own fields ----
+    // The standoff UpdateFollowerSteering adds to the own physical radius:
+    // m_CruiseStandoffDistance when cruising outside a trade lane, m_StandoffDistance
+    // otherwise. Ctor 200.0f / 500.0f.
     float m_StandoffDistance;
     float m_CruiseStandoffDistance;
-    // +0x2a8: SetDirection writes 1 (non-zero direction) or 0; OnEngage clears it; UpdateFollowerSteering
+    // SetDirection writes 1 (non-zero direction) or 0; OnEngage clears it; UpdateFollowerSteering
     // steers along m_FaceAxis while it is set. Ctor 0.
     unsigned char m_DirectionSet;
-    // +0x2ac: SetDirection's (-y*k, -x*k, -z), the first two clamped to [-1, 1]; UpdateFollowerSteering hands
-    // it to FaceIdea::SetAxis. Not ctor-initialised in retail.
+    // SetDirection's (-y*k, -x*k, -z), the first two clamped to [-1, 1]; UpdateFollowerSteering
+    // hands it to CFaceIdea::SetAxis.
     Vector m_FaceAxis;
 };

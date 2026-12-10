@@ -7,10 +7,10 @@
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FreeFlightBehavior.
 
 #include "FreeFlightBehavior.h"
-#include "Common/SystemManager.h"  // SystemManager::Thrust (ThrustManager::AutoAvoidance)
+#include "Common/SystemManager.h"
 
-// m_Flag3fc is not written by retail; it is value-initialised here and OnEngage
-// clears it before anything could read it.
+// The original leaves m_Flag3fc unset; here it starts at zero, and OnEngage clears it before
+// anything could read it.
 // Retail: 0x062c6d10
 CFreeFlightBehavior::CFreeFlightBehavior(int inTypeID)
     : CGotoBehavior(inTypeID)
@@ -19,7 +19,8 @@ CFreeFlightBehavior::CFreeFlightBehavior(int inTypeID)
     m_Flag2eb = 1;
 }
 
-// FUN_062c6df0 (scalar deleting FUN_062c6dd0): only the ~GotoBehavior chain.
+// Only the ~CGotoBehavior chain.
+// Retail: 0x062c6df0
 CFreeFlightBehavior::~CFreeFlightBehavior()
 {
 }
@@ -35,8 +36,7 @@ void CFreeFlightBehavior::OnEngage()
     m_ArrivalRange = 0.0f;
     m_Move.SetArrivalRange(0.0f);
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-    // The lock value is ThrustManager::AutoAvoidance, read through the ICF fold named
-    // EquipDesc::get_temporary.
+    // Avoidance follows ThrustManager::AutoAvoidance.
     SystemManager* const sys = m_SysMgr;
     SetAvoidanceAllowed(sys->Thrust.AutoAvoidance, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_GotoKind = GOTO_KIND_POINT;
@@ -61,21 +61,22 @@ void CFreeFlightBehavior::OnEngage()
     m_Destination.z = 1000000.0f;
 }
 
-// Jumps to Behavior's slot 4, bypassing GotoBehavior::OnDisengage.
+// Calls CBehavior::OnDisengage, bypassing CGotoBehavior::OnDisengage.
 // Retail: 0x062c6fc0
 void CFreeFlightBehavior::OnDisengage()
 {
     CBehavior::OnDisengage();
 }
 
-// Slot 6, LAB_062d1730 (ICF-shared with CruiseBehavior's slot 6 and NullBehavior's slot 5).
+// Retail: 0x062d1730
 EvaluateResult CFreeFlightBehavior::Evaluate(unsigned int context)
 {
     (void)context;
     return EVAL_BLOCKED;
 }
 
-// Slot 10, LAB_062c6fd0 (argument unread; the op is not copied).
+// The argument is unread; the op is not copied.
+// Retail: 0x062c6fd0
 bool CFreeFlightBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     (void)directiveOp;

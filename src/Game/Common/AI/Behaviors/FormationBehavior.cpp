@@ -7,20 +7,20 @@
 
 #include "FormationBehavior.h"
 #include "Common/AISteer.h"
-#include "Common/SystemManager.h" // SystemManager -- m_SysMgr's real type
-#include "Common/CmnMisc.h" // SinglePlayer() -- evaluate()'s multiplayer group test
+#include "Common/SystemManager.h"
+#include "Common/CmnMisc.h"
 #include "Common/Object.h"
-#include "Common/Csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine (UpdateFollowerSteering/GetRotatedOffset)
-#include "Common/IObjInspectImpl.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
-#include "X86Math/X86Math.h"      // CI3DMathEngine::TransformMatrix (+0x2c), Vector, Matrix
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
+#include "X86Math/X86Math.h"
 #include "Common/PathfindManager.h"
 
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include "AI/AISteerInternal.h"  // the free AI geometry functions
+#include "AI/AISteerInternal.h"
 
-// m_FaceAxis is not written by retail; the port zeroes it.
+// The original leaves m_FaceAxis unset; here it starts at zero.
 // Retail: 0x062cbfe0
 CFormationBehavior::CFormationBehavior(int inTypeID)
     : CBaseFollowerBehavior(inTypeID)
@@ -29,7 +29,7 @@ CFormationBehavior::CFormationBehavior(int inTypeID)
     , m_DirectionSet(0)
     , m_FaceAxis{ 0.0f, 0.0f, 0.0f }
 {
-    m_LeftTradeLane = 0;                           // again, after the base ctor FUN_062cb2b0
+    m_LeftTradeLane = 0;                           // again, after the base constructor
     m_InTradeLane = 0;
 }
 
@@ -58,12 +58,13 @@ void CFormationBehavior::OnDisengage()
     (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
 
-// Slot 5, FUN_062cc030 (argument unread).
+// The argument is unread.
+// Retail: 0x062cc030
 int CFormationBehavior::OnEvaluateReadiness(float value)
 {
     (void)value;
     BehaviorReadiness result = (m_LeaderLeftSystem != 0) ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
-    FormationLeaderState* const rec = &m_SysMgr->FormationLeaders;   // +0x1364
+    FormationLeaderState* const rec = &m_SysMgr->FormationLeaders;
     if (rec->GetFollowLeader() != nullptr)
     {
         m_LeadWatcher.Set(nullptr);
@@ -79,7 +80,8 @@ int CFormationBehavior::OnEvaluateReadiness(float value)
     return m_Readiness;
 }
 
-// Slot 6, LAB_062cc0d0 (argument unread).
+// The argument is unread.
+// Retail: 0x062cc0d0
 EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
 {
     (void)context;
@@ -158,10 +160,10 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
             return EVAL_SKIP;
     }
 
-    // Own cached centre (latch +0x157a, set before the call).
+    // Own cached position.
     SystemManager* const sys = m_SysMgr;
     sys->SelfTarget.RefreshPos();
-    // DAT_0639fbd8 = 25000000.0f. Summed in double in retail's (x, z, y) order; unordered
+    // Within 5000 (25000000.0f squared), summed in double in (x, z, y) order; unordered
     // leaves.
     Vector const& targetPos = target->GetPosition();
     double const dx = (double)targetPos.x - sys->SelfTarget.CachedPos.x;
@@ -171,7 +173,6 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     if (!(distSq <= 25000000.0))
         return EVAL_SKIP;
 
-    // DAT_0639f540 = -0.6f.
     float attitude = 0.0f;
     (void)target->GetAttitudeTowards(attitude, owner);
     if (attitude > -0.6f)
@@ -202,8 +203,7 @@ void CFormationBehavior::SetDirection(Vector const& dir)
     m_FaceAxis.x = -dir.y;
     m_FaceAxis.z = 0.0f;
     m_FaceAxis.y = -dir.x;
-    // DAT_0639c430 = 0.0 (double). The reciprocal stays on the x87 stack; each product is
-    // rounded once.
+    // The reciprocal stays on the x87 stack; each product is rounded once.
     double const factor = m_BehaviorMgr->GetTurnSensitivityFactor();
     if (factor > 0.0)
     {
@@ -217,11 +217,12 @@ void CFormationBehavior::SetDirection(Vector const& dir)
     m_FaceAxis.z = -dir.z;
 }
 
-// Own vtable slot 27 (.rdata:0639fbd0), LAB_062cc470.
+// Retail: 0x062cc470
 void CFormationBehavior::UpdateFollowerSteering()
 {
-    // Re-point m_LeadWatcher at the directive record's formation leader. FollowBehavior's
-    // slot 27 has no such step. m_SysMgr is dereferenced with no null test.
+    // Re-point m_LeadWatcher at the directive record's formation leader.
+    // CFollowBehavior::UpdateFollowerSteering has no such step. m_SysMgr is dereferenced with
+    // no null test.
     {
         IObjRW* const directed = m_SysMgr->FormationLeaders.GetFormationLeader();
         m_LeadWatcher.Set(directed);
@@ -246,15 +247,14 @@ void CFormationBehavior::UpdateFollowerSteering()
 
     CI3DMathEngine* const math = Acquire3DMathEngine();
 
-    // Anchor = LeaderPos - Rot(LeaderBasis, LeaderOffset): FUN_06288800 is Vec3Sub (FSUB),
-    // not the neighbouring Vec3Add FUN_062887d0 used for the slot point below.
+    // anchor = leaderPos - Rot(leaderBasis, leaderFormationOffset).
     Vector leaderOffsetWorld{ 0.0f, 0.0f, 0.0f };
     math->TransformMatrix(leaderOffsetWorld, leaderBasis, leaderFormationOffset);
     Vector const anchor{ leaderPos.x - leaderOffsetWorld.x,
                          leaderPos.y - leaderOffsetWorld.y,
                          leaderPos.z - leaderOffsetWorld.z };
 
-    // Slot = Anchor + Rot(LeaderBasis, OwnOffset).
+    // slotPoint = anchor + Rot(leaderBasis, m_FollowOffset).
     Vector ownOffsetWorld{ 0.0f, 0.0f, 0.0f };
     math->TransformMatrix(ownOffsetWorld, leaderBasis, m_FollowOffset);
     Vector const slotPoint{ ownOffsetWorld.x + anchor.x,
@@ -285,7 +285,8 @@ void CFormationBehavior::UpdateFollowerSteering()
         {
             m_SysMgr->SelfTarget.RefreshPos();
 
-            // Retail computes these and never reads them again (get_transform is still called).
+            // As in the original, these are computed and never read again (GetTransform is
+            // still called).
             Vector const fromCentre{ slotPoint.x - m_SysMgr->SelfTarget.CachedPos.x,
                                      slotPoint.y - m_SysMgr->SelfTarget.CachedPos.y,
                                      slotPoint.z - m_SysMgr->SelfTarget.CachedPos.z };
@@ -303,7 +304,7 @@ void CFormationBehavior::UpdateFollowerSteering()
         }
     }
 
-    // Pull the formation slot back along the leader's local Z by the unrounded Clearance.
+    // Pull the formation slot back along the leader's local Z by the unrounded clearance.
     Vector const adjustedOffset{ m_FollowOffset.x,
                                  m_FollowOffset.y,
                                  (float)((double)m_FollowOffset.z - clearance) };
@@ -314,7 +315,6 @@ void CFormationBehavior::UpdateFollowerSteering()
                               adjustedWorld.z + anchor.z };
     m_Face.SetPosition(targetPoint);
 
-    // FUN_062e8840 (the byte at Timers+0x78).
     if (m_SysMgr->Timers.IsTimer5Active())
         m_Face.SetUpVector(Vector{ 0.0f, 0.0f, 1.0f });
 
@@ -333,11 +333,10 @@ void CFormationBehavior::UpdateFollowerSteering()
 }
 
 // ----------------------------------------------------------------------------
-// Own vtable slot 28 (.rdata:0639fbd4), LAB_062cc8f0. BaseFollowerBehavior::OnUpdate
-// (.text:062cbc2d) feeds the result to FUN_062c50c0, which copies it to NestedPtr278 + 0x444.
-// Returned by value through a hidden buffer (`RET 0x4`).
-// Like FollowBehavior::GetRotatedOffset, but the offset transformed is a fresh local filled
-// by get_formation_offset, not the m_FollowOffset member.
+// CBaseFollowerBehavior::OnUpdate passes the result on.
+// Like CFollowBehavior::GetRotatedOffset, but the offset transformed is a fresh local filled
+// by GetFormationOffset, not the m_FollowOffset member.
+// Retail: 0x062cc8f0
 Vector CFormationBehavior::GetRotatedOffset()
 {
     Vector formationOffsetLocal{ 0.0f, 0.0f, 0.0f };

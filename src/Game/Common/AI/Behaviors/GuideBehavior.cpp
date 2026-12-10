@@ -2,25 +2,22 @@
 // for the escort to keep up, and reports guide events to the manager's notification callback.
 //
 // The class is declared in GuideBehavior.h. It drives the manager's Goto and Follow
-// behaviors from the DirectiveGotoOp and DirectiveFollowOp it embeds.
+// behaviors from the CDirectiveGotoOp and CDirectiveFollowOp it embeds.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GuideBehavior.
 
 #include "GuideBehavior.h"
 #include "GotoBehavior.h"
-#include "BaseFollowerBehavior.h" // the Follow delegate's fields (constructor)
-#include "Common/PathfindManager.h" // PathfindManager (IBehaviorManager+0x0C)
-#include "Common/SystemManager.h" // SystemManager::Targeting / ExternalIface
+#include "BaseFollowerBehavior.h"
+#include "Common/PathfindManager.h"
+#include "Common/SystemManager.h"
 
-// ClampedDot3 (FUN_062e1630), GetIfacePositionOrZero (FUN_062e60e0),
-// GetInterceptClearanceOfIface (FUN_062e4bb0), GetSignedRadialClearanceToPoint (FUN_062e4ea0).
 #include "Common/AISteer.h"
 
 #include <cmath>
 #include <cstdint>
-#include "AI/AISteerInternal.h"  // the free AI geometry functions
+#include "AI/AISteerInternal.h"
 
-// Embedded ops: m_GotoOp at +0x68, m_FollowOp at +0xd8 (PubAI.h).
 // Retail: 0x062cf230
 CGuideBehavior::CGuideBehavior(int inTypeID)
     : CBehavior(inTypeID)
@@ -47,19 +44,17 @@ CGuideBehavior::CGuideBehavior(int inTypeID)
     , m_CourseAngleThreshold(0.39269909f)
     , m_EscortFollowing(0)
 {
-    // Not reproduced: retail then tests m_DestinationWatcher (+0xfc) and set_pointer(nullptr)s it, which
-    // is dead because the ctor has just zeroed it.
 }
 
-// FUN_062cf360 (scalar deleting FUN_062cf340): m_DestinationWatcher (+0xfc) is cleared before m_EscortWatcher
-// (+0x2c); ~Behavior (FUN_062d2080) chains after.
+// m_DestinationWatcher is cleared before m_EscortWatcher; ~CBehavior chains after.
+// Retail: 0x062cf360
 CGuideBehavior::~CGuideBehavior()
 {
     m_DestinationWatcher.Set(nullptr);
     m_EscortWatcher.Set(nullptr);
 }
 
-// Slot 1, LAB_062cf3e0: jumps to FUN_062d2090.
+// Retail: 0x062cf3e0
 bool CGuideBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
     return BindContext(owner, manager, sys);
@@ -69,8 +64,8 @@ bool CGuideBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
 void CGuideBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];       // Manager+0x17c (Goto)
-    m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[17];      // Manager+0x1b8 (Follow)
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];       // Goto
+    m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[17];      // Follow
     (void)m_GotoDelegate->OnApplyDirective(&m_GotoOp);
     m_GotoDelegate->OnEngage();
     (void)m_FollowDelegate->OnApplyDirective(&m_FollowOp);
@@ -109,7 +104,8 @@ void CGuideBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// Slot 5, FUN_062cf530 (argument unread).
+// The argument is unread.
+// Retail: 0x062cf530
 int CGuideBehavior::OnEvaluateReadiness(float value)
 {
     (void)value;
@@ -130,8 +126,8 @@ int CGuideBehavior::OnEvaluateReadiness(float value)
     return m_Readiness;
 }
 
-// The argument is a pub::AI::DirectiveGuideOp. The escort is the goto's
-// tether object (op+0x68); its follow fields are read straight off the op (+0x8c..+0x98).
+// The argument is a pub::AI::CDirectiveGuideOp. The escort is the goto's
+// tether object; its follow fields are read straight off the op.
 // Retail: 0x062cfc70
 bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
@@ -141,7 +137,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_GotoOp = op->GotoParams;
     m_FollowOp = op->FollowParams;
     bool result = true;
-    // m_DestinationWatcher = the object the copied m_GotoOp's TargetId names (FUN_062e74a0).
+    // m_DestinationWatcher = the object the copied m_GotoOp's TargetID names.
     IObjRW* const gotoTarget = m_SysMgr->Timers.FindVerifiedObject(
         reinterpret_cast<unsigned const*>(&m_GotoOp.TargetID));
     m_DestinationWatcher.Set(gotoTarget != nullptr ? static_cast<CWatchable const*>(gotoTarget) : nullptr);
@@ -157,8 +153,8 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         {
             m_EscortMaxClearance = op->GotoParams.TetherNearRange;
             m_TetherFarRangeBits = *reinterpret_cast<unsigned const*>(&op->GotoParams.TetherFarRange);
-            // A positive |m_FollowOffset| gives len + 100.0f (DAT_0639fb58), rounded once;
-            // otherwise m_FollowDistance.
+            // A positive |follow offset| gives len + 100.0f, rounded once; otherwise the
+            // follow distance.
             pub::AI::CDirectiveFollowOp const& follow = op->FollowParams;
             double const len = std::sqrt(((double)follow.FollowOffsetX * follow.FollowOffsetX
                                           + (double)follow.FollowOffsetY * follow.FollowOffsetY)
@@ -200,8 +196,8 @@ IObjRW const* CGuideBehavior::GetTarget()
 }
 
 // ===========================================================================
-// Slot 7 Update() (LAB_062cf5f0) and its notification path IBehaviorManager::NotifyGuideEvent
-// (FUN_062d2a70). The layout and per-step reasoning are in GuideBehavior.h.
+// Update() and its notification path IBehaviorManager::NotifyGuideEvent. The per-step
+// reasoning is in GuideBehavior.h.
 // ===========================================================================
 
 // Shared body of Update()'s eight guide-event sites; only the event code differs.
@@ -213,6 +209,7 @@ void CGuideBehavior::FireGuideEvent(IObjRW* watched, AITarget* navElem, int even
     m_BehaviorMgr->NotifyGuideEvent(selfID, watchedID, eventCode, clearance, &m_GuideDestination);
 }
 
+// Retail: 0x062cf5f0
 int CGuideBehavior::Update()
 {
     // ---- entry guards ----
@@ -245,7 +242,6 @@ int CGuideBehavior::Update()
             m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
         }
-        // Retail re-tests the mode here (062cf66d), which is always zero: dead, not reproduced.
         Vector watchedBPos;
         GetIfacePositionOrZero(&watchedBPos, objB);
         m_GuideDestination = watchedBPos;
@@ -311,7 +307,7 @@ int CGuideBehavior::Update()
         negForward.y = -rotation.e[1][2];
         negForward.z = -rotation.e[2][2];
 
-        // VecNormalize3's port takes (Src, Out); retail pushes (Out, Src).
+        // VecNormalize3 takes (src, out).
         Vector normDelta;
         VecNormalize3(&delta, &normDelta);
         m_ApproachAngleRad = std::acos(ClampedDot3(negForward, normDelta));
@@ -347,7 +343,7 @@ int CGuideBehavior::Update()
                 }
                 else
                 {
-                    // The one arm that neither checks bInsideRadial nor clears m_EscortFollowing.
+                    // The one arm that neither checks insideRadial nor clears m_EscortFollowing.
                     FireGuideEvent(objA, navElem, pub::AI::CContentCallback::LEAD_FOLLOW_POS, clearance);
                 }
             }
@@ -362,8 +358,8 @@ int CGuideBehavior::Update()
         // ---- hand the flying to the right sibling ----
         if (m_EscortFollowing != 0)
         {
-            // Still following. Retail discards the slot-7 result here (the mirror branch below
-            // tests it against 2).
+            // Still following. As in the original, the OnUpdate result is discarded here (the
+            // mirror branch below tests it against BEHAVIOR_UPDATE_FINISHED).
             m_FollowDelegate->SetDeltaTime(m_DeltaTime);
             m_FollowDelegate->OnUpdate();
         }
@@ -390,9 +386,9 @@ int CGuideBehavior::Update()
             }
             else
             {
-                // Retail evaluates both compares up front and reads the Clearance one twice:
-                // once as "less" (TEST AH,0x5) and once as C0 alone (TEST AH,0x1, also set on
-                // unordered).
+                // Both compares are evaluated up front and the clearance one is read twice:
+                // once as "less" and once as "not greater or equal", which also holds on
+                // unordered.
                 bool const farAhead = (m_ProgressDelta > m_ProgressHighThreshold);
                 bool const insideField3c = (clearance < m_EscortMaxClearance);
                 bool const field3CC0 = !(clearance >= m_EscortMaxClearance);
@@ -431,7 +427,8 @@ int CGuideBehavior::Update()
         }
         else
         {
-            // Still leading: tick m_GotoDelegate. A result of 2 skips the radial termination test.
+            // Still leading: tick m_GotoDelegate. BEHAVIOR_UPDATE_FINISHED skips the radial
+            // termination test.
             m_GotoDelegate->SetDeltaTime(m_DeltaTime);
             if (m_GotoDelegate->OnUpdate() == BEHAVIOR_UPDATE_FINISHED)
                 skipRadialTermination = true;

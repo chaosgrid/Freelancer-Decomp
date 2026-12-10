@@ -1,223 +1,178 @@
-// GuideBehavior: the AI behavior that guides or escorts a ship along a point-to-point course.
+// CGuideBehavior: the AI behavior that guides or escorts a ship along a point-to-point course.
 //
-// Holds a DirectiveGotoOp at +0x68 and a DirectiveFollowOp at +0xd8. The RTTI and constructor
-// notes are below the includes.
+// Holds the CDirectiveGotoOp and CDirectiveFollowOp it hands to the manager's Goto and Follow
+// behaviors.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GuideBehavior.
 
 #pragma once
 
 #include "Common/Exports.h"
-#include "AI/Behavior.h"  // Behavior
+#include "AI/Behavior.h"
 #include "Common/PubAI.h"
 
 #include <cstddef>
 
-// ============================================================================
-// GuideBehavior -- AI "guide/escort a point-to-point course" state (Behavior family)
-// ============================================================================
-//
-// RTTI: COL .rdata:0x063a91e4 -> ".?AVGuideBehavior@@", numBaseClasses = 2 (self +
-// Behavior): single inheritance, no secondary vtable.
-//
-// Constructor FUN_062cf230: FUN_062d2020, zeroes m_EscortWatcher, builds DirectiveGotoOp at +0x68 and
-// DirectiveFollowOp at +0xd8, zeroes m_DestinationWatcher, installs the vptr, then +0x11c = pi/8
-// (0x3ec90fdb), +0x114 = -10.0f, +0x118 = 10.0f, zeroes +0x108/+0x44/+0x34, +0x104 = 10.0f,
-// +0x38 = 1. The `CMP [this+0xfc],0; JZ` after the vptr store is always taken (dead, as in
-// LootBehavior).
-// ============================================================================
-
 class CGuideBehavior : public CBehavior  // retail: GuideBehavior
 {
 public:
-    // Retail's ctor argument is the behavior type id (14, "Guide"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
+    // The argument is the behavior type id (14, "Guide").
     explicit CGuideBehavior(int inTypeID);
     ~CGuideBehavior() override;
 
-    // ------------------------------------------------------------------
-    // Vtable (.rdata:0x0639feb4, 27 slots; 0x0639ff20 is LargeShipBehavior's COL).
-    //
-    //   0  FUN_062cf340  scalar-deleting dtor around FUN_062cf360
-    //   1  LAB_062cf3e0  SetContext (`JMP FUN_062d2090`)
-    //   3  LAB_062cf3f0  OnEngage (engage)
-    //   4  FUN_062cf4f0  OnDisengage (disengage)
-    //   5  FUN_062cf530  OnEvaluateReadiness
-    //   6  LAB_062cf5e0  Behavior's own evaluate body (`MOV EAX,2; RET 4`), inherited
-    //   7  LAB_062cf5f0  OnUpdate -> Update()
-    //  10  LAB_062cfc70  OnApplyDirective (apply a DirectiveGuideOp)
-    //  21  LAB_062cf300  OnObjectLeftSystem (shared with BaseFollowerBehavior)
-    //  24  LAB_062cf2f0  get_target
-    // Every other slot is Behavior's own entry.
-    // ------------------------------------------------------------------
-
-    // Slot 1, LAB_062cf3e0: `JMP FUN_062d2090` (BindContext), shared with Flee/Cruise/
-    // DrasticEvade.
+    // Only binds the context.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
-    // Slot 3, LAB_062cf3f0 (Engage): re-arm, capture the manager's Goto (+0x17c) and Follow
-    // (+0x1b8) behaviors, hand them m_GotoOp/m_FollowOp and engage both.
+    // Re-arm, capture the manager's Goto and Follow behaviors, hand them m_GotoOp/m_FollowOp
+    // and engage both.
     void OnEngage() override;
 
     // Disengage both siblings and release their directive bit.
     void OnDisengage() override;
 
-    // Slot 5, FUN_062cf530 (RET 4, argument unread).
+    // The argument is unread.
     int OnEvaluateReadiness(float value) override;
 
-    // Take a pub::AI::DirectiveGuideOp.
+    // Take a pub::AI::CDirectiveGuideOp.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // ------------------------------------------------------------------
-    // Slot 7, LAB_062cf5f0 (575 instructions), body in GuideBehavior.cpp.
+    // Body in GuideBehavior.cpp.
     //
-    // The per-tick brain of the "guide/escort" behavior: an NPC leads
-    // the watched object (m_EscortWatcher, in practice the player) along a course, hands the actual
-    // flying to ONE OF TWO SIBLING Behavior objects owned by the manager, and emits a
-    // numbered "guide event" to the manager's notification callback whenever the escort's
-    // progress crosses a threshold.
+    // The per-tick brain of the guide/escort behavior: an NPC leads the watched object
+    // (m_EscortWatcher, in practice the player) along a course, hands the actual flying to one
+    // of two sibling behaviors owned by the manager, and sends a numbered guide event to the
+    // manager's notification callback whenever the escort's progress crosses a threshold.
     //
-    // Structure, in retail order:
-    //   1. 062cf5f0-062cf62e  Guards. No m_EscortWatcher -> clear StateFlags bit 0x2 and return
-    //      m_UpdateResult = 3. No m_OwnerContext (or, re-tested, no m_EscortWatcher) -> return 3
-    //      WITHOUT touching StateFlags. Retail re-reads +0x2c twice more; nothing in between can
-    //      change it, so the port evaluates it once.
-    //   2. 062cf630-062cf6bd  Refresh the guide destination m_GuideDestination from m_GotoOp.m_GotoKind
-    //      (retail reads it at raw offset +0x74 == m_GotoOp+0x0C):
-    //        0 -> m_DestinationWatcher's world position via GetIfacePositionOrZero; if m_DestinationWatcher is unset,
-    //             clear StateFlags bit 0x2, NotifyBehaviorDone(0xe, 1) and return 2.
-    //        1 -> a straight copy of m_GotoOp.Destination (raw +0x78 == m_GotoOp+0x10).
-    //        anything else -> m_GuideDestination is left at whatever the last tick put there.
-    //   3. 062cf6c0-062cf729  m_ArrivalRadius = m_GotoOp.m_ArrivalRange (raw +0xb8); then three steering
-    //      queries on the m_SysMgr+0x14fc element: Clearance (to m_EscortWatcher),
-    //      RadialClearance (to m_GuideDestination) and Dist (m_EscortWatcher position to m_GuideDestination).
-    //   4. 062cf74e-062cf7ef  Two independent "is the escorted object actually mine" tests,
-    //      either of which clears m_EscortFollowing: (a) m_EscortWatcher's get_behavior_id() == 10 and its
-    //      get_formation_leader() has the same object id as the m_SysMgr element's own +0x84
-    //      ship -- this one also latches bLeaderIsSelf; (b) m_EscortWatcher's id appears in the
-    //      +0x1364 sub-object's formation-followers list (FUN_062ec520).
-    //   5. 062cf7f1-062cf8b2  m_SampleElapsed accumulates m_DeltaTime until it passes m_SampleInterval
-    //      (ctor default 10.0f). On overflow it samples: m_ProgressDelta = previous m_LastSampleDistance - Dist
+    // Steps:
+    //   1. Guards. No m_EscortWatcher object -> clear BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED and
+    //      return BEHAVIOR_UPDATE_ABORTED. No m_OwnerContext -> return BEHAVIOR_UPDATE_ABORTED
+    //      without touching m_StateFlags.
+    //   2. Refresh m_GuideDestination from m_GotoOp.GotoKind:
+    //        GOTO_KIND_OBJECT -> m_DestinationWatcher's world position via
+    //             GetIfacePositionOrZero; if m_DestinationWatcher is unset, clear the flag, report
+    //             DIRECTIVE_RESULT_TARGET_LOST and return BEHAVIOR_UPDATE_FINISHED.
+    //        GOTO_KIND_POINT -> a straight copy of m_GotoOp.Destination.
+    //        anything else -> m_GuideDestination keeps whatever the last tick put there.
+    //   3. m_ArrivalRadius = m_GotoOp.ArrivalRange; then three steering queries on SelfTarget:
+    //      clearance (to the escort), radialClearance (to m_GuideDestination) and dist (the
+    //      escort's position to m_GuideDestination).
+    //   4. Two independent "is the escorted object already with me" tests, either of which
+    //      clears m_EscortFollowing: (a) the escort runs BEHAVIOR_FORMATION and its formation
+    //      leader is this ship -- this one also latches leaderIsSelf; (b) the escort's id is
+    //      among this ship's formation followers.
+    //   5. m_SampleElapsed accumulates m_DeltaTime until it passes m_SampleInterval (ctor
+    //      10.0f). Then it samples: m_ProgressDelta = previous m_LastSampleDistance - dist
     //      (distance closed since the last sample, positive == closing), m_ApproachAngleRad =
-    //      acos(clamped dot of the escorted ship's negated forward axis with the normalized
-    //      m_GuideDestination-minus-its-own-position delta) == how far off-course it is pointing, then
-    //      m_LastSampleDistance = Dist and m_SampleElapsed = 0. Only on a sampling tick does step 6 run.
-    //   6. 062cf8b4-062cfba5  The event table. Two mirror-image halves selected by m_EscortFollowing:
-    //        m_EscortFollowing set  (following): 8 = fell behind hard (m_ProgressDelta < m_ProgressLowThreshold),
-    //                                  6 = caught up hard but pointing away (m_ProgressDelta >
-    //                                      m_ProgressHighThreshold and m_ApproachAngleRad > m_CourseAngleThreshold),
-    //                                  5 = caught up hard and pointing the right way,
-    //                                  7 = neither, but Clearance dropped below m_EscortMinClearance.
-    //                                  8/6/7 also clear m_EscortFollowing; 5 does not.
-    //        m_EscortFollowing clear (leading):  3 = fell behind hard, 1 = caught up and on course and
-    //                                  inside m_EscortMaxClearance, 2 = steady but outside m_EscortMaxClearance,
-    //                                  4 = the "leader is me" shortcut. 1 and 2 set m_EscortFollowing.
-    //      The Dist < RadialClearance byte gates them unevenly (retail's asymmetry):
-    //      8/6/7/3/2 are suppressed when it is set, 4's second entry
-    //      (via 062cfb2d) REQUIRES it, and 1, 5 and 4's bLeaderIsSelf entry ignore it entirely.
-    //      Each event is an IBehaviorManager::NotifyGuideEvent(selfID, watchedID, code, clearance,
-    //      &m_GuideDestination) (FUN_062d2a70, the lead-event sibling of NotifyFollowEvent).
-    //   7. 062cfa15 / 062cfba7  Hand off to a sibling: m_EscortFollowing set -> m_FollowDelegate drives and
-    //      m_GotoDelegate is parked; m_EscortFollowing clear -> the reverse. A transition disengages the
-    //      outgoing one (slot 4), pushes this class's matching directive struct into the
-    //      incoming one (slot 10) and engages it (slot 3); no transition just writes
-    //      m_DeltaTime into the active one's own +0x1c and ticks it (slot 7).
-    //   8. 062cfbc7-062cfc66  Termination test: if the radial clearance to m_GuideDestination exceeds
-    //      m_ArrivalRadius, or the intercept clearance to m_EscortWatcher exceeds m_GotoOp.tetherNearRange (raw
-    //      +0xc8), the directive is still running -> m_UpdateResult = 1. Otherwise clear
-    //      StateFlags bit 0x2, NotifyBehaviorDone(0xe, 0) and finish with m_UpdateResult = 2.
-    //      (m_GotoDelegate's slot-7 result == 2 skips straight to the intercept test.)
-    //
-    // Compare polarity: the pair at 062cfab4-062cfad0 runs two compares through one AH -- the
-    // first FNSTSW feeds `TEST AH,0x41`/`JNZ` (strictly greater), the second `TEST AH,0x5`/`JP`
-    // (not less) and, at 062cfb3d, `TEST AH,0x1` (C0 of that second compare).
-    //
-    // Retail oddities kept: the `TEST ECX,ECX; JNZ` at 062cf66d is dead (ECX is zero since
-    // 062cf635), and event 5's arm alone skips the Dist<RadialClearance suppression and
-    // leaves m_EscortFollowing alone.
+    //      acos(clamped dot of the escort's negated forward axis with the normalized delta from
+    //      it to m_GuideDestination) == how far off course it is pointing, then
+    //      m_LastSampleDistance = dist and m_SampleElapsed = 0. Step 6 runs only on a sampling
+    //      tick.
+    //   6. The event table, two mirror halves selected by m_EscortFollowing:
+    //        following: LEAD_FOLLOW_NEG = fell behind hard (m_ProgressDelta <
+    //                   m_ProgressLowThreshold), LEAD_FOLLOW_POS_APP_OFF = caught up hard but
+    //                   pointing away (m_ProgressDelta > m_ProgressHighThreshold and
+    //                   m_ApproachAngleRad > m_CourseAngleThreshold), LEAD_FOLLOW_POS = caught up
+    //                   hard and pointing the right way, LEAD_FOLLOW_FLAT = neither, but
+    //                   clearance dropped below m_EscortMinClearance. All but LEAD_FOLLOW_POS
+    //                   clear m_EscortFollowing.
+    //        leading:   LEAD_GOTO_NEG = fell behind hard, LEAD_GOTO_POS = caught up, on course
+    //                   and inside m_EscortMaxClearance, LEAD_GOTO_FLAT = steady but outside
+    //                   m_EscortMaxClearance, LEAD_SELF = the "leader is me" shortcut.
+    //                   LEAD_GOTO_POS and LEAD_GOTO_FLAT set m_EscortFollowing.
+    //      The dist < radialClearance flag gates them unevenly: LEAD_FOLLOW_NEG,
+    //      LEAD_FOLLOW_POS_APP_OFF, LEAD_FOLLOW_FLAT, LEAD_GOTO_NEG and LEAD_GOTO_FLAT are
+    //      suppressed when it is set, LEAD_SELF's second entry requires it, and LEAD_GOTO_POS,
+    //      LEAD_FOLLOW_POS and LEAD_SELF's leaderIsSelf entry ignore it.
+    //      Each event is an IBehaviorManager::NotifyGuideEvent(selfID, watchedID, code,
+    //      clearance, &m_GuideDestination), the lead-event sibling of NotifyFollowEvent.
+    //   7. Hand off to a sibling: m_EscortFollowing set -> m_FollowDelegate drives and
+    //      m_GotoDelegate is parked; m_EscortFollowing clear -> the reverse. A transition
+    //      disengages the outgoing one, applies this class's matching op to the incoming one and
+    //      engages it; no transition just hands m_DeltaTime to the active one and ticks it.
+    //   8. Termination test: if the radial clearance to m_GuideDestination exceeds
+    //      m_ArrivalRadius, or the intercept clearance to the escort exceeds
+    //      m_GotoOp.TetherNearRange, the directive is still running -> BEHAVIOR_UPDATE_RUNNING.
+    //      Otherwise clear the flag, report DIRECTIVE_RESULT_COMPLETED and return
+    //      BEHAVIOR_UPDATE_FINISHED. (BEHAVIOR_UPDATE_FINISHED from m_GotoDelegate skips
+    //      straight to the intercept test.)
     int Update();
 
-    // Slot 7: IBehaviorManager::UpdateBehaviorTick dispatches through vtable +0x1c.
+    // IBehaviorManager::UpdateBehaviorTick calls this each tick.
     int OnUpdate() override { return Update(); }
     // ------------------------------------------------------------------
 
-    // The same body as BaseFollowerBehavior's slot 21 on this
-    // class's own +0x2c: release m_EscortWatcher when its object id equals the argument.
+    // Releases m_EscortWatcher when its object id equals leftID.
     void OnObjectLeftSystem(unsigned int leftID) override;
 
-    // m_EscortWatcher's object (target - 8) or null.
+    // m_EscortWatcher's object or null.
     IObjRW const* GetTarget() override;
 
 private:
-    // The eight guide-event call sites in Update() are byte-identical apart from the event
-    // code, so they are factored into this one helper. It reproduces retail's own evaluation
-    // ORDER as well as its arguments: the m_SysMgr element's own +0x84 ship is asked for its
-    // id FIRST (retail parks it in EBX), then the escorted object, then the manager call --
-    // which matters because both are virtual calls on live game objects, not pure getters the
-    // compiler may reorder.
+    // The eight guide-event call sites in Update() differ only in the event code. The own ship
+    // is asked for its id first, then the escorted object, then the manager is called; the
+    // order matters because both are virtual calls on live game objects.
     void FireGuideEvent(IObjRW* watched, AITarget* navElem, int eventCode, float clearance);
 
 public:
-    // ------------------------------------------------------------------
-    // Fields, ascending offset; +0x04..+0x29 is Behavior's. Retail size 0x124.
-    // ------------------------------------------------------------------
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
 
 private:
-    BaseWatcher m_EscortWatcher;       // +0x2c (ends +0x34). Zeroed by ctor; cleared by dtor. The
-                                 // escorted object.
-    float m_GuideRange;               // +0x34. Ctor 0. OnApplyDirective copies DirectiveGuideOp::m_GuideRange;
-                                  // OnEvaluateReadiness passes it to FUN_062e4500 as the range.
-    unsigned char m_StartFollowing;        // +0x38. Set to 1 by ctor. OnApplyDirective overwrites it from
-                                  // DirectiveGuideOp::m_StartFollowing; OnEngage seeds m_EscortFollowing from it.
-    float m_EscortMaxClearance;                // +0x3c. OnApplyDirective: gotoParams.tetherNearRange
-                                   // (062cfd62). Update() compares the intercept clearance with
-                                   // it (062cfac3).
-    unsigned m_TetherFarRangeBits;  // +0x40. OnApplyDirective: gotoParams.tetherFarRange as a raw
-                                   // dword (062cfd68). No reader found.
-    float m_EscortMinClearance;                // +0x44. Zeroed by ctor; written by OnEngage /
-                                   // OnApplyDirective from a vector magnitude. Update() compares
-                                   // the intercept clearance with it (062cf9be).
-    Vector m_GuideDestination;               // +0x48..+0x54. The live "guide destination" point. Update()
-                                   // refreshes it each tick (062cf637-062cf6bd) either from m_DestinationWatcher's
-                                   // world position or from m_GotoOp.Destination, then uses it as the
-                                   // reference point for every clearance/distance query and passes
-                                   // its address as the 5th argument of every guide event.
-    float m_ArrivalRadius;                // +0x54. Update() reloads it from m_GotoOp.m_ArrivalRange every tick
-                                   // (062cf6c0, a raw dword copy from +0xb8) and compares the radial
-                                   // clearance against it to decide whether the directive is done.
-    float m_ProgressDelta;                // +0x58. Written only on a sampling tick (062cf81a): the previous
-                                   // m_LastSampleDistance minus the current distance, i.e. how much ground was
-                                   // closed since the last sample. Drives the guide event table.
-    float m_ApproachAngleRad;                // +0x5c. Written only on a sampling tick (062cf894): the acos of
-                                   // the clamped dot between the escorted ship's negated forward axis
-                                   // and the normalized delta to m_GuideDestination -- an angle in radians,
-                                   // compared against m_CourseAngleThreshold.
-    // +0x60/+0x64: the manager's Goto (m_BehaviorDispatchTable entry 2, +0x17c) and Follow
-    // (entry 17, +0x1b8) behaviors, captured by OnEngage. Update drives them through slots
-    // 3/4/7/10 and their +0x1c delta, handing m_GotoDelegate &m_GotoOp and m_FollowDelegate
-    // &m_FollowOp, alternating by m_EscortFollowing.
+    BaseWatcher m_EscortWatcher;       // Zeroed by ctor; cleared by dtor. The escorted object.
+    // Ctor 0. OnApplyDirective copies CDirectiveGuideOp::GuideRange; OnEvaluateReadiness
+    // passes it to IsWithinInterceptRangeOfIface as the range.
+    float m_GuideRange;
+    // Set to 1 by ctor. OnApplyDirective overwrites it from CDirectiveGuideOp::StartFollowing;
+    // OnEngage seeds m_EscortFollowing from it.
+    unsigned char m_StartFollowing;
+    // OnApplyDirective: GotoParams.TetherNearRange. Update() compares the intercept clearance
+    // with it.
+    float m_EscortMaxClearance;
+    // OnApplyDirective: GotoParams.TetherFarRange as raw bits. Nothing reads it.
+    unsigned m_TetherFarRangeBits;
+    // Zeroed by ctor; written by OnApplyDirective from the follow offset's length. Update()
+    // compares the intercept clearance with it.
+    float m_EscortMinClearance;
+    // The live guide destination point. Update() refreshes it each tick either from
+    // m_DestinationWatcher's world position or from m_GotoOp.Destination, then uses it as the
+    // reference point for every clearance/distance query and passes its address as the 5th
+    // argument of every guide event.
+    Vector m_GuideDestination;
+    // Update() reloads it from m_GotoOp.ArrivalRange every tick and compares the radial
+    // clearance against it to decide whether the directive is done.
+    float m_ArrivalRadius;
+    // Written only on a sampling tick: the previous m_LastSampleDistance minus the current
+    // distance, i.e. how much ground was closed since the last sample. Drives the guide event
+    // table.
+    float m_ProgressDelta;
+    // Written only on a sampling tick: the acos of the clamped dot between the escorted ship's
+    // negated forward axis and the normalized delta to m_GuideDestination -- an angle in
+    // radians, compared against m_CourseAngleThreshold.
+    float m_ApproachAngleRad;
+    // The manager's Goto (dispatch table entry 2) and Follow (entry 17) behaviors, captured by
+    // OnEngage and OnApplyDirective. Update drives them, handing m_GotoDelegate &m_GotoOp and
+    // m_FollowDelegate &m_FollowOp, alternating by m_EscortFollowing.
     CBehavior* m_GotoDelegate;
     CBehavior* m_FollowDelegate;
 
     pub::AI::CDirectiveGotoOp m_GotoOp;
     pub::AI::CDirectiveFollowOp m_FollowOp;
 
-    BaseWatcher m_DestinationWatcher;        // +0xfc (ends +0x104). Zeroed by ctor; cleared by dtor.
-    float m_SampleInterval;               // +0x104. Ctor 10.0f; OnApplyDirective:
-                                   // DirectiveGuideOp::m_SampleInterval.
-    float m_SampleElapsed;                // +0x108. Zeroed by ctor; Update() adds m_DeltaTime
-                                    // (062cf8a5). The sampling-period accumulator.
-    float m_LastSampleDistance;                 // +0x10c. Not touched by ctor. Distance to
-                                     // m_GuideDestination at the last sampling tick.
-    // The original has a float here (+0x110) that OnApplyDirective() sets from the op's FieldAC; nothing reads it.
-    float m_ProgressLowThreshold;                // +0x114. Ctor -10.0f; OnApplyDirective:
-                                       // DirectiveGuideOp::m_ProgressLowThreshold.
-    float m_ProgressHighThreshold;                // +0x118. Ctor 10.0f; OnApplyDirective:
-                                        // DirectiveGuideOp::m_ProgressHighThreshold.
-    float m_CourseAngleThreshold;            // +0x11c. Ctor pi/8; OnApplyDirective:
-                                         // DirectiveGuideOp::m_CourseAngleThreshold.
-    unsigned char m_EscortFollowing;               // +0x120. The "escort is following me" latch that picks
-                                          // which delegate drives; seeded from m_StartFollowing by OnEngage.
+    BaseWatcher m_DestinationWatcher;        // Zeroed by ctor; cleared by dtor.
+    // Ctor 10.0f; OnApplyDirective: CDirectiveGuideOp::SampleInterval.
+    float m_SampleInterval;
+    // Zeroed by ctor; Update() adds m_DeltaTime. The sampling-period accumulator.
+    float m_SampleElapsed;
+    // Distance to m_GuideDestination at the last sampling tick.
+    float m_LastSampleDistance;
+    // The original has a float here that OnApplyDirective() sets from the op's FieldAC; nothing reads it.
+    // Ctor -10.0f; OnApplyDirective: CDirectiveGuideOp::ProgressLowThreshold.
+    float m_ProgressLowThreshold;
+    // Ctor 10.0f; OnApplyDirective: CDirectiveGuideOp::ProgressHighThreshold.
+    float m_ProgressHighThreshold;
+    // Ctor pi/8; OnApplyDirective: CDirectiveGuideOp::CourseAngleThreshold.
+    float m_CourseAngleThreshold;
+    // The "escort is following me" latch that picks which delegate drives; seeded from
+    // m_StartFollowing by OnEngage.
+    unsigned char m_EscortFollowing;
 };
 

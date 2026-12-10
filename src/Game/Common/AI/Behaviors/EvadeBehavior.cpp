@@ -1,43 +1,39 @@
 // The Evade behavior: each tick picks a dodge, a break-away or a missile dodge from the
 // personality's evade settings and runs it with the matching idea.
 //
-// The class is declared in EvadeBehavior.h. It owns a Dodge, m_BreakAway, m_DodgeMissile,
-// Face and Afterburner idea; m_EvadeMode records which one is active.
+// The class is declared in EvadeBehavior.h. It owns m_Dodge, m_BreakAway, m_DodgeMissile,
+// m_Face and m_Afterburner; m_EvadeMode records which maneuver is active.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class EvadeBehavior.
 
 #include "EvadeBehavior.h"
 
-#include "Common/AISteer.h"        // IsPointOutsideHeadingCone, IsWithinInterceptRangeOfIface,
-                                   // GetIfaceVectorMagnitude
+#include "Common/AISteer.h"
 #include "Common/Csys.h"
-#include "Common/IObjInspectImpl.h"          // IObjInspect, IObjRW, ObjInspectOf, ObjRwFromWatchable
-#include "AI/AITargetList.h"   // SystemManagerTimerTable::FindClosestHostileTarget
-#include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr points at
+#include "Common/IObjInspectImpl.h"
+#include "AI/AITargetList.h"
+#include "Common/SystemManager.h"
 
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 
 #include "Math/X87Trig.h"
-#include "AI/AISteerInternal.h"  // the free AI geometry functions
-
-// EvadeBehavior; see EvadeBehavior.h. FUN_062e74a0 is
-// SystemManagerTimerTable::FindVerifiedObject.
+#include "AI/AISteerInternal.h"
 
 // Helpers local to this file.
 namespace
 {
-    // .rdata:063997d0, 1/32768, the rand() scale every pick below uses.
+    // 1/32768, the rand() scale every pick below uses.
     float const RAND_SCALE = 3.0517578125e-05f;
 
-    // Watched and not the 8 sentinel.
+    // Whether the watcher holds a live object.
     bool IsWatching(BaseWatcher const& watcher)
     {
         return WatchedObject(watcher) != nullptr;
     }
 
-    // FUN_062e53e0 on the watched object's position against the owner's heading cone.
+    // Whether the watched object's position lies outside the owner's heading cone.
     bool WatchedOutsideCone(BaseWatcher const& watcher, IObjRW* owner, float cos)
     {
         IObjRW* const watched = WatchedObject(watcher);
@@ -47,33 +43,30 @@ namespace
     }
 } // namespace
 
-// ----------------------------------------------------------------------------
-// FUN_062c7790.
-// ----------------------------------------------------------------------------
+// Retail: 0x062c7790
 CEvadeBehavior::CEvadeBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_EvadeMode(0)
-    , m_Dodge()                    // FUN_062d77d0
-    , m_BreakAway()                // FUN_062d8970
-    , m_DodgeMissile()             // FUN_062d94b0
-    , m_Face()                     // FUN_062d6750
-    , m_Afterburner()              // FUN_062da500
+    , m_Dodge()
+    , m_BreakAway()
+    , m_DodgeMissile()
+    , m_Face()
+    , m_Afterburner()
     , m_EvadedWatcher()
-    , m_DodgeTime(0.0f)         // not written by the ctor; SetContext sets it
+    , m_DodgeTime(0.0f)         // the original leaves it unset; SetContext sets it
     , m_BreakTime(3.0f)
-    , m_Elapsed(0.0f)           // not written by the ctor; SetContext sets it
+    , m_Elapsed(0.0f)           // the original leaves it unset; SetContext sets it
     , m_BreakDamageTriggered(0)
     , m_DodgeMore(0)
     , m_SkipDodge(0)
     , m_SkipBreak(0)
     , m_DodgeConeCos(0.0f)
-    , m_EvadeConeCos(0.707f)         // 0x3f34fdf4 (0.707f, not cos 45)
+    , m_EvadeConeCos(0.707f)         // exactly 0.707f, slightly below cos 45 degrees
 {
 }
 
-// FUN_062c7900 (FUN_062c78e0 is the scalar-deleting thunk): the five set_pointer(0)
-// calls are the members' own BaseWatcher destructors (m_EvadedWatcher, Face, m_DodgeMissile,
-// m_BreakAway.Picker, Dodge.Picker -- reverse member order), then FUN_062d2080 (~Behavior).
+// The members' own watcher destructors run in reverse member order, then ~CBehavior.
+// Retail: 0x062c7900
 CEvadeBehavior::~CEvadeBehavior()
 {
 }
@@ -87,7 +80,7 @@ bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     if (!ok)
         return ok;
 
-    // Every Idea gets (owner, m_SysMgr, Manager); results unread.
+    // Every idea gets (owner, m_SysMgr, manager); the results are unread.
     m_Dodge.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_Dodge.SetConeAngle(1.5707964f);
     m_Dodge.SetDodgeDistance(50.0f);
@@ -103,8 +96,9 @@ bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
 }
 
 // ----------------------------------------------------------------------------
-// The weight sum is rounded to a float local; r = rand() * Sum / 32768 stays
-// on the x87 stack. Each test is strict less-than (unordered falls through to 3).
+// The weight sum is rounded to a float local; r = rand() * sum / 32768 stays
+// on the x87 stack. Each test is strict less-than (unordered falls through to
+// DODGE_STYLE_CORKSCREW).
 // ----------------------------------------------------------------------------
 // Retail: 0x062c8690
 int CEvadeBehavior::PickDodgeStyle()
@@ -143,7 +137,7 @@ void CEvadeBehavior::OnEngage()
 
     if (m_SysMgr->SelfTarget.Iface->IsPlayer())
     {
-        // The owner's get_throttle result is unread; its out-param (preset 1.0f) is used.
+        // The owner's GetThrottle result is unread; its out-param (preset 1.0f) is used.
         float throttle = 1.0f;
         m_OwnerContext->GetThrottle(throttle);
         m_Dodge.SetThrottle(throttle);
@@ -154,36 +148,37 @@ void CEvadeBehavior::OnEngage()
     pub::AI::Personality::EvadeDodgeUseStruct const& d = pers.EvadeDodgeParams;
     pub::AI::Personality::EvadeBreakUseStruct const& b = pers.EvadeBreakParams;
 
-    // One-store setters on Dodge, each a raw dword copy (setter, offset, Personality source).
-    m_Dodge.SetConeAngle(d.EvadeDodgeConeAngle);                        // .text:062a66b0 +0x3c <- Sys+0x1598
-    m_Dodge.SetConeAngleVariancePercent(d.EvadeDodgeConeAngleVariancePercent);       // .text:062a33e0 +0x40 <- 0x159c
-    m_Dodge.SetWaggleAxisConeAngle(d.EvadeDodgeWaggleAxisConeAngle);    // FUN_062d88b0  +0x44 <- 0x15a0
-    m_Dodge.SetRollAngle(d.EvadeDodgeRollAngle);                        // .text:062a33c0 +0x48 <- 0x15a4
-    m_Dodge.SetIntervalTime(d.EvadeDodgeIntervalTime);                  // .text:063275d0 +0x34 <- 0x15a8
-    m_Dodge.SetIntervalTimeVariancePercent(d.EvadeDodgeIntervalTimeVariancePercent); // .text:063275f0 +0x38 <- 0x15ac
-    m_Dodge.SetDodgeDistance(d.EvadeDodgeDistance);                     // .text:062a33d0 +0x4c <- 0x15b0
+    // The dodge idea's settings, copied from the personality's EvadeDodge block.
+    m_Dodge.SetConeAngle(d.EvadeDodgeConeAngle);
+    m_Dodge.SetConeAngleVariancePercent(d.EvadeDodgeConeAngleVariancePercent);
+    m_Dodge.SetWaggleAxisConeAngle(d.EvadeDodgeWaggleAxisConeAngle);
+    m_Dodge.SetRollAngle(d.EvadeDodgeRollAngle);
+    m_Dodge.SetIntervalTime(d.EvadeDodgeIntervalTime);
+    m_Dodge.SetIntervalTimeVariancePercent(d.EvadeDodgeIntervalTimeVariancePercent);
+    m_Dodge.SetDodgeDistance(d.EvadeDodgeDistance);
 
-    m_DodgeTime = d.EvadeDodgeTime;                                // <- 0x15b4
-    m_BreakTime = b.EvadeBreakTime;                                // <- 0x15dc
+    m_DodgeTime = d.EvadeDodgeTime;
+    m_BreakTime = b.EvadeBreakTime;
 
-    m_Dodge.SetTurnThrottle(d.EvadeDodgeTurnThrottle);                  // FUN_062d8910 +0x90 <- 0x15bc
-    m_Dodge.SetSlideThrottle(d.EvadeDodgeSlideThrottle);                // FUN_062d8930 +0xc8 <- 0x15b8
-    m_Dodge.SetCorkscrewTurnThrottle(d.EvadeDodgeCorkscrewTurnThrottle);           // FUN_062d8940 +0xcc <- 0x15c0
-    m_Dodge.SetCorkscrewRollThrottle(d.EvadeDodgeCorkscrewRollThrottle);           // FUN_062d8950 +0xd4 <- 0x15c4
-    m_Dodge.SetRollFlipDirection(d.EvadeDodgeCorkscrewRollFlipDirection); // FUN_062d8960 +0xd8 <- byte 0x15c8
+    m_Dodge.SetTurnThrottle(d.EvadeDodgeTurnThrottle);
+    m_Dodge.SetSlideThrottle(d.EvadeDodgeSlideThrottle);
+    m_Dodge.SetCorkscrewTurnThrottle(d.EvadeDodgeCorkscrewTurnThrottle);
+    m_Dodge.SetCorkscrewRollThrottle(d.EvadeDodgeCorkscrewRollThrottle);
+    m_Dodge.SetRollFlipDirection(d.EvadeDodgeCorkscrewRollFlipDirection);
     m_Dodge.SetPickerWeights(d.EvadeDodgeDirectionWeightLeft, d.EvadeDodgeDirectionWeightRight,
-                            d.EvadeDodgeDirectionWeightUp, d.EvadeDodgeDirectionWeightDown);  // FUN_062d76b0 on +0x44
+                            d.EvadeDodgeDirectionWeightUp, d.EvadeDodgeDirectionWeightDown);
 
     int const style = PickDodgeStyle();
-    m_Dodge.SetDodgeStyle(style);                                       // .text:062d8920 +0xb4
+    m_Dodge.SetDodgeStyle(style);
     if (style == DODGE_STYLE_SLIDE)
     {
-        // Double .rdata:0639f8e0 through FCOS, negated, rounded to float.
+        // cos(pi/3) in double, negated, rounded to float.
         m_DodgeConeCos = -X87CosF(1.0471975803375244);
     }
 
-    // The break-away fate: same weighted pick, strict less-than: r < Reverse -> 2,
-    // r < Outrun + Reverse -> 0, otherwise 1.
+    // The break-away fate: same weighted pick, strict less-than: r < Reverse gives
+    // BREAK_STYLE_REVERSE, r < Outrun + Reverse BREAK_STYLE_OUTRUN, otherwise
+    // BREAK_STYLE_SIDEWAYS.
     int fate;
     {
         float const sum = (float)(((double)b.EvadeBreakStyleWeightOutrun +
@@ -197,16 +192,17 @@ void CEvadeBehavior::OnEngage()
         else
             fate = BREAK_STYLE_SIDEWAYS;
     }
-    m_BreakAway.SetBreakStyle(fate);                                    // .text:063275d0 +0x34
-    m_BreakAway.SetAttemptReverseTime(b.EvadeBreakAttemptReverseTime);  // .text:062a33d0 +0x4c <- 0x1610
-    m_BreakAway.SetReverseDistance(b.EvadeBreakReverseDistance);        // FUN_062d93b0  +0x54 <- 0x1614
-    m_BreakAway.SetTurnThrottle(b.EvadeBreakTurnThrottle);              // FUN_062d9490  +0x94 <- 0x1600
-    m_BreakAway.SetRollThrottle(b.EvadeBreakRollThrottle);              // FUN_062d94a0  +0x98 <- 0x15fc
-    m_BreakAway.SetIntervalTime(b.EvadeBreakIntervalTime);              // FUN_062d9480  +0x88 <- 0x15e0
+    m_BreakAway.SetBreakStyle(fate);
+    m_BreakAway.SetAttemptReverseTime(b.EvadeBreakAttemptReverseTime);
+    m_BreakAway.SetReverseDistance(b.EvadeBreakReverseDistance);
+    m_BreakAway.SetTurnThrottle(b.EvadeBreakTurnThrottle);
+    m_BreakAway.SetRollThrottle(b.EvadeBreakRollThrottle);
+    m_BreakAway.SetIntervalTime(b.EvadeBreakIntervalTime);
     m_BreakAway.SetPickerWeights(b.EvadeBreakDirectionWeightLeft, b.EvadeBreakDirectionWeightRight,
-                                b.EvadeBreakDirectionWeightUp, b.EvadeBreakDirectionWeightDown);  // on +0x124
+                                b.EvadeBreakDirectionWeightUp, b.EvadeBreakDirectionWeightDown);
 
-    // Delay * variance rounded to a float local; Delay - rand() * local / 32768 -> FUN_062d93c0.
+    // Delay * variance rounded to a float local; the afterburner delay is
+    // Delay - rand() * local / 32768.
     {
         float const spread = (float)((double)b.EvadeBreakAfterburnerDelay *
                                                 b.EvadeBreakAfterburnerDelayVariancePercent);
@@ -217,7 +213,7 @@ void CEvadeBehavior::OnEngage()
     if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
         return;
 
-    // Negated rotation column 2 -> FUN_062d88c0.
+    // The negated third rotation column is the dodge's preferred forward direction.
     Transform const& xf = m_SysMgr->SelfTarget.Iface->GetTransform();
     Vector forward;
     forward.x = -xf.rotation.e[0][2];
@@ -248,7 +244,6 @@ int CEvadeBehavior::OnEvaluateReadiness(float unused)
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 
-    // jobParams.bForceAttackFormation is Sys+0x1958.
     if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && m_SysMgr->Timers.IsTimer0Active())
     {
         m_BreakDamageTriggered = 1;
@@ -276,7 +271,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float unused)
         WatchedObject(m_EvadedWatcher)->GetTarget(victim);
         if (victim != nullptr)
         {
-            // FUN_062e61a0, strictly greater.
+            // Strictly greater.
             if (GetIfaceVectorMagnitude(WatchedObject(m_EvadedWatcher)) > 1.0f &&
                 WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_EvadeConeCos))
             {
@@ -329,7 +324,7 @@ void CEvadeBehavior::PostUpdate()
 }
 
 // ----------------------------------------------------------------------------
-// m_EvadeMode 1..4 dispatch through a jump table; anything else returns 2.
+// m_EvadeMode picks the maneuver; any other value returns BEHAVIOR_UPDATE_FINISHED.
 // ----------------------------------------------------------------------------
 // Retail: 0x062c7d60
 int CEvadeBehavior::OnUpdate()
@@ -382,19 +377,19 @@ int CEvadeBehavior::OnUpdate()
     {
         if (m_EvadeMode == EVADE_MODE_DODGE)
         {
-            if (pers.FormationParams.BreakApartFormationOnEvadeDodge != 0)   // Sys+0x17fd
+            if (pers.FormationParams.BreakApartFormationOnEvadeDodge != 0)
                 m_SysMgr->FormationLeaders.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnEvadeDodgeTime);
-            if (pers.FormationParams.RegroupFormationOnEvadeDodge != 0)      // Sys+0x1804
+            if (pers.FormationParams.RegroupFormationOnEvadeDodge != 0)
                 m_SysMgr->FormationLeaders.NotifyLeaderRegroup();
         }
         if (m_EvadeMode == EVADE_MODE_BREAK)
         {
-            if (pers.FormationParams.BreakApartFormationOnEvadeBreak != 0)   // Sys+0x1805
+            if (pers.FormationParams.BreakApartFormationOnEvadeBreak != 0)
                 m_SysMgr->FormationLeaders.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnEvadeBreakTime);
-            if (pers.FormationParams.RegroupFormationOnEvadeBreak != 0)      // Sys+0x180c
+            if (pers.FormationParams.RegroupFormationOnEvadeBreak != 0)
                 m_SysMgr->FormationLeaders.NotifyLeaderRegroup();
         }
-        OnDisengage();                                                    // virtual, slot 4
+        OnDisengage();
     }
 
     m_Elapsed = m_Elapsed + m_DeltaTime;
@@ -405,8 +400,7 @@ int CEvadeBehavior::OnUpdate()
     {
         if (IsWatching(m_EvadedWatcher) && !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_DodgeConeCos))
         {
-            // The threat is back inside the narrower cone: stop steering (FUN_062e8c20,
-            // FUN_062e8ce0, FUN_062e89a0 on the ThrustManager).
+            // The threat is back inside the narrower cone: stop steering.
             Vector zero1;
             zero1.x = 0.0f;
             zero1.y = 0.0f;
@@ -425,11 +419,10 @@ int CEvadeBehavior::OnUpdate()
         if (m_DodgeMore != 0)
         {
             pub::AI::Personality::EvadeDodgeUseStruct const& d = pers.EvadeDodgeParams;
-            // Angle * 3.0f (DAT_0639dfd4) clamped to pi/2 (DAT_0639f5d4); the compare uses the
-            // unrounded product.
+            // Angle * 3.0f clamped to pi/2; the compare uses the unrounded product.
             double const angle = (double)d.EvadeDodgeConeAngle * 3.0f;
             m_Dodge.SetConeAngle((angle > 1.5707964f) ? 1.5707964f : (float)angle);
-            // Same clamp -> FUN_062d88b0 (+0x44).
+            // Same clamp for the waggle axis cone angle.
             double const turn = (double)d.EvadeDodgeWaggleAxisConeAngle * 3.0f;
             m_Dodge.SetWaggleAxisConeAngle((turn > 1.5707964f) ? 1.5707964f : (float)turn);
             // Greater than 1 halves it, otherwise (unordered included) doubles it.
@@ -548,7 +541,7 @@ void CEvadeBehavior::OnObjectLeftSystem(unsigned int leftID)
 }
 
 // ----------------------------------------------------------------------------
-// `Watched ? Watched - 8 : 0`.
+// The watched object, or null.
 // ----------------------------------------------------------------------------
 // Retail: 0x062c78c0
 IObjRW const* CEvadeBehavior::GetTarget()

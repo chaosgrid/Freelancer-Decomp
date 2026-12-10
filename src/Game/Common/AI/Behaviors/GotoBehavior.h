@@ -1,68 +1,29 @@
-// GotoBehavior: the AI behavior that flies to a point, and the intermediate base of
-// FreeFlightBehavior.
+// CGotoBehavior: the AI behavior that flies to a point, and the base of CFreeFlightBehavior.
 //
-// Holds a MoveIdea, a FaceIdea, a SplineMoveIdea, a proximity watcher (laid out as ProximityWatcher,
-// ProximityWatcher.h) and a DirectiveGotoOp. The RTTI, constructor and destructor notes are below the includes.
+// Holds a CMoveIdea, a CFaceIdea, a CSplineMoveIdea, a ProximityWatcher and a
+// CDirectiveGotoOp.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GotoBehavior.
 
 #pragma once
 
 #include "Common/Exports.h"
-#include "AI/Behavior.h"  // Behavior
+#include "AI/Behavior.h"
 #include "Common/PubAI.h"
 #include "Common/AISteer.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 #include "AI/Ideas/SplineMoveIdea.h"
-#include "ProximityWatcher.h"   // ProximityWatcher, ProxWatcherZone
+#include "ProximityWatcher.h"
 
 #include <cstddef>
-
-// ============================================================================
-// GotoBehavior -- AI "fly to a point" state machine, intermediate base of
-// FreeFlightBehavior (Behavior family)
-// ============================================================================
-//
-// RTTI: TypeDescriptor .data:0x063ebe3c ".?AVGotoBehavior@@", the middle entry of
-// FreeFlightBehavior's BaseClassArray (0x063a8d54): FreeFlightBehavior : GotoBehavior :
-// Behavior. Own vtable .rdata:0x063a2284; FreeFlightBehavior's (0x0639f5dc) differs only in
-// slots 0/3/4/6/10/15.
-//
-// Constructor FUN_062fd620: FUN_062d2020, then
-//   +0x2c  FUN_062d4e60  MoveIdea       (0x78 bytes)
-//   +0xa4  FUN_062d6750  FaceIdea       (0xc0 bytes)
-//   +0x164 FUN_062d9bf0  SplineMoveIdea (0x174 bytes, ends +0x2d8)
-// then zeroes m_DestinationWatcher, builds the ICRSplineSegment at +0x318, the proximity watcher at
-// +0x370 (FUN_062c29b0, zeroes 4 dwords) and the DirectiveGotoOp at +0x38c (ends +0x3fc,
-// operator_new(0x3fc) at every allocation site), installs the vptr (PTR_FUN_063a2284) and
-// sets the own fields +0x2d8..+0x36c. The `CMP [this+0x310],0` that follows is always taken
-// (dead, as in LootBehavior).
-//
-// Destructor FUN_062fd7a0 (called by the thunk FUN_062fd780; FreeFlightBehavior's
-// FUN_062c6df0 is a copy): set_pointer(nullptr) on +0x370, +0x310, +0x204
-// (m_SplineMove.Face.Watcher), +0x18c (m_SplineMove.Move.Watcher), +0xb8 (Face.Watcher),
-// +0x40 (Move.Watcher), then FUN_062d2080.
-// ============================================================================
 
 class CGotoBehavior : public CBehavior  // retail: GotoBehavior
 {
 public:
-    // Retail's ctor argument is the behavior type id (2, "Goto"), forwarded to Behavior's ctor.
+    // The argument is the behavior type id (2, "Goto").
     explicit CGotoBehavior(int inTypeID);
     ~CGotoBehavior() override;
-
-    // ------------------------------------------------------------------
-    // Vtable (.rdata:0x063a2284, 27 slots, COL [-4] 063a2280 -> 063a9f94). Own slots versus
-    // Behavior::`vftable' 063a02c4: 0, 1, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 18, 21, 24 (the
-    // rest are Behavior's ICF-folded entries):
-    //   0 ~GotoBehavior (062fd780 / 062fd7a0)   1 SetContext 062fd890   3 OnEngage 062fd920
-    //   4 OnDisengage 062fd9c0   5 OnEvaluateReadiness 062fda20   6 evaluate 062fda60   7 OnUpdate -> Update 062fdb80
-    //  10 OnApplyDirective 062fe670  11 AllowUserSteering 0627a710  12 SetDirection 062fe970
-    //  13 set_throttle 062feae0  14 SetCruise 062feb00  18 BrakeReverse 062feb60
-    //  21 OnObjectLeftSystem 062c6d30  24 get_target 062c6db0
-    // FreeFlightBehavior (0639f5dc) replaces 0/3/4/6/10 and adds 15; see its header.
-    // ------------------------------------------------------------------
 
 public:
     void SetWaitForFace(unsigned char value) { m_WaitForFace = value; }
@@ -70,96 +31,88 @@ public:
 protected:
     struct LayoutCheck;
 
-    // ------------------------------------------------------------------
-    // Fields, ascending offset; retail size exactly 0x3fc.
-    // ------------------------------------------------------------------
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    CMoveIdea m_Move;
+    CFaceIdea m_Face;
+    CSplineMoveIdea m_SplineMove;
 
-    CMoveIdea m_Move;               // +0x2c, ends +0xa4 (watcher at +0x40)
-    CFaceIdea m_Face;               // +0xa4, ends +0x164 (watcher at +0xb8)
-    CSplineMoveIdea m_SplineMove;        // +0x164, ends +0x2d8 (watchers at +0x18c / +0x204)
-
-    // +0x2d8..+0x2e0: the steering triple SetDirection (FUN_062fe970) writes -- -Dir.y and
-    // -Dir.x scaled by 1/turn-sensitivity and clamped to [-1,1], then -Dir.z
-    // (FSTP dword at .text:062fe9cb/062fe9de/062feaca).
-    Vector m_SteerAxis;             // +0x2d8. Zeroed by ctor.
-    // +0x2e4: a throttle. set_throttle (LAB_062feae0) stores its float argument here and
-    // SetCruise / OnEngage copy m_MaxThrottle into it.
-    float m_UserThrottle;                // +0x2e4. Zeroed by ctor.
-    unsigned char m_UserCruise;      // +0x2e8. SetCruise() state (FreeFlight OnEngage: owner's is_cruise_active);
-                                    // player cruises only while set
-    unsigned char m_UserEngineOn;     // +0x2e9. Ctor 1. EngageEngine() state; a player goto with it clear switches the
-                                     // engine off
-    unsigned char m_SteerAxisSet;      // +0x2ea. SetDirection() set path: Update faces m_SteerAxis and moves along the
-                                      // own heading
-    unsigned char m_Flag2eb;             // +0x2eb. Ctor 0, set_throttle() and FreeFlightBehavior's ctor set 1; no reader
-    unsigned char m_BrakeReverse;        // +0x2ec. BrakeReverse() state (FreeFlight OnEngage: owner throttle < 0);
-                                        // player goto then reverses
-    // The original has a float here (+0x2f0) that the constructor sets to 1.5f; nothing reads it.
-    int m_GotoKind;                  // +0x2f4. Set to 3 by ctor. OnApplyDirective mirrors m_GotoOp's
-                                   // m_GotoKind (0/1/2) into it.
-    // +0x2f8: lead point. OnApplyDirective's spline case copies Spline.P2 here (.text:062fe750-062fe763);
-    // Update mirrors other points into it. Not written by the ctor (value-initialised here).
+    // The steering triple SetDirection writes: -dir.y and -dir.x scaled by 1/turn sensitivity
+    // and clamped to [-1, 1], then -dir.z. Zeroed by ctor.
+    Vector m_SteerAxis;
+    // A throttle. SetThrottle stores its argument here and SetCruise / OnEngage copy
+    // m_MaxThrottle into it. Zeroed by ctor.
+    float m_UserThrottle;
+    // SetCruise() state (CFreeFlightBehavior::OnEngage: the owner's IsCruiseActive); the player
+    // cruises only while set.
+    unsigned char m_UserCruise;
+    // Ctor 1. EngageEngine() state; a player goto with it clear switches the engine off.
+    unsigned char m_UserEngineOn;
+    // SetDirection() set path: Update faces m_SteerAxis and moves along the own heading.
+    unsigned char m_SteerAxisSet;
+    // Ctor 0, SetThrottle() and CFreeFlightBehavior's constructor set 1; nothing reads it.
+    unsigned char m_Flag2eb;
+    // BrakeReverse() state (CFreeFlightBehavior::OnEngage: owner throttle < 0); a player goto
+    // then reverses.
+    unsigned char m_BrakeReverse;
+    // The original has a float here that the constructor sets to 1.5f; nothing reads it.
+    // GOTO_KIND_NONE from the ctor; OnApplyDirective mirrors m_GotoOp.GotoKind into it.
+    int m_GotoKind;
+    // Lead point. OnApplyDirective's spline case copies m_Spline.P2 here; Update mirrors other
+    // points into it.
     Vector m_ActiveTargetPos;
-    // +0x304..+0x30c: the goto destination point. OnApplyDirective's case 1 copies m_GotoOp.Destination
-    // here (.text:062fe76b-062fe783); FreeFlightBehavior::OnEngage sets all three to 1e6f.
+    // The goto destination point. OnApplyDirective's GOTO_KIND_POINT case copies
+    // m_GotoOp.Destination here; CFreeFlightBehavior::OnEngage sets all three to 1e6f.
     // The ctor zeroes them.
     Vector m_Destination;
-    BaseWatcher m_DestinationWatcher;      // +0x310 (8 bytes, ends +0x318). Zeroed by ctor;
-                                  // unwatched via set(nullptr) by the real destructor.
-    ICRSplineSegment m_Spline;    // +0x318 (ends +0x358). Real, already-ported type
-                                  // (ICRSplineSegment.h).
-    float m_ArrivalRange;             // +0x358. Set to 200.0f by ctor (retail: 0x43480000).
-    float m_MaxSpeed;               // +0x35c. Set to -1.0f by ctor (retail: 0xbf800000); OnApplyDirective: m_GotoOp.m_MaxSpeed.
-    float m_MaxThrottle;                // +0x360. Set to 1.0f by ctor (retail: 0x3f800000).
-    // +0x364: Update()'s "far enough to cruise" byte -- written only at .text:062fe237 as
-    // (clearance > 1750.0f) while m_CruiseRangePending is set, read at 062fe26e / 062fe27a. Not written by
-    // retail's ctor (value-initialised here).
-    unsigned char m_FarEnoughToCruise; // +0x364. Update: (clearance > 1750.0f) taken once per goto; the cruise wish when
-                                      // not forced
-    unsigned char m_CruiseRangePending; // +0x365. Ctor/OnEngage 1: Update takes the 1750.0f cruise-range test once, then
-                                       // clears it
-    unsigned char m_FlyThrough;          // +0x366. Zeroed by ctor. OnApplyDirective: m_GotoOp.m_FlyThrough.
-    // The original has a byte here (+0x367) that SetContext sets to 1 and OnApplyDirective to the
+    BaseWatcher m_DestinationWatcher;      // Zeroed by ctor; the destructor unwatches it.
+    ICRSplineSegment m_Spline;    // The curve GOTO_KIND_SPLINE flies.
+    float m_ArrivalRange;             // Ctor 200.0f.
+    float m_MaxSpeed;               // Ctor -1.0f; OnApplyDirective: m_GotoOp.MaxSpeed.
+    float m_MaxThrottle;                // Ctor 1.0f.
+    // Update: (clearance > 1750.0f), taken once per goto; the cruise wish when not forced.
+    unsigned char m_FarEnoughToCruise;
+    // Ctor/OnEngage 1: Update takes the 1750.0f cruise-range test once, then clears it.
+    unsigned char m_CruiseRangePending;
+    unsigned char m_FlyThrough;          // Zeroed by ctor. OnApplyDirective: m_GotoOp.FlyThrough.
+    // The original has a byte here that SetContext sets to 1 and OnApplyDirective to the
     // goto op's Field59; nothing reads it.
-    unsigned char m_Cruising;       // +0x368. Move runs in cruise mode; Update switches MoveIdea mode when bCruise
-                                   // differs
-    unsigned char m_Flag369;          // +0x369. Zeroed by ctor and OnEngage; no reader
-    unsigned char m_GotoCruise;     // +0x36a. Zeroed by ctor; m_GotoOp.m_GotoCruise, forces cruise on.
-    unsigned char m_GotoNoCruise;   // +0x36b. Zeroed by ctor; m_GotoOp.m_GotoNoCruise, forces cruise off.
-    unsigned char m_WaitForFace;         // +0x36c. Ctor/OnEngage 1; DockBehavior clears it on its pilot. While clear the
-                                        // face counts as done
+    // m_Move runs in cruise mode; Update switches the CMoveIdea mode when the cruise wish
+    // differs.
+    unsigned char m_Cruising;
+    unsigned char m_Flag369;          // Zeroed by ctor and OnEngage; nothing reads it.
+    unsigned char m_GotoCruise;     // Zeroed by ctor; m_GotoOp.GotoCruise, forces cruise on.
+    unsigned char m_GotoNoCruise;   // Zeroed by ctor; m_GotoOp.GotoNoCruise, forces cruise off.
+    // Ctor/OnEngage 1; CDockBehavior clears it on its pilot. While clear the face counts as
+    // done.
+    unsigned char m_WaitForFace;
 
-    // +0x370 (ends +0x38c): the same 0x1c-byte proximity watcher DockBehavior embeds at +0x450:
-    // built by the shared FUN_062c29b0, and Update calls FUN_062c2af0 / FUN_062c2c70 /
-    // FUN_062c2d90 on this+0x370 (.text:062fe0dd ...). Its zone flags (+0x384) gate arrival
-    // (PROX_ZONE_NEAR, read at .text:062fe1c4).
+    // The same proximity watcher CDockBehavior embeds. Its zone flags gate arrival
+    // (PROX_ZONE_NEAR).
     ProximityWatcher m_ProxWatcher;
-    pub::AI::CDirectiveGotoOp m_GotoOp; // +0x38c (ends +0x3fc).
+    pub::AI::CDirectiveGotoOp m_GotoOp;
 
 public:
     // ------------------------------------------------------------------
     // Methods
     // ------------------------------------------------------------------
 
-    // Slot 7 body, .text:062fdb80 (796 instructions). Returns the tri-state result (1/2/3)
-    // also stored in m_UpdateResult. See GotoBehavior.cpp.
+    // Returns the update result (BEHAVIOR_UPDATE_RUNNING, _FINISHED or _ABORTED), also stored
+    // in m_UpdateResult. See GotoBehavior.cpp.
     int Update();
 
-    // Slot 7: IBehaviorManager::UpdateBehaviorTick dispatches through vtable +0x1c.
+    // IBehaviorManager::UpdateBehaviorTick calls this each tick.
     int OnUpdate() override { return Update(); }
 
-    // ---- Retail's own slots of .rdata:063a2284 (bodies in GotoBehavior.cpp).
-    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;   //  1 LAB_062fd890 (RET 0xc)
+    // ---- Overrides (bodies in GotoBehavior.cpp).
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
     void OnDisengage() override;
     int OnEvaluateReadiness(float value) override;
     EvaluateResult Evaluate(unsigned int context) override;
-    // 10 LAB_062fe670 (RET 4): applies a pub::AI::DirectiveGotoOp (0x70 bytes, copied into
-    // m_GotoOp) and dispatches on its m_GotoKind.
+    // Applies a pub::AI::CDirectiveGotoOp (copied into m_GotoOp) and dispatches on its
+    // GotoKind.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
-    // FUN_062fe940 (thiscall, RET 4), not virtual: assigns m_GotoOp to *Out and returns
-    // `(StateFlags >> 1) & 1`. Sole caller FleeBehavior's perform (.text:062c748f).
+    // Not virtual: copies m_GotoOp to *out and returns whether
+    // BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED is set. Only CFleeBehavior::Perform calls it.
     bool CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const;
     bool AllowUserSteering() override { return true; }
     void SetDirection(Vector const& dir) override;
