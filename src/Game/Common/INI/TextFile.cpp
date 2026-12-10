@@ -1,7 +1,7 @@
 // The text file layer of the INI reader: FileMap, LineParser32 and TextFile32.
 //
 // FileMap is a file mapped, or a buffer copied, into memory; LineParser32 is one line with its
-// read cursor; TextFile32 is a FileMap plus a line counter. INI_Reader (INIReader.cpp) reads
+// read cursor; TextFile32 is a FileMap plus a line counter. INIReader (INIReader.cpp) reads
 // text INIs through these.
 //
 // Retail: Common.dll.
@@ -28,6 +28,7 @@ FileMap::~FileMap()
     Close();
 }
 
+// Retail: 0x06262ac0
 FileMap::FileMap(FileMap const& other)
     : m_FileName(other.m_FileName)
     , m_FileHandle(other.m_FileHandle)
@@ -36,12 +37,13 @@ FileMap::FileMap(FileMap const& other)
     , m_Size(other.m_Size)
     , m_Cursor(other.m_Cursor)
 {
-    // .text:06262ac0: the handles are copied verbatim (shared, not duplicated).
+    // The handles are copied verbatim (shared, not duplicated).
 }
 
+// Retail: 0x06262c00
 FileMap& FileMap::operator=(FileMap const& other)
 {
-    // .text:06262c00. Nothing previously held by `this` is closed.
+    // Nothing previously held by `this` is closed.
     m_FileName = other.m_FileName;
     m_FileHandle = other.m_FileHandle;
     m_MappingHandle = other.m_MappingHandle;
@@ -106,9 +108,10 @@ bool FileMap::Open(char const* path)
     return false;
 }
 
+// Retail: 0x06262980
 bool FileMap::OpenMemory(void const* buffer, unsigned int bytes)
 {
-    // .text:06262980. No close() first; the malloc result is not checked.
+    // No Close() first; the malloc result is not checked.
     if (buffer == nullptr || bytes == 0)
         return false;
 
@@ -135,9 +138,10 @@ unsigned int FileMap::Tell() const
     return 0;
 }
 
+// Retail: 0x062629f0
 bool FileMap::Eof() const
 {
-    // .text:062629f0: no View check.
+    // No m_View check.
     return !(m_Cursor < m_Size);
 }
 
@@ -169,9 +173,10 @@ void* FileMap::RequestPointer(unsigned int& bytes)
     return nullptr;
 }
 
+// Retail: 0x06262a70
 unsigned int FileMap::Read(void* dest, unsigned int bytes)
 {
-    // .text:06262a70. Dest is not checked.
+    // dest is not checked.
     if (m_View == nullptr || m_Cursor >= m_Size)
         return 0;
 
@@ -189,7 +194,7 @@ unsigned int FileMap::Read(void* dest, unsigned int bytes)
 // Helpers local to this file.
 namespace
 {
-    // The three read_ptr bodies: an inlined request_pointer; a short read nulls the out pointer.
+    // The body of the three ReadPtr overloads: RequestPointer; a short read nulls the out pointer.
     template <typename T>
     bool ReadBiniPtr(FileMap& map, T*& out, unsigned int want)
     {
@@ -222,10 +227,11 @@ bool FileMap::ReadPtr(BINI_Value*& out)
     return ReadBiniPtr(*this, out, 3);
 }
 
+// Retail: 0x062624c0
 void FileMap::HandoffTo(FileMap& other)
 {
-    // .text:062624c0. What Other held before is NOT closed; `this` keeps its name, Size and
-    // Cursor. No self-check: handing off to itself drops the handles.
+    // What other held before is not closed; `this` keeps its name, m_Size and m_Cursor. No
+    // self-check: handing off to itself drops the handles.
     other.m_FileName = m_FileName;
     other.m_FileHandle = m_FileHandle;
     other.m_MappingHandle = m_MappingHandle;
@@ -242,9 +248,9 @@ void FileMap::HandoffTo(FileMap& other)
 // LineParser32
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x06262e50
 LineParser32::LineParser32()
 {
-    // .text:06262e50. Length +0x400, Position +0x404.
     m_Buffer[0] = '\0';
     m_Position = 0;
     m_Length = 0;
@@ -258,9 +264,10 @@ void LineParser32::Clear()
     m_Length = 0;
 }
 
+// Retail: 0x06262e70
 void LineParser32::Set(char const* text, unsigned int count)
 {
-    // .text:06262e70. Unclamped: a Count past 0x3ff overruns the buffer as in retail.
+    // Unclamped: a count past 0x3ff overruns the buffer, as in the original.
     memcpy(m_Buffer, text, count);
     m_Buffer[count] = '\0';
     m_Length = count;
@@ -273,9 +280,10 @@ bool LineParser32::Whitespace(char ch) const
     return ch == ' ' || ch == '\t';
 }
 
+// Retail: 0x06262ed0
 void LineParser32::SkipWhite()
 {
-    // .text:06262ed0. No Length bound; the NUL at Buffer[Length] stops it.
+    // No m_Length bound; the NUL at m_Buffer[m_Length] stops it.
     while (m_Buffer[m_Position] == ' ' || m_Buffer[m_Position] == '\t')
         m_Position += 1;
 }
@@ -310,10 +318,11 @@ int LineParser32::FindChar(char ch) const
     return -1;
 }
 
+// Retail: 0x06262f70
 unsigned int LineParser32::ReadString(char* dest, char const* terminators)
 {
-    // .text:06262f70. Position moves over the terminator, or past the NUL when there was none.
-    // No Length bound and no null checks.
+    // m_Position moves over the terminator, or past the NUL when there was none. No m_Length
+    // bound and no null checks.
     char const* const start = m_Buffer + m_Position;
     unsigned int const count = (unsigned int)strcspn(start, terminators);
     memcpy(dest, start, count);
@@ -336,10 +345,11 @@ bool LineParser32::TerminateLine(char ch)
     return false;
 }
 
+// Retail: 0x0630f170
 unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
 {
-    // .text:0630f170. Position is not advanced. A negative Count copies (unsigned)Count bytes
-    // as retail does.
+    // m_Position is not advanced. A negative count copies (unsigned)count bytes, as in the
+    // original.
     int count = (int)(endPos - m_Position);
     if (count > 0)
     {
@@ -357,10 +367,11 @@ unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
     return (unsigned int)count;
 }
 
+// Retail: 0x0630f1d0
 unsigned int LineParser32::ReadTerminator(char* dest, char term)
 {
-    // .text:0630f1d0. Position is left ON the terminator; trailing white space is dropped from
-    // the copy only.
+    // m_Position is left on the terminator; trailing white space is dropped from the copy
+    // only.
     unsigned int const remain = m_Length - m_Position;
     unsigned int count = 0;
     if (remain != 0)
@@ -381,10 +392,11 @@ unsigned int LineParser32::ReadTerminator(char* dest, char term)
     return count;
 }
 
+// Retail: 0x0630f250
 unsigned int LineParser32::ReadTerminator2(char* dest, char termA, char termB)
 {
-    // .text:0630f250: like read_terminator with two terminators, but every byte is stored
-    // into Dest while scanning and the trailing ' ' / '\t' trim reads Dest.
+    // Like ReadTerminator with two terminators, but every byte is stored into dest while
+    // scanning and the trailing ' ' / '\t' trim reads dest.
     unsigned int const remain = m_Length - m_Position;
     unsigned int count = 0;
     if (remain != 0)
@@ -405,9 +417,10 @@ unsigned int LineParser32::ReadTerminator2(char* dest, char termA, char termB)
     return count;
 }
 
+// Retail: 0x06263010
 LineParser32& LineParser32::operator=(LineParser32 const& other)
 {
-    // .text:06263010: no self check.
+    // No self check.
     memmove(m_Buffer, other.m_Buffer, sizeof(m_Buffer));
     m_Length = other.m_Length;
     m_Position = other.m_Position;
@@ -418,9 +431,10 @@ LineParser32& LineParser32::operator=(LineParser32 const& other)
 // TextFile32 (FileMap + line counter)
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x06263040
 TextFile32::TextFile32()
 {
-    // .text:06263040, the FileMap ctor itself (ICF): LineNum (+0x24) is not written.
+    // The same body as the FileMap constructor: LineNum is not written.
 }
 
 // Retail: 0x06263070
@@ -430,9 +444,10 @@ TextFile32::TextFile32(TextFile32 const& other)
 {
 }
 
+// Retail: 0x06263310
 TextFile32::~TextFile32()
 {
-    // .text:06263310, the FileMap dtor itself (ICF).
+    // The same body as the FileMap destructor.
 }
 
 // Retail: 0x062631b0
@@ -449,9 +464,10 @@ unsigned int TextFile32::GetLineNum() const
     return LineNum;
 }
 
+// Retail: 0x0630f2c0
 bool TextFile32::ReadLine(LineParser32& line)
 {
-    // .text:0630f2c0. LineNum is bumped on every call, failures included. A line is at most a
+    // LineNum is bumped on every call, failures included. A line is at most a
     // 0x3ff-byte window; a longer one is split there. The pair partner (byte ^ 7: "\r\n" or
     // "\n\r") is consumed only when inside the window.
     unsigned int const start = (m_View != nullptr) ? m_Cursor : 0;

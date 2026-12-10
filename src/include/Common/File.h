@@ -10,53 +10,52 @@
 // File — simple file I/O wrapper (not IFileSystem)
 // ============================================================================
 
-// Retail layout, sizeof 0x8C: operator= (06262e10) copies 0x23 dwords; File::File
-// (0630b270) zeroes Name[0], +0x80, +0x84, +0x88. The ErrorHandler log node embeds one at
-// +0x14 (ErrorHandler.cpp), whose code reads and writes Handle (+0x80 of the File, node
-// +0x94) through GetHandle / SetHandle.
+// A CRT FILE* opened for binary reads, with its path, cached size and cached position. The
+// ErrorHandler log node embeds one (ErrorHandler.cpp) and reads and writes m_Handle through
+// GetHandle / SetHandle.
 class COMMON_API File
 {
 public:
-    File();             // 0630b270
-    ~File();            // JMP close
+    File();
+    ~File();            // Close()
 
     File(File const&) = delete;
 
-    // 06262e10: raw 0x8C-byte copy (MOVSD x 0x23) - the copy shares the source's FILE*.
+    // A raw copy of the whole object; the copy shares the source's FILE*.
     File& operator=(File const&);
 
-    // A null or empty Path skips the body; otherwise the path is copied into
-    // Name (unbounded in retail), fopen(Name, "rb"), and on success Length = file size,
-    // Offset = 0. A handle already open is overwritten, not closed (as retail).
-    // Returns Handle != null.
+    // A null or empty path skips the body; otherwise the path is copied into
+    // m_Name (unbounded in the original), fopen(m_Name, "rb"), and on success m_Length = file
+    // size, m_Offset = 0. A handle already open is overwritten, not closed (as in the
+    // original). Returns m_Handle != null.
     bool Open(char const* path);  // retail: open
     void Close();                                         // retail: close
     // retail: read
-    int Read(void* buffer, int bytes);                    // 0630cec0: fread, no Offset update
-    // 06262de0: seek(OffsetFromStart), then read(Buffer, Bytes) - the offset is the
-    // SECOND parameter (?read@File@@QAEHPAXHH@Z, param_2 goes to seek).
+    int Read(void* buffer, int bytes);                    // fread, no m_Offset update
+    // Seek(offsetFromStart), then Read(buffer, bytes); the offset is the second parameter.
     int Read(void* buffer, int offsetFromStart, int bytes);  // retail: read
     int ReadLine(char* line, int maxLen);                // retail: read_line
     bool IsOpen();                                       // retail: is_open
-    int Eof();                                            // Offset >= Length; retail: eof
-    int Tell() const;                                     // Offset; retail: tell
-    // -1 is a pure query; otherwise Offset changes only for a different value in
-    // [0, Length]; then fseek to Offset, returning Offset, or 0 without a handle or on failure.
+    int Eof();                                            // m_Offset >= m_Length; retail: eof
+    int Tell() const;                                     // m_Offset; retail: tell
+    // -1 is a pure query; otherwise m_Offset changes only for a different value in
+    // [0, m_Length]; then fseek to m_Offset, returning m_Offset, or 0 without a handle or on
+    // failure.
     int Seek(int newOffset);  // retail: seek
-    int GetLength();                                     // Length; retail: get_length
+    int GetLength();                                     // m_Length; retail: get_length
     void GetInfo();                                      // retail: get_info
     // retail: set_name
-    void SetName(char const* newName);                   // Copy into Name
+    void SetName(char const* newName);                   // Copy into m_Name
     int SetOffset(int newOffset);                        // retail: set_offset
     // retail: get_name
-    char const* GetName() const;                         // Returns this (Name)
+    char const* GetName() const;                         // Returns m_Name
 
     FILE* GetHandle() const { return m_Handle; }
     void SetHandle(FILE* value) { m_Handle = value; }
 
 private:
-    char m_Name[0x80];    // +0x00  path; open() fopen()s this buffer
+    char m_Name[0x80];    // path; Open() fopen()s this buffer
     FILE* m_Handle;
-    int m_Offset;         // +0x84  cached position (seek / set_offset / read_line / get_info)
-    int m_Length;         // +0x88  cached size (open / get_info)
+    int m_Offset;         // cached position (Seek / SetOffset / ReadLine / GetInfo)
+    int m_Length;         // cached size (Open / GetInfo)
 };

@@ -1,4 +1,4 @@
-// INI_Reader and its building blocks: the text and binary (BINI) ini file readers of Common.dll,
+// INIReader and its building blocks: the text and binary (BINI) ini file readers of Common.dll,
 // the file mapping and line parser under them, and OrientedBox.
 //
 // The decorated exports match retail Common.dll (linked into freelancer.exe). The object layout is
@@ -15,9 +15,6 @@
 #include <cmath>
 #include <string>
 
-// Common.dll INI_Reader (text + BINI) — Common.dll.c:146749–148523, Ini.cpp.
-// Decorated exports match retail Common.dll (linked into freelancer.exe).
-// Object layout is NOT retail-compatible (no MSVCP60 std::string). See docs/re/common.md (INI).
 
 
 #include "Common/VectorOps.h"
@@ -25,8 +22,8 @@
 #include "Common/StringCache.h"
 
 #pragma pack(push, 1)
-// Retail names from FileMap::read_ptr's mangling (BINI_Header/BINI_Block/BINI_Value); the
-// sizes 0x0c/4/3 are the byte counts each read_ptr requests (.text:0626c017/0626c067/0626c0b7).
+// The BINI file records: the file header, a block (section) header and a value header. The
+// sizes 0x0c/4/3 are the byte counts each FileMap::ReadPtr requests.
 struct BINI_Header
 {
     unsigned int Magic;
@@ -46,11 +43,11 @@ struct BINI_Value
     unsigned char ParamCount;
 };
 
-// One BINI parameter: a type byte and a 4-byte payload read according to it (the getters
-// .text:0630ff40 / 063105b0 / 063107c0 / 063108f0 switch on Type 0..3).
+// One BINI parameter: a type byte and a 4-byte payload read according to it (the INIReader
+// getters switch on Type).
 enum BiniParamType : unsigned char
 {
-    BINI_PARAM_BYTE = 0,   // MOVZX of the payload's first byte
+    BINI_PARAM_BYTE = 0,   // the payload's first byte, zero-extended
     BINI_PARAM_INT = 1,    // the payload dword as int
     BINI_PARAM_FLOAT = 2,  // the payload dword as float
     BINI_PARAM_STRING = 3, // the payload dword: an offset into the string table
@@ -74,18 +71,17 @@ struct BiniParam
 typedef void* HANDLE;
 
 // FileMap -- a read-only view of a file (CreateFileMapping/MapViewOfFile) or of a malloc'd
-// copy of a memory buffer. Retail layout (ctor .text:06263040): +0x00 std::string FileName,
-// +0x10 FileHandle (INVALID_HANDLE_VALUE when none), +0x14 m_MappingHandle, +0x18 View,
-// +0x1c Size, +0x20 Cursor. There is no "heap view" flag: close() frees View whenever it is
-// still set after the file branch, and the file branch only runs while FileHandle is valid.
+// copy of a memory buffer. m_FileHandle is INVALID_HANDLE_VALUE when there is none. There is
+// no "heap view" flag: Close() frees m_View whenever it is still set after the file branch,
+// and the file branch only runs while m_FileHandle is valid.
 struct COMMON_API FileMap
 {
     FileMap();
-    // close() inlined, then the string dtor.
+    // Close(), then the string destructor.
     ~FileMap();
 
-    // .text:06262ac0 / .text:06262c00: copy (or assign) FileName, then copy the five
-    // dwords +0x10..+0x20 verbatim. The OS handles are aliased, not duplicated.
+    // Copy (or assign) m_FileName, then the handles, view, size and cursor verbatim. The OS
+    // handles are aliased, not duplicated.
     FileMap(FileMap const& other);
     FileMap& operator=(FileMap const& other);
 
@@ -125,9 +121,8 @@ protected:
     unsigned int m_Cursor;
 };
 
-// LineParser32 -- one text line plus a read position (retail size 0x408: Buffer[0x400],
-// Length +0x400, Position +0x404). Every method is exported by retail (whole struct).
-// Methods .text:06262e30..06263010 and 0630f170..0630f250.
+// LineParser32 -- one text line plus a read position. The original exports every method
+// (whole struct).
 struct COMMON_API LineParser32
 {
     LineParser32();
@@ -162,9 +157,8 @@ private:
     unsigned int m_Position;
 };
 
-// TextFile32 -- a FileMap read line by line. Retail size 0x28: the FileMap (0x24) and the
-// line counter at +0x24. Its default ctor and dtor are FileMap's own bodies (ICF-folded
-// .text:06263040 / 06263310), so the counter is NOT initialised by the ctor.
+// TextFile32 -- a FileMap read line by line, with a line counter. Its default constructor and
+// destructor have FileMap's own bodies, so the constructor leaves LineNum uninitialised.
 struct COMMON_API TextFile32 : public FileMap
 {
     TextFile32();
@@ -181,23 +175,14 @@ struct COMMON_API TextFile32 : public FileMap
 // Retail exports only the public API below, member by member (no private helper and
 // no static constant of this port leaves the DLL), so the class itself is not dllexport.
 //
-// Retail layout (ctor .text:0630f660), kept in the same member order here:
-//   +0x0000 TextFile32 Text           the text-mode file and its line counter
-//   +0x0028 char Header[0x400]        text [section] name
-//   +0x0428 char ValueName[0x400]     text value name
-//   +0x0828 char ValueParams[0x400]   text value parameters
-//   +0x0c28 wchar m_ValueWide[0x400]    text get_value_wstring buffer
-//   +0x1428 BINI half (BiniFile)     its own FileMap + header/string-table/block/
-//                                     value-index/value/params + 0x100 join buffer
-//   +0x1564 bool m_BiniFlag
+// INIReader reads a text INI file or a binary BINI file through one interface: headers,
+// values and their parameters.
 class INIReader  // retail: INI_Reader
 {
 public:
-    // Text snapshot is cursor+line+3x0x400 = 0xC08 (get_state .text:06310f6b). BINI writes
-    // only the first 0x14 bytes: cursor, block-rel, word value index, value-rel, params-rel
-    // (.text:06310f0e..06310f64); the rest of the caller's State is left as it was, the two
-    // bytes after the word index included.
-    // Retail size 0xc08.
+    // A saved read position (GetState / SetState). The text reader saves the cursor, the line
+    // number and its three name buffers. The BINI reader writes only Cursor and BiniReader;
+    // the rest of the caller's State is left as it was.
     struct State
     {
         struct Text
@@ -216,7 +201,7 @@ public:
             int ParamsOffset;
         };
 
-        unsigned int Cursor;            // +0x000, both modes
+        unsigned int Cursor;            // both modes
         union
         {
             Text TextReader;
@@ -227,8 +212,7 @@ public:
     COMMON_API INIReader();
     COMMON_API ~INIReader();
 
-    // 0x062634f0 / 0x06263650: memberwise copy / assignment of every member in
-    // declaration order -- both FileMaps included, so the copy aliases the source's open
+    // Memberwise copy / assignment of every member in declaration order -- both FileMaps included, so the copy aliases the source's open
     // OS mappings (see FileMap's own copy note).
     COMMON_API INIReader(INIReader const& other);
     COMMON_API INIReader& operator=(INIReader const& other);
@@ -258,12 +242,11 @@ public:
     COMMON_API bool IsValueEmpty(unsigned int index);  // retail: is_value_empty
     COMMON_API bool GetValueBool(unsigned int index);  // retail: get_value_bool
     COMMON_API int GetValueInt(unsigned int index);  // retail: get_value_int
-    // Retail ?get_value_float@INI_Reader@@QAEMI@Z leaves the result unrounded in ST0 and
-    // importers consume it as such (FSTP double, _ftol, FCOMP double), so the port returns double.
+    // The original leaves the result unrounded on the x87 stack and callers use it at that
+    // precision, so this returns double.
     COMMON_API double GetValueFloat(unsigned int index);  // retail: get_value_float
     COMMON_API char const* GetValueString(unsigned int index);  // retail: get_value_string
     COMMON_API char const* GetValueString();  // retail: get_value_string
-    // Retail ?get_value_wstring@INI_Reader@@QAEPBGXZ (G = VC6 wchar_t).
     COMMON_API wchar_t const* GetValueWstring();  // retail: get_value_wstring
     COMMON_API char const* GetValuePtr();  // retail: get_value_ptr
     COMMON_API char const* GetIndexedValue(unsigned int index);  // retail: get_indexed_value
@@ -279,25 +262,25 @@ public:
 
 private:
     static unsigned int const NAME_CHARS = 0x400;
-    // Retail's join buffer is char[0x100] (+0x1464) and is filled with unbounded strcat:
-    // a value whose joined parameters reach 0x100 chars overruns into m_BiniFlag and past the
-    // object (undefined behaviour). Deviation: the port keeps the bytes in a larger buffer and
-    // truncates only beyond it, so m_BiniFlag sits at +0x2464, not +0x1564. Every retail user of
-    // INI_Reader (content, server, freelancer, flserver) is rebuilt against this header.
+    // The original's join buffer is char[0x100] and is filled with unbounded strcat: a value
+    // whose joined parameters reach 0x100 chars overruns into m_BiniFlag and past the object
+    // (undefined behaviour). Here the buffer is larger and truncates only beyond it, which
+    // changes the object size; every user of INIReader (content, server, freelancer,
+    // flserver) is built against this header.
     static unsigned int const JOIN_CHARS = 0x1000;
 
-    // The BINI half at +0x1428. Retail calls FUN_0630fbd0 and FUN_0630ff40 with this
-    // sub-object as `this`; nothing about it is exported.
+    // The BINI half: a FileMap plus the header, block, value and parameter cursors. Init and
+    // FormatParam run on this sub-object; nothing about it is exported.
     struct BiniFile : public FileMap
     {
         BiniFile();
 
         bool Init();
-        char const* FormatParam(unsigned int index);        // FUN_0630ff40
-        void ReportMissingParam(unsigned int index) const;  // inlined in every getter
+        char const* FormatParam(unsigned int index);
+        void ReportMissingParam(unsigned int index) const;  // shared by every getter
         BiniParam const* ParamAt(unsigned int index) const;
         char const* String(unsigned int offset) const;
-        char const* JoinParams();                           // inlined join loop
+        char const* JoinParams();                           // parameters joined with ", "
 
         // INIReader's reading, header and save / restore functions step the block, value and
         // parameter cursors directly.
@@ -307,16 +290,16 @@ private:
         BINI_Header const* m_FileHeader;
         char const* m_StringBase;
         BINI_Block const* m_Block;
-        short m_ValueIndex;               // +0x30 (MOVSX / INC word)
+        short m_ValueIndex;               // signed 16-bit
         BINI_Value const* m_Value;
-        BiniParam const* m_Params;       // +0x38, Value->ParamCount entries
+        BiniParam const* m_Params;       // m_Value->ParamCount entries
         char m_Joined[JOIN_CHARS];
     };
 
     bool ReadTextHeader();
     bool ReadTextValue();
-    bool ReadBiniHeader();   // read_header's BINI branch (.text:06310082-06310166)
-    double ValueAsNumber(unsigned int index); // get_value_float's x87 result
+    bool ReadBiniHeader();   // ReadHeader's BINI branch
+    double ValueAsNumber(unsigned int index); // GetValueFloat's unrounded x87 result
 
     TextFile32 m_Text;
     char m_Header[NAME_CHARS];

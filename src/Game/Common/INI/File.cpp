@@ -1,7 +1,6 @@
 // File: the thin wrapper around a CRT FILE* that Common uses for plain file reads.
 //
-// open, close, read (from the cursor or from an offset), eof, tell and seek. The class layout
-// (sizeof 0x8C) is declared in File.h.
+// Open, Close, Read (from the cursor or from an offset), Eof, Tell and Seek.
 //
 // Retail: Common.dll.
 
@@ -11,12 +10,10 @@
 #include <cstdio>
 #include <cstring>
 
-// ============================================================================
-// File class — CRT FILE* wrapper, retail layout (sizeof 0x8C, see File.h)
-
+// Retail: 0x0630b270
 File::File()
 {
-    // FUN_0630b270. The rest of Name stays uninitialised.
+    // The rest of m_Name stays uninitialised.
     m_Name[0] = '\0';
     m_Handle = nullptr;
     m_Length = 0;
@@ -29,12 +26,13 @@ File::~File()
     Close();
 }
 
+// Retail: 0x0630cdc0
 bool File::Open(char const* path)
 {
-    // FUN_0630cdc0. A null or empty Path skips the whole body (the result is the existing
-    // handle's null-ness). Deviation: retail's copy into Name is unbounded (UB past 0x80
-    // bytes); the port stops at the buffer. An already open handle is overwritten without
-    // fclose, as retail.
+    // A null or empty path skips the whole body (the result is whether m_Handle is already
+    // set). The original's copy into m_Name is unbounded (undefined past 0x80 bytes); here it
+    // stops at the end of the buffer. An already open handle is overwritten without fclose,
+    // as in the original.
     if (path != nullptr && path[0] != '\0')
     {
         size_t index = 0;
@@ -54,9 +52,10 @@ bool File::Open(char const* path)
     return m_Handle != nullptr;
 }
 
+// Retail: 0x0630cd40
 void File::Close()
 {
-    // FUN_0630cd40: Offset and Length stay.
+    // m_Offset and m_Length stay.
     if (m_Handle != nullptr)
     {
         fclose(m_Handle);
@@ -64,9 +63,10 @@ void File::Close()
     }
 }
 
+// Retail: 0x0630cec0
 int File::Read(void* buffer, int bytes)
 {
-    // FUN_0630cec0. Offset is not updated.
+    // m_Offset is not updated.
     if (m_Handle == nullptr)
         return 0;
     return (int)fread(buffer, 1, bytes, m_Handle);
@@ -79,18 +79,18 @@ int File::Read(void* buffer, int offsetFromStart, int bytes)
     return Read(buffer, bytes);
 }
 
+// Retail: 0x0630cef0
 int File::ReadLine(char* line, int maxLen)
 {
-    // FUN_0630cef0. Reads up to MaxLen - 1 chars, stopping at EOF, '\r' or '\n'. EOF with
-    // nothing read returns 0. A '\r' not followed by '\n' pushes the peeked char back. The
-    // result counts the NUL. With MaxLen == 1 retail holds the Line pointer as the "last
-    // char" (never -1 or '\r'), so the result is an empty line and 1.
+    // Reads up to maxLen - 1 chars, stopping at EOF, '\r' or '\n'. EOF with nothing read
+    // returns 0. A '\r' not followed by '\n' pushes the peeked char back. The result counts
+    // the NUL. With maxLen == 1 nothing is read, so the result is an empty line and 1.
     int count = 0;
     if (m_Handle == nullptr || line == nullptr || maxLen <= 0)
         return 0;
 
     int const limit = maxLen - 1;
-    int last = 0; // Limit <= 0: retail holds the Line pointer here - never -1 or '\r'
+    int last = 0; // limit <= 0 reads nothing: last is neither -1 nor '\r'
     if (limit > 0)
     {
         for (;;)
@@ -125,23 +125,25 @@ bool File::IsOpen()
     return m_Handle != nullptr;
 }
 
+// Retail: 0x06262d60
 int File::Eof()
 {
-    // FUN_06262d60 (signed compare).
+    // Signed compare.
     return m_Offset >= m_Length ? 1 : 0;
 }
 
+// Retail: 0x06262dd0
 int File::Tell() const
 {
-    // FUN_06262dd0: the cached Offset; no handle check, no ftell.
+    // The cached m_Offset; no handle check, no ftell.
     return m_Offset;
 }
 
+// Retail: 0x0630ce50
 int File::Seek(int newOffset)
 {
-    // FUN_0630ce50. -1 is a pure query. Otherwise Offset changes only for a value in
-    // [0, Length]; then a successful fseek returns Offset, and no handle or a failed fseek
-    // returns 0.
+    // -1 is a pure query. Otherwise m_Offset changes only for a value in [0, m_Length]; then
+    // a successful fseek returns m_Offset, and no handle or a failed fseek returns 0.
     if (newOffset == -1)
         return m_Offset;
     if (newOffset != m_Offset && newOffset >= 0 && newOffset <= m_Length)
@@ -154,48 +156,52 @@ int File::Seek(int newOffset)
     return 0;
 }
 
+// Retail: 0x06262d50
 int File::GetLength()
 {
-    // FUN_06262d50 (ICF-shared with several archetype getters).
     return m_Length;
 }
 
+// Retail: 0x0630cd70
 void File::GetInfo()
 {
-    // FUN_0630cd70. No handle check in retail (callers only reach it with an open handle).
+    // No handle check, as in the original (callers only reach it with an open handle).
     fseek(m_Handle, 0, SEEK_END);
     m_Length = (int)ftell(m_Handle);
     m_Offset = 0;
     fseek(m_Handle, 0, SEEK_SET);
 }
 
+// Retail: 0x06262d90
 void File::SetName(char const* newName)
 {
-    // FUN_06262d90. Deviation: retail's copy is unbounded (UB past 0x80 bytes); the port stops
-    // at the buffer.
+    // The original's copy is unbounded (undefined past 0x80 bytes); here it stops at the end
+    // of the buffer.
     size_t index = 0;
     for (; index < sizeof(m_Name) - 1 && newName[index] != '\0'; ++index)
         m_Name[index] = newName[index];
     m_Name[index] = '\0';
 }
 
+// Retail: 0x06262db0
 int File::SetOffset(int newOffset)
 {
-    // FUN_06262db0 (signed compares).
+    // Signed compares.
     if (newOffset >= 0 && newOffset <= m_Length)
         m_Offset = newOffset;
     return m_Offset;
 }
 
+// Retail: 0x06261260
 char const* File::GetName() const
 {
-    // FUN_06261260 (ICF): Name is at +0.
     return m_Name;
 }
 
+// Retail: 0x06262e10
 File& File::operator=(File const& other)
 {
-    // FUN_06262e10: a raw 0x8C-byte copy; the copy shares the source's FILE* (retail).
+    // A raw copy of the whole object; the copy shares the source's FILE*, as in the original.
     memmove(static_cast<void*>(this), &other, sizeof(File)); // memmove: self-assignment
     return *this;
 }
