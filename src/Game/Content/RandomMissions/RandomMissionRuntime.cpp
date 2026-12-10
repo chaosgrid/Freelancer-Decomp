@@ -1,4 +1,4 @@
-// The TU61 state machine message types, the parametrised random-mission texts, the offer
+// The state machine message types, the parametrised random-mission texts, the offer
 // classes (CRmOffer, conversations, offer components, vignette offer) and the three name
 // tables (text parameters, comm triggers, comm targets) declared in RandomMissionRuntime.h and
 // RandomMissionOffer.h.
@@ -9,7 +9,7 @@
 
 #include "Core/ContentMessageRouter.h"
 #include "NPCs/FactionProps.h"
-#include "NPCs/NpcArchetypes.h"               // GetSecondNameValues & co (TU42 name readers)
+#include "NPCs/NpcArchetypes.h"
 #include "Encounters/RandomEncounters.h"
 #include "RandomMissionGen.h"
 #include "RandomMissionOffer.h"
@@ -21,32 +21,31 @@
 #include <string.h>
 
 // =======================================================================================
-// TU61 message types (static initialisers LAB_06f842a0 ... LAB_06f84520, 0x20 apart, in
-// this order). Retail increments the exported generator inline; the port calls the exported
-// Common function that does the same.
+// Message types, made in this order at static initialisation. The original increments the
+// exported generator inline; here the exported Common function that does the same is called.
 // =======================================================================================
 
-unsigned int const RM_MSG_START_MACHINE = CStateMachineMessage::GenerateUniqueMessageType();         // 06f842a0
-unsigned int const RM_MSG_MACHINE_STARTED = CStateMachineMessage::GenerateUniqueMessageType();       // 06f842c0
-unsigned int const RM_MSG_MACHINE_SUCCEEDED = CStateMachineMessage::GenerateUniqueMessageType();     // 06f842e0
-unsigned int const RM_MSG_MACHINE_FAILED = CStateMachineMessage::GenerateUniqueMessageType();        // 06f84300
-unsigned int const RM_MSG_REFRESH_OBJECTIVES = CStateMachineMessage::GenerateUniqueMessageType();    // 06f84320
-unsigned int const RM_MSG_SHIP_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();        // 06f84340
-unsigned int const RM_MSG_GROUP_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();       // 06f84360
-unsigned int const RM_MSG_GROUP_TARGETS_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();// 06f84380
-unsigned int const RM_MSG_SOLAR_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();       // 06f843a0
-unsigned int const RM_MSG_CRITICAL_LOOT_SPAWNED = CStateMachineMessage::GenerateUniqueMessageType();  // 06f843c0
-unsigned int const RM_MSG_LOOT_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();        // 06f843e0
-unsigned int const RM_MSG_LOOT_PICKED_UP = CStateMachineMessage::GenerateUniqueMessageType();         // 06f84400
-unsigned int const RM_MSG_CRITICAL_LOOT_GONE = CStateMachineMessage::GenerateUniqueMessageType();     // 06f84420
-unsigned int const RM_MSG_LOOT_HOLDER_DOCKED = CStateMachineMessage::GenerateUniqueMessageType();     // 06f84440
-unsigned int const RM_MSG_LOOT_DROPPED = CStateMachineMessage::GenerateUniqueMessageType();          // 06f84460
-unsigned int const RM_MSG_LOOT_LOST = CStateMachineMessage::GenerateUniqueMessageType();             // 06f84480
-unsigned int const RM_MSG_COUNTDOWN_TICK = CStateMachineMessage::GenerateUniqueMessageType();        // 06f844a0
-unsigned int const RM_MSG_SPAWN_GROUP = CStateMachineMessage::GenerateUniqueMessageType();           // 06f844c0
-unsigned int const RM_MSG_CONVERSATION = CStateMachineMessage::GenerateUniqueMessageType();         // 06f844e0
-unsigned int const RM_MSG_PLAYER_LEFT = CStateMachineMessage::GenerateUniqueMessageType();           // 06f84500
-unsigned int const RM_MSG_DROP_LOOT = CStateMachineMessage::GenerateUniqueMessageType();             // 06f84520
+unsigned int const RM_MSG_START_MACHINE = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_MACHINE_STARTED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_MACHINE_SUCCEEDED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_MACHINE_FAILED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_REFRESH_OBJECTIVES = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_SHIP_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_GROUP_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_GROUP_TARGETS_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_SOLAR_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_CRITICAL_LOOT_SPAWNED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_LOOT_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_LOOT_PICKED_UP = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_CRITICAL_LOOT_GONE = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_LOOT_HOLDER_DOCKED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_LOOT_DROPPED = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_LOOT_LOST = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_COUNTDOWN_TICK = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_SPAWN_GROUP = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_CONVERSATION = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_PLAYER_LEFT = CStateMachineMessage::GenerateUniqueMessageType();
+unsigned int const RM_MSG_DROP_LOOT = CStateMachineMessage::GenerateUniqueMessageType();
 
 // Retail: 0x06f86d90
 CRmMachineFailedMessage::CRmMachineFailedMessage(int inReason)
@@ -55,7 +54,7 @@ CRmMachineFailedMessage::CRmMachineFailedMessage(int inReason)
 {
 }
 
-// StateMachineMessage::operator new(0x20); a failed new returns null.
+// A failed new returns null.
 // Retail: 0x06f86de0
 CStateMachineMessage* CRmMachineFailedMessage::Clone() const
 {
@@ -69,14 +68,15 @@ CRmPlayerLeftMessage::CRmPlayerLeftMessage(unsigned int inPlayerID)
 {
 }
 
-// FUN_06f86e70: as FUN_06f86de0.
+// As CRmMachineFailedMessage::Clone.
+// Retail: 0x06f86e70
 CStateMachineMessage* CRmPlayerLeftMessage::Clone() const
 {
     return new CRmPlayerLeftMessage(*this);
 }
 
 // =======================================================================================
-// .data name tables shared by TU61 and TU63
+// Name tables shared by the runtime and the generator
 // =======================================================================================
 
 RmNamedValue const g_RmTextParamNames[15] = {
@@ -133,10 +133,9 @@ RmNamedValue const g_RmCommTargetNames[12] = {
 };
 
 // =======================================================================================
-// TU61 -- text with parameters (vtable 06fbc700)
+// Text with parameters
 // =======================================================================================
 
-// Inlined at every owner (e.g. FUN_06f9efb0, FUN_06f99560).
 CRmParamText::CRmParamText()
     : StrID(0)
 {
@@ -147,9 +146,8 @@ CRmParamText::~CRmParamText()
 {
 }
 
-// A name not in the table appends the previous lookup's value; for the first
-// value that is retail's uninitialised stack slot, for which the port uses 0
-// (FSTRING_PARAM_NONE).
+// A name not in the table appends the previous lookup's value. The original leaves the value
+// unset before the first lookup; here it is 0 (RM_TEXT_PARAM_NONE).
 // Retail: 0x06f84540
 void CRmParamText::Parse(INIReader* reader, unsigned int index)
 {
@@ -193,22 +191,25 @@ bool CRmParamText::IsEmpty() const
 }
 
 // =======================================================================================
-// TU61 -- the random-mission offer (RandomMissionOffer.h)
+// The random-mission offer (RandomMissionOffer.h)
 // =======================================================================================
 
 unsigned int g_RmShipGroupSerial = 0;
 
-// FUN_06f89400. The members' defaults are the ctor's stores; +0x2c..+0x38 are not written by
-// retail (see the header).
+// The members' defaults are the constructor's stores; Difficulty, Reward, RepHit and
+// RepReward are not written by the original (see the header).
+// Retail: 0x06f89400
 CRmOffer::CRmOffer(RmMachineType inMachineType)
     : MachineType(inMachineType)
 {
 }
 
+// Retail: 0x06f883e0
 CRmOffer::~CRmOffer()
 {
 }
 
+// Retail: 0x06f89550
 bool CRmOffer::GetTextParam(int param, FmtStr* out)
 {
     switch (param)
@@ -225,7 +226,8 @@ bool CRmOffer::GetTextParam(int param, FmtStr* out)
     case RM_TEXT_PARAM_REWARD_MONEY:
         out->AppendInt((unsigned int)Reward);
         return true;
-    case RM_TEXT_PARAM_FACTION_REWARD:     // x 100.0f (DAT_06fb8574) on x87, exact in double
+    // x 100.0f on x87, exact in double.
+    case RM_TEXT_PARAM_FACTION_REWARD:
         out->AppendInt((unsigned int)(
             (int)((double)RepReward * 100.0)));
         return true;
@@ -241,18 +243,20 @@ bool CRmOffer::GetTextParam(int param, FmtStr* out)
         return true;
     case RM_TEXT_PARAM_TARGET_SYSTEM:
     {
-        unsigned int nameID = (unsigned int)param;    // the argument slot
+        unsigned int nameID = (unsigned int)param;    // GetName overwrites it
         pub::System::GetName(MissionSystem->GetSystemID(), nameID);
         out->AppendString(nameID);
         return true;
     }
-    default:    // 3, 4, 5, 6, 10, 13 and everything outside 1..14
+    // RM_TEXT_PARAM_BIG_SOLAR, _OTHER_SOLAR, _CRITICAL_LOOT, _TARGET_FULL_NAME,
+    // _TIME_TO_RETURN_TO_BATTLE, _TARGET_ZONE and everything outside 1..14.
+    default:
         return false;
     }
 }
 
 // =======================================================================================
-// TU61 comm sequence lines and conversations
+// Comm sequence lines and conversations
 // =======================================================================================
 
 // Retail: 0x06f84790
@@ -265,7 +269,8 @@ CRmLine::CRmLine()
     Text.Clear();
 }
 
-// FUN_06f849c0; the base CanPlay (FUN_06ed6710) is called directly.
+// The base CanPlay is called directly.
+// Retail: 0x06f849c0
 bool CRmLine::CanPlay()
 {
     if (CGcsPlayerListLine::CanPlay() && Prepared != 0)
@@ -273,7 +278,7 @@ bool CRmLine::CanPlay()
     return false;
 }
 
-// New 0x90 member-wise copy; a failed new returns null.
+// A new member-wise copy; a failed new returns null.
 // Retail: 0x06f84820
 CGcsCloneableLine* CRmLine::Clone()
 {
@@ -306,7 +311,7 @@ bool CRmConversation::IsValid()
     return true;
 }
 
-// New 0x24 member copy, then the copy's slot 6.
+// A new member copy, then the copy's CloneLines.
 // Retail: 0x06f84c40
 CRmConversationBase* CRmConversation::Clone()
 {
@@ -315,7 +320,8 @@ CRmConversationBase* CRmConversation::Clone()
     return copy;
 }
 
-// FUN_06f71080 (one ICF body for every class storing its argument at +0x20).
+// The original shares this body with CRmTrigger::SetActivator.
+// Retail: 0x06f71080
 void CRmConversation::SetTrigger(int inTrigger)
 {
     m_Trigger = inTrigger;
@@ -345,6 +351,7 @@ void CRmConversation::SetDelay(float inDelay)
     m_Delay = inDelay;
 }
 
+// Retail: 0x06f89230
 CRmObjectiveMap::~CRmObjectiveMap()
 {
     for (std::map<int, CRmParamText*>::iterator it = Objectives.begin(); it != Objectives.end();
@@ -358,7 +365,7 @@ CRmObjectiveMap::~CRmObjectiveMap()
     }
 }
 
-// MessageHandler(DAT_06fcf254) registers with the router.
+// CMessageHandler(g_MessageRouter) registers with the router.
 // Retail: 0x06f84d70
 CRmOfferComponent::CRmOfferComponent()
     : CMessageHandler(g_MessageRouter)
@@ -372,19 +379,22 @@ CRmOfferComponent::~CRmOfferComponent()
 
 // Empty.
 // Retail: 0x06ebf6f0
-void CRmOfferComponent::ReceiveMessage(CStateMachineMessage* /*Msg*/)
+void CRmOfferComponent::ReceiveMessage(CStateMachineMessage* /*msg*/)
 {
 }
 
+// Retail: 0x06f88500
 CRmShipComponent::~CRmShipComponent()
 {
 }
 
-// FUN_06f88500 through vtable 06fbc8dc (ICF with the ship component's).
+// The original shares the ship component's destructor body.
+// Retail: 0x06f88500
 CRmTargetShipComponent::~CRmTargetShipComponent()
 {
 }
 
+// Retail: 0x06f88620
 CRmSolarComponent::~CRmSolarComponent()
 {
 }
@@ -410,20 +420,21 @@ RmShipGroup::RmShipGroup()
     Serial = g_RmShipGroupSerial;
 }
 
-// FUN_06f88240; the component ctors are inlined. Unwind states 1..0xc follow the member order.
+// Retail: 0x06f88240
 CRmVignetteOffer::CRmVignetteOffer(RmMachineType inMachineType)
     : CRmOffer(inMachineType)
 {
 }
 
-// FUN_06f88710; the member dtors are inlined.
+// Retail: 0x06f88710
 CRmVignetteOffer::~CRmVignetteOffer()
 {
     ReleaseTargetName();
 }
 
-// FUN_06f88940. The first ship carrying the name, in a spawned group, keeps it; otherwise the
-// faction's name tables (GetFactionNames, not null-tested) get the parts back.
+// The first ship carrying the name, in a spawned group, keeps it; otherwise the faction's
+// name tables (GetFactionNames, not null-tested) get the parts back.
+// Retail: 0x06f88940
 void CRmVignetteOffer::ReleaseTargetName()
 {
     if (TargetName.First.GetMadLibID() == 0 && TargetName.Second.GetMadLibID() == 0)
@@ -476,6 +487,7 @@ void CRmVignetteOffer::ReleaseTargetName()
     names->ReleaseFormationDesig(desig, desigNumber, true);
 }
 
+// Retail: 0x06f89650
 void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
                                          RmCriticalLoot const** outLoot,
                                          int* inOutCount) const
@@ -500,9 +512,10 @@ void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
     }
 }
 
-// LAB_06f896f0. OTHER_SOLAR with more than one solar uses the second one's string id + 1
-// (the plural text). TARGET_FULL_NAME for a large ship appends the second value the first
-// reader left, as retail.
+// RM_TEXT_PARAM_OTHER_SOLAR with more than one solar uses the second one's string id + 1 (the
+// plural text). RM_TEXT_PARAM_TARGET_FULL_NAME for a large ship appends the second value the
+// first reader left, as in the original.
+// Retail: 0x06f896f0
 bool CRmVignetteOffer::GetTextParam(int param, FmtStr* out)
 {
     if (CRmOffer::GetTextParam(param, out))

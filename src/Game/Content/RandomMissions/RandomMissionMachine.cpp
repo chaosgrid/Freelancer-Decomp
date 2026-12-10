@@ -5,14 +5,14 @@
 //
 // Retail: Content.dll.
 
-#include "Core/StaticIDs.h"       // TU61's 16 static-init thunks
-#include "Core/DefaultID.h"       // TU61 LAB_06f84260: CreateID("default") -> DAT_06fd3bc4
+#include "Core/StaticIDs.h"
+#include "Core/DefaultID.h"
 
 #include "RandomMissionMachine.h"
 
 #include "RandomMissionEvents.h"
 #include "Core/ContentInternal.h"
-#include "SpaceSupport/SpacePop.h"     // the SpacePop flag and sphere accessors
+#include "SpaceSupport/SpacePop.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
 #include "SpaceSupport/DockQueues.h"
@@ -21,12 +21,12 @@
 #include "Guides/Guides.h"
 #include "Missions/MissionObject.h"
 #include "Missions/MissionObjList.h"
-#include "NPCs/ContentSpaceObj.h"                // CContentSpaceObj::GetPosition
-#include "NPCs/NpcNames.h"               // NpcNameRequest, BuildNpcName, Create*Reputation
+#include "NPCs/ContentSpaceObj.h"
+#include "NPCs/NpcNames.h"
 #include "NPCs/ContentNpcShip.h"
 #include "Core/ContentRef.h"
-#include "Encounters/RandomEncounters.h"       // RmKillableSolar, RmCriticalLoot
-#include "RandomMissionObject.h"    // CRandomMissionObject
+#include "Encounters/RandomEncounters.h"
+#include "RandomMissionObject.h"
 #include "SpaceSupport/SpacePaths.h"
 #include "Universe/SystemInfo.h"
 #include "Common/Csys.h"
@@ -36,17 +36,17 @@
 #include "Common/PubAI.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
-#include "Server/GameObjectEvents.h"     // the records of controller messages 0x18, 0x39
+#include "Server/GameObjectEvents.h"
 #include "Resources/StringIDs.h"
 
 #include <cstdlib>
 #include <cstring>
 
 // =======================================================================================
-// CRmObjective (vtable 06fbc6d8)
+// CRmObjective
 // =======================================================================================
 
-// Operator new(0x48); a failed new returns null.
+// A failed new returns null.
 // Retail: 0x06f85440
 CRmObjective* CRmObjective::Clone() const
 {
@@ -59,8 +59,7 @@ int CRmObjective::GetType() const
     return 1;
 }
 
-// The factory's out-parameter is the argument slot of InMission (overwritten;
-// type 7 always builds).
+// The NNOBJ_TEXT factory always builds, so its result is not tested.
 // Retail: 0x06f85590
 CMissionObjective* CRmObjective::CreateMissionObjective(CMissionObject* inMission,
                                                         CRmRuntimeMachine* machine)
@@ -94,10 +93,9 @@ bool CRmObjective::GetSystemID(unsigned int* /*Out*/)
 }
 
 // =======================================================================================
-// CRmObjectiveNavMarker (vtable 06fbc710)
+// CRmObjectiveNavMarker
 // =======================================================================================
 
-// The VC6 vector operator= is inlined.
 // Retail: 0x06f855f0
 CRmObjectiveNavMarker::CRmObjectiveNavMarker(CRmParamText const* source)
 {
@@ -124,7 +122,7 @@ FmtStr* CRmObjectiveNavMarker::Build(IRmTextParamSource* source)
     return &m_Text;
 }
 
-// Operator new(0x5c); null when new fails.
+// Null when new fails.
 // Retail: 0x06f85790
 CRmObjective* CRmObjectiveNavMarker::Clone() const
 {
@@ -166,10 +164,9 @@ void CRmObjectiveNavMarker::SetMarker(unsigned int inSystemID, int inValue, Vect
 }
 
 // =======================================================================================
-// CRmObjectiveTargets (vtable 06fbc73c)
+// CRmObjectiveTargets
 // =======================================================================================
 
-// The base part is inline.
 // Retail: 0x06f858c0
 CRmObjectiveTargets::CRmObjectiveTargets(CRmParamText const* source)
 {
@@ -178,7 +175,7 @@ CRmObjectiveTargets::CRmObjectiveTargets(CRmParamText const* source)
         m_Params = source->GetParams();
 }
 
-// Players is not null-tested.
+// m_Players is not null-tested.
 // Retail: 0x06f85f60
 CRmObjectiveTargets::~CRmObjectiveTargets()
 {
@@ -190,7 +187,6 @@ CRmObjectiveTargets::~CRmObjectiveTargets()
     }
 }
 
-// Operator new(0x70).
 // Retail: 0x06f85aa0
 CRmObjective* CRmObjectiveTargets::Clone() const
 {
@@ -250,14 +246,14 @@ void CRmObjectiveTargets::SetTargetRecords(CRmRecordList* records,
 }
 
 // =======================================================================================
-// CRmObjectiveCountdown (vtable 06fbc770)
+// CRmObjectiveCountdown
 // =======================================================================================
 
 // Helpers local to this file.
 namespace
 {
-    // The "away from the origin" test, inlined three times: per coordinate, a square greater
-    // than 1.0 (DAT_06fb5810) or unordered is away.
+    // The "away from the origin" test: per coordinate, a square greater than 1.0 or unordered
+    // is away.
     bool RmIsAwayFromOrigin(Vector const& at)
     {
         double const x = at.x;
@@ -323,37 +319,37 @@ void CRmObjectiveCountdown::SetCountdown(int inSeconds, unsigned int inSystemID,
 // CRmRuntimeMachine helpers
 // =======================================================================================
 
-// FUN_06f8a570: mission slot 29.
+// Retail: 0x06f8a570
 std::vector<CContentPlayerState*>* CRmRuntimeMachine::GetMissionPlayers()
 {
     return m_Mission->GetPlayerStates();
 }
 
-// FUN_06f8a580: mission slot 30.
+// Retail: 0x06f8a580
 std::map<unsigned int, CContentPlayerState*>* CRmRuntimeMachine::GetMissionPlayerMap()
 {
     return m_Mission->GetPlayerStateMap();
 }
 
 // =======================================================================================
-// CRmConversationMessage (vtable 06fbc6d0)
+// CRmConversationMessage
 // =======================================================================================
 
-// Inlined in FUN_06f84f10.
 CRmConversationMessage::CRmConversationMessage(CRmConversationBase* source)
     : CStateMachineMessage(RM_MSG_CONVERSATION)
     , Conversation(source->Clone())
 {
 }
 
+// Retail: 0x06f87dc0
 CRmConversationMessage::~CRmConversationMessage()
 {
     if (Conversation != nullptr)
         delete Conversation;
 }
 
-// FUN_06f87e10: StateMachineMessage::operator new(0x20). No null test: a failed new reads
-// +0x1c of null.
+// The copy is not tested for null, as in the original.
+// Retail: 0x06f87e10
 CStateMachineMessage* CRmConversationMessage::Clone() const
 {
     CRmConversationMessage* const copy = new CRmConversationMessage(*this);
@@ -362,7 +358,7 @@ CStateMachineMessage* CRmConversationMessage::Clone() const
 }
 
 // =======================================================================================
-// CRmOfferComponent slots 5-7 (vtable 06fbc6ac) and the slot 7 overrides
+// CRmOfferComponent conversations and the ResolveLine overrides
 // =======================================================================================
 
 // The message carries a clone of the conversation; its dtor deletes it.
@@ -383,7 +379,7 @@ void CRmOfferComponent::SendConversations(int trigger, CRmRuntimeMachine* machin
     }
 }
 
-// Retail resolves with bSpeaker 1 first, then 0.
+// The speaker is resolved first, then the listeners.
 // Retail: 0x06f85020
 void CRmOfferComponent::PrepareConversation(CRmConversation* conversation,
                                             CRmRuntimeMachine* machine,
@@ -418,9 +414,9 @@ bool CRmOfferComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachi
 // Helpers local to this file.
 namespace
 {
-    // The ship and solar slot 7 bodies (LAB_06f88df0 / LAB_06f88af0) differ in two places:
-    // the kind 8 range test (ship <, solar <=) and the bSpeaker argument passed to the machine
-    // without Player (ship 1, solar 0).
+    // The ship and solar ResolveLine bodies differ in two places: the RM_TARGET_PLAYERS_IN_RANGE
+    // test (ship <, solar <=) and the speaker argument passed to the machine without player
+    // (ship true, solar false).
     bool RmResolveRangeLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                             CContentPlayerState* player, bool solar)
     {
@@ -446,8 +442,8 @@ namespace
             other->GetShipObject()->GetPosition(&position);
             if (kind == RM_TARGET_PLAYERS_OUT_OF_RANGE)
             {
-                // Float differences (FUN_06eb7810), summed unrounded against 1e8
-                // (DAT_06fbc2ac); the player is kept when farther.
+                // Float differences, summed unrounded against 1e8; the player is kept when
+                // farther.
                 float const dx = position.x - center.x;
                 float const dy = position.y - center.y;
                 float const dz = position.z - center.z;
@@ -459,7 +455,6 @@ namespace
             }
             else
             {
-                // SubtractVectors is FUN_06eeaee0.
                 Vector const delta = SubtractVectors(position, center);
                 double const distanceSq = (double)delta.z * delta.z +
                                           (double)delta.y * delta.y +
@@ -474,12 +469,14 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06f88df0
 bool CRmShipComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                                    CContentPlayerState* player)
 {
     return RmResolveRangeLine(speaker, line, machine, player, false);
 }
 
+// Retail: 0x06f88af0
 bool CRmSolarComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                                     CContentPlayerState* player)
 {
@@ -490,13 +487,13 @@ bool CRmSolarComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachi
 // Sub-machine messages
 // =======================================================================================
 
-// Inlined in LAB_06f86a00.
 CRmSolarMessage::CRmSolarMessage(unsigned int type, unsigned int inObjectID)
     : CStateMachineMessage(type)
     , ObjectID(inObjectID)
 {
 }
 
+// Retail: 0x06f87cb0
 CStateMachineMessage* CRmSolarMessage::Clone() const
 {
     return new CRmSolarMessage(*this);
@@ -516,7 +513,6 @@ CStateMachineMessage* CRmLootMessage::Clone() const
     return new CRmLootMessage(*this);
 }
 
-// Inlined in LAB_06f86fb0.
 CRmLootPlayerMessage::CRmLootPlayerMessage(unsigned int type, unsigned int inObjectID,
                                            unsigned int inShipID, unsigned int inBaseID)
     : CStateMachineMessage(type)
@@ -532,7 +528,6 @@ CStateMachineMessage* CRmLootPlayerMessage::Clone() const
     return new CRmLootPlayerMessage(*this);
 }
 
-// Inlined in LAB_06f87e90.
 CRmShipMessage::CRmShipMessage(unsigned int type, unsigned int inGroup, unsigned int inObjectID)
     : CStateMachineMessage(type)
     , Group(inGroup)
@@ -540,17 +535,20 @@ CRmShipMessage::CRmShipMessage(unsigned int type, unsigned int inGroup, unsigned
 {
 }
 
+// Retail: 0x06f87c40
 CStateMachineMessage* CRmShipMessage::Clone() const
 {
     return new CRmShipMessage(*this);
 }
 
+// Retail: 0x06f87d10
 CRmCookieMessage::CRmCookieMessage(unsigned int inCookie)
     : CStateMachineMessage(RM_MSG_SPAWN_GROUP)
     , Cookie(inCookie)
 {
 }
 
+// Retail: 0x06f87d40
 CStateMachineMessage* CRmCookieMessage::Clone() const
 {
     return new CRmCookieMessage(*this);
@@ -566,7 +564,7 @@ CRmSpawnRecord::CRmSpawnRecord()
     Name.Clear();
 }
 
-// FUN_06f86700 / FUN_06f87bf0.
+// Retail: 0x06f86700
 CRmSpawnRecord::~CRmSpawnRecord()
 {
 }
@@ -594,7 +592,7 @@ CRmSpawnRecord* CRmRecordList::FindByID(unsigned int id)
     return nullptr;
 }
 
-// FUN_06f86880 (strcmp inlined).
+// Retail: 0x06f86880
 CRmSpawnRecord* CRmRecordList::FindByName(FixedString<0x30> inName)
 {
     for (std::list<CRmSpawnRecord*>::iterator it = Records.begin(); it != Records.end(); ++it)
@@ -609,7 +607,6 @@ CRmSpawnRecord* CRmRecordList::FindByName(FixedString<0x30> inName)
 // Sub-machines
 // =======================================================================================
 
-// Inlined in the runtime machine ctor.
 CRmSubMachine::CRmSubMachine(unsigned int inOwnerID)
     : CStateMachineMessageHandler(g_MessageRouter)
     , m_OwnerID(inOwnerID)
@@ -632,7 +629,7 @@ CRmSolarMachine::~CRmSolarMachine()
     Records.DeleteAll();
 }
 
-// True for every message 0x39 in state 0.
+// True for every OBJECT_DESTROYED in state 0.
 // Retail: 0x06f86a00
 bool CRmSolarMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
@@ -680,13 +677,16 @@ CRmShipMachine::CRmShipMachine(unsigned int inOwnerID)
 {
 }
 
+// Retail: 0x06f87990
 CRmShipMachine::~CRmShipMachine()
 {
     Records.DeleteAll();
 }
 
-// LAB_06f87e90. DAT_06fd3ba4: every member of the group destroyed; DAT_06fd3ba0: the last
-// alive flagged (Flags bit 1) member died. True for every message 0x39 in state 0.
+// RM_MSG_GROUP_DESTROYED: every member of the group destroyed; RM_MSG_GROUP_TARGETS_DESTROYED:
+// the last alive flagged (RM_RECORD_FLAG_TARGET) member died. True for every OBJECT_DESTROYED
+// in state 0.
+// Retail: 0x06f87e90
 bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state < 0 || state != 0)
@@ -704,8 +704,8 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
     unsigned int const group = record->Group;
     unsigned int const objectID = record->ObjectID;
     record->State = RM_RECORD_DESTROYED;
-    // FuncInfo 06fc627c: the destroyed message lives to the exit; the group list and the two
-    // later messages nest inside it.
+    // The destroyed message lives to the exit; the group list and the two later messages nest
+    // inside it.
     CRmShipMessage destroyed(RM_MSG_SHIP_DESTROYED, group, objectID);
     SendImmediateMessage(&destroyed, GetOwnerID());
 
@@ -735,6 +735,7 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
     return true;
 }
 
+// Retail: 0x06f87a50
 CRmRecordList CRmShipMachine::Query(int kind, int inState, unsigned int mask)
 {
     CRmRecordList result;
@@ -753,6 +754,7 @@ CRmRecordList CRmShipMachine::Query(int kind, int inState, unsigned int mask)
     return result;
 }
 
+// Retail: 0x06f880c0
 CRmRecordList CRmShipMachine::QueryGroup(unsigned int group)
 {
     CRmRecordList result;
@@ -787,8 +789,8 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     if (state < 0 || state != 0)
         return false;
 
-    // Message DAT_06fd3b6c {+0x1c loot id, +0x20 ship id}: the loot is taken from its holder
-    // and created again next to the ship. Record and player are not null-tested.
+    // RM_MSG_DROP_LOOT {loot id, ship id}: the loot is taken from its holder and created again
+    // next to the ship. Record and player are not null-tested.
     CStateMachineMessage const* dropMessage = RmMessageOf(this, event, RM_MSG_DROP_LOOT);
     if (dropMessage != nullptr)
     {
@@ -825,12 +827,11 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         pub::SpaceObj::GetMotion(playerShip, linear, angular);
         Vector shipPosition;
         player->GetShipObject()->GetPosition(&shipPosition);
-        // 10.0 is DAT_06fb4438.
         info.Position = Vector{shipPosition.x, shipPosition.y + 10.0f, shipPosition.z};
         info.Velocity = Vector{linear.x, linear.y + 10.0f, linear.z};
         info.AngularVelocity = angular;
         info.Units = 1;
-        // 2^-15 is DAT_06fb4448, the double 0.5 DAT_06fb74e0.
+        // rand() * 2^-15 in float, then * 0.5 + 0.5 in double.
         int const roll = std::rand();
         float const scaled = (float)roll * 3.0517578125e-05f;
         info.HitPtsScale = (float)((double)scaled * 0.5 + 0.5);
@@ -907,8 +908,8 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         if (record->Units != 0)
             return true;
 
-        // FuncInfo 06fc6100: the picked-up message outlives the critical-loot test, the
-        // query and the 3b8c message.
+        // The picked-up message outlives the critical-loot test, the query and the
+        // RM_MSG_CRITICAL_LOOT_GONE message.
         CRmLootMessage pickedUp(RM_MSG_LOOT_PICKED_UP, record->ObjectID, *shipID);
         SendImmediateMessage(&pickedUp, GetOwnerID());
         if (record->Kind == RM_LOOT_CRITICAL)
@@ -927,7 +928,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         return true;
     }
 
-    // Message 0x27, a ship docked: the critical loot its player holds.
+    // DOCK_EVENT: the critical loot the docking ship's player holds.
     if (IsRmControllerEvent(event, Message::DOCK_EVENT))
     {
         pub::Controller::DockEventMessage const* const dock =
@@ -949,7 +950,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         return true;
     }
 
-    // Message 0x3d {system}: the first alive critical loot, if in that system, is destroyed.
+    // SYSTEM_UNLOADED {system}: the first alive critical loot, if in that system, is destroyed.
     if (!IsRmControllerEvent(event, Message::SYSTEM_UNLOADED))
         return false;
 
@@ -975,7 +976,7 @@ float g_RmMultiplayerDelay = 30.0f;
 // Helpers local to this file.
 namespace
 {
-    // The x87 squared distance of FUN_06f89e90 / FUN_06f8bb80: the three differences kept in
+    // The x87 squared distance of ResolveLine and OnSucceeded: the three differences kept in
     // extended precision, summed (x*x + z*z) + y*y.
     double RmDistanceSq(Vector const& a, Vector const& b)
     {
@@ -986,8 +987,9 @@ namespace
     }
 } // namespace
 
-// FUN_06f89a00. The three sub-machines are added with the StateMachineGroup import (not
-// CRmMachineGroup::AddMachine).
+// The three sub-machines are added with CStateMachineGroup::AddStateMachine directly, so
+// m_Machines does not list them.
+// Retail: 0x06f89a00
 CRmRuntimeMachine::CRmRuntimeMachine(CRmOffer* inOffer)
     : CRmMachineGroup(g_MessageRouter)
     , m_Mission(inOffer->Mission)
@@ -1003,11 +1005,13 @@ CRmRuntimeMachine::CRmRuntimeMachine(CRmOffer* inOffer)
     CStateMachineGroup::AddStateMachine(m_Loot);
 }
 
-// FUN_06f89cc0: the member destructors, then ~CRmMachineGroup.
+// The member destructors, then ~CRmMachineGroup.
+// Retail: 0x06f89cc0
 CRmRuntimeMachine::~CRmRuntimeMachine()
 {
 }
 
+// Retail: 0x06f8a5c0
 bool CRmRuntimeMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state < 0)
@@ -1026,6 +1030,7 @@ void CRmRuntimeMachine::Shutdown()
 {
 }
 
+// Retail: 0x06f89dc0
 unsigned int CRmRuntimeMachine::GetSystemID()
 {
     if (m_Objectives.IsEmpty())
@@ -1052,9 +1057,9 @@ CRmSpawnRecord* CRmRuntimeMachine::FindShipByName(FixedString<0x30> inName)
     return m_Ships->Records.FindByName(inName);
 }
 
-// LAB_06f89e90 (jump tables 06f8a53c / 06f8a550). Speaker kinds: 1 BASE, 2 BIG_SOLAR,
-// 3 BIG_SHIP, 4 DEFENSIVE_SHIP, 5 FRIENDLY_SHIP. Listener kinds: 6 PLAYER, 7 ALL_PLAYERS,
-// 8 / 9 PLAYERS_IN_RANGE / _OUT_OF_RANGE, 10 / 11 PLAYERS_IN_SYSTEM / _OUT_OF_SYSTEM.
+// Speaker kinds RM_TARGET_BASE..RM_TARGET_FRIENDLY_SHIP, listener kinds
+// RM_TARGET_PLAYER..RM_TARGET_PLAYERS_OUT_OF_SYSTEM.
+// Retail: 0x06f89e90
 bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerState* player)
 {
     if (speaker)
@@ -1099,7 +1104,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
             }
             return false;
         case RM_TARGET_FRIENDLY_SHIP:
-            // 0.0 is DAT_06fbc29c; unordered skips.
+            // Unordered skips.
             for (std::list<CRmSpawnRecord*>::iterator it = m_Ships->Records.Records.begin();
                  it != m_Ships->Records.Records.end(); ++it)
             {
@@ -1145,7 +1150,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
             Vector other;
             (*it)->GetShipObject()->GetPosition(&other);
             double const distanceSq = RmDistanceSq(other, center);
-            // 1e8 is DAT_06fbc2ac; unordered is skipped by both kinds.
+            // Unordered is skipped by both kinds.
             bool const keep = line->TargetKind == RM_TARGET_PLAYERS_IN_RANGE ? distanceSq <= 100000000.0
                                                      : distanceSq > 100000000.0;
             if (keep)
@@ -1156,9 +1161,9 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
     case RM_TARGET_PLAYERS_IN_SYSTEM:
     case RM_TARGET_PLAYERS_OUT_OF_SYSTEM:
     {
-        // Retail (06f8a191 / 06f8a129) advances the player index only past a player without a
-        // ship, so the loop never ends once a mission player has one. The port steps past every
-        // player, like the range kinds above.
+        // The original advances the player index only past a player without a ship, so its
+        // loop never ends once a mission player has one; here every player is stepped past,
+        // like the range kinds above.
         std::vector<CContentPlayerState*>* players = GetMissionPlayers();
         std::vector<CContentPlayerState*>::iterator it = players->begin();
         while (it != players->end())
@@ -1181,6 +1186,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
     }
 }
 
+// Retail: 0x06f8a590
 bool CRmRuntimeMachine::CanSave()
 {
     if (GetState() == RM_STATE_SUCCEEDED || GetState() == RM_STATE_FAILED ||
@@ -1189,7 +1195,8 @@ bool CRmRuntimeMachine::CanSave()
     return true;
 }
 
-// LAB_06f71100 (ICF with CRmTrigger::OnIdle).
+// The original shares this body with CRmTrigger::OnIdle.
+// Retail: 0x06f71100
 bool CRmRuntimeMachine::OnIdle(CSMEventData const* event, int const& state)
 {
     if (state == RM_STATE_IDLE && RmIsEnterEvent(event))
@@ -1200,6 +1207,7 @@ bool CRmRuntimeMachine::OnIdle(CSMEventData const* event, int const& state)
     return false;
 }
 
+// Retail: 0x06f8a610
 bool CRmRuntimeMachine::OnWaitStart(CSMEventData const* event, int const& state)
 {
     if (state != RM_STATE_WAIT_START || !IsRmMessage(this, event, RM_MSG_START_MACHINE))
@@ -1208,6 +1216,7 @@ bool CRmRuntimeMachine::OnWaitStart(CSMEventData const* event, int const& state)
     return true;
 }
 
+// Retail: 0x06f8a670
 bool CRmRuntimeMachine::OnStarted(CSMEventData const* event, int const& state)
 {
     if (state == RM_STATE_STARTED && RmIsEnterEvent(event))
@@ -1218,7 +1227,8 @@ bool CRmRuntimeMachine::OnStarted(CSMEventData const* event, int const& state)
     return false;
 }
 
-// FUN_06f8b160: over a copy of the mission's players.
+// Over a copy of the mission's players.
+// Retail: 0x06f8b160
 void CRmRuntimeMachine::RefreshObjectives()
 {
     std::vector<CContentPlayerState*> players = *GetMissionPlayers();
@@ -1232,7 +1242,8 @@ void CRmRuntimeMachine::RefreshObjectives()
     m_ObjectivesChanged = false;
 }
 
-// FUN_06f8b250: over a copy of the mission's players.
+// Over a copy of the mission's players.
+// Retail: 0x06f8b250
 void CRmRuntimeMachine::SendPlaceholderObjectives()
 {
     std::vector<CContentPlayerState*> players = *GetMissionPlayers();
@@ -1241,6 +1252,7 @@ void CRmRuntimeMachine::SendPlaceholderObjectives()
         m_Mission->GetOrCreatePlayer((*it)->GetPlayerID())->SendPlaceholderObjective();
 }
 
+// Retail: 0x06f8b330
 void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
 {
     CMissionPlayer* player = m_Mission->GetOrCreatePlayer(inPlayerID);
@@ -1249,12 +1261,12 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
     std::list<CMissionObjective*>& list = player->GetObjectives().GetMutableObjectives();
 
     // The machine's run starts after the first objective of a player without a ship and
-    // after the type 5 path objectives; it ends at a type 8 or 5 objective.
+    // after the path objectives; it ends at an NNOBJ_COUNT or NNOBJ_PATH objective.
     std::list<CMissionObjective*>::iterator first = list.begin();
     bool replaced = false;
-    // Deviation (CONTENT-OBJECTIVE-END-ITERATOR, docs/deviations.md): retail 06f8b376 has
-    // no end check and steps through the VC6 ring node (on an empty list, onto itself);
-    // std::list forbids ++end(), so the port stays at end().
+    // Deviation (CONTENT-OBJECTIVE-END-ITERATOR, docs/deviations.md): the original has no end
+    // check and steps through the list's head node (on an empty list, onto itself);
+    // std::list forbids ++end(), so here the iterator stays at end().
     if (player->PlayerState->GetShipObject() == nullptr && first != list.end())
         ++first;
     while (first != list.end() && (*first)->GetType() == NNOBJ_PATH)
@@ -1265,7 +1277,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
         ++last;
 
     // The run is replaced by clones of the machine's objectives unless it already matches
-    // them one by one (IsSame, slot 6).
+    // them one by one (IsSame).
     bool same = true;
     {
         std::list<CMissionObjective*>::const_iterator mine = m_Objectives.GetObjectives().begin();
@@ -1296,8 +1308,8 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
     bool pathChanged = false;
     if (state->GetShipObject() != nullptr && state->GetShipObject()->IsInTradeLane())
     {
-        // Once per launch, a reached first path objective is dropped (1e6 is DAT_06fb8570;
-        // unordered skips).
+        // Once per launch, a reached first path objective (within 1000 units) is dropped;
+        // unordered skips.
         if (!player->IsTradelanePathChecked())
         {
             player->MarkTradelanePathChecked();
@@ -1351,6 +1363,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
         player->SendObjectives();
 }
 
+// Retail: 0x06f8b620
 bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
 {
     MissionObjectiveList* list = &player->GetObjectives();
@@ -1391,9 +1404,9 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
                 whereFlag = true;
             std::list<CMissionObjective*>::iterator where = list->GetMutableObjectives().begin();
 
-            // RM_OBJ_RETURN_LOOT: the first object found at the target. Retail reads the
-            // buffer's first word even when nothing was found (stack garbage); the port's
-            // buffer is 0.
+            // RM_OBJ_RETURN_LOOT: the first object found at the target. The original reads the
+            // buffer's first word even when nothing was found and gets an unset value; here
+            // the buffer starts at 0.
             unsigned int targetObjectID = 0;
             if (first->Key == RM_OBJ_RETURN_LOOT)
             {
@@ -1424,8 +1437,9 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
     return *changed;
 }
 
-// FUN_06f8bac0. The vector index stays valid across
-// RebuildObjective (erase + insert at the same place, no reallocation).
+// The vector index stays valid across RebuildObjective (erase + insert at the same place, no
+// reallocation).
+// Retail: 0x06f8bac0
 void CRmRuntimeMachine::OnPlayerJoined(unsigned int inPlayerID)
 {
     SetPlayerAttitudes(FindContentPlayerState(inPlayerID));
@@ -1445,7 +1459,8 @@ void CRmRuntimeMachine::OnPlayerJoined(unsigned int inPlayerID)
     RefreshObjectives();
 }
 
-// FUN_06f8b930. An attitude of -2.0 (DAT_06fbc2e8) means none.
+// An attitude of -2.0 means none.
+// Retail: 0x06f8b930
 void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState* player)
 {
     CRmRecordList shipList = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
@@ -1471,12 +1486,14 @@ void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState* player)
     }
 }
 
+// Retail: 0x06f92680
 void CRmRuntimeMachine::SpawnSolars(std::list<RmSolarSpawn>* inSolars)
 {
     for (std::list<RmSolarSpawn>::iterator it = inSolars->begin(); it != inSolars->end(); ++it)
         SpawnSolar(&*it);
 }
 
+// Retail: 0x06f926b0
 bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
 {
     if (m_Offer->MissionSystem == nullptr)
@@ -1516,7 +1533,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
     }
     info.VisitValue = 0;
 
-    // The reputation is named by the killable solar's string (+0x507d0).
+    // The reputation is named by the killable solar's string (StringID + 0x507d0).
     FmtStr name;
     name.BeginMadLib((unsigned int)(solar->Arch->StringID + 0x507d0));
     name.EndMadLib();
@@ -1582,9 +1599,8 @@ namespace
         out->e[2][2] = 1.0f;
     }
 
-    // The spawn point search of FUN_06f915a0: on success a second search from a point raised
-    // by Lift (FUN_06f0bb80, float adds) with SecondClearance. The second result is not
-    // tested.
+    // The spawn point search of SpawnShipGroup: on success a second search from a point raised
+    // by lift (float adds) with secondClearance. The second result is not tested.
     void RmFindSpawnPoint(RmShipGroup const* group, float startRadius, float clearance,
                           float secondClearance, float lift,
                           pub::SpaceObj::PosSelectionType selection, Vector* outPosition)
@@ -1608,38 +1624,39 @@ namespace
                                    *outPosition);
     }
 
-    // The stores into the copied JobStruct (personality +0x2a0) inlined in FUN_06f915a0, in
-    // retail order; attackPreferences gets four rows and the terminator class 12.
+    // The stores into the copied JobStruct of SpawnShipGroup, in the original's order;
+    // AttackPreferences gets four rows and the terminator class 12.
     void RmTuneShipJob(pub::AI::Personality::JobStruct* job)
     {
-        float const range = 2000.0f + 2000.0f;          // DAT_06fbc2cc doubled
+        float const range = 2000.0f + 2000.0f;
         int const kinds[4] = {8, 0xa, 0xb, 0xc};
         int const flags = 0xf;
         pub::AI::Personality::JobStruct::AttackPreference* const prefs = job->AttackPreferences;
-        job->FleeSceneThreatStyle = 4;                  // +0x3c4
-        job->SceneToughnessThreshold = 4;               // +0x2a4
-        job->RangeThreshold = 0;                              // +0x2a0
-        prefs[0].ShipClass = 0;                         // +0x2b0
-        prefs[0].Range = range;                         // +0x2b4
-        prefs[1].Range = range;                         // +0x2c0
-        prefs[2].Range = range;                         // +0x2cc
-        prefs[3].Range = range;                         // +0x2d8
-        job->FleeWhenHullDamagedPercent = 0.0f;         // +0x3c8
-        job->FleeWhenLeaderFleesStyle = 0;             // +0x3cc
-        job->FleeNoWeaponsStyle = 0;                   // +0x3cd
-        prefs[0].WeaponFlags = 1;                       // +0x2b8
-        prefs[1].ShipClass = kinds[0];                  // +0x2bc
-        prefs[1].WeaponFlags = flags;                   // +0x2c4
-        prefs[2].ShipClass = kinds[1];                  // +0x2c8
-        prefs[2].WeaponFlags = flags;                   // +0x2d0
-        prefs[3].ShipClass = kinds[2];                  // +0x2d4
-        prefs[3].WeaponFlags = flags;                   // +0x2dc
-        prefs[4].ShipClass = kinds[3];                  // +0x2e0
+        job->FleeSceneThreatStyle = 4;
+        job->SceneToughnessThreshold = 4;
+        job->RangeThreshold = 0;
+        prefs[0].ShipClass = 0;
+        prefs[0].Range = range;
+        prefs[1].Range = range;
+        prefs[2].Range = range;
+        prefs[3].Range = range;
+        job->FleeWhenHullDamagedPercent = 0.0f;
+        job->FleeWhenLeaderFleesStyle = 0;
+        job->FleeNoWeaponsStyle = 0;
+        prefs[0].WeaponFlags = 1;
+        prefs[1].ShipClass = kinds[0];
+        prefs[1].WeaponFlags = flags;
+        prefs[2].ShipClass = kinds[1];
+        prefs[2].WeaponFlags = flags;
+        prefs[3].ShipClass = kinds[2];
+        prefs[3].WeaponFlags = flags;
+        prefs[4].ShipClass = kinds[3];
     }
 } // namespace
 
-// FUN_06f915a0. Locals in retail's construction order. Ships launched from a dock
-// (DockTarget != 0) get no record here and the result is false.
+// Locals in the original's construction order. Ships launched from a dock (dockTarget != 0)
+// get no record here and the result is false.
+// Retail: 0x06f915a0
 bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
 {
     bool spawnedFlag = false;
@@ -1649,9 +1666,8 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
     if (!group->Ships.empty())
         records.reserve(group->Ships.size());
 
-    // Retail does not initialise the point, and need not: GetEmptyPos (Server 06cf9bd0) fails
-    // only on a negative radius / clearance or a selection type above 3, and every other exit
-    // writes the point.
+    // The point is not initialised, and need not be: GetEmptyPos fails only on a negative
+    // radius / clearance or a selection type above 3, and every other exit writes the point.
     Vector spawnPoint;
     if (!notFirst)
         RmFindSpawnPoint(group, 350.0f, 50.0f, 50.0f, 250.0f,
@@ -1733,7 +1749,6 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         record->Kind = ship->ShipKind;
         record->Hostile = ship->Npc.Affiliation == m_Offer->HostileGroup;
 
-        // 2000 is DAT_06fbc2cc.
         RefHandle<CObjListDirective> stayInRange;
         CreateObjListDirective(OBJLIST_STAY_IN_RANGE, &stayInRange.Pointer);
         static_cast<CObjListStayInRange*>(stayInRange.Pointer)->SetSphere(&group->Position, 2000.0f);
@@ -1755,7 +1770,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         added->AddRef();
     }
 
-    // Retail does not test FindFormation's (FUN_06efd1a0) result here.
+    // FindFormation's result is not tested, as in the original.
     if (!group->Formation.IsEmpty())
     {
         Transform placement;
@@ -1767,8 +1782,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         PlaceFormationBlocks(&blocks, FindFormation(&group->Formation.ID), &placement);
     }
 
-    // The dock target: the solar of the group's name (not null-tested), else arrivalObjID.
-    // CreateNpcShips is TU58 FUN_06f73810.
+    // The dock target: the solar of the group's name (not null-tested), else ArrivalObjID.
     unsigned int dockTarget = (unsigned int)group->ArrivalObjID;
     if (group->Name.Length != 0)
         dockTarget = m_Solars->Records.FindByName(group->Name)->ObjectID;
@@ -1777,8 +1791,8 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
     if (dockTarget != 0)
         return spawnedFlag;
 
-    // Block i's ship goes with record i (retail walks the created list without an end test).
-    // The record copy is FUN_06f92440.
+    // Block i's ship goes with record i; the created list is walked without an end test, as in
+    // the original.
     std::list<CContentNpcShip*>::iterator spawned = created.begin();
     for (std::vector<CRmShipRecord>::iterator record = records.begin(); record != records.end();
          ++record, ++spawned)
@@ -1796,8 +1810,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         m_Ships->Records.Records.push_back(new CRmShipRecord(*record));
     }
 
-    // -0.9 is DAT_06fbc2b8, set both ways with every other alive ship of a different
-    // attitude.
+    // -0.9 is set both ways with every other alive ship of a different attitude.
     std::vector<CContentPlayerState*>* players = GetMissionPlayers();
     for (std::vector<CRmShipRecord>::iterator record = records.begin(); record != records.end();
          ++record)
@@ -1837,8 +1850,9 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
     return spawnedFlag;
 }
 
-// FUN_06f90f60. Only a critical loot (Kind 2) gets a record and a
-// message; every loot is created (a relative one only when its parent object exists).
+// Only a critical loot (RM_LOOT_CRITICAL) gets a record and a message; every loot is created
+// (a relative one only when its parent object exists).
+// Retail: 0x06f90f60
 bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* inLoot)
 {
     CSystemInfo* system = m_Offer->MissionSystem;
@@ -1899,6 +1913,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* inLoot)
     return true;
 }
 
+// Retail: 0x06f90f20
 void CRmRuntimeMachine::SpawnRecordLoot(CRmSpawnRecord* record)
 {
     for (std::vector<RmLootSpawn>::iterator it = record->Loot.begin(); it != record->Loot.end();
@@ -1909,6 +1924,7 @@ void CRmRuntimeMachine::SpawnRecordLoot(CRmSpawnRecord* record)
     }
 }
 
+// Retail: 0x06f8ade0
 void CRmRuntimeMachine::AddObjective(int key, CRmObjective* objective)
 {
     objective->Key = key;
@@ -1920,7 +1936,7 @@ void CRmRuntimeMachine::AddObjective(int key, CRmObjective* objective)
     RefreshObjectives();
 }
 
-// The Objectives node at the index of Where, one further when a type 5 objective is anywhere
+// The m_Objectives node at the index of where, one further when a path objective is anywhere
 // in the list.
 std::list<CMissionObjective*>::iterator CRmRuntimeMachine::ObjectiveListPosition(
     std::vector<CRmObjective*>::iterator where)
@@ -1945,8 +1961,8 @@ std::list<CMissionObjective*>::iterator CRmRuntimeMachine::ObjectiveListPosition
     return node;
 }
 
-// FUN_06f8ae70. The list position is taken before the objective
-// is built (the type 5 scan comes first in retail).
+// The list position is taken before the objective is built.
+// Retail: 0x06f8ae70
 void CRmRuntimeMachine::InsertObjective(int key, CRmObjective* objective,
                                         std::vector<CRmObjective*>::iterator where)
 {
@@ -1960,6 +1976,7 @@ void CRmRuntimeMachine::InsertObjective(int key, CRmObjective* objective,
     RefreshObjectives();
 }
 
+// Retail: 0x06f8af40
 bool CRmRuntimeMachine::RebuildObjective(int key)
 {
     std::vector<CRmObjective*>::iterator it = FindObjective(key);
@@ -1976,6 +1993,7 @@ bool CRmRuntimeMachine::RebuildObjective(int key)
     return true;
 }
 
+// Retail: 0x06f8b030
 bool CRmRuntimeMachine::RemoveObjective(int key)
 {
     std::vector<CRmObjective*>::iterator it = FindObjective(key);
@@ -1991,6 +2009,7 @@ bool CRmRuntimeMachine::RemoveObjective(int key)
     return true;
 }
 
+// Retail: 0x06f8b110
 std::vector<CRmObjective*>::iterator CRmRuntimeMachine::FindObjective(int key)
 {
     std::vector<CRmObjective*>::iterator it = m_ActiveObjectives.begin();
@@ -2012,19 +2031,21 @@ CRmVignetteMachine::CRmVignetteMachine(CRmVignetteOffer* inOffer)
 {
 }
 
+// Retail: 0x06f8a6d0
 CRmVignetteMachine::~CRmVignetteMachine()
 {
 }
 
-// FUN_06f8b140 (on the +0x54 sub-object).
+// Retail: 0x06f8b140
 bool CRmVignetteMachine::GetTextParam(int param, FmtStr* out)
 {
     return m_VignetteOffer->GetTextParam(param, out);
 }
 
+// Retail: 0x06f8a820
 void CRmVignetteMachine::Shutdown()
 {
-    // The population exclusion spheres (10000.0, DAT_06fbc2ec).
+    // The population exclusion spheres (10000.0).
     if (m_VignetteOffer->TargetShips.Active)
     {
         Vector const& center = m_VignetteOffer->TargetShips.Position;
@@ -2036,7 +2057,7 @@ void CRmVignetteMachine::Shutdown()
         SpacePopRemoveExclusionSphere(center.x, center.y, center.z, 10000.0f);
     }
 
-    // A ship that is not a formation wingman also gets a type 4 guide.
+    // A ship that is not a formation wingman also gets a GUIDE_TYPE_WANDER guide.
     CRmRecordList shipList = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
     pub::AI::CSetZoneBehaviorParams zoneParams;
     zoneParams.ZoneInvertMode = 2;
@@ -2072,7 +2093,8 @@ void CRmVignetteMachine::Shutdown()
     UnmarkObjects(GetMissionPlayers());
 }
 
-// LAB_06f8bb80. No empty test on the players.
+// No empty test on the players.
+// Retail: 0x06f8bb80
 void CRmVignetteMachine::OnSucceeded()
 {
     FmtStr* text = m_VignetteOffer->RewardText.Build(this);
@@ -2105,6 +2127,7 @@ void CRmVignetteMachine::OnSucceeded()
                                        true);
 }
 
+// Retail: 0x06f8ab10
 void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* players)
 {
     CRmRecordList shipList = m_Ships->Query(0, RM_RECORD_ALIVE, 0);
@@ -2132,8 +2155,8 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
              player != players->end(); ++player)
             pub::Player::MarkObj((*player)->GetPlayerID(), (*it)->ObjectID, 0);
     }
-    // The held critical loot (State 4) leaves its holder's cargo. Retail assigns the query
-    // into the loot list above (FuncInfo 06fc6698 has no fourth list).
+    // The held critical loot (RM_RECORD_TRACTORED) leaves its holder's cargo; the query is
+    // assigned into the loot list above, as in the original.
     lootList.Records = m_Loot->Query(0, 0, 0, 4, 0).Records;
     for (std::list<CRmSpawnRecord*>::iterator it = lootList.Records.begin();
          it != lootList.Records.end(); ++it)
@@ -2143,8 +2166,9 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
     }
 }
 
-// FUN_06f8c460 (the vignette machine's slot 2) and its helpers: RandomMissionVignette.cpp.
+// CRmVignetteMachine::OnStateEvent and its helpers: RandomMissionVignette.cpp.
 
+// Retail: 0x06f890f0
 bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out)
 {
     CRmRuntimeMachine* machine = nullptr;
@@ -2154,6 +2178,7 @@ bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out)
     return machine != nullptr;
 }
 
+// Retail: 0x06f877c0
 CRmRecordList CRmLootMachine::Query(int inCriticalLootMode, int kind, unsigned int inParentID,
                                     int inState, unsigned int inHolderID)
 {

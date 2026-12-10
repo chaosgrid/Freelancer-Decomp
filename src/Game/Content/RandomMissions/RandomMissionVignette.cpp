@@ -1,9 +1,9 @@
-// The vignette runtime machine's state machine (CRmVignetteMachine::OnStateEvent, FUN_06f8c460)
-// and its helpers, with the two trigger classes it builds (vtables 06fbca40 / 06fbca84).
+// The vignette runtime machine's state machine (CRmVignetteMachine::OnStateEvent) and its
+// helpers, with the two trigger classes it builds (CRmShipCountTrigger,
+// CRmShipHealthTrigger).
 //
-// Declarations are in RandomMissionMachine.h. FUN_06f8c460 is one function in retail; the
-// port splits it by state (Handle*, RmMachineState). The helpers are FUN_06f8bc70..
-// FUN_06f8c3c0 / FUN_06f90b40 / FUN_06f90b70.
+// Declarations are in RandomMissionMachine.h. OnStateEvent is one function in the original;
+// here it is split by state (Handle*, RmMachineState).
 //
 // Retail: Content.dll.
 
@@ -11,33 +11,31 @@
 
 #include "RandomMissionEvents.h"
 #include "Bases/BaseDB.h"
-#include "NPCs/ContentShipBase.h"           // CContentShipBase directives
+#include "NPCs/ContentShipBase.h"
 #include "Core/ContentInternal.h"
-#include "SpaceSupport/SpacePop.h"     // the SpacePop flag and sphere accessors
-#include "Core/ContentPlayerState.h"     // CContentPlayerState, FindContentPlayerState*
+#include "SpaceSupport/SpacePop.h"
+#include "Core/ContentPlayerState.h"
 #include "SpaceSupport/DockQueues.h"
 #include "Comms/Gcs.h"
 #include "Missions/MissionObjList.h"
 #include "NPCs/ContentNpcShip.h"
-#include "RandomMissionObject.h"    // CRandomMissionObject
+#include "RandomMissionObject.h"
 #include "Core/ContentRef.h"
 #include "Universe/SystemInfo.h"
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
-#include "Server/GameObjectEvents.h"      // the records of controller messages 0x0d, 0x39
+#include "Server/GameObjectEvents.h"
 
 #include <cstring>
 
-// LAB_06f84280 (TU61 static init): 3500.0 (DAT_06fbc2c8) + 6000.0 (DAT_06fbc2b4).
 float g_RmVignetteOuterRadius = 3500.0f + 6000.0f;
 
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_06fd3c0c (.bss, 0): the cookie counter of FUN_06f8c460's function-local statics
-    // (guard bytes DAT_06fd3b68 / DAT_06fd3b44); every cookie is the counter's value the first
-    // time its code is reached, post-incremented.
+    // The cookie counter of OnStateEvent's function-local statics; every cookie is the
+    // counter's value the first time its code is reached, post-incremented.
     unsigned int g_RmVignetteNextCookie = 0;
 
     unsigned int RmNextVignetteCookie()
@@ -45,13 +43,12 @@ namespace
         return g_RmVignetteNextCookie++;
     }
 
-    // The three statics initialised on every entry of FUN_06f8c460, in this order (guard bits
-    // 1, 2, 4 of DAT_06fd3b68).
+    // The three statics initialised on every entry of OnStateEvent, in this order.
     struct RmVignetteEntryCookies
     {
-        unsigned int LeaveArea;     // DAT_06fd3b64: CRmProximityLeaveTrigger of the combat area
-        unsigned int ReenterArea;   // DAT_06fd3b60: CRmProximityTrigger back into the area
-        unsigned int Countdown;     // DAT_06fd3b5c: CRmTimerTrigger of the countdown
+        unsigned int LeaveArea;     // CRmProximityLeaveTrigger of the combat area
+        unsigned int ReenterArea;   // CRmProximityTrigger back into the area
+        unsigned int Countdown;     // CRmTimerTrigger of the countdown
     };
 
     RmVignetteEntryCookies const& GetRmVignetteEntryCookies()
@@ -64,7 +61,8 @@ namespace
 
     using pub::Controller::Message;
 
-    // FUN_06f90b40 (and its inline copies).
+    // A required group has not spawned yet.
+    // Retail: 0x06f90b40
     bool RmHasUnspawnedGroup(std::vector<RmShipGroup> const* groups)
     {
         for (std::vector<RmShipGroup>::const_iterator it = groups->begin(); it != groups->end();
@@ -85,8 +83,8 @@ namespace
         return &offer->Ships.Position;
     }
 
-    // FUN_06f931c0 / FUN_06f930a0: the objective of Key in a component's map (insert of
-    // {Key, null} when missing, as operator[]).
+    // The objective of key in a component's map (operator[]: {key, null} inserted when
+    // missing).
     CRmParamText* RmComponentObjective(CRmOfferComponent* component, int key)
     {
         return component->Objectives.Objectives[key];
@@ -94,7 +92,7 @@ namespace
 } // namespace
 
 // =======================================================================================
-// TU61 triggers
+// Triggers on the ship records
 // =======================================================================================
 
 CRmShipCountTrigger::CRmShipCountTrigger(unsigned int inCookie, unsigned int inOwnerID,
@@ -105,6 +103,7 @@ CRmShipCountTrigger::CRmShipCountTrigger(unsigned int inCookie, unsigned int inO
 {
 }
 
+// Retail: 0x06f92dd0
 bool CRmShipCountTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED)
@@ -124,6 +123,7 @@ bool CRmShipCountTrigger::OnArmed(CSMEventData const* event, int const& state)
     return false;
 }
 
+// Retail: 0x06f92e50
 int CRmShipCountTrigger::CountAlive()
 {
     int count = 0;
@@ -145,6 +145,7 @@ CRmShipHealthTrigger::CRmShipHealthTrigger(unsigned int inCookie, unsigned int i
 {
 }
 
+// Retail: 0x06f92ed0
 bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED)
@@ -178,9 +179,9 @@ bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
     if (static_cast<CRmShipRecord*>(record)->Kind != m_Kind)
         return true;
 
-    // -100.0 is DAT_06fbcab8; relativeDamage is hit points lost / max (Server 06ceb5d8).
-    // Retail keeps both products on the x87 stack and truncates them with _ftol; the doubles
-    // below are x87 registers as well (/arch:IA32), so they round the same way.
+    // RelativeDamage is hit points lost / max. Both products stay on the x87 stack and are
+    // truncated; the doubles below are x87 registers as well (/arch:IA32), so they round the
+    // same way.
     unsigned int const objectID = record->ObjectID;
     float current = 0.0f;
     float maximum = 0.0f;
@@ -197,7 +198,8 @@ bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
     return true;
 }
 
-// LAB_06f92ff0. 100.0 is DAT_06fb8574; x87 as in OnArmed above.
+// x87 as in OnArmed above.
+// Retail: 0x06f92ff0
 int CRmShipHealthTrigger::GetLowestHealth()
 {
     int lowest = -1;
@@ -225,8 +227,9 @@ int CRmShipHealthTrigger::GetLowestHealth()
 // CRmVignetteMachine helpers
 // =======================================================================================
 
-// FUN_06f8bc70. The alive flagged ships are looked up again by id (not null-tested) before
-// their flags are cleared.
+// The alive flagged ships are looked up again by id (not null-tested) before their flags are
+// cleared.
+// Retail: 0x06f8bc70
 void CRmVignetteMachine::ClearShipTargets()
 {
     RemoveObjective(RM_OBJ_KILL_SHIPS);
@@ -244,6 +247,7 @@ void CRmVignetteMachine::ClearShipTargets()
     }
 }
 
+// Retail: 0x06f8bd90
 void CRmVignetteMachine::ClearSolarTargets()
 {
     RemoveObjective(RM_OBJ_KILL_BIG_SOLAR);
@@ -261,8 +265,9 @@ void CRmVignetteMachine::ClearSolarTargets()
     }
 }
 
-// FUN_06f8beb0. Retail has no end test after the group search; every caller passes the
-// serial of one of Component's groups.
+// No end test after the group search, as in the original; every caller passes the serial of
+// one of component's groups.
+// Retail: 0x06f8beb0
 void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComponent* component,
                                                 unsigned int cookie)
 {
@@ -315,7 +320,8 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
     }
 
     // The next group not spawned yet gets a trigger for "all ships dead" and, by its
-    // spawnTriggerMode, a delayed cookie (2) or a "spawnTriggerParam ships left" trigger (3).
+    // SpawnTriggerMode, a delayed cookie (RM_SPAWN_WAVE_DELAY) or a "SpawnTriggerParam ships
+    // left" trigger (RM_SPAWN_SHIPS_LEFT).
     std::vector<RmShipGroup>::iterator next = group + 1;
     while (next != component->Groups.end() && next->Spawned != 0)
         ++next;
@@ -340,7 +346,8 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
     }
 }
 
-// FUN_06f8c200. No null test on the record.
+// No null test on the record.
+// Retail: 0x06f8c200
 void CRmVignetteMachine::OnFlaggedShipsLost(unsigned int objectID)
 {
     CRmShipRecord* record = static_cast<CRmShipRecord*>(m_Ships->Records.FindByID(objectID));
@@ -359,6 +366,7 @@ void CRmVignetteMachine::OnFlaggedShipsLost(unsigned int objectID)
     }
 }
 
+// Retail: 0x06f8c330
 bool CRmVignetteMachine::HasTargetObjectives()
 {
     if (FindObjective(RM_OBJ_KILL_BIG_SHIPS) != m_ActiveObjectives.end())
@@ -372,6 +380,7 @@ bool CRmVignetteMachine::HasTargetObjectives()
     return false;
 }
 
+// Retail: 0x06f8c3c0
 void CRmVignetteMachine::SendSystemConversations(unsigned int inPlayerID, unsigned int systemID)
 {
     std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
@@ -387,13 +396,14 @@ void CRmVignetteMachine::SendSystemConversations(unsigned int inPlayerID, unsign
         m_VignetteOffer->General.SendConversations(RM_COMM_IN_SPACE_NOT_IN_SYSTEM, this, player);
 }
 
-// FUN_06f90b70. Retail reads Members' first record without an empty test; the spawn always
-// gives the group a record.
+// The first record of members is read without an empty test, as in the original; the spawn
+// always gives the group a record.
+// Retail: 0x06f90b70
 void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMap* map)
 {
     bool marked = false;
 
-    // The first member flagged as a target (Flags bit 1).
+    // The first member flagged as a target (RM_RECORD_FLAG_TARGET).
     CRmShipRecord* flagged = nullptr;
     for (std::list<CRmSpawnRecord*>::iterator it = members->Records.begin();
          it != members->Records.end(); ++it)
@@ -406,13 +416,13 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
     }
     if (flagged != nullptr)
     {
-        // Defensive ships 6, any other kind 7.
+        // Defensive ships RM_OBJ_KILL_SHIPS, any other kind RM_OBJ_KILL_BIG_SHIPS.
         int const key = (flagged->Kind != RM_SHIP_KIND_DEFENSIVE ? 1 : 0) + RM_OBJ_KILL_SHIPS;
         std::vector<CRmObjective*>::iterator active = FindObjective(key);
         unsigned int const systemID = m_Offer->MissionSystem->GetSystemID();
         if (active == m_ActiveObjectives.end())
         {
-            // The component's objective marks the members; AddObjective is inlined in retail.
+            // The component's objective marks the members.
             static_cast<CRmObjectiveTargets*>(map->Objectives[key])
                 ->SetTargetRecords(members, GetMissionPlayers(), RM_RECORD_FLAG_TARGET, systemID, m_Position);
             AddObjective(key, static_cast<CRmObjective*>(map->Objectives[key]));
@@ -429,8 +439,9 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
         marked = true;
     }
 
-    // A hostile group (unordered attitude is not) gets the component's objective 8 when
-    // nothing was marked above and none of 8, 6, 7 is active.
+    // A hostile group (unordered attitude is not) gets the component's RM_OBJ_DONT_KILL_SHIPS
+    // when nothing was marked above and none of RM_OBJ_DONT_KILL_SHIPS, RM_OBJ_KILL_SHIPS and
+    // RM_OBJ_KILL_BIG_SHIPS is active.
     CRmSpawnRecord* const first = members->Records.front();
     if (!(first->Attitude < 0.0f))
         return;
@@ -449,16 +460,18 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
 }
 
 // =======================================================================================
-// CRmVignetteMachine::OnStateEvent (FUN_06f8c460)
+// CRmVignetteMachine::OnStateEvent
 // =======================================================================================
 
+// Retail: 0x06f8c460
 bool CRmVignetteMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     GetRmVignetteEntryCookies();
     if (state < 0)
         return HandleAnyState(event);
 
-    // States 0..2 are the base's slots 13..15, their result dropped.
+    // RM_STATE_IDLE..RM_STATE_STARTED go to the base's OnIdle, OnWaitStart and OnStarted, their
+    // result dropped.
     if (state == RM_STATE_IDLE)
     {
         OnIdle(event, state);
@@ -500,15 +513,14 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
 {
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
 
-    // Controller message 0x20.
+    // HEARTBEAT.
     if (RmControllerOf(event, Message::HEARTBEAT) != nullptr)
     {
         RefreshObjectives();
         return true;
     }
 
-    // A comm sequence conversation (DAT_06fd3b74) goes to the GCS manager (DAT_06fcf1b0)
-    // when valid.
+    // A comm sequence conversation goes to the GCS conversation manager when valid.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_CONVERSATION))
     {
         CRmConversationBase* const conversation =
@@ -518,7 +530,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // Controller messages 0x36 and 0x3b.
+    // SPACE_ENTER and SYSTEM_ENTER.
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::SPACE_ENTER))
     {
         pub::Controller::SpaceEnterMessage const* spaceEnter =
@@ -534,7 +546,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // Controller message 0xa {player} of a mapped player.
+    // GROUP_MEMBER_JOINED {player} of a mapped player.
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::GROUP_MEMBER_JOINED))
     {
         unsigned int const* playerID = static_cast<unsigned int const*>(controller->DataPtr);
@@ -545,7 +557,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // A player left (DAT_06fd3b70).
+    // A player left (RM_MSG_PLAYER_LEFT).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_PLAYER_LEFT))
     {
         unsigned int const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->PlayerID;
@@ -559,7 +571,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // Controller message 5 of a mapped player.
+    // PLAYER_LOAD of a mapped player.
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::PLAYER_LOAD))
     {
         pub::Controller::PlayerLoadMessage const* load =
@@ -572,8 +584,8 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // Controller message 0x27 (a ship docked): in single player, once the area was reached, a
-    // mapped player's dock fails the mission (13).
+    // DOCK_EVENT: in single player, once the area was reached, a mapped player's dock fails the
+    // mission (RM_FAIL_DOCKED).
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::DOCK_EVENT))
     {
         if (!pub::SinglePlayer())
@@ -592,8 +604,9 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // The critical loot was spawned (DAT_06fd3b98): the loot's objective (0xa or 0xb by its
-    // mode) marks it -- the active one rebuilt, else the offer's added. Record not null-tested.
+    // The critical loot was spawned: the loot's objective (RM_OBJ_DESTROY_LOOT or
+    // RM_OBJ_TRACTOR_LOOT by its mode) marks it -- the active one rebuilt, else the offer's
+    // added. Record not null-tested.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_CRITICAL_LOOT_SPAWNED))
     {
         unsigned int const lootID = static_cast<CRmLootMessage const*>(message)->ObjectID;
@@ -637,9 +650,9 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // OBJECT_DESTROYED: a mapped player's ship destroyed inside 1e8 squared of the area
-    // (DAT_06fbc2f4) counts the players down; at 0 the mission fails (reason 2 single player, 3
-    // multiplayer).
+    // OBJECT_DESTROYED: a mapped player's ship destroyed inside 1e8 squared of the area counts
+    // the players down; at 0 the mission fails (RM_FAIL_PLAYER_LOST_SP or
+    // RM_FAIL_PLAYER_LOST_MP).
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
     {
         ObjectDestroyedMessage const* destroyed =
@@ -651,7 +664,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
             return true;
         Vector const* killed = &destroyed->Position;
         Vector const delta = SubtractVectors(*killed, m_Position);
-        // x87 sum in retail's order.
+        // x87 sum in the original's order.
         double const distanceSq = ((double)delta.x * delta.x +
                                    (double)delta.z * delta.z) +
                                   (double)delta.y * delta.y;
@@ -665,8 +678,8 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // The players left the combat area: the countdown objective 9, a trigger back into the
-    // area, the countdown timer and the 5 s tick DAT_06fd3b7c.
+    // The players left the combat area: the countdown objective RM_OBJ_RETURN_TO_BATTLE, a
+    // trigger back into the area, the countdown timer and the 5 s RM_MSG_COUNTDOWN_TICK.
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookies.LeaveArea))
     {
         if (fired->Final)
@@ -736,9 +749,9 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // The 5 s tick (DAT_06fd3b7c): the countdown objective is taken out and, while time is
-    // left (unordered stops), put back at the front with the remaining seconds. Retail reads
-    // the objective without an end test: the tick only runs while it is active.
+    // The 5 s tick: the countdown objective is taken out and, while time is left (unordered
+    // stops), put back at the front with the remaining seconds. The objective is read without
+    // an end test, as in the original: the tick only runs while it is active.
     if (RmMessageOf(this, event, RM_MSG_COUNTDOWN_TICK) != nullptr)
     {
         if (m_LeftAreaTime == -1.0f)
@@ -761,7 +774,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // A ship destroyed (DAT_06fd3ba8): its loot.
+    // A ship destroyed (RM_MSG_SHIP_DESTROYED): its loot.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SHIP_DESTROYED))
     {
         unsigned int const objectID = static_cast<CRmShipMessage const*>(message)->ObjectID;
@@ -771,8 +784,8 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     return false;
 }
 
-// State 3: on enter the mission hears the machine started; the target ships' marker
-// (state 8) or the main battle's (state 10).
+// RM_STATE_START: on enter the mission hears the machine started; the target ships' marker
+// (RM_STATE_PRE_BATTLE) or the main battle's (RM_STATE_APPROACH_MAIN).
 bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
 {
     if (!RmIsEnterEvent(event))
@@ -812,13 +825,12 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
     return true;
 }
 
-// State 8: the target ships' pre-battle.
+// RM_STATE_PRE_BATTLE: the target ships' pre-battle.
 bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
 {
     static unsigned int const cookieTargetFar = RmNextVignetteCookie();
     static unsigned int const cookieTargetNear = RmNextVignetteCookie();
 
-    // 2500 is DAT_06fbc2c4, 10000 DAT_06fbc2ec.
     if (RmIsEnterEvent(event))
     {
         m_Position = m_VignetteOffer->TargetShips.Position;
@@ -858,7 +870,7 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
     return false;
 }
 
-// State 9: the fight with the target ships.
+// RM_STATE_TARGET_BATTLE: the fight with the target ships.
 bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
 {
     static unsigned int const cookieNextGroup = RmNextVignetteCookie();
@@ -866,8 +878,8 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
     CRmVignetteOffer* const vignette = m_VignetteOffer.Get();
 
-    // The first target group spawns, the delayed ones (mode 1) get their cookie after
-    // spawnTriggerParam seconds; the end condition by endTriggerMode.
+    // The first target group spawns, the delayed ones (RM_SPAWN_PHASE_DELAY) get their cookie
+    // after SpawnTriggerParam seconds; the end condition by EndTriggerMode.
     if (RmIsEnterEvent(event))
     {
         AddAndRecordStateMachine(new CRmProximityLeaveTrigger(cookies.LeaveArea, GetID(),
@@ -910,14 +922,15 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
     }
 
     // The target fight is over once every target group spawned; the target component's
-    // objective 3 marks the main battle (as key 2, at the front).
+    // RM_OBJ_GUIDE_TO_MAIN_FROM_PRE marks the main battle (as RM_OBJ_GUIDE_TO_MAIN_BATTLE, at
+    // the front).
     if (CRmTriggerFiredMessage const* fired = RmFiredTriggerOf(this, event, cookieTargetDone))
     {
         if (fired->Final)
             RemoveMachine(fired->Sender);
         if (RmHasUnspawnedGroup(&m_VignetteOffer->TargetShips.Groups))
             return true;
-        // Built and kept to the end unread, as retail.
+        // Built and kept to the end unread, as in the original.
         CRmRecordList flagged = m_Ships->Query(0, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
         bool noneAlive = false;
         {
@@ -966,7 +979,7 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         return true;
     }
 
-    // A delayed target group (DAT_06fd3b78).
+    // A delayed target group (RM_MSG_SPAWN_GROUP).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SPAWN_GROUP))
     {
         SpawnGroupWithTriggers(static_cast<CRmCookieMessage const*>(message)->Cookie,
@@ -974,12 +987,13 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         return true;
     }
 
-    // A whole group destroyed (DAT_06fd3ba4) is taken.
+    // A whole group destroyed (RM_MSG_GROUP_DESTROYED) is taken.
     if (RmMessageOf(this, event, RM_MSG_GROUP_DESTROYED) != nullptr)
         return true;
 
-    // The flagged ships of a group died (DAT_06fd3ba0): once every target group spawned and
-    // at most the countdown is active, the main battle starts (or state 5 with no main ships).
+    // The flagged ships of a group died (RM_MSG_GROUP_TARGETS_DESTROYED): once every target
+    // group spawned and at most the countdown is active, the main battle starts (or
+    // RM_STATE_SUCCEEDED with no main ships).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_GROUP_TARGETS_DESTROYED))
     {
         OnFlaggedShipsLost(static_cast<CRmShipMessage const*>(message)->ObjectID);
@@ -1010,8 +1024,8 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         return true;
     }
 
-    // The exit to state 10: every alive ship leaves its formation for the main battle
-    // (2000 is DAT_06fbc2cc).
+    // The exit to RM_STATE_APPROACH_MAIN: every alive ship leaves its formation for the main
+    // battle.
     if (event->GetEventType() >= SMET_CONTROLLER || event->GetEventType() != SMET_EXIT)
         return false;
 
@@ -1040,7 +1054,7 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
     return true;
 }
 
-// State 10: on the way to the main battle.
+// RM_STATE_APPROACH_MAIN: on the way to the main battle.
 bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
 {
     static unsigned int const cookieMainShips = RmNextVignetteCookie();
@@ -1048,8 +1062,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
     static unsigned int const cookieMainNear = RmNextVignetteCookie();
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
 
-    // The objectives still at the old centre move to the main battle's (unordered skips);
-    // 7500 is DAT_06fbc2b0.
+    // The objectives still at the old centre move to the main battle's (unordered skips).
     if (RmIsEnterEvent(event))
     {
         Vector const* centerPtr = RmMainBattleCenter(m_VignetteOffer.Get());
@@ -1090,8 +1103,8 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         return true;
     }
 
-    // The flagged ships of a group died (DAT_06fd3ba0): with every main group spawned and no
-    // target, loot or dock objective left, state 5.
+    // The flagged ships of a group died (RM_MSG_GROUP_TARGETS_DESTROYED): with every main group
+    // spawned and no target, loot or dock objective left, RM_STATE_SUCCEEDED.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_GROUP_TARGETS_DESTROYED))
     {
         OnFlaggedShipsLost(static_cast<CRmShipMessage const*>(message)->ObjectID);
@@ -1111,9 +1124,10 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         return true;
     }
 
-    // A solar destroyed (DAT_06fd3b9c): the last flagged solar of its type takes objective 4
-    // (type 0) or 5 (type 1); with no flagged solar left the lone objective 8 goes; once
-    // nothing else is left, state 5. Record not null-tested.
+    // A solar destroyed (RM_MSG_SOLAR_DESTROYED): the last flagged solar of its type takes
+    // RM_OBJ_KILL_BIG_SOLAR (RM_SOLAR_BIG) or RM_OBJ_KILL_OTHER_SOLARS (RM_SOLAR_DEFENSIVE);
+    // with no flagged solar left the lone RM_OBJ_DONT_KILL_SHIPS goes; once nothing else is
+    // left, RM_STATE_SUCCEEDED. Record not null-tested.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SOLAR_DESTROYED))
     {
         unsigned int const solarID = static_cast<CRmSolarMessage const*>(message)->ObjectID;
@@ -1146,7 +1160,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
             FindObjective(RM_OBJ_RETURN_LOOT) != m_ActiveObjectives.end() ||
             FindObjective(RM_OBJ_JETTISON_LOOT) != m_ActiveObjectives.end())
             return true;
-        // Retail searches key 7 through the FUN_06f90a40 getter here.
+        // A direct search for RM_OBJ_KILL_BIG_SHIPS.
         std::vector<CRmObjective*>::iterator big = m_ActiveObjectives.begin();
         while (big != m_ActiveObjectives.end() && (*big)->Key != RM_OBJ_KILL_BIG_SHIPS)
             ++big;
@@ -1202,7 +1216,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         return true;
     }
 
-    // The exit drops the main battle marker (key 2).
+    // The exit drops the main battle marker (RM_OBJ_GUIDE_TO_MAIN_BATTLE).
     if (event->IsSmEvent() && event->GetEventType() == SMET_EXIT)
     {
         RemoveObjective(RM_OBJ_GUIDE_TO_MAIN_BATTLE);
@@ -1211,7 +1225,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
     return false;
 }
 
-// State 11: the main battle.
+// RM_STATE_MAIN_BATTLE: the main battle.
 bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
 {
     static unsigned int const cookieNextGroup = RmNextVignetteCookie();
@@ -1272,7 +1286,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
         return true;
     }
 
-    // A delayed main group (DAT_06fd3b78).
+    // A delayed main group (RM_MSG_SPAWN_GROUP).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SPAWN_GROUP))
     {
         SpawnGroupWithTriggers(static_cast<CRmCookieMessage const*>(message)->Cookie,
@@ -1281,7 +1295,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
     }
 
     // The common tail of the two handlers below: with no objective or only the countdown,
-    // state 5 (the countdown removed).
+    // RM_STATE_SUCCEEDED (the countdown removed).
     struct Tail
     {
         static bool Run(CRmVignetteMachine* machine)
@@ -1303,7 +1317,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
         }
     };
 
-    // The flagged ships of a group died (DAT_06fd3ba0).
+    // The flagged ships of a group died (RM_MSG_GROUP_TARGETS_DESTROYED).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_GROUP_TARGETS_DESTROYED))
     {
         OnFlaggedShipsLost(static_cast<CRmShipMessage const*>(message)->ObjectID);
@@ -1312,7 +1326,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
         return Tail::Run(this);
     }
 
-    // A solar destroyed (DAT_06fd3b9c).
+    // A solar destroyed (RM_MSG_SOLAR_DESTROYED).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SOLAR_DESTROYED))
     {
         unsigned int const solarID = static_cast<CRmSolarMessage const*>(message)->ObjectID;
@@ -1338,18 +1352,18 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
     return false;
 }
 
-// State 12: the critical loot.
+// RM_STATE_CRITICAL_LOOT: the critical loot.
 bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
 {
-    // Controller message 0x27 is taken (the "any state" dock failure does not apply here).
+    // DOCK_EVENT is taken (the "any state" dock failure does not apply here).
     if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
         return true;
     if (RmControllerOf(event, Message::DOCK_EVENT) != nullptr)
         return true;
 
-    // A mapped player with a ship left (DAT_06fd3b70): the critical loot he holds is dropped
-    // next to his ship. False: the "any state" handler runs as well. The first
-    // FindContentPlayerState call's result is unused, as retail.
+    // A mapped player with a ship left (RM_MSG_PLAYER_LEFT): the critical loot he holds is
+    // dropped next to his ship. False: the "any state" handler runs as well. The first
+    // FindContentPlayerState call's result is unused, as in the original.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_PLAYER_LEFT))
     {
         unsigned int const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->PlayerID;
@@ -1371,7 +1385,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         return false;
     }
 
-    // The DAT_06fd3b6c drop of the loot record's holder (inlined several times).
+    // The RM_MSG_DROP_LOOT of the loot record's holder.
     struct Drop
     {
         static void Send(CRmVignetteMachine* machine, CRmLootRecord* record)
@@ -1383,9 +1397,10 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         }
     };
 
-    // The loot picked up (DAT_06fd3b90 {loot, ship}). Mode 1: dropped again.
-    // Mode 2: a mission player has it -> objective 0xb goes, state 5. Mode 3: a mission player
-    // has it -> objective 0xb goes, the dock of the offer base becomes objective 0xc. A
+    // The loot picked up (RM_MSG_LOOT_PICKED_UP {loot, ship}). RM_CRITICAL_LOOT_DESTROY:
+    // dropped again. RM_CRITICAL_LOOT_TRACTOR: a mission player has it -> RM_OBJ_TRACTOR_LOOT
+    // goes, RM_STATE_SUCCEEDED. RM_CRITICAL_LOOT_RETURN: a mission player has it ->
+    // RM_OBJ_TRACTOR_LOOT goes, the dock of the offer base becomes RM_OBJ_RETURN_LOOT. A
     // non-mission picker gets it dropped again.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_LOOT_PICKED_UP))
     {
@@ -1413,7 +1428,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
             return true;
         }
 
-        // The dock object of the offer base (FUN_06eac4d0) nearest the holder's ship.
+        // The dock object of the offer base nearest the holder's ship.
         CContentPlayerState* holder = FindContentPlayerState(record->HolderID);
         CContentBase* base = FindContentBaseInfo(&m_VignetteOffer->OfferBase);
         Vector shipPosition;
@@ -1431,9 +1446,10 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         return true;
     }
 
-    // The loot created again (DAT_06fd3b84): mode 3 -> the offer's objective 0xb marks the
-    // loot; modes 1 / 2 -> the active objective 0xa / 0xb marks every alive critical loot of
-    // the mode (no end test on the find, as retail).
+    // The loot created again (RM_MSG_LOOT_DROPPED): RM_CRITICAL_LOOT_RETURN -> the offer's
+    // RM_OBJ_TRACTOR_LOOT marks the loot; RM_CRITICAL_LOOT_DESTROY / RM_CRITICAL_LOOT_TRACTOR
+    // -> the active RM_OBJ_DESTROY_LOOT / RM_OBJ_TRACTOR_LOOT marks every alive critical loot of
+    // the mode (no end test on the find, as in the original).
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_LOOT_DROPPED))
     {
         unsigned int const lootID = static_cast<CRmLootMessage const*>(message)->ObjectID;
@@ -1474,8 +1490,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         return true;
     }
 
-    // The loot destroyed by a player (DAT_06fd3b94 {loot, ship}): mode 1 succeeds, modes 2 / 3
-    // fail.
+    // The loot destroyed by a player (RM_MSG_LOOT_DESTROYED {loot, ship}):
+    // RM_CRITICAL_LOOT_DESTROY succeeds, the other modes fail.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_LOOT_DESTROYED))
     {
         CRmLootMessage const* destroyed = static_cast<CRmLootMessage const*>(message);
@@ -1499,7 +1515,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         return true;
     }
 
-    // The loot destroyed otherwise (DAT_06fd3b80); the reason is unchanged for another mode.
+    // The loot destroyed otherwise (RM_MSG_LOOT_LOST); the reason is unchanged for another mode.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_LOOT_LOST))
     {
         unsigned int const lootID = static_cast<CRmLootMessage const*>(message)->ObjectID;
@@ -1516,8 +1532,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     }
 
     // OBJECT_DESTROYED of a ship of a mapped player holding the first critical loot. False
-    // either way. Retail reads the first record without an empty test: in state 12 a critical
-    // loot record exists.
+    // either way. The first record is read without an empty test, as in the original: in
+    // RM_STATE_CRITICAL_LOOT a critical loot record exists.
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
     {
         ObjectDestroyedMessage const* destroyed =
@@ -1535,8 +1551,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         return false;
     }
 
-    // The holder docked (DAT_06fd3b88 {loot, ship, base}): mode 3 at the offer base succeeds,
-    // elsewhere fails.
+    // The holder docked (RM_MSG_LOOT_HOLDER_DOCKED {loot, ship, base}): RM_CRITICAL_LOOT_RETURN
+    // at the offer base succeeds, elsewhere fails.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_LOOT_HOLDER_DOCKED))
     {
         CRmLootPlayerMessage const* docked = static_cast<CRmLootPlayerMessage const*>(message);
@@ -1557,7 +1573,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     return false;
 }
 
-// State 5: succeeded.
+// RM_STATE_SUCCEEDED.
 bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
 {
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
@@ -1585,7 +1601,7 @@ bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
     return false;
 }
 
-// State 6: failed.
+// RM_STATE_FAILED.
 bool CRmVignetteMachine::HandleFailed(CSMEventData const* event)
 {
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
@@ -1611,7 +1627,7 @@ bool CRmVignetteMachine::HandleFailed(CSMEventData const* event)
     return false;
 }
 
-// State 7: done.
+// RM_STATE_DONE.
 bool CRmVignetteMachine::HandleDone(CSMEventData const* event)
 {
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();

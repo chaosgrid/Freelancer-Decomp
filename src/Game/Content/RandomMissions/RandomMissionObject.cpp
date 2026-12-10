@@ -1,4 +1,4 @@
-// The random mission object: CRandomMissionObject, the TU38 mission object that every random
+// The random mission object: CRandomMissionObject, the CMissionObject that every random
 // mission controller derives from (players, objectives, reputation, group changes and the state
 // machine events).
 //
@@ -15,18 +15,18 @@
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStageNames.h"
-#include "NPCs/Cargo.h"              // PickFactionShipLineArch (TU44)
-#include "SpaceSupport/DockQueues.h"         // PlaceFormationBlocks (TU53)
-#include "Encounters/EncounterParameters.h"    // EncounterShip
-#include "Encounters/Formations.h"         // SetMatrixIdentity
+#include "NPCs/Cargo.h"
+#include "SpaceSupport/DockQueues.h"
+#include "Encounters/EncounterParameters.h"
+#include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"
-#include "Missions/MissionObjList.h"     // CreateObjListDirective, CObjListGotoShip (TU40)
-#include "NPCs/NpcNames.h"           // NpcNameRequest / BuildNpcName (TU42)
-#include "NPCs/ContentNpcShip.h"            // CContentNpcShipParams (TU43)
-#include "NPCs/NpcArchetypes.h"           // NpcShipArch
+#include "Missions/MissionObjList.h"
+#include "NPCs/NpcNames.h"
+#include "NPCs/ContentNpcShip.h"
+#include "NPCs/NpcArchetypes.h"
 #include "Missions/ObjListDirective.h"
-#include "Encounters/RandomEncounters.h"   // TU31 classes
-#include "Core/ContentRef.h"          // RefHandle (FUN_06f28e10 holders)
+#include "Encounters/RandomEncounters.h"
+#include "Core/ContentRef.h"
 #include "Core/RandomIndex.h"
 #include "SpaceSupport/SpacePaths.h"
 #include "Universe/SystemConnections.h"
@@ -35,8 +35,8 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Common/Csys.h"        // Transform, Matrix (pub::SpaceObj::GetEmptyPos / GetLocation)
-#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::IsPosEmpty / GetEmptyPos
+#include "Common/Csys.h"
+#include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
 #include "Resources/StringIDs.h"
 #include "Port/BitCast.h"
@@ -52,24 +52,24 @@
 #include <string.h>
 
 // ---------------------------------------------------------------------------------------
-// TU47 -- the random mission object base (CRandomMissionObject, RandomMissionObject.h).
+// The random mission object base (CRandomMissionObject, RandomMissionObject.h).
 // ---------------------------------------------------------------------------------------
 
 // Helpers local to this file.
 namespace
 {
-    // DAT_06fd0c8c: live random mission objects. Retail never reads it.
+    // Live random mission objects. Nothing reads it.
     int g_RmMissionObjectCount = 0;
 
-    // .rdata DAT_06fb5810 (1.0f): a position counts as set when one axis squared exceeds it.
+    // A position counts as set when one axis squared exceeds it.
     float const RM_POSITION_AXIS_SQ = 1.0f;
-    // .rdata DAT_06fb8570 (1.0e6f): squared reach of the first path objective (1000 units).
+    // Squared reach of the first path objective (1000 units).
     double const RM_PATH_REACH_SQ = 1000000.0;
-    // .rdata DAT_06fbb23c (0.25f): +0x14 of the victory / failure music.
+    // FadeBits of the victory / failure music.
     float const RM_MUSIC_FADE = 0.25f;
 
-    // The axis tests of FUN_06f4b870 and FUN_06f4b9e0: any axis whose square is not
-    // <= 1.0f (unordered included) makes the position usable.
+    // The axis tests of UpdateDockedObjective and UpdatePathObjectives: any axis whose square
+    // is not <= 1.0f (unordered included) makes the position usable.
     bool RmHasPosition(Vector const& position)
     {
         return !(position.x * position.x <= RM_POSITION_AXIS_SQ) ||
@@ -77,7 +77,7 @@ namespace
                !(position.z * position.z <= RM_POSITION_AXIS_SQ);
     }
 
-    // The music local of FUN_06f4c6f0 / FUN_06f4c9c0.
+    // The music local of FailMission / OnMissionSucceed.
     pub::Audio::Tryptich RmMissionMusic(char const* nickname)
     {
         pub::Audio::Tryptich music;
@@ -91,9 +91,8 @@ namespace
     }
 } // namespace
 
-// FUN_06f4b0d0. The TU38 base is FUN_06f0e3e0, the group ctor takes DAT_06fcf254. SetPlayer
-// (slot 18) and the TU38 GetOrCreatePlayer (slot 2, FUN_06f1b6d0) are called directly, not
-// virtually.
+// SetPlayer and CMissionObject::GetOrCreatePlayer are called directly, not virtually.
+// Retail: 0x06f4b0d0
 CRandomMissionObject::CRandomMissionObject(unsigned int const* inControllerID,
                                            CRandomMissionData* inData)
     : CMissionObject(inControllerID, inData)
@@ -122,9 +121,8 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* inControllerID,
                                        true);
 }
 
-// FUN_06f4b460. Retail order: +0x224, +0x20c, +0x1fc, the parms holder +0x1f8 (FUN_06fa0330
-// inlined), +0x1e4, the group, the TU38 base (FUN_06f0ed00) -- the port's reverse
-// declaration order.
+// The members go in reverse declaration order, then the group and the CMissionObject base.
+// Retail: 0x06f4b460
 CRandomMissionObject::~CRandomMissionObject()
 {
     --g_RmMissionObjectCount;
@@ -140,8 +138,8 @@ CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
     return record;
 }
 
-// FUN_06f4c3b0. The TU38 base body is FUN_06f1ca50. No null tests on the group
-// (FUN_06f481c0) or on the member states.
+// No null tests on the group or on the member states.
+// Retail: 0x06f4c3b0
 void CRandomMissionObject::SetPlayer(unsigned int inPlayerID)
 {
     m_PlayerStateMap.clear();
@@ -167,8 +165,8 @@ void CRandomMissionObject::SetPlayer(unsigned int inPlayerID)
     }
 }
 
-// Inlined twice in retail (in SetPlayer and in FUN_06f4cb76's range). The count grows only
-// while fewer than 8 names are listed; the second lookup (FUN_06f4daa0) is retail's.
+// The count grows only while fewer than 8 names are listed; the second lookup is the
+// original's.
 void CRandomMissionObject::AddPlayerName(std::wstring const& name)
 {
     if (std::find(m_PlayerNames.begin(), m_PlayerNames.end(), name) != m_PlayerNames.end())
@@ -179,18 +177,19 @@ void CRandomMissionObject::AddPlayerName(std::wstring const& name)
         m_PlayerNames.insert(m_PlayerNames.end(), name);
 }
 
-// The TU38 body is reached from OnStateEvent.
+// The CMissionObject body is reached from OnStateEvent.
 // Retail: 0x06f4b680
 void CRandomMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
                                                 void const* messageParms)
 {
-    // SMControllerEvent (StateMachine.h, Common.dll's export) keeps the message id as a plain int
-    // in its +0x08 field (named ControllerId there); the readers in OnStateEvent cast it back.
+    // CSMControllerEvent keeps the message id as a plain int in its ControllerID field; the
+    // readers in OnStateEvent cast it back.
     CSMControllerEvent event((int)messageID, messageParms);
     Process(&event);
 }
 
-// FUN_06f4c9c0; the TU38 body is FUN_06f0fda0. No flag reset here (unlike FailMission).
+// No flag reset here (unlike FailMission).
+// Retail: 0x06f4c9c0
 void CRandomMissionObject::OnMissionSucceed()
 {
     pub::Audio::Tryptich const music = RmMissionMusic("music_victory");
@@ -219,8 +218,8 @@ std::map<unsigned int, CContentPlayerState*>* CRandomMissionObject::GetPlayerSta
     return &m_PlayerStateMap;
 }
 
-// LAB_06f4b7b0. A single listed name leaves *bChanged as it is. Objectives.Add is
-// FUN_06f1cc40 (no null test).
+// A single listed name leaves *changed as it is. The Add result is not null-tested.
+// Retail: 0x06f4b7b0
 bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bool* changed)
 {
     if (m_PlayerNames.size() == 1)
@@ -274,7 +273,8 @@ int CRandomMissionObject::GetPlayerCount()
     return m_PlayerCount;
 }
 
-// FUN_06f4c6f0. Reason 1 is an abort. ClearObjectives is FUN_06f1b3d0.
+// Reason 1 is an abort.
+// Retail: 0x06f4c6f0
 void CRandomMissionObject::FailMission(int reason)
 {
     pub::Audio::Tryptich const music = RmMissionMusic("music_failure");
@@ -299,9 +299,8 @@ void CRandomMissionObject::FailMission(int reason)
         owner->EndLiveMission(ControllerID, VNPC_MISSION_FAILED, true);
 }
 
-// FUN_06f4c830. Retail erases the map's find result without an end test (FUN_06f20e00); the
-// port erases by key. Retail does not test the state before the count / EndLiveMission calls;
-// the port returns for a missing state.
+// The original erases the map's find result without an end test; here the erase is by key.
+// Retail: 0x06f4c830
 void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
 {
     unsigned int const group = (unsigned int)m_Data->OfferGroup;
@@ -317,8 +316,8 @@ void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reas
         CMissionObject::SetPlayer(m_PlayerStateMap.begin()->first);
     else
         CMissionObject::SetPlayer(0);
-    // Retail tests the state only around SetFlags and uses it untested below (06f4c830); the
-    // port returns when the player has no state.
+    // The original tests the state only around SetFlags and uses it untested below; here the
+    // function returns when the player has no state.
     CContentPlayerState* state = FindContentPlayerState(inPlayerID);
     if (state == nullptr)
         return;
@@ -342,7 +341,7 @@ void CRandomMissionObject::RefreshAllObjectives()
         RefreshObjectives(m_PlayerStates[index]->GetPlayerID());
 }
 
-// LAB_06f4b720. SendObjectives is FUN_06f1d110.
+// Retail: 0x06f4b720
 void CRandomMissionObject::RefreshObjectives(unsigned int inPlayerID)
 {
     CMissionPlayer* record = GetOrCreatePlayer(inPlayerID);
@@ -359,8 +358,9 @@ void CRandomMissionObject::RefreshObjectives(unsigned int inPlayerID)
         record->SendObjectives();
 }
 
-// LAB_06f4b870: the "docked" objective (ids 0x3319) is shown while the player has no ship.
-// CreateMissionObjective is FUN_06f19cd0 (no null test).
+// The "docked" objective (ids 0x3319) is shown while the player has no ship. The created
+// objective is not null-tested.
+// Retail: 0x06f4b870
 bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* changed)
 {
     *changed = false;
@@ -395,10 +395,10 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
     return *changed;
 }
 
-// FUN_06f4b9e0. In a trade lane (FUN_06f57710), once per trip, a first type 5 objective
-// within 1000 units is popped; otherwise the path is rebuilt towards the next jump of the
-// route (FUN_06f29c10, FUN_06f2a190). The early returns that leave *bChanged unset are
-// retail's.
+// In a trade lane, once per trip, a first path objective within 1000 units is popped;
+// otherwise the path is rebuilt towards the next jump of the route. The early returns that
+// leave *changed unset are the original's.
+// Retail: 0x06f4b9e0
 bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
 {
     unsigned int const targetSystem = (unsigned int)GetTargetSystemID();
@@ -436,8 +436,8 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         state->GetPosition(&now);
         CNNObjectivePath const* leg = static_cast<CNNObjectivePath const*>(front);
         Vector const legPoint = leg->GetMarker().Position;
-        // FUN_06eb7810: each difference is stored as a float; the sum y*y + z*z + x*x stays
-        // on the x87 stack. Unordered keeps the objective.
+        // Each difference is stored as a float; the sum y*y + z*z + x*x stays on the x87
+        // stack. Unordered keeps the objective.
         float const deltaX = now.x - legPoint.x;
         float const deltaY = now.y - legPoint.y;
         float const deltaZ = now.z - legPoint.z;
@@ -453,11 +453,12 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     player->ClearTradelanePathChecked();
     unsigned int const jumpObject =
         GetNextHopConnectionObject(system->GetSystemID(), targetSystem, GetJumpPreference());
-    // Retail's stack slot keeps whatever it held when FUN_06f2a190 finds no connection.
+    // The original leaves the position unset when GetConnectionPosition finds no connection;
+    // here it starts at zero.
     Vector jumpPosition = {0.0f, 0.0f, 0.0f};
     GetConnectionPosition(system->GetSystemID(), jumpObject, &jumpPosition);
     std::list<NNPathLeg> legs;
-    // BuildNNPath is FUN_06f5ea40; its result is not read.
+    // BuildNNPath's result is not read.
     float const noRange = 0.0f;
     BuildNNPath(system, &position, &jumpPosition, &legs, 0x19, &noRange, 1);
     *changed = BuildPathObjectives(system, &legs, list, 0x330e + RandomIndex(5), IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE,
@@ -465,7 +466,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     return *changed;
 }
 
-// LAB_06f4cd50. ApplyFactionReputationChange is FUN_06f50c50.
+// Retail: 0x06f4cd50
 void CRandomMissionObject::ChangePlayerReputation(unsigned int inPlayerID, unsigned int group,
                                                   float delta, bool force, bool empathy)
 {
@@ -474,10 +475,9 @@ void CRandomMissionObject::ChangePlayerReputation(unsigned int inPlayerID, unsig
     std::wstring name;
     pub::Player::GetName(inPlayerID, name);
     // The pair lives to the end of the function; the insert takes a converted
-    // pair<const wstring, uint> copy that dies right after the insert (FUN_06f4d7c0).
+    // pair<const wstring, uint> copy that dies right after the insert.
     std::pair<std::wstring, unsigned int> const entry(name, group);
     m_ReputationChanges.insert(std::multimap<std::wstring, unsigned int>::value_type(entry));
-    // Retail reads the result into the bForce argument slot.
     int reputation = 0;
     pub::Player::GetRep(inPlayerID, reputation);
     ApplyFactionReputationChange(reputation, delta, group, empathy);
@@ -508,8 +508,8 @@ void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float
         ChangePlayerReputationAlways(it->first, group, delta);
 }
 
-// Retail quirk: the walk from the name's first entry runs to the END of the
-// multimap, not of the name's range: any entry from there on with value Group answers true.
+// As in the original, the walk from the name's first entry runs to the end of the multimap,
+// not of the name's range: any entry from there on with value group answers true.
 // Retail: 0x06f4d090
 bool CRandomMissionObject::HasReputationEntry(unsigned int inPlayerID, unsigned int group)
 {
@@ -526,8 +526,8 @@ bool CRandomMissionObject::HasReputationEntry(unsigned int inPlayerID, unsigned 
     return false;
 }
 
-// pub::GetSystem writes into the argument slot, so a failed lookup compares
-// equal to SystemId.
+// pub::GetSystem writes into offerSystem, which starts as systemID, so a failed lookup
+// compares equal to systemID.
 // Retail: 0x06f4be60
 void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int inPlayerID, unsigned int systemID)
 {
@@ -554,7 +554,8 @@ void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int inPlayerID, unsi
                         ~(PLAYER_FLAG_MISSION_AREA | PLAYER_FLAG_MISSION_DEST_SYSTEM));
 }
 
-// FUN_06f4bd30. No null test on the player state (FUN_06f49b00); JoinMission is FUN_06f48ba0.
+// No null test on the player state.
+// Retail: 0x06f4bd30
 void CRandomMissionObject::RejoinPlayer(unsigned int inPlayerID)
 {
     CContentPlayerState* state = FindContentPlayerState(inPlayerID);
@@ -622,9 +623,10 @@ void CRandomMissionObject::AddGroupMember(unsigned int inPlayerID)
     pub::Player::DisplayMissionMessage(target, MissionOffer, MISSION_MSG_HISTORY, false);
 }
 
-// FUN_06f4bf30. Only for the "any state" call (State < 0); every controller event (type 4) is
-// answered true. Unordered ElapsedTime / flagTime compares skip the flag update and keep
-// adding frame time. The TU38 body is FUN_06f0f150.
+// Only for the "any state" call (state < 0); every controller event (SMET_CONTROLLER) is
+// answered true. Unordered m_ElapsedTime / FlagTime compares skip the flag update and keep
+// adding frame time.
+// Retail: 0x06f4bf30
 bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (m_PlayerStates.empty())
@@ -634,7 +636,8 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
     using pub::Controller::Message;
-    // The type 4 event's int +0x08 is the controller message id (see HandleMissionMessage).
+    // The controller event's ControllerID is the controller message id (see
+    // HandleMissionMessage).
     CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
     switch ((Message)controller->ControllerID)
     {

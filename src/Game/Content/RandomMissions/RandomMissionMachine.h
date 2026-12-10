@@ -1,16 +1,16 @@
 // The random-mission runtime machine: one per offer of a DestroyMission
-// (CDestroyMission::CreateRuntimeMachine, FUN_06f890f0).
+// (CDestroyMission::CreateRuntimeMachines through CreateRmRuntimeMachine).
 //
-// The machine is a TU57 machine group (CRmMachineGroup) holding three sub-machines that keep
-// the records of what it spawned (solars, ships, loot), the mission objectives it shows, and
-// the TU57 triggers of its comm sequences. Bodies in RandomMissionMachine.cpp.
+// The machine is a machine group (CRmMachineGroup) holding three sub-machines that keep the
+// records of what it spawned (solars, ships, loot), the mission objectives it shows, and the
+// triggers of its comm sequences. Bodies in RandomMissionMachine.cpp.
 //
 // Retail: Content.dll.
 
 #pragma once
 
-#include "Missions/MissionObject.h"          // MissionObjectiveList, CMissionObject, CMissionPlayer
-#include "RandomMission.h"          // RmRefAddRef / RmRefRelease (CRmOffer) for RmRef
+#include "Missions/MissionObject.h"
+#include "RandomMission.h"
 #include "RandomMissionOffer.h"
 #include "RandomMissionRuntime.h"
 #include "Common/FixedString.h"
@@ -25,13 +25,10 @@ class CRandomMissionObject;         // RandomMissionObject.h
 struct CContentPlayerState;         // ContentPlayerState.h
 
 // =======================================================================================
-// Messages of the sub-machines. Every class shares the deleting dtor FUN_06f86dc0 (see
-// CRmMachineFailedMessage); clone = StateMachineMessage::operator new, the exported copy ctor
-// and the field copies. The message type is the caller's (the GRmMsg* globals).
+// Messages of the sub-machines. The message type is the caller's (the RM_MSG_* constants).
 // =======================================================================================
 
-// Vtable 06fbc804 (0x20 bytes, clone FUN_06f87cb0): a solar the solar machine tracked was
-// destroyed (type DAT_06fd3b9c).
+// A solar the solar machine tracked was destroyed (RM_MSG_SOLAR_DESTROYED).
 class CRmSolarMessage : public CStateMachineMessage
 {
 public:
@@ -41,8 +38,8 @@ public:
     unsigned int ObjectID;
 };
 
-// Vtable 06fbc80c (0x24 bytes, ctor FUN_06f86c80, clone FUN_06f86cb0): loot events
-// (types DAT_06fd3b98 / b94 / b90 / b8c / b84 / b80).
+// Loot events (RM_MSG_CRITICAL_LOOT_SPAWNED, RM_MSG_LOOT_DESTROYED, RM_MSG_LOOT_PICKED_UP,
+// RM_MSG_CRITICAL_LOOT_GONE, RM_MSG_LOOT_DROPPED, RM_MSG_LOOT_LOST) and RM_MSG_DROP_LOOT.
 class CRmLootMessage : public CStateMachineMessage
 {
 public:
@@ -50,11 +47,10 @@ public:
     CStateMachineMessage* Clone() const override;
 
     unsigned int ObjectID;
-    unsigned int Value;                             // +0x20 a player id, a count or 0
+    unsigned int Value;                             // a player id, a count or 0
 };
 
-// Vtable 06fbc814 (0x28 bytes, clone FUN_06f86d20): the loot machine's message 0x27 answer
-// (type DAT_06fd3b88).
+// The loot machine's answer to a DOCK_EVENT (RM_MSG_LOOT_HOLDER_DOCKED).
 class CRmLootPlayerMessage : public CStateMachineMessage
 {
 public:
@@ -63,24 +59,24 @@ public:
     CStateMachineMessage* Clone() const override;
 
     unsigned int ObjectID;
-    unsigned int ShipID;                            // +0x20 DockEventMessage::ShipID
-    unsigned int BaseID;                            // +0x24 DockEventMessage::BaseID
+    unsigned int ShipID;                            // DockEventMessage::ShipID
+    unsigned int BaseID;                            // DockEventMessage::BaseID
 };
 
-// Vtable 06fbc87c (0x24 bytes, clone FUN_06f87c40): ship events of the ship machine (types
-// DAT_06fd3ba8 / ba4 / ba0).
+// Ship events of the ship machine (RM_MSG_SHIP_DESTROYED, RM_MSG_GROUP_DESTROYED,
+// RM_MSG_GROUP_TARGETS_DESTROYED).
 class CRmShipMessage : public CStateMachineMessage
 {
 public:
     CRmShipMessage(unsigned int type, unsigned int inGroup, unsigned int inObjectID);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int Group;                             // +0x1c the ship record's +0x64
+    unsigned int Group;                             // the ship record's Group
     unsigned int ObjectID;
 };
 
-// Vtable 06fbc884 (0x20 bytes, ctor FUN_06f87d10 with type DAT_06fd3b78, clone
-// FUN_06f87d40). Senders FUN_06f8beb0 and FUN_06f8c460.
+// RM_MSG_SPAWN_GROUP: a delayed ship group, Cookie being the group's serial. Sent by
+// CRmVignetteMachine::SpawnGroupWithTriggers and the vignette states.
 class CRmCookieMessage : public CStateMachineMessage
 {
 public:
@@ -90,193 +86,180 @@ public:
     unsigned int Cookie;
 };
 
-// Vtable 06fbc6d0 (0x20 bytes): a comm sequence conversation on its way to the runtime machine
-// (type DAT_06fd3b74). Built on the stack by CRmOfferComponent::SendConversations; the dtor FUN_06f87dc0 (deleting FUN_06f87da0) deletes the conversation through its slot 0,
-// the clone FUN_06f87e10 clones it (slot 5). No null test in the clone: a failed new reads
-// +0x1c of null.
+// A comm sequence conversation on its way to the runtime machine (RM_MSG_CONVERSATION). Built
+// on the stack by CRmOfferComponent::SendConversations; the destructor deletes the
+// conversation and Clone clones it. Clone does not test its new copy for null.
 class CRmConversationMessage : public CStateMachineMessage
 {
 public:
-    // Takes Source's slot 5 Clone.
+    // Keeps a Clone of source.
     explicit CRmConversationMessage(CRmConversationBase* source);
-    // The shallow member copy inlined in FUN_06f87e10; clone() replaces +0x1c with its Clone
-    // afterwards.
+    // The shallow member copy; Clone replaces Conversation with its own Clone afterwards.
     CRmConversationMessage(CRmConversationMessage const& other) = default;
     CRmConversationMessage& operator=(CRmConversationMessage const&) = delete;
     ~CRmConversationMessage() override;
     CStateMachineMessage* Clone() const override;
 
-    CRmConversationBase* Conversation;              // +0x1c owned
+    CRmConversationBase* Conversation;              // owned
 };
 
 // =======================================================================================
-// Records of the spawned objects (base vtable 06fbc7c8; derived 06fbc800 / 06fbc850 / 06fbc878
-// share the deleting dtor FUN_06f869e0 = FUN_06f87bf0, a second copy of the base dtor).
+// Records of the spawned objects.
 // =======================================================================================
 
-// TU61 -- record base (retail 0x60 bytes, vtable 06fbc7c8: [0] FUN_06f866e0 / dtor
-// FUN_06f86700). ctor FUN_06f866a0. The copy ctor FUN_06f91310 and its inline copies are the
-// implicit member copy.
 // CRmSpawnRecord::State values.
 enum RmRecordState
 {
     RM_RECORD_ALIVE = 2,
-    RM_RECORD_DESTROYED = 3,          // message 0x39 (a loot record: cause 0 or 1)
-    RM_RECORD_TRACTORED = 4,          // a loot record's message 0x39 with a cause other than 0 and 1,
-                                    // in practice 2 (DESTROY_TRACTORED): a player took it
+    // OBJECT_DESTROYED (a loot record: DESTROY_FUSE or DESTROY_VANISH)
+    RM_RECORD_DESTROYED = 3,
+    // A loot record's OBJECT_DESTROYED with any other cause, in practice DESTROY_TRACTORED: a
+    // player took it.
+    RM_RECORD_TRACTORED = 4,
 };
 
 
+// The base of the records the sub-machines keep of each spawned object.
 class CRmSpawnRecord
 {
 public:
-    CRmSpawnRecord();                               // FUN_06f866a0
-    virtual ~CRmSpawnRecord();                      // FUN_06f86700 / FUN_06f87bf0
+    CRmSpawnRecord();
+    virtual ~CRmSpawnRecord();
 
-    bool Hostile = true;                           // +0x04 hostile to players (ctor 1)
-    FixedString<0x30> Name;                             // +0x08 empty (Length 0, Data[0] 0)
-    // +0x3c: RmRecordState (4 only for loot, FUN_06f86fb0).
+    bool Hostile = true;                           // hostile to players
+    FixedString<0x30> Name;
+    // RmRecordState (RM_RECORD_TRACTORED only for loot).
     int State = RM_RECORD_ALIVE;
-    unsigned int Flags = 0;                         // +0x40 bit 1: counted by FUN_06f87e90
-    // +0x44: the attitude towards the players (FUN_06f8b930), -2.0 (DAT_06fbc2e8) = none.
+    unsigned int Flags = 0;                         // RmRecordFlags
+    // The attitude towards the players (SetPlayerAttitudes); -2.0 means none.
     float Attitude = -2.0f;
-    unsigned int ObjectID = 0;                      // +0x48 the SpaceObj id
-    // +0x4c: 0 here; the ship records keep their NPC ship in it (read by FUN_06f8a820 and
-    // FUN_06f8b930).
+    unsigned int ObjectID = 0;                      // the SpaceObj id
+    // Set only on ship records (read by CRmVignetteMachine::Shutdown and SetPlayerAttitudes).
     CContentNpcShip* NpcShip = nullptr;
-    std::vector<RmLootSpawn> Loot;                 // +0x50 (alloc byte) / +0x54..+0x5c
+    std::vector<RmLootSpawn> Loot;
 };
 
-// TU61 -- solar record (retail 0x68 bytes, vtable 06fbc800). Built by FUN_06f926b0 and
-// FUN_06f92ed0. The solar machine keeps them.
+// A spawned solar; built by CRmRuntimeMachine::SpawnSolar and kept by the solar machine.
 class CRmSolarRecord : public CRmSpawnRecord
 {
 public:
-    int SolarType = -1;                             // +0x60 RmSolarSpawn::SolarType (0 = big)
-    int Reputation = -1;                            // +0x64 the pub::Reputation::Alloc handle
+    int SolarType = -1;                             // RmSolarSpawn::SolarType
+    int Reputation = -1;                            // the pub::Reputation::Alloc handle
 };
 
-// TU61 -- ship record (retail 0x68 bytes, vtable 06fbc878). Built by FUN_06f915a0; copy ctors FUN_06f92440 / FUN_06f945f0. The ship machine keeps them.
+// A spawned ship; built by CRmRuntimeMachine::SpawnShipGroup and kept by the ship machine.
 class CRmShipRecord : public CRmSpawnRecord
 {
 public:
-    // +0x60: CRmShipSpawn::ShipKind -- 2 the big ship, 1 a defensive ship (FUN_06f89e90
-    // speaker kinds 3 / 4). No other value: the only BuildRmShips call (06f97d11) passes
-    // (target ? 2 : 1) for the first ship and 1 for the others.
+    // CRmShipSpawn::ShipKind: RM_SHIP_KIND_BIG or RM_SHIP_KIND_DEFENSIVE, the ResolveLine
+    // speakers RM_TARGET_BIG_SHIP / RM_TARGET_DEFENSIVE_SHIP. BuildRmShips gives the big kind
+    // only to the first ship of a block with a target ship.
     int Kind = 0;
-    unsigned int Group = 0;                         // +0x64 the ship group's serial
+    unsigned int Group = 0;                         // the ship group's serial
 };
 
-// TU61 -- loot record (retail 0x7c bytes, vtable 06fbc850). Built by FUN_06f90f60. The loot
-// machine keeps them.
+// A spawned critical loot; built by CRmRuntimeMachine::SpawnLoot and kept by the loot machine.
 class CRmLootRecord : public CRmSpawnRecord
 {
 public:
-    // +0x60: the object the loot was spawned next to (RmLootSpawn::Info.OwnerObjID);
-    // FUN_06f877c0 filters on it.
+    // The object the loot was spawned next to (RmLootSpawn::Info.OwnerObjID);
+    // CRmLootMachine::Query filters on it.
     unsigned int ParentID = 0;
-    int Units = 0;                                  // +0x64 the loot's units left (msg 0x18)
-    int Kind = 0;                                   // +0x68 RmLootSpawn::Kind (2 critical)
-    int CriticalLootMode = 0;                       // +0x6c RmLootSpawn::CriticalLootMode
-    unsigned int HolderID = 0;                      // +0x70 the player holding it, 0 = none
-    unsigned short CargoSlot = 0;                   // +0x74 SUBOBJ_ID_NONE / msg 0x18 word
-    // +0x78: the good (msg 0x18 parms +0xc; GetArchetypeID turns it back into loot).
+    int Units = 0;                                  // the loot's units left (LOOT_ACQUIRED)
+    int Kind = 0;                                   // RmLootSpawn::Kind (RmLootKind)
+    int CriticalLootMode = 0;                       // RmLootSpawn::CriticalLootMode
+    unsigned int HolderID = 0;                      // the player holding it, 0 = none
+    unsigned short CargoSlot = 0;                   // SUBOBJ_ID_NONE or the LOOT_ACQUIRED slot
+    // The good (LOOT_ACQUIRED); GetArchetypeID turns it back into loot.
     unsigned int GoodID = 0;
 };
 
-// TU61 -- list of records (retail 0x10 bytes, vtable 06fbc7cc: [0] FUN_06f86800 / dtor
-// FUN_06f867a0 (frees the nodes only), [1] DeleteAll FUN_06f86820, [2] FindByID FUN_06f86850,
-// [3] FindByName FUN_06f86880). ctor FUN_06f90b10 (inline in the sub-machine ctors). The
-// queries of the sub-machines return a copy of a local list (non-owning).
+// A list of records. A sub-machine's Records list owns its records; the lists the queries of
+// the sub-machines return are non-owning copies.
 class CRmRecordList
 {
 public:
     CRmRecordList() = default;
-    virtual ~CRmRecordList() = default;             // FUN_06f867a0
-    // Every record deleted through its slot 0 (the nodes stay).
+    virtual ~CRmRecordList() = default;
+    // Deletes every record (the nodes stay).
     virtual void DeleteAll();
-    // The first record with ObjectId == Id; 0 never matches.
+    // The first record with ObjectID == id; 0 never matches.
     virtual CRmSpawnRecord* FindByID(unsigned int id);
-    // Slot 3, FUN_06f86880 (TString by value): the first record whose name equals InName (strcmp).
-    // Retail first tests &record->Name.Data for null, which never is.
+    // The first record whose name equals inName (strcmp).
     virtual CRmSpawnRecord* FindByName(FixedString<0x30> inName);
 
-    std::list<CRmSpawnRecord*> Records;             // +0x04 (alloc byte) / +0x08 head / +0x0c size
+    std::list<CRmSpawnRecord*> Records;
 };
 
 // =======================================================================================
-// Sub-machines (retail 0x30 bytes). Abstract base vtable 06fbc7a4 ([0] FUN_06f86680 (dtor
-// FUN_06f92e80: ~MessageHandler, ~StateMachine), [1] process, [2] purecall, [3]
-// handle_state_change; MessageHandler side 06fbc7b4). The base part is inline in the runtime
-// machine ctor.
+// Sub-machines: each keeps the records of one kind of spawned object and reports their events
+// to the runtime machine that owns it.
 // =======================================================================================
 class CRmSubMachine : public CStateMachineMessageHandler
 {
 public:
     explicit CRmSubMachine(unsigned int inOwnerID);
 
-    // send_immediate_message (MessageHandler slot 2) to OwnerId; public so the runtime machine
-    // can reach the protected MessageHandler slot.
+    // SendImmediateMessage to the owner; public so the runtime machine can reach the
+    // protected CMessageHandler member.
     void SendToOwner(CStateMachineMessage* message);
 
     unsigned int GetOwnerID() const { return m_OwnerID; }
 
 private:
-    unsigned int m_OwnerID;                         // +0x1c the runtime machine's handler id
+    unsigned int m_OwnerID;                         // the runtime machine's handler id
 };
 
-// TU61 -- the solar machine (vtable 06fbc7dc: [0] FUN_06f86900 / dtor FUN_06f86920, [2]
-// LAB_06f86a00; MessageHandler side 06fbc7ec). The runtime machine's +0x58.
+// The solar machine (CRmRuntimeMachine::m_Solars).
 class CRmSolarMachine : public CRmSubMachine
 {
 public:
     explicit CRmSolarMachine(unsigned int inOwnerID);
-    // Records.DeleteAll (slot 1), then the members and the bases.
+    // Records.DeleteAll, then the members and the bases.
     ~CRmSolarMachine() override;
 
-    // State 0, message 0x39 (destroyed) of a record -> State 3 and
-    // CRmSolarMessage(DAT_06fd3b9c) to the owner.
+    // State 0, OBJECT_DESTROYED of a record -> RM_RECORD_DESTROYED and an
+    // RM_MSG_SOLAR_DESTROYED CRmSolarMessage to the owner.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // The records with Kind (-1 = any) == SolarType, State (0 = any)
-    // == State and Mask (0 = any) & Flags.
+    // The records with kind (-1 = any) == SolarType, inState (0 = any) == State and
+    // mask (0 = any) & Flags.
     CRmRecordList Query(int kind, int inState, unsigned int mask);
 
-    CRmRecordList Records;                          // +0x20 (vtable store 06fbc7cc)
+    CRmRecordList Records;
 };
 
-// TU61 -- the ship machine (vtable 06fbc854: [0] FUN_06f87970 / dtor FUN_06f87990, [2]
-// LAB_06f87e90; MessageHandler side 06fbc864). The runtime machine's +0x5c.
+// The ship machine (CRmRuntimeMachine::m_Ships).
 class CRmShipMachine : public CRmSubMachine
 {
 public:
     explicit CRmShipMachine(unsigned int inOwnerID);
     ~CRmShipMachine() override;
 
-    // LAB_06f87e90: state 0, message 0x39 of a record -> State 3, the group's messages.
+    // State 0, OBJECT_DESTROYED of a record -> RM_RECORD_DESTROYED and the group's messages.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // FUN_06f87a50: Kind (0 = any), State (0 = any), Mask (0 = any).
+    // kind (0 = any), inState (0 = any), mask (0 = any).
     CRmRecordList Query(int kind, int inState, unsigned int mask);
-    // FUN_06f880c0: the records of Group (-1 gives an empty list).
+    // The records of group (-1 gives an empty list).
     CRmRecordList QueryGroup(unsigned int group);
 
     CRmRecordList Records;
 };
 
-// TU61 -- the loot machine (vtable 06fbc82c: [0] FUN_06f86ed0 / dtor FUN_06f86ef0, [2]
-// LAB_06f86fb0; MessageHandler side 06fbc83c). The runtime machine's +0x60.
+// The loot machine (CRmRuntimeMachine::m_Loot).
 class CRmLootMachine : public CRmSubMachine
 {
 public:
     explicit CRmLootMachine(unsigned int inOwnerID);
     ~CRmLootMachine() override;
 
-    // State 0; messages DAT_06fd3b6c, 0x39, 0x18, 0x27, 0x3d.
+    // State 0; RM_MSG_DROP_LOOT and the controller messages OBJECT_DESTROYED, LOOT_ACQUIRED,
+    // DOCK_EVENT and SYSTEM_UNLOADED.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // FUN_06f877c0: every argument 0 = any; compared in the retail order parentID, holderID,
-    // CriticalLootMode, Kind, State.
+    // Every argument 0 = any; compared in the order inParentID, inHolderID,
+    // inCriticalLootMode, kind, inState.
     CRmRecordList Query(int inCriticalLootMode, int kind, unsigned int inParentID, int inState,
                         unsigned int inHolderID);
 
@@ -284,179 +267,171 @@ public:
 };
 
 // =======================================================================================
-// TU61 triggers (CRmTrigger, RandomMissionRuntime.h, plus +0x40..; 12 slots: the base's 11 and
-// a new slot 11). Built only by CRmVignetteMachine (FUN_06f8beb0, FUN_06f8c460) and added to
-// it with CRmMachineGroup::AddAndRecordStateMachine. No ctor, dtor or MessageHandler slot of their own:
-// slot 0 is FUN_06f86680 (ICF with the sub-machine base) and the MessageHandler side is
-// 06fbca2c / 06fbca70 ([0] LAB_06f94cb0, the this - 0x10 thunk).
+// Triggers on the ship records (CRmTrigger, RandomMissionRuntime.h). Built only by
+// CRmVignetteMachine and added to it with CRmMachineGroup::AddAndRecordStateMachine.
 // =======================================================================================
 
-// Vtable 06fbca40 (0x48 bytes; MessageHandler side 06fbca2c). Fires once at most Threshold
-// records of the list are alive.
+// Fires once at most m_Threshold records of the list are alive.
 class CRmShipCountTrigger : public CRmTrigger
 {
 public:
-    // Inlined three times in FUN_06f8beb0 / FUN_06f8c460: the base FUN_06f70ff0 (m_OneShot 1,
-    // m_RearmDelay 1.0).
+    // The base with m_OneShot true and m_RearmDelay 1.0.
     CRmShipCountTrigger(unsigned int inCookie, unsigned int inOwnerID, CRmRecordList* inRecords,
                         int inThreshold);
 
-    // Slot 6, LAB_06f92dd0: in state 1, on an enter event or controller message 0x39,
-    // slot 11 <= Threshold -> state 2; true for both, false for anything else.
+    // In RM_TRIGGER_ARMED, on an enter event or OBJECT_DESTROYED, CountAlive() <= m_Threshold
+    // -> RM_TRIGGER_FIRED; true for both, false for anything else.
     bool OnArmed(CSMEventData const* event, int const& state) override;
-    // Slot 11, LAB_06f92e50: the records with hostile set and State 2.
+    // The records with Hostile set and State RM_RECORD_ALIVE.
     virtual int CountAlive();
 
 private:
-    CRmRecordList* m_Records;                         // +0x40 the ship machine's list
+    CRmRecordList* m_Records;                         // the ship machine's list
     int m_Threshold;
 };
 
-// Vtable 06fbca84 (operator new(0x50), +0x4c never written; MessageHandler side 06fbca70).
 // Fires on the health of the records of one ship kind.
 class CRmShipHealthTrigger : public CRmTrigger
 {
 public:
-    // Inlined in FUN_06f8c460: the base FUN_06f70ff0 (m_OneShot 1, m_RearmDelay 1.0).
+    // The base with m_OneShot true and m_RearmDelay 1.0.
     CRmShipHealthTrigger(unsigned int inCookie, unsigned int inOwnerID, CRmRecordList* inRecords,
                          int inThreshold, int inKind);
 
-    // Slot 6, FUN_06f92ed0: in state 1: an enter event -> state 2 when slot 11 is not
-    // -1 and <= Threshold (true); controller message 0xd of a record of Kind -> state 2 with
-    // that record as the activator when the percent drop is below Threshold (true).
+    // In RM_TRIGGER_ARMED: an enter event -> RM_TRIGGER_FIRED when GetLowestHealth() is not -1
+    // and <= m_Threshold (true); OBJECT_DAMAGED of a record of m_Kind -> RM_TRIGGER_FIRED with
+    // that record as the activator when the percent drop is below m_Threshold (true).
     bool OnArmed(CSMEventData const* event, int const& state) override;
-    // Slot 11, LAB_06f92ff0: the lowest health percent (pub::SpaceObj::GetHealth, ftol of
-    // current / max * 100) of the alive records (hostile, State 2) of Kind; -1 without one.
+    // The lowest health percent (pub::SpaceObj::GetHealth, current / max * 100 truncated) of
+    // the alive records (Hostile, RM_RECORD_ALIVE) of m_Kind; -1 without one.
     virtual int GetLowestHealth();
 
 private:
-    CRmRecordList* m_Records;                         // +0x40 the ship machine's list
+    CRmRecordList* m_Records;                         // the ship machine's list
     int m_Threshold;
-    int m_Kind;                                       // +0x48 CRmShipRecord::Kind (2)
+    int m_Kind;                                       // CRmShipRecord::Kind
 };
 
 // =======================================================================================
-// TU61 -- runtime machine base (retail 0xa8 bytes). Vtable 06fbc9b8 (28 slots, [27] purecall);
-// MessageHandler side 06fbc9a0; the text-parameter source at +0x54 (vtable 06fbc99c, purecall;
-// ctor phase 06fbca28). ctor FUN_06f89a00, dtor FUN_06f89cc0 (deleting FUN_06f89ca0).
-// Only CRmVignetteMachine derives from it.
+// The runtime machine base: the machine group of one offer, with its three sub-machines, its
+// objectives and the text parameters of its offer. Only CRmVignetteMachine derives from it.
 // =======================================================================================
 class CRmRuntimeMachine : public CRmMachineGroup, public IRmTextParamSource
 {
 public:
     explicit CRmRuntimeMachine(CRmOffer* inOffer);
-    // FUN_06f89cc0: the offer released, the objective vector freed, the objective list (with
-    // its objectives), then ~CRmMachineGroup (which removes the sub-machines by id).
+    // The offer released, the objective vector freed, the objective list (with its
+    // objectives), then ~CRmMachineGroup (which removes the sub-machines by id).
     ~CRmRuntimeMachine() override;
 
-    // ---- slots 7..27 ----
-    // [7] LAB_06ebf720: empty. The mission's EndMission calls it (FUN_06ef0480).
+    // Empty here. The mission's EndMission calls it.
     virtual void Shutdown();
-    // [8] FUN_06f89dc0: the system of the first objective that has one (slot 9), else the
-    // offer's system id.
+    // The system of the first objective that has one, else the offer's system id.
     virtual unsigned int GetSystemID();
     virtual CRmSpawnRecord* FindSolarByName(FixedString<0x30> inName);
     virtual CRmSpawnRecord* FindShipByName(FixedString<0x30> inName);
-    // [11] LAB_06f89e90: fill the speaker (bSpeaker) or the listeners of Line from its
-    // kinds (RmCommLine::Speaker / RmCommSequence::Target).
+    // Fills the speaker (speaker true) or the listeners of line from its kinds
+    // (RmCommLine::Speaker / RmCommSequence::Target).
     virtual bool ResolveLine(bool speaker, CRmLine* line, CContentPlayerState* player);
-    // [12] LAB_06f8a590: false in states 5, 6 and 7 (the mission save asks it).
+    // False in RM_STATE_SUCCEEDED, RM_STATE_FAILED and RM_STATE_DONE (the mission save asks
+    // it).
     virtual bool CanSave();
-    // [13] LAB_06f71100 (ICF, the TU57 trigger body): state 0 and an enter event -> state 1.
+    // RM_STATE_IDLE and an enter event -> RM_STATE_WAIT_START.
     virtual bool OnIdle(CSMEventData const* event, int const& state);
-    // [14] LAB_06f8a610: state 1 and RM_MSG_START_MACHINE for this state -> state 2.
+    // RM_STATE_WAIT_START and RM_MSG_START_MACHINE for this machine -> RM_STATE_STARTED.
     virtual bool OnWaitStart(CSMEventData const* event, int const& state);
-    // [15] LAB_06f8a670: state 2 and an enter event -> state 3.
+    // RM_STATE_STARTED and an enter event -> RM_STATE_START.
     virtual bool OnStarted(CSMEventData const* event, int const& state);
-    // [16] FUN_06f8b160: slot 18 for every mission player in this machine's system; then
-    // m_ObjectivesChanged = 0.
+    // UpdatePlayerObjectives for every mission player in this machine's system; then
+    // m_ObjectivesChanged = false.
     virtual void RefreshObjectives();
-    // [17] FUN_06f8b250: CMissionPlayer::SendPlaceholderObjective for every mission player.
+    // CMissionPlayer::SendPlaceholderObjective for every mission player.
     virtual void SendPlaceholderObjectives();
-    // [18] FUN_06f8b330: rebuild one player's objective list.
+    // Rebuilds one player's objective list.
     virtual void UpdatePlayerObjectives(unsigned int inPlayerID);
-    // [19] FUN_06f8b620: the path objectives towards the first objective.
+    // The path objectives towards the first objective.
     virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
-    // [20] FUN_06f8bac0: the player's attitudes (slot 21) and the type 3 objectives rebuilt
-    // for it.
+    // The player's attitudes (SetPlayerAttitudes) and the CRmObjectiveTargets objectives
+    // rebuilt for it.
     virtual void OnPlayerJoined(unsigned int inPlayerID);
-    // [21] FUN_06f8b930: every ship / solar attitude towards Player.
+    // Every ship / solar attitude towards player.
     virtual void SetPlayerAttitudes(CContentPlayerState* player);
-    // [22] FUN_06f92680: slot 23 for every solar of Solars.
+    // SpawnSolar for every solar of solars.
     virtual void SpawnSolars(std::list<RmSolarSpawn>* solars);
-    // [23] FUN_06f926b0: create one solar and its record.
+    // Creates one solar and its record.
     virtual bool SpawnSolar(RmSolarSpawn* solar);
-    // [24] FUN_06f915a0: create a ship group and its records. bNotFirst: the group is not the
-    // first of its component.
+    // Creates a ship group and its records. notFirst: the group is not the first of its
+    // component.
     virtual bool SpawnShipGroup(RmShipGroup* group, bool notFirst);
-    // [25] FUN_06f90f60: create one loot and its record.
+    // Creates one loot and its record.
     virtual bool SpawnLoot(RmLootSpawn* loot);
-    // [26] FUN_06f90f20: slot 25 for every loot of Record, parented to it.
+    // SpawnLoot for every loot of record, parented to it.
     virtual void SpawnRecordLoot(CRmSpawnRecord* record);
-    // [27] purecall: the mission succeeded (CRmVignetteMachine::OnSucceeded).
+    // The mission succeeded (CRmVignetteMachine::OnSucceeded).
     virtual void OnSucceeded() = 0;
 
-    // FUN_06f8a570: the mission's player states (mission slot 29).
+    // The mission's player states (CRandomMissionObject::GetPlayerStates).
     std::vector<CContentPlayerState*>* GetMissionPlayers();
-    // FUN_06f8a580: the mission's player map (mission slot 30).
+    // The mission's player map (CRandomMissionObject::GetPlayerStateMap).
     std::map<unsigned int, CContentPlayerState*>* GetMissionPlayerMap();
 
 protected:
-    // StateMachine slot 2, LAB_06f8a5c0: states 0..2 -> slots 13..15; always false.
+    // RM_STATE_IDLE..RM_STATE_STARTED -> OnIdle, OnWaitStart, OnStarted; always false.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // FUN_06f8ade0: Objective's mission objective appended (and the objective kept).
+    // The mission objective of objective appended (and objective kept).
     void AddObjective(int key, CRmObjective* objective);
-    // FUN_06f8ae70: the same inserted before Where.
+    // The same inserted before where.
     void InsertObjective(int key, CRmObjective* objective,
                          std::vector<CRmObjective*>::iterator where);
-    // FUN_06f8af40: the objective of Key rebuilt in place; false without one.
+    // The objective of key rebuilt in place; false without one.
     bool RebuildObjective(int key);
-    // FUN_06f8b030: the objective of Key dropped; false without one.
+    // The objective of key dropped; false without one.
     bool RemoveObjective(int key);
-    // FUN_06f8b110: the objective of Key, or end.
+    // The objective of key, or end.
     std::vector<CRmObjective*>::iterator FindObjective(int key);
 
-    // The +0x64 position in Objectives of the m_ActiveObjectives entry Where (inlined in
-    // FUN_06f8ae70: one more when a type 5 objective is in the list).
+    // The position in m_Objectives of the m_ActiveObjectives entry where (one more when a path
+    // objective is in the list).
     std::list<CMissionObjective*>::iterator ObjectiveListPosition(
         std::vector<CRmObjective*>::iterator where);
 
-    CRmSolarMachine* m_Solars = nullptr;              // +0x58 (owned by the group)
-    CRmShipMachine* m_Ships = nullptr;                // +0x5c (owned by the group)
-    CRmLootMachine* m_Loot = nullptr;                 // +0x60 (owned by the group)
-    // +0x64: the mission objectives built from m_ActiveObjectives (slot 6), in the same order
-    // after an optional run of type 5 path objectives at the front.
+    CRmSolarMachine* m_Solars = nullptr;              // owned by the group
+    CRmShipMachine* m_Ships = nullptr;                // owned by the group
+    CRmLootMachine* m_Loot = nullptr;                 // owned by the group
+    // The mission objectives built from m_ActiveObjectives (CreateMissionObjective), in the
+    // same order after an optional run of path objectives at the front.
     MissionObjectiveList m_Objectives;
     bool m_ObjectivesChanged = false;
-    std::vector<CRmObjective*> m_ActiveObjectives;    // +0x78 (alloc byte) / +0x7c..+0x84
-    // +0x88: the mission (CRmOffer::Mission, written by FUN_06ef0100 before the factory).
+    std::vector<CRmObjective*> m_ActiveObjectives;
+    // The mission (CRmOffer::Mission, written by CDestroyMission::CreateRuntimeMachines before
+    // the factory).
     CRandomMissionObject* m_Mission;
-    // +0x8c: the offer, one reference (released by FUN_06fa0330 in the dtor and on the ctor's
-    // exception path).
+    // The offer, one reference.
     RmRef<CRmOffer> m_Offer;
-    Vector m_Position = {};                           // +0x90 the centre of the mission area
-    // +0x9c: the combat area radius: 3500.0 (DAT_06fbc2c8) from the ctor and states 3 / 11,
-    // g_RmVignetteOuterRadius (9500.0) from the exit of state 9. The area triggers use it +- 250.
+    Vector m_Position = {};                           // the centre of the mission area
+    // The combat area radius: 3500.0 from the ctor, RM_STATE_START and RM_STATE_MAIN_BATTLE,
+    // g_RmVignetteOuterRadius (9500.0) from the exit of RM_STATE_TARGET_BATTLE. The area
+    // triggers use it +- 250.
     float m_AreaRadius = 3500.0f;
-    // +0xa0 / +0xa1 / +0xa2: the comm sequences FIRST_DEFENSIVE_SHIP_SPAWN (9),
-    // FIRST_BIG_SHIP_SPAWN (10) and FIRST_FRIENDLY_SPAWN (8) were sent (FUN_06f8beb0).
+    // The comm sequences RM_COMM_FIRST_DEFENSIVE_SHIP_SPAWN, RM_COMM_FIRST_BIG_SHIP_SPAWN and
+    // RM_COMM_FIRST_FRIENDLY_SPAWN were sent (SpawnGroupWithTriggers).
     unsigned char m_DefensiveShipSpawnSent = 0;
     unsigned char m_BigShipSpawnSent = 0;
     unsigned char m_FriendlySpawnSent = 0;
-    // +0xa3: a player reached the 10000 range of the target or the main battle (an exclusion
-    // sphere was added); message 0x27 fails the mission only after it.
+    // A player reached the 10000 range of the target or the main battle (an exclusion sphere
+    // was added); a DOCK_EVENT fails the mission only after it.
     unsigned char m_AreaReached = 0;
-    // +0xa4: the fail reason the failed state sends.
+    // The fail reason the failed state sends.
     RmFailReason m_FailReason = RM_FAIL_UNKNOWN_0;
 };
 
-// TU61 -- DAT_06fce778: 30.0, set to 45.0 (DAT_06fbc2dc) by the first runtime machine built
-// outside single player: the "return to the combat area" countdown of the vignette machine.
+// 30.0, set to 45.0 by the first runtime machine built outside single player: the "return to
+// the combat area" countdown of the vignette machine.
 extern float g_RmMultiplayerDelay;
 
-// The runtime machine's states (0..3 the base's, CRmRuntimeMachine slots 13..15; 5..12 the
-// vignette machine's, FUN_06f8c460). 4 is never entered.
+// The runtime machine's states (RM_STATE_IDLE..RM_STATE_START the base's, the others the
+// vignette machine's). State 4 is never entered.
 enum RmMachineState
 {
     RM_STATE_IDLE = 0,                // enter -> RM_STATE_WAIT_START
@@ -474,85 +449,78 @@ enum RmMachineState
 };
 
 // =======================================================================================
-// TU61 -- the vignette runtime machine (retail 0xb4 bytes). Vtable 06fbc928 (29 slots),
-// MessageHandler side 06fbc910, text-parameter source 06fbc90c ([0] FUN_06f8b140). Built only
-// by the factory FUN_06f890f0; dtor FUN_06f8a6d0 (deleting FUN_06f8a6b0).
+// The vignette runtime machine, the one machine CreateRmRuntimeMachine builds.
 // =======================================================================================
 class CRmVignetteMachine : public CRmRuntimeMachine
 {
 public:
-    // Inlined in the factory FUN_06f890f0.
     explicit CRmVignetteMachine(CRmVignetteOffer* inOffer);
-    // FUN_06f8a6d0; the base dtor is inlined.
     ~CRmVignetteMachine() override;
 
-    // FUN_06f8b140: the vignette offer's text parameters.
+    // The vignette offer's text parameters.
     bool GetTextParam(int param, FmtStr* out) override;
 
-    // [7] LAB_06f8a820: free the zones, wake the ships, release the solars, destroy the
-    // critical loot.
+    // Frees the zones, wakes the ships, releases the solars, destroys the critical loot.
     void Shutdown() override;
-    // [27] LAB_06f8bb80: the reward text to the first player; the players near the mission
-    // area get flags 4 and 120 seconds.
+    // The reward text to the first player; the players near the mission area get
+    // PLAYER_FLAG_MISSION_AREA and 120 seconds.
     void OnSucceeded() override;
-    // [28] FUN_06f8ab10: every mark of this machine's objects removed for Players,
-    // and the critical loot taken from the players holding it.
+    // Every mark of this machine's objects removed for players, and the critical loot taken
+    // from the players holding it.
     virtual void UnmarkObjects(std::vector<CContentPlayerState*> const* players);
 
 protected:
-    // StateMachine slot 2, FUN_06f8c460 (RandomMissionVignette.cpp): the "any state"
-    // messages (State < 0), states 0..2 through slots 13..15 (false), then the vignette states
-    // 3 start, 8 pre-battle, 9 target fight, 10 approach, 11 main battle, 12 critical loot,
-    // 5 succeeded, 6 failed, 7 done.
+    // RandomMissionVignette.cpp: the "any state" messages (state < 0), RM_STATE_IDLE..
+    // RM_STATE_STARTED through OnIdle, OnWaitStart and OnStarted (false), then the vignette
+    // states, one Handle* function each.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
 private:
-    // The pieces of FUN_06f8c460, one per state (RandomMissionVignette.cpp).
+    // The pieces of OnStateEvent, one per state (RandomMissionVignette.cpp).
     bool HandleAnyState(CSMEventData const* event);
-    bool HandleStart(CSMEventData const* event);             // state 3
-    bool HandlePreBattle(CSMEventData const* event);         // state 8
-    bool HandleTargetBattle(CSMEventData const* event);      // state 9
-    bool HandleApproachMain(CSMEventData const* event);      // state 10
-    bool HandleMainBattle(CSMEventData const* event);        // state 11
-    bool HandleCriticalLoot(CSMEventData const* event);      // state 12
-    bool HandleSucceeded(CSMEventData const* event);         // state 5
-    bool HandleFailed(CSMEventData const* event);            // state 6
-    bool HandleDone(CSMEventData const* event);              // state 7
+    bool HandleStart(CSMEventData const* event);             // RM_STATE_START
+    bool HandlePreBattle(CSMEventData const* event);         // RM_STATE_PRE_BATTLE
+    bool HandleTargetBattle(CSMEventData const* event);      // RM_STATE_TARGET_BATTLE
+    bool HandleApproachMain(CSMEventData const* event);      // RM_STATE_APPROACH_MAIN
+    bool HandleMainBattle(CSMEventData const* event);        // RM_STATE_MAIN_BATTLE
+    bool HandleCriticalLoot(CSMEventData const* event);      // RM_STATE_CRITICAL_LOOT
+    bool HandleSucceeded(CSMEventData const* event);         // RM_STATE_SUCCEEDED
+    bool HandleFailed(CSMEventData const* event);            // RM_STATE_FAILED
+    bool HandleDone(CSMEventData const* event);              // RM_STATE_DONE
 
-    // FUN_06f8bc70: objectives 6 and 7 dropped; every alive flagged ship loses its flags and
-    // its mark for every mission player.
+    // RM_OBJ_KILL_SHIPS and RM_OBJ_KILL_BIG_SHIPS dropped; every alive flagged ship loses its
+    // flags and its mark for every mission player.
     void ClearShipTargets();
-    // FUN_06f8bd90: the same for objectives 4 / 5 and the solars.
+    // The same for RM_OBJ_KILL_BIG_SOLAR / RM_OBJ_KILL_OTHER_SOLARS and the solars.
     void ClearSolarTargets();
-    // FUN_06f8beb0: spawn the ship group Serial of Component (slot 24) unless it was
-    // spawned, mark its targets (MarkGroupTargets), send the first-spawn comm sequences, and
-    // arm the triggers that spawn the next group (cookie Cookie).
+    // Spawns the ship group serial of component (SpawnShipGroup) unless it was spawned, marks
+    // its targets (MarkGroupTargets), sends the first-spawn comm sequences, and arms the
+    // triggers that spawn the next group (with cookie).
     void SpawnGroupWithTriggers(unsigned int serial, CRmShipComponent* component,
                                 unsigned int cookie);
-    // FUN_06f8c200: after the flagged ships of a kind died, objective 7 (big ships) or
-    // 6 (defensive ships) is dropped.
+    // After the flagged ships of a kind died, RM_OBJ_KILL_BIG_SHIPS (big ships) or
+    // RM_OBJ_KILL_SHIPS (defensive ships) is dropped.
     void OnFlaggedShipsLost(unsigned int objectID);
-    // FUN_06f8c330: one of the objectives 7, 4, 6, 5 is active.
+    // One of RM_OBJ_KILL_BIG_SHIPS, RM_OBJ_KILL_BIG_SOLAR, RM_OBJ_KILL_SHIPS and
+    // RM_OBJ_KILL_OTHER_SOLARS is active.
     bool HasTargetObjectives();
-    // FUN_06f8c3c0: IN_SPACE_IN_SYSTEM or IN_SPACE_NOT_IN_SYSTEM for a mission player
-    // with a ship.
+    // RM_COMM_IN_SPACE_IN_SYSTEM or RM_COMM_IN_SPACE_NOT_IN_SYSTEM for a mission player with a
+    // ship.
     void SendSystemConversations(unsigned int inPlayerID, unsigned int systemID);
-    // FUN_06f90b70: the target objective (6 / 7) of a spawned group and the friendly
-    // objective 8.
+    // The target objective (RM_OBJ_KILL_SHIPS / RM_OBJ_KILL_BIG_SHIPS) of a spawned group and
+    // the RM_OBJ_DONT_KILL_SHIPS objective.
     void MarkGroupTargets(CRmRecordList* members, CRmObjectiveMap* map);
 
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    // The original has a dword here (+0xa8) that the factory zeroes; nothing reads it.
-    // +0xac: the game time the players left the combat area (FUN_06efec10, stored as float),
+    // The original has a dword here that the factory zeroes; nothing reads it.
+    // The game time the players left the combat area (GetContentGameTime, stored as float),
     // -1.0 while they are in it.
     float m_LeftAreaTime = -1.0f;
-    RmRef<CRmVignetteOffer> m_VignetteOffer;         // +0xb0 one reference
+    RmRef<CRmVignetteOffer> m_VignetteOffer;         // one reference
 };
 
-// TU61 -- DAT_06fd3bc0 (static init LAB_06f84280): 3500.0 (DAT_06fbc2c8) + 6000.0
-// (DAT_06fbc2b4); the combat area radius from the main battle on.
+// 3500.0 + 6000.0: the combat area radius from the main battle on.
 extern float g_RmVignetteOuterRadius;
 
-// FUN_06f890f0 (cdecl): a runtime machine for Offer when its machine type is 1..3 (always a
-// vignette machine), else none; *Out = the machine (null when none). True when one was built.
+// A runtime machine for offer when its machine type is an RmMachineType (always a vignette
+// machine), else none; *out = the machine (null when none). True when one was built.
 bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out);
