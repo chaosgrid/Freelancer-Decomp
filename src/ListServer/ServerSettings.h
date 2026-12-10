@@ -45,7 +45,7 @@ struct ServerSettings
 
 // Fills settings from the defaults, the ini file and the command line (-port <n>, -ini <path>).
 // False after printing the usage for an argument it does not know, or a message for an ini path
-// that is too long.
+// that is too long or names no file.
 bool LoadSettings(int argCount, char** args, ServerSettings* settings);
 
 // Writes the settings to the log.

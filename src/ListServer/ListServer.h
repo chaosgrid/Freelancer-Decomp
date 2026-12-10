@@ -35,7 +35,7 @@ struct ClientConnection
     DWORD LastActivity;         // the last message served
     unsigned long long Entry;   // serial of its host entry; 0 for none
 
-    // The rate limits: counts since windowStart.
+    // The rate limits: counts since WindowStart.
     DWORD WindowStart;
     unsigned long WindowMessages;
     unsigned long WindowPages;

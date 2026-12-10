@@ -35,7 +35,7 @@ namespace
     const DWORD TRAVERSAL_NONE = 0;             // DPNA_TRAVERSALMODE_NONE
     const size_t EVENT_OVERHEAD = 64;           // bytes counted per queued event
 
-    // DPN_CAPS_EX of DirectPlay 9: with maxRecvMsgSize DirectPlay discards a larger message as it
+    // DPN_CAPS_EX of DirectPlay 9: with MaxRecvMsgSize DirectPlay discards a larger message as it
     // arrives, without assembling it, and never hands it to the handler; the connection stays.
     struct CapsEx
     {

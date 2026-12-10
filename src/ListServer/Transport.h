@@ -22,11 +22,11 @@
 
 enum TransportEventKind
 {
-    TRANSPORT_EVENT_CONNECTED,      // a client joined; address is its IP address as text
-    TRANSPORT_EVENT_RECEIVED,       // data holds one message as received
-    TRANSPORT_EVENT_OVERSIZED,      // a message larger than max_message_bytes arrived (size); not read
+    TRANSPORT_EVENT_CONNECTED,      // a client joined; Address is its IP address as text
+    TRANSPORT_EVENT_RECEIVED,       // Data holds one message as received
+    TRANSPORT_EVENT_OVERSIZED,      // a message larger than max_message_bytes arrived (Size); not read
     TRANSPORT_EVENT_FLOODED,        // a message was dropped because the queue was full
-    TRANSPORT_EVENT_GONE,           // the client left or was removed (reason: DPNDESTROYPLAYERREASON_*)
+    TRANSPORT_EVENT_GONE,           // the client left or was removed (Reason: DPNDESTROYPLAYERREASON_*)
 };
 
 struct TransportEvent

@@ -75,7 +75,7 @@ private:
         std::string Holder;                     // the holding address
         std::set<unsigned long long> Entries;   // every entry with the identity, oldest first
         unsigned long HolderEntries;            // those of the holder
-        bool Held;                              // the holder has none; the hold runs since releasedAt
+        bool Held;                              // the holder has none; the hold runs since ReleasedAt
         DWORD ReleasedAt;
     };
     typedef std::map<ServerIdentity, Record>::iterator RecordIterator;
