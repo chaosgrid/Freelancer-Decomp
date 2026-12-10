@@ -1,9 +1,8 @@
 // The AI's list of hostile candidate targets (building it from the scan list and finding the
 // closest hostile or trailing ship in it) and AITarget, the AI's cached record of one target.
 //
-// The list functions are members of SystemManagerTimerTable (SystemManager+0x34) and
-// AITargetVector; the class write-up is in AITargetList.h. AITarget (the 0x88-byte
-// record) is declared in Common/SystemManager.h; its init, position and flag refresh, cached
+// The list functions are members of SystemManagerTimerTable and AITargetVector; the class
+// write-up is in AITargetList.h. AITarget is declared in Common/SystemManager.h; its init, position and flag refresh, cached
 // attitude range and effective radius are defined here.
 //
 // Retail: Common.dll.
@@ -11,7 +10,7 @@
 #include "AITargetList.h"
 
 #include "Common/AISteer.h"
-#include "Common/SystemManager.h"   // SystemManager (Watcher at +0x08, owner AITarget at +0x14FC)
+#include "Common/SystemManager.h"
 #include "Common/CmnMisc.h"
 #include "AISteerInternal.h"
 
@@ -19,10 +18,7 @@
 #include <cstring>
 #include <new>
 
-// See AITargetList.h for the cluster writeup and per-function derivations.
-
-// Sets +0x80 / +0x84 and clears the four guard bytes +0x7c..+0x7f (retail order
-// 7d, 7c, 7e, 7f; no observable difference).
+// Sets the attitude reference and the target interface and clears the four cache guards.
 // Retail: 0x062d09b0
 void AITarget::Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIface)
 {
@@ -34,9 +30,8 @@ void AITarget::Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIfa
     CornersValid = 0;
 }
 
-// Retail raises posValid before the vcall, unlike the get_type refresh below
-// which raises it after -- reproduced as written, since a re-entrant call would see a
-// different guard state. No null test on Iface.
+// Raises PosValid before the call, unlike GetFlags, which raises FlagsValid after it, as in
+// the original: a re-entrant call would see a different guard state. No null test on Iface.
 // Retail: 0x062c47c0
 void AITarget::RefreshPos()
 {
@@ -46,7 +41,7 @@ void AITarget::RefreshPos()
     Iface->GetPhysicalRadius(CachedRadius, CachedPos);
 }
 
-// get_type is Iface slot 0x88. No null test.
+// No null test on Iface.
 // Retail: 0x062ca1b0
 unsigned AITarget::GetFlags()
 {
@@ -58,9 +53,8 @@ unsigned AITarget::GetFlags()
     return CachedFlags;
 }
 
-// Catalogued with the IUStateGraph cluster (see AISteerInternal.h), but
-// it is a lazily cached accessor on the same Elem record, so it lives with the other
-// AITarget members.
+// The attitude pair towards the target (CachedAttitude, CachedReverseAttitude), queried on
+// first use and cached.
 // Retail: 0x062e6a80
 void AITarget::GetCachedRange(float* outLow, float* outHigh)
 {
@@ -74,12 +68,12 @@ void AITarget::GetCachedRange(float* outLow, float* outHigh)
 
         if (refIface != nullptr && otherIface != nullptr)
         {
-            // Slot 27; 0 on success.
+            // 0 on success.
             int const result = refIface->GetAttitudeTowardsSymmetrical(
                 CachedAttitude, otherIface, CachedReverseAttitude);
             if (result != 0)
             {
-                // Retail re-zeroes both on failure (redundant, kept).
+                // Both are zeroed again on failure, as in the original (redundant).
                 CachedAttitude = 0.0f;
                 CachedReverseAttitude = 0.0f;
             }
@@ -92,18 +86,16 @@ void AITarget::GetCachedRange(float* outLow, float* outHigh)
     *outHigh = CachedReverseAttitude;
 }
 
-// Retail reuses its own incoming parameter slot as get_atmosphere_range's
-// out-parameter. AITarget::RefreshPos is inlined.
+// The larger of the target's physical radius and its atmosphere range.
 // Retail: 0x062e6070
 float GetAITargetEffectiveRadius(AITarget* target)
 {
     target->RefreshPos();
 
-    // Snapshotted before the second vtable call.
+    // Read before the atmosphere range query.
     float const radius = target->CachedRadius;
 
-    // Pre-zeroed, so a failing get_atmosphere_range (Iface +0x140, no null test, return
-    // ignored) yields 0.0f.
+    // Pre-zeroed, so a failing GetAtmosphereRange (no null test, result ignored) yields 0.0f.
     float atmosphereRange = 0.0f;
     target->Iface->GetAtmosphereRange(atmosphereRange);
 
@@ -114,24 +106,24 @@ float GetAITargetEffectiveRadius(AITarget* target)
 // Helpers local to this file.
 namespace
 {
-    // A BaseWatcher stores its target's Watchable sub-object; this is the object that holds it,
-    // or null. Retail re-tests the downcast result against null as well, which only a target
-    // address of 8 could fail, and no object lies there.
+    // A BaseWatcher stores its target's CWatchable sub-object; this is the object that holds it,
+    // or null. The original also tests the downcast result for null, which only an object at
+    // address 8 could fail, and no object lies there.
     IObjInspect* RecoverObjInspect(CWatchable const* watched)
     {
         return ObjRwFromWatchable(watched);
     }
 
-    // SystemManager+0x14FC: the owner's own AITarget record (SystemManager::SelfTarget).
+    // The owner's own AITarget record (SystemManager::SelfTarget).
     AITarget* OwnerElementOf(SystemManager* sys)
     {
         return &sys->SelfTarget;
     }
 
-    // Inlined identically in FUN_062e7820 and FUN_062e8280; FUN_062e6a80 (AITarget::GetCachedRange) is
-    // the out-of-line variant that also hands the pair back. Slot +0x6C
-    // (get_attitude_towards_symmetrical) returns 0 on success; on failure, or when either
-    // interface is null, both cached values are 0.0f.
+    // The cache refresh of AITarget::GetCachedRange without handing the pair back, used by
+    // GetClosestTrailingShipDistance and FindClosestHostileTarget.
+    // GetAttitudeTowardsSymmetrical returns 0 on success; on failure, or when either interface
+    // is null, both cached values are 0.0f.
     void RefreshCachedAttitude(AITarget* elem)
     {
         if (elem->AttitudeValid != 0)
@@ -164,23 +156,20 @@ namespace
         elem->AttitudeValid = 1;
     }
 
-    // .rdata:063a0790 == 0xBF19999A.
     float const HOSTILE_ATTITUDE_STRICT = -0.6f;
-    // .rdata:063a0794 == 0xBE4CCCCD.
     float const HOSTILE_ATTITUDE_LOOSE = -0.2f;
     // The object-type mask SystemManagerTimerTable::BuildAITargetList scans and filters with
     // (0x7FFFFF minus bit 0x200).
     unsigned const SCAN_TYPE_MASK = OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK;
     // The narrower "ship-ish" mask both scan loops re-test each candidate against.
     unsigned const SHIP_TYPE_MASK = OBJ_SHIP_MASK;
-    // .rdata:0x47C35000 -- SystemManagerTimerTable::FindClosestHostileTarget's seed distance.
+    // SystemManagerTimerTable::FindClosestHostileTarget's seed distance.
     float const MAX_CONSIDERED_DISTANCE = 100000.0f;
 } // namespace
 
 AITargetList* GetAITargetList(SystemManager* sys)
 {
-    // Every retail call site spells this out as `ADD reg,0x34`; AITargetList is
-    // SystemManagerTimerTable.
+    // AITargetList is the owner's SystemManagerTimerTable.
     return &sys->Timers;
 }
 
@@ -194,8 +183,8 @@ unsigned ElemVectorSize(AITargetVector const* vector)
     return (unsigned)(vector->End - begin);
 }
 
-// Retail skips the copy for a null Dest but still advances both pointers; only
-// matters if DestBegin starts null -- reproduced as-is.
+// Skips the copy for a null destination but still advances both pointers, as in the
+// original; this matters only when destBegin starts null.
 // Retail: 0x062ed100
 void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin)
 {
@@ -212,8 +201,7 @@ void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin)
     }
 }
 
-// The compiler-generated destroy-a-range helper (an ICF fold shared with
-// `JustifyNode::Execute`). AITarget has no destructor, so it does nothing per
+// The vector's destroy-a-range step. AITarget has no destructor, so it does nothing per
 // element. Kept as a real call so the two sites that use it stay legible.
 // Retail: 0x0628f050
 void DestroyAITargetRange(AITargetVector* self, AITarget* first, AITarget* last)
@@ -223,9 +211,9 @@ void DestroyAITargetRange(AITargetVector* self, AITarget* first, AITarget* last)
     (void)last;
 }
 
-// The inlined `erase(begin(), end())` (in FUN_062e7580). Its `rep movsd` shift loop is dead:
-// the source cursor is seeded from End (0x062e75a0) and compared against End. What survives
-// is the destroy-range call and `End = Begin`.
+// The `erase(begin(), end())` at the start of BuildAITargetList. The original's element shift
+// loop starts and ends at End and never runs; what remains is the destroy-range call and
+// `End = Begin`.
 void ClearAITargetVector(AITargetVector* self)
 {
     AITarget* const first = self->Begin;
@@ -233,8 +221,8 @@ void ClearAITargetVector(AITargetVector* self)
     self->End = first;
 }
 
-// The same dead shift loop as above; unlike ClearAITargetVector, retail makes no
-// DestroyAITargetRange call here.
+// Empties the list like ClearAITargetVector, but without the DestroyAITargetRange call, as
+// in the original.
 // Retail: 0x062e77e0
 void SystemManagerTimerTable::ResetAITargetList()
 {
@@ -248,27 +236,27 @@ void SystemManagerTimerTable::ClearAITargetList()
     ClearAITargetVector(&m_Targets);
 }
 
-// MSVC 7.0's `std::vector<AITarget>::insert(Where, Count, Value)` /
-// `_Insert_n`, all three branches.
+// The original standard library's `std::vector<AITarget>::insert(where, count, value)`, all
+// three branches.
 //
-// Every element move in retail is a 0x22-dword `rep movsd` guarded by the same null-Dest test
-// CopyElemRange has. No branch here can reach a null cursor once the allocation succeeded, so
-// the memcpy calls below are unconditional.
+// The original guards every element copy with the same null-destination test CopyElemRange
+// has. No branch here can reach a null cursor once the allocation succeeded, so the copies
+// below are unconditional.
 // Retail: 0x062ed140
 void AITargetVector::InsertAITargets(AITarget* where, unsigned count, AITarget const& value)
 {
-    // Count is retail's size_type: every compare against it is unsigned.
+    // count is a size_type: every compare against it is unsigned.
     int const capacityRoom = (int)(Cap - End);
 
     if ((unsigned)capacityRoom < count)
     {
-        // --- Branch 1 (0x062ed172): reallocate. ---
+        // --- Branch 1: reallocate. ---
         unsigned size = 0;
         unsigned growth = count;
         if (Begin != nullptr)
         {
             size = (unsigned)(End - Begin);
-            // max(Size, Count).
+            // max(size, count).
             if (count < size)
             {
                 growth = size;
@@ -280,24 +268,24 @@ void AITargetVector::InsertAITargets(AITarget* where, unsigned count, AITarget c
         AITarget* const newBuf = static_cast<AITarget*>(
             ::operator new((std::size_t)allocCount * g_ElemStride));
 
-        // [Begin, Where) -> NewBuf
+        // [Begin, where) -> newBuf
         AITarget* dest = newBuf;
         for (AITarget* src = Begin; src != where; ++src, ++dest)
         {
             *dest = *src;
         }
-        // Count copies of Value
+        // count copies of value
         for (unsigned filled = 0; filled < count; ++filled, ++dest)
         {
             *dest = value;
         }
-        // [Where, End) -> after the inserted block
+        // [where, End) -> after the inserted block
         for (AITarget* src = where; src != End; ++src, ++dest)
         {
             *dest = *src;
         }
 
-        // Raw operator delete (0x06391d5a); retail does not call the destroy-range helper here.
+        // Raw operator delete; the original does not call the destroy-range helper here.
         ::operator delete(Begin);
 
         Cap = newBuf + newCapacity;
@@ -316,7 +304,7 @@ void AITargetVector::InsertAITargets(AITarget* where, unsigned count, AITarget c
 
     if (tailLength < count)
     {
-        // --- Branch 2 (0x062ed2d3): in place, but more new elements than
+        // --- Branch 2: in place, but more new elements than
         // existing tail elements. ---
         AITarget* dest = where + count;
         for (AITarget* src = where; src != End; ++src, ++dest)
@@ -324,7 +312,7 @@ void AITargetVector::InsertAITargets(AITarget* where, unsigned count, AITarget c
             *dest = *src;
         }
 
-        // Fill the (Count - TailLength) slots past the old End, then [Where, old End).
+        // Fill the (count - tailLength) slots past the old End, then [where, old End).
         AITarget* fill = End;
         for (unsigned extra = count - tailLength; extra != 0; --extra, ++fill)
         {
@@ -339,13 +327,13 @@ void AITargetVector::InsertAITargets(AITarget* where, unsigned count, AITarget c
         return;
     }
 
-    // --- Branch 3 (0x062ed3ae): in place, enough existing tail elements. ---
+    // --- Branch 3: in place, enough existing tail elements. ---
     if (count == 0)
     {
         return;
     }
 
-    // Move the last Count elements past End, then shift the remainder of the
+    // Move the last count elements past End, then shift the remainder of the
     // tail right (backwards, to stay overlap-safe), then fill the hole.
     AITarget* dest = End;
     for (AITarget* src = End - count; src != End; ++src, ++dest)
@@ -370,7 +358,8 @@ void AITargetVector::InsertAITargets(AITarget* where, unsigned count, AITarget c
     End += count;
 }
 
-// See AITargetList.h.
+// Builds the list of hostile candidates from the owner's scan list and returns it. A list
+// kept between calls (m_KeepCache) is built once; any other list is rebuilt on every call.
 // Retail: 0x062e7580
 AITargetVector* SystemManagerTimerTable::BuildAITargetList()
 {
@@ -391,8 +380,7 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
     SystemManager* const sys = m_Owner;
     m_Built = 1;
 
-    // Zeroed, then filled as get_scanlist's out-parameter (through a LEA'd address, so the
-    // only direct access to the slot is the zeroing).
+    // Zeroed, then filled by GetScanlist.
     ScanList const* list = nullptr;
 
     IObjInspect* const ownerObj = RecoverObjInspect(sys->Watcher.Target());
@@ -401,9 +389,9 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
         return vec;
     }
 
-    // Retail masks an uninitialised stack local (`Flags &= 0xF8`, `EquipFlags &= 0xE0000000`,
-    // the inlined EquipStatus ctor clearing its bitfields). The only bit read here is 0x02,
-    // which that mask clears, so a full zero-init is equivalent.
+    // The original's EquipStatus constructor clears only its bitfields and leaves the rest
+    // unset. The only bit read here, EQUIP_STATUS_FLAG_DESTROYED, is among the cleared ones,
+    // so a full zero-init is equivalent.
     EquipStatus status;
     status.Flags = 0;
     status.EquipFlags = 0;
@@ -413,15 +401,15 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
         return vec;
     }
 
-    // Retail re-reads the watcher and, unlike the first read, calls get_scanlist through the
-    // adjusted pointer without testing it.
+    // The watcher is read again and, unlike the first read, GetScanlist is called without a
+    // null test, as in the original.
     IObjInspect* const ownerObjAgain = RecoverObjInspect(sys->Watcher.Target());
     if (ownerObjAgain->GetScanlist(list, SCAN_TYPE_MASK, m_KeepCache != 0) != 0)
     {
         return vec;
     }
 
-    // Reserve exactly List->Count elements when the capacity (not the size) falls short.
+    // Reserve exactly list->GetCount() elements when the capacity (not the size) falls short.
     // Hand-rolled, not a vector::reserve call.
     int const wanted = list->GetCount();
     int capacity = 0;
@@ -447,8 +435,8 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
         vec->Begin = newBuf;
     }
 
-    // One pass over the scanner's result table; List->Count is re-read every iteration, as
-    // retail does.
+    // One pass over the scanner's result table; the count is re-read every iteration, as in
+    // the original.
     for (int index = 0; index < list->GetCount(); ++index)
     {
         IObjInspect* const candidate = RecoverObjInspect(list->GetEntries()[index].Target());
@@ -457,9 +445,8 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
             continue;
         }
 
-        // Retail builds this record on its own stack and leaves everything
-        // except the six fields below indeterminate; the four guard bytes
-        // make that harmless, but the port zero-fills to stay defined.
+        // The original leaves everything except the six fields below unset; the four guards
+        // make that harmless, but here the record is zero-filled to stay defined.
         AITarget local;
         std::memset(&local, 0, sizeof(local));
         local.AttitudeRefIface = RecoverObjInspect(m_Owner->Watcher.Target());
@@ -470,7 +457,7 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
         local.CornersValid = 0;
 
         candidate->GetType(local.CachedFlags);
-        local.FlagsValid = 1;   // set before the filter branch in retail, not after
+        local.FlagsValid = 1;   // set before the filter test, as in the original
         if ((local.CachedFlags & SCAN_TYPE_MASK) == 0)
         {
             continue;
@@ -482,14 +469,14 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
     return vec;
 }
 
-// The body of IBehaviorManager::get_closest_trailing_ship.
+// The body of IBehaviorManager::GetClosestTrailingShip.
 // Retail: 0x062e7820
 float SystemManagerTimerTable::GetClosestTrailingShipDistance()
 {
     // Returned unchanged when nothing qualifies.
     float best = FLT_MAX;
 
-    // The list is reached through the owner (Owner+0x34), not through `this`.
+    // The list is reached through the owner, not through `this`.
     AITargetVector* const vec = m_Owner->Timers.BuildAITargetList();
     SystemManager* const sys = m_Owner;
     AITarget* const ownerElem = OwnerElementOf(sys);
@@ -506,7 +493,6 @@ float SystemManagerTimerTable::GetClosestTrailingShipDistance()
             continue;
         }
 
-        // get_target (+0x074).
         IObjRW* candidateTarget = nullptr;
         elem->Iface->GetTarget(candidateTarget);
         if (candidateTarget == nullptr)
@@ -533,12 +519,11 @@ float SystemManagerTimerTable::GetClosestTrailingShipDistance()
             continue;
         }
 
-        // Retail's guard here is Sys+0x157A, OwnerElem->PosValid.
         ownerElem->RefreshPos();
         elem->RefreshPos();
 
-        // Retail's inlined 0x5F3759DF Newton step: everything stays on the x87 stack except
-        // the bit-hack input; 0.5f at DAT_0639c13c, 1.5f at DAT_0639e6d0.
+        // The fast inverse square root with one Newton step, as in the original: everything
+        // stays in x87 precision except the input to the bit trick.
         double const dx = (double)elem->CachedPos.x - ownerElem->CachedPos.x;
         double const dy = (double)elem->CachedPos.y - ownerElem->CachedPos.y;
         double const dz = (double)elem->CachedPos.z - ownerElem->CachedPos.z;
@@ -555,8 +540,7 @@ float SystemManagerTimerTable::GetClosestTrailingShipDistance()
     return best;
 }
 
-// A method of AITargetList itself: SystemManagerTimerTable::BuildAITargetList gets `this` unchanged, no
-// +0x34 adjustment.
+// Builds the list through `this`, unlike GetClosestTrailingShipDistance.
 // Retail: 0x062e8280
 IObjInspect* SystemManagerTimerTable::FindClosestHostileTarget(float maxClearance)
 {
@@ -585,7 +569,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestHostileTarget(float maxClearanc
             continue;
         }
 
-        // A negative MaxClearance skips the clearance gate ("nearest hostile at any range").
+        // A negative maxClearance skips the clearance gate ("nearest hostile at any range").
         if (!(maxClearance < 0.0f))
         {
             if (!(GetInterceptClearance(ownerElem, elem) < maxClearance))
@@ -596,7 +580,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestHostileTarget(float maxClearanc
 
         elem->RefreshPos();
 
-        // Distance3 (FUN_062e4f20). The unrounded result is compared (strictly less) and
+        // The unrounded result of Distance3 is compared (strictly less) and
         // rounded to float only when taken.
         double const distance = Distance3(&ownerPosition, &elem->CachedPos);
         if (distance < bestDistance)

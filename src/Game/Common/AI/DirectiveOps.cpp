@@ -1,5 +1,6 @@
-// BaseOp and the Directive*Op classes of the pub::AI interface: default and copy constructors and
-// validate(), and the SetFlagParams, SetPersonalityParams and SetZoneBehaviorParams records.
+// CBaseOp and the CDirective*Op classes of the pub::AI interface: default and copy constructors
+// and Validate(), and the CSetFlagParams, CSetPersonalityParams and CSetZoneBehaviorParams
+// records.
 //
 // The declarations are in DirectiveOps.h.
 //
@@ -7,22 +8,24 @@
 
 #include "Common/DirectiveOps.h"
 #include "Common/IObjInspectImpl.h"
-#include <windows.h> // OutputDebugStringA
-#include <cstdio>    // snprintf
-#include <cstring>   // memcpy
+#include <windows.h>
+#include <cstdio>
+#include <cstring>
 
 namespace pub { namespace AI {
 
 // ============================================================================
-// BaseOp
+// CBaseOp
 // ============================================================================
 
+// Retail: 0x062a8740
 CBaseOp::CBaseOp(OpType type)
     : OperationType(type)
     , Priority(0)
 {
 }
 
+// Retail: 0x062a8760
 CBaseOp::CBaseOp(CBaseOp const&) = default;
 
 // ============================================================================
@@ -50,11 +53,11 @@ CDirectiveGotoOp::CDirectiveGotoOp()
 
 CDirectiveGotoOp::CDirectiveGotoOp(CDirectiveGotoOp const&) = default;
 
+// Retail: 0x062daea0
 bool CDirectiveGotoOp::Validate()
 {
-    // Common.dll.c 0x7aea0 — the NaN-safe-squared-magnitude checks in retail
-    // collapse to plain "!= 0.0f" comparisons under IEEE-754 (NaN compares
-    // unequal to everything, including itself).
+    // The original's NaN-safe squared-magnitude checks reduce to plain "!= 0.0f" comparisons
+    // (NaN compares unequal to everything, including itself).
     if (TargetID != 0 &&
         (Destination.x != 0.0f || Destination.y != 0.0f || Destination.z != 0.0f))
         return false;
@@ -85,9 +88,9 @@ bool CDirectiveFollowOp::Validate()
     return TargetID != 0;
 }
 
+// Retail: 0x062dafb0
 CDirectiveFaceOp::CDirectiveFaceOp()
-    // .text:062dafb0 stores Mode, TargetId, facePoint (z, y, x) and m_KillEngine = 1 only;
-    // Orientation stays as it was. The port zeroes it (over-initialisation).
+    // The original leaves Orientation unset; here it starts at zero.
     : CBaseOp(OP_TYPE_DIRECTIVE_FACE_OP)
     , Mode(0)
     , TargetID(0)
@@ -97,13 +100,12 @@ CDirectiveFaceOp::CDirectiveFaceOp()
 {
 }
 
-// .text:062a8b70: BaseOp words, Mode, TargetId, facePoint (3 dwords), Orientation
-// (REP MOVSD 9), the byte at +0x44.
+// Retail: 0x062a8b70
 CDirectiveFaceOp::CDirectiveFaceOp(CDirectiveFaceOp const&) = default;
 
+// Retail: 0x062dafe0
 bool CDirectiveFaceOp::Validate()
 {
-    // Common.dll.c 0x7afe0
     if (Mode == 0)
         return false;
     if (Mode == 1 && TargetID == 0)
@@ -173,9 +175,10 @@ CDirectiveFormationOp::CDirectiveFormationOp()
 
 CDirectiveFormationOp::CDirectiveFormationOp(CDirectiveFormationOp const&) = default;
 
+// Retail: 0x0627a710
 bool CDirectiveFormationOp::Validate()
 {
-    return true; // Common.dll.c 0x1a710 (shared with Cancel/DrasticEvade/Idle)
+    return true;
 }
 
 CDirectiveEvadeOp::CDirectiveEvadeOp()
@@ -205,9 +208,10 @@ CDirectiveDrasticEvadeOp::CDirectiveDrasticEvadeOp()
 
 CDirectiveDrasticEvadeOp::CDirectiveDrasticEvadeOp(CDirectiveDrasticEvadeOp const&) = default;
 
+// Retail: 0x0627a710
 bool CDirectiveDrasticEvadeOp::Validate()
 {
-    return true; // Common.dll.c 0x1a710 (shared with Cancel/Formation/Idle)
+    return true;
 }
 
 CDirectiveDockOp::CDirectiveDockOp()
@@ -224,9 +228,9 @@ CDirectiveDockOp::CDirectiveDockOp()
 
 CDirectiveDockOp::CDirectiveDockOp(CDirectiveDockOp const&) = default;
 
+// Retail: 0x062db100
 bool CDirectiveDockOp::Validate()
 {
-    // Common.dll.c 0x7b100
     if (DockObjectID == 0)
         return false;
     if (HasDockPortIndex != 0 && DockPortIndex == -1)
@@ -246,9 +250,9 @@ CDirectiveLaunchOp::CDirectiveLaunchOp()
 
 CDirectiveLaunchOp::CDirectiveLaunchOp(CDirectiveLaunchOp const&) = default;
 
+// Retail: 0x062db160
 bool CDirectiveLaunchOp::Validate()
 {
-    // Common.dll.c 0x7b160
     if (LaunchObjectID == 0)
         return false;
     if (DockPortIndex == -1)
@@ -291,11 +295,13 @@ CDirectiveCancelOp::CDirectiveCancelOp()
 
 CDirectiveCancelOp::CDirectiveCancelOp(CDirectiveCancelOp const&) = default;
 
+// Retail: 0x0627a710
 bool CDirectiveCancelOp::Validate()
 {
-    return true; // Common.dll.c 0x1a710 (shared with DrasticEvade/Formation/Idle)
+    return true;
 }
 
+// Retail: 0x062db250
 CDirectiveWaitForShip::CDirectiveWaitForShip()
     : CBaseOp(OP_TYPE_DIRECTIVE_WAIT_FOR_SHIP)
     , ShipID(0)
@@ -318,9 +324,9 @@ CDirectiveWaitForPlayerManeuverOp::CDirectiveWaitForPlayerManeuverOp()
 
 CDirectiveWaitForPlayerManeuverOp::CDirectiveWaitForPlayerManeuverOp(CDirectiveWaitForPlayerManeuverOp const&) = default;
 
+// Retail: 0x062db230
 bool CDirectiveWaitForPlayerManeuverOp::Validate()
 {
-    // Common.dll.c 0x7b230
     int id = BehaviorTypes::GetBehaviorID(BehaviorName);
     return id < 0x15 && id != -1;
 }
@@ -332,16 +338,16 @@ CDirectiveIdleOp::CDirectiveIdleOp()
 
 CDirectiveIdleOp::CDirectiveIdleOp(CDirectiveIdleOp const&) = default;
 
+// Retail: 0x0627a710
 bool CDirectiveIdleOp::Validate()
 {
-    return true; // Common.dll.c 0x1a710 (shared with Cancel/DrasticEvade/Formation)
+    return true;
 }
 
-// DirectiveGuideOp — Common.dll.c 0x7b2a0. Embeds a default-constructed
-// DirectiveGotoOp at +0x0C and a default-constructed DirectiveFollowOp at
-// +0x7C (retail writes the latter's fields inline rather than calling
-// DirectiveFollowOp's ctor, but the values it writes are byte-for-byte
-// DirectiveFollowOp's own defaults).
+// Embeds a default-constructed CDirectiveGotoOp and a default-constructed CDirectiveFollowOp
+// (the original writes the latter's fields inline rather than calling its constructor, with
+// the same defaults).
+// Retail: 0x062db2a0
 CDirectiveGuideOp::CDirectiveGuideOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_GUIDE_OP)
     , GotoParams()
@@ -357,32 +363,36 @@ CDirectiveGuideOp::CDirectiveGuideOp()
 
 CDirectiveGuideOp::CDirectiveGuideOp(CDirectiveGuideOp const&) = default;
 
+// Retail: 0x062db350
 bool CDirectiveGuideOp::Validate()
 {
-    // Common.dll.c 0x7b350 — dispatches through both embedded objects' own
-    // (real) vtables; calling their validate() directly is equivalent.
+    // The original calls both embedded Validate()s through their vtables; calling them
+    // directly is equivalent.
     return GotoParams.Validate() && FollowParams.Validate();
 }
 
 // ============================================================================
 // Parameter structs
 // ============================================================================
-// SetFlagParams and SetZoneBehaviorParams derive from BaseOp too: their copy ctors
-// (RVA 0x48DA0 / 0x48D10) patch BaseOp's vftable, then their own. See PubAI.h.
+// The parameter records derive from CBaseOp too.
 
+// Retail: 0x062db3c0
 CSetFlagParams::CSetFlagParams()
     : CBaseOp(OP_TYPE_SET_FLAG_PARAMS)
     , FlagID(2)
     , Enabled(0){
 }
 
+// Retail: 0x062a8da0
 CSetFlagParams::CSetFlagParams(CSetFlagParams const&) = default;
 
+// Retail: 0x062db3f0
 bool CSetFlagParams::Validate()
 {
     return FlagID != 2;
 }
 
+// Retail: 0x062dad10
 CSetPersonalityParams::CSetPersonalityParams()
     : CBaseOp(OP_TYPE_SET_PERSONALITY_PARAMS)
     , StateGraphID(-1)
@@ -393,6 +403,7 @@ CSetPersonalityParams::CSetPersonalityParams()
 {
 }
 
+// Retail: 0x062a8930
 CSetPersonalityParams::CSetPersonalityParams(CSetPersonalityParams const&) = default;
 
 bool CSetPersonalityParams::Validate()
@@ -400,8 +411,9 @@ bool CSetPersonalityParams::Validate()
     return StateGraphID != -1;
 }
 
+// Retail: 0x062dad60
 CSetZoneBehaviorParams::CSetZoneBehaviorParams()
-    // .text:062dad60 writes neither Mode nor the box; the port zeroes them (over-initialisation).
+    // The original leaves Mode and the box unset; here they start at zero.
     : CBaseOp(OP_TYPE_SET_ZONE_BEHAVIOR_PARAMS)
     , Mode(0)
     , ZoneInvertMode(INVERT_CLEAR_USER_ZONE)
@@ -413,11 +425,13 @@ CSetZoneBehaviorParams::CSetZoneBehaviorParams()
 {
 }
 
+// Retail: 0x062a8d10
 CSetZoneBehaviorParams::CSetZoneBehaviorParams(CSetZoneBehaviorParams const&) = default;
 
+// Retail: 0x062dad90
 bool CSetZoneBehaviorParams::Validate()
 {
-    // .text:062dad90. A NaN radius passes; a NaN target sum fails.
+    // A NaN radius passes; a NaN target sum fails.
     if (ZoneInvertMode == INVERT_CLEAR_USER_ZONE)
         return true;
 
@@ -432,14 +446,13 @@ bool CSetZoneBehaviorParams::Validate()
 }
 
 // ============================================================================
-// ContentCallback -- the ten virtuals are header-inline (PubAI.h), as in
-// retail, which compiled and exported them in each module that saw the header.
+// CContentCallback -- the ten virtuals are inline in PubAI.h.
 // ============================================================================
 
 // ============================================================================
-// DirectiveCallback
+// CDirectiveCallback
 // ============================================================================
 
-// Pure in retail (no DirectiveCallback vftable exists); nothing to define here.
+// An abstract interface; nothing to define here.
 
 }} // namespace pub::AI
