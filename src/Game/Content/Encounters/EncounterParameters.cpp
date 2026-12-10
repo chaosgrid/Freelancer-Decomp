@@ -6,7 +6,7 @@
 #include "EncounterParameters.h"
 
 #include "NPCs/Cargo.h"
-#include "Core/StaticIDs.h"   // TU29's 16 static-init thunks
+#include "Core/StaticIDs.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "SpaceSupport/DockQueues.h"
@@ -14,7 +14,7 @@
 #include "NPCs/FactionProps.h"
 #include "Comms/Gcs.h"
 #include "Guides/Guides.h"
-#include "NPCs/NpcNames.h"           // TU42 name generation
+#include "NPCs/NpcNames.h"
 #include "NPCs/ContentNpcShip.h"
 #include "NPCs/NpcArchetypes.h"
 #include "SpaceSupport/SpacePop.h"
@@ -33,7 +33,8 @@
 #include <cstdlib>
 #include <cstring>
 
-// The ship locals of FUN_06ef5ca0 (inlined twice).
+// The defaults of one ship line; ParseSection builds one per ship_by_class /
+// ship_by_npc_arch line.
 EncounterShip::EncounterShip()
     : Arch(nullptr)
     , MinCount(1)
@@ -167,9 +168,8 @@ bool EncounterFormation::ParseSection(INIReader* reader)
     return !Ships.empty();
 }
 
-// Its only caller passes the four feeling_* /
-// explicit_group keys, so the group_reroll_frequency branch is unreachable there; every
-// call first resets feelingValue.
+// Its only caller passes the four feeling_* / explicit_group keys, so the
+// group_reroll_frequency branch is unreachable there; every call first resets FeelingValue.
 // Retail: 0x06ef3cf0
 void EncounterFormation::ParseFeeling(INIReader* reader)
 {
@@ -303,7 +303,7 @@ EncounterParameters::EncounterParameters(INIReader* reader, unsigned int const* 
     , m_RerollInterval(0.0f)
     , m_LastRerollTime(-1.0f)
     , m_Difficulty(-1)
-    , m_CurrentPermutation(nullptr)                   // retail copies +0x20 (null) into +0x28
+    , m_CurrentPermutation(nullptr)                   // the end of the empty m_Permutations
 {
     m_Nickname.ID = *id;
     Load(reader);                                   // the result is dropped
@@ -316,7 +316,7 @@ bool EncounterParameters::Load(INIReader* reader)
     {
         if (reader->IsHeader("EncounterFormation"))
         {
-            // Inserted at the end (FUN_06ef69a0).
+            // Inserted at the end.
             EncounterFormation formation(reader);
             m_Formations.insert(m_Formations.end(), formation);
         }
@@ -331,8 +331,7 @@ bool EncounterParameters::Load(INIReader* reader)
     // empty vector fails the same way.
     bool const hasShips = !m_Formations[0].Ships.empty();
 
-    // No permutation -> one permutation {0, 1, ..., n-1}, weight 1.0. EH map 06fc0dd4:
-    // state 4 is the local entry list, state 5 the permutation copied from it.
+    // No permutation -> one permutation {0, 1, ..., n-1}, weight 1.0.
     if (m_Permutations.empty())
     {
         std::vector<EncounterPermutationEntry> entries;
@@ -369,7 +368,7 @@ void EncounterParameters::ParseCreation(INIReader* reader)
         while (position < length && text[position] == ' ')
             ++position;
         EncounterPermutationEntry entry;
-        entry.FormationIndex = (int)ParseNumber(text + position);   // ftol
+        entry.FormationIndex = (int)ParseNumber(text + position);   // truncated
         entry.Star = false;
         entries.insert(entries.end(), 1, entry);
 
@@ -420,7 +419,7 @@ void EncounterParameters::ApplyDifficulty(int level)
         {
             if (ship->ShipClasses.empty())
                 continue;
-            // TString<10> sprintf (FUN_06ef66e0: vsprintf into a local, at most 9 chars kept).
+            // Formatted into a 10-char string, at most 9 chars kept.
             int tag = ship->DifficultyOffset + m_Difficulty;
             if (tag < 1)
                 tag = 1;
@@ -445,7 +444,7 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
     bool haveClassFactions = false;
     bool haveNpcArch = false;
 
-    // Ship lines with an npc_arch are collected; the others narrow ClassFactions to the
+    // Ship lines with an npc_arch are collected; the others narrow classFactions to the
     // factions that fit every such line.
     for (std::vector<EncounterShip>::iterator ship = formation->Ships.begin();
          ship != formation->Ships.end(); ++ship)
@@ -484,14 +483,12 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
 
     if (allowed.empty())
         return false;
-    // reserve(min(Allowed, Factions)) -- Factions' size when it is not larger than
-    // Allowed's, 0 when it is empty.
+    // Reserves the smaller of the two sizes, 0 when Factions is empty.
     size_t reserve = Factions.Items.size();
     if (!Factions.Items.empty() && allowed.size() < Factions.Items.size())
         reserve = allowed.size();
     formation->Factions.Items.reserve(reserve);
-    // FUN_06ef75a0 over a by-value copy of Factions: every pair whose faction is allowed,
-    // in order.
+    // Over a by-value copy of Factions: every pair whose faction is allowed, in order.
     WeightedVector<unsigned int> const copy(Factions);
     for (std::vector<std::pair<unsigned int, float>>::const_iterator it = copy.Items.begin();
          it != copy.Items.end(); ++it)
@@ -508,8 +505,8 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
     return !formation->Factions.Items.empty();
 }
 
-// Both picks are weighted_vector::Pick inlined (sum; 0 -> none;
-// rand() * 2^-15 * sum; first running total >= it).
+// Both picks are WeightedVector::Pick (sum; 0 -> none; rand() * 2^-15 * sum; first running
+// total >= it).
 // Retail: 0x06ef44b0
 bool EncounterParameters::PickFaction(EncounterFormation* formation)
 {
@@ -525,9 +522,8 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
         return true;
     }
 
-    // The faction picked for formation feelingValue (index read unchecked). EH map
-    // 06fc0eac: the output list is state 0, the by-value copy of the choices state 1; the
-    // copy dies right after the filter.
+    // Filtered against the faction picked for formation FeelingValue (the index is not
+    // checked); the by-value copy of the choices dies right after the filter.
     WeightedVector<unsigned int> matching;
     unsigned int const otherFaction = m_Formations.data()[formation->FeelingValue].Faction;
     unsigned int const mask = formation->FeelingMask;
@@ -558,8 +554,8 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
 // Retail: 0x06ef52d0
 bool EncounterParameters::Refresh(float time)
 {
-    // The -1.0f tests compare the raw bits (0xbf800000). A reroll is due unless
-    // Time - m_LastRerollTime < m_RerollInterval (x87 C0 test).
+    // The -1.0f test compares the raw bits. A reroll is due unless time - m_LastRerollTime
+    // is less than m_RerollInterval or unordered with it.
     unsigned int const lastBits = BitCast<unsigned int>(m_LastRerollTime);
     bool const first = lastBits == 0xbf800000;
     bool reroll;
@@ -648,7 +644,7 @@ bool EncounterParameters::Refresh(float time)
             sum += it->Weight;
         if (!m_Permutations.empty() && sum != 0.0f)
         {
-            // 2^-15 = DAT_06fb4448.
+            // 2^-15 scales rand() into [0, 1).
             float const target = (float)rand() * 3.0517578125e-05f * sum;
             float running = 0.0f;
             for (std::vector<EncounterPermutation>::iterator it = m_Permutations.begin();
@@ -672,8 +668,7 @@ bool EncounterParameters::Refresh(float time)
 // Helpers local to this file.
 namespace
 {
-    // 0xe dwords of the plan into the guide description's +0x10..+0x47 block.
-    // Retail: 0x06ef4eb0
+    // Copies the plan into the guide description.
     void CopyPlanToGuideDesc(SpawnPlan const* plan, CGuideDesc* desc)
     {
         desc->Plan = *plan;
@@ -697,8 +692,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         int const playerRep = playerShip->ReputationHandle->GetReputation();
         float standing;
         pub::Reputation::GetReputation(playerRep, formation->Faction, standing);
-        // In single player a hostile faction (<= -0.6f, DAT_06fb7830) needs the hostile
-        // clamp flag.
+        // In single player a hostile faction (<= -0.6f) needs the hostile clamp flag.
         if (pub::SinglePlayer() && standing <= -0.6f && SpacePopGetHostileClamp() == 0)
             continue;
         // The player's flags refuse hostile factions or the others
@@ -710,7 +704,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         if ((flags & PLAYER_FLAG_NO_FRIENDLY_ENCOUNTERS) != 0 && standing > -0.6f)
             continue;
 
-        // A ship in combat (slot 2, +0x11c) takes new ships only below the zone's
+        // A ship in combat takes new ships only below the zone's
         // max_battle_size; otherwise relief_time must have passed since combat ended.
         if (playerShip->IsInCombat())
         {
@@ -746,7 +740,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
             formation->Faction != 0xffffffff && !formation->Ships.empty())
         {
             // Every ship line needs an arch -- its npc arch, else a pick for the faction
-            // (FUN_06f35890 with level -1).
+            // (PickFactionShipLineArch with level -1).
             bool archs = true;
             for (std::vector<EncounterShip>::iterator ship = formation->Ships.begin();
                  ship != formation->Ships.end(); ++ship)
@@ -803,7 +797,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
                         }
                     }
                 }
-                // Each ship remembers the encounter (+0x5ac).
+                // Each ship remembers the encounter.
                 for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
                     (*it)->SetEncounterParamsID(m_Nickname.ID);
                 for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
@@ -866,11 +860,11 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
     CSystemInfo* system = FindSystemInfo(&m_SystemID);
     SystemZone* zone = system->FindZone(m_ZoneID);
     BuildFormationBlocks(formation, blocks, zone, request->ControllerID);
-    // Arrivals in single player: the first block's +0x108 = 76.0f.
+    // Arrivals in single player: the first block's InitialLifeTime = 76.0f.
     if (pub::SinglePlayer() && request->Arrival && !blocks->empty())
         blocks->front().InitialLifeTime = 76.0f;
 
-    // TU53 places the blocks and fills the plan.
+    // PlaceSpawnFormation places the blocks and fills the plan.
     bool const placed = PlaceSpawnFormation(request, system, zone,
                                              &formation->ZoneCreationDistance, formation->Arrival,
                                              plan, &formation->Faction, blocks);
@@ -883,7 +877,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
     NameFormationBlocks(blocks, formation);
     SetLeaderGuideTargets(system, plan, &blocks->front());
     CContentNpcShipParams& leader = blocks->front();
-    // The encounter path always gives the leader an CGuideDesc (BuildFormationBlocks).
+    // The encounter path always gives the leader a CGuideDesc (BuildFormationBlocks).
     CGuideDesc* desc = static_cast<CGuideDesc*>(leader.GuideDesc.Pointer);
     if (desc != nullptr)
     {
@@ -892,11 +886,11 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
         {
             // A trade guide -- the leader's cargo pick, one unit fitted to each freighter /
             // transport of the formation BEHIND the leader. GenerateCargo has already appended
-            // the leader's own fitted load to Leader.Cargo (+0x80), so retail starts the loop
-            // at the SECOND node (06ef5028). Starting at begin() would give the leader a second
-            // CargoDesc, which Server SpaceObj_BuildTransportLoadout (06d5f990) turns into a
-            // second pod + stack per cargo hardpoint, and later an FLServer crash in
-            // CECargo::GetEquipDesc (stacks pointing at freed pods).
+            // the leader's own fitted load to leader.Cargo, so the loop starts at the SECOND
+            // block. Starting at begin() would give the leader a second CargoDesc, which the
+            // server's transport loadout turns into a second pod + stack per cargo hardpoint,
+            // and later an FLServer crash in CECargo::GetEquipDesc (stacks pointing at freed
+            // pods).
             std::vector<CargoPick> cargo;
             GenerateCargo(system, &leader, &cargo);
             if (!cargo.empty())
@@ -919,7 +913,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
         }
     }
 
-    // The leader's placement (+0x90 orientation, +0xb4 position).
+    // The leader's placement.
     Transform placement;
     for (int row = 0; row < 3; ++row)
     {

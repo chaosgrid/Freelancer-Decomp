@@ -4,12 +4,12 @@
 // Declared in Formations.h. The zone population block is in ZonePopulation.cpp, the loader of
 // the static game tables in Core/GameTables.cpp.
 //
-// Retail: Content.dll, TU31 tail (06efc9b0-06efe100).
+// Retail: Content.dll.
 
 #include "Formations.h"
 
 #include "Core/ContentInternal.h"
-#include "Core/StaticIDs.h"   // static-init thunks
+#include "Core/StaticIDs.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 
@@ -17,11 +17,6 @@
 #include <utility>
 #include <vector>
 
-// ---------------------------------------------------------------------------------------
-// TU31 tail -- formations
-// ---------------------------------------------------------------------------------------
-
-// LAB_06efc9b0 constructs the map, FUN_06efc9e0 (atexit) destroys it.
 std::map<unsigned int, Formation> g_Formations;
 
 // Helpers local to this file.
@@ -64,7 +59,7 @@ int Formation::CountShipSlots() const
     return count;
 }
 
-// FUN_06efcb20 (hidden return pointer).
+// Retail: 0x06efcb20
 Vector Formation::GetSlotPosition(unsigned int index) const
 {
     Vector result;
@@ -103,14 +98,15 @@ bool Formation::GetSlotTransform(unsigned int index, Vector* outPosition,
     return true;
 }
 
-// FUN_06efccd0 (Index unchecked).
+// The index is not checked.
+// Retail: 0x06efccd0
 bool Formation::IsPlayerSlot(int index) const
 {
     return Slots.data()[index].PlayerSlot;
 }
 
-// One [Formation] block; the caller already matched
-// the header. Values: nickname, pos (ship slot, .rdata:06fb7b50), pl_pos (player slot).
+// One [Formation] block; the caller already matched the header. Values: nickname, pos
+// (ship slot), pl_pos (player slot).
 // Retail: 0x06efccf0
 void __cdecl LoadFormation(INIReader* reader)
 {

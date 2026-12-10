@@ -1,5 +1,5 @@
-// The zone population block of a system zone (ZonePopulation, zone +0x18) with its density
-// restrictions, and the TU30 encounter-density globals. The code is in ZonePopulation.cpp.
+// The zone population block of a system zone (ZonePopulation) with its density
+// restrictions, and the encounter-density globals. The code is in ZonePopulation.cpp.
 //
 // Retail: Content.dll.
 
@@ -18,52 +18,50 @@ struct CSystemInfo;
 struct SystemZone;
 struct SpawnRequest;
 
-// "density_restriction = count, type" list element (8 bytes; FUN_06f305b0 copies it).
+// "density_restriction = count, type" list element.
 struct DensityRestriction
 {
-    int MaxCount;               // +0x00 get_value_int(0)
-    IDString Type;             // +0x04 CreateID(get_value_string(1))
+    int MaxCount;               // GetValueInt(0)
+    IDString Type;             // CreateID(GetValueString(1))
 };
 
-// Ctor FUN_06ef8f90, value parser FUN_06ef9000, validation FUN_06ef9dd0.
+// The population keys of one [Zone]: its encounters, density restrictions and spawn limits.
 struct ZonePopulation
 {
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    int Density = 0;                                   // +0x00 zone "density" (FUN_06fa7980)
-    float RepopTime = 10.0f;                            // +0x04 zone "repop_time"
-    bool Valid = false;                                // +0x08 FUN_06ef9dd0 result
-    bool PopulationKeysRead = false;                    // +0x09 set by every key FUN_06ef9000 takes
-    float TradelaneAttack = 0.0f;                       // +0x0c "tradelane_attack" * 0.01
-    std::list<DensityRestriction> DensityRestrictions; // +0x10 "density_restriction"
-    // The original has a float here (+0x1c) that the constructor sets to 3.0; nothing reads it.
-    // +0x20 "encounter" (EncounterParameters.h); element dtor FUN_06ef93c0 / its twin
-    // FUN_06ef94e0, insert FUN_06efa050.
+    int Density = 0;                                   // zone "density"
+    float RepopTime = 10.0f;                            // zone "repop_time"
+    bool Valid = false;                                // Validate result
+    bool PopulationKeysRead = false;                    // set by every key ParseValue takes
+    float TradelaneAttack = 0.0f;                       // "tradelane_attack" * 0.01
+    std::list<DensityRestriction> DensityRestrictions; // "density_restriction"
+    // The original has a float here that the constructor sets to 3.0; nothing reads it.
+    // "encounter" (EncounterParameters.h).
     std::vector<ZoneEncounter> Encounters;
-    // The original has a float here (+0x30) that the constructor sets to -1.0; nothing reads it.
-    bool PopulationAdditive = true;                    // +0x34 "population_additive"
-    int MaxBattleSize = 0;                              // +0x38 "max_battle_size"
-    float ReliefTime = 15.0f;                           // +0x3c "relief_time"
-    CSystemInfo* System = nullptr;                      // +0x40 written by FUN_06ef9000
+    // The original has a float here that the constructor sets to -1.0; nothing reads it.
+    bool PopulationAdditive = true;                    // "population_additive"
+    int MaxBattleSize = 0;                              // "max_battle_size"
+    float ReliefTime = 15.0f;                           // "relief_time"
+    CSystemInfo* System = nullptr;                      // written by ParseValue
 
     // One [Zone] value; false when the key is not a population key.
     bool ParseValue(INIReader* reader, CSystemInfo* inSystem, SystemZone* zone);
-    // FUN_06ef9dd0: bValid = every encounter passes FUN_06ef52d0(0).
+    // Valid = every encounter passes Refresh(0).
     bool Validate();
 
-    // FUN_06ef95d0 (caller SpacePop FUN_06f5b690): every encounter refreshes at *Time
-    // (failures are erased; bValid drops when none is left) and spawns its starred
+    // Caller SpacePop. Every encounter refreshes at *time
+    // (failures are erased; Valid drops when none is left) and spawns its starred
     // formations; then, when RollSpawnChance allows, encounters are drawn by chance (rand)
     // until one spawns. Returns the number of ships created.
     int Populate(SpawnRequest const* request, float const* time, float const* densityScale,
                  unsigned int const* maxDensity);
-    // The chance of a spawn -- clamp((MaxDensity * Scale - ships
-    // within the density radius) / (RepopTime / Scale), 0, 1) -- against rand(). MaxDensity -1
-    // means the zone's own density. False (without rand) when the zone is already full.
+    // The chance of a spawn -- clamp((*maxDensity * *densityScale - ships within the density
+    // radius) / (RepopTime / *densityScale), 0, 1) -- against rand(). *maxDensity -1 means
+    // the zone's own density. False (without rand) when the zone is already full.
     bool RollSpawnChance(SpaceObjPlacement const* placement, float const* densityScale,
                          unsigned int const* maxDensity);
-    // FUN_06ef9a60 (caller SpacePop FUN_06f5beb0): as Populate without the chance roll; the
+    // Caller SpacePop. As Populate without the chance roll; the
     // draw repeats (a successful encounter stays in the pool) until the ships created reach
-    // *MaxCount or the pool empties.
+    // *maxCount or the pool empties.
     int PopulateUpTo(SpawnRequest const* request, float const* time, unsigned int const* maxCount);
     // The density; the callers compare it unsigned and widen it to 64 bits
     // before converting it to floating point.
@@ -74,16 +72,16 @@ struct ZonePopulation
 
 
 private:
-    // Shared head of Populate / PopulateUpTo: every encounter refreshes at *Time; the ones that
+    // Shared head of Populate / PopulateUpTo: every encounter refreshes at *time; the ones that
     // fail are erased (Valid drops when the list becomes empty), the others spawn their
     // starred formations. Returns the ships created.
     int RefreshAndSpawnStarred(SpawnRequest const* request, float const* time);
 };
 
-// TU30 static-init globals (LAB_06ef8f40 / 8f50 / 8f70 / 8f80).
-extern float g_EncounterDensityRadiusSP;     // DAT_06fcf300 = 3750 (single-player density radius)
-extern float g_EncounterDensityRadiusMP;     // DAT_06fcf2fc = 850 * 2 + 7500 = 9200
-extern float g_EncounterRestrictionCone;     // DAT_06fcf2f8 = 3750 (density_restriction cone range)
-// DAT_06fcf2f4 = 2700: read by TU53 (SpawnPlacement.cpp): the search range of the
-// non-arrival spawn placement points.
+// The encounter-density globals.
+extern float g_EncounterDensityRadiusSP;     // 3750, the single-player density radius
+extern float g_EncounterDensityRadiusMP;     // 850 * 2 + 7500 = 9200
+extern float g_EncounterRestrictionCone;     // 3750, the density_restriction cone range
+// 2700, read by SpawnPlacement.cpp: the search range of the non-arrival spawn placement
+// points.
 extern float g_EncounterPlacementRange;

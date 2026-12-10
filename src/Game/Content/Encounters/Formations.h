@@ -1,9 +1,9 @@
 // The formations database: the [Formation] blocks of missions\formations.ini.
 //
 // The loader of the static game tables is in Core/GameTables.h; the zone population block
-// (ZonePopulation, TU30) is declared in ZonePopulation.h and implemented in ZonePopulation.cpp.
+// (ZonePopulation) is declared in ZonePopulation.h and implemented in ZonePopulation.cpp.
 //
-// Retail: Content.dll, TU31 tail (06efc9b0-06efe100).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -15,42 +15,37 @@
 
 class INIReader;
 
-// ---------------------------------------------------------------------------------------
-// TU31 tail -- formations (missions\formations.ini, [Formation] blocks).
-// ---------------------------------------------------------------------------------------
-
-// FUN_06efc7a0 (thiscall on the matrix, no return): the 3x3 identity.
+// Sets the 3x3 identity.
 void SetMatrixIdentity(Matrix* mat);
 
 struct FormationSlot
 {
-    Vector Position;           // +0x00 "pos" / "pl_pos" x, y, z
-    Matrix Orientation;        // +0x0c the loader always stores the identity
-    bool PlayerSlot;           // +0x30 1 for "pl_pos", 0 for "pos"
+    Vector Position;           // "pos" / "pl_pos" x, y, z
+    Matrix Orientation;        // the loader always stores the identity
+    bool PlayerSlot;           // true for "pl_pos", false for "pos"
 };
 
-struct Formation               // map value, retail 0x44 bytes
+struct Formation               // one [Formation] block, the g_Formations value
 {
-    IDString Nickname;         // +0x00 CreateID("nickname")
-    Vector Position;           // +0x04 the loader leaves it zero
-    Matrix Orientation;        // +0x10 the loader leaves it identity
-    std::vector<FormationSlot> Slots;   // +0x34 (alloc byte) / +0x38..+0x40
+    IDString Nickname;         // CreateID("nickname")
+    Vector Position;           // the loader leaves it zero
+    Matrix Orientation;        // the loader leaves it identity
+    std::vector<FormationSlot> Slots;
 
     int CountPlayerSlots() const;
     int CountShipSlots() const;
     // Slot position in world space: Orientation * slot + Position; zero vector when
-    // the slot vector is unallocated or Index is out of range.
+    // the slot vector is unallocated or index is out of range.
     Vector GetSlotPosition(unsigned int index) const;
     // Position as above plus Orientation * slot orientation; false (outputs untouched)
-    // when the slot vector is unallocated or Index is out of range.
+    // when the slot vector is unallocated or index is out of range.
     bool GetSlotTransform(unsigned int index, Vector* outPosition,
                           Matrix* outOrientation) const;
-    // No range check (retail).
+    // No range check, as in the original.
     bool IsPlayerSlot(int index) const;
 };
 
-// DAT_06fcf38c: map<formation nickname id, formation>; static init LAB_06efc9b0, atexit
-// FUN_06efc9e0.
+// Formation nickname id -> formation.
 extern std::map<unsigned int, Formation> g_Formations;
 
 void __cdecl LoadFormation(INIReader* reader);

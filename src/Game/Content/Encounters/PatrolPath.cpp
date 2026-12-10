@@ -1,10 +1,7 @@
 // Implementation of the zone path class declared in PatrolPath.h: building the polyline and
 // the queries over it.
 //
-// The STL instantiations of the retail run (06f38120..06f38cf0) are the std containers used
-// here.
-//
-// Retail: Content.dll, the COMDAT run at the head of TU45 (06f37110-06f38e00).
+// Retail: Content.dll.
 
 #include "PatrolPath.h"
 
@@ -17,7 +14,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Out = A + B, each component stored as a float.
+    // Returns a + b, each component stored as a float.
     // Retail: 0x06f0bb80
     Vector AddVectors(Vector const& a, Vector const& b)
     {
@@ -28,9 +25,9 @@ namespace
         return result;
     }
 
-    // Out = V * (1.0f / Divisor). Retail stores the rounded reciprocal
-    // but keeps the unrounded one on the x87 stack: z is scaled by the unrounded value, y and
-    // x by the reloaded float.
+    // Returns v * (1.0f / divisor). The reciprocal is rounded to float but the unrounded one
+    // is kept in x87 precision: z is scaled by the unrounded value, y and x by the rounded
+    // float.
     // Retail: 0x06f37d00
     Vector DivideVector(Vector const& v, float divisor)
     {
@@ -43,14 +40,15 @@ namespace
         return result;
     }
 
-    // Squared length summed x, z, y (retail x87 order in FUN_06f37110).
+    // Squared length summed x, z, y, the order of the original's x87 sums.
     double LengthSquaredXZY(Vector const& v)
     {
         return (double)v.x * v.x + (double)v.z * v.z
              + (double)v.y * v.y;
     }
 
-    // Linear find of the entry with ObjectId (FUN_06f38120, also inlined).
+    // Linear find of the entry with objectID.
+    // Retail: 0x06f38120
     std::vector<PatrolPathObject>::iterator FindPathObject(std::vector<PatrolPathObject>* objects,
                                                             unsigned int objectID)
     {
@@ -77,8 +75,8 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         indexCount += (int)it->Indices.size();
 
     // The labels in path-index order; each gets its zone's two ends. A label listing several
-    // indices is taken once per index. Retail does not stop at a missing index: the scan
-    // ends on *Last and that record is used (06f37281).
+    // indices is taken once per index. As in the original, the scan does not stop at a
+    // missing index: it ends on *last and that record is used.
     std::vector<ZonePathLabel*> steps;
     for (int index = 1; index <= indexCount; ++index)
     {
@@ -113,9 +111,9 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         Vector const nearObject = ((double)startDistance < endDistance)
             ? firstStep->Start : firstStep->End;
 
-        // Near equals Start when every squared component difference is at most 1 (greater
-        // or unordered fails). The far end is the first point; Current is the near end, not
-        // yet added.
+        // The near end equals Start when every squared component difference is at most 1
+        // (greater or unordered fails). The far end is the first point; current is the near
+        // end, not yet added.
         double const deltaX = (double)nearObject.x - firstStep->Start.x;
         double const deltaY = (double)nearObject.y - firstStep->Start.y;
         double const deltaZ = (double)nearObject.z - firstStep->Start.z;
@@ -131,8 +129,8 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
             current = firstStep->End;
         }
 
-        // Every further step adds the midpoint between Current and its nearer end; its other
-        // end becomes Current. The start is taken only when strictly nearer.
+        // Every further step adds the midpoint between current and its nearer end; its other
+        // end becomes current. The start is taken only when strictly nearer.
         for (std::vector<ZonePathLabel*>::iterator it = steps.begin() + 1; it != steps.end(); ++it)
         {
             ZonePathLabel* step = *it;
@@ -152,10 +150,9 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
             Points.insert(Points.end(), 1, joint);
         }
 
-        // A path whose last end lies within 5000 of its first point (DAT_06fb95d0 = 25e6,
-        // only less passes) is a loop; both ends become their midpoint (float adds, then
-        // * 0.5f DAT_06fb605c). The difference is inlined here (float stores z, y, x), not a
-        // call of SubtractVectors.
+        // A path whose last end lies within 5000 of its first point (squared distance below
+        // 25e6) is a loop; both ends become their midpoint (float adds, then * 0.5f). The
+        // difference is stored as floats in z, y, x order.
         Vector gap;
         gap.z = Points.front().z - current.z;
         gap.y = Points.front().y - current.y;
@@ -201,7 +198,7 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
     for (unsigned int index = 0; index < Points.size(); ++index)
     {
         // The offset is built from float differences; the squares are summed z, y, x.
-        // DAT_06fb95d4 = 25e6, only less passes.
+        // Only a squared distance below 25e6 passes.
         Vector offset;
         offset.x = Points[index].x - position->x;
         offset.y = Points[index].y - position->y;
@@ -221,7 +218,7 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
         }
         else
         {
-            // FUN_06f38620 insert(end); retail's re-find afterwards is discarded.
+            // Inserted at the end; the original's re-find afterwards is dropped.
             entry.PointIndices.insert(entry.PointIndices.end(), 1, (int)index);
             Objects.insert(Objects.end(), entry);
         }
@@ -254,7 +251,7 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
         for (std::vector<int>::iterator index = object->PointIndices.begin();
              index != object->PointIndices.end(); ++index)
         {
-            // Signed: inside [First, Last]; when First > Last (wrapping): outside (Last, First).
+            // Signed: inside [first, last]; when first > last (wrapping): outside (last, first).
             bool inRange;
             if (first <= last)
                 inRange = first <= *index && *index <= last;
@@ -263,7 +260,7 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
             if (!inRange)
                 continue;
 
-            // The first index in range settles the object: added unless Out already holds
+            // The first index in range settles the object: added unless out already holds
             // its id, then the index scan stops.
             if (FindPathObject(out, object->ObjectID) == out->end())
                 out->insert(out->end(), *object);

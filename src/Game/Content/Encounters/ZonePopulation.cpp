@@ -28,8 +28,8 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------------------
-// TU30 -- the zone population block (ZonePopulation.h). The ctor FUN_06ef8f90 is the member
-// initialisers of ZonePopulation.
+// The zone population block (ZonePopulation.h). The constructor is the member initialisers
+// of ZonePopulation.
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ef9000
@@ -50,7 +50,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
         parameters.ApplyDifficulty(level);
 
         // Parameters without faction weights take the "faction = name, weight" lines that
-        // follow; the first other line is put back (set_state).
+        // follow; the first other line is put back (SetState).
         if (parameters.Factions.Items.empty())
         {
             WeightedVector<unsigned int> factions;
@@ -74,7 +74,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
             parameters.Factions = factions;
         }
 
-        // The copy (FUN_06ef9e50) with its chance goes at the end.
+        // The copy with its chance goes at the end.
         ZoneEncounter encounter(parameters, chance);
         Encounters.insert(Encounters.end(), 1, encounter);
     }
@@ -92,7 +92,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
     }
     else if (reader->IsValue("tradelane_attack"))
     {
-        // Double 0.01 (DAT_06fb7a88), then stored as float.
+        // Scaled by the double 0.01, then stored as float.
         TradelaneAttack = (float)((double)reader->GetValueFloat(0) * 0.01);
     }
     else if (reader->IsValue("max_battle_size"))
@@ -131,9 +131,9 @@ bool ZonePopulation::Validate()
     return true;
 }
 
-// TU30 static initialisers.
+// The encounter-density globals.
 float g_EncounterDensityRadiusSP = 3750.0f;
-// LAB_06ef8f50: 850.0f (DAT_06fb7a60) doubled, plus 7500.0f (DAT_06fb7a68).
+// 850.0f doubled, plus 7500.0f.
 float g_EncounterDensityRadiusMP = (float)(850.0 + 850.0 + 7500.0);
 float g_EncounterRestrictionCone = 3750.0f;
 float g_EncounterPlacementRange = 2700.0f;
@@ -141,8 +141,7 @@ float g_EncounterPlacementRange = 2700.0f;
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_06fd1c7c: FUN_06ef9940 writes -0.01f and then the clamped chance; nothing in
-    // Content reads it.
+    // RollSpawnChance writes -0.01f and then the clamped chance; nothing in Content reads it.
     float g_ZoneSpawnChance;
 
     typedef std::vector<std::pair<unsigned int, float>> EncounterPool;
@@ -159,9 +158,9 @@ namespace
         }
     }
 
-    // A weighted pick; *bEmpty when the weights sum to 0 (no rand then).
-    // The sum and the running total stay on the x87 stack; the sum and the scaled roll are
-    // stored as floats. Returns Pool->size() when nothing is picked.
+    // A weighted pick; *empty when the weights sum to 0 (no rand then).
+    // The sum and the running total stay in x87 precision; the sum and the scaled roll are
+    // stored as floats. Returns pool->size() when nothing is picked.
     EncounterPool::size_type PickFromPool(EncounterPool const* pool, bool* empty)
     {
         double sum = 0.0;
@@ -186,7 +185,7 @@ namespace
     }
 } // namespace
 
-// Shared head of FUN_06ef95d0 / FUN_06ef9a60: every encounter refreshes at *Time; the
+// Shared head of Populate / PopulateUpTo: every encounter refreshes at *time; the
 // ones that fail are erased (Valid drops when the list becomes empty), the others spawn
 // their starred formations. Returns the ships created.
 int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float const* time)
@@ -250,7 +249,7 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
     if ((unsigned int)ships >= limit)                          // unsigned compare
         return false;
 
-    // Limit is loaded as a 64-bit integer (unsigned); 1/3 = DAT_06fb7ad8. All in x87 precision.
+    // limit is converted as an unsigned 64-bit integer. All in x87 precision.
     double const third = (double)(1.0f / 3.0f);
     double const numerator = ((double)limit * (double)(*densityScale) -
                               (double)ships) * third;

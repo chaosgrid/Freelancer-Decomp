@@ -1,8 +1,7 @@
-// The random encounter parameters and their factories (TU31) and the TL_Attack and SP_Attack
-// parameter objects and populators (TU59, TU60), declared in RandomEncounters.h.
+// The random encounter parameters and their factories and the TL_Attack and SP_Attack
+// parameter objects and populators, declared in RandomEncounters.h.
 //
-// Retail: Content.dll, TU31 (06efb550-06efc9a7), TU59 (06f80410-06f81120) and TU60
-// (06f81120-06f83ec0).
+// Retail: Content.dll.
 
 #include "RandomEncounters.h"
 
@@ -19,7 +18,7 @@
 #include "NPCs/ContentNpcShip.h"
 #include "NPCs/NpcArchetypes.h"
 #include "PatrolPath.h"
-#include "Core/ContentRef.h"      // RefHandle (FUN_06f28e10 holders)
+#include "Core/ContentRef.h"
 #include "Core/RandomIndex.h"
 #include "Missions/MissionCnd.h"
 #include "Missions/MissionObjList.h"
@@ -27,7 +26,7 @@
 #include "RandomMissions/RandomMissionDB.h"
 #include "SpaceSupport/SpawnPlacement.h"
 #include "Universe/SystemInfo.h"
-#include "Universe/SystemZoneEnumerator.h" // SystemZone
+#include "Universe/SystemZoneEnumerator.h"
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
@@ -43,17 +42,17 @@
 #include <string.h>
 
 // =======================================================================================
-// TU31 -- random encounter parameters and the factories of their two halves
+// Random encounter parameters and the factories of their two halves
 // =======================================================================================
 
 // Helpers local to this file.
 namespace
 {
 
-    // DAT_06fb7b40: the turn of a spawned formation towards its target, (double)(float)pi.
+    // The turn of a spawned formation towards its target, (double)(float)pi.
     double const RAND_ENC_TURN_ANGLE = 3.1415927410125732;
 
-    // The weighted pick inlined three times in TU31 -- RandEncPickWeighted (RandomEncounters.h).
+    // The weighted pick of RandEncPickWeighted (RandomEncounters.h).
     template <typename ElementType>
     typename std::list<ElementType>::iterator PickWeighted(std::list<ElementType>* elements,
                                                         float ElementType::*weight)
@@ -62,8 +61,8 @@ namespace
     }
 } // namespace
 
-// +0x0c, +0x10 and +0x88 are left unset in retail (the port starts them at
-// 0 / null).
+// The original leaves ControllerID, Player and TargetObjectID unset; here they start at
+// 0 / null.
 // Retail: 0x06efb550
 CRandEncParams::CRandEncParams()
 {
@@ -76,7 +75,7 @@ CRandEncParams::~CRandEncParams()
 {
 }
 
-// bForced is not read. Each formation takes a weighted position out of the copy
+// forced is not read. Each formation takes a weighted position out of the copy
 // of Positions, but its value is not read: every formation spawns at the same
 // PlaceFacingAnchor point (moved when occupied), turned 180 degrees towards the target.
 // Retail: 0x06efc2d0
@@ -164,11 +163,11 @@ void CRandEncParams::Spawn(bool forced)
     }
 }
 
-// FUN_06efba30. Longevity 24.0f / -1.0f is DAT_06fb7ae0 / DAT_06fb7adc. The ship class id of
-// the chosen classes (FUN_06f580d0) forms a one-id line that is tried first, the classes
-// themselves second (FUN_06f35890 with level -1); no arch drops the blocks and returns false.
-// Retail also builds an unused name block (UnusedName: it has EH states) and an unused default
-// name request (FUN_06f31650; no destructor, no EH state, not reproduced).
+// The ship class id of the chosen classes (FindShipClassByMembers) forms a one-id line that
+// is tried first, the classes themselves second (PickFactionShipLineArch with level -1); no
+// arch drops the blocks and returns false. The original also builds an unused name block
+// (unusedName) and an unused default name request, which is not reproduced.
+// Retail: 0x06efba30
 bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
                                     std::list<CObjListDirective*> const* directives,
                                     std::list<RandEncShipChoice> const* choices,
@@ -199,8 +198,7 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
     for (int index = 0; index < formation.Count; ++index)
     {
         CContentNpcShipParams params;
-        // Never read; built right after the ship block, dies at the end of the iteration
-        // (dtor FUN_06ef4e60).
+        // Never read; built right after the ship block, dies at the end of the iteration.
         NpcNameParams unusedName;
         if (names == nullptr)
         {
@@ -296,9 +294,9 @@ bool __cdecl CreateRandEncParams(char const* name, CRandEncParams** out)
 {
     CRandEncParams* created = nullptr;
     if (_stricmp(name, "TLParams") == 0)
-        created = new CRandEncTLParams();                                  // new 0xbc, 06f81bb0
+        created = new CRandEncTLParams();
     else if (_stricmp(name, "SPParams") == 0)
-        created = new CRandEncSPParams();                                  // new 0xc4, 06f804d0
+        created = new CRandEncSPParams();
     *out = created;
     return created != nullptr;
 }
@@ -314,7 +312,6 @@ bool __cdecl CreateRandEncParamsByType(int type, CRandEncParams** out)
     return *out != nullptr;
 }
 
-// The 0xc-byte objects are built inline.
 // Retail: 0x06efb980
 bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out)
 {
@@ -328,15 +325,16 @@ bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out)
 }
 
 // =======================================================================================
-// TU59 / TU60 -- the SP_Attack and TL_Attack parameter objects and populators
+// The SP_Attack and TL_Attack parameter objects and populators
 // =======================================================================================
 
 // Helpers local to this file.
 namespace
 {
-    // The "formation" lines of both dumps: Header with (nickname, +0x08, min, max), then
-    // ", %u, %f" (ship class id FUN_06f580d0, weight) per ship choice, then "\n".
-    // bNameAsNumber: the TL format prints get_string()'s pointer with %u (retail quirk).
+    // The "formation" lines of both dumps: header with (nickname, ParsedWeight, MinCount,
+    // MaxCount), then ", %u, %f" (ship class id from FindShipClassByMembers, weight) per ship
+    // choice, then "\n". nameAsNumber: the TL format prints GetString()'s pointer with %u, as
+    // in the original.
     void DumpRandEncFormations(FILE* file, CRandEncParams* params, char const* header,
                                bool nameAsNumber)
     {
@@ -363,15 +361,14 @@ namespace
         }
     }
 
-    // DAT_06fb6060: degrees to radians (float).
+    // Degrees to radians (float).
     float const RAND_ENC_DEG_TO_RAD = 0.017453292f;
 
-    // DAT_06fb7b40: the turn of a spawned formation towards its target, (double)(float)pi
-    // (shared with TU31).
+    // The turn of a spawned formation towards its target, (double)(float)pi, the same value
+    // as RAND_ENC_TURN_ANGLE.
     double const RAND_ENC_LANE_TURN_ANGLE = 3.1415927410125732;
 
-    // *Out = TransformMatrix(*Matrix, *Source) through a local (math
-    // engine slot +0x2c).
+    // *out = TransformMatrix(*mat, *source) through a local.
     // Retail: 0x06f83ec0
     void TransformByMatrix(Vector* out, Matrix const* mat, Vector const* source)
     {
@@ -380,8 +377,7 @@ namespace
         *out = result;
     }
 
-    // *Out = MulMatrix(*A, *B) through a local (slot +0x20), copied as
-    // 9 dwords.
+    // *out = MulMatrix(*a, *b) through a local.
     // Retail: 0x06f83f10
     void MultiplyMatrices(Matrix* out, Matrix const* a, Matrix const* b)
     {
@@ -390,9 +386,10 @@ namespace
         *out = result;
     }
 
-    // FUN_06f24370 (cdecl; only caller the SP Accept): the squared distance from
-    // the object to Point (by value), -1.0f (DAT_06fb5e84) when pub::SpaceObj::GetLocation
-    // fails. Summed on the x87 stack as (dz^2 + dy^2) + dx^2 and returned unrounded.
+    // Only caller the SP Accept: the squared distance from the object to point (by value),
+    // -1.0 when pub::SpaceObj::GetLocation fails. Summed in x87 precision as
+    // (dz^2 + dy^2) + dx^2 and returned unrounded.
+    // Retail: 0x06f24370
     double GetObjectDistanceSqTo(unsigned int const* objectID, Vector point)
     {
         Vector position;
@@ -406,7 +403,7 @@ namespace
     }
 
     // One default spawn point of the SP Accept: y = (rand() * 201) >> 15, converted as an
-    // unsigned 64-bit value and stored as float; pushed with FUN_06f7ae20 at the end of +0x28.
+    // unsigned 64-bit value and stored as float; pushed at the end of Positions.
     void PushDefaultSpawnPoint(CRandEncParams* params, float x, float z, float weight)
     {
         int const y = RandomIndex(0xc9);
@@ -416,11 +413,11 @@ namespace
         params->Positions.push_back(point);
     }
 
-    // The stretch of the lane the player travelled, inlined twice in the TL Accept: the first
-    // ring equal to +0xb0 (the exit) gets pub::SpaceObj::GetTradelaneNextAndPrev (the result
-    // is not tested; retail's two out locals are uninitialised, the port's start at 0). Its
-    // "next" being +0xac (the entry) means travel towards the lane's start: +0xa8 = -1 and
-    // the rings before the exit stay, without the first; otherwise +0xa8 = 1 and the rings
+    // The stretch of the lane the player travelled, used twice in the TL Accept: the first
+    // ring equal to ExitRing gets pub::SpaceObj::GetTradelaneNextAndPrev (the result is not
+    // tested; the original leaves the two out values unset, here they start at 0). Its
+    // "next" being EntryRing means travel towards the lane's start: Direction = -1 and the
+    // rings before the exit stay, without the first; otherwise Direction = 1 and the rings
     // from the exit on stay, without the last. The second erase needs a non-empty vector. No
     // exit ring on the lane: nothing changes.
     void TrimTravelledRings(CRandEncTLParams* lane, std::vector<TradeLaneRing>* rings)
@@ -449,8 +446,8 @@ namespace
         }
     }
 
-    // One default spawn point of the TL Accept: x as given, y 0, z = Direction * ZScale (int
-    // product); pushed with FUN_06f7ae20.
+    // One default spawn point of the TL Accept: x as given, y 0, z = Direction * zScale (int
+    // product); pushed at the end of Positions.
     void PushLaneSpawnPoint(CRandEncTLParams* lane, float x, int zScale, float weight)
     {
         RandEncPosition point;
@@ -459,8 +456,8 @@ namespace
         lane->Positions.push_back(point);
     }
 
-    // The attacker filter of the SP Accept (inlined twice): over a copy of Populated,
-    // Allowed gets every pair whose group is hostile to Vibe (GetVibeFeelingMask & 4).
+    // The attacker filter of the SP Accept: over a copy of populated, allowed gets every
+    // pair whose group is hostile to vibe (GetVibeFeelingMask & FEELING_HOSTILE).
     void CollectHostilePairs(std::list<std::pair<unsigned int, float>> const* populated,
                              int vibe, std::list<std::pair<unsigned int, float>>* allowed)
     {
@@ -476,10 +473,11 @@ namespace
 
     // The formation values shared by both parses (SP "formation", TL "formation" /
     // "saved_formation"); the caller has set the nickname id and the formation
-    // (FUN_06efd1a0). Value 1 float, values 2 / 3 the ship count range, then from value 4
-    // pairs of (ship class name, weight): a known, non-empty ship class (FUN_06f58080) adds a
+    // (FindFormation). Value 1 float, values 2 / 3 the ship count range, then from value 4
+    // pairs of (ship class name, weight): a known, non-empty ship class (FindShipClass) adds a
     // choice {its members, weight}. SP copies the name through a 0x40 string first; TL skips
-    // a pair whose weight value is empty. The copy pushed into +0x44 gets +0x24 = value 1.
+    // a pair whose weight value is empty. The copy pushed into Formations gets
+    // Weight = value 1.
     void ParseRandEncFormationValues(INIReader* reader, CRandEncParams* params,
                                      RandEncFormation* formation, bool laneRules)
     {
@@ -532,10 +530,10 @@ int CRandEncTLParams::GetType()
     return RAND_ENC_PARAMS_TL;
 }
 
-// pub::SpaceObj::DrainShields on the ring (+0xb4, result not read), then with
-// bForced the base body. Otherwise each formation spawns at a weighted spawn point (removed
-// from a local copy) turned by the ring's orientation, rotated by turn * orientation, with
-// one 25 s "Delay" directive (factory type 1, Op +0x08 = 1); afterwards +0x38 = 0.
+// pub::SpaceObj::DrainShields on TargetTradelane (result not read), then with forced the
+// base body. Otherwise each formation spawns at a weighted spawn point (removed from a local
+// copy) turned by the ring's orientation, rotated by turn * orientation, with one 25 s
+// "Delay" directive (Op.Priority = 1); afterwards FormationsToSpawn = 0.
 // Retail: 0x06f83af0
 void CRandEncTLParams::Spawn(bool forced)
 {
@@ -553,7 +551,7 @@ void CRandEncTLParams::Spawn(bool forced)
     ShipNameCounter = 0;
     pub::SpaceObj::GetLocation(TargetObjectID, targetPosition, targetRotation);
     std::list<RandEncPosition> freePositions(Positions);
-    // The frame holds a second copy of the target's rotation next to TargetRotation.
+    // A second copy of the target's rotation next to targetRotation.
     Matrix targetMatrix = targetRotation;
 
     float const turnCos = (float)std::cos(RAND_ENC_LANE_TURN_ANGLE);
@@ -579,7 +577,7 @@ void CRandEncTLParams::Spawn(bool forced)
     CreateObjListDirective(OBJLIST_DELAY, &leader.Pointer);
     CObjListDelay* const delay = static_cast<CObjListDelay*>(leader.Pointer);
     delay->SetDelay(25.0f);
-    delay->Op.Priority = 1;                                                // +0x114
+    delay->Op.Priority = 1;
     leaderDirectives.Items.push_back(leader.Pointer);
     leader->AddRef();
 
@@ -641,8 +639,8 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     std::list<CContentNpcShipParams> blocks;
     for (int index = 0; index < formation.Count; ++index)
     {
-        // The block (FUN_06f33500), then a name block that is never read (retail dead local,
-        // dtor FUN_06ef4e60); kept for the construction / destruction order.
+        // The block, then a name block that is never read; kept for the construction /
+        // destruction order.
         CContentNpcShipParams params;
         NpcNameParams unusedName;
 
@@ -659,7 +657,6 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
             names->pop_front();
         }
 
-        // Longevity 24.0f = DAT_06fbc18c.
         params.ControllerID = ControllerID;
         params.Orientation = placement->rotation;
         params.Position = placement->translation;
@@ -669,8 +666,8 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
             params.LabelIDs.push_back(*label);
 
         // The ship classes -- a weighted ship choice (deviation: retail reads the list head's
-        // value when nothing is picked; the port leaves them empty) or Choices' Index-th
-        // element -- passed straight to FUN_06f35890 (only its classes are read).
+        // value when nothing is picked; the port leaves them empty) or choices' index-th
+        // element -- passed straight to PickFactionShipLineArch (only its classes are read).
         EncounterShip line;
         if (choices == nullptr)
         {
@@ -693,8 +690,8 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
         if (arch == nullptr)
             continue;
 
-        // A named pilot of the attacker faction; the arch with the encounter's pilot (+0x18);
-        // the job's scan chance 1.0 (+0x4f4); the name reputation. The name block dies right
+        // A named pilot of the attacker faction; the arch with the encounter's PilotID;
+        // the job's scan chance 1.0; the name reputation. The name block dies right
         // after the level store, before the leader directives, hence its own scope.
         {
             NpcNameParams name;
@@ -712,7 +709,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
                 }
                 CreateNpcNameReputation(&name, &params.ReputationHandle);
             }
-            params.Level = arch->Level;                                        // arch +0x24
+            params.Level = arch->Level;
         }
 
         // The leader gets the directives (one AddRef each).
@@ -729,7 +726,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     }
 
     // A random segment of the ring zone's path (the GetZoneSegments result is not read) and
-    // the placement plan (defaults FUN_06f83ad0). Retail indexes the segments and the first
+    // the placement plan. Retail indexes the segments and the first
     // block without an emptiness test.
     PatrolPath* const path = TargetZone->GetPath();
     std::vector<PatrolPathSegment> segments;
@@ -750,7 +747,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     else
         plan.PathTargetPoint = segment.FirstPoint;
 
-    // A new type 3 guide description (FUN_06f06200) held by the first block (its own
+    // A new GUIDE_TYPE_PATROL_PATH guide description held by the first block (its own
     // reference from new is never dropped, as in retail), the plan copied into it and the
     // ring's zone.
     CContentNpcShipParams& leader = blocks.front();
@@ -769,7 +766,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     static_cast<CGuideDesc*>(leader.GuideDesc.Pointer)->Plan = plan;
     static_cast<CGuideDesc*>(leader.GuideDesc.Pointer)->WanderZone = &TargetZone->ZoneID;
 
-    // TU53 FUN_06f63cc0: the two trade targets of the leader's guide.
+    // The two trade targets of the leader's guide.
     SetLeaderGuideTargets(System, &static_cast<CGuideDesc*>(leader.GuideDesc.Pointer)->Plan,
                           &leader);
 
@@ -803,7 +800,7 @@ int CRandEncSPParams::GetType()
     return RAND_ENC_PARAMS_SP;
 }
 
-// "time" prints +0xb8 before +0xb4.
+// "time" prints ActivationTime[1] before ActivationTime[0].
 // Retail: 0x06f80f10
 void CRandEncSPParams::Dump(FILE* file)
 {
@@ -834,7 +831,7 @@ void CRandEncSPParams::Dump(FILE* file)
         std::fprintf(file, "pilot_id = %u\n", PilotID.ID);
 }
 
-// Only message 0x20 ever sets the result.
+// Only HEARTBEAT ever sets the result.
 // Retail: 0x06f81ed0
 bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Message messageID,
                                  void const* messageParms)
@@ -844,7 +841,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
     if (messageID == pub::Controller::Message::SPACE_EXIT)
     {
-        Reset(params);                                      // virtual, slot 5
+        Reset(params);
         return trigger;
     }
 
@@ -864,7 +861,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
         if (lane->TargetTradelane == 0)
         {
-            // The attack chance, rand() * 101 >> 15 against +0xa0; a failed roll raises the
+            // The attack chance, rand() * 101 >> 15 against TlAttackChance; a failed roll raises the
             // chance by 15.
             int const roll = RandomIndex(0x65);
             if (roll > lane->TlAttackChance)
@@ -981,11 +978,11 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
                 }
             }
 
-            // Those hostile to the player (FUN_06f33f80).
+            // Those hostile to the player.
             int const vibe = lane->Player->GetReputation();
             CollectHostilePairs(&populated, vibe, &allowed);
 
-            // None -> the ring is dropped (+0xb4 = 0) and nothing is
+            // None -> the ring is dropped (TargetTradelane = 0) and nothing is
             // armed; else a random attacker and the ship choices it cannot fly erased.
             if (allowed.size() == 0)
             {
@@ -1023,8 +1020,8 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     if (messageID == pub::Controller::Message::HEARTBEAT)
     {
         // Armed -> fire once the player's ship is within 10000 of the ring: the squared
-        // distance (FUN_06f242e0, -1.0 when a location fails) through ftol (the low dword of
-        // the truncated 64-bit value) against 100000000, signed.
+        // distance (GetObjectDistanceSq, -1.0 when a location fails), truncated to 64 bits and
+        // cut to its low 32 bits, against 100000000, signed.
         if (m_AttackArmed)
         {
             unsigned int shipID = lane->Player->GetShipObject()->SpaceObjID;
@@ -1034,8 +1031,8 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             if (truncated <= 100000000)
                 trigger = true;
         }
-        // Without a target (+0x84 masked with 0x3fffffff) the named ship (FindObjectIDByName
-        // on +8 with the controller id) or else the player's ship.
+        // Without a target (GotoTargetID masked with ID_VALUE_MASK) the named ship
+        // (FindObjectIDByName on System with the controller id) or else the player's ship.
         if ((lane->GotoTargetID & ID_VALUE_MASK) != 0)
             return trigger;
 
@@ -1145,7 +1142,7 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
             }
             else if (reader->IsValue("radius"))
             {
-                lane->EmptyPosRadius = (int)reader->GetValueFloat(0);    // ftol
+                lane->EmptyPosRadius = (int)reader->GetValueFloat(0);    // truncated
             }
             else if (reader->IsValue("label"))
             {
@@ -1164,7 +1161,6 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
     reader->SetState(saved);
 }
 
-// +8 = 0; Params +0x84 = 0, +0xa0 = +0xa4, +0xb4 = 0.
 // Retail: 0x06f83280
 void CRandEncTLPopulator::Reset(CRandEncParams* params)
 {
@@ -1185,11 +1181,11 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     if (messageID != pub::Controller::Message::HEARTBEAT)
     {
         if (messageID == pub::Controller::Message::SPACE_EXIT)
-            Reset(params);                                  // virtual, slot 5
+            Reset(params);
         return trigger;
     }
 
-    // A player with a ship object and a system; a ship in a trade lane (FUN_06f57710) stops
+    // A player with a ship object and a system; a ship in a trade lane stops
     // the encounter.
     CContentPlayerState* const player = space->Player;
     if (player == nullptr)
@@ -1201,9 +1197,9 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     if (ship->IsInTradeLane())
         return trigger;
 
-    // +8 = the player's system; without a target (+0x84, masked with
-    // 0x3fffffff) the named ship (FindObjectIDByName with the controller id) or else the
-    // player's ship becomes both +0x84 and +0x88.
+    // System = the player's system; without a target (GotoTargetID masked with
+    // ID_VALUE_MASK) the named ship (FindObjectIDByName with the controller id) or else the
+    // player's ship becomes both GotoTargetID and TargetObjectID.
     CSystemInfo* const system = player->GetSystemRecord();
     space->System = system;
     if ((space->GotoTargetID & ID_VALUE_MASK) == 0)
@@ -1228,7 +1224,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         space->ActivationType = RAND_ENC_ACTIVATION_TIME;
     if (space->ActivationType == RAND_ENC_ACTIVATION_TIME)
     {
-        // Only an exact 0 (DAT_06fb444c) picks the threshold between the ftol'd bounds
+        // Only an exact 0 picks the threshold between the truncated bounds
         // ([0] high, [1] low).
         if (space->CumulativeTime == 0.0f)
         {
@@ -1342,7 +1338,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     }
 
     // Those hostile to the target -- the player's reputation
-    // (FUN_06f33f80) when the target is the player's ship, else pub::SpaceObj::GetRep (its
+    // when the target is the player's ship, else pub::SpaceObj::GetRep (its
     // result is not tested; the port's GetRep writes 0 before any failure).
     if (player->GetShipObject()->SpaceObjID == space->GotoTargetID)
     {
@@ -1389,7 +1385,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 }
 
 // The reader's state is saved first and restored at
-// the end (get_state / set_state); only a [RandomEncounter] or [MsnRandEnc] section with a
+// the end (GetState / SetState); only a [RandomEncounter] or [MsnRandEnc] section with a
 // value is read.
 // Retail: 0x06f81120
 void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
@@ -1408,8 +1404,8 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             }
             else if (reader->IsValue("activation_type"))
             {
-                // Only while no activation was read (+0xa0 == 0). The location range is
-                // stored squared.
+                // Only while no activation was read (ActivationType still
+                // RAND_ENC_ACTIVATION_TIME_CUMULATIVE). The location range is stored squared.
                 char const* const type = reader->GetValueString(0);
                 if (_stricmp(type, "location") == 0)
                 {
@@ -1420,7 +1416,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
                         space->ActivationLocation.z = reader->GetValueFloat(3);
                         double const range = reader->GetValueFloat(4);
                         space->ActivationRange =
-                            (int)(reader->GetValueFloat(4) * range);   // ftol
+                            (int)(reader->GetValueFloat(4) * range);   // truncated
                         space->ActivationType = RAND_ENC_ACTIVATION_LOCATION;
                     }
                 }
@@ -1463,7 +1459,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             }
             else if (reader->IsValue("orientation"))
             {
-                // Degrees (DAT_06fb6060) and an optional distance.
+                // Degrees and an optional distance.
                 space->SpawnAngle = (float)(
                     (double)reader->GetValueFloat(0) * RAND_ENC_DEG_TO_RAD);
                 if (!reader->IsValueEmpty(1))
@@ -1471,7 +1467,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             }
             else if (reader->IsValue("radius"))
             {
-                space->EmptyPosRadius = (int)reader->GetValueFloat(0);   // ftol
+                space->EmptyPosRadius = (int)reader->GetValueFloat(0);   // truncated
             }
             else if (reader->IsValue("attacker_rep_name"))
             {
@@ -1512,7 +1508,6 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
     reader->SetState(saved);
 }
 
-// Params +0x84 = 0, +0xbc = 0; +8 = 0.
 // Retail: 0x06f818d0
 void CRandEncSPPopulator::Reset(CRandEncParams* params)
 {
