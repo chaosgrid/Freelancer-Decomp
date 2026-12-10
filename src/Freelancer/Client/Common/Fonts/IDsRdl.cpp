@@ -13,10 +13,6 @@
 // Constants local to this file.
 namespace
 {
-    // A list cell: {next, prev, CRDLNode*}, circular through a sentinel whose [0] is the head
-    // and [1] the tail (as Common's RenderDisplayList builds it).
-    const unsigned CELL_BYTES = 3 * sizeof(void*);
-
     // The single space substituted for an EMPTY run before a LF or a VT -- but never before a
     // CR.
     const wchar_t g_EmptyLineText[] = L" ";
@@ -28,16 +24,17 @@ void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
     // and deletes the intermediate); the surviving object is the same, so the caller's clone
     // is stored directly.
     //
-    // Insert before the sentinel; a null tail gives the self-link. No test of the list or the
-    // node. Cells are malloc'd like every cell Common's RenderDisplayList makes and frees.
-    void** const sentinel = reinterpret_cast<void**>(rdl.GetNodeList());
-    void** const tail = static_cast<void**>(sentinel[1]);
-    void** const cell = static_cast<void**>(malloc(CELL_BYTES));
-    cell[0] = sentinel;
-    cell[1] = tail != nullptr ? tail : cell;
-    sentinel[1] = cell;
-    static_cast<void**>(cell[1])[0] = cell;
-    cell[2] = node;
+    // The list is circular through a sentinel whose Next is the head and Prev the tail. Insert
+    // before the sentinel; a null tail gives the self-link. No test of the list or the node.
+    // Cells are malloc'd like every cell Common's RenderDisplayList makes and frees.
+    RdlListNode* const sentinel = rdl.GetNodeList();
+    RdlListNode* const tail = sentinel->Prev;
+    RdlListNode* const cell = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
+    cell->Next = sentinel;
+    cell->Prev = tail != nullptr ? tail : cell;
+    sentinel->Prev = cell;
+    cell->Prev->Next = cell;
+    cell->Node = node;
     rdl.IncrementCount();
 }
 
@@ -63,19 +60,19 @@ void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source)
 void RdlClear(RenderDisplayList& rdl)
 {
     // The sentinel stays; nothing else is tested.
-    void** const sentinel = reinterpret_cast<void**>(rdl.GetNodeList());
-    void** cur = static_cast<void**>(sentinel[0]);
+    RdlListNode* const sentinel = rdl.GetNodeList();
+    RdlListNode* cur = sentinel->Next;
     while (cur != sentinel)
     {
-        void** const cell = cur;
-        cur = static_cast<void**>(cur[0]);
-        static_cast<void**>(cell[1])[0] = cell[0];
-        static_cast<void**>(cell[0])[1] = cell[1];
-        CRDLNode* const node = static_cast<CRDLNode*>(cell[2]);
+        RdlListNode* const cell = cur;
+        cur = cur->Next;
+        cell->Prev->Next = cell->Next;
+        cell->Next->Prev = cell->Prev;
+        CRDLNode* const node = cell->Node;
         if (node != nullptr)
         {
             delete node;
-            cell[2] = nullptr;
+            cell->Node = nullptr;
         }
         free(cell);
         rdl.DecrementCount();
@@ -88,18 +85,18 @@ bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
     // Scans from the tail (operator CParagraphNode*), stops after the head. The original
     // returns no defined value and every call site ignores it; here it reports found / not
     // found.
-    void** const sentinel = reinterpret_cast<void**>(rdl.GetNodeList());
-    void** cur = static_cast<void**>(sentinel[1]);
+    RdlListNode* const sentinel = rdl.GetNodeList();
+    RdlListNode* cur = sentinel->Prev;
 
     while (cur != sentinel)
     {
-        CRDLNode* const node = static_cast<CRDLNode*>(cur[2]);
+        CRDLNode* const node = cur->Node;
         if (node->operator CParagraphNode*() != nullptr)
         {
-            void** const next = static_cast<void**>(cur[0]);
-            void** const prev = static_cast<void**>(cur[1]);
-            prev[0] = next;
-            next[1] = prev;
+            RdlListNode* const next = cur->Next;
+            RdlListNode* const prev = cur->Prev;
+            prev->Next = next;
+            next->Prev = prev;
 
             delete node;
             free(cur);
@@ -107,9 +104,9 @@ bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
             return true;
         }
 
-        if (cur == static_cast<void**>(sentinel[0]))
+        if (cur == sentinel->Next)
             break;
-        cur = static_cast<void**>(cur[1]);
+        cur = cur->Prev;
     }
 
     return false;
@@ -321,7 +318,7 @@ bool LoadIDsTextIntoRdl(unsigned int ids, RenderDisplayList& rdl, const wchar_t*
     }
 
     // No resource: a centred English stub instead.
-    CJustifyNode justify((TextJustify)1);
+    CJustifyNode justify(TEXT_JUSTIFY_CENTER);
     RdlAppendNode(rdl, justify.Clone());
 
     if (debugText != nullptr)

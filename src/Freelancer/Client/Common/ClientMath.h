@@ -16,8 +16,8 @@ void Vec3Negate(Vector* out, Vector const* in);
 double Vec3Length(Vector const* v);
 // Generic out = scalar * v.
 void ScaleVec3(float* out, float const* v, float scalar);
-// Pack two nibbles into a byte-ish uint: *out = (lo & 0xF) | (hi << 4). Its purpose beyond the
-// bit operation is not known.
+// *out = (lo & 0xF) | (hi << 4). The callers build a g_Fdump severity with it:
+// (0x10000, 1) is FDUMP_ERROR's value, (0x10000, 2) FDUMP_WARNING's.
 void PackNibbleByte(unsigned int* out, int hi, unsigned int lo);
 // Write column 2 of a row-major 3x3 (elements 2, 5, 8). Also called from outside the light
 // code.

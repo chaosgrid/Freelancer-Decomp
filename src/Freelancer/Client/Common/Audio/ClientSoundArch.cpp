@@ -142,22 +142,17 @@ namespace
     private:
         unsigned m_LOD[2];
         CClientSoundArch* m_Linked;
-        unsigned short m_UnlinkedUseCount; // +0x28 uses counted while the lod link resolves to NONE
+        unsigned short m_UnlinkedUseCount; // uses counted while the lod link resolves to NONE
         unsigned short m_UseCount;
         unsigned m_RefCount;
         char m_Nickname[64];
     };
 
+    // ArchIdentity reads the nickname id as the dword right after the vptr, so it has to stay
+    // there.
     struct CClientSoundArch::LayoutCheck
     {
-        static_assert(offsetof(CClientSoundArch, m_NicknameID) == 4, "id @ +4");
-        static_assert(offsetof(CClientSoundArch, m_File) == 8, "file @ +8");
-        static_assert(offsetof(CClientSoundArch, m_SmArchID) == 0xC, "sm @ +0xC");
-        static_assert(offsetof(CClientSoundArch, m_RangeMin) == 0x10, "range @ +0x10");
-        static_assert(offsetof(CClientSoundArch, Flags) == 0x18, "flags @ +0x18");
-        static_assert(offsetof(CClientSoundArch, m_LOD) == 0x1C, "lod @ +0x1C");
-        static_assert(offsetof(CClientSoundArch, m_Linked) == 0x24, "linked @ +0x24");
-        static_assert(offsetof(CClientSoundArch, m_UseCount) == 0x2A, "use @ +0x2A");
+        static_assert(offsetof(CClientSoundArch, m_NicknameID) == 4, "nickname id right after the vptr");
     };
 
     struct CSoundSource;
@@ -304,8 +299,8 @@ namespace
         // destructor and CStreamedSource::Stop.
         void StopLinked();
 
-        // The block goes back to the pool of its size (0x30, 0x40, 0x64), any other size to
-        // free(), matching SoundSourceAlloc.
+        // The block goes back to the pool of its class's size, any other size to free(),
+        // matching SoundSourceAlloc.
         static void operator delete(void* block, size_t size);
 
         // m_Pitch without SetPitch's clamp.
@@ -348,12 +343,6 @@ namespace
     // Every started source, in start order (Start pushes at the back). Declared before the
     // three pools so it is built first, as in the original.
     PlayingSourceList g_PlayingSources;
-
-    // The three Heap pools of the sources, one per element size. SoundSourceAlloc /
-    // SoundSourceFree pick by size; StopAllClientSounds shrinks all three.
-    Heap g_SourceHeap(0x30, -1);   // CSoundSource
-    Heap g_Source3DHeap(0x64, -1); // CSpatialSource
-    Heap g_StreamedHeap(0x40, -1); // CStreamedSource
 
     // Live CSoundSource count (constructor up, destructor down; StopAllClientSounds warns if
     // not 0).
@@ -477,6 +466,12 @@ namespace
         float m_Spatial[12];
         int m_Source3DID;    // attached engine instance, -1 = free
     };
+
+    // The three Heap pools of the sources, one per class size. SoundSourceAlloc /
+    // SoundSourceFree pick by size; StopAllClientSounds shrinks all three.
+    Heap g_SourceHeap(sizeof(CSoundSource), -1);
+    Heap g_Source3DHeap(sizeof(CSpatialSource), -1);
+    Heap g_StreamedHeap(sizeof(CStreamedSource), -1);
 
     // --- Sound.cpp globals ---
 
@@ -1635,16 +1630,16 @@ namespace
         return static_cast<unsigned char const*>(block)[0xc];
     }
 
-    // The sources' operator new: 0x30 / 0x40 / 0x64 bytes come from their Heap pool, any other
-    // size from malloc (the thruster sound and the engine emitter).
+    // The sources' operator new: a CSoundSource, CStreamedSource or CSpatialSource comes from its
+    // Heap pool, any other size from malloc (the thruster sound and the engine emitter).
     // Retail: 0x00428f80
     void* SoundSourceAlloc(unsigned size)
     {
-        if (size == 0x30)
+        if (size == sizeof(CSoundSource))
             return g_SourceHeap.Malloc();
-        if (size == 0x40)
+        if (size == sizeof(CStreamedSource))
             return g_StreamedHeap.Malloc();
-        if (size == 0x64)
+        if (size == sizeof(CSpatialSource))
             return g_Source3DHeap.Malloc();
         return malloc(size);
     }
@@ -1653,17 +1648,17 @@ namespace
     // Retail: 0x00428fc0
     void SoundSourceFree(void* ptr, unsigned size)
     {
-        if (size == 0x30)
+        if (size == sizeof(CSoundSource))
         {
             g_SourceHeap.Free(ptr);
             return;
         }
-        if (size == 0x40)
+        if (size == sizeof(CStreamedSource))
         {
             g_StreamedHeap.Free(ptr);
             return;
         }
-        if (size == 0x64)
+        if (size == sizeof(CSpatialSource))
         {
             g_Source3DHeap.Free(ptr);
             return;
@@ -2287,7 +2282,7 @@ namespace
 
         // The field stores; the archetype lookups that follow are in Create.
         CThrusterSoundSource(unsigned char oldFlags, CClientEquippedObj* inShip)
-            : CSoundSource(1, oldFlags), m_Ship(inShip), Field_0x40(0), m_Exterior(1),
+            : CSoundSource(1, oldFlags), m_Ship(inShip), m_Exterior(1),
               m_InteriorArch(nullptr), m_ExteriorArch(nullptr)
         {
             m_ThrusterPosition = {0.0f, 0.0f, 0.0f};
@@ -2307,9 +2302,8 @@ namespace
     private:
         CClientEquippedObj* m_Ship;        // the ship (constructor argument)
         Vector m_ThrusterPosition;       // written by Tick
-        // Zeroed by the constructor; nothing else reads or writes it.
-        int Field_0x40;
-        unsigned char m_Exterior;         // 1 = exterior (3D), 0 = interior
+        // The original also has a dword here that only the constructor zeroes; it is left out.
+        unsigned char m_Exterior;        // 1 = exterior (3D), 0 = interior
         Archetype::ISound* m_InteriorArch; // INTERIOR_SOUND_NAME, player ship only
         Archetype::ISound* m_ExteriorArch; // EXTERIOR_SOUND_NAME
     };
@@ -2592,8 +2586,9 @@ void PreloadClientSoundArchesByCategory(unsigned mask)
 // Retail: 0x0042ad30
 void UnloadClientSoundArchesByCategory(unsigned mask)
 {
-    // The g_SoundManager id is tested against -1 here too, as in the preload and in the
-    // original.
+    // As in the original, only archetypes whose g_SoundManager id is still -1 are released, the
+    // same test the preload makes before its Acquire. An archetype the preload did load has an
+    // id by now and keeps its reference.
     std::map<unsigned, CClientSoundArch*>::iterator it = g_SoundArchs.begin();
     for (; it != g_SoundArchs.end(); ++it)
     {

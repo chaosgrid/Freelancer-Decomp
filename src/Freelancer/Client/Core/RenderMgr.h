@@ -16,6 +16,13 @@
 struct DisplaySettings; // Core/Globals.h
 struct RenderMode;      // Render/RenderMode.h
 
+// The game window's style when it runs in a window: a title bar with the system menu and the
+// minimize box, children clipped.
+enum : DWORD
+{
+    GAME_WINDOWED_STYLE = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+};
+
 HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title);
 // Record the surface size/mode and restyle + resize the window for it.
 void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height);

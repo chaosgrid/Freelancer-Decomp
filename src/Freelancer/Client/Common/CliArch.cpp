@@ -81,10 +81,10 @@ namespace Archetype
             return static_cast<CCliSolarArchetype*>(companion);
         }
 
-        // The per-mesh body UnloadEngineComponents runs on the archetype or on each child: for
+        // The per-mesh body HookUpEngineMaterials runs on the archetype or on each child: for
         // every LOD level from the last down, select it and hook up its materials through
         // IMatHookUp (no null test on the hook).
-        void UnloadMatHookUpsSimple(ArchetypeIndex handle)
+        void HookUpMeshMaterials(ArchetypeIndex handle)
         {
             int lodCount = 0;
             DALib::g_Renderer->GetArchetypeLODCount(handle, &lodCount);
@@ -108,7 +108,7 @@ namespace Archetype
         // A compound archetype runs the per-mesh body on each child; any other archetype on
         // itself. No test of the argument or of the DALib globals.
         // Retail: 0x00425330
-        void UnloadEngineComponents(long engineIndex)
+        void HookUpEngineMaterials(long engineIndex)
         {
             const ArchetypeIndex handle = engineIndex;
             if (DALib::g_Engine->IsCompoundArchetype(handle) != 0)
@@ -119,13 +119,13 @@ namespace Archetype
                         (void)parent;
                         (void)zero;
                         (void)ctx;
-                        UnloadMatHookUpsSimple(childHandle);
+                        HookUpMeshMaterials(childHandle);
                         return 1;
                     },
                     nullptr);
                 return;
             }
-            UnloadMatHookUpsSimple(handle);
+            HookUpMeshMaterials(handle);
         }
 
         // The EffectArch registry the distance records and CCliMunitionArchetype share: the
@@ -731,10 +731,7 @@ namespace Archetype
         AssignVc6Vector(&m_ResolvedEntries, &src->m_ResolvedEntries);
         AssignDistanceRecords(&m_DistanceRecords, &src->m_DistanceRecords);
 
-        // As in the original, the whole dword that holds the donor's flags is copied.
-        unsigned donorFlagsDword = 0;
-        memcpy(&donorFlagsDword, &src->m_StateFlags, sizeof(donorFlagsDword));
-        memcpy(&m_StateFlags, &donorFlagsDword, sizeof(donorFlagsDword));
+        m_StateFlags = src->m_StateFlags;
     }
 
     // Inherit for CCliObjArchetype and CCliEQShieldArchetype.
@@ -892,7 +889,7 @@ namespace Archetype
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_ENGINE_SIDE);
             // As in the original, m_BoundRoot is not tested for null.
             if (m_BoundRoot->IsLoaded())
-                UnloadEngineComponents(m_BoundRoot->EngineIndex);
+                HookUpEngineMaterials(m_BoundRoot->EngineIndex);
         }
     }
 

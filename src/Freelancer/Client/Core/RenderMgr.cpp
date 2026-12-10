@@ -356,13 +356,13 @@ HWND CreateGameWindow(const char* className, DisplaySettings* display, const cha
         RECT rc = {0, 0, width, height};
         x = CW_USEDEFAULT;
         y = CW_USEDEFAULT;
-        if (AdjustWindowRect(&rc, 0x2CA0000, FALSE))
+        if (AdjustWindowRect(&rc, GAME_WINDOWED_STYLE, FALSE))
             width = rc.right - rc.left;
         // The height is taken from the rect whether or not the call succeeded.
         height = rc.bottom - rc.top;
     }
 
-    g_RenderMgrWindow = CreateWindowExA(0, className, title, 0x2CA0000, x, y, width, height,
+    g_RenderMgrWindow = CreateWindowExA(0, className, title, GAME_WINDOWED_STYLE, x, y, width, height,
                                         nullptr, nullptr, instance, nullptr);
     return g_RenderMgrWindow;
 }
@@ -393,7 +393,7 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
         return;
     }
 
-    SetWindowLongA(hwnd, GWL_STYLE, 0x2ca0000);
+    SetWindowLongA(hwnd, GWL_STYLE, (LONG)GAME_WINDOWED_STYLE);
     SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, 0x27);
     RECT frame;
     frame.left = 0;

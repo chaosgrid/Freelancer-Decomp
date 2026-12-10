@@ -26,6 +26,9 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The most merged indices a cached wireframe may have; Build gives up above it.
+    const int MAX_WIRE_INDICES = 16000;
+
     // This file's lazily filled CI3DMathEngine (BuildFromWire, BuildFromMesh and
     // PartCache::Draw are its only users).
     CI3DMathEngine* g_PartCacheMath = nullptr;
@@ -493,22 +496,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
 
     IEngine* engine = DALib::g_Engine;
 
-    // Clear()'s body inlined.
-    if (this->m_Entries != nullptr)
-    {
-        unsigned* prefix = reinterpret_cast<unsigned*>(this->m_Entries) - 1;
-        unsigned count = *prefix;
-        unsigned index = 0;
-        for (; index < count; ++index)
-            (this->m_Entries + index)->Destroy();
-        operator delete(prefix);
-    }
-    operator delete(m_MergedIndices);
-    this->m_Entries = nullptr;
-    this->m_PartCount = 0;
-    m_TotalIndices = 0;
-    m_TotalVertices = 0;
-    m_MergedIndices = nullptr;
+    Clear();
 
     // The parts are cached in the instance's identity pose.
     Transform savedTransform;
@@ -616,8 +604,8 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     engine->SetInstanceMatrix(instance, &savedTransform);
     engine->UpdateInstance(instance, 0, nullptr);
 
-    // A SIGNED compare against 16000 indices.
-    if ((int)m_TotalIndices > 0x3E80)
+    // A SIGNED compare.
+    if ((int)m_TotalIndices > MAX_WIRE_INDICES)
     {
         g_Fdump(FDUMP_TRACE1,
               "%s(%d) : TRACE_1:General:%s",

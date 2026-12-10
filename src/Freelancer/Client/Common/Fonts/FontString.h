@@ -174,7 +174,8 @@ private:
     // Defined in FontString.cpp.
     void AppendGlyph(unsigned char glyph);
 
-    unsigned char m_Alloc04;    // the vector's allocator byte
+    // The original's glyph vector also holds an allocator byte that nothing reads; it is left
+    // out.
     unsigned char* m_GlyphFirst;  // vector<char> begin
     unsigned char* m_GlyphLast;   // end
     unsigned char* m_GlyphEnd;    // capacity end

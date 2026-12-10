@@ -74,18 +74,18 @@ namespace
     struct FXMeshRenderState
     {
         IRenderPipeline* Pipe;
-        int State;
+        D3DRENDERSTATETYPE State;
         int Saved;
 
-        explicit FXMeshRenderState(int inState)
+        explicit FXMeshRenderState(D3DRENDERSTATETYPE inState)
             : Pipe(DALib::g_Pipeline), State(inState), Saved(0)
         {
-            Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
+            Pipe->GetRenderState(State, &Saved);
         }
 
         ~FXMeshRenderState()
         {
-            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
+            Pipe->SetRenderState(State, Saved);
         }
     };
 
@@ -178,13 +178,12 @@ namespace
     // Retail: 0x004f6970
     Genresult DACOM_API CFLFXMesh::Render(void* camera)
     {
-        // D3DRS_ZWRITEENABLE (0xe) off.
-        FXMeshRenderState zWrite(0xe);
-        zWrite.Pipe->SetRenderState((D3DRENDERSTATETYPE)zWrite.State, 0);
+        // Depth writes off, depth test less-or-equal.
+        FXMeshRenderState zWrite(D3DRS_ZWRITEENABLE);
+        zWrite.Pipe->SetRenderState(zWrite.State, FALSE);
 
-        // D3DRS_ZFUNC (0x17) = D3DCMP_LESSEQUAL.
-        FXMeshRenderState zFunc(0x17);
-        zFunc.Pipe->SetRenderState((D3DRENDERSTATETYPE)zFunc.State, 4);
+        FXMeshRenderState zFunc(D3DRS_ZFUNC);
+        zFunc.Pipe->SetRenderState(zFunc.State, D3DCMP_LESSEQUAL);
 
         CMeshHolder::Render(camera, 0x100);
 

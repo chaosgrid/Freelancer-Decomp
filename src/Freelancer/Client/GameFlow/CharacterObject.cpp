@@ -56,6 +56,9 @@ namespace
 {
     char const g_ObjectDeformableCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\ObjectDeformable.cpp";
 
+    // rand()'s range onto [0, 1): 1 / 32768.
+    const float RAND_SCALE = 1.0f / 32768.0f;
+
     // ResolveBgcsContextToken's result buffer; every exit returns its address. That function is
     // its only reader and writer.
     char g_BgcsContextBuffer[256];
@@ -561,10 +564,10 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         }
     }
 
-    // One full step, then a random fraction (rand() / 32768) when it is above 0.
+    // One full step, then a random fraction when it is above 0.
     if (m_OwnScript != nullptr)
         m_OwnScript->AdvanceCurrent(1.0f);
-    float const random = (float)rand() * 3.0517578125e-05f;
+    float const random = (float)rand() * RAND_SCALE;
     if (m_OwnScript != nullptr && random > 0.0f)
         m_OwnScript->AdvanceCurrent(random);
 

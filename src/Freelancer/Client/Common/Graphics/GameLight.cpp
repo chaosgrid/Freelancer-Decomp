@@ -714,8 +714,13 @@ namespace
         g_LightTreeFree = treePrev;
     }
 
-    // The grid extent: 0x8ca0 from the static initializer, 0x30d40 once LightGridRebuild has
-    // run. LightGridReset halves it into the root's HalfSize.
+    // The grid's side length in world units: the static initializer's, then the one
+    // LightGridRebuild sets. The root's HalfSize is half of it.
+    int const LIGHT_GRID_INITIAL_EXTENT = 36000;
+    int const LIGHT_GRID_EXTENT = 200000;
+
+    // The grid extent: LIGHT_GRID_INITIAL_EXTENT from the static initializer, LIGHT_GRID_EXTENT
+    // once LightGridRebuild has run. LightGridReset halves it into the root's HalfSize.
     int g_LightGridExtent = 0;
 
     FLightGridNode* LightGridAllocTreeNode()
@@ -848,8 +853,8 @@ namespace
     // Retail: 0x00537c30
     void LightGridRebuildImpl()
     {
-        g_LightGridExtent = 0x30d40;
-        LightGridResetPools(0x186a0);
+        g_LightGridExtent = LIGHT_GRID_EXTENT;
+        LightGridResetPools(LIGHT_GRID_EXTENT / 2);
 
         for (CEngineLight* light = EngineLightGameListHead(); light != nullptr;
              light = EngineLightGameListNext(light))
@@ -867,12 +872,13 @@ namespace
     }
 } // namespace
 
-// The static initializer: extent 0x8ca0, halfSize 0x4650, pools threaded.
+// The static initializer: the initial extent, half of it as the root's HalfSize, pools
+// threaded.
 // Retail: 0x00537ba0
 bool LightGridStaticInit()
 {
-    g_LightGridExtent = 0x8ca0;
-    LightGridResetPools(0x4650);
+    g_LightGridExtent = LIGHT_GRID_INITIAL_EXTENT;
+    LightGridResetPools(LIGHT_GRID_INITIAL_EXTENT / 2);
     return true;
 }
 

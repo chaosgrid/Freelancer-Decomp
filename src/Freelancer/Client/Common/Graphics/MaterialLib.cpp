@@ -12,6 +12,7 @@
 #include "DACOM/IIDs.h"
 #include "DALib/DALib.h"
 #include "GameFlow/RoomControl.h"
+#include "Port/BitCast.h"
 #include "ReadFile/ReadFile.h"
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
@@ -224,7 +225,7 @@ namespace Archetype
         if (forceApply && entry->MaterialID != -1)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(
-                entry->MaterialID, nullptr, reinterpret_cast<void*>(0x3f800000));
+                entry->MaterialID, nullptr, BitCast<void*>(1.0f));
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
         }
 
@@ -268,7 +269,7 @@ namespace Archetype
         if (entry != nullptr && forceApply && entry->MaterialID != -1)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(
-                entry->MaterialID, nullptr, reinterpret_cast<void*>(0x3f800000));
+                entry->MaterialID, nullptr, BitCast<void*>(1.0f));
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
         }
         return entry;
@@ -311,7 +312,7 @@ namespace Archetype
         if (entry->MaterialID != -1)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(
-                entry->MaterialID, nullptr, reinterpret_cast<void*>(0x3f800000));
+                entry->MaterialID, nullptr, BitCast<void*>(1.0f));
             DALib::g_MaterialLib->ResolveTexturesGroup(entry->MaterialID, 0.0f);
         }
         LeaveCriticalSection(&g_MaterialCacheLock.Cs);
@@ -376,9 +377,6 @@ namespace Archetype
 // Types and helpers local to this file.
 namespace
 {
-    // Raised by RoomBatcherBegin, dropped by RoomBatcherEnd; nothing reads it.
-    unsigned char g_RoomBatchActive = 0;
-
     // The one IMaterialBatcherEvents of the client. While a room's opaque pass runs it is the
     // batcher's observer, and every queued record it flushes relights its object
     // (CRoomRuntime::LightObject) from the room and object stored with the record.
@@ -459,26 +457,25 @@ namespace
     }
 } // namespace
 
-// Observer on, the room pass flag up.
+// Observer on. The original also raises a room pass flag here and drops it in RoomBatcherEnd;
+// nothing reads it, so it is left out.
 // Retail: 0x0041a670
 void RoomBatcherBegin()
 {
     IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;
     if (batcher == nullptr)
         return;
-    g_RoomBatchActive = 1;
     batcher->SetBinOrder(1, 1);
     batcher->SetEvents(static_cast<IMaterialBatcherEvents*>(&g_RoomBatcherSink));
 }
 
-// Flag down, flush every bin (so the sink sees each record), observer off.
+// Flush every bin (so the sink sees each record), observer off.
 // Retail: 0x0041a6b0
 void RoomBatcherEnd()
 {
     IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;
     if (batcher == nullptr)
         return;
-    g_RoomBatchActive = 0;
     batcher->FlushAll(1);
     batcher->SetEvents(nullptr);
     batcher->SetBinOrder(1, -1);

@@ -593,12 +593,12 @@ void SetPlayerBaseID(unsigned baseID)
 }
 
 // Retail: 0x004c4da0
-bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned arg3,
-                               unsigned arg4)
+bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned isZone,
+                               unsigned isFaction)
 {
-    // lower_bound, then the key test. The third and fourth arguments are never read.
-    (void)arg3;
-    (void)arg4;
+    // lower_bound, then the key test. The id kind arguments are never read.
+    (void)isZone;
+    (void)isFaction;
     std::map<unsigned, unsigned char>::const_iterator const it = g_PlayerVisitMap.find(id);
     if (it == g_PlayerVisitMap.end())
         return false;

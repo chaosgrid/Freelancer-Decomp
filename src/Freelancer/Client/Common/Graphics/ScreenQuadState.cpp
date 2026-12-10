@@ -777,23 +777,9 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
                              static_cast<float>(rect[3]), halfH + halfH) == 0)
             return;
 
-        // The record append inlined.
         float const depthA = static_cast<float>(
             1.0 - static_cast<double>(cam->GetZNear()) * static_cast<double>(invDepth));
-        ScreenQuadBatchNode* const node = c->Current;
-        int const count = node->RecordCount;
-        node->RecordCount = count + 1;
-        if (count + 1 > node->RecordCapacity)
-        {
-            node->RecordCapacity = count + 1 + 0x20;
-            ScreenQuadRecord* const grown = static_cast<ScreenQuadRecord*>(
-                operator new((size_t)node->RecordCapacity * sizeof(ScreenQuadRecord)));
-            if (node->Records != nullptr)
-                memcpy(grown, node->Records, (size_t)count * sizeof(ScreenQuadRecord));
-            operator delete(node->Records);
-            node->Records = grown;
-        }
-        ScreenQuadRecord& rec = node->Records[count];
+        ScreenQuadRecord rec;
         rec.x0 = x0;
         rec.y0 = y0;
         rec.x1 = x1;
@@ -805,6 +791,7 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
         rec.u1 = clipU1;
         rec.v1 = clipV1;
         rec.ColorBits = argb;
+        AppendRecordToNode(c->Current, rec);
         return;
     }
 
@@ -884,9 +871,9 @@ unsigned long g_ScreenQuadCurrentListKey = 0xffffffff;
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 {
     // Three savers on the caller's pipeline, restored in reverse order at the end.
-    ScreenQuadRenderStateSaver const saverA(pipe, 0x88, 0);
-    ScreenQuadRenderStateSaver const saverB(pipe, 0x8b, -1);
-    ScreenQuadRenderStateSaver const saverC(pipe, 0x16, 1);
+    ScreenQuadRenderStateSaver const saverA(pipe, D3DRS_CLIPPING, FALSE);
+    ScreenQuadRenderStateSaver const saverB(pipe, D3DRS_AMBIENT, -1);
+    ScreenQuadRenderStateSaver const saverC(pipe, D3DRS_CULLMODE, D3DCULL_NONE);
 
     pipe->SetRenderState(D3DRS_LIGHTING, 0);
     pipe->SetRenderState(D3DRS_SPECULARENABLE, 0);
@@ -959,9 +946,9 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
-    ScreenQuadRenderStateSaver const saverA(DALib::g_Pipeline, 0x88, 0);
-    ScreenQuadRenderStateSaver const saverB(DALib::g_Pipeline, 0x8b, -1);
-    ScreenQuadRenderStateSaver const saverC(DALib::g_Pipeline, 0x16, 1);
+    ScreenQuadRenderStateSaver const saverA(DALib::g_Pipeline, D3DRS_CLIPPING, FALSE);
+    ScreenQuadRenderStateSaver const saverB(DALib::g_Pipeline, D3DRS_AMBIENT, -1);
+    ScreenQuadRenderStateSaver const saverC(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
 
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_SPECULARENABLE, 0);
@@ -987,10 +974,10 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
 
-    int savedStage0Type10 = 0;
-    int savedStage0Type11 = 0;
-    DALib::g_Pipeline->GetTextureStageState(0, 0x10, &savedStage0Type10);
-    DALib::g_Pipeline->GetTextureStageState(0, 0x11, &savedStage0Type11);
+    int savedMagFilter = 0;
+    int savedMinFilter = 0;
+    DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedMagFilter);
+    DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MINFILTER, &savedMinFilter);
 
     if (g_BigImageTilePointFilter != 0)
     {
@@ -998,8 +985,8 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
         DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
     }
 
-    ScreenQuadRenderStateSaver const saverD(DALib::g_Pipeline, 0x17, 8);
-    ScreenQuadRenderStateSaver const saverE(DALib::g_Pipeline, 0xe, 0);
+    ScreenQuadRenderStateSaver const saverD(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    ScreenQuadRenderStateSaver const saverE(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
 
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("image"));
 
@@ -1058,8 +1045,8 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     DALib::g_Pipeline->SetRenderState(D3DRS_COLORVERTEX, 0);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, savedStage0Type10);
-    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, savedStage0Type11);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, savedMagFilter);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, savedMinFilter);
 
     // The savers then restore in reverse order.
     Win3DPopProjection();

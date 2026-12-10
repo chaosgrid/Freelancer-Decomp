@@ -104,10 +104,11 @@ wchar_t* GetPlayerCharacterName();
 
 // The player's visit map (system / object id -> visit flags).
 // The id's flags into *outFlags; false (nothing written) when the id has no entry. All 33 call
-// sites pass four arguments. arg3 / arg4 are not read by the body; most callers pass (0, 0), the
-// zone lookups (1, 0) and two callers (0, 1). Their meaning is not known.
-bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned arg3,
-                               unsigned arg4);
+// sites pass four arguments. The last two mark the kind of id and are not read by the body: the
+// zone lookups pass (1, 0), two faction lookups (the player info reputation list and the
+// camera's affiliation pass) (0, 1), every other call (0, 0), one faction lookup included.
+bool GetPlayerVisitFlags(unsigned id, unsigned char* outFlags, unsigned isZone,
+                               unsigned isFaction);
 // Unless the entry already carries every bit of flags, store flags as the entry's value (a
 // store, not an OR) and, with notifyServer, send IServer::SetVisitedState one
 // {count 1, id, flags} record.

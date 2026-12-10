@@ -72,7 +72,6 @@ namespace
     bool g_GameflowMissionBriefing = false;
     // the base frame answers CLIENT_STATE_LAUNCHING, once
     bool g_GameflowStateFive = false;
-    bool g_GameflowQuit = false;              // answers CLIENT_STATE_QUIT; only ever zeroed
     float g_GameflowMsRemainder = 0.0f;        // the tick's sub-millisecond rest
     // The arrival caption's delay in milliseconds. Zeroed by EnterGameflowBase before it is read
     // there; its only other writer is GFScriptSequence::AddScript (SetGameflowArrivalDelayMs).
@@ -347,11 +346,11 @@ namespace
         SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
         TickClientSoundMixer(GetClientRoomCamera(), (float)dt);
 
+        // The original also answers CLIENT_STATE_QUIT on a flag that nothing sets; that test is
+        // left out.
         int result = CLIENT_STATE_STAY;
         if (g_GameflowMissionBriefing)
             result = CLIENT_STATE_MISSION_BRIEFING;
-        else
-            result = g_GameflowQuit ? CLIENT_STATE_QUIT : CLIENT_STATE_STAY;
         if (g_GameflowStateFive)
         {
             g_GameflowStateFive = false;
@@ -673,7 +672,6 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     RefreshLoadingProgress();
     g_GameflowMissionBriefing = false;
     g_GameflowStateFive = false;
-    g_GameflowQuit = false;
     RoomControlSetLandingPending(fromIntro ? 0 : 1);
     // The LocationController's keep-audio flag, which the next ApplyClientLocationAudio reads
     // and clears.

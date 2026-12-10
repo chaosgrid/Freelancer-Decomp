@@ -35,6 +35,10 @@ wchar_t const g_Pangram[] = L"In the beginning the Earth was without form and vo
 // The reference width factor (1/800) of the ComputeScaleDelta target.
 float const PANGRAM_WIDTH_SCALE = 0.00125f;
 
+// The 800 x 600 reference surface the font heights are designed for.
+int const REFERENCE_SURFACE_WIDTH = 800;
+double const REFERENCE_SURFACE_HEIGHT = 600.0;
+
 // The font list. At exit every font left in it is destroyed.
 std::list<CFontImp> g_FontList;
 
@@ -232,7 +236,7 @@ int CFontImp::ComputeScaleDelta()
     }
     bool const hadFont = m_Font != nullptr;
     int const oldHeight = m_RealizedHeight;
-    Realize((int)std::floor((double)m_FixedHeight * 600.0 + 0.5));
+    Realize((int)std::floor((double)m_FixedHeight * REFERENCE_SURFACE_HEIGHT + 0.5));
     int extent[2];
     MeasureString(extent, g_Pangram, -1);
     float const target = (float)((double)(unsigned)extent[0] *
@@ -262,7 +266,8 @@ int CFontImp::ComputeScaleDeltaByRatio()
     bool const hadFont = m_Font != nullptr;
     int const oldHeight = m_RealizedHeight;
     float const target = (float)MeasurePangramRatio(
-        (int)std::floor((double)m_FixedHeight * 600.0 + 0.5), 0x320);
+        (int)std::floor((double)m_FixedHeight * REFERENCE_SURFACE_HEIGHT + 0.5),
+        REFERENCE_SURFACE_WIDTH);
     int const delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
                                        (int)g_RenderSurfaceHeight, target);
     m_ScaleDeltaByWidth[surfaceWidth] = delta;

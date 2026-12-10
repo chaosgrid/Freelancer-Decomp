@@ -37,12 +37,12 @@
 // writer is FontDeviceReset, which bumps it and wraps 0 back to 1.
 int g_FontLayoutGeneration = 1;
 
-// NumberString paint kill switch; nothing sets it.
-unsigned char g_NumberStringPaintDisable = 0;
-
 // Types and helpers local to this file.
 namespace
 {
+
+// The 800-pixel reference width: a wider surface draws shadows and number glyphs at scale 2.
+int const REFERENCE_SURFACE_WIDTH = 800;
 
 // Defined further down in this file's second anonymous block; CFontStringChild::Paint uses both.
 unsigned NumberPackColor(unsigned char alpha, unsigned source);
@@ -496,7 +496,7 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
 
     // The shadow offset -- 2 above an 800-wide surface (signed), else 1.
     float const scale =
-        (float)((int)g_RenderSurfaceWidth > 0x320 ? 2 : 1);
+        (float)((int)g_RenderSurfaceWidth > REFERENCE_SURFACE_WIDTH ? 2 : 1);
     float originX = (float)std::floor((double)org->x);
     float const originY = (float)std::floor((double)org->y);
     int size[2];
@@ -1386,8 +1386,7 @@ void CFontStringChild::AssignText(wchar_t const* source, unsigned len)
 
 // Retail: 0x00414d10
 CNumberStringChild::CNumberStringChild()
-    : m_Alloc04(0)
-    , m_GlyphFirst(nullptr)
+    : m_GlyphFirst(nullptr)
     , m_GlyphLast(nullptr)
     , m_GlyphEnd(nullptr)
     , m_Font(nullptr)
@@ -1399,8 +1398,7 @@ CNumberStringChild::CNumberStringChild()
     , m_Height(0)
     , m_FaceCache(nullptr)
 {
-    // The original leaves the allocator byte as it finds it on the stack; here it starts at
-    // zero. Then SetShadow(1), called virtually.
+    // SetShadow(1), called virtually.
     SetShadow(1);
 }
 
@@ -1622,13 +1620,10 @@ void CNumberStringChild::Printf(char const* format, ...)
 // Retail: 0x004137a0
 void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
 {
-    // Only the origin is read; the two trailing arguments are not.
+    // Only the origin is read; the two trailing arguments are not. The original first tests a
+    // kill switch that nothing sets; that test is left out.
     (void)drawCtx;
     (void)drawArg;
-    if (g_NumberStringPaintDisable != 0)
-    {
-        return;
-    }
     if (m_GlyphFirst == nullptr || m_GlyphLast == m_GlyphFirst)
     {
         return;
@@ -1660,7 +1655,7 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
 
     ScreenQuadSetMaterialKey(FontAtlasMaterialKey());
     // The shadow offset / pixel scale -- 2 above an 800-wide surface (signed), else 1.
-    int const scaleInt = (int)g_RenderSurfaceWidth > 0x320 ? 2 : 1;
+    int const scaleInt = (int)g_RenderSurfaceWidth > REFERENCE_SURFACE_WIDTH ? 2 : 1;
     float const scale = (float)scaleInt;
     // The half-pixel offset is a double.
     FontStringDrawOrigin const* const org = static_cast<FontStringDrawOrigin const*>(origin);

@@ -36,6 +36,37 @@ namespace
 {
     char const* const g_MiscUtilCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\MiscUtil.cpp";
     char const* const g_FailedToLoadIDs = "%s(%d) : *** WARNING: Failed to load ids: %u";
+
+    // The string ids MiscUtilSprintf writes for its escapes. A variant table holds one copy of
+    // the names per variant digit (the `vN` suffix), STRIDE ids apart.
+
+    // resources.dll's second single-space string: a %s that names it writes nothing.
+    const unsigned SKIPPED_SPACE_IDS = 2;
+
+    // %F: the faction names ("Liberty Navy" first) and their variant table.
+    const unsigned FACTION_NAME_IDS_FIRST = 0x300ee;
+    const unsigned FACTION_NAME_COUNT = 100;
+    const unsigned FACTION_VARIANT_IDS_FIRST = 0x503e8;
+    const int FACTION_VARIANT_STRIDE = 100;
+
+    // %Z: the zone names ("Badlands" first) and their variant table, which starts with its own
+    // "Sector" and has the zone names right after it.
+    const unsigned ZONE_NAME_IDS_FIRST = 0x3fc58;
+    const unsigned ZONE_NAME_COUNT = 0xc7;
+    const unsigned ZONE_VARIANT_IDS_SECTOR = 0x50fa0;
+    const unsigned ZONE_VARIANT_IDS_FIRST = 0x50fa1;
+    const int ZONE_VARIANT_STRIDE = 200;
+
+    // %Z without a zone: a grid cell id up to GRID_CELL_MAX is written as a digit "0".."7"
+    // (IDS_ZERO on) from its low three bits and a letter "A".."H" from the next three.
+    const unsigned GRID_CELL_MAX = 0x3f;
+    const unsigned IDS_LETTER_A = 0x506;
+
+    // %I and %L: the installation ("Weapons Platform" first) and loot ("Escape Pod" first)
+    // names, 100 per variant.
+    const unsigned INSTALLATION_NAME_IDS_FIRST = 0x507d0;
+    const unsigned LOOT_NAME_IDS_FIRST = 0x50bb8;
+    const unsigned TYPE_NAME_COUNT = 100;
 } // namespace
 
 // Retail: 0x0041c940
@@ -90,9 +121,8 @@ int MiscUtilLoadMaterialLibrary(char const* file)
     unsigned long group = 0xffffffff;
     DAEngineCreateFilesystem(file, &fileSystem, nullptr);
     DALib::g_MaterialLib->LoadFromFileSystem(fileSystem, &group);
-    // The third argument is the bit pattern of 1.0f.
-    DALib::g_MaterialLib->ApplyVerifyGroup((int)group, nullptr,
-                                         reinterpret_cast<void*>(0x3f800000));
+    // The third argument carries 1.0f as its bit pattern.
+    DALib::g_MaterialLib->ApplyVerifyGroup((int)group, nullptr, BitCast<void*>(1.0f));
     DALib::g_MaterialLib->ResolveTexturesGroup((int)group, 0.0f);
     DAEngineReleaseFilesystem(&fileSystem);
     return (int)group;
@@ -269,7 +299,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             if (val == nullptr)
                 break;
             unsigned const ids = val->Value;
-            if (ids == 2)
+            if (ids == SKIPPED_SPACE_IDS)
                 break;
             MiscUtilAppendIDs(&cursor, end, ids);
             break;
@@ -342,10 +372,12 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                 break;
             }
             // The faction's variant name table.
-            unsigned const offset = name - 0x300ee;
-            if (offset >= 100)
+            unsigned const offset = name - FACTION_NAME_IDS_FIRST;
+            if (offset >= FACTION_NAME_COUNT)
                 break;
-            MiscUtilAppendIDs(&cursor, end, (unsigned)(variant * 100) + offset + 0x503e8);
+            MiscUtilAppendIDs(&cursor, end,
+                              (unsigned)(variant * FACTION_VARIANT_STRIDE) + offset +
+                                  FACTION_VARIANT_IDS_FIRST);
             break;
         }
 
@@ -388,29 +420,32 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                     MiscUtilAppendIDs(&cursor, end, (unsigned)zone->GetName());
                     break;
                 }
-                // No zone -- a grid cell id: IDS_SECTOR_PREFIX, IDS_BLANK, column, row.
-                if (zoneID > 0x3f)
+                // No zone -- a grid cell id: IDS_SECTOR_PREFIX, IDS_BLANK, digit, letter.
+                if (zoneID > GRID_CELL_MAX)
                     break;
                 MiscUtilAppendIDs(&cursor, end, IDS_SECTOR_PREFIX);
                 MiscUtilAppendIDs(&cursor, end, IDS_BLANK);
-                MiscUtilAppendIDs(&cursor, end, (zoneID & 7) + 0x514);
-                MiscUtilAppendIDs(&cursor, end, ((zoneID >> 3) & 7) + 0x506);
+                MiscUtilAppendIDs(&cursor, end, (zoneID & 7) + IDS_ZERO);
+                MiscUtilAppendIDs(&cursor, end, ((zoneID >> 3) & 7) + IDS_LETTER_A);
                 break;
             }
             if (zone != nullptr)
             {
-                unsigned const offset = (unsigned)zone->GetName() - 0x3fc58;
-                if (offset >= 0xc7)
+                unsigned const offset = (unsigned)zone->GetName() - ZONE_NAME_IDS_FIRST;
+                if (offset >= ZONE_NAME_COUNT)
                     break;
-                MiscUtilAppendIDs(&cursor, end, (unsigned)(variant * 200) + offset + 0x50fa1);
+                MiscUtilAppendIDs(&cursor, end,
+                                  (unsigned)(variant * ZONE_VARIANT_STRIDE) + offset +
+                                      ZONE_VARIANT_IDS_FIRST);
                 break;
             }
-            if (zoneID > 0x3f)
+            if (zoneID > GRID_CELL_MAX)
                 break;
-            MiscUtilAppendIDs(&cursor, end, (unsigned)(variant * 200) + 0x50fa0);
+            MiscUtilAppendIDs(&cursor, end,
+                              (unsigned)(variant * ZONE_VARIANT_STRIDE) + ZONE_VARIANT_IDS_SECTOR);
             MiscUtilAppendIDs(&cursor, end, IDS_BLANK);
-            MiscUtilAppendIDs(&cursor, end, (zoneID & 7) + 0x514);
-            MiscUtilAppendIDs(&cursor, end, ((zoneID >> 3) & 7) + 0x506);
+            MiscUtilAppendIDs(&cursor, end, (zoneID & 7) + IDS_ZERO);
+            MiscUtilAppendIDs(&cursor, end, ((zoneID >> 3) & 7) + IDS_LETTER_A);
             break;
         }
 
@@ -431,11 +466,11 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             if (val == nullptr)
                 break;
             unsigned const id = val->Value;
-            if (id >= 100)
+            if (id >= TYPE_NAME_COUNT)
                 break;
             unsigned const page = variant > 0 ? (unsigned)variant : 0;
-            unsigned const base = code == L'I' ? 0x507d0u : 0x50bb8u;
-            MiscUtilAppendIDs(&cursor, end, page * 100 + id + base);
+            unsigned const base = code == L'I' ? INSTALLATION_NAME_IDS_FIRST : LOOT_NAME_IDS_FIRST;
+            MiscUtilAppendIDs(&cursor, end, page * TYPE_NAME_COUNT + id + base);
             break;
         }
 

@@ -22,10 +22,6 @@
 #include <vector>
 #include <wchar.h>
 
-// Set to 1 when the string's grid does not fit the scratch bitmap (Rasterize). Nothing reads it;
-// it is volatile so that link-time optimisation keeps the store.
-volatile unsigned char g_AtlasSizeCheckFailed = 0;
-
 // Types and helpers local to this file.
 namespace
 {
@@ -89,7 +85,6 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
     }
 
     FontAtlasPage* const page = new FontAtlasPage();
-    memset(page, 0, sizeof(*page));
 
     // 16-bit 5/5/5/1.
     unsigned long format = 0;
@@ -256,6 +251,8 @@ unsigned FontAtlasMaterialKey()
     return g_AtlasMaterialKey;
 }
 
+// The store half of the key swap in ClientIMEFocus.cpp (ClientIMESwapFontMaterialKey), the
+// only writer.
 void FontAtlasSetMaterialKey(unsigned key)
 {
     g_AtlasMaterialKey = key;
@@ -289,15 +286,14 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
     unsigned checkW = (unsigned)rawW;
     unsigned checkH = (unsigned)rawH;
 
-    // With a zero argument both extents go to a power of two and must fit the scratch. On a
-    // miss g_AtlasSizeCheckFailed is set as well, which nothing reads.
+    // With a zero argument both extents go to a power of two and must fit the scratch. The
+    // original also sets a flag on a miss that nothing reads; it is left out.
     if (skipSizeCheck == 0)
     {
         checkW = RoundUpPow2(checkW);
         checkH = RoundUpPow2(checkH);
         if (checkW > g_AtlasMaxW || checkH > g_AtlasMaxH)
         {
-            g_AtlasSizeCheckFailed = 1;
             return 0;
         }
     }

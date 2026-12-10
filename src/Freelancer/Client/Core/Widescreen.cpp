@@ -5,6 +5,7 @@
 
 #include "Widescreen.h"
 #include "Globals.h"
+#include "RenderMgr.h"
 #include "NeuroNet/NNPreferences.h"
 #include "Render/PixelFormat.h"
 
@@ -48,14 +49,14 @@ namespace
     }
 
     // In a window the resolution is the client area; true when the window with the frame of
-    // the windowed style ApplyGameWindowLayout sets (0x2ca0000) fits the desktop's work area.
+    // the windowed style ApplyGameWindowLayout sets fits the desktop's work area.
     bool FitsWorkArea(int width, int height)
     {
         RECT workArea;
         if (!SystemParametersInfoA(SPI_GETWORKAREA, 0, &workArea, 0))
             return true;
         RECT frame = {0, 0, width, height};
-        AdjustWindowRectEx(&frame, 0x2ca0000, FALSE, 0);
+        AdjustWindowRectEx(&frame, GAME_WINDOWED_STYLE, FALSE, 0);
         return frame.right - frame.left <= workArea.right - workArea.left &&
                frame.bottom - frame.top <= workArea.bottom - workArea.top;
     }

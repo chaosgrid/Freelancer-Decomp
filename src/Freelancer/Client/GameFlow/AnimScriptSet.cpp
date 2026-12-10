@@ -48,45 +48,24 @@ void AnimScriptSet::Init()
     FillCursor = 0;
 }
 
+// The same stores as Init.
 // Retail: 0x00555a70
 void AnimScriptSet::Reset()
 {
-    Count = 0;
-    Names = nullptr;
-    Durations = nullptr;
-    Script = 0xffffffff;
-    LoadScript = 0xffffffff;
-    FillCursor = 0;
+    Init();
 }
 
+// The names, both arrays and the open script are released, then the set is empty again.
 // Retail: 0x00555a90
 void AnimScriptSet::Destroy()
 {
-    int index = 0;
-    for (index = 0; index < Count; ++index)
+    for (int index = 0; index < Count; ++index)
         MallocStrfree(&Names[index]);
-    if (Names != nullptr)
-    {
-        operator delete(Names);
-        Names = nullptr;
-    }
-    if (Durations != nullptr)
-    {
-        operator delete(Durations);
-        Durations = nullptr;
-    }
-    Count = 0;
+    operator delete(Names);
+    operator delete(Durations);
     if (Script != 0xffffffff)
-    {
         DALib::g_Anim->CloseScript(reinterpret_cast<void*>(Script));
-        Script = 0xffffffff;
-    }
-    Script = 0xffffffff;
-    LoadScript = 0xffffffff;
-    Count = 0;
-    Names = nullptr;
-    Durations = nullptr;
-    FillCursor = 0;
+    Init();
 }
 
 // Retail: 0x00555b20
