@@ -22,13 +22,12 @@
 // Pub.h). A single class-level macro cannot express "dllexport in both
 // modules", so these carry their own.
 //
-// freelancer.exe is the third such module: retail FreeLancer.exe exports its own copies
-// of the same inline members -- CDeadReckonedVector ordinals 6, 19, 29, 35, 43, 48, 49
-// (.text:0053f890..0053fad0), CRemotePhysicsSimulation 8, 21, 31, 36, 42, 44, 45, 46, 54
-// (.text:0053fcd0..00540300) -- so FREELANCER_EXPORTS (freelancer.vcxproj) selects
-// dllexport too. A member whose body is not compiled into the exe (only header-inline and
-// implicit members are) is merely declared there, and the exe's calls to it resolve
-// through Common.lib's import thunk -- as retail's did.
+// freelancer.exe is the third such module: the original FreeLancer.exe exports its own
+// copies of the same inline members of CDeadReckonedVector and CRemotePhysicsSimulation, so
+// FREELANCER_EXPORTS (freelancer.vcxproj) selects dllexport too. A member whose body is not
+// compiled into the exe (only header-inline and implicit members are) is merely declared
+// there, and the exe's calls to it resolve through Common.lib's import thunk, as in the
+// original.
 #if defined(COMMON_EXPORTS) || defined(SERVER_EXPORTS) || defined(FREELANCER_EXPORTS)
 #define SHARED_INLINE_API __declspec(dllexport)
 #else

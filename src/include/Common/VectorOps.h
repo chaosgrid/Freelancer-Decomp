@@ -5,9 +5,8 @@
 
 #pragma once
 
-// The original's Vector(float, float, float) constructor (thiscall, RET 0xc,
-// returns this). Not exported. A function here because Vector stays an aggregate
-// (Math3D.h).
+// The original's Vector(float, float, float) constructor; not exported. A function here
+// because Vector stays an aggregate (Math3D.h).
 inline void Vec3Assign(Vector* dst, float x, float y, float z)
 {
     dst->x = x;
@@ -15,11 +14,10 @@ inline void Vec3Assign(Vector* dst, float x, float y, float z)
     dst->z = z;
 }
 
-// FUN_062e25f0, __cdecl(Out, A, B): Out = A x B, returns Out. 3 call sites, all in
-// BuildOrientationBasis.
-// Precision (062e25f8-062e2627): each product pair and its FSUBP stay on the x87 stack and
-// all three components are computed before the first FSTP float, so each component rounds
-// once and Out may alias A or B.
+// out = a x b, returns out. Used by BuildOrientationBasis.
+// Precision: each product pair and its difference stay in double and all three components
+// are computed before the first store, so each component rounds to float once and out may
+// alias a or b.
 inline Vector* VecCross3(Vector* out, Vector const* a, Vector const* b)
 {
     double const x = (double)a->y * b->z - (double)a->z * b->y;
@@ -31,11 +29,9 @@ inline Vector* VecCross3(Vector* out, Vector const* a, Vector const* b)
     return out;
 }
 
-// FUN_062e1680, __cdecl(Out, Src), returns Out: Out = Src / |Src|, or zero when |Src| <=
-// 0.01f (DAT_0639e6b8). 8 callers. Precision (.text:062e1680-062e1723): Src is copied to
-// three float locals, (z*z + y*y) + x*x, FSQRT and the reciprocal (FDIVR 1.0f) stay on the
-// x87 stack, the gate is `FCOM 0.01f; TEST AH,0x41; JNZ` (less, equal or unordered ->
-// zero), and each component is `local * inv` FSTP'd to float.
+// out = src / |src|, or zero when |src| <= 0.01f or is NaN; returns out. Precision: src is
+// copied to three float locals; (z*z + y*y) + x*x, its square root and the reciprocal stay in
+// double, and each component is local * inv rounded to float.
 inline Vector* VecNormalize3(Vector const* src, Vector* out)
 {
     float x = src->x;
@@ -61,11 +57,9 @@ inline Vector* VecNormalize3(Vector const* src, Vector* out)
     return out;
 }
 
-// FUN_062e4f20, __cdecl(A, B): Euclidean distance between two points. 062e4f28-062e4f4e: the three
-// FSUBs stay on the x87 stack, the sum is (dx*dx + dz*dz) + dy*dy, FSQRT, and the
-// result is returned in ST0 UNROUNDED -- hence double. Callers: 0x062cf724
-// (GuideBehavior, FSTP float at once) and 0x062e83ac (IUStateGraph, which FCOMs the
-// unrounded value before storing it).
+// Euclidean distance between two points. The three differences stay in double, the sum is
+// (dx*dx + dz*dz) + dy*dy, and the result is returned unrounded -- hence double. GuideBehavior
+// rounds it at once; the state graph code compares the unrounded value before storing it.
 inline double Distance3(Vector const* a, Vector const* b)
 {
     double const DX = (double)a->x - b->x;
@@ -74,9 +68,9 @@ inline double Distance3(Vector const* a, Vector const* b)
     return std::sqrt((DX * DX + DZ * DZ) + DY * DY);
 }
 
-// OrientedBox: the 15-float box (Center, the three axes as columns of the owning rotation,
-// HalfExtent) RayOrientedBoxIntersect (FUN_062dfd80) takes and FUN_062e04c0 (OBBIntersect,
-// file-local in src/Game/Common/AI/AIRaycast.cpp) tests pairwise.
+// OrientedBox: the box (center, the three axes as columns of the owning rotation, halfExtent)
+// that RayOrientedBoxIntersect takes and OBBIntersect (file-local in
+// src/Game/Common/AI/AIRaycast.cpp) tests pairwise.
 struct OrientedBox
 {
     Vector center;
@@ -86,15 +80,14 @@ struct OrientedBox
     Vector halfExtent;
 };
 
-// FUN_062e1730, __cdecl(Out, A, B). Callers .text:062cd287 (FollowBehavior) and 062d7abd.
-// Out = normalize(B) * (|A| * clamp(dot(normalize(A), normalize(B)), -1, 1)): A's length
-// projected onto B's direction, as a vector along B. Retail name unknown.
-// Precision (.text:062e1730-062e18ec): A is normalised with a
-// double inverse (both lengths are sqrt((y*y + z*z) + x*x), gate `> 0.01f`, else zero); B's
-// inverse is FSTP float, B.z * inv FSTP float, while B.x * inv and B.y * inv stay on the FPU;
-// Dot = (A.y*b.y + b.z*A.z) + b.x*A.x on the FPU, clamped (above 1.0f -> 1.0f, below -1.0f ->
-// -1.0f, NaN kept); Mag = sqrt((x*x + y*y) + z*z) of the original A FSTP float; Scale =
-// float(Mag * Dot); Out = (b.x * Scale, b.y * Scale, float(b.z) * Scale), each FSTP float.
+// out = normalize(b) * (|a| * clamp(dot(normalize(a), normalize(b)), -1, 1)): a's length
+// projected onto b's direction, as a vector along b. Used by FollowBehavior. The original name
+// is not known.
+// Precision: a is normalised with a double inverse (lengths gated at > 0.01f, else zero); b's
+// inverse is rounded to float, b.z * inv is rounded to float while b.x * inv and b.y * inv
+// stay in double; the dot product stays in double and is clamped (NaN kept);
+// |a| = sqrt((x*x + y*y) + z*z) of the original a is rounded to float; scale =
+// float(|a| * dot); each output component is rounded to float once.
 inline Vector* VecCosineProject3(Vector* out, Vector const* a, Vector const* b)
 {
     Vector normA;
@@ -130,19 +123,14 @@ inline Vector* VecCosineProject3(Vector* out, Vector const* a, Vector const* b)
     return out;
 }
 
-// FUN_062e1e20, __cdecl(Basis, A, B): the angle between Basis's z column (Basis[0..2].z,
-// `FLD [EAX+8]` / `[EAX+0x14]` / `[EAX+0x20]`) and normalize(A - B), as
-// fabs(acos(clamp(dot, -1, 1))); the clamp is two compare-and-store steps. Constants
-// DAT_06399404 = -1.0f, DAT_06399408 = 0.0f, DAT_0639a1d0 = 1.0f. Basis stays a raw
-// 3-Vector array (no owning type confirmed). Caller: BuzzBehavior.
+// The angle between basis's z column and normalize(a - b), as fabs(acos(clamp(dot, -1, 1)));
+// the clamp is two compare-and-store steps. Used by BuzzBehavior.
 //
-// Precision (.text:062e1e20-062e1f3e): the normalization is inlined, not VecNormalize3:
-// D = A - B (each FSTP float); Len =
-// sqrt((D.z*D.z + D.x*D.x) + D.y*D.y) unrounded; above 0.01f (TEST AH,0x41 + JNZ) Inv =
-// (float)(1.0 / Len) and N = Inv * D stays on the x87 stack, else N = 0. Dot =
-// (float)((N.z*Basis[2].z + N.y*Basis[1].z) + N.x*Basis[0].z) (the FXCH chain at
-// 062e1ec6-062e1ee5); > 1.0f -> 1.0f, else < -1.0f (TEST AH,0x5 + JP keeps >=) -> -1.0f;
-// returns FABS(_CIacos(Dot)) in ST0, i.e. a double the callers FCOMP unrounded.
+// Precision: the normalisation is its own, not VecNormalize3: d = a - b, each component
+// rounded to float; len = sqrt((d.z*d.z + d.x*d.x) + d.y*d.y) unrounded; above 0.01f,
+// inv = (float)(1.0 / len) and n = inv * d stays in double, else n = 0.
+// dot = (float)((n.z*basis[2].z + n.y*basis[1].z) + n.x*basis[0].z), clamped to [-1, 1]; the
+// result is a double the callers compare unrounded.
 inline double AngleToBasisZColumn3(Matrix const* basis, Vector const* a, Vector const* b)
 {
     float const dx = a->x - b->x;

@@ -1,4 +1,4 @@
-// The base types of the pub::AI contract layer: the global enums (FORMATION_RTYPE, GotoKind,
+// The base types of the pub::AI contract layer: the global enums (FormationRtype, GotoKind,
 // FormationExitMode), the pub::AI op, result, scan and priority enums, and GSplinePath.
 //
 // Used by Personality.h, DirectiveOps.h and PubAI.h.
@@ -13,15 +13,14 @@
 // (Content/Server/RPC).
 
 #include "INIReader.h" // Vector
-#include "Csys.h" // Matrix (DirectiveFaceOp)
+#include "Csys.h" // Matrix (CDirectiveFaceOp)
 #include <cstddef>
 #include <cstdint>
 
 typedef unsigned int Uint;
 
-// FORMATION_RTYPE is a global enum in retail (mangled without scope, e.g.
-// ?add_formation_follower@CShip@@QAE?AW4FORMATION_RTYPE@@PAUIObjRW@@@Z). Enumerator names
-// are the port's; the values are those CShip::add/remove_formation_follower return.
+// A global enum, as in the original. Enumerator names are the port's; the values are those
+// CShip::AddFormationFollower / RemoveFormationFollower return.
 enum FormationRtype  // retail: FORMATION_RTYPE
 {
     FORMATION_RTYPE_OK = 0,
@@ -30,20 +29,20 @@ enum FormationRtype  // retail: FORMATION_RTYPE
     FORMATION_RTYPE_NOT_FOUND = -3
 };
 
-// DirectiveGotoOp::m_GotoKind (+0x0C), mirrored into GotoBehavior::m_GotoKind (+0x2f4):
-// GotoBehavior::OnApplyDirective (LAB_062fe670) switches on it; Content's [ObjList] Goto
-// directives write object / point / spline. The ctor leaves 3, which no directive carries.
+// CDirectiveGotoOp::GotoKind, mirrored into CGotoBehavior::m_GotoKind:
+// CGotoBehavior::OnApplyDirective switches on it; Content's [ObjList] Goto directives write
+// object / point / spline. The constructor leaves GOTO_KIND_NONE, which no directive carries.
 enum GotoKind
 {
-    GOTO_KIND_OBJECT = 0,   // watch the object DirectiveGotoOp::TargetId names
-    GOTO_KIND_POINT = 1,    // fly to DirectiveGotoOp::Destination
-    GOTO_KIND_SPLINE = 2,   // follow the spline of DirectiveGotoOp::SplineP0..m_P3
-    GOTO_KIND_NONE = 3,     // the ctor value; OnApplyDirective rejects it
+    GOTO_KIND_OBJECT = 0,   // watch the object CDirectiveGotoOp::TargetID names
+    GOTO_KIND_POINT = 1,    // fly to CDirectiveGotoOp::Destination
+    GOTO_KIND_SPLINE = 2,   // follow the spline of CDirectiveGotoOp::SplineP0X..SplineP3Z
+    GOTO_KIND_NONE = 3,     // the constructor value; OnApplyDirective rejects it
 };
 
-// pub::AI::Personality::FormationUseStruct::formationExitMode (+0x44), the [FormationBlock]
+// pub::AI::Personality::FormationUseStruct::FormationExitMode, the [FormationBlock]
 // formation_exit_mode keyword Content's pilot-personality loader maps (default 5);
-// BaseFollowerBehavior::UpdateTickPayload switches on it.
+// CBaseFollowerBehavior::UpdateTickPayload switches on it.
 enum FormationExitMode
 {
     FORMATION_EXIT_BREAK_AWAY_FROM_CENTER = 0,             // BREAK_AWAY_FROM_CENTER
@@ -59,8 +58,8 @@ namespace pub { namespace AI {
 // Enums
 // ============================================================================
 
-// OP_TYPE: the literal each BaseOp-derived default ctor stores at +4 (e.g.
-// DirectiveGotoOp::DirectiveGotoOp @ 0x7AE20 sets 3); 0-21, no gaps.
+// The value each CBaseOp-derived default constructor stores in OperationType (e.g.
+// CDirectiveGotoOp stores OP_TYPE_DIRECTIVE_GOTO_OP); 0-21, no gaps.
 enum OpType  // retail: OP_TYPE
 {
     OP_TYPE_SET_PERSONALITY_PARAMS          = 0,
@@ -87,17 +86,17 @@ enum OpType  // retail: OP_TYPE
     OP_TYPE_DIRECTIVE_CANCEL_OP              = 21,
 };
 
-// OP_RTYPE: enumerator names are the port's, from the retail return sites (the values are
-// consumed only by Content.dll):
+// Enumerator names are the port's, from the return sites (the values are consumed only by
+// Content.dll):
 //   0  Server SubmitState: personality applied / user zone cleared (mode 2).
 //   1  Server SubmitDirective: directive accepted (forwarded to the player's client or set
-//      on the AI); Common IBehaviorManager::set_directive_priority (0x062d3e80): priority
-//      stored on the current directive. Not a failure.
+//      on the AI); Common IBehaviorManager::SetDirectivePriority: priority stored on the
+//      current directive. Not a failure.
 //   2  Server SubmitDirective: the AI already has a current directive.
-//   3  Common set_directive_priority: there is no current directive to change.
+//   3  Common SetDirectivePriority: there is no current directive to change.
 //   4  bad id in both Server functions, and every SubmitState zone / flag / unknown-op
 //      exit -- mixed meaning, so unnamed.
-//   5  SubmitDirective: op failed validate(), no object, not a CSimple, or no behavior
+//   5  SubmitDirective: op failed Validate(), no object, not a CSimple, or no behavior
 //      for this op.
 enum OpRtype  // retail: OP_RTYPE
 {
@@ -125,9 +124,8 @@ enum DirectivePriority
     DIR_PRI_CRITICAL = 4,
 };
 
-// The eight ContentCallback enums (CSNType, FollowStatusType, ...) are nested in
-// pub::AI::ContentCallback below: retail mangles them `W4CSNType@123@`, i.e.
-// CSNType in ContentCallback in AI in pub.
+// The eight CContentCallback enums (CSNType, FollowStatusType, ...) are nested in
+// pub::AI::CContentCallback, as in the original.
 
 // ============================================================================
 // Forward declarations for nested Personality structs
@@ -141,13 +139,11 @@ struct CDirectiveCallback;
 // GSplinePath — spline path for AI navigation
 // ============================================================================
 
-// Retail exports only two members, both ICF-folded:
-//   ctor      .text:06261260  `MOV EAX,this; RET` -- initialises nothing.
-//   operator= .text:06274100  shared with Csys::operator=: a flat 12-dword copy, so size 0x30.
-// No retail module imports either, so the field layout is not recovered.
+// The original exports only two members: a constructor that initialises nothing and a flat
+// 12-dword copy assignment. No module uses either, so the fields are not known.
 struct COMMON_API GSplinePath
 {
-    uint32_t Opaque[12];   // +0x00 .. +0x2F  meaning not recovered
+    uint32_t Opaque[12];   // meaning not known
 
     GSplinePath();
     GSplinePath& operator=(GSplinePath const& other);

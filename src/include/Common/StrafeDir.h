@@ -1,7 +1,7 @@
 // StrafeDir, the direction of a ship's sideways thrust: none, left, right, up or down.
 //
-// The argument of IBehaviorManager::update_current_behavior_slide_strafe_burst, of
-// ThrustManager::SetStrafeDir, CShip::set_strafe_dir and IObjInspect::get_strafe_dir, and of the
+// The argument of IBehaviorManager::UpdateCurrentBehaviorSlideStrafeBurst, of
+// ThrustManager::SetStrafeDir, CShip::SetStrafeDir and IObjInspect::GetStrafeDir, and of the
 // client's SetPlayerStrafeBurst. Declared outside Equip.h so that headers which only
 // name the type need not include the equipment classes.
 //

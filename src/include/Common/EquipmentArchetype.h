@@ -9,7 +9,8 @@
 
 namespace Archetype
 {
-    // Thin: Root + equipment scalars. sizeof 0x70. Leaf classes for alloc_equip switch.
+    // Base archetype of every equipment item: the root archetype plus the volume, container and
+    // loot values.
     struct COMMON_API CEquipmentArchetype : public CRootArchetype  // retail: Equipment
     {
     public:
@@ -22,25 +23,23 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        // Base default 0 (unnamed HpAttachmentType value). Overridden by many leaves.
+        // The base returns HP_TYPE_NONE. Many subclasses override it.
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
-        // Slots 7-9 of retail's Equipment vftable (.rdata:0639988c..06399894).
-        // Slot 7 (+0x1c). Base 0x1260 (ICF body `MOV EAX,ECX; RET`): the item is its own loot.
+        // The base returns this: the item is its own loot.
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
-        // Slot 8 (+0x20). Base 0xc5390 (ICF body `XOR EAX,EAX; RET`): no cargo pod.
+        // The base returns null: no cargo pod.
         virtual CCargoPodArchetype* GetPodAppearance();  // retail: get_pod_appearance
-        // Slot 9 (+0x24). Base 0x3ba00 (ICF body `XOR AL,AL; RET`); AttachedEquipment says true.
+        // The base returns false; CAttachedEquipmentArchetype returns true.
         virtual bool IsAttached() const;  // retail: is_attached
 
         float Volume;
-        bool UseCount;               // +0x60 default true
-        int UnitsPerContainer;        // +0x64 default 1
-        IDString TractoredExplosion; // +0x68 tractored_explosion
-        bool Lootable;               // +0x6C lootable, default true
+        bool UseCount;               // default true
+        int UnitsPerContainer;        // default 1
+        IDString TractoredExplosion; // tractored_explosion
+        bool Lootable;               // lootable, default true
     };
 
-    // sizeof 0x70 same as Equipment. listing ctor 0x94460 / LoadEquipment 0x97c50:
-    // Equipment::Equipment then LootCrate vtable; get_class_type 8. No read/load override.
+    // Archetype of a loot crate: a plain equipment archetype with its own class type.
     struct COMMON_API CLootCrateArchetype : public CEquipmentArchetype  // retail: LootCrate
     {
     public:
@@ -52,7 +51,8 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
     };
 
-    // sizeof 0x88. LoadEquipment operator_new / ctor 0x95310. listing AttachedEquipment::read 0x953b0.
+    // Base archetype of equipment mounted on a hardpoint: separation explosion, debris, impulses,
+    // child hardpoint and toughness.
     // retail: AttachedEquipment
     struct COMMON_API CAttachedEquipmentArchetype : public CEquipmentArchetype
     {
@@ -63,19 +63,19 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual bool IsAttached() const;  // retail: is_attached
 
-        // Retail Archetype::AttachedEquipment::operator=, one of the "inherit=" shape-copy
-        // family driven by Equipment::InheritFrom (FUN_062f3ea0's dispatch).
+        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
         CAttachedEquipmentArchetype& operator=(CAttachedEquipmentArchetype const& other);
 
         IDString SeparationExplosion;
         IDString DebrisType;
         float ChildImpulse;
         float ParentImpulse;
-        CacheString HPChild;           // +0x80  INI HP_child string; not engine bind
+        CacheString HPChild;           // INI HP_child string; not an engine binding
         int Toughness;
     };
 
-    // sizeof 0xa0. ctor 0x96010. Parent of Gun / MineDropper / CMDropper. listing read 0x960f0.
+    // Base archetype of the launchers: CGunArchetype, CMineDropperArchetype and
+    // CCounterMeasureDropperArchetype.
     struct COMMON_API CLauncherArchetype : public CAttachedEquipmentArchetype  // retail: Launcher
     {
     public:
@@ -84,19 +84,18 @@ namespace Archetype
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
-        // Retail Archetype::Launcher::operator=, part of the "inherit=" shape-copy family;
-        // see Equipment::InheritFrom.
+        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
         CLauncherArchetype& operator=(CLauncherArchetype const& other);
 
         float DamagePerFire;
         float PowerUsage;
         float RefireDelay;
         float MuzzleVelocity;
-        IDString ProjectileArchetype;    // +0x98  CELauncher GetEquipment
+        IDString ProjectileArchetype;    // CELauncher looks it up with GetEquipment
         CacheString UseAnimation;
     };
 
-    // sizeof 0x80. CEPower reads Capacity @ +0x70 / thrustCapacity @ +0x78.
+    // Archetype of a power plant (CEPower).
     struct COMMON_API CPowerArchetype : public CEquipmentArchetype  // retail: Power
     {
     public:
@@ -129,14 +128,14 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        // INI keys from Engine::read (0x062950b0).
-        float ThrustMultiplier;           // +0x70  max_force; GetThrust multiplies by this
-        float LinearDrag;                 // +0x74  GetLinearDrag returns this; GetCruiseDrag adds CRUISE_DRAG
-        float PowerDrawFactor;            // +0x78  power_usage; GetPowerDraw multiplies abs(throttle) by this
-        float CruisePowerUsage;           // +0x7c  cruise_power_usage; GetCruisePowerDraw returns this
-        float CruiseChargeTime;           // +0x80  cruise_charge_time; EngageCruise seeds the charge timer
-        bool Indestructible;             // +0x84  indestructible
-        float ReverseFraction;            // +0x88  reverse_fraction; GetThrust uses ONLY when throttle < 0
+        // INI keys from Read.
+        float ThrustMultiplier;           // max_force; GetThrust multiplies by this
+        float LinearDrag;                 // GetLinearDrag returns this; GetCruiseDrag adds g_CruiseDrag
+        float PowerDrawFactor;            // power_usage; GetPowerDraw multiplies abs(throttle) by this
+        float CruisePowerUsage;           // cruise_power_usage; GetCruisePowerDraw returns this
+        float CruiseChargeTime;           // cruise_charge_time; EngageCruise seeds the charge timer
+        bool Indestructible;             // indestructible
+        float ReverseFraction;            // reverse_fraction; GetThrust uses ONLY when throttle < 0
     };
 
     struct COMMON_API CArmorArchetype : public CEquipmentArchetype  // retail: Armor
@@ -148,12 +147,12 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        // Retail Archetype::Armor::operator=, part of the
-        // "inherit=" shape-copy family -- reused verbatim for RepairDroid/RepairKit/
-        // ShieldBattery too (same Equipment+1-field shape); see Equipment::InheritFrom.
+        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read, also for
+        // CRepairDroidArchetype, CRepairKitArchetype and CShieldBatteryArchetype (the same
+        // shape: one field after the equipment base).
         CArmorArchetype& operator=(CArmorArchetype const& other);
 
-        float HitPtsScale;   // +0x70  hit_pts_scale, default 1
+        float HitPtsScale;   // hit_pts_scale, default 1
     };
 
     struct COMMON_API CShieldArchetype : public CAttachedEquipmentArchetype  // retail: Shield
@@ -167,17 +166,16 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
     };
 
+    // Archetype of a shield generator.
     // retail: ShieldGenerator
-    // Retail size 0xb8.
     struct COMMON_API CShieldGeneratorArchetype : public CAttachedEquipmentArchetype
     {
     public:
         explicit CShieldGeneratorArchetype(ICliObj* companion = nullptr);
-        // 0xe240 (??0ShieldGenerator@Archetype@@QAE@ABU01@@Z): memberwise, the hp_shield_type
-        // array copied into a block of exactly its size (retail's VC6 vector copy ctor).
+        // Memberwise; the hp_shield_type array is copied into a block of exactly its size.
         CShieldGeneratorArchetype(CShieldGeneratorArchetype const& other);
-        // 0xe3c0: Root::operator= and every scalar inline, then the VC6 vector operator= on
-        // the hp_shield_type array (capacity kept when it suffices).
+        // CRootArchetype::operator= and every scalar, then a vector assignment of the
+        // hp_shield_type array (capacity kept when it suffices).
         CShieldGeneratorArchetype& operator=(CShieldGeneratorArchetype const& other);
         virtual ~CShieldGeneratorArchetype();
         virtual bool Read(INIReader& reader);  // retail: read
@@ -188,20 +186,19 @@ namespace Archetype
         int GetNumberOfHPTypes() const;  // retail: get_number_of_hp_types
         HPAttachmentType GetHPTypeByIndex(int index) const;  // retail: get_hp_type_by_index
 
-        unsigned HPType;              // +0x88  hp_type (single), default 5 = HP_TYPE_SHIELD_GENERATOR
-        IDString ShieldType;         // +0x8c  shield_type
+        unsigned HPType;              // hp_type (single), default HP_TYPE_SHIELD_GENERATOR
+        IDString ShieldType;         // shield_type
         float RegenerationRate;
         float MaxCapacity;
         float ConstantPowerDraw;
         float RebuildPowerDraw;
         float OfflineThreshold;
         float OfflineRebuildTime;
-        // +0xa8 the allocator byte of retail's VC6 vector<unsigned> hp_shield_type (+0xa8..+0xb7):
-        // read (062f5bc1) and operator= pass +0xa8 as the vector, the ctor stores the byte from a
-        // stack allocator and the copy ctor copies it. Zero in the port.
+        // The allocator byte of the original's hp_shield_type vector; the copy constructor
+        // copies it. Zero in the port.
         unsigned char HPShieldTypesAllocator;
-        // +0xac/+0xb0/+0xb4: malloc'd [begin,end,cap) array of hp_shield_type ids (retail
-        // VC6 vector<unsigned>, doubling growth). ~ShieldGenerator frees hpShieldTypesBegin.
+        // malloc'd [begin, end, cap) array of hp_shield_type ids, growing by doubling. The
+        // destructor frees HPShieldTypesBegin.
         unsigned* HPShieldTypesBegin;
         unsigned* HPShieldTypesEnd;
         unsigned* HPShieldTypesCap;
@@ -228,11 +225,11 @@ namespace Archetype
     {
     public:
         explicit CGunArchetype(ICliObj* companion = nullptr);
-        // 0xea00 (??0Gun@Archetype@@QAE@ABU01@@Z): memberwise, the hp_gun_type array copied
-        // into a block of exactly its size (retail's VC6 vector copy ctor).
+        // Memberwise; the hp_gun_type array is copied into a block of exactly its size.
         CGunArchetype(CGunArchetype const& other);
-        // 0xebe0: Root::operator= and every scalar inline, then the VC6 vector operator= on the
-        // hp_gun_type array (capacity kept when it suffices), then +0xcc / +0xd0.
+        // CRootArchetype::operator= and every scalar, then a vector assignment of the
+        // hp_gun_type array (capacity kept when it suffices), then RangeCached and
+        // CachedMunitionRange.
         CGunArchetype& operator=(CGunArchetype const& other);
         ~CGunArchetype();
         virtual bool Read(INIReader& reader);  // retail: read
@@ -244,8 +241,8 @@ namespace Archetype
         float GetMunitionRange() const;  // retail: get_munition_range
         int GetNumberOfHPTypes() const;  // retail: get_number_of_hp_types
 
-        float DispersionAngle;            // +0xa0  degrees * 0.01745329
-        float TurnRate;                   // +0xa4  ctor 15 deg in rad
+        float DispersionAngle;            // radians (degrees * 0.01745329)
+        float TurnRate;                   // radians, default 15 degrees
         float AzimuthMin;
         float AzimuthMax;
         float ElevationMin;
@@ -253,18 +250,16 @@ namespace Archetype
         bool AzimuthValid;
         bool ElevationValid;
         bool AutoTurret;
-        // +0xbc the allocator byte of retail's VC6 vector<unsigned> hp_gun_type (+0xbc..+0xcb):
-        // read (062f65e6) and operator= pass +0xbc as the vector, the ctor stores the byte from a
-        // stack allocator and the copy ctor copies it. Zero in the port. Aligned to 4 like the
-        // vector object it stands for, so +0xbb stays alignment padding.
+        // The allocator byte of the original's hp_gun_type vector; the copy constructor copies
+        // it. Zero in the port. Aligned to 4 like the vector object it stands for.
         alignas(4) unsigned char HPGunTypesAllocator;
-        // +0xc0/+0xc4/+0xc8: malloc'd [begin,end,cap) array of hp_gun_type ids (retail
-        // VC6 vector<unsigned>, doubling growth). ~Gun frees hpGunTypesBegin.
+        // malloc'd [begin, end, cap) array of hp_gun_type ids, growing by doubling. The
+        // destructor frees HPGunTypesBegin.
         unsigned* HPGunTypesBegin;
         unsigned* HPGunTypesEnd;
         unsigned* HPGunTypesCap;
-        mutable bool RangeCached;              // +0xcc  get_munition_range() memoized-flag
-        mutable float CachedMunitionRange;      // +0xd0  get_munition_range() cached result
+        mutable bool RangeCached;              // GetMunitionRange() memoized flag
+        mutable float CachedMunitionRange;      // GetMunitionRange() cached result
 
         HPAttachmentType GetHPTypeByIndex(int index) const;  // retail: get_hp_type_by_index
     };
@@ -281,8 +276,8 @@ namespace Archetype
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
     };
 
+    // Archetype of a counter-measure dropper.
     // retail: CounterMeasureDropper
-    // Retail size 0xa4.
     struct COMMON_API CCounterMeasureDropperArchetype : public CLauncherArchetype
     {
     public:
@@ -296,7 +291,7 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        float AIRangeSq;   // +0xa0  ai_range, squared on read; default 0
+        float AIRangeSq;   // ai_range, squared on read; default 0
     };
 
     struct COMMON_API CScannerArchetype : public CEquipmentArchetype  // retail: Scanner
@@ -312,9 +307,9 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        float PowerThreshold;         // +0x70  power_usage, cargo scan power check
-        float RadarRange;             // +0x74  range, GetRadarRange scan range multiplier
-        float CargoScanRange;         // +0x78  cargo_scan_range, GetCargoScanRange
+        float PowerThreshold;         // power_usage, cargo scan power check
+        float RadarRange;             // range, GetRadarRange scan range multiplier
+        float CargoScanRange;         // cargo_scan_range, GetCargoScanRange
     };
 
     struct COMMON_API CLightArchetype : public CEquipmentArchetype  // retail: Light
@@ -328,8 +323,8 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
-        bool AlwaysOn;       // +0x70  always_on, default true
-        bool DockingLight;   // +0x71  docking_light, default false
+        bool AlwaysOn;       // always_on, default true
+        bool DockingLight;   // docking_light, default false
     };
 
     struct COMMON_API CTractorArchetype : public CEquipmentArchetype  // retail: Tractor
@@ -345,8 +340,8 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        float MaxLength;   // +0x70  max_length, default 0
-        float ReachSpeed;  // +0x74  reach_speed, default 100.0
+        float MaxLength;   // max_length, default 0
+        float ReachSpeed;  // reach_speed, default 100.0
     };
 
     struct COMMON_API CCargoPodArchetype : public CAttachedEquipmentArchetype  // retail: CargoPod
@@ -361,22 +356,21 @@ namespace Archetype
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
     };
 
+    // Archetype of attached effect equipment: a plain equipment archetype with its own class type.
     // retail: AttachedFXEquip
-    // Retail size 0x70.
     struct COMMON_API CAttachedFXEquipArchetype : public CEquipmentArchetype
     {
     public:
         explicit CAttachedFXEquipArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
-        // Retail Archetype::AttachedFXEquip::operator=, part of the "inherit=" shape-copy
-        // family -- reused verbatim for LootCrate too (same bare-Equipment shape); see
-        // Equipment::InheritFrom.
+        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read, also for
+        // CLootCrateArchetype (the same bare equipment shape).
         CAttachedFXEquipArchetype& operator=(CAttachedFXEquipArchetype const& other);
     };
 
+    // Archetype of internal effect equipment, with a use animation.
     // retail: InternalFXEquip
-    // Retail size 0x74.
     struct COMMON_API CInternalFXEquipArchetype : public CEquipmentArchetype
     {
     public:
@@ -389,7 +383,7 @@ namespace Archetype
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
-        CacheString UseAnimation;   // +0x70  use_animation
+        CacheString UseAnimation;   // use_animation
     };
 
     struct COMMON_API CRepairDroidArchetype : public CEquipmentArchetype  // retail: RepairDroid
@@ -405,11 +399,11 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        float RepairRate;   // +0x70  repair_rate, default 0
+        float RepairRate;   // repair_rate, default 0
     };
 
+    // Archetype of a cloaking device.
     // retail: CloakingDevice
-    // Retail size 0x9c.
     struct COMMON_API CCloakingDeviceArchetype : public CAttachedEquipmentArchetype
     {
     public:
@@ -418,18 +412,17 @@ namespace Archetype
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
-        // Retail Archetype::CloakingDevice::operator=, part of the "inherit=" shape-copy
-        // family; see Equipment::InheritFrom.
+        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
         CCloakingDeviceArchetype& operator=(CCloakingDeviceArchetype const& other);
 
-        float PowerUsage;      // +0x88  power_usage
-        float CloakInTime;     // +0x8c  cloakin_time
-        float CloakOutTime;    // +0x90  cloakout_time
-        unsigned CloakInFX;    // +0x94  cloakin_fx, CreateID
-        unsigned CloakOutFX;   // +0x98  cloakout_fx, CreateID
+        float PowerUsage;      // power_usage
+        float CloakInTime;     // cloakin_time
+        float CloakOutTime;    // cloakout_time
+        unsigned CloakInFX;    // cloakin_fx, CreateID
+        unsigned CloakOutFX;   // cloakout_fx, CreateID
     };
 
-    // sizeof 0x7c. listing read 0x94550. get_class_type 0xa.
+    // Archetype of a commodity: the decay rate and the loot and cargo pod appearances.
     struct COMMON_API CCommodityArchetype : public CEquipmentArchetype  // retail: Commodity
     {
     public:
@@ -444,17 +437,17 @@ namespace Archetype
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float GetDecayPerSecond() const;  // retail: get_decay_per_second
-        // Slot 7, 0x94720: lootAppearance (+0x74), or this when there is none.
+        // LootAppearance, or this when there is none.
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
-        // Slot 8, 0x94730: podAppearance (+0x78) as stored.
+        // PodAppearance as stored.
         virtual CCargoPodArchetype* GetPodAppearance();  // retail: get_pod_appearance
 
         float DecayPerSecond;
-        CEquipmentArchetype* LootAppearance;        // +0x74  GetEquipmentByName; miss → 0
-        CCargoPodArchetype* PodAppearance;          // +0x78  only if class 9
+        CEquipmentArchetype* LootAppearance;        // GetEquipmentByName; null on a miss
+        CCargoPodArchetype* PodAppearance;          // set only to an A_CLASS_CARGO_POD archetype
     };
 
-    // sizeof 0x74. listing read 0x94d60 shared with ShieldBattery.
+    // Archetype of a repair kit.
     struct COMMON_API CRepairKitArchetype : public CEquipmentArchetype  // retail: RepairKit
     {
     public:
@@ -466,8 +459,7 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
-        // Slot 7, 0x94e30 (one body for RepairKit and ShieldBattery): lootAppearance (+0x70),
-        // or this when there is none.
+        // LootAppearance, or this when there is none.
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
 
         CEquipmentArchetype* LootAppearance;
@@ -484,14 +476,13 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
-        // Slot 7, 0x94e30 (one body for RepairKit and ShieldBattery): lootAppearance (+0x70),
-        // or this when there is none.
+        // LootAppearance, or this when there is none.
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
 
         CEquipmentArchetype* LootAppearance;
     };
 
-    // sizeof 0x70 same as Equipment; get_class_type 0x1d.
+    // Archetype of trade lane equipment: a plain equipment archetype with its own class type.
     // retail: TradeLaneEquip
     struct COMMON_API CTradeLaneEquipArchetype : public CEquipmentArchetype
     {
@@ -504,7 +495,8 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
     };
 
-    // sizeof 0x80. Base of Munition / Mine / CounterMeasure. listing read 0x96de0.
+    // Base archetype of the projectiles: CMunitionArchetype, CMineArchetype and
+    // CCounterMeasureArchetype.
     struct COMMON_API CProjectileArchetype : public CEquipmentArchetype  // retail: Projectile
     {
     public:
@@ -512,21 +504,22 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        // Slot 7, 0x96f90: lootAppearance (+0x7c), or this when there is none.
+        // LootAppearance, or this when there is none.
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
 
-        // Retail Archetype::Projectile::operator=. Not used by FUN_062f3ea0's dispatch
-        // (Munition/Mine/CounterMeasure::operator= each inline it), but a real retail symbol.
+        // The "inherit=" donor copy does not use it (the munition, mine and counter-measure
+        // assignments do its work themselves); the original exports it.
         CProjectileArchetype& operator=(CProjectileArchetype const& other);
 
         float Lifetime;
-        float OwnerSafeTime;              // +0x74  default -1
+        float OwnerSafeTime;              // default -1
         bool RequiresAmmo;
         bool ForceGunOri;
         CEquipmentArchetype* LootAppearance;
     };
 
-    // sizeof 0xb0. listing read 0x97090. load 0x97450 (empty DA_archetype → BEAM_ARCH).
+    // Archetype of a munition. Load falls back to the "BEAM_ARCH" archetype when DA_archetype
+    // is empty.
     struct COMMON_API CMunitionArchetype : public CProjectileArchetype  // retail: Munition
     {
     public:
@@ -537,9 +530,8 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        // BEAM_ARCH_INDEX (protected, below; export ordinal 1223, .data 0x063ecd20, initially
-        // -1) is the lazily-filled, non-const cache of the "BEAM_ARCH" compound archetype
-        // handle that these load and free.
+        // s_BeamArchIndex (protected, below; initially -1) is the lazily filled cache of the
+        // "BEAM_ARCH" compound archetype handle that these load and free.
         static void LoadBeamArchIdx();
         static void FreeBeamArchIdx();
 
@@ -553,32 +545,30 @@ namespace Archetype
 
         bool IsGuided() const { return Seeker != SEEKER_NONE; }  // retail: is_guided
 
-        // Retail Archetype::Munition::operator=, part of the "inherit=" shape-copy family;
-        // see Equipment::InheritFrom.
+        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
         CMunitionArchetype& operator=(CMunitionArchetype const& other);
 
-        float HullDamage;                 // +0x80  damage / hull_damage
+        float HullDamage;                 // damage / hull_damage
         float EnergyDamage;
         IDString WeaponType;
         IDString Motor;
-        unsigned Seeker;                  // +0x90  SEEKER_NONE / SEEKER_DUMB / SEEKER_LOCK
+        unsigned Seeker;                  // SEEKER_NONE / SEEKER_DUMB / SEEKER_LOCK
         float TimeToLock;
         float SeekerRange;
-        float SeekerFovCos;               // +0x9c  cos(deg * 0.01745329), default 1
-        float MaxAngularVelocity;         // +0xa0  default 100
-        float DetonationDistSq;           // +0xa4  dist * dist
-        unsigned HPType;                  // +0xa8  PTR_s_hp_gun table, default 4
+        float SeekerFovCos;               // cos(deg * 0.01745329), default 1
+        float MaxAngularVelocity;         // default 100
+        float DetonationDistSq;           // dist * dist
+        unsigned HPType;                  // looked up in the hp_gun type-name table, default 4
         bool CruiseDisruptor;
 
     protected:
-        // Protected in retail: ?free_resources@Munition@Archetype@@MAEXXZ (MAE) and
-        // ?BEAM_ARCH_INDEX@Munition@Archetype@@1JA (1 = protected static).
+        // Protected, as in the original.
         virtual void FreeResources();  // retail: free_resources
         static long s_BeamArchIndex;  // retail: BEAM_ARCH_INDEX
 
-        // ShieldGenerator::get_hp_type_by_index (062f5e40) reads its default table
-        // DAT_063ecc98[0..0x22]; entry 0x22 is one past the 34-dword table and lands on
-        // BEAM_ARCH_INDEX (.data 063ecd20), which retail returns as the hp type.
+        // CShieldGeneratorArchetype::GetHPTypeByIndex reads its default table up to index 34,
+        // one past the 34-entry table; that entry is s_BeamArchIndex, which the original
+        // returns as the hp type.
         friend struct CShieldGeneratorArchetype;
     };
 
@@ -591,19 +581,18 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        // Retail Archetype::Mine::operator=, part of the "inherit=" shape-copy family; see
-        // Equipment::InheritFrom.
+        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
         CMineArchetype& operator=(CMineArchetype const& other);
 
         float LinearDrag;
-        float DetonationDist;             // +0x84  not squared
+        float DetonationDist;             // not squared
         float SeekDist;
-        float Acceleration;               // +0x8c  default -1
-        float TopSpeed;                   // +0x90  default 40
+        float Acceleration;               // default -1
+        float TopSpeed;                   // default 40
     };
 
+    // Archetype of a counter-measure.
     // retail: CounterMeasure
-    // Retail size 0x8c.
     struct COMMON_API CCounterMeasureArchetype : public CProjectileArchetype
     {
     public:
@@ -613,12 +602,11 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        // Retail Archetype::CounterMeasure::operator=, part of the "inherit=" shape-copy
-        // family; see Equipment::InheritFrom.
+        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
         CCounterMeasureArchetype& operator=(CCounterMeasureArchetype const& other);
 
         float LinearDrag;
         float Range;
-        int DiversionPctg;                // +0x88  _ftol of diversion_pctg
+        int DiversionPctg;                // diversion_pctg, truncated to int
     };
 }

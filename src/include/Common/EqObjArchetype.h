@@ -10,27 +10,25 @@
 
 namespace Archetype
 {
-    // sizeof 0x94. fuse stays swallowed (init does not read). docking_sphere is parsed into
-    // dockingSpheres (see that struct). CollisionGroup parsed.
+    // Archetype of an object that carries equipment: the root archetype plus the collision
+    // groups, shield links, fuses and docking spheres.
     struct COMMON_API CEqObjArchetype : public CRootArchetype  // retail: EqObj
     {
     public:
         explicit CEqObjArchetype(ICliObj* companion = nullptr);
-        // 0x06291460 (??0EqObj@Archetype@@QAE@ABU01@@Z): user-declared in retail --
-        // default-constructs the base and the containers, then runs operator=.
+        // Default-constructs the base and the containers, then runs operator=.
         CEqObjArchetype(CEqObjArchetype const& other);
         virtual ~CEqObjArchetype();
 
-        // ??4EqObj@Archetype@@QAEABU01@ABU01@@Z, backing Ship/Solar "inherit=" (LoadShips
-        // 0x062f2d43 / LoadSolar 0x062f383d). Root::operator= for the base, deep-clones the
-        // CollisionGroups chain node by node and assigns dockingSpheres. Retail never touches
-        // shieldIDNext/shieldLinks/fuses/nomad/dockingCamera (+0x60/+0x64/+0x74/+0x80/+0x81),
-        // and does not free a non-empty destination chain (both callers assign into fresh
-        // objects). Returns EqObj const&, as retail's mangled name does.
+        // Backs the Ship/Solar "inherit=" copy (LoadShips / LoadSolar). CRootArchetype::operator=
+        // for the base, then deep-clones the CollisionGroups chain node by node and assigns
+        // DockingSpheres. ShieldIDNext, ShieldLinks, Fuses, Nomad and DockingCamera are not
+        // copied, and a non-empty destination chain is not freed (both callers assign into
+        // fresh objects). Returns CEqObjArchetype const&, as the original does.
         CEqObjArchetype const& operator=(CEqObjArchetype const& other);
 
         virtual bool Read(INIReader& reader);  // retail: read
-        // 0x91c60: a single `JMP Archetype::Root::redefine`.
+        // Only calls CRootArchetype::Redefine.
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
@@ -41,49 +39,37 @@ namespace Archetype
         bool TraverseGroups(CollisionGroup const*& cursor) const;  // retail: traverse_groups
         bool DockTerminalValid(int index) const;  // retail: dock_terminal_valid
         // Archetype-level (not per-instance) group list: clears
-        // OutDescs then appends one CollisionGroupDesc per CollisionGroup in the +0x5C
-        // chain, each with Health forced to 1.0f -- the archetype has no damage state, so
-        // "undamaged" just means every group at full health. See CEqObj::get_collision_
-        // group_description (EqObj.h) for the per-instance, real-health version.
+        // outDescs then appends one CollisionGroupDesc per CollisionGroup in the
+        // CollisionGroups chain, each with Health forced to 1.0f -- the archetype has no damage
+        // state, so "undamaged" just means every group at full health. See
+        // CEqObj::GetCollisionGroupDescription (EqObj.h) for the per-instance, real-health version.
         // retail: get_undamaged_collision_group_list
         bool GetUndamagedCollisionGroupList(std::list<CollisionGroupDesc>& outDescs) const;
 
-        CollisionGroup* CollisionGroups;              // +0x5C linked CollisionGroup*
-        unsigned short ShieldIDNext;              // +0x60 ShieldIdMaker, ctor 0xfff0
-        // +0x64 the shield links, a VC6 std::vector<ShieldLink> in retail (allocator byte +0x64,
-        // first/last/end +0x68/+0x6c/+0x70; the ctors 062f1350 / 062f1460 store the allocator
-        // byte and zero the three pointers, the dtor frees the elements). Same treatment as
-        // dockingSpheres below: the vector object stands in place, its first word where
-        // retail's allocator word is.
+        CollisionGroup* CollisionGroups;              // linked list
+        unsigned short ShieldIDNext;              // ShieldIDMaker, starts at 0xfff0
         std::vector<ShieldLink> ShieldLinks;
-        // +0x74 fuse list. Retail is a VC6 std::list<GroupFuse> (allocator byte +0x74, head
-        // +0x78 holding a 0x14-byte sentinel, size +0x7c; the ctors store the byte, allocate the
-        // sentinel and zero the size, the dtor erases through +0x74), filled by EqObj::read's
-        // "fuse" case. The port keeps a heap std::vector<GroupFuse>* in the allocator slot,
-        // which the client and the server iterate as a vector; the two words after it are the
-        // rest of retail's list and are not used.
-        // Consumers: freelancer.exe FUN_00533e10 (EquippedObjScanFuseIgnitions,
-        // ClientEquipFX.cpp) compares HitPts against these thresholds and ignites the named
-        // fuse; Server.dll's EqObj sweep (ServerEquip.cpp) does the same against
-        // ServerFuseDB (FUN_06cfd4b0, ServerFuse.cpp).
-        std::vector<GroupFuse>* Fuses;           // +0x74 heap
-        unsigned FusesHeadSlot;                  // +0x78 retail: the list's head node*
-        unsigned FusesSize;                      // +0x7c retail: the list's size
+        // The fuse list, filled by Read's "fuse" case. The original keeps a list here; the port
+        // keeps a heap vector, which the client and the server iterate. The two words after it
+        // stand for the rest of the original's list and are not used.
+        // The client's EquippedObjScanFuseIgnitions (ClientEquipFX.cpp) compares hit points
+        // against these thresholds and ignites the named fuse; the server's equipment sweep
+        // (ServerEquip.cpp) does the same against the ServerFuseDB (ServerFuse.cpp).
+        std::vector<GroupFuse>* Fuses;
+        unsigned FusesHeadSlot;                  // the original list's head node; not used
+        unsigned FusesSize;                      // the original list's size; not used
         bool Nomad;
-        bool DockingCamera;                      // +0x81 default true
+        bool DockingCamera;                      // default true
         struct DockingSphere
         {
-            // Retail layout (0x10-byte element pushed by FUN_062fc710 from the stack record
-            // EqObj::read builds at .text:062f1898..062f1938): float Radius (+0x00) = value(2);
-            // char* HardpointName (+0x04) = value(1), StringAlloc'd then _strlwr'd (e.g.
-            // "dockmount01"); char* animName (+0x08) = optional value(3), StringAlloc'd (the
-            // dock animation script, e.g. "Sc_open dock4"; cleared when absent); unsigned
-            // Type (+0x0C) = value(0) looked up in the PTR_s_berth_063eca00 8-entry table
+            // One "docking_sphere" entry. Type is value 0 looked up in the berth table
             // (berth=1, moor_small=3, moor_medium=4, moor_large=5, ring=6, pad=6, jump=7,
-            // airlock=8; no match -> 0).
-            // Readers: +0x04 -- CEqObj::launch_pos (HardpointPosition, .text:062aa9d5) and
-            // Server pub::SpaceObj::GetDockingTarget (.text:06cf9978); +0x08 --
-            // CEqObj::init_docking_points (PlayScript, .text:062aaeb4); +0x0C -- Server.
+            // airlock=8; no match gives 0); HardpointName is value 1, lower-cased (e.g.
+            // "dockmount01"); Radius is value 2; AnimName is the optional value 3, the dock
+            // animation script (e.g. "Sc_open dock4"), empty when absent.
+            // Readers: HardpointName -- CEqObj::LaunchPos and Server
+            // pub::SpaceObj::GetDockingTarget; AnimName -- CEqObj::InitDockingPoints; Type --
+            // Server.
             float Radius;
             std::string HardpointName;
             std::string AnimName;
@@ -92,7 +78,8 @@ namespace Archetype
         std::vector<DockingSphere> DockingSpheres;
     };
 
-    // Thin: extra fields from Solar ctor 0x93380 / read 0x93470. sizeof 0xAC.
+    // Archetype of a solar: the equipment-carrying archetype plus the solar fields of the INI
+    // entry.
     struct COMMON_API CSolarArchetype : public CEqObjArchetype  // retail: Solar
     {
     public:
@@ -105,29 +92,27 @@ namespace Archetype
 
 
         bool Destructible;
-        float SolarRadius;        // +0x98 default 500
+        float SolarRadius;        // default 500
         int Toughness;
         CacheString OpenAnim;
         CacheString JumpOutHP;
         IDString Loadout;
     };
 
-    // One element of retail's Ship+0x130 vector -- 0x14 bytes: the HpAttachmentType at +0x00 and a
-    // VC6 std::vector<CacheString> at +0x04 (Common.dll .text:062f29b8 strides by 0x14, .text:062f29c4
-    // returns element+0x04). The port keeps the same two members with a modern vector.
+    // One "hp_type" entry of a ship archetype: a hardpoint type and the ship's hardpoints of
+    // that type.
     struct LegalHPTypes
     {
         LegalHPTypes() : Type(HP_TYPE_NONE) {}
 
         HPAttachmentType Type;
-        std::vector<CacheString> Hardpoints; // +0x04 (retail: 0x10-byte VC6 vector)
+        std::vector<CacheString> Hardpoints;
     };
 
-    // EqObj + CommReferrable (at +0x94) + named scalars. Retail exports both tables:
-    // ??_7Ship@Archetype@@6BEqObj@1@@ and ??_7Ship@Archetype@@6BCommReferrable@@@ (.rdata:06399828,
-    // HasVoiceInfo/GetMsgIdPrefix/read_comm_ini_data). Ship::read reaches msg_id_prefix through the
-    // CommReferrable subobject's slot 2 (.text:062f2531), and Server.dll
-    // pub::TranslateShipToMsgIdPrefix calls its slot 1 at +0x94 (.text:06d5e0e8).
+    // Archetype of a ship: the equipment-carrying archetype, the CCommReferrable voice data and
+    // the ship's handling values. Read hands the msg_id_prefix key to
+    // CCommReferrable::ReadCommINIData, and Server.dll's pub::TranslateShipToMsgIDPrefix calls
+    // GetMsgIDPrefix on the CCommReferrable base.
     // retail: Ship
     struct COMMON_API CShipArchetype : public CEqObjArchetype, public CCommReferrable
     {
@@ -135,7 +120,7 @@ namespace Archetype
         explicit CShipArchetype(ICliObj* companion = nullptr);
         virtual ~CShipArchetype();
 
-        // .rdata:063a08ac, ?MAX_EXHAUST_NOZZLES@Ship@Archetype@@2HB = 9.
+        // 9.
         static int const MAX_EXHAUST_NOZZLES;
 
         virtual bool Read(INIReader& reader);  // retail: read
@@ -143,10 +128,8 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
 
-        // 0x929a0 ?get_legal_hps@Ship@Archetype@@QBEPBV?$vector@UCacheString@@V?$allocator@UCacheString@@@std@@@std@@W4HpAttachmentType@@@Z
-        // (.text:062f29a0): linear scan of the hp_type table for Type, null when the hull declares
-        // no hardpoint of that class. Server.dll imports it (IAT .rdata:06d64954) for the
-        // "equipment exceeds ship specs" cheat check and for .text:06d5fa41.
+        // Linear scan of the hp_type table for type; null when the hull declares no hardpoint of
+        // that class. Server.dll uses it for the "equipment exceeds ship specs" cheat check.
         // retail: get_legal_hps
         std::vector<CacheString> const* GetLegalHps(HPAttachmentType type) const;
 
@@ -170,13 +153,9 @@ namespace Archetype
         float NudgeForce;
         float StrafeForce;
         float StrafePowerUsage;
-        float MaxBankAngle;                     // +0x12C radians
+        float MaxBankAngle;                     // radians
 
-        // Retail +0x130: a VC6 std::vector of 0x14-byte LegalHPTypes records, filled by the
-        // "hp_type" INI directive (.text:062f2549). No retail ABI: a modern std::vector, whose size
-        // differs from VC6's 0x10 and between Debug and Release, so the two members after it
-        // are not at retail's +0x140/+0x144 and neither they nor sizeof(Ship) are asserted.
-        // Every access is by name.
+        // One LegalHPTypes record per "hp_type" INI entry.
         std::vector<LegalHPTypes> LegalHps;
         int NanobotLimit;
         int ShieldBatteryLimit;

@@ -8,7 +8,8 @@
 
 namespace Archetype
 {
-    // Root + 3 floats. listing LoadAsteroids operator_new(0x68). Not Equipment.
+    // Archetype of an asteroid: the root archetype plus a detection radius, an explosion offset
+    // and a recharge time.
     struct COMMON_API CAsteroidArchetype : public CRootArchetype  // retail: Asteroid
     {
     public:
@@ -26,12 +27,13 @@ namespace Archetype
         float GetRechargeTime() const { return RechargeTime; }  // retail: get_recharge_time
         float GetOffsetDist() const { return ExplosionOffset; }  // retail: get_offset_dist
 
-        float DetectRadius;       // +0x5C default 25
-        float ExplosionOffset;    // +0x60 default 0
-        float RechargeTime;       // +0x64 default 1000
+        float DetectRadius;       // default 25
+        float ExplosionOffset;    // default 0
+        float RechargeTime;       // default 1000
     };
 
-    // Root only. ctor 0x9a090 sets objectType 0x40000000. sizeof 0x5C.
+    // Archetype of a dynamic asteroid: the root archetype with ObjectType OBJ_DYNAMIC_ASTEROID
+    // and no fields of its own.
     struct COMMON_API CDynamicAsteroidArchetype : public CRootArchetype  // retail: DynamicAsteroid
     {
     public:
@@ -40,7 +42,6 @@ namespace Archetype
         CDynamicAsteroidArchetype& operator=(CDynamicAsteroidArchetype const&) = default;
 
         explicit CDynamicAsteroidArchetype(ICliObj* companion = nullptr);
-        // 0x9a0b0: `return Root::read(Reader) != false`.
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
     };

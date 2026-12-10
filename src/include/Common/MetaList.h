@@ -1,30 +1,17 @@
-// MetaNode, MetaList and OwnerList: retail's intrusive doubly linked list templates.
+// MetaNode, CMetaList and COwnerList: the intrusive doubly linked list templates.
 //
 // Common.dll exports the GoodDesc instantiations; Common.dll, Server.dll and freelancer.exe each
-// export OwnerList<pub::SpaceObj::CargoDesc>. Layout of every instantiation: vptr +0x00, Head
-// +0x04, Tail +0x08, m_UseHeap +0x0C, FreeList +0x10; sizeof 0x14. A node is {Next, Prev, Data}.
-// The member bodies below were traced from MetaList<GoodDesc> in Common.dll.
+// export COwnerList<pub::SpaceObj::CargoDesc>. A node is {Next, Prev, Data}.
 //
-// Retail: Common.dll, templates MetaList and OwnerList (0627c5c0..0627ca17).
+// Retail: Common.dll, templates MetaList and OwnerList.
 
 #pragma once
 
 #include "Exports.h"
 
 // ============================================================================
-// MetaNode<T> / MetaList<T> / OwnerList<T> -- retail's intrusive doubly linked
-// list templates (Common.dll exports the GoodDesc instantiations; Common.dll,
-// Server.dll and freelancer.exe each export OwnerList<pub::SpaceObj::CargoDesc>).
-//
-// Layout (all instantiations): vptr +0x00, Head +0x04, Tail +0x08, m_UseHeap
-// (a byte) +0x0C, FreeList +0x10; sizeof 0x14. A node is {Next +0x00, Prev
-// +0x04, Data +0x08}, allocated with operator new(0xc). With m_UseHeap set, freed
-// nodes are pushed on FreeList and reused by AllocNode; otherwise they are
-// deleted.
-//
-// Member bodies below are traced from the MetaList<GoodDesc> instantiation in
-// Common.dll (.text:0627c5c0-0627ca17, plus the ICF-folded getters at
-// .text:062a66a0 / 062d1ad0 and the empty assignment at .text:062ed730).
+// MetaNode<T> / CMetaList<T> -- an intrusive doubly linked list. With m_UseHeap set, freed
+// nodes are pushed on m_FreeList and reused by AllocNode; otherwise they are deleted.
 // ============================================================================
 
 template <typename T>
@@ -40,15 +27,14 @@ template <typename T>
 class CMetaList  // retail: MetaList
 {
 public:
-    // .text:0627c670: Head, Tail, FreeList = 0; m_UseHeap = the argument. The
-    // default argument is what makes MSVC emit the exported default constructor
-    // closure ??_F (.text:0627bde0, the same stores with 0).
+    // m_Head, m_Tail, m_FreeList = 0; m_UseHeap = the argument. The default argument makes
+    // the compiler emit the exported default constructor closure the original has.
     CMetaList(bool inUseHeap = false)
         : m_Head(nullptr), m_Tail(nullptr), m_UseHeap(inUseHeap), m_FreeList(nullptr)
     {
     }
 
-    // The free() walk, then the FreeHeap() walk, inlined.
+    // Free, then FreeHeap.
     virtual ~CMetaList()
     {
         Free();
@@ -71,8 +57,7 @@ public:
         m_Head = node;
     }
 
-    // Splice Other's chain after Tail, then empty Other (its
-    // FreeList is left alone).
+    // Splices other's chain after m_Tail, then empties other (its m_FreeList is left alone).
     void Append(CMetaList& other)
     {
         MetaNode<T>* otherHead = other.m_Head;
@@ -108,8 +93,8 @@ public:
         m_Tail = node;
     }
 
-    // After == 0 prepends, After == Tail appends (both inlined
-    // there), anything else links the new node between After and After->Next.
+    // A null after prepends, after == m_Tail appends, anything else links the new node
+    // between after and after->Next.
     void InsertAfter(MetaNode<T>* after, T* item)
     {
         if (after == nullptr)
@@ -130,8 +115,8 @@ public:
         node->Next->Prev = node;
     }
 
-    // Unlink, FreeNode (inlined), and leave Node pointing at the
-    // removed node's old Prev. A null Node is a no-op.
+    // Unlinks the node, releases it with FreeNode, and leaves node pointing at the removed
+    // node's old Prev. A null node is a no-op.
     void Remove(MetaNode<T>*& node)
     {
         if (node == nullptr)
@@ -162,8 +147,8 @@ public:
         node = oldPrev;
     }
 
-    // A null Node starts at Head (forward) or Tail (backward);
-    // otherwise it steps to Next or Prev. True while Node is non-null.
+    // A null node starts at m_Head (forward) or m_Tail (backward); otherwise it steps to Next
+    // or Prev. True while node is non-null.
     bool Traverse(MetaNode<T>*& node, bool forward) const
     {
         if (node == nullptr)
@@ -173,8 +158,8 @@ public:
         return node != nullptr;
     }
 
-    // Every node goes to FreeList (m_UseHeap) or is deleted; the
-    // data pointers are not touched. Then Tail = Head = 0.
+    // Every node goes to m_FreeList (m_UseHeap) or is deleted; the data pointers are not
+    // touched. Then m_Tail = m_Head = 0.
     void Free()
     {
         MetaNode<T>* current = m_Head;
@@ -196,7 +181,7 @@ public:
         m_Head = nullptr;
     }
 
-    // Delete every node on FreeList, then FreeList = 0.
+    // Deletes every node on m_FreeList, then m_FreeList = 0.
     void FreeHeap()
     {
         MetaNode<T>* current = m_FreeList;
@@ -222,20 +207,20 @@ public:
     MetaNode<T>* GetTail() const { return m_Tail; }
 
 protected:
-    // Only the vptr is stored; nothing is copied or initialised.
+    // Nothing is copied or initialised.
     CMetaList(CMetaList const& other)
     {
         (void)other;
     }
 
-    // .text:062ed730: empty (`RET 4`, ICF-shared); returns void.
+    // Empty; returns void, as in the original.
     void operator=(CMetaList const& other)
     {
         (void)other;
     }
 
-    // Pop FreeList when m_UseHeap and it is not empty, otherwise
-    // operator new(0xc) (the node is not initialised).
+    // Pops m_FreeList when m_UseHeap is set and the list is not empty, otherwise allocates a
+    // new node (not initialised).
     MetaNode<T>* AllocNode()
     {
         if (m_UseHeap && m_FreeList != nullptr)
@@ -247,8 +232,7 @@ protected:
         return new MetaNode<T>;
     }
 
-    // With m_UseHeap a non-null node is pushed on FreeList,
-    // otherwise it is deleted.
+    // With m_UseHeap a non-null node is pushed on m_FreeList, otherwise it is deleted.
     void FreeNode(MetaNode<T>* node)
     {
         if (m_UseHeap)
@@ -269,13 +253,12 @@ protected:
     MetaNode<T>* m_FreeList;
 };
 
-// How OwnerList<T>::free releases one element. Retail's free() is `delete Data`
-// on an element type with a trivial destructor, so only an operator delete call
-// survives: the class one where T declares it (OwnerList<GoodDesc>, .text:0627be93
-// -> ??3GoodDesc, JMP free), the global one otherwise. The generic form calls the
-// global operator delete directly because OwnerList<pub::SpaceObj::CargoDesc> is
-// instantiated with CargoDesc incomplete; an element type with its own operator
-// delete specialises this next to its definition.
+// How COwnerList<T>::Free releases one element. The original deletes Data, an element type
+// with a trivial destructor, so only an operator delete call is left: the class one where T
+// declares it (COwnerList<GoodDesc>), the global one otherwise. The generic form calls the
+// global operator delete directly because COwnerList<pub::SpaceObj::CargoDesc> is
+// instantiated with CargoDesc incomplete; an element type with its own operator delete
+// specialises this next to its definition.
 template <typename T>
 inline void OwnerListDeleteData(T* data)
 {
@@ -283,50 +266,40 @@ inline void OwnerListDeleteData(T* data)
 }
 
 // ============================================================================
-// OwnerList<T> -- a MetaList<T> that owns its elements.
-//
-// Server's RTTI for ??_7OwnerList<CargoDesc> (.rdata:06d64f24, COL
-// .rdata:06d6be3c) lists ".?AV?$MetaList@UCargoDesc@SpaceObj@pub@@@@" as the
-// base, and ~OwnerList re-stamps MetaList's vftable half way through.
-//
-// Bodies are identical in Common.dll (GoodDesc: .text:0627be00 ctor, 0627be20
-// copy ctor, 0627be50 dtor, 062ed500 operator=, 0627ca20 free; CargoDesc:
-// 062ed4d0, 062ed4f0, 062eed20, 062ed500, 062eecb0), Server.dll (CargoDesc:
-// 06ce3040, 06ce3060, 06ce5810, 06ce10d0, 06ce57a0) and freelancer.exe
-// (CargoDesc: 004c9770, 004c9790, 004ced60, 0041c1a0, 004cecf0).
-// Retail size 0x14.
+// COwnerList<T> -- a CMetaList<T> that owns its elements. The bodies are the same in
+// Common.dll, Server.dll and freelancer.exe.
 // ============================================================================
 template <typename T>
 class COwnerList : public CMetaList<T>  // retail: OwnerList
 {
 public:
-    // MetaList<T>(false) inlined, then the OwnerList vptr.
     COwnerList()
         : CMetaList<T>(false)
     {
     }
 
-    // Only the vptr: MetaList<T>'s protected copy constructor is empty.
+    // Copies nothing: CMetaList<T>'s protected copy constructor is empty.
     COwnerList(COwnerList const& other)
         : CMetaList<T>(other)
     {
     }
 
-    // free() inlined, then MetaList<T>'s destructor (the base runs it).
+    // Free, then CMetaList<T>'s destructor (the base runs it).
     virtual ~COwnerList()
     {
         Free();
     }
 
-    // `MOV EAX,this; RET 0x4`: MetaList<T>::operator= is empty.
+    // Copies nothing: CMetaList<T>::operator= is empty.
     COwnerList& operator=(COwnerList const& other)
     {
         CMetaList<T>::operator=(other);
         return *this;
     }
 
-    // Phase 1: release each node's Data (OwnerListDeleteData) and null the slot. Phase 2: every node to FreeList (m_UseHeap) or deleted.
-    // Then Tail = Head = 0; FreeList is kept.
+    // Phase 1: releases each node's Data (OwnerListDeleteData) and nulls the slot. Phase 2:
+    // every node goes to m_FreeList (m_UseHeap) or is deleted. Then m_Tail = m_Head = 0;
+    // m_FreeList is kept.
     void Free()
     {
         MetaNode<T>* current = nullptr;

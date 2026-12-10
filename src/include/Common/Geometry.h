@@ -15,7 +15,7 @@ namespace Universe { struct IZone; }  // FrustumCull / SphereCull
 struct CullPlane;  // Common's zone culling plane (Geometry::Frustum::GetPlane)
 // Geometry::Sphere / Geometry::Frustum -- the argument types of SphereCull / FrustumCull
 // (exported) and of the zone spatial partition queries. Server.dll pub::System::InZones builds
-// both on its stack (FUN_06cfb640 / FUN_06cfb760), so they are public.
+// both on its stack, so they are public.
 namespace Geometry
 {
     struct Sphere
@@ -37,20 +37,20 @@ namespace Geometry
     };
 }
 
-// The oriented frame of a zone shape (0x3c bytes): a transform followed by three dimensions.
+// The oriented frame of a zone shape: a transform followed by three dimensions.
 // The box code reads the dimensions as half extents, the cylinder, ring and box clips as their
 // own sizes. PathfindManager::UserZone keeps its box in this form (Server.dll's
 // pub::AI::SubmitState fills it).
 struct ZoneFrame
 {
-    Transform xform; // +0x00 orientation, +0x24 centre
+    Transform xform; // orientation and centre
     float dim[3];
 
-    // FUN_062dba00 (thiscall, RET 8; the dimensions holding half extents): Dst = Src snapped
-    // onto the box surface; returns whether Src was outside (PathfindManager.cpp).
+    // With dim holding half extents: dst = src snapped onto the box surface; returns whether
+    // src was outside (PathfindManager.cpp).
     bool ClampPointToBoxSurface(Vector const* src, Vector* dst) const;
-    // FUN_0633daa0 (thiscall; the dimensions holding half extents): signed squared distance
-    // from Point to the box surface, negative inside (ZoneCull.cpp).
+    // With dim holding half extents: signed squared distance from point to the box surface,
+    // negative inside (ZoneCull.cpp).
     double BoxSignedDistanceSq(Vector const& point) const;
 };
 

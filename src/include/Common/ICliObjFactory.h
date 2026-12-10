@@ -1,11 +1,11 @@
 // ICliObjFactory: the contract between freelancer.exe and Common.dll for the client companion
 // objects of archetypes.
 //
-// Common.dll's DataConfig::startup and Archetype::Load* receive a factory pointer and call
-// vtable[0](TypeId, ICliObj** Out) for every archetype that gets a client companion; the server
-// passes null. The factory, its ICliObj companions and the MaterialLib cache are freelancer.exe
-// code in retail (Client\cmn\MaterialLib.cpp) and live in
-// src/Freelancer/Client/Common/CliArch.{h,cpp}; Common.dll exports none of them.
+// Common.dll's data startup and the archetype loaders receive a factory pointer and call Create
+// for every archetype that gets a client companion; the server passes null. The factory, its
+// ICliObj companions and the MaterialLib cache are freelancer.exe code (Client\cmn\MaterialLib.cpp
+// in the original) and live in src/Freelancer/Client/Common/CliArch.{h,cpp}; Common.dll exports
+// none of them.
 //
 // Retail: Common.dll, Archetype::ICliObjFactory; implemented in freelancer.exe.
 
@@ -13,18 +13,11 @@
 
 #include "Exports.h"
 
-// ICliObjFactory — the cross-DLL contract between freelancer.exe and Common.dll.
-// Common.dll's DataConfig::startup / Archetype::Load* receive a factory pointer and call
-// vtable[0](TypeId, ICliObj** Out) for every archetype that gets a client companion; the
-// server passes null. The factory itself, its ICliObj companions and the MaterialLib cache
-// are freelancer.exe code in retail (DAT_006164a0 / FUN_0040ca50, Client\cmn\MaterialLib.cpp)
-// and live in src/Freelancer/Client/Common/CliArch.{h,cpp}; Common.dll exports none of them.
-
 #include "Archetype.h"
 
 namespace Archetype
 {
-    // Retail: thiscall vtable[0](TypeId, ICliObj** Out). Server passes null.
+    // Create makes the client companion of an archetype of type typeID.
     struct ICliObjFactory
     {
         virtual void Create(int typeID, ICliObj** out) = 0;
