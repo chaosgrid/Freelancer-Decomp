@@ -15,7 +15,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The counting callback: ++*Context. The name is not read.
+    // The counting callback: counts one name in the set's Count. The name is not read.
     // Retail: 0x00555b90
     void __cdecl CountScriptName(char const* /*Name*/, void* context)
     {
@@ -23,9 +23,9 @@ namespace
         ++set->Count;
     }
 
-    // The filling callback: copy the name into Names[cursor], store
-    // Anim +0x18 (GetNamedDuration) of it on the script being enumerated into
-    // Durations[cursor], advance the cursor.
+    // The filling callback: copies the name into Names[FillCursor], stores its duration on the
+    // script being enumerated (GetNamedDuration) into Durations[FillCursor] and advances the
+    // cursor.
     // Retail: 0x00555ba0
     void __cdecl FillScriptName(char const* name, void* context)
     {
@@ -89,9 +89,9 @@ void AnimScriptSet::Destroy()
     FillCursor = 0;
 }
 
+// Retail: 0x00555b20
 int AnimScriptSet::Find(char const* name) const
 {
-    // FUN_00555b20: an inlined strcmp against each name in order.
     int index = 0;
     for (index = 0; index < Count; ++index)
     {
@@ -126,16 +126,16 @@ int AnimScriptSet::Load(unsigned long newScript)
     return result;
 }
 
+// Retail: 0x00555c70
 unsigned long AnimScriptSet::Play(InstanceIndex root, int index)
 {
-    // FUN_00555c70: Anim +0x24 (Script, Root, Names[Index], 0, 0).
     return DALib::g_Anim->PlayScript(reinterpret_cast<void*>(Script), root, Names[index], nullptr,
                                    nullptr);
 }
 
+// Retail: 0x00555ca0
 void AnimScriptSetStopPlayback(unsigned long* playback)
 {
-    // FUN_00555ca0: Anim +0x38 then Anim +0x28 on the playback, then -1.
     if (*playback == 0xffffffff)
         return;
     DALib::g_Anim->StopPlayback(*playback);

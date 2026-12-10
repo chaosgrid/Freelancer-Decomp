@@ -25,10 +25,10 @@
 #include "Interface/LoadingScreen.h"
 #include "Core/MainCommandHandler.h"
 #include "Common/Audio/ClientSoundArch.h"
-#include "LocationController.h"     // the LocationController (DAT_00668708)
+#include "LocationController.h"
 #include "NeuroNet/NNArrivalText.h"
 #include "NeuroNet/NNModal.h"
-#include "RoomCamera.h"             // CRoomCamera (FUN_0041a140's receiver)
+#include "RoomCamera.h"
 #include "RoomControl.h"
 #include "Common/Audio/SoundConfig.h"
 #include "Space/Letterbox.h"
@@ -40,21 +40,20 @@
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
-#include "EngBase/EngBase.h"              // IEngine::ReleaseHandle
+#include "EngBase/EngBase.h"
 
 #include <math.h>
 #include <stddef.h>
 #include <windows.h>
 
-// Retail runs this file's static initializers before Win3D.cpp's, and the mouse depends on it:
-// LAB_00559030 (the hotspot handler below, DAT_006799ec) precedes LAB_0059d060 (the Win3D input
-// handler DAT_0067dbf0) in the _initterm table, and FUN_00576410 calls the handlers of one id in
-// reverse registration order, so Win3D sees every mouse event first and a click on a window
-// never reaches a room hotspot. Port: MSVC orders the user segment by link order, which would
-// put win3d.Obj first and let a character's hotspot take clicks through the NeuroNet windows;
-// init_seg(lib) runs this file ahead of every user initializer. Nothing constructed here reads
-// another file's dynamic initializer: the HUD registry is a pointer allocated on first insert
-// (EnsureHudCmdRegistry), GF only stamps its vptr, the instance cache fills constants.
+// This file's static initializers run before Win3D.cpp's, and the mouse depends on it: the hotspot
+// handler below registers before the Win3D input handler, and the event system calls the
+// handlers of one id in reverse registration order, so Win3D sees every mouse event first and a
+// click on a window never reaches a room hotspot. MSVC orders the user segment by link order,
+// which would put win3d.obj first and let a character's hotspot take clicks through the NeuroNet
+// windows; init_seg(lib) runs this file ahead of every user initializer. Nothing constructed here
+// reads another file's dynamic initializer: the HUD registry is a pointer allocated on first
+// insert (EnsureHUDCmdRegistry), CGF only stamps its vptr, the instance cache fills constants.
 #pragma warning(push)
 #pragma warning(disable : 4073) // initializers put in library initialization area
 #pragma init_seg(lib)
@@ -69,30 +68,30 @@ namespace
     // ------------------------------------------------------------------------------------
     // supt\Support.cpp globals.
     // ------------------------------------------------------------------------------------
-    bool g_GameflowMissionBriefing = false;   // DAT_006799dc -- the base frame answers 8
-    bool g_GameflowStateFive = false;         // DAT_006799dd -- the base frame answers 5, once
-    bool g_GameflowQuit = false;              // DAT_006799de -- answers 1; only ever zeroed
-    float g_GameflowMsRemainder = 0.0f;        // DAT_006799e0 -- the tick's sub-millisecond rest
-    // DAT_006799e4 -- the arrival caption's delay in milliseconds. Zeroed by FUN_005588a0 before
-    // it is read there; its only other writer is GFScriptSequence::AddScript
-    // (SetGameflowArrivalDelayMs).
+    // the base frame answers CLIENT_STATE_MISSION_BRIEFING
+    bool g_GameflowMissionBriefing = false;
+    // the base frame answers CLIENT_STATE_LAUNCHING, once
+    bool g_GameflowStateFive = false;
+    bool g_GameflowQuit = false;              // answers CLIENT_STATE_QUIT; only ever zeroed
+    float g_GameflowMsRemainder = 0.0f;        // the tick's sub-millisecond rest
+    // The arrival caption's delay in milliseconds. Zeroed by EnterGameflowBase before it is read
+    // there; its only other writer is GFScriptSequence::AddScript (SetGameflowArrivalDelayMs).
     unsigned g_GameflowArrivalDelayMs = 0;
     unsigned g_GameflowHoldUntilFrame = 0;
 
-    // DAT_006799fc / DAT_00679a00 -- the last cursor point the tracking saw (LAB_00558da0, a
-    // static initializer, zeroes both).
+    // The last cursor point the tracking saw.
     int g_HotspotLastCursor[2] = {0, 0};
     bool g_HotspotTracking = false;
     CHotspot* g_HoveredHotspot = nullptr;
     int g_HotspotInputLock = 0;
 
-    // DAT_00668784 -- FUN_0043d590's store; the MissionBriefing state's +0x10, which its update
-    // LAB_0043d360 hands to FUN_004c4910 by address.
+    // Stored by SetGameflowLocationBase; the MissionBriefing state's update reads it.
     unsigned g_GameflowLocationBase = 0;
 
-    // FUN_00558e00's and FUN_00558ed0's shared first half, and FUN_00558f80's body: find the
-    // hotspot under Point and move the hover to it -- the old one gets m_Hovered = 0 and a leave
-    // (2), the new one m_Hovered = 1 and an enter (1), both with Point.
+    // The shared first half of TrackHotspotMouseMove and TrackHotspotMouseButton, and
+    // RefreshHoveredHotspot's body: finds the hotspot under point and moves the hover to it --
+    // the old one gets Hovered = 0 and a leave, the new one Hovered = 1 and an enter, both with
+    // point.
     void MoveHotspotHover(int const* point)
     {
         CHotspot* hit = nullptr;
@@ -112,8 +111,8 @@ namespace
         }
     }
 
-    // FUN_00558d80 (thiscall on an 8-byte point, RET 4): a packed mouse lParam into
-    // {low word, high word}, both zero-extended.
+    // A packed mouse lParam into {low word, high word}, both zero-extended.
+    // Retail: 0x00558d80
     void UnpackCursorPoint(int* out, unsigned long packed)
     {
         out[0] = (int)(packed & 0xffff);
@@ -121,7 +120,7 @@ namespace
     }
 
     // The tracking for a mouse move. Locked -> false. Otherwise record
-    // Point, move the hover, and answer whether something is hovered.
+    // point, move the hover, and answer whether something is hovered.
     // Retail: 0x00558e00
     bool TrackHotspotMouseMove(int const* point)
     {
@@ -134,9 +133,10 @@ namespace
         return g_HoveredHotspot != nullptr;
     }
 
-    // FUN_00558ed0 (cdecl) -- the tracking for a mouse button message. As FUN_00558e00, then
-    // the hovered hotspot (if any) gets event 3 for WM_LBUTTONDOWN (0x201) and -1 (which
-    // FUN_00555f00 ignores) for anything else; true when there was a hovered hotspot.
+    // The tracking for a mouse button message. As TrackHotspotMouseMove, then the hovered
+    // hotspot (if any) gets HOTSPOT_EVENT_CLICK for WM_LBUTTONDOWN and -1 (which SendEvent
+    // ignores) for anything else; true when there was a hovered hotspot.
+    // Retail: 0x00558ed0
     bool TrackHotspotMouseButton(unsigned message, int const* point)
     {
         if (g_HotspotInputLock != 0)
@@ -154,8 +154,9 @@ namespace
         return true;
     }
 
-    // FUN_00558f80 (cdecl) -- once a frame from FUN_00558ac0: while tracking and not locked,
-    // re-test the last cursor point (the room may have moved under a still mouse).
+    // Once a frame from TickGameflow: while tracking and not locked, re-test the last cursor
+    // point (the room may have moved under a still mouse).
+    // Retail: 0x00558f80
     void RefreshHoveredHotspot()
     {
         if (!g_HotspotTracking)
@@ -166,9 +167,7 @@ namespace
         MoveHotspotHover(g_HotspotLastCursor);
     }
 
-    // DAT_006799ec -- the Support file's Event::Handler (vftable 0x005e1494, one slot
-    // LAB_005590c0). Static initializer LAB_00559030: FUN_00559050 registers USER_MOVE (5) and
-    // USER_BUTTON0 (6) through FUN_005760d0; atexit LAB_00559280 -> thunk_FUN_00576010.
+    // The Support file's event handler for USER_MOVE and USER_BUTTON0.
     class CGameflowHotspotHandler : public CEventHandler
     {
     public:
@@ -224,7 +223,7 @@ namespace
         // USER_BUTTON0.
         bool OnButton(int const* point)
         {
-            // Only a button-down record (+0x18), and not while locked.
+            // Only a button-down record, and not while locked.
             if (HUDCommandRecord()->KeyDown == 0)
                 return false;
             if (g_HotspotInputLock != 0)
@@ -256,7 +255,8 @@ namespace
 
     CGameflowHotspotHandler g_GameflowHotspotHandler;
 
-    // FUN_00558ac0 (cdecl, double) -- the base's world tick.
+    // The base's world tick.
+    // Retail: 0x00558ac0
     void TickGameflow(double deltaSeconds)
     {
         // Whole milliseconds are floor(sum * 1000.0) of the unrounded sum; the rest is the sum
@@ -269,9 +269,9 @@ namespace
         g_GFScriptManager.Update((int)milliseconds);
 
         float const dt = (float)deltaSeconds;
-        TickClientLocationController(dt); // FUN_00439540 on DAT_00668708
+        TickClientLocationController(dt);
 
-        // RoomObject slot 5 for every object whose +0x04 is clear.
+        // Update for every room object whose NoUpdate is clear.
         std::list<CRoomObject*>& objects = GetRoomObjectList();
         for (std::list<CRoomObject*>::iterator it = objects.begin(); it != objects.end(); ++it)
         {
@@ -280,16 +280,15 @@ namespace
                 object->Update(deltaSeconds);
         }
 
-        // FUN_0041a140 -- the letterbox update for the room camera (the twin of FUN_0041a420,
-        // which the space camera uses).
+        // The letterbox update for the room camera (the twin of the one the space camera uses).
         CRoomCamera::UpdateLetterbox(
             static_cast<CRoomCamera*>(GetClientRoomCamera()), dt);
         UpdateFade(dt);
         RefreshHoveredHotspot();
 
         // With the letterbox and the fade all exactly 0.0 (x87 equality: a NaN does not pass), a
-        // current room runtime whose +0x1338 is clear, and the software cursor not drawn: draw
-        // it again.
+        // current room runtime whose camera is not moving, and the software cursor not drawn:
+        // draw it again.
         if (!(GetLetterboxTarget() == 0.0f))
             return;
         if (!(GetLetterboxAmount() == 0.0f))
@@ -298,7 +297,6 @@ namespace
             return;
         if (!(GetFadeLevel() == 0.0f))
             return;
-        // FUN_00438c00: FUN_0043a460's lookup through the controller's static +0x38.
         CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
         if (runtime == nullptr)
             return;
@@ -313,12 +311,12 @@ namespace
     // Retail: 0x00558c10
     int UpdateGameflowBaseFrame()
     {
-        // Zeroed while the frame counter has not passed DAT_006799e8 (unsigned).
+        // Zeroed while the frame counter has not passed g_GameflowHoldUntilFrame (unsigned).
         double dt = GetClientFrameTimeCapped();
         if (!(GetClientFrameCount() > g_GameflowHoldUntilFrame))
             dt = 0.0;
 
-        // FUN_0042d740 holds the world -> only the hover is dropped.
+        // While the local server tick is held, only the hover is dropped.
         if (!ShouldSkipLocalServerTick())
         {
             TickGameflow(dt);
@@ -334,7 +332,7 @@ namespace
             Win3DSetViewport(nullptr, g_SupportCpp, 0x222);
             Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
             ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
-            DrawClientLocation();                           // FUN_0043bbc0 on DAT_00668708
+            DrawClientLocation();
             ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
             Win3DSetDepthFunc(4);
             Win3DDrawAll();
@@ -362,13 +360,7 @@ namespace
         return result;
     }
 
-    // --------------------------------------------------------------------------------------
-    // The GF state object (DAT_006686a0), RTTI .?AUGF@@ (COL 0x005e8734), vftable 0x005cae24,
-    // fifteen slots:
-    //   0 LAB_00437150  1 LAB_004371e0  2 LAB_00437200  3 LAB_00437230  4 LAB_0043d160
-    //   5 LAB_00437260  6 0x0053e4a0    7 LAB_0051ca40  8 LAB_00437270  9 LAB_00437290
-    //   10 0x00401e90   11 LAB_00437400 12 LAB_004372a0 13 FUN_004372c0 14 LAB_004372e0
-    // --------------------------------------------------------------------------------------
+    // The GF state object: the client state while docked at a base.
     struct CGF : public IEnvironment  // retail: GF
     {
         bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override;
@@ -388,16 +380,16 @@ namespace
         int Update(float deltaSeconds) override;
 
     private:
-        // Its static initializer LAB_00437140 only stamps the vptr; the three bytes start at 0
-        // (.bss).
+        // All three start at 0.
         unsigned char m_FirstFramePending = 0;
         unsigned char m_BaseEntered = 0;
         unsigned char m_FromIntro = 0;
     };
 
-    // Slot 0 (LAB_00437150) -- a key message. With the "CTID" window up (FUN_0046a480) it is
-    // consumed at once. Every arm of retail's switch on Message (some ask FUN_0044fd00, always
-    // false) ends in the two GetKeyState calls, their results dropped, and true.
+    // A key message. With the "CTID" window up it is consumed at once. Every arm of the
+    // original's switch on the message ends in the two GetKeyState calls, their results
+    // dropped, and true.
+    // Retail: 0x00437150
     bool CGF::OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c)
     {
         (void)a;
@@ -411,7 +403,8 @@ namespace
         return true;
     }
 
-    // Slot 1 (LAB_004371e0) -- FUN_0044fd00: false.
+    // Always false.
+    // Retail: 0x004371e0
     bool CGF::Slot01(unsigned a, unsigned b, unsigned c)
     {
         (void)a;
@@ -420,7 +413,8 @@ namespace
         return false;
     }
 
-    // Slot 2 (LAB_00437200) -- a mouse move: true whatever FUN_00558e00 said.
+    // A mouse move: true whatever TrackHotspotMouseMove said.
+    // Retail: 0x00437200
     bool CGF::OnMouseMove(unsigned a, unsigned b, unsigned long packed)
     {
         (void)a;
@@ -431,7 +425,8 @@ namespace
         return true;
     }
 
-    // Slot 3 (LAB_00437230) -- a mouse button: FUN_00558ed0 is the answer.
+    // A mouse button: TrackHotspotMouseButton is the answer.
+    // Retail: 0x00437230
     bool CGF::OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed)
     {
         (void)a;
@@ -441,7 +436,8 @@ namespace
         return TrackHotspotMouseButton(message, point);
     }
 
-    // Slot 4 (LAB_0043d160, shared with MissionBriefing).
+    // Always true; the MissionBriefing state has the same body.
+    // Retail: 0x0043d160
     bool CGF::Slot04(unsigned a, unsigned b, unsigned c)
     {
         (void)a;
@@ -450,25 +446,28 @@ namespace
         return true;
     }
 
-    // Slot 5 (LAB_00437260) -- FUN_00558e90.
+    // Retail: 0x00437260
     void CGF::Slot05()
     {
         ReleaseHoveredHotspot();
     }
 
-    // Slot 6 (0x0053e4a0) -- empty (the ICF-folded body IDPMsgHandler::OnAddHost shares).
+    // Empty; the original shares the body with IDPMsgHandler::OnAddHost.
+    // Retail: 0x0053e4a0
     void CGF::Slot06(unsigned a)
     {
         (void)a;
     }
 
-    // Slot 7 (LAB_0051ca40) -- the environment type FUN_005b0880 and the sound frame read
-    // (IntroFocus answers 2).
+    // The environment type the client and the sound frame read (CIntroFocus answers
+    // ENVIRONMENT_INTRO).
+    // Retail: 0x0051ca40
     int CGF::GetEnvironmentType()
     {
         return ENVIRONMENT_GAMEFLOW;
     }
 
+    // Retail: 0x00437270
     void CGF::PreInit()
     {
         InitGameflowData();
@@ -476,17 +475,20 @@ namespace
         m_BaseEntered = 0;
     }
 
+    // Retail: 0x00437290
     void CGF::Shutdown()
     {
         ShutdownGameflow();
     }
 
-    // Slot 10 (0x00401e90) -- empty. Code 4 of the state machine calls it.
+    // Empty. The state machine calls it for CLIENT_STATE_DOCKED.
+    // Retail: 0x00401e90
     void CGF::Slot10()
     {
     }
 
-    // Slot 11 (LAB_00437400) -- FUN_00558d60(Width, Height), which reads neither.
+    // ResetGameflowRoomLetterbox, which takes neither size.
+    // Retail: 0x00437400
     void CGF::Resize(int width, int height)
     {
         (void)width;
@@ -494,10 +496,11 @@ namespace
         ResetGameflowRoomLetterbox();
     }
 
+    // Retail: 0x004372a0
     bool CGF::Init(int param)
     {
-        // LAB_004372a0. Only the argument's low byte is read (FUN_005b2a30 case 3 pushes a
-        // dword whose low byte it set).
+        // Only the argument's low byte is read (the state machine passes an int whose low byte
+        // it set).
         m_FirstFramePending = 1;
         m_BaseEntered = 0;
         m_FromIntro = (unsigned char)param;
@@ -512,9 +515,10 @@ namespace
         m_FirstFramePending = 0;
     }
 
+    // Retail: 0x004372e0
     int CGF::Update(float deltaSeconds)
     {
-        // LAB_004372e0. The argument is not read.
+        // The argument is not read.
         (void)deltaSeconds;
         CGF* const state = this;
         if (state->m_FirstFramePending == 1)
@@ -522,7 +526,7 @@ namespace
             // The first frame enters the base.
             state->m_FirstFramePending = 0;
             RefreshLoadingProgress();
-            // FUN_0045a100 -- the NN system (NN_MainButton and the voice init).
+            // The NN system (NN_MainButton and the voice init).
             NNSystemInit(true);
             RefreshLoadingProgress();
 
@@ -540,8 +544,6 @@ namespace
             state->m_BaseEntered = 1;
             if (!SinglePlayer() && !ClientQuitRequested())
             {
-                // FUN_0046a4a0 -- DAT_0066da88 = 1 and the chat window DAT_0066da80's
-                // +0x6c |= 3.
                 ChatShowMsgWin(true);
             }
             RefreshLoadingProgress();
@@ -550,8 +552,8 @@ namespace
         if (!ClientQuitRequested() && state->m_BaseEntered == 1)
             return UpdateGameflowBaseFrame();
 
-        // A black frame -- FUN_00564f90 outside the scene, then the scene with the Win3D roots
-        // unless the client is quitting.
+        // A black frame: cleared outside the scene, then the scene with the Win3D roots unless
+        // the client is quitting.
         unsigned char const black[4] = {0, 0, 0, 0xff};
         ClearWin3DBuffersToColor(black);
         if (BeginClientRenderFrame())
@@ -565,13 +567,13 @@ namespace
         return CLIENT_STATE_STAY;
     }
 
-    // DAT_006686a0. Its static initializer LAB_00437140 only stamps the vptr 0x005cae24.
+    // The GF state object GetGameflowState returns.
     CGF g_Gameflow;
 
-    // DAT_00667e50 (0x804 bytes). See ResetEngineInstanceCache in GF.h.
+    // See ResetEngineInstanceCache in GF.h.
     struct EngineInstanceCache
     {
-        // LAB_00434920 (static init), with atexit LAB_00434950 -- the destructor below.
+        // Retail: 0x00434920
         EngineInstanceCache()
         {
             for (int index = 0; index < 0x100; ++index)
@@ -582,14 +584,15 @@ namespace
             Count = 0;
         }
 
-        // LAB_00434950: FUN_004348b0's body on this table.
+        // Reset on this table.
+        // Retail: 0x00434950
         ~EngineInstanceCache()
         {
             Reset();
         }
 
-        // Count is re-read after every release; the handle goes to IEngine slot
-        // 15 without a -1 test.
+        // Count is re-read after every release; the handle goes to ReleaseHandle without a -1
+        // test.
         // Retail: 0x004348b0
         void Reset()
         {
@@ -616,7 +619,6 @@ namespace
 
 void ResetEngineInstanceCache()
 {
-    // FUN_004348b0 (thiscall, ECX = 0x00667e50 at every call site).
     g_EngineInstanceCache.Reset();
 }
 
@@ -626,10 +628,11 @@ IEnvironment* GetGameflowState()
     return &g_Gameflow;
 }
 
+// Retail: 0x00558850
 void InitGameflowData()
 {
-    // FUN_00558850. Retail first calls an ICF-folded empty body (IDPMsgHandler::OnDisconnect).
-    BuildClientLocationMaps();   // FUN_004393b0 on DAT_00668708
+    // The original first calls an empty function here.
+    BuildClientLocationMaps();
     LoadCharacterInfo();
     PreloadCharacterScripts();
 }
@@ -638,9 +641,9 @@ void InitGameflowData()
 bool ShutdownGameflow()
 {
     CharacterInfoDB::Shutdown();
-    ClearClientLocationMaps();   // FUN_00439260 on DAT_00668708
+    ClearClientLocationMaps();
     ClearRoomObjectList();
-    ResetEngineInstanceCache();  // FUN_004348b0 on DAT_00667e50
+    ResetEngineInstanceCache();
     return ReportLeakedHotspots();
 }
 
@@ -648,11 +651,11 @@ bool ShutdownGameflow()
 bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
 {
     LoadingScreenStart();
-    ResetClientLocationController();         // FUN_00439200 on DAT_00668708
-    SetClientLocationInTransition();          // DAT_00668761 (controller +0x59) = 1
+    ResetClientLocationController();
+    SetClientLocationInTransition();
     g_GameflowArrivalDelayMs = 0;
-    SetPlayerBaseID(baseID);            // FUN_004c4910(&BaseId)
-    SetPlayerLocationID(locationID); // FUN_004c4a10(LocationId)
+    SetPlayerBaseID(baseID);
+    SetPlayerLocationID(locationID);
     SetGameflowLocationBase(baseID);
     LoadFlashlightTextures();
     PreloadClientSoundArchesByCategory(2);
@@ -660,21 +663,20 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
     RefreshLoadingProgress();
     SetFadeImmediate(1.0f);
-    // FUN_00412050(0, (float)(1.0 / DAT_0061650c)).
     SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
     RefreshLoadingProgress();
     ResetHotspotTracking();
-    MouseSetCursor("arrow", false);           // FUN_0041dde0("arrow", 0)
+    MouseSetCursor("arrow", false);
     RefreshLoadingProgress();
-    g_GFScriptManager.RegisterEvents();       // FUN_004564d0 on DAT_0066d2d0
+    g_GFScriptManager.RegisterEvents();
     g_GameflowMsRemainder = 0.0f;
     RefreshLoadingProgress();
     g_GameflowMissionBriefing = false;
     g_GameflowStateFive = false;
     g_GameflowQuit = false;
     RoomControlSetLandingPending(fromIntro ? 0 : 1);
-    // DAT_00668760 = 1 -- the LocationController's +0x58, which the next FUN_0043bab0 reads and
-    // clears.
+    // The LocationController's keep-audio flag, which the next ApplyClientLocationAudio reads
+    // and clears.
     SetClientLocationKeepAudio();
     RefreshLoadingProgress();
 
@@ -685,14 +687,13 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     else
     {
         SetClientLocationBase(baseID);
-        // FUN_0043bab0 (room audio) then FUN_0043b6b0 (the location).
         ApplyClientLocationAudio(locationID);
         ChangeClientLocation(locationID);
     }
     RefreshLoadingProgress();
 
-    // The arrival caption, unless the room runtime's +0x517 is set or the base was entered from
-    // the intro. A runtime whose FUN_0044ab60 is false zeroes the delay first.
+    // The arrival caption, unless the room runtime's start script has run or the base was
+    // entered from the intro. A runtime without a landing script zeroes the delay first.
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
     bool const showCaption = !fromIntro;
     if ((runtime == nullptr || runtime->HasStartScriptRan() == 0) && showCaption)
@@ -720,14 +721,14 @@ void RequestGameflowMissionBriefing()
 void LeaveGameflowBase()
 {
     SetClientFpsCap(RtcSlider::GetDefaultFpsCap());
-    LeaveClientLocationBase();                // FUN_0043b3e0 on DAT_00668708
-    g_GFScriptManager.Shutdown();             // FUN_004564e0 on DAT_0066d2d0
+    LeaveClientLocationBase();
+    g_GFScriptManager.Shutdown();
     ReleaseSharedCharacterLOD();
     CharacterInfoDB::ResetScripts();
     StopAllClientSounds();
     UnloadClientSoundArchesByCategory(2);
     ReleaseFlashlightTextures();
-    ResetEngineInstanceCache();               // FUN_004348b0 on DAT_00667e50
+    ResetEngineInstanceCache();
     SetPlayerBaseID(0);
     SetPlayerLocationID(0);
 }
@@ -757,7 +758,6 @@ void SetGameflowLocationBase(unsigned baseID)
 
 unsigned GetGameflowLocationBase()
 {
-    // DAT_00668784 as LAB_0043d360 reads it (MissionBriefing state +0x10).
     return g_GameflowLocationBase;
 }
 
@@ -783,7 +783,6 @@ void ResetGameflowRoomLetterbox()
     if (camera == nullptr)
         return;
     ForgetLetterboxCamera();
-    // FUN_0041a140(Camera, 0.0f).
     CRoomCamera::UpdateLetterbox(static_cast<CRoomCamera*>(camera), 0.0f);
 }
 

@@ -5,18 +5,12 @@
 
 #pragma once
 
-// Vftable 0x005e1218 has one slot, the deleting destructor FUN_00555e30.
+// Every hotspot lives in one global list: the constructor appends it, the destructor takes it
+// out again. The mouse tracking in GF.cpp asks FindHotspotAt which enabled hotspot the cursor is
+// over and sends the owner HOTSPOT_EVENT_ENTER, HOTSPOT_EVENT_LEAVE and HOTSPOT_EVENT_CLICK.
 //
-// Every hotspot lives in one global list (DAT_00679998 allocator byte, DAT_0067999c head,
-// DAT_006799a0 size): the constructor appends it, the destructor takes it out again. The mouse
-// tracking in GF.cpp (FUN_00558e00 / FUN_00558ed0 / FUN_00558f80 / LAB_005590c0) asks
-// FindHotspotAt which enabled hotspot the cursor is over and sends the owner enter (1),
-// leave (2) and click (3).
-//
-// The only class derived from it is the Character's hotspot (vftable 0x005cb9ec, operator
-// new(0x28) in FUN_00444290, +0x20 the owning Character, +0x24 a byte); its screen rectangle is
-// refreshed by FUN_00555f60 from the Character's bounding sphere. Both are CCharacterObject /
-// CCharacterHotspot in CharacterObject.h.
+// The only class derived from it is CCharacterHotspot in CharacterObject.h, whose screen
+// rectangle follows the owning CCharacterObject's bounding sphere.
 
 #include "Common/RichText.h"
 
@@ -27,42 +21,39 @@ struct CRoomObject;
 // CHotspot::SendEvent's events.
 enum HotspotEvent : int
 {
-    HOTSPOT_EVENT_ENTER = 1,  // owner slot 10 (+0x28)
-    HOTSPOT_EVENT_LEAVE = 2,  // owner slot 11 (+0x2c)
-    HOTSPOT_EVENT_CLICK = 3,  // owner slot 12 (+0x30)
+    HOTSPOT_EVENT_ENTER = 1,  // CRoomObject::OnHotspotEnter
+    HOTSPOT_EVENT_LEAVE = 2,  // CRoomObject::OnHotspotLeave
+    HOTSPOT_EVENT_CLICK = 3,  // CRoomObject::OnHotspotClick
 };
 
 class CHotspot
 {
 public:
-    // FUN_00555db0 (thiscall, no arguments): the fields zeroed (Cookie -1), then this appended
-    // to the list and the size (DAT_006799a0) incremented.
+    // Zeroes the fields (Cookie -1) and appends this to the list.
     CHotspot();
 
-    // FUN_00555ea0 (non-deleting) / FUN_00555e30 (deleting, slot 0): FUN_00558de0(this) -- drop
-    // the tracker's hover when it points here -- then the first list node holding this is
-    // unlinked and freed and the size decremented.
+    // Clears the tracker's hover when it points here, then unlinks the first list node holding
+    // this.
     virtual ~CHotspot();
 
-    // With an owner: Event 1 -> owner slot 10 (+0x28),
-    // 2 -> slot 11 (+0x2c), 3 -> slot 12 (+0x30), each with (Cookie, Point); any other event
-    // does nothing.
+    // With an owner: HOTSPOT_EVENT_ENTER calls OnHotspotEnter, HOTSPOT_EVENT_LEAVE
+    // OnHotspotLeave and HOTSPOT_EVENT_CLICK OnHotspotClick, each with (Cookie, point); any
+    // other event does nothing.
     void SendEvent(int event, int const* point);
 
     CRoomObject* Owner;
-    unsigned long Cookie;   // +0x08 -1 from the ctor
-    unsigned char Enabled; // +0x0c FindHotspotAt skips a hotspot while it is clear
-    unsigned char Hovered; // +0x0d set / cleared by the mouse tracking
-    Rect ScreenRect;        // +0x10 left, top, width, height in pixels
+    unsigned long Cookie;   // -1 from the ctor
+    unsigned char Enabled; // FindHotspotAt skips a hotspot while it is clear
+    unsigned char Hovered; // set / cleared by the mouse tracking
+    Rect ScreenRect;        // left, top, width, height in pixels
 };
 
-// Among the enabled hotspots whose rectangle holds Point (Point[0] x,
-// Point[1] y), the one whose centre is nearest in rectangle-relative units
+// Among the enabled hotspots whose rectangle holds point (point[0] x,
+// point[1] y), the one whose centre is nearest in rectangle-relative units
 // ((dx / width)^2 + (dy / height)^2, or 1.0 when width or height is not positive); the first
-// one wins a tie. Writes it (or null) to *OutHotspot and returns whether there was one.
+// one wins a tie. Writes it (or null) to *outHotspot and returns whether there was one.
 bool FindHotspotAt(int const* point, CHotspot** outHotspot);
 
-// FUN_00556200 (cdecl): a WARNING FDUMP (Hotspot.cpp line 0x161) for every hotspot still in
-// the list, then whether the list is empty. Caller: the Gameflow shutdown FUN_00558870 (a tail
-// jump, so the result reaches GF slot 9's caller, which drops it).
+// Writes a warning to the debug log for every hotspot still in the list, then returns whether
+// the list is empty. The Gameflow shutdown calls it and drops the result.
 bool ReportLeakedHotspots();

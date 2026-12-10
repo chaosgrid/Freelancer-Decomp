@@ -1,25 +1,13 @@
 // CharacterObject: the room object a person in a base is. A deformable body built from a
 // Costume's bodyparts (DALib::g_Deform), up to eight accessory meshes on its hardpoints, a
 // screen hotspot, an idle script of its own and the behaviour script a click starts.
-// RTTI .?AVCharacterObject@@.
 //
 // Retail: freelancer.exe, Client\gf\ObjectDeformable.cpp.
 
 #pragma once
 
-// vtable 0x005cb930, operator new(0x3b0) in FUN_00435b80; the FDUMP file name
-// (ObjectDeformable.cpp) is at .rdata 0x005cb964.
-//
-// Retail slots over RoomObject (0x005e14a4): 0 FUN_004440a0 (deleting dtor), 3 LAB_004449a0
-// (SetFloorHeight), 5 LAB_004449d0 (Update), 6 LAB_00444970 (GetEngineInstance), 7 LAB_00445150
-// (DrawOpaque), 10..12 FUN_00445a90 / FUN_00445be0 / FUN_00445c10 (hotspot events).
-//
-// Built by the room (RoomControl FUN_00449e60 -> FUN_00435960 -> FUN_00435b80) for every
-// character record the server sends, and by the Gf script spawn (FUN_0044e870) for
-// a DEFORMABLE entity no room character stands in for.
-//
-// The fields keep their retail offsets in comments; the port's RoomObject base is retail's size
-// only in iterator-debug builds, and nothing reads a character by raw offset.
+// Built by the room (CreateCharacterObject) for every character record the server sends, and
+// by the GameFlow script spawn for a DEFORMABLE entity no room character stands in for.
 
 #include "Common/Csys.h"
 #include "Hotspot.h"
@@ -29,38 +17,37 @@ class DetailSwitchTable;
 struct GFScriptSequence;
 struct ICamera;
 
-// The per-part LOD switch table a character body draws with (0x124 bytes). CharacterObject
-// keeps one at +0x30; the "pc" characters (CharacterProperties +0x1c == 1) all share the one at
-// DAT_00668948 instead (static init LAB_00443e40 zero-fills it; FUN_00443e90 releases it).
+// The per-part LOD switch table a character body draws with. CCharacterObject keeps one; the
+// "pc" characters (CharType SETPOINT_CHAR_PC) all share one instead, which
+// ReleaseSharedCharacterLOD releases.
 struct CharacterLODSet
 {
-    void* Instance;                   // +0x000 the IDeformable instance
-    int Counts[4];                    // +0x004 the LOD count of each bodypart (0 = no part)
-    float SwitchObject[4][16];              // +0x014 each LOD's switch distance
-    DetailSwitchTable* Tables[4];     // +0x114 the bodypart's DetailSwitchTable
+    void* Instance;                   // the IDeformable instance
+    int Counts[4];                    // the LOD count of each bodypart (0 = no part)
+    float SwitchObject[4][16];              // each LOD's switch distance
+    DetailSwitchTable* Tables[4];     // the bodypart's DetailSwitchTable
 
     // Build the deformable from the four bodyparts (0 body, 1 head,
     // 2 left hand, 3 right hand) and read back its LOD switch table.
     void BuildDeformable(Bodypart const* const* bodyParts);
 };
 
-// FUN_00443b60's part table is IDeformable::Create's DeformPartDesc / DeformLODDesc
+// BuildDeformable's part table is IDeformable::Create's DeformPartDesc / DeformLODDesc
 // (Deformable2/IDeformable.h): sixteen LOD slots per part, whose Fraction comes back filled.
 
-// The description FUN_00435b80 builds on the stack and CharacterObject's ctor reads (0xa0 bytes;
-// ctor FUN_00443a90, dtor FUN_00443b10).
+// The description CreateCharacterObject builds and CCharacterObject's ctor reads.
 struct CharacterDesc
 {
-    // FUN_00443a90 -- CharacterProperties constructed, Placement 0, PlacementIndex -1,
-    // bScriptSpatial 0, Pos 0, Orient identity.
+    // Props constructed, Placement null, PlacementIndex -1, ScriptSpatial 0, Pos 0, Orient
+    // identity.
     CharacterDesc();
-    // CharacterProperties::destroy, then its destructor.
+    // Props.Destroy(), then its destructor.
     ~CharacterDesc();
 
     CharacterProperties Props;
-    CharPlaceInfo* Placement;      // +0x64 the room placement the character stands on, or null
-    int PlacementIndex;            // +0x68 its index in the room's +0x504 vector, -1 = none
-    unsigned char ScriptSpatial;  // +0x6c handed to the own script's sequence +0x08
+    CharPlaceInfo* Placement;      // the room placement the character stands on, or null
+    int PlacementIndex;            // its index in the room's placement vector, -1 = none
+    unsigned char ScriptSpatial;  // handed to the own script's sequence (SetApplySpatial)
     Vector Pos;
     Matrix Orient;
 
@@ -71,19 +58,18 @@ private:
 
 struct CCharacterObject;
 
-// The Character's hotspot (vftable 0x005cb9ec, operator new(0x28) in FUN_00444290): the screen
-// rectangle of its bounding sphere.
+// The character's hotspot: the screen rectangle of its bounding sphere.
 class CCharacterHotspot : public CHotspot
 {
 public:
-    // Inlined in FUN_00444290: FUN_00555db0, then +0x20 = 0 and +0x24 = 0.
+    // CHotspot's constructor, then no character and not offscreen.
     CCharacterHotspot();
-    // FUN_00444960 (FUN_00444940 the deleting form): the Hotspot destructor.
+    // Only the CHotspot destructor.
     ~CCharacterHotspot() override;
 
     // The rectangle around the owner's engine instance
-    // (Engine slot 36) projected with radius 1.0: x - 0.6r, y - r, 1.2r wide, 2r high, each
-    // floor(v + 0.5); +0x24 = 0. Not projected: +0x24 = 1 and the rectangle zero.
+    // projected with radius 1.0: x - 0.6r, y - r, 1.2r wide, 2r high, each
+    // floor(v + 0.5); m_Offscreen = 0. Not projected: m_Offscreen = 1 and the rectangle zero.
     void UpdateScreenRect(ICamera* camera);
 
     void SetCharacter(CCharacterObject* character) { m_Character = character; }
@@ -97,11 +83,11 @@ private:
 enum CharacterScriptState : int
 {
     CHARACTER_SCRIPT_OWN = 0,       // its own idle script may run
-    CHARACTER_SCRIPT_TAKEN_OVER = 1, // a sequence took the character (FUN_004454e0)
-    CHARACTER_SCRIPT_RELEASED = 2,  // released without bRelease (FUN_00445540)
+    CHARACTER_SCRIPT_TAKEN_OVER = 1, // a sequence took the character (TakeOverForScript)
+    CHARACTER_SCRIPT_RELEASED = 2,  // released without release (ResetScriptState)
 };
 
-// CCharacterObject::Role, from the placement's setpoint segment (FUN_00444290).
+// CCharacterObject::m_Role, from the placement's setpoint segment (Load).
 enum CharacterRole : int
 {
     CHARACTER_ROLE_NONE = 0,
@@ -113,69 +99,65 @@ enum CharacterRole : int
 
 struct CCharacterObject : CRoomObject
 {
-    // FUN_00443ed0 (thiscall, RET 8) -- members built, the handles -1, then Load(Desc).
+    // Members built, the handles -1, then Load(desc).
     CCharacterObject(CRoomRuntime* inOwner, CharacterDesc const& desc);
-    // FUN_004440c0 (FUN_004440a0 is the scalar deleting destructor).
     ~CCharacterObject() override;
 
     void SetFloorHeight(float value) override;
     void Update(double deltaSeconds) override;
     InstanceIndex GetEngineInstance() override;
     void DrawOpaque(ICamera* camera) override;
-    void OnHotspotEnter(unsigned long cookie, int const* point) override; // 10 FUN_00445a90 (enter)
-    void OnHotspotLeave(unsigned long cookie, int const* point) override; // 11 FUN_00445be0 (leave)
-    void OnHotspotClick(unsigned long cookie, int const* point) override; // 12 FUN_00445c10 (click)
+    void OnHotspotEnter(unsigned long cookie, int const* point) override;
+    void OnHotspotLeave(unsigned long cookie, int const* point) override;
+    void OnHotspotClick(unsigned long cookie, int const* point) override;
 
     // Restart the own script: a live sequence is restarted (or
-    // played when it never was), else the idle script (+0x1ac) is created and played.
+    // played when it never was), else the idle script (m_Props.Script) is created and played.
     void RestartOwnScript();
-    // A new Gf sequence playing ScriptName for this
-    // character, framed by the placement; null for no name, FDUMP when none can be allocated.
+    // A new GameFlow sequence playing scriptName for this character, framed by the placement;
+    // null for no name, a warning to the debug log when none can be allocated.
     GFScriptSequence* CreateOwnScript(char const* scriptName, unsigned char spatial);
-    // The own script becomes ScriptName (unless it already
+    // The own script becomes scriptName (unless it already
     // is): the old one destroyed, the new one created and, while not taken over, played.
     void SetOwnScript(char const* scriptName, unsigned char spatial);
     // The hotspot answers the mouse only with a behaviour or a
     // role.
     void UpdateHotspotEnabled();
 
-    // RoomObject +0x04 cleared; with bRelease the +0x360 /
-    // +0x368 pair is cleared and the +0x364 name freed, otherwise +0x36c = 2. Caller:
-    // Thorn_Deformable's slot 14 with the owning script's +0x55.
+    // NoUpdate cleared; with release m_OwnScript and m_OwnScriptPlaying are cleared and
+    // m_OwnScriptName freed, otherwise m_ScriptState = CHARACTER_SCRIPT_RELEASED. Caller: the
+    // Thorn deformable entity, with a flag of its owning script.
     void ResetScriptState(unsigned char release);
-    // FUN_004454e0 (thiscall, RET 4) -- a Gf script takes the character over: RoomObject +0x04
-    // set (no more self-update); with bKeepOwnScript clear the character's own sequence (+0x360)
-    // is destroyed through the Gf script manager (FUN_004568d0), +0x360 / +0x368 cleared, the
-    // +0x364 name freed, and +0x36c = 1. Caller: the spawn's FUN_0044e870 with the owning
-    // script's +0x55.
+    // A GameFlow script takes the character over: NoUpdate set (no more self-update); with
+    // keepOwnScript clear the character's own sequence is destroyed through the script manager,
+    // m_OwnScript / m_OwnScriptPlaying cleared, m_OwnScriptName freed, and m_ScriptState =
+    // CHARACTER_SCRIPT_TAKEN_OVER. Caller: the script spawn, with a flag of the owning script.
     void TakeOverForScript(unsigned char keepOwnScript);
-    // The part named Name: a cached hit from Parts, else
+    // The part named partName: a cached hit from m_Parts, else
     // CompoundInstanceFindFirstName on the engine instance, cached in the first unused entry
     // (entry 0 when all five are used). -1 when there is none.
     long FindPart(char const* partName);
-    // FUN_004456e0 / FUN_004456f0 (thiscall, RET 4) -- ++ / -- m_ActiveMotions unless Handle is -1.
+    // ++ / -- m_ActiveMotions unless handle is -1.
     void AddMotionHandle(int handle);
     void RemoveMotionHandle(int handle);
-    // FUN_00445700 / FUN_00445710 (thiscall, RET 4) -- ++ / -- m_ActiveAims unless Handle is -1.
+    // ++ / -- m_ActiveAims unless handle is -1.
     void AddAimHandle(void* handle);
     void RemoveAimHandle(void* handle);
-    // FUN_00445720 (thiscall, RET 4) -- one of the six "$BGCS_*" context tokens rewritten into
-    // the voice-message name voices.ini carries, from this character's costume gender (+0x178),
-    // its room's base ([+0x08]+0x34) and its faction (+0x164). Returns the static buffer
-    // DAT_00668848 on every exit (valid until the next call). Caller: FUN_004570a0 with the
-    // speaking actor.
+    // One of the six "$BGCS_*" context tokens rewritten into the voice-message name voices.ini
+    // carries, from this character's costume gender, its room's base and its faction. Returns
+    // the static buffer g_BgcsContextBuffer on every exit (valid until the next call). Caller:
+    // the GameFlow script code with the speaking actor.
     char const* ResolveBgcsContextToken(char const* templateName) const;
 
-    // One cached part lookup (retail +0x324, five of 0xc bytes). LAB_00444060 builds one,
-    // FUN_00444080 tears it down.
+    // One cached part lookup (five of them in m_Parts).
     struct PartCacheEntry
     {
         PartCacheEntry();
         ~PartCacheEntry();
 
-        char* Name;          // +0x00 _strdup'd, freed with free()
-        long Part;           // +0x04 -1 = not resolved
-        unsigned char Used; // +0x08
+        char* Name;          // _strdup'd, freed with free()
+        long Part;           // -1 = not resolved
+        unsigned char Used;
     };
 
     static const int PART_CACHE_ENTRIES = 5;
@@ -193,31 +175,31 @@ struct CCharacterObject : CRoomObject
     CHardpointSummary& GetHardpoints() { return m_Hardpoints; }
 
 private:
-    CharacterLODSet m_LOD;              // +0x030 (Lod.Instance: the IDeformable instance)
-    CharacterProperties m_Props;         // +0x154 the server's record (Props.VoiceId is +0x1b4)
+    CharacterLODSet m_LOD;              // m_LOD.Instance is the IDeformable instance
+    CharacterProperties m_Props;         // the server's record
     CharPlaceInfo* m_Placement;
-    int m_PlacementIndex;                // +0x1bc -1 = not on a room placement
-    int m_LODIDs[4];                     // +0x1c0 FUN_00444f90's pick per part, -1 = none
-    long m_AccessoryInstances[MAX_ACCESSORIES];      // +0x1d0 -1 = none
+    int m_PlacementIndex;                // -1 = not on a room placement
+    int m_LODIDs[4];                     // PickLods's pick per part, -1 = none
+    long m_AccessoryInstances[MAX_ACCESSORIES];      // -1 = none
     CHardpointSummary m_AccessoryHardpoints[MAX_ACCESSORIES];
     int m_AccessoryCount;
     CCharacterHotspot* m_Hotspot;
-    unsigned char m_Hovered;            // +0x2f8 the mouse is over the hotspot (name tooltip)
-    wchar_t* m_DisplayName;              // +0x2fc Props.NameIds as ids, or Props.NameWide
-    int m_Role;                          // +0x300 CharacterRole
-    CHardpointSummary m_Hardpoints;       // +0x304 the body's hardpoints
+    unsigned char m_Hovered;            // the mouse is over the hotspot (name tooltip)
+    wchar_t* m_DisplayName;              // m_Props.NameIDs as ids, or m_Props.NameWide
+    int m_Role;                          // CharacterRole
+    CHardpointSummary m_Hardpoints;       // the body's hardpoints
     PartCacheEntry m_Parts[PART_CACHE_ENTRIES];
-    GFScriptSequence* m_OwnScript;      // +0x360 the idle script (FUN_00445340)
-    char* m_OwnScriptName;               // +0x364 malloc'd
-    unsigned char m_OwnScriptPlaying;   // +0x368 FUN_00454f80 ran on +0x360
-    int m_ScriptState;                   // +0x36c CharacterScriptState
-    int m_ActiveMotions;                 // +0x370 motion handles Thorn_Deformable holds
-    int m_ActiveAims;                    // +0x374 aim handles Thorn_Deformable holds
-    unsigned char m_PoseDirty;          // +0x378 the pose moved: the next Update walks the mixer
-    Vector m_LastPos;                  // +0x37c the engine instance's position last Update
-    Matrix m_LastOrient;                 // +0x388 and its orientation
+    GFScriptSequence* m_OwnScript;      // the idle script (CreateOwnScript)
+    char* m_OwnScriptName;               // malloc'd
+    unsigned char m_OwnScriptPlaying;   // Play ran on m_OwnScript
+    int m_ScriptState;                   // CharacterScriptState
+    int m_ActiveMotions;                 // motion handles Thorn_Deformable holds
+    int m_ActiveAims;                    // aim handles Thorn_Deformable holds
+    unsigned char m_PoseDirty;          // the pose moved: the next Update walks the mixer
+    Vector m_LastPos;                  // the engine instance's position last Update
+    Matrix m_LastOrient;                 // and its orientation
     unsigned char m_HasLastPose;
-    unsigned char m_SharedDeform;       // +0x3ad Props +0x1c == 1: the body is DAT_00668948's
+    unsigned char m_SharedDeform;       // a "pc" record: the body is the shared one
 
     // The record, role, body, accessories, hotspot, name and
     // own script.
@@ -229,25 +211,24 @@ private:
     CCharacterObject& operator=(CCharacterObject const&) = delete;
 };
 
-// FUN_00443e90 (cdecl) -- the shared "pc" body (DAT_00668948) destroyed (IDeformable slot 6)
-// and its table cleared. Caller: the Gameflow base leave FUN_00558a50.
+// The shared "pc" body destroyed and its table cleared. Caller: LeaveGameflowBase.
 void ReleaseSharedCharacterLOD();
 
-// A new CharacterObject for Owner from Props at Placement (index
-// PlacementIndex) and Frame.
+// A new CCharacterObject for owner from props at placement (index
+// placementIndex) and frame.
 CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPlaceInfo* placement,
                                         int placementIndex, CRoomRuntime* owner,
                                         unsigned char scriptSpatial, Csys const& frame);
 
-// FUN_00435dd0 (cdecl) -- play the behaviour BehaviorKey of Room's script behaviours for
-// Character as a letterboxed Gf sequence (the behaviour's scripts, dialog texts and characters),
-// named after Placement; Callback / CallbackA go to the sequence's stop callback.
+// Plays the behaviour behaviorKey of room's script behaviours for character as a letterboxed
+// GameFlow sequence (the behaviour's scripts, dialog texts and characters), named after
+// placement; callback / callbackA go to the sequence's stop callback.
 void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* room,
                                   CharPlaceInfo const* placement, unsigned behaviorKey,
                                   void(__cdecl* callback)(void*, void*, unsigned char),
                                   void* callbackA);
 
-// FUN_00435cf0 (cdecl) -- the player character of the current room (FUN_00449cd0) put at the
-// current room's setpoint SetpointName (stricmp over RoomData +0x164): IDeformable slots 19 / 20
-// on its instance, then its slot 3 with the setpoint's height. Callers: the NavBar (six sites).
+// Puts the player character of the current room at the current room's setpoint setpointName
+// (stricmp over the room's setpoints): pose position and orientation on its instance, then
+// SetFloorHeight with the setpoint's height. Callers: the NavBar (six sites).
 void PlacePlayerAtSetpoint(char const* setpointName);

@@ -1,108 +1,93 @@
 // GF: the client state for being docked at a base, and the Support-file functions it runs.
-// RTTI .?AUGF@@.
 //
 // Retail: freelancer.exe, Client\gf\Gameflow.cpp and Client\supt\Support.cpp.
 
 #pragma once
 
-// RTTI .?AUGF@@, COL 0x005e8734.
+// The state object is a CGF (GF.cpp), an IEnvironment with three bytes: "first frame pending"
+// (Init sets it, the first Update clears it), "base entered" and the Init argument. The main
+// loop's state machine (ClientState.cpp) enters it for CLIENT_STATE_BASE and for
+// CLIENT_STATE_LOAD_GAME on a base, calls Slot10 for CLIENT_STATE_DOCKED, and Destroy and Update
+// like every state; InitializeEngine calls PreInit and the atexit teardown Shutdown.
 //
-// The state object is DAT_006686a0 (FUN_00437420 returns its address), struct GF :
-// IEnvironment (IEnvironment.h), vftable 0x005cae24, source
-// E:\FL\Scratch\Source\Client\gf\Gameflow.cpp (FDUMP at line 0xa7). Layout: the vptr, then
-// three bytes -- +0x04 "first frame pending" (Init sets it, the first Update clears it), +0x05
-// "base entered", +0x06 the Init argument. The main loop's state machine (FUN_005b2a30,
-// ClientState.cpp) enters it for code 3 (a base is set) and code 7 on a base, sends it slot 10
-// for code 4, and slot 13 / slot 14 like every state; InitializeEngine sends it slot 8 and the
-// atexit teardown slot 9.
-//
-// Its slot bodies call into E:\FL\Scratch\Source\Client\supt\Support.cpp (the base frame's
-// viewport call names it, line 0x222): entering and leaving a base (FUN_005588a0 /
-// FUN_00558a50), the base frame (FUN_00558c10) and its tick (FUN_00558ac0), and the mouse
-// tracking over room hotspots (Hotspot.h).
+// Its methods call into the Support file: entering and leaving a base, the base frame and its
+// tick, and the mouse tracking over room hotspots (Hotspot.h).
 
 #include "Core/IEnvironment.h"
 
 class CHotspot;
 
-// FUN_00437420 -- &DAT_006686a0, the GF state object (slots in GF.cpp).
+// The GF state object (methods in GF.cpp).
 IEnvironment* GetGameflowState();
 
-// FUN_00558850 (cdecl, one ignored argument) -- the LocationController maps, the CharacterInfo
-// database and its preload scripts.
+// The LocationController maps, the CharacterInfoDB database and its preload scripts.
 void InitGameflowData();
 
-// FUN_00558870 (cdecl) -- CharacterInfo, the location maps, the RoomObject list and the
-// engine-instance cache emptied; returns the hotspot leak check's answer (FUN_00556200).
+// CharacterInfoDB, the location maps, the room object list and the engine-instance cache
+// emptied; returns the hotspot leak check's answer (ReportLeakedHotspots).
 bool ShutdownGameflow();
 
-// FUN_004348b0 (thiscall) on DAT_00667e50, the engine-instance table: 256 engine handles
-// (+0x000, -1 = none), 256 material-cache entries (+0x400) and a count (+0x800,
-// DAT_00668650). Each of the Count entries has its material slot released (FUN_0041b030) and
-// its handle given back (IEngine slot 15), then every slot is reset to -1 / null and Count to 0.
-// Nothing in freelancer.exe ever adds an entry (the only references are the static initializer,
-// its atexit and the three callers), so in practice this only rewrites the initial image.
+// The engine-instance table: 256 engine handles (-1 = none), 256 material-cache entries and a
+// count. Each of the Count entries has its material slot released and its handle given back
+// (ReleaseHandle), then every slot is reset to -1 / null and Count to 0. Nothing in
+// freelancer.exe ever adds an entry, so in practice this only rewrites the initial state.
 // Callers: the space exit, ShutdownGameflow, LeaveGameflowBase.
 void ResetEngineInstanceCache();
 
-// FUN_005588a0 (cdecl) -- enter a base. LocationId 0 goes through FUN_0043b290 (the base's own
-// start location); otherwise FUN_0043b570 + FUN_0043bab0 + FUN_0043b6b0 on it. bFromIntro is
-// GF's +0x06: when clear the arrival caption is shown. Returns true.
+// Enters a base. locationID 0 goes through EnterClientLocationBase (the base's own start
+// location); otherwise SetClientLocationBase, ApplyClientLocationAudio and
+// ChangeClientLocation on it. fromIntro is CGF's m_FromIntro: when clear the arrival caption is
+// shown. Returns true.
 bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro);
 
-// FUN_00558a30 -- cut to black (FUN_00412070(1.0)) and make the base frame answer 8 (the
-// MissionBriefing state, FUN_0043d560). Callers include the script sequence's stop.
+// Cuts to black (SetFadeImmediate(1.0)) and makes the base frame answer
+// CLIENT_STATE_MISSION_BRIEFING. Callers include the script sequence's stop.
 void RequestGameflowMissionBriefing();
 
-// Leave the base (GF slot 13).
+// Leave the base (CGF::Destroy).
 void LeaveGameflowBase();
 
-// FUN_00558bf0 -- DAT_006799e8 = frame count + 2: the base frame passes a zero frame time until
-// the frame counter has moved past it. Callers: RoomControl and the script sequence.
+// Holds until frame count + 2: the base frame passes a zero frame time until the frame counter
+// has moved past it. Callers: RoomControl and the script sequence.
 void HoldGameflowTime();
 
-// DAT_006799e4 -- the arrival caption's delay in milliseconds. The Gf script sequence's
-// FUN_00454eb0 stores each added script's duration there.
+// The arrival caption's delay in milliseconds. The GameFlow script sequence's AddScript stores
+// each added script's duration there.
 void SetGameflowArrivalDelayMs(unsigned delayMs);
 
-// Make the next base frame answer 5 (once).
+// Make the next base frame answer CLIENT_STATE_LAUNCHING (once).
 void RequestGameflowStateFive();
 
-// FUN_0043d590 (cdecl) -- DAT_00668784 = BaseId. Callers: FUN_005588a0, FUN_0043b6b0.
-// DAT_00668784 is the MissionBriefing state's +0x10: its update LAB_0043d360 passes it to
-// FUN_004c4910 by address.
+// Stores baseID for the MissionBriefing state, whose update reads it through
+// GetGameflowLocationBase. Callers: EnterGameflowBase and the location change.
 void SetGameflowLocationBase(unsigned baseID);
-// The MissionBriefing state's read of DAT_00668784 (MissionBriefing.cpp).
+// The MissionBriefing state's read of the stored base (MissionBriefing.cpp).
 unsigned GetGameflowLocationBase();
 
-// The MissionBriefing state object DAT_00668774 (FUN_0043d560) keeps two bytes the nav map
-// reads and writes through the accessors below: +0x0c (DAT_00668780) is 1 while its slot 14
-// (LAB_0043d360) builds the CNNNavMap, +0x0d (DAT_00668781) is the "continue" request.
-// The state itself is MissionBriefing.cpp; these three members of it (+0x0c, +0x0d, +0x10)
-// are globals here, next to their accessors.
-extern unsigned char g_MissionBriefingNavMapUp;    // DAT_00668780 (state +0x0c)
-extern unsigned char g_MissionBriefingContinue;    // DAT_00668781 (state +0x0d)
-// FUN_0043d570 (cdecl) -- DAT_00668780. Caller: CNNNavMap::Create.
+// The MissionBriefing state keeps two bytes the nav map reads and writes through the accessors
+// below: g_MissionBriefingNavMapUp is 1 while the state's Update builds the CNNNavMap,
+// g_MissionBriefingContinue is the "continue" request. The state itself is MissionBriefing.cpp;
+// these members of it are globals here, next to their accessors.
+extern unsigned char g_MissionBriefingNavMapUp;
+extern unsigned char g_MissionBriefingContinue;
+// Caller: CNNNavMap::Create.
 unsigned char IsMissionBriefingNavMapUp();
-// FUN_0043d580 (cdecl) -- DAT_00668781 = 1. Caller: CNNNavMap::OnEvent.
+// Sets g_MissionBriefingContinue. Caller: CNNNavMap::OnEvent.
 void RequestMissionBriefingContinue();
 
-// FUN_00558d60 (cdecl) -- with a room camera: FUN_0041a3d0 (forget the letterbox camera) and
-// FUN_0041a140(camera, 0). Callers: GF slot 11, NN_Preferences.
+// With a room camera: forgets the letterbox camera and resets the room camera's letterbox
+// (CRoomCamera::UpdateLetterbox(camera, 0)). Callers: CGF::Resize, NN_Preferences.
 void ResetGameflowRoomLetterbox();
 
-// FUN_00558db0 -- the hotspot tracking reset: DAT_00679a04 = 0, DAT_00679a08 = 0,
-// DAT_00679a0c = 0.
+// The hotspot tracking reset: tracking off, no hovered hotspot, input unlocked.
 void ResetHotspotTracking();
-// FUN_00558dd0 -- DAT_00679a08 = 0 (the hovered hotspot forgotten, no leave event). Caller:
-// RoomControl.
+// The hovered hotspot forgotten, no leave event. Caller: RoomControl.
 void ClearHoveredHotspot();
-// The same, only when Hotspot is the hovered one. Callers: the Hotspot
-// destructors.
+// The same, only when hotspot is the hovered one. Caller: the CHotspot destructor.
 void ClearHoveredHotspotIf(CHotspot* hotspot);
 // Stop tracking: the hovered hotspot (if any) gets a leave with point {0, 0}.
 void ReleaseHoveredHotspot();
-// FUN_00559290 / FUN_005592a0 -- DAT_00679a0c = 1 / 0: while it is set the tracking ignores the
-// mouse. Callers: the script sequence's setup / stop and RoomControl.
+// Set / clear the input lock: while it is set the tracking ignores the mouse. Callers: the
+// script sequence's setup / stop and RoomControl.
 void LockHotspotInput();
 void UnlockHotspotInput();

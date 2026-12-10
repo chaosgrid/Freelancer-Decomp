@@ -5,18 +5,10 @@
 
 #pragma once
 
-// The base runtime holds five of them in a row, each 0x18 bytes -- +0x00 MissionVendorProperties
-// (MetaList vftable 0x005cb024), +0x18 NewsBroadcastProperties (0x005cb02c), then
-// CharacterProperties (0x005cb034), ScriptBehavior (0x005cb03c) and AmbientScriptProperties
-// (0x005cb044). The MirrorDatabase listener (LAB_004378f0 ..) upserts into them through the
-// LocationController (FUN_0043a960 / FUN_0043a9f0), and a flag setter (FUN_0043aaf0 for +0x14)
-// marks the list complete.
-//
-// The MetaList half is Common's template (MetaList.h): FUN_0043c070 / FUN_0043cbd0 are
-// its (scalar deleting) destructor, FUN_0043ce50 free(), FUN_0043ce90 traverse(), FUN_0043cef0
-// FreeHeap(), FUN_0043cf80 remove(), FUN_0043d010 FreeNode() -- the MissionVendorProperties
-// instantiation, ICF-shared across the five types where the bodies match. The
-// NewsBroadcastProperties bucket's own bodies are FUN_0043c310 / FUN_0043c330 / FUN_0043c3f0.
+// The base runtime holds five of them in a row: MissionVendorProperties,
+// NewsBroadcastProperties, CharacterProperties, ScriptBehavior and AmbientScriptProperties. The
+// MirrorDatabase listener upserts into them through the LocationController, and a flag setter
+// marks the list complete. The list itself is Common's CMetaList template (MetaList.h).
 
 #include "Common/MetaList.h"
 #include "DACOM/DACOM.h"
@@ -30,14 +22,13 @@ struct MirrorPropertyBucket
     {
     }
 
-    // FUN_0043c0f0 (the base runtime's inlined teardown has the same body): Clear, then
-    // MetaList's destructor (free + FreeHeap).
+    // Clear, then CMetaList's destructor (Free and FreeHeap).
     ~MirrorPropertyBucket()
     {
         Clear();
     }
 
-    // The body of FUN_0043c0f0 before the MetaList destructor.
+    // Deletes every element, empties the list and clears Complete.
     void Clear()
     {
         MetaNode<T>* node = nullptr;
@@ -50,8 +41,7 @@ struct MirrorPropertyBucket
         Complete = 0;
     }
 
-    // The element with Value's key (dword +0x00) is replaced by a copy appended at
-    // the tail.
+    // The element with value's key (GetKey) is replaced by a copy appended at the tail.
     void Upsert(T const& value)
     {
         unsigned long const key = value.GetKey();
@@ -75,8 +65,7 @@ struct MirrorPropertyBucket
         List.Append(copy);
     }
 
-    // The erase the LocationController inlines (MirrorDatabase.h line 0xf6; in FUN_0043a9f0 for
-    // +0x00, FUN_0043a750 for +0x18). No such node: a WARNING FDUMP.
+    // Removes the element with key. No such element: a warning to the debug log.
     void Erase(unsigned long key)
     {
         MetaNode<T>* found = nullptr;
@@ -101,6 +90,6 @@ struct MirrorPropertyBucket
         List.Remove(found);
     }
 
-    CMetaList<T> List;          // +0x00 (vptr, Head +0x04, Tail +0x08, m_UseHeap +0x0c, FreeList +0x10)
-    unsigned char Complete;   // +0x14 set by the LocationController (FUN_0043aaf0 for +0x00's)
+    CMetaList<T> List;
+    unsigned char Complete;   // set by the LocationController once the list is complete
 };

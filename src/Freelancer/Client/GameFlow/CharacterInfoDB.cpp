@@ -12,7 +12,7 @@
 #include "Common/Costume.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
-#include "EngBase/EngBase.h"     // IAnimation2
+#include "EngBase/EngBase.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cstdint>
@@ -22,23 +22,22 @@
 namespace
 {
     char const g_CharacterInfoCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\CharacterInfo.cpp";
-    char const g_FailedToOpen[] = "%s(%d) : *** WARNING: Failed to open %s\n";                 // 0x005cadb0
+    char const g_FailedToOpen[] = "%s(%d) : *** WARNING: Failed to open %s\n";
 
-    // The "no script" value of +0x2c.
+    // The "no script" value of m_AnimScript.
     void* NoAnimScript()
     {
         return reinterpret_cast<void*>((intptr_t)(-1));
     }
 
-    // FUN_00435100's stack record for the enumeration callback: the database at +0, the
-    // remembered file name at +4.
+    // Load's record for the enumeration callback: the database and the remembered file name.
     struct ScriptEnumContext
     {
         CharacterInfoDB* DB;
         std::string const* File;
     };
 
-    // One Animation\Script directory -> AddScript(Name, Ctx->File).
+    // One Animation\Script directory -> AddScript(name, ctx->File).
     // Retail: 0x00434f20
     void __cdecl AddEnumeratedScript(char const* name, void* context)
     {
@@ -55,9 +54,10 @@ CharacterInfoDB::CharacterInfoDB()
 {
 }
 
+// Retail: 0x00434b90
 CharacterInfoDB::~CharacterInfoDB()
 {
-    // FUN_00434b90. No test of DALib::g_Anim, as retail.
+    // No test of DALib::g_Anim, as in the original.
     m_ScriptFiles.clear();
     m_Scripts.clear();
     m_Queued.clear();
@@ -68,9 +68,9 @@ CharacterInfoDB::~CharacterInfoDB()
     }
 }
 
+// Retail: 0x00434d10
 void* CharacterInfoDB::AcquireScript(unsigned id)
 {
-    // FUN_00434d10. The lookup is FUN_00432240.
     std::map<unsigned, CharacterScript>::iterator const it = m_Scripts.find(id);
     if (it == m_Scripts.end())
     {
@@ -125,14 +125,16 @@ void* CharacterInfoDB::AcquireScriptByName(char const* name)
     return AcquireScript(CreateID(name));
 }
 
+// Retail: 0x00434eb0
 void CharacterInfoDB::ReleaseScriptByName(char const* name)
 {
     ReleaseScript(CreateID(name));
 }
 
+// Retail: 0x00434f40
 void CharacterInfoDB::AddScript(char const* name, std::string const* file)
 {
-    // FUN_00434f40. The unique insert (FUN_004360e0) result is not looked at.
+    // The result of the unique insert is not looked at.
     unsigned const id = CreateID(name);
     CharacterScript script;
     script.Name = name;
@@ -142,12 +144,13 @@ void CharacterInfoDB::AddScript(char const* name, std::string const* file)
     m_Scripts.insert(std::map<unsigned, CharacterScript>::value_type(id, script));
 }
 
+// Retail: 0x00435100
 void CharacterInfoDB::Load(CostumeDescriptions const* descs)
 {
-    // FUN_00435100. No test of DALib::g_Anim and no release of a script already there.
+    // No test of DALib::g_Anim and no release of a script already there.
     m_AnimScript = DALib::g_Anim->CreateEmptyScript();
 
-    // Every "anim =" file of CostumeDescriptions +0x00.
+    // Every "anim =" file of the costume descriptions.
     for (std::list<std::string>::const_iterator fileIt = descs->AnimationNames.begin();
          fileIt != descs->AnimationNames.end(); ++fileIt)
     {
@@ -177,7 +180,6 @@ void CharacterInfoDB::Load(CostumeDescriptions const* descs)
         DAEngineCreateFilesystem(fileName, &file, nullptr);
         if (file != nullptr)
         {
-            // IAnimation2 slot 32 with LAB_00434f20.
             ScriptEnumContext context;
             context.DB = this;
             context.File = stored;
@@ -251,7 +253,7 @@ void CharacterInfoDB::FlushQueuedScripts()
             continue;
         }
 
-        // One IAnimation2 slot 30 call for the whole round.
+        // One AddScriptNames call for the whole round.
         char const* const path = file->c_str();
         IFileSystem* fs = nullptr;
         DAEngineCreateFilesystem(path, &fs, nullptr);
@@ -279,9 +281,10 @@ void LoadCharacterInfo()
     g_CharacterInfoDB.Load(GetCostumeDescriptions());
 }
 
+// Retail: 0x00435500
 void CharacterInfoDB::Shutdown()
 {
-    // FUN_00435500. No test of DALib::g_Anim.
+    // No test of DALib::g_Anim, as in the original.
     g_CharacterInfoDB.m_ScriptFiles.clear();
     g_CharacterInfoDB.m_Scripts.clear();
     g_CharacterInfoDB.m_Queued.clear();

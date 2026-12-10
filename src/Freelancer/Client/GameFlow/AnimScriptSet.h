@@ -1,21 +1,18 @@
-// The named-script table a RoomObject keeps for its DALib::g_Anim script: the script names of a
+// The named-script table a CRoomObject keeps for its DALib::g_Anim script: the script names of a
 // mesh and their durations.
 //
-// RoomControl and Gf::ObjectProp each hold one; the mesh loader fills it from the .cmp's own
+// CRoomRuntime and CObjectProp each hold one; the mesh loader fills it from the .cmp's own
 // file system.
 //
 // Retail: freelancer.exe, no source path string of its own.
 
 #pragma once
 
-#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h"
 
-// RoomControl holds one at +0x4c (FUN_00449260 / FUN_004496b0) and Gf::ObjectProp holds one at
-// +0x4c (FUN_00445f40); the mesh loader FUN_0041c540 fills it from the .cmp's own file system.
-//
-// Layout (sizeof 0x18): +0x00 Count, +0x04 char** Names (malloc_strcpy copies),
-// +0x08 float* Durations, +0x0c Script (the IAnimation2 script handle, -1 = none),
-// +0x10 the script being enumerated (only valid inside Load), +0x14 the fill cursor.
+// The names (MallocStrcpy copies) and durations of one animation script. Script is the script
+// handle (-1 = none), LoadScript the script being enumerated (only valid inside Load) and
+// FillCursor the fill position.
 struct AnimScriptSet
 {
     int Count;
@@ -25,22 +22,20 @@ struct AnimScriptSet
     unsigned long LoadScript;
     int FillCursor;
 
-    // FUN_00555a40 (thiscall, no arguments) -- zero the table, both handles -1.
+    // Zeroes the table and sets both handles to -1.
     void Init();
-    // FUN_00555a70 -- the same stores as FUN_00555a40, in the ECX-relative form.
+    // The same stores as Init.
     void Reset();
-    // Free every name, both arrays, and close the script through Anim +0x10.
+    // Frees every name and both arrays and closes the script.
     void Destroy();
-    // The index of the name equal to Name (strcmp), or -1.
+    // The index of the name equal to name (strcmp), or -1.
     int Find(char const* name) const;
-    // FUN_00555bf0 (thiscall, RET 4) -- take Script and, when it is not -1, count its names
-    // (Anim +0x1c with FUN_00555b90), allocate both arrays and fill them (Anim +0x1c with
-    // FUN_00555ba0). Returns +0x00.
+    // Takes newScript and, when it is not -1, counts its names, allocates both arrays and fills
+    // them with the names and their durations. Returns Count.
     int Load(unsigned long newScript);
-    // Anim +0x24 (PlayScript) on Script with Names[Index].
+    // Plays Names[index] of Script on root (PlayScript).
     unsigned long Play(InstanceIndex root, int index);
 };
 
-// FUN_00555ca0 (thiscall, RET 4; ECX is not read) -- stop the playback *Playback through
-// Anim +0x38, release it through Anim +0x28 and set it to -1. Nothing when it is already -1.
+// Stops the playback *playback, destroys it and sets it to -1. Nothing when it is already -1.
 void AnimScriptSetStopPlayback(unsigned long* playback);

@@ -10,44 +10,43 @@ class BaseData;
 struct ICamera;
 struct CRoomRuntime;
 
-// FUN_004393b0 — LocationController base/room registry, built once after DataConfig. Retail
-// reaches it through the menu pre-init chain: singleton FUN_00437420, vtable slot 8
-// (LAB_00437270) → FUN_00558850 → FUN_004393b0(DAT_00668708).
+// The base / room registry, built once after DataConfig through the menu pre-init chain
+// (CGF::PreInit -> InitGameflowData).
 void BuildClientLocationMaps();
 void ClearClientLocationMaps();
-// FUN_0043bab0's lookup through this+0x0c (record[0] = RoomData*). Null when the id is unknown.
+// The RoomData of locationID. Null when the id is unknown.
 RoomData* LookupClientLocationRoom(unsigned locationID);
-// FUN_0043a2b0 -- this+0x20, keyed by BaseData::BaseId. Returns BaseData*; an unknown id FDUMPs
-// and reads through null, as retail.
+// The BaseData of baseID; an unknown id writes an error to the debug log and reads through
+// null, as in the original.
 BaseData* LookupClientLocationBase(unsigned baseID);
 
-// LocationController field accessors (FUN_0043a460/a5a0/a630/a860/ -- a510 and b630 are
-// GetClientLocationBaseMarket / GetClientCurrentLocationBaseData in BaseMarket.h;
-// a8d0/aaf0/ab60). Runtime/State pointers are opaque (FLocationBaseRuntime/State are file-local
-// types); they are null until the base (FUN_004397a0) / room (FUN_00439d80) is loaded.
-void* GetClientLocationBaseRuntime(unsigned baseID);          // FUN_0043a8d0
-// FUN_0043a8d0 again, typed: the runtime's +0x00 MissionVendorProperties cache
-// (MirrorPropertyBucket.h), which is what NN_MissionVendor walks.
+// LocationController field accessors (GetClientLocationBaseMarket and
+// GetClientCurrentLocationBaseData are declared in BaseMarket.h). Runtime / state pointers are
+// opaque (FLocationBaseRuntime / FLocationRoomState are file-local types); they are null until
+// the base / room is loaded.
+void* GetClientLocationBaseRuntime(unsigned baseID);
+// The base runtime's MissionVendorProperties cache (MirrorPropertyBucket.h), which
+// NN_MissionVendor walks.
 template <class T> struct MirrorPropertyBucket;
 class MissionVendorProperties;
 MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffers(unsigned baseID);
-// FUN_0043a630 — the runtime's +0x18 NewsBroadcastProperties cache, which NN_News walks.
+// The base runtime's NewsBroadcastProperties cache, which NN_News walks.
 class NewsBroadcastProperties;
 MirrorPropertyBucket<NewsBroadcastProperties>* GetClientLocationBaseNews(unsigned baseID);
 void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID);
-void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer); // FUN_0043a960
+void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer);
 void EraseClientLocationBaseMissionOffer(unsigned baseID, unsigned long key);
-void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news);         // FUN_0043a6c0
-void EraseClientLocationBaseNews(unsigned baseID, unsigned long key);           // FUN_0043a750
-void SetClientLocationBaseMissionListComplete(unsigned baseID); // FUN_0043aaf0 (+0x14)
-void SetClientLocationBaseNewsListComplete(unsigned baseID);    // FUN_0043a860 (+0x2c)
+void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news);
+void EraseClientLocationBaseNews(unsigned baseID, unsigned long key);
+void SetClientLocationBaseMissionListComplete(unsigned baseID);
+void SetClientLocationBaseNewsListComplete(unsigned baseID);
 void* GetClientLocationRoomState(unsigned locationID);
-// The room state's MirrorDatabase buckets (the 0x48-byte object FUN_00439d80 allocates at room
-// entry +0x04). Callers: IClient slots 30..37 (IClientImpl.cpp).
+// The room state's MirrorDatabase buckets (allocated at room entry). Callers: the IClient
+// handlers (IClientImpl.cpp).
 class CharacterProperties;
 class ScriptBehavior;
 class AmbientScriptProperties;
-void UpsertClientLocationRoomCharacter(CharacterProperties const& character);          // FUN_0043abf0
+void UpsertClientLocationRoomCharacter(CharacterProperties const& character);
 void SetClientLocationRoomCharactersComplete(unsigned locationID);
 void UpsertClientLocationRoomScriptBehavior(ScriptBehavior const& behavior);
 void EraseClientLocationRoomScriptBehavior(unsigned locationID, unsigned long key);
@@ -55,76 +54,73 @@ void SetClientLocationRoomScriptBehaviorsComplete(unsigned locationID);
 void UpsertClientLocationRoomAmbientScript(AmbientScriptProperties const& script);
 void EraseClientLocationRoomAmbientScript(unsigned locationID, unsigned long key);
 void SetClientLocationRoomAmbientScriptsComplete(unsigned locationID);
-// FUN_0043ab60 (typed) / FUN_0043ad50 -- the room state's +0x00 / +0x18 buckets. Caller:
-// RoomControl FUN_00449f40.
+// The room state's character and script behaviour buckets. Caller: RoomControl.
 MirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(unsigned locationID);
 MirrorPropertyBucket<ScriptBehavior>* GetClientLocationRoomScriptBehaviors(unsigned locationID);
-// FUN_0043aff0 -- the room state's +0x30 bucket. Caller: RoomControl FUN_0044a540.
+// The room state's ambient script bucket. Caller: RoomControl.
 MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScripts(
     unsigned locationID);
-// FUN_0043a340 (RET 4) -- the location's RoomData is loaded (RoomData +0x08). Caller: the Gf
-// script sequence stop FUN_004554c0.
+// Whether the location's RoomData is loaded (RoomData::Loaded). Caller: the GameFlow script
+// sequence's stop.
 bool IsClientLocationRoomLoaded(unsigned locationID);
 CRoomRuntime* GetClientCurrentLocationRuntime();
 void UnloadClientLocationRoomState(unsigned locationID);
 
-// LocationController (DAT_00668708) base and location changes. Every IServer notification
-// (BaseEnter / BaseExit / LocationEnter / LocationExit / *InfoRequest) goes to DAT_0067ecd0
-// with the session DAT_00673344 when both the server exists and this+0x5a is clear.
-// IntroFocus writes +0x5a = 1 before entering an intro base, then clears it when leaving that
+// LocationController base and location changes. Every IServer notification (BaseEnter /
+// BaseExit / LocationEnter / LocationExit / *InfoRequest) goes to the local server with the
+// player's connection id when both the server exists and the no-notify flag is clear.
+// CIntroFocus sets the flag before entering an intro base, then clears it when leaving that
 // base.
 void SetClientLocationNoServerNotify(bool disabled);
 //
-// +0x34..+0x44, +0x48, +0x4c, +0x50 and +0x59 zeroed.
+// The current base, location and their records, the queued change and the transition flag
+// zeroed.
 void ResetClientLocationController();
-// FUN_00439540 (RET 4) -- count a queued change's timer up; once it reaches the delay, change
-// to the queued location (FUN_0043b6b0), run its audio (FUN_0043bab0) when asked, clear the
-// queue. Caller: the Gameflow tick FUN_00558ac0.
+// Counts a queued change's timer up; once it reaches the delay, changes to the queued location
+// (ChangeClientLocation), runs its audio when asked and clears the queue. Caller: the GameFlow
+// tick.
 void TickClientLocationController(float deltaSeconds);
-// Queue a location change after Delay seconds.
+// Queue a location change after delay seconds.
 void QueueClientLocationChange(unsigned location, float delay, bool withAudio);
-// FUN_0043b290 (RET 4) -- enter BaseId: BaseEnter, load it at a zero count, count + 1, then
-// its start location (the server's, runtime+0x48, else BaseData's) through FUN_0043bab0 and
-// FUN_0043b6b0. Caller: FUN_005588a0 (no location given).
+// Enters baseID: BaseEnter, loads it at a zero count, count + 1, then its start location (the
+// server's, else BaseData's) through ApplyClientLocationAudio and ChangeClientLocation. Caller:
+// EnterGameflowBase (no location given).
 void EnterClientLocationBase(unsigned baseID);
-// FUN_0043b570 (RET 4) -- the base half of FUN_0043b290 alone. Caller: FUN_005588a0 (a
-// location given).
+// The base half of EnterClientLocationBase alone. Caller: EnterGameflowBase (a location given).
 void SetClientLocationBase(unsigned baseID);
-// FUN_0043b6b0 (RET 4) -- move to Location: across bases (leave the room, unload/exit the old
-// base, enter/load the new one, FUN_004c4910 / FUN_004c4a10 / FUN_0043d590) or within one
-// (leave the room), then the new location's records (+0x3c / +0x40), LocationEnter and the room
-// loaded at a zero count, count + 1. +0x59 is set for the length of the call.
+// Moves to location: across bases (leave the room, unload / exit the old base, enter / load the
+// new one, SetPlayerBaseID / SetPlayerLocationID / SetGameflowLocationBase) or within one (leave
+// the room), then the new location's records, LocationEnter and the room loaded at a zero
+// count, count + 1. The transition flag is set for the length of the call.
 void ChangeClientLocation(unsigned location);
-// FUN_0043bab0 (RET 4) -- the location's music and ambience (RoomData +0xcc..+0xd5) and the Gf
-// audio fade. Callers outside the controller: FUN_005588a0 (a location given).
+// The location's music and ambience and the GameFlow audio fade. Callers outside the
+// controller: EnterGameflowBase (a location given).
 void ApplyClientLocationAudio(unsigned locationID);
-// Inlined in FUN_005588a0 -- DAT_00668760 (the controller's this+0x58) = 1: the next
-// FUN_0043bab0 keeps a non-looping music / ambience, then clears the byte.
+// The next ApplyClientLocationAudio keeps a non-looping music / ambience, then clears the flag.
+// Caller: EnterGameflowBase.
 void SetClientLocationKeepAudio();
-// FUN_0043b3e0 -- leave the current location and base (LocationExit / BaseExit, rooms and base
-// unloaded when their counts reach 0). Callers: FUN_00558a50 and the menu driver.
+// Leaves the current location and base (LocationExit / BaseExit, rooms and base unloaded when
+// their counts reach 0). Callers: LeaveGameflowBase and the menu driver.
 void LeaveClientLocationBase();
-// FUN_0043bbc0 -- draw the current location: +0x40's runtime through FUN_0044b570. Caller: the
-// base frame FUN_00558c10.
+// Draws the current location through its room runtime. Caller: the base frame.
 void DrawClientLocation();
-unsigned GetClientLocationCurrentBase();  // this+0x34
-// FUN_0043bc90 (thiscall on DAT_00668708) -- this+0x54, the loaded base's solar object id
-// (FUN_004397a0). Callers: the NavBar's dealer tabs (NavBar.cpp).
+unsigned GetClientLocationCurrentBase();
+// The loaded base's solar object id (set by the base load). Callers: the NavBar's dealer tabs
+// (NavBar.cpp).
 unsigned GetClientLocationBaseSolarID();
-// FUN_0043bbe0 (thiscall on DAT_00668708) -- the strid_name of the base the player is in: the
-// this+0x34 base looked up (FUN_00439590 inlined, FDUMP on a miss), its BaseData's id through
-// Universe::get_base, then IBase slot 2 (+0x08, [+0x0c] = strid_name). 0 when the entry has no
-// BaseData or the universe has no such base. Callers: NN_ArrivalText, the dealer.
+// The strid_name of the base the player is in: the current base looked up (an error to the
+// debug log on a miss), its BaseData's id through Universe::GetBase, then the IBase's
+// StridName. 0 when the entry has no BaseData or the universe has no such base. Callers:
+// NN_ArrivalText, the dealer.
 int GetClientCurrentBaseStridName();
-unsigned GetClientLocationCurrentRoom();  // this+0x38
-// this+0x59 (DAT_00668761): zeroed by the ctor and FUN_00439200, raised for the length of
-// FUN_0043b6b0 and set by the base enter FUN_005588a0 right after its FUN_00439200. Readers
-// outside the controller address it absolutely: FUN_0045a740, NN_MainButton, NN_Pause
-// FUN_004a75c0.
+unsigned GetClientLocationCurrentRoom();
+// Cleared by ResetClientLocationController, raised for the length of ChangeClientLocation and
+// set by EnterGameflowBase right after its reset. Readers outside the controller include
+// NN_MainButton and NN_Pause.
 bool IsClientLocationInTransition();
-// Inlined in FUN_005588a0 -- DAT_00668761 = 1.
+// Sets the transition flag. Caller: EnterGameflowBase.
 void SetClientLocationInTransition();
 
-// FUN_00438c90 — the current room's camera, or null when no room is entered. The object
-// answers vtable slots 3 (position) and 4 (orientation), which is all FUN_00428040 asks of it.
+// The current room's camera, or null when no room is entered. The object answers position and
+// orientation, which is all the sound mixer asks of it.
 ICamera* GetClientRoomCamera();
