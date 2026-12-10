@@ -2,8 +2,7 @@
 // guided missiles, bullets, asteroids, solars and ships, object destruction, explosions,
 // collisions and damage, and the IObjDB object walk (GetNext).
 //
-// Retail: Server.dll, Server\space\StarSys.cpp, class StarSystem (within 06d08940..06d0df32, and
-// ResolveCollisionSide / ProcessCollisions at 06ce3360..06ce36ee).
+// Retail: Server.dll, Server\space\StarSys.cpp, class StarSystem.
 
 #include "Server/Pub.h"
 #include "Common/GoodList.h"
@@ -19,7 +18,7 @@
 #include "Server/StarSystem.h"
 #include "SrvGameObject.h"
 #include "Server/CreateInfo.h"
-#include "RPC/IClient.h"     // IClient, IChatClient (ServerInternal.h)
+#include "RPC/IClient.h"
 #include "../ServerInternal.h"
 #include <cstring>
 #include <cmath>
@@ -60,12 +59,13 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
         bucket->Remove(static_cast<IObjRW*>(obj));
     }
 
-    // Onto the Deferred list (+0xe8).
+    // Onto m_Deferred.
     m_Deferred.Append(obj);
     return true;
 }
 
-// StarSystem::CreateLoot -- retail FUN_06d08a40.
+// See StarSystem.h.
+// Retail: 0x06d08a40
 void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord const* records, int count)
 {
     ServerLootDesc* const items =
@@ -99,7 +99,7 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
 
             CLoot* const lootObject = obj->Cloot();
 
-            // FUN_06d08e20's defaults come from the member initialisers.
+            // The CreateParms defaults come from the member initialisers.
             CLoot::CreateParms parms;
             parms.MarkedByPlayerID = 0;
             parms.ID = record->ID;
@@ -152,8 +152,8 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
     operator delete(items);
 }
 
-// StarSystem::CreateMine -- retail FUN_06d08ef0. One mine per launch record, from
-// SrvMineDropper::launch.
+// One mine per launch record, from CSrvMineDropper::Launch.
+// Retail: 0x06d08ef0
 void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
 {
     FLIDMaker* const maker = FLIDMaker::GetInstance();
@@ -174,13 +174,13 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
 
     CMine* const mineObject = obj->Cmine();
 
-    // FUN_06d08e20's defaults are the member initialisers.
+    // The CreateParms defaults are the member initialisers.
     CMine::CreateParms parms;
 
     parms.ID = maker->AllocateObjectID();
     if ((parms.ID & 0x3fffffff) == 0)
     {
-        // The mine wrapper built above is neither entered nor freed (retail).
+        // The mine wrapper built above is neither entered nor freed, as in the original.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x3c2,
               "Failed to allocate valid ID for new mine.\n");
@@ -193,7 +193,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     parms.Orient = rec.Orientation;
     parms.Velocity = rec.Velocity;
 
-    // random_inside_sphere(|Velocity|). x87: (x*x + y*y) + z*z at double precision, the
+    // RandomInsideSphere(|velocity|). x87: (x*x + y*y) + z*z at double precision, the
     // root passed as a float.
     double lengthSq = (double)rec.Velocity.x * (double)rec.Velocity.x +
                       (double)rec.Velocity.y * (double)rec.Velocity.y;
@@ -208,8 +208,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
 
     m_Mines.Append(obj);
 
-    // The CREATEMINE record; every default of retail's inlined ctor but +0x44 is
-    // overwritten.
+    // The CREATEMINE record; every constructor default but one is overwritten.
     ServerCreateProjectileInfo info;
     info.ObjID = parms.ID;
     info.ArchetypeNickname = arch->GetID();
@@ -226,6 +225,8 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
         view.CreateMineForPlayer(&info, obj);
 }
 
+// See StarSystem.h.
+// Retail: 0x06d09c80
 SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(unsigned int const& objID)
 {
     SrvAsteroid::CSrvMedMine* const obj = new SrvAsteroid::CSrvMedMine();
@@ -235,10 +236,10 @@ SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(unsigned int const& objID)
     return obj;
 }
 
-// StarSystem::CreateCounterMeasure -- retail FUN_06d092c0, from
-// SrvCounterMeasureDropper::launch. CreateMine's body with different FDUMP lines (the id
-// text still says "new mine", retail's string), the (& 0x17) narrowing, DivertMissiles
-// after EnterSystem, m_CounterMeasures, and the countermeasure notifier.
+// From CSrvCounterMeasureDropper::Launch. CreateMine's body with different FDUMP lines (the
+// id text still says "new mine", the original's string), the countermeasure narrowing,
+// DivertMissiles after EnterSystem, m_CounterMeasures, and the countermeasure notifier.
+// Retail: 0x06d092c0
 void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
 {
     FLIDMaker* const maker = FLIDMaker::GetInstance();
@@ -307,8 +308,9 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
         view.CreateCounterForPlayer(&info, obj);
 }
 
-// StarSystem::CreateGuided -- retail FUN_06d09640, from SrvGun::LaunchGuided. Unlike
-// CreateMine, the id is allocated and the target looked up BEFORE the wrapper is built.
+// From CSrvGun::LaunchGuided. Unlike CreateMine, the id is allocated and the target looked
+// up before the wrapper is built.
+// Retail: 0x06d09640
 void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
 {
     FLIDMaker* const maker = FLIDMaker::GetInstance();
@@ -381,8 +383,8 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
         view.CreateGuidedForPlayer(&info, first, first + spawned.size());
     }
 
-    // A live CEqObj target with a behavior interface hears of the incoming missile (event 6,
-    // {owner id, missile id}).
+    // A live CEqObj target with a behavior interface hears of the incoming missile
+    // (EVENT_MISSILE_LAUNCHED {owner id, missile id}).
     if (target == nullptr || target->IsDestroyed())
         return;
 
@@ -403,9 +405,9 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     behavior->OnEvent(&missileEvent);
 }
 
-// StarSystem::CreateBullet -- retail FUN_06d099e0, one gun round from
-// SrvGun::LaunchBullets. No player view or controller hears of it here: the client builds
-// its own rounds from the FIREWEAPON notify (FUN_06d0e2e0).
+// One gun round from CSrvGun::LaunchBullets. No player view or controller hears of it here:
+// the client builds its own rounds from the FIREWEAPON notify (NotifyFireWeapon).
+// Retail: 0x06d099e0
 void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 {
     CSrvBullet* const obj = new CSrvBullet();
@@ -429,7 +431,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
     parms.AngularVelocity = Vector{0.0f, 0.0f, 0.0f};
     parms.MarkedByPlayerID = 0;
     parms.OwnerID = rec.OwnerID;
-    // Rec.EquipId is not read.
+    // rec.EquipID is not read.
 
     beam->Init(parms);
     obj->EnterSystem(this, nullptr);
@@ -437,8 +439,8 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
     m_Beams.Append(obj);
 }
 
-// StarSystem::CreateMedAsteroid / CreateMedMine -- retail FUN_06d09bb0 / FUN_06d09c80.
-// See StarSystem.h. No test of find()'s answer: the object is entered either way.
+// See StarSystem.h. No test of Find()'s answer: the object is entered either way.
+// Retail: 0x06d09bb0
 SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(unsigned int const& objID)
 {
     SrvAsteroid::CSrvMedAsteroid* const obj = new SrvAsteroid::CSrvMedAsteroid();
@@ -477,11 +479,11 @@ namespace
     }
 } // namespace
 
-// StarSystem::LoadObject -- retail FUN_06d09d60. See StarSystem.h.
-// Retail inlines the CreateParms ctor and dtor. Fields the inlined ctor leaves alone are
-// zeroed here (retail leaves stack garbage for CSolar::ReadObj to overwrite).
-// ContinualAnims (+0xe4) is filled by ReadObj, one name per "anim" key, and freed by the
-// parms' destructor after CSolar::init.
+// See StarSystem.h. Fields the original's inlined CreateParms constructor leaves alone are
+// zeroed here (the original leaves stack garbage for CSolar::ReadObj to overwrite).
+// ContinualAnims is filled by ReadObj, one name per "anim" key, and freed by the parms'
+// destructor after CSolar::Init.
+// Retail: 0x06d09d60
 CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 {
     CSolar::CreateParms parms;
@@ -496,13 +498,13 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         parms.SpaceCostume.AccessoryIDs[index] = 0;
     parms.SpaceCostume.AccessoryCount = 0;
     parms.VoiceID = 0;
-    parms.NicknameSrc.ID = 0;                                      // ID_String::clear
+    parms.NicknameSrc.ID = 0;                                      // IDString::Clear
     parms.VisitValue = 0;
-    parms.ParentNicknameID = 0;                                    // ID_String::clear
+    parms.ParentNicknameID = 0;                                    // IDString::Clear
     parms.Destructible = 0;
     parms.Dynamic = 0;
     parms.DestSystem = 0;
-    parms.DestGateID = 0;                                          // ID_String::clear
+    parms.DestGateID = 0;                                          // IDString::Clear
     parms.PrevRing = 0;
     parms.NextRing = 0;
     parms.TradelaneSpaceNameID = 0;
@@ -521,7 +523,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         return wrapper;
 
     arch->Load();
-    wrapper = new ::CSrvSolar();                                   // FUN_06d02b70
+    wrapper = new ::CSrvSolar();
     wrapper->Create(arch);
     wrapper->Csolar()->Init(parms);
 
@@ -534,7 +536,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     return wrapper;
 }
 
-// StarSystem::CreateSolar -- retail FUN_06d0a200. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d0a200
 ::CSrvSolar* CStarSystem::CreateSolar(CSolarCreateInfo& req)
 {
     ::CSrvSolar* const wrapper = new ::CSrvSolar();
@@ -548,7 +551,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     CObject* const raw = wrapper->GetCObject();
     CSolar* const cs = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
 
-    // FUN_06d0a770's values: VibeId -1, the accessory ids (+0x74..+0x93) not written.
+    // The CEqObj defaults: VibeID -1, the accessory ids not written.
     CSolar::CreateParms parms;
     parms.SetEqObjDefaults();
 
@@ -572,7 +575,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.OwnerPlayer = 0;
     Server_QuatToMatrix(parms.Orient, req.Orientation);
 
-    // Req.DockingBaseId feeds both DockingBaseId and dockWithBaseID.
+    // req.DockingBaseID feeds both DockingBaseID and DockWithBaseID.
     parms.VisitValue = req.VisitValue;
     parms.DockingBaseID = req.DockingBaseID;
     parms.DockWithBaseID = req.DockingBaseID;
@@ -605,7 +608,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 
     m_Solars.Append(wrapper);
 
-    // The spatial partition's single add, with the record load() bulk-adds.
+    // The spatial partition's single add, with the record Load() bulk-adds.
     ISpatialPartition* const bucket = GetBucket(0xfdff);
     if (bucket != nullptr)
     {
@@ -633,7 +636,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     return wrapper;
 }
 
-// StarSystem::CreateShip -- retail FUN_06d0a880. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d0a880
 ::CSrvShip* CStarSystem::CreateShip(CShipCreateRequest const& req)
 {
     ::CSrvShip* const wrapper = new ::CSrvShip();
@@ -660,8 +664,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         CObject* const raw = wrapper->GetCObject();
         cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
-        // FUN_06d0a770's values (see CreateSolar), then the CShip tail. The CEqObj tail
-        // +0xb8 .. +0xe4 is stack garbage in retail; CShip::init does not read it.
+        // The CEqObj defaults (see CreateSolar), then the CShip tail. The rest of the CEqObj
+        // part is stack garbage in the original; CShip::Init does not read it.
         CShip::CreateParms parms;
         parms.SetEqObjDefaults();
         parms.FieldE8 = 0;
@@ -699,7 +703,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         parms.DockingBaseID = copy.DockingBaseID;
         cs->Init(parms);
 
-        // The owner's player group id into CShip::GroupId.
+        // The owner's player group id into CShip::GroupID.
         if (copy.OwnerPlayer != 0)
         {
             CPlayerGroup* const group =
@@ -739,10 +743,11 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     return wrapper;
 }
 
-// StarSystem::OnObjectDestroyed -- retail FUN_06d0b160. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d0b160
 void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 {
-    // No null test on Obj; OwnerPlayer read through the (& 3) narrowing unguarded.
+    // No null test on obj; OwnerPlayer read through the (& 3) narrowing unguarded.
     unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
 
     if (sessionID != 0)
@@ -759,7 +764,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
             // Retail passes true: the partner's inbound
             // entry is dropped too.
             slot->CancelTradeRequest(/*bDropPartnerEntry*/true);
-            // Only Kind == 1 zeroes the health.
+            // Only DESTROY_FUSE zeroes the health.
             if (kind == DESTROY_FUSE)
                 slot->SetRelativeHealth(0.0f, /*bNotify*/false);
             slot->ShipObjectID = 0;
@@ -779,7 +784,8 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
     }
 }
 
-// StarSystem::explode -- retail FUN_06d0b260. See StarSystem.h for the outline.
+// See StarSystem.h for the outline.
+// Retail: 0x06d0b260
 void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 {
     CSrvGameObject* const inflictor = FindObject(blast.InflictorID);
@@ -828,7 +834,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
                 continue;
             if (obj->IsDestroyed())
                 continue;
-            // Player-on-player damage is skipped unless DAT_06d88a80 is set.
+            // Player-on-player damage is skipped unless g_AllowPvp is set.
             if (g_AllowPvp == 0 && inflictor != nullptr && inflictor->IsPlayer() &&
                 obj->IsPlayer())
                 continue;
@@ -859,7 +865,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         if (simple->GetOwnerPlayer() != 0)
             continue;
         // Unlike the damage pass the insert's answer is NOT tested, so an object whose
-        // several parts were in range is pushed once per part (retail).
+        // several parts were in range is pushed once per part, as in the original.
         if (std::find(pushed.begin(), pushed.end(), simple->GetID()) == pushed.end())
             pushed.push_back(simple->GetID());
 
@@ -892,12 +898,9 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 }
 
 // ===========================================================================
-// FUN_06d0b800 -- StarSystem::DamageObject(IObjRW*, DamageList&). Three callers,
-// all thiscall on a StarSystem: .text:06ceb4bf, .text:06ceef18, .text:06cf28bb.
-// Retail reuses the incoming param_1 stack slot as scratch for the owner id it hands
-// to PlayerDB::is_valid, and the allocator byte read from the param_2 slot is an
-// MSVC6 allocator<> temporary with no value.
+// CStarSystem::DamageObject. See StarSystem.h.
 // ===========================================================================
+// Retail: 0x06d0b800
 void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
 {
     // No null test on the system, the object or the damage list.
@@ -931,7 +934,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
             DamageEntry const& entry = *it;
 
             if (SubObjectID::IsEquipID(entry.SubObjID)) {
-                // DamageEntry::Fate (entry +0x08): still there, or gone.
+                // DamageEntry::Fate: still there, or gone.
                 if (entry.Fate == DamageEntry::SubObjFate::NONE) {
                     // The live equip describes itself into the player's own list.
                     EquipDesc desc;
@@ -939,11 +942,10 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
                         eqObj->GetEquipManager().FindByID(entry.SubObjID);
                     if (equip == nullptr)
                         continue;
-                    // CEquip::GetEquipDesc (vt+0x28).
                     if (!equip->GetEquipDesc(desc))
                         continue;
-                    // The fifth argument is Desc+0x0c (equipped), so damage keeps the
-                    // mount state; retail's sixth argument is an unused zero, omitted.
+                    // The fifth argument is the desc's equipped flag, so damage keeps the
+                    // mount state; the original's sixth argument is an unused zero, omitted.
                     slot.ModifyEquipment(desc.GetID(), desc.GetHardpoint(), desc.GetCount(),
                                           desc.GetStatus(), desc.IsEquipped());
                 } else {
@@ -952,7 +954,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
                 }
             } else if (SubObjectID::IsArchGroupID(entry.SubObjID)) {
                 // A collision group stores the group's current relative health
-                // (CArchGroup::GetRelativeHealth, rounded to float), not the entry's
+                // (ArchGroup::GetRelativeHealth, rounded to float), not the entry's
                 // hit points.
                 ArchGroup* const group =
                     eqObj->GetArchGroups().FindByID(entry.SubObjID);
@@ -972,10 +974,11 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     // Part 2 -- build the reduced list and tell every player in this system.
     // -----------------------------------------------------------------------
 
-    // Empty; the cause (+0x10) stays 0 here, unlike the 0x19 the observer update writes.
+    // Empty; the cause stays 0 here, unlike the DamageCause::INITIAL_SYNC the observer
+    // update writes.
     DamageList reduced;
 
-    // Only a solar (CLASS_SOLAR, 0x303) gets a reduced list: the entries whose
+    // Only a solar (CLASS_SOLAR) gets a reduced list: the entries whose
     // sub-object was actually destroyed or separated.
     bool const isSolar =
         raw != nullptr && IsObjectClass(raw, CObject::CLASS_SOLAR);
@@ -994,14 +997,14 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     }
 }
 
-// StarSystem::MunitionCollision. See StarSystem.h for the record.
+// See StarSystem.h.
 // Retail: 0x06d0d500
 void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 {
     CSrvGameObject* const target = FindObject(info.ObjectID);
     CSrvGameObject* const shooter = FindObject(info.AttackerID);
 
-    // Without PvP (DAT_06d88a80), a player's shot at a missing or player target ends here.
+    // Without PvP (g_AllowPvp), a player's shot at a missing or player target ends here.
     if (g_AllowPvp == 0 && shooter != nullptr && shooter->IsPlayer())
     {
         if (target == nullptr)
@@ -1021,8 +1024,8 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
     impact.Munition = nullptr;
     impact.SubObjID = SUBOBJ_ID_NONE;
     Archetype::CEquipmentArchetype* const munitionArch = Archetype::GetEquipment(info.ProjectileArchID);
-    // Retail (06d0d5a4) uses the lookup as a Munition without a test; the port ignores a
-    // report whose projectile archetype is not a munition.
+    // The original uses the lookup as a munition without a test; here a report whose
+    // projectile archetype is not a munition is ignored.
     if (munitionArch == nullptr || munitionArch->GetClassType() != Archetype::A_CLASS_MUNITION)
         return;
     impact.Munition = static_cast<Archetype::CMunitionArchetype const*>(munitionArch);
@@ -1032,8 +1035,8 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 
     DamageList damage;
 
-    // The cause from the munition's type: BULLET (0x2000000) -> 2, GUIDED (0x1000000) -> 3,
-    // anything else -> 1.
+    // The cause from the munition's type: OBJ_BULLET -> GUN, OBJ_GUIDED -> GUIDED_HIT,
+    // anything else -> COLLISION.
     unsigned int const objectType = munitionArch->ObjectType;
     if (objectType == OBJ_BULLET)
         damage.SetCause(DamageCause::GUN);
@@ -1068,7 +1071,7 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
 {
     CSrvGameObject* const source = FindObject(rec.SourceID);
 
-    // Without PvP (DAT_06d88a80), a player source never damages a player target.
+    // Without PvP (g_AllowPvp), a player source never damages a player target.
     if (g_AllowPvp == 0 && source != nullptr && source->IsPlayer())
     {
         if (target == nullptr)
@@ -1098,9 +1101,9 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
     target->ApplyDamageList(damage);
 }
 
-// FUN_06ce3360 (thiscall on the StarSystem; the name is the port's). One side of a PhySys
-// collision -> the GameObject wrapper and the sub-object it was hit on. Only caller:
-// StarSystem::ProcessCollisions.
+// One side of a PhySys collision -> the CSrvGameObject wrapper and the sub-object it was
+// hit on. Only caller: ProcessCollisions. The name is the port's.
+// Retail: 0x06ce3360
 void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvGameObject** outObj,
                                         unsigned short* outSubObjID)
 {
@@ -1121,7 +1124,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
             }
             else
             {
-                // A beam: node->Data read without a null test, the first whose cobject()
+                // A beam: node->Data read without a null test, the first whose Cobject()
                 // is the collided part itself (not the root).
                 SystemListNode* node = nullptr;
                 while (m_Beams.Traverse(node, true))
@@ -1149,7 +1152,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
         return;
     }
 
-    // CObject::part_to_inst inlined on the PART; -1 falls back to its own engine instance.
+    // CObject::PartToInst on the part; -1 falls back to its own engine instance.
     long inst = part->PartToInst(partID);
     if (inst == -1)
         inst = part->GetIndex();
@@ -1170,10 +1173,10 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
     *outSubObjID = shield->GetID();
 }
 
-// FUN_06ce34d0 (thiscall on the StarSystem; the name is the port's). The system's collision
-// pass: PhySys::GenerateCollisions once per beam, then every event PhySys::GetCollisions
-// returns for this system is resolved on both sides and delivered to both wrappers'
-// OnCollision. Only caller: the multiplayer tail of StarSystem::update.
+// The system's collision pass: PhySys::GenerateCollisions once per beam, then every event
+// PhySys::GetCollisions returns for this system is resolved on both sides and delivered to
+// both wrappers' OnCollision. Only caller: StepPhysics. The name is the port's.
+// Retail: 0x06ce34d0
 void CStarSystem::ProcessCollisions()
 {
     // A node that does not make a CBeam passes null.
@@ -1235,12 +1238,12 @@ void CStarSystem::ProcessCollisions()
     }
 }
 
-// See StarSystem.h for the map.
+// See StarSystem.h.
 // Retail: 0x06d0d9b0
 void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID,
                                   unsigned int contentsArchID, int count)
 {
-    // Bytes +0x6a/+0x6b of the record are never written.
+    // Two pad bytes of the record are never written.
     FLootRecord rec;
     rec.Arch = nullptr;
     rec.HitPts = 0.0f;
@@ -1288,17 +1291,17 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 }
 
 // ===========================================================================
-// StarSystem as IObjDB -- the four slots of .rdata:06d67cd0.
+// CStarSystem as IObjDB.
 // ===========================================================================
 
 // Helpers local to this file.
 namespace
 {
-    // On the two pointers of slot 0's ObjDBCursor: the node last returned
-    // (a SystemListNode) and its list (a CObjectList). A walk already running in ANOTHER list
-    // returns null at once, cursor untouched. With filter, a non-zero get_type result or no
-    // common bit skips the node (retail uses the filter stack slot as get_type's out
-    // parameter). A null Data ends this list's walk like running off its end.
+    // On the two pointers of GetNext's ObjDBCursor: the node last returned
+    // (a SystemListNode) and its list (a CObjectList). A walk already running in another
+    // list returns null at once, cursor untouched. With filter, a non-zero GetType result or
+    // no common bit skips the node. A null Data ends this list's walk like running off its
+    // end.
     // Retail: 0x06d0dd50
     CSrvGameObject* StarSystem_ObjDBStep(unsigned int mask, CObjectList* list,
                                             void** cursorNode,
