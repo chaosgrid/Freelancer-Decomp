@@ -349,6 +349,10 @@ struct ProbeStep {
     int eventCount = 1;
     double timeout = 60.0;
     bool hasTimeout = false;
+    // on_timeout = continue (wait_event, wait_state): the time limit ends the step without a
+    // failure, for a wait that also checks that nothing comes within the time (the step ends
+    // early when the event does come).
+    bool timeoutContinues = false;
 
     // wait_control: wait for the selected control to be there (state = present) or gone
     // (absent); after a timeout, go back to step retry_from (if set) at most `retries` times.
@@ -363,10 +367,17 @@ struct ProbeStep {
     bool settle = true;
 
     // wait_state: every given condition must hold. animation = none: no letterboxed script
-    // sequence and no room camera move. The player's ship (single player): speed_below /
-    // speed_above in m/s, near = x, y, z, radius, moved = metres from where the ship was when
-    // the step started.
+    // sequence, no room camera move and no main menu animation. hud_pick = free: the space HUD takes picks and clicks
+    // (HUDIsMousePickBlocked false). target = set / none: the player's ship has a selected target
+    // or none (IObjInspect::GetTarget). The player's ship: speed_below / speed_above in m/s, near =
+    // x, y, z, radius, moved = metres from where the ship was when the step started (in a
+    // multiplayer client the ship object's position, the speed from its change between frames).
     bool waitNoAnimation = false;
+    bool waitHudPickFree = false;
+    int waitTarget = -1;  // 1 set, 0 none, -1 not checked
+    // npc_comm = unmuted: no NPC ship traced by trace_npc_comm has its comm muted (a directive
+    // mutes it for a while).
+    bool waitNpcUnmuted = false;
     double speedBelow = -1.0;
     double speedAbove = -1.0;
     bool hasNear = false;
@@ -989,6 +1000,14 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 curStep->settle = ParseBool(val, true);
             } else if (key == "animation") {
                 curStep->waitNoAnimation = ToLower(val) == "none";
+            } else if (key == "hud_pick") {
+                curStep->waitHudPickFree = ToLower(val) == "free";
+            } else if (key == "on_timeout") {
+                curStep->timeoutContinues = ToLower(val) == "continue";
+            } else if (key == "npc_comm") {
+                curStep->waitNpcUnmuted = ToLower(val) == "unmuted";
+            } else if (key == "target") {
+                curStep->waitTarget = ToLower(val) == "none" ? 0 : 1;
             } else if (key == "speed_below") {
                 curStep->speedBelow = std::atof(val.c_str());
             } else if (key == "speed_above") {
@@ -2515,7 +2534,6 @@ constexpr size_t kDirectPlay8ClientConnectSlot = 7;
 constexpr size_t kDirectPlay8AddressGetUrlASlot = 10;
 constexpr DWORD kDpnMsgConnectComplete = 0xFFFF0005;
 constexpr DWORD kDpnMsgCreatePlayer = 0xFFFF0007;
-constexpr DWORD kDpnMsgEnumHostsResponse = 0xFFFF000B;
 constexpr DWORD kDpnMsgDestroyPlayer = 0xFFFF0009;
 constexpr DWORD kDpnMsgIndicateConnect = 0xFFFF000E;
 constexpr DWORD kDpnMsgIndicatedConnectAborted = 0xFFFF000F;
@@ -2545,7 +2563,8 @@ std::string DirectPlayAddressUrl(void* address) {
 void CountGameEvent(const std::string& name);
 
 // Logs the session-level DirectPlay messages as `dplay_message` and counts each under
-// `dplay.<kind>` for wait_event.
+// `dplay.<kind>` for wait_event. The answers to the client's host enumeration reach a handler the
+// probe does not wrap; HookOnAddHost counts them.
 HRESULT WINAPI HookDpnMessageHandler(void* context, DWORD type, void* message) {
     FnDpnMessageHandler original = nullptr;
     AcquireSRWLockShared(&g_DpnHandlerLock);
@@ -2565,10 +2584,6 @@ HRESULT WINAPI HookDpnMessageHandler(void* context, DWORD type, void* message) {
         kind = "connect_complete";
         std::snprintf(msg, sizeof(msg), "\"event\":\"dplay_message\",\"kind\":\"connect_complete\",\"hr\":\"0x%08lX\"",
                       static_cast<unsigned long>(words[3]));
-        break;
-    case kDpnMsgEnumHostsResponse:
-        kind = "enum_hosts_response";
-        std::snprintf(msg, sizeof(msg), "\"event\":\"dplay_message\",\"kind\":\"enum_hosts_response\"");
         break;
     case kDpnMsgTerminateSession:
         kind = "terminate_session";
@@ -3637,6 +3652,7 @@ int __cdecl HookControllerSendMessage(const unsigned int& controller, int messag
                             "\"event\":\"%s\",\"frame\":%d,\"controller\":%u,\"msg\":\"0x%x\"", name,
                             g_TotalFrames, controller, static_cast<unsigned int>(message));
     unsigned int words[5] = {};
+    int leadProgress = -1;
     if (message == kMsgGuideNotFollowed && ReadDwordsGuarded(data, words, 3)) {
         len += std::snprintf(msg + len, sizeof(msg) - len,
                              ",\"ship_id\":%u,\"no_fail\":%u,\"fail_text_id\":%u,\"fail_text_id_hex\":\"0x%08x\"",
@@ -3644,6 +3660,7 @@ int __cdecl HookControllerSendMessage(const unsigned int& controller, int messag
     } else if (message == kMsgLeadObject && ReadDwordsGuarded(data, words, 4)) {
         float value = 0.0f;
         std::memcpy(&value, &words[3], sizeof(value));
+        leadProgress = static_cast<int>(words[2]);
         len += std::snprintf(msg + len, sizeof(msg) - len,
                              ",\"ship_id\":%u,\"watched_id\":%u,\"progress\":%u,\"value\":%.3f", words[0],
                              words[1], words[2], value);
@@ -3667,6 +3684,11 @@ int __cdecl HookControllerSendMessage(const unsigned int& controller, int messag
     (void)len;
     WriteGameEvent(msg);
     CountGameEvent(name);
+    // A lead_object report is also counted under its progress (pub::AI LEAD_*, e.g.
+    // lead_object.progress_2 for LEAD_GOTO_FLAT).
+    if (leadProgress >= 0) {
+        CountGameEvent(std::string(name) + ".progress_" + std::to_string(leadProgress));
+    }
     return g_OrigControllerSendMessage(controller, message, data);
 }
 
@@ -3899,6 +3921,23 @@ void MaybeTracePositions() {
     WriteGameEvent(body);
 }
 
+// Whether any NPC ship traced by trace_npc_comm has its comm muted; false when none is traced.
+bool ReadNpcCommMuted(bool& anyMuted) {
+    anyMuted = false;
+    if (g_Config.npcCommMutedOffset == 0 || g_NpcShipObjects.empty()) {
+        return false;
+    }
+    bool read = false;
+    for (uintptr_t object : g_NpcShipObjects) {
+        unsigned int mutedWord = 0;
+        if (ReadDwordsGuarded(reinterpret_cast<const void*>(object + g_Config.npcCommMutedOffset), &mutedWord, 1)) {
+            read = true;
+            anyMuted = anyMuted || (mutedWord & 0xFFu) != 0;
+        }
+    }
+    return read;
+}
+
 // trace_npc_comm = pdb: m_CommMuted and m_CommLinesLeft of CContentNpcShip, read from the
 // Content.pdb next to the loaded Content.dll (DbgHelp type information, base classes
 // included), so that two builds with different layouts can both be traced.
@@ -4095,6 +4134,20 @@ struct Win3DAccess {
     long textWidthOffset = -1;
     long textHeightOffset = -1;
     long richRectOffset = -1;
+    // NeuroNet and HUD text controls (CNNTextControl::HitTest) hit a rectangle of m_Width x
+    // m_Height hanging from Placement.translation + Offset (its top-left corner), without
+    // m_HitOffset.
+    long nnTextWidthOffset = -1;
+    long nnTextHeightOffset = -1;
+    // The texts of controls (FindOpenPrompts): CNNTextControl::m_FontString (a FontString*,
+    // whose first member is its wchar_t* text), CRichTextWin::m_Content (a RenderDisplayList:
+    // +4 the list's head sentinel, cells Next, Prev, Node), CTextNode::m_Text (std::wstring) and
+    // CTextPtrNode::m_TextPtr / m_TextLen.
+    long nnTextFontStringOffset = -1;
+    long richContentOffset = -1;
+    long textNodeTextOffset = -1;
+    long textPtrNodePtrOffset = -1;
+    long textPtrNodeLenOffset = -1;
 };
 Win3DAccess g_Win3D;
 
@@ -4148,6 +4201,30 @@ void ResolveWin3DAccess() {
             }
             sym->SizeOfStruct = sizeof(SYMBOL_INFO);
             sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CNNTextControl", sym)) {
+                g_Win3D.nnTextWidthOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Width", 0);
+                g_Win3D.nnTextHeightOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Height", 0);
+                g_Win3D.nnTextFontStringOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_FontString", 0);
+            }
+            const struct {
+                const char* type;
+                const wchar_t* member;
+                long* offset;
+            } textMembers[] = {
+                {"CRichTextWin", L"m_Content", &g_Win3D.richContentOffset},
+                {"CTextNode", L"m_Text", &g_Win3D.textNodeTextOffset},
+                {"CTextPtrNode", L"m_TextPtr", &g_Win3D.textPtrNodePtrOffset},
+                {"CTextPtrNode", L"m_TextLen", &g_Win3D.textPtrNodeLenOffset},
+            };
+            for (const auto& member : textMembers) {
+                sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+                sym->MaxNameLen = 255;
+                if (SymGetTypeFromName(symHandle, base, member.type, sym)) {
+                    *member.offset = PdbMemberOffset(symHandle, base, sym->TypeIndex, member.member, 0);
+                }
+            }
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
             if (SymGetTypeFromName(symHandle, base, "CSpaceCamera", sym)) {
                 g_Win3D.camRotationOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"WorldXform", 0);
                 g_Win3D.camCenterXOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"ScreenCenterX", 0);
@@ -4183,6 +4260,17 @@ void ResolveWin3DAccess() {
                   g_Win3D.registry != nullptr ? "true" : "false", g_Win3D.camera != nullptr ? "true" : "false",
                   static_cast<unsigned long>(g_Win3D.flagsOffset),
                   static_cast<unsigned long>(g_Win3D.placementOffset), g_Win3D.registryOk ? "true" : "false");
+    WriteLogLine(msg);
+    // CTextNode (Common.dll) has no data before m_Text but its vtable pointer; its members are
+    // not in every freelancer.pdb.
+    if (g_Win3D.textNodeTextOffset < 0) {
+        g_Win3D.textNodeTextOffset = 4;
+    }
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"win3d_text_access\",\"nn_text_font_string\":%ld,\"rich_content\":%ld,"
+                  "\"text_node_text\":%ld,\"text_ptr_node\":[%ld,%ld]",
+                  g_Win3D.nnTextFontStringOffset, g_Win3D.richContentOffset, g_Win3D.textNodeTextOffset,
+                  g_Win3D.textPtrNodePtrOffset, g_Win3D.textPtrNodeLenOffset);
     WriteLogLine(msg);
 }
 
@@ -4222,6 +4310,34 @@ struct GameStateAccess {
     // The build moves the corner windows on a widescreen surface (WidescreenHUDShiftPixelsFor
     // in the PDB, Space/HUD/WidescreenHUDShiftScope.cpp); HudShiftPixels follows its rule.
     bool hudShift = false;
+    // The inputs of HUDIsMousePickBlocked (Space/HUD/HUDTargetBase.cpp): g_NNScreenUp,
+    // g_MouseCursorDrawFlag (Common/Mouse.cpp), g_ServerTickPauseDepth (Core/FrameTimer.cpp),
+    // g_LocationInTransition (GameFlow/LocationController.cpp) and the player's ship,
+    // g_PlayerShipWatcher (Space/PlayerSpawn.cpp), whose first member BaseWatcher::m_Watched is
+    // the ship's CWatchable.
+    const bool* nnScreenUp = nullptr;
+    const unsigned char* cursorDrawFlag = nullptr;
+    const int* serverTickPauseDepth = nullptr;
+    const bool* locationInTransition = nullptr;
+    // The full-screen fade (g_FadeAnimating, FadeToBlack.cpp): true while the fade level moves.
+    const bool* fadeAnimating = nullptr;
+    const uint8_t* const* playerShipWatched = nullptr;
+    // The ship object (IObjRW) from its CWatchable: the CWatchable base's offset in IObjRW, and
+    // the IObjInspect base's offset, whose first virtual function is GetPosition.
+    long watchableInObjRW = -1;
+    long inspectInObjRW = -1;
+    // The vtable slot of IObjInspect::GetTarget (the ship's selected target).
+    long getTargetSlot = -1;
+    // The multiplayer login (Network/LoginMgr.cpp): g_LoginMgr and its CDPClient base, whose
+    // OnAddHost receives each answer to the host enumeration.
+    uint8_t* loginMgr = nullptr;
+    long loginClientBase = -1;
+    // Who takes key events first (key_down / key_up / key_tap log them): the input focus of the
+    // command registry, g_HUDCmdMode1Filter (Interface/EventHandler.cpp; while set, only it gets
+    // key commands), and the Win3D key focus, g_KeyFocus (Interface/Win3D.cpp; while set, only it
+    // gets raw keys).
+    void* const* commandFocus = nullptr;
+    void* const* keyFocus = nullptr;
 };
 GameStateAccess g_GameState;
 
@@ -4288,6 +4404,92 @@ ULONG PdbPointee(HANDLE symHandle, DWORD64 modBase, ULONG pointerType) {
     }
     return 0;
 }
+
+// The offset of base class `baseName` (direct or indirect) within a type; -1 when it is none.
+long PdbBaseOffset(HANDLE symHandle, DWORD64 modBase, ULONG typeIndex, const wchar_t* baseName, int depth) {
+    DWORD count = 0;
+    if (depth > 8 || !SymGetTypeInfo(symHandle, modBase, typeIndex, TI_GET_CHILDRENCOUNT, &count) || count == 0) {
+        return -1;
+    }
+    std::vector<char> buffer(sizeof(TI_FINDCHILDREN_PARAMS) + count * sizeof(ULONG));
+    auto* params = reinterpret_cast<TI_FINDCHILDREN_PARAMS*>(buffer.data());
+    params->Count = count;
+    params->Start = 0;
+    if (!SymGetTypeInfo(symHandle, modBase, typeIndex, TI_FINDCHILDREN, params)) {
+        return -1;
+    }
+    for (DWORD i = 0; i < count; ++i) {
+        const ULONG child = params->ChildId[i];
+        DWORD tag = 0;
+        ULONG baseType = 0;
+        DWORD baseOffset = 0;
+        if (!SymGetTypeInfo(symHandle, modBase, child, TI_GET_SYMTAG, &tag) || tag != kSymTagBaseClass ||
+            !SymGetTypeInfo(symHandle, modBase, child, TI_GET_TYPEID, &baseType) ||
+            !SymGetTypeInfo(symHandle, modBase, child, TI_GET_OFFSET, &baseOffset)) {
+            continue;
+        }
+        WCHAR* name = nullptr;
+        bool match = false;
+        if (SymGetTypeInfo(symHandle, modBase, baseType, TI_GET_SYMNAME, &name) && name != nullptr) {
+            match = std::wcscmp(name, baseName) == 0;
+            LocalFree(name);
+        }
+        if (match) {
+            return static_cast<long>(baseOffset);
+        }
+        const long inner = PdbBaseOffset(symHandle, modBase, baseType, baseName, depth + 1);
+        if (inner >= 0) {
+            return static_cast<long>(baseOffset) + inner;
+        }
+    }
+    return -1;
+}
+
+// The vtable slot of a virtual member function of a type (its first declaration); -1 when absent.
+long PdbVirtualSlot(HANDLE symHandle, DWORD64 modBase, ULONG typeIndex, const wchar_t* function) {
+    DWORD count = 0;
+    if (!SymGetTypeInfo(symHandle, modBase, typeIndex, TI_GET_CHILDRENCOUNT, &count) || count == 0) {
+        return -1;
+    }
+    std::vector<char> buffer(sizeof(TI_FINDCHILDREN_PARAMS) + count * sizeof(ULONG));
+    auto* params = reinterpret_cast<TI_FINDCHILDREN_PARAMS*>(buffer.data());
+    params->Count = count;
+    params->Start = 0;
+    if (!SymGetTypeInfo(symHandle, modBase, typeIndex, TI_FINDCHILDREN, params)) {
+        return -1;
+    }
+    for (DWORD i = 0; i < count; ++i) {
+        const ULONG child = params->ChildId[i];
+        DWORD tag = 0;
+        if (!SymGetTypeInfo(symHandle, modBase, child, TI_GET_SYMTAG, &tag) || tag != 5 /* SymTagFunction */) {
+            continue;
+        }
+        WCHAR* name = nullptr;
+        if (!SymGetTypeInfo(symHandle, modBase, child, TI_GET_SYMNAME, &name) || name == nullptr) {
+            continue;
+        }
+        const bool match = std::wcscmp(name, function) == 0;
+        LocalFree(name);
+        DWORD offset = 0;
+        if (match && SymGetTypeInfo(symHandle, modBase, child, TI_GET_VIRTUALBASEOFFSET, &offset)) {
+            return static_cast<long>(offset / sizeof(void*));
+        }
+    }
+    return -1;
+}
+
+// A global's address from the PDB (the name with or without a namespace in front); 0 when absent.
+DWORD64 PdbGlobalAddress(HANDLE symHandle, DWORD64 modBase, const char* name, ULONG* typeIndex = nullptr) {
+    PdbGlobalSearch search = {name, 0};
+    const std::string mask = std::string("*") + name;
+    SymEnumSymbols(symHandle, modBase, mask.c_str(), FindPdbGlobal, &search);
+    if (typeIndex != nullptr) {
+        *typeIndex = search.typeIndex;
+    }
+    return search.address;
+}
+
+void InstallLoginEnumHook();
 
 void ResolveGameState() {
     if (g_GameState.resolved) {
@@ -4367,9 +4569,51 @@ void ResolveGameState() {
             SymGetTypeInfo(symHandle, base, sym->TypeIndex, TI_GET_LENGTH, &gs.rowSize);
             gs.rowSelectableOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Selectable", 0);
         }
+        gs.nnScreenUp = reinterpret_cast<const bool*>(
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_NNScreenUp")));
+        gs.cursorDrawFlag = reinterpret_cast<const unsigned char*>(
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_MouseCursorDrawFlag")));
+        gs.serverTickPauseDepth = reinterpret_cast<const int*>(
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_ServerTickPauseDepth")));
+        gs.locationInTransition = reinterpret_cast<const bool*>(
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_LocationInTransition")));
+        gs.playerShipWatched = reinterpret_cast<const uint8_t* const*>(
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_PlayerShipWatcher")));
+        gs.fadeAnimating = reinterpret_cast<const bool*>(
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_FadeAnimating")));
+        sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+        sym->MaxNameLen = 255;
+        if (SymGetTypeFromName(symHandle, base, "IObjRW", sym)) {
+            gs.watchableInObjRW = PdbBaseOffset(symHandle, base, sym->TypeIndex, L"CWatchable", 0);
+            gs.inspectInObjRW = PdbBaseOffset(symHandle, base, sym->TypeIndex, L"IObjInspect", 0);
+        }
+        sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+        sym->MaxNameLen = 255;
+        if (SymGetTypeFromName(symHandle, base, "IObjInspect", sym)) {
+            gs.getTargetSlot = PdbVirtualSlot(symHandle, base, sym->TypeIndex, L"GetTarget");
+        }
+        gs.commandFocus = reinterpret_cast<void* const*>(
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_HUDCmdMode1Filter")));
+        gs.keyFocus = reinterpret_cast<void* const*>(
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_KeyFocus")));
+        ULONG loginType = 0;
+        gs.loginMgr = reinterpret_cast<uint8_t*>(
+            static_cast<uintptr_t>(PdbGlobalAddress(symHandle, base, "g_LoginMgr", &loginType)));
+        if (gs.loginMgr != nullptr) {
+            gs.loginClientBase = PdbBaseOffset(symHandle, base, loginType, L"CDPClient", 0);
+        }
         SymUnloadModule64(symHandle, base);
     }
     SymCleanup(symHandle);
+    const bool hudPick = gs.nnScreenUp != nullptr && gs.cursorDrawFlag != nullptr &&
+                         gs.serverTickPauseDepth != nullptr && gs.locationInTransition != nullptr &&
+                         gs.playerShipWatched != nullptr && gs.playerBase != nullptr;
+    if (!hudPick) {
+        gs.nnScreenUp = nullptr;
+    }
+    if (g_ProbeRole == "client") {
+        InstallLoginEnumHook();
+    }
     const bool scripts = gs.scriptManager != nullptr && gs.seqLetterbox >= 0 && gs.seqSkippable >= 0 &&
                          gs.seqPlaying >= 0 && gs.seqActive >= 0;
     if (!scripts) {
@@ -4381,25 +4625,151 @@ void ResolveGameState() {
     if (gs.typeSelectAnimatingOffset < 0) {
         gs.typeSelect = nullptr;
     }
-    char msg[400];
+    char msg[480];
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"game_state_access\",\"source\":\"pdb\",\"script_sequences\":%s,\"room_camera\":%s,"
-                  "\"main_menu\":%s,\"player_base\":%s,\"table_rows\":%s,\"hud_shift\":%s",
+                  "\"main_menu\":%s,\"player_base\":%s,\"table_rows\":%s,\"hud_shift\":%s,\"hud_pick\":%s,"
+                  "\"ship_position\":%s,\"target_slot\":%ld,\"login_mgr\":%s,\"fade\":%s",
                   scripts ? "true" : "false", gs.roomEntry != nullptr ? "true" : "false",
                   gs.typeSelect != nullptr ? "true" : "false", gs.playerBase != nullptr ? "true" : "false",
                   (gs.tableRowsOffset >= 0 && gs.rowSize > 0 && gs.rowSelectableOffset >= 0) ? "true" : "false",
-                  gs.hudShift ? "true" : "false");
+                  gs.hudShift ? "true" : "false", hudPick ? "true" : "false",
+                  (gs.playerShipWatched != nullptr && gs.watchableInObjRW >= 0 && gs.inspectInObjRW >= 0) ? "true"
+                                                                                                         : "false",
+                  gs.getTargetSlot, (gs.loginMgr != nullptr && gs.loginClientBase >= 0) ? "true" : "false",
+                  gs.fadeAnimating != nullptr ? "true" : "false");
     WriteLogLine(msg);
 }
 
+// The HUD's pick state, the rule of HUDIsMousePickBlocked: blocked while a NeuroNet screen is up,
+// the cursor is hidden (the cinematic camera modes), the local server tick is paused, a room
+// transition runs, or the player is in space without a ship object (after the launch until the
+// ship is created); free on a base. Unknown without the PDB symbols.
+enum class HudPick { Unknown, Free, Blocked };
+
+HudPick ReadHudPick(const char*& reason) {
+    const GameStateAccess& gs = g_GameState;
+    reason = "";
+    if (gs.nnScreenUp == nullptr) {
+        return HudPick::Unknown;
+    }
+    __try {
+        if (*gs.nnScreenUp) {
+            reason = "neuronet_screen";
+        } else if (*gs.cursorDrawFlag == 0) {
+            reason = "cursor_hidden";
+        } else if (*gs.serverTickPauseDepth > 0) {
+            reason = "server_tick_paused";
+        } else if (*gs.locationInTransition) {
+            reason = "location_transition";
+        } else if ((*gs.playerBase & 0x3fffffffu) != 0) {
+            return HudPick::Free;
+        } else if (*gs.playerShipWatched == nullptr) {
+            reason = "no_player_ship";
+        } else {
+            return HudPick::Free;
+        }
+        return HudPick::Blocked;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return HudPick::Unknown;
+    }
+}
+
+// The player's ship position on a client, through the ship object's IObjInspect::GetPosition
+// (the first virtual function; thiscall, returns a reference). False without a ship.
+bool ReadClientShipPosition(float pos[3]) {
+    const GameStateAccess& gs = g_GameState;
+    if (gs.playerShipWatched == nullptr || gs.watchableInObjRW < 0 || gs.inspectInObjRW < 0) {
+        return false;
+    }
+    using FnGetPosition = const float*(__fastcall*)(const void* self, void* unused);
+    __try {
+        const uint8_t* watched = *gs.playerShipWatched;
+        if (watched == nullptr) {
+            return false;
+        }
+        const uint8_t* inspect = watched - gs.watchableInObjRW + gs.inspectInObjRW;
+        const auto getPosition = (*reinterpret_cast<FnGetPosition const* const*>(inspect))[0];
+        const float* position = getPosition(inspect, nullptr);
+        if (position == nullptr) {
+            return false;
+        }
+        std::memcpy(pos, position, 3 * sizeof(float));
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// Whether the player's ship on a client has a target (IObjInspect::GetTarget); false without a
+// ship or without the slot.
+bool ReadClientShipTarget(bool& hasTarget) {
+    const GameStateAccess& gs = g_GameState;
+    hasTarget = false;
+    if (gs.playerShipWatched == nullptr || gs.watchableInObjRW < 0 || gs.inspectInObjRW < 0 || gs.getTargetSlot < 0) {
+        return false;
+    }
+    using FnGetTarget = int(__fastcall*)(const void* self, void* unused, void** outTarget);
+    __try {
+        const uint8_t* watched = *gs.playerShipWatched;
+        if (watched == nullptr) {
+            return false;
+        }
+        const uint8_t* inspect = watched - gs.watchableInObjRW + gs.inspectInObjRW;
+        const auto getTarget = (*reinterpret_cast<FnGetTarget const* const*>(inspect))[gs.getTargetSlot];
+        void* target = nullptr;
+        getTarget(inspect, nullptr, &target);
+        hasTarget = target != nullptr;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// The answers to the client's host enumeration. g_LoginMgr is a static object of freelancer.exe:
+// its CDPClient base creates and initializes its IDirectPlay8Client before the probe is loaded, so
+// its message handler is not the probe's (HookDpnMessageHandler sees only the connection of
+// RemoteServer.dll). The probe replaces OnAddHost (slot 3 of IDPMsgHandler) in the vtable of
+// g_LoginMgr's CDPClient base instead; DALib's CDPClient::DispatchMsgs calls it on the game
+// thread for each answer it has queued (IPv4 senders with a session name). Each call is logged
+// as `dplay_message` (kind enum_hosts_response, the sender's address) and counted under
+// `dplay.enum_hosts_response`.
+constexpr size_t kOnAddHostSlot = 3;
+using FnOnAddHost = void(__fastcall*)(void* self, void* unused, void* response);
+FnOnAddHost g_RealOnAddHost = nullptr;
+
+void __fastcall HookOnAddHost(void* self, void* unused, void* response) {
+    // DPNMSG_ENUM_HOSTS_RESPONSE: dwSize, pAddressSender, ...
+    void* sender = nullptr;
+    if (response != nullptr) {
+        ReadDwordsGuarded(static_cast<const uint8_t*>(response) + 4, reinterpret_cast<unsigned int*>(&sender), 1);
+    }
+    WriteLogLine("\"event\":\"dplay_message\",\"kind\":\"enum_hosts_response\",\"sender\":\"" +
+                 JsonEscape(DirectPlayAddressUrl(sender)) + "\",\"frame\":" + std::to_string(g_TotalFrames));
+    CountGameEvent("dplay.enum_hosts_response");
+    g_RealOnAddHost(self, unused, response);
+}
+
+void InstallLoginEnumHook() {
+    const GameStateAccess& gs = g_GameState;
+    if (gs.loginMgr == nullptr || gs.loginClientBase < 0 || g_RealOnAddHost != nullptr) {
+        return;
+    }
+    ReplaceVtableSlot(gs.loginMgr + gs.loginClientBase, kOnAddHostSlot, reinterpret_cast<void*>(&HookOnAddHost),
+                      reinterpret_cast<void**>(&g_RealOnAddHost));
+    WriteLogLine(std::string("\"event\":\"login_enum_hook\",\"ok\":") +
+                 (g_RealOnAddHost != nullptr ? "true" : "false"));
+}
+
 // What plays on the client: letterboxed script sequences (and the first of them that Escape
-// skips now), a room camera move, the main menu's animation.
+// skips now), a room camera move, the main menu's animation, the full-screen fade.
 struct AnimationState {
     bool known = false;
     int letterboxed = 0;
     const void* skippable = nullptr;
     bool cameraMoving = false;
     bool menuAnimating = false;
+    bool fading = false;
 };
 
 bool ReadAnimationState(AnimationState& out) {
@@ -4427,6 +4797,7 @@ bool ReadAnimationState(AnimationState& out) {
             out.cameraMoving = runtime != nullptr && runtime[gs.cameraMovingOffset] != 0;
         }
         out.menuAnimating = gs.typeSelect != nullptr && gs.typeSelect[gs.typeSelectAnimatingOffset] != 0;
+        out.fading = gs.fadeAnimating != nullptr && *gs.fadeAnimating;
         out.known = gs.scriptManager != nullptr;
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -4514,6 +4885,15 @@ int HudShiftPixels(const void* object) {
 
 // The animation state of the current frame (TickClientState).
 AnimationState g_Animation;
+// The last frame on which something of g_Animation played. One animation can follow another
+// within a few frames (the main menu's slide starts after the boot fade-in has ended), so
+// `animation = none` asks for kAnimationQuietFrames frames without one.
+int g_AnimationBusyFrame = 0;
+constexpr int kAnimationQuietFrames = 15;
+
+bool AnimationBusy(const AnimationState& a) {
+    return a.letterboxed > 0 || a.cameraMoving || a.menuAnimating || a.fading;
+}
 void InjectSingleKey(int vk, bool down);
 
 // Escape for a skippable sequence (skip_animations): one press, released two frames later; a
@@ -4527,19 +4907,50 @@ bool g_SkipKeyDown = false;
 bool g_ClientBaseKnown = false;
 unsigned int g_ClientBase = 0;
 bool g_ClientLaunched = false;
+// The player had a ship in space since the last base change (a single-player run that starts in
+// space docks without a launch before).
+bool g_ClientShipSeen = false;
+// The HUD's pick state of the current frame (ReadHudPick); a change is logged as `hud_pick`.
+HudPick g_HudPick = HudPick::Unknown;
+const char* g_HudPickReason = "";
+int g_HudPickSinceFrame = 0;
 
-// Once per frame on the client: animation events (animation_started / animation_ended when the
+// Once per frame on the client: the HUD's pick state, animation events (animation_started / animation_ended when the
 // first letterboxed sequence starts and the last one ends), the skip, and in a multiplayer
-// client the player's moves from g_PlayerBaseID (entered_base, launched, docked).
+// client, and in single player without trace, the player's moves from g_PlayerBaseID
+// (entered_base, launched, docked).
 void TickClientState() {
     if (g_ProbeRole == "server") {
         return;
     }
     ResolveGameState();
+    const char* reason = "";
+    const HudPick pick = ReadHudPick(reason);
+    if (pick != g_HudPick || std::strcmp(reason, g_HudPickReason) != 0) {
+        WriteLogLine(std::string("\"event\":\"hud_pick\",\"state\":\"") +
+                     (pick == HudPick::Free ? "free" : pick == HudPick::Blocked ? "blocked" : "unknown") +
+                     "\",\"reason\":\"" + reason + "\",\"frames_before\":" +
+                     std::to_string(g_TotalFrames - g_HudPickSinceFrame) + ",\"frame\":" +
+                     std::to_string(g_TotalFrames));
+        g_HudPick = pick;
+        g_HudPickReason = reason;
+        g_HudPickSinceFrame = g_TotalFrames;
+    }
     const AnimationState before = g_Animation;
     AnimationState now;
     if (ReadAnimationState(now)) {
         g_Animation = now;
+    }
+    if (AnimationBusy(g_Animation)) {
+        g_AnimationBusyFrame = g_TotalFrames;
+    }
+    if (AnimationBusy(g_Animation) != AnimationBusy(before)) {
+        WriteLogLine(std::string("\"event\":\"animation_busy\",\"busy\":") +
+                     (AnimationBusy(g_Animation) ? "true" : "false") + ",\"letterboxed\":" +
+                     std::to_string(g_Animation.letterboxed) + ",\"camera_moving\":" +
+                     (g_Animation.cameraMoving ? "true" : "false") + ",\"menu\":" +
+                     (g_Animation.menuAnimating ? "true" : "false") + ",\"fading\":" +
+                     (g_Animation.fading ? "true" : "false") + ",\"frame\":" + std::to_string(g_TotalFrames));
     }
     if (g_Animation.known && (before.letterboxed > 0) != (g_Animation.letterboxed > 0)) {
         const char* name = g_Animation.letterboxed > 0 ? "animation_started" : "animation_ended";
@@ -4566,13 +4977,25 @@ void TickClientState() {
             CountGameEvent("animation_skip");
         }
     }
+    // Single player with trace = true has these events from the trace (NotePlayerChange).
+    if (g_ProbeRole != "client" && g_Config.trace) {
+        return;
+    }
     unsigned int base = 0;
-    if (g_ProbeRole != "client" || !ReadClientBase(base) || (g_ClientBaseKnown && base == g_ClientBase)) {
+    if (!ReadClientBase(base)) {
+        return;
+    }
+    if (base == 0 && !g_ClientShipSeen) {
+        float pos[3];
+        g_ClientShipSeen = ReadClientShipPosition(pos);
+    }
+    if (g_ClientBaseKnown && base == g_ClientBase) {
         return;
     }
     const char* change = nullptr;
     if (base != 0 && (!g_ClientBaseKnown || g_ClientBase == 0)) {
-        change = g_ClientLaunched ? "docked" : "entered_base";
+        change = g_ClientLaunched || g_ClientShipSeen ? "docked" : "entered_base";
+        g_ClientShipSeen = false;
     } else if (base == 0 && g_ClientBaseKnown && g_ClientBase != 0) {
         change = "launched";
         g_ClientLaunched = true;
@@ -4982,6 +5405,13 @@ bool CollectRegistryControls(std::vector<RegistryControl>& out) {
                 std::memcpy(rect, base + g_Win3D.richRectOffset, sizeof(rect));
                 position[0] += (rect[2] - rect[0]) / 2.0f;
                 position[1] -= (rect[1] - rect[3]) / 2.0f;
+            } else if (g_Win3D.nnTextWidthOffset >= 0 && g_Win3D.nnTextHeightOffset >= 0 &&
+                       RttiHasBase(objects[i], ".?AVCNNTextControl@@")) {
+                float offset[3];
+                std::memcpy(offset, base + g_Win3D.controlOffsetOffset, sizeof(offset));
+                position[0] += offset[0] + *reinterpret_cast<const float*>(base + g_Win3D.nnTextWidthOffset) / 2.0f;
+                position[1] += offset[1] - *reinterpret_cast<const float*>(base + g_Win3D.nnTextHeightOffset) / 2.0f;
+                position[2] += offset[2];
             } else if (g_Win3D.textWidthOffset >= 0 && g_Win3D.textHeightOffset >= 0 &&
                        RttiHasBase(objects[i], ".?AVCTextWin@@")) {
                 position[0] += *reinterpret_cast<const float*>(base + g_Win3D.textWidthOffset) / 2.0f;
@@ -5093,6 +5523,177 @@ void DumpRegistryControls(int stepOrder, const std::vector<RegistryControl>& con
                      ",\"shown\":" + (rc.shown ? "true" : "false") + ",\"on_screen\":" +
                      (rc.onScreen ? "true" : "false"));
     }
+}
+
+// ---------------------------------------------------------------------------
+// Open prompts
+// ---------------------------------------------------------------------------
+//
+// The NeuroNet dialogs that wait for an answer (NN_Prompt, NN_Error, NN_Confirm,
+// NN_NetworkOperation) and their texts: the texts of the shown controls below the dialog, a
+// CNNTextControl's FontString text and the text nodes of a CRichTextWin's content list.
+const char* const kPromptNames[] = {"NN_Prompt", "NN_Error", "NN_Confirm", "NN_NetworkOperation"};
+constexpr size_t kPromptTextMaxChars = 400;
+
+struct OpenPrompt {
+    const void* object = nullptr;
+    std::string name;
+    std::string text;
+};
+
+// Copies at most limit characters of a wide text into buffer (terminated); false when unreadable.
+bool CopyWideTextGuarded(const wchar_t* text, wchar_t* buffer, size_t limit) {
+    buffer[0] = L'\0';
+    __try {
+        size_t i = 0;
+        for (; i < limit && text != nullptr && text[i] != L'\0'; ++i) {
+            buffer[i] = text[i];
+        }
+        buffer[i] = L'\0';
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        buffer[0] = L'\0';
+        return false;
+    }
+}
+
+// At most maxChars characters of a wide text, as UTF-8; "" when unreadable.
+std::string ReadWideTextGuarded(const wchar_t* text, size_t maxChars) {
+    wchar_t buffer[kPromptTextMaxChars + 1] = {};
+    if (!CopyWideTextGuarded(text, buffer, (std::min)(maxChars, kPromptTextMaxChars))) {
+        return std::string();
+    }
+    return WideToUtf8(buffer);
+}
+
+// The characters of a game std::wstring. The probe is built with the game's
+// _ITERATOR_DEBUG_LEVEL, so its own std::wstring has the same layout: a container proxy pointer
+// when the level is above 0, then 8 inline characters or a pointer, the size and the capacity.
+constexpr int kWstringProxyWords = static_cast<int>((sizeof(std::wstring) - 24) / sizeof(void*));
+
+std::string ReadStdWstring(const uint8_t* str) {
+    unsigned int words[7] = {};
+    if (str == nullptr || !ReadDwordsGuarded(str, words, 6 + kWstringProxyWords)) {
+        return std::string();
+    }
+    const unsigned int* body = words + kWstringProxyWords;
+    const size_t size = body[4];
+    const size_t capacity = body[5];
+    const wchar_t* chars = capacity >= 8 ? reinterpret_cast<const wchar_t*>(static_cast<uintptr_t>(body[0]))
+                                         : reinterpret_cast<const wchar_t*>(str + kWstringProxyWords * 4);
+    return ReadWideTextGuarded(chars, (std::min)(size, kPromptTextMaxChars));
+}
+
+// The text of a control: a CNNTextControl's, or the text nodes of a CRichTextWin's content.
+std::string ControlText(const void* object) {
+    const auto* base = static_cast<const uint8_t*>(object);
+    if (g_Win3D.nnTextFontStringOffset >= 0 && RttiHasBase(object, ".?AVCNNTextControl@@")) {
+        unsigned int fontString = 0;
+        unsigned int text = 0;
+        if (ReadDwordsGuarded(base + g_Win3D.nnTextFontStringOffset, &fontString, 1) && fontString != 0 &&
+            ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(fontString)), &text, 1)) {
+            return ReadWideTextGuarded(reinterpret_cast<const wchar_t*>(static_cast<uintptr_t>(text)),
+                                       kPromptTextMaxChars);
+        }
+        return std::string();
+    }
+    if (g_Win3D.richContentOffset < 0 || !RttiHasBase(object, ".?AVCRichTextWin@@")) {
+        return std::string();
+    }
+    std::string out;
+    unsigned int head = 0;
+    if (!ReadDwordsGuarded(base + g_Win3D.richContentOffset + 4, &head, 1) || head == 0) {
+        return out;
+    }
+    // The cells from the sentinel's Next round to the sentinel.
+    unsigned int at = 0;
+    ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(head)), &at, 1);
+    for (int i = 0; i < 256 && at != 0 && at != head; ++i) {
+        unsigned int cell[3] = {};  // Next, Prev, Node
+        if (!ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(at)), cell, 3)) {
+            break;
+        }
+        at = cell[0];
+        if (cell[2] == 0) {
+            continue;
+        }
+        const auto* node = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(cell[2]));
+        if (RttiHasBase(node, ".?AVCParagraphNode@@")) {
+            out += out.empty() || out.back() == ' ' ? "" : " ";
+        } else if (g_Win3D.textNodeTextOffset >= 0 && RttiHasBase(node, ".?AVCTextNode@@")) {
+            out += ReadStdWstring(node + g_Win3D.textNodeTextOffset);
+        } else if (g_Win3D.textPtrNodePtrOffset >= 0 && g_Win3D.textPtrNodeLenOffset >= 0 &&
+                   RttiHasBase(node, ".?AVCTextPtrNode@@")) {
+            unsigned int words[2] = {};
+            ReadDwordsGuarded(node + g_Win3D.textPtrNodePtrOffset, &words[0], 1);
+            ReadDwordsGuarded(node + g_Win3D.textPtrNodeLenOffset, &words[1], 1);
+            const int len = static_cast<int>(words[1]);
+            out += ReadWideTextGuarded(reinterpret_cast<const wchar_t*>(static_cast<uintptr_t>(words[0])),
+                                       len < 0 ? kPromptTextMaxChars : static_cast<size_t>(len));
+        }
+        if (out.size() >= kPromptTextMaxChars) {
+            break;
+        }
+    }
+    return out;
+}
+
+// The shown prompts with the texts of their visible controls (" | " between controls).
+std::vector<OpenPrompt> FindOpenPrompts() {
+    std::vector<OpenPrompt> prompts;
+    ResolveWin3DAccess();
+    std::vector<RegistryControl> controls;
+    if (!CollectRegistryControls(controls)) {
+        return prompts;
+    }
+    for (const RegistryControl& rc : controls) {
+        if (!rc.shown) {
+            continue;
+        }
+        const std::string name = Win3DNameOf(rc.info.object);
+        for (const char* promptName : kPromptNames) {
+            if (name == promptName) {
+                OpenPrompt prompt;
+                prompt.object = rc.info.object;
+                prompt.name = name;
+                prompts.push_back(prompt);
+            }
+        }
+    }
+    for (OpenPrompt& prompt : prompts) {
+        // Children that show text need not be active (a text window takes no input): visible.
+        for (const RegistryControl& rc : controls) {
+            if ((rc.flags & kWin3DVisible) == 0 || rc.info.object == prompt.object) {
+                continue;
+            }
+            bool inside = false;
+            int depth = 0;
+            for (const void* walk = Win3DParentOf(rc.info.object); walk != nullptr && depth < 32;
+                 walk = Win3DParentOf(walk), ++depth) {
+                inside = inside || walk == prompt.object;
+            }
+            const std::string text = inside ? ControlText(rc.info.object) : std::string();
+            if (!text.empty()) {
+                prompt.text += (prompt.text.empty() ? "" : " | ") + text;
+            }
+        }
+    }
+    return prompts;
+}
+
+// Logs `prompt_open` (dialog name and text) for each open prompt; the number of them.
+size_t LogOpenPrompts(const char* when, int stepOrder) {
+    ResolveWin3DAccess();
+    if (!g_Win3D.registryOk) {
+        return 0;
+    }
+    const std::vector<OpenPrompt> prompts = FindOpenPrompts();
+    for (const OpenPrompt& prompt : prompts) {
+        WriteLogLine("\"event\":\"prompt_open\",\"when\":\"" + std::string(when) + "\",\"step\":" +
+                     std::to_string(stepOrder) + ",\"name\":\"" + JsonEscape(prompt.name) + "\",\"text\":\"" +
+                     JsonEscape(prompt.text) + "\",\"frame\":" + std::to_string(g_TotalFrames));
+    }
+    return prompts.size();
 }
 
 // ---------------------------------------------------------------------------
@@ -5244,6 +5845,22 @@ bool ControlSettled(const RegistryControl& rc) {
 // Starts a lookup of the step's control: the first of the step (`first`) or a repeated one.
 // CheckPoint: the caller moves the mouse to (g_Lookup.x, g_Lookup.y) and checks the hover there
 // two frames later; Sweeping: a sweep has started; Absent: the control is not in the registry.
+// A control of the space HUD (an ancestor named HUD_...): the HUD ignores picks and clicks
+// while HUDIsMousePickBlocked holds (ReadHudPick).
+bool IsHudControl(const void* object) {
+    for (const void* walk = object; walk != nullptr; walk = Win3DParentOf(walk)) {
+        if (Win3DNameOf(walk).rfind("HUD_", 0) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The step that waits for the HUD's pick (hud_pick_wait, logged once), and since when.
+int g_HudWaitStep = -1;
+ULONGLONG g_HudWaitStartMs = 0;
+int g_HudWaitStartFrame = 0;
+
 LookupStart BeginControlLookup(const ProbeStep& step, bool first) {
     const ControlLookup previous = g_Lookup;
     g_Lookup = ControlLookup();
@@ -5261,6 +5878,25 @@ LookupStart BeginControlLookup(const ProbeStep& step, bool first) {
     const RegistryFind registry = FindRegistryControl(step, true, rc);
     if (registry == RegistryFind::Found && step.settle && !ControlSettled(rc)) {
         return LookupStart::Unsettled;
+    }
+    // A HUD control while the HUD's pick is blocked: looked up again until the pick is free or
+    // the step's time limit is reached.
+    if (registry == RegistryFind::Found && g_HudPick == HudPick::Blocked && IsHudControl(rc.info.object)) {
+        if (g_HudWaitStep != step.order) {
+            g_HudWaitStep = step.order;
+            g_HudWaitStartMs = GetTickCount64();
+            g_HudWaitStartFrame = g_TotalFrames;
+            WriteLogLine("\"event\":\"hud_pick_wait\",\"step\":" + std::to_string(step.order) + ",\"reason\":\"" +
+                         g_HudPickReason + "\",\"frame\":" + std::to_string(g_TotalFrames));
+        }
+        return LookupStart::Unsettled;
+    }
+    if (registry == RegistryFind::Found && g_HudWaitStep == step.order) {
+        WriteLogLine("\"event\":\"hud_pick_wait_done\",\"step\":" + std::to_string(step.order) + ",\"waited_ms\":" +
+                     std::to_string(GetTickCount64() - g_HudWaitStartMs) + ",\"frames\":" +
+                     std::to_string(g_TotalFrames - g_HudWaitStartFrame) + ",\"frame\":" +
+                     std::to_string(g_TotalFrames));
+        g_HudWaitStep = -1;
     }
     if (registry == RegistryFind::Found) {
         g_Lookup.stage = LookupStage::Direct;
@@ -5747,8 +6383,35 @@ bool ReadPlayerMotionGuarded(float pos[3], double& speed) {
     }
 }
 
+// A multiplayer client: the ship object's position; the speed from the distance to the position
+// of an earlier frame at least kClientSpeedWindowMs before.
+constexpr ULONGLONG kClientSpeedWindowMs = 100;
+float g_ClientSpeedPos[3] = {};
+ULONGLONG g_ClientSpeedMs = 0;
+double g_ClientSpeed = 0.0;
+
 bool ReadPlayerMotion(float pos[3], double& speed) {
-    if (g_ProbeRole == "client" || !ResolveTraceExports()) {
+    if (g_ProbeRole == "client") {
+        if (!ReadClientShipPosition(pos)) {
+            g_ClientSpeedMs = 0;
+            return false;
+        }
+        const ULONGLONG nowMs = GetTickCount64();
+        if (g_ClientSpeedMs == 0) {
+            std::memcpy(g_ClientSpeedPos, pos, sizeof(g_ClientSpeedPos));
+            g_ClientSpeedMs = nowMs;
+        } else if (nowMs - g_ClientSpeedMs >= kClientSpeedWindowMs) {
+            const double dx = pos[0] - g_ClientSpeedPos[0];
+            const double dy = pos[1] - g_ClientSpeedPos[1];
+            const double dz = pos[2] - g_ClientSpeedPos[2];
+            g_ClientSpeed = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0 / static_cast<double>(nowMs - g_ClientSpeedMs);
+            std::memcpy(g_ClientSpeedPos, pos, sizeof(g_ClientSpeedPos));
+            g_ClientSpeedMs = nowMs;
+        }
+        speed = g_ClientSpeed;
+        return true;
+    }
+    if (!ResolveTraceExports()) {
         return false;
     }
     return ReadPlayerMotionGuarded(pos, speed);
@@ -7292,6 +7955,56 @@ void InstallModalDialogHooks() {
                    reinterpret_cast<void**>(&g_RealDialogBoxParamA));
 }
 
+// ---------------------------------------------------------------------------
+// Startup movies
+// ---------------------------------------------------------------------------
+//
+// freelancer.exe plays the [Startup] movie_file entries through movie.dll's MediaPlayer before
+// the menu (the runner comments them out unless intro_movies = true). Each PlayMovie logs and
+// counts `movie_play` (file name, result, time since the probe loaded); each StopMovie logs and
+// counts `movie_stop` with the seconds since its PlayMovie.
+
+using PlayMovieFn = long(__cdecl*)(HWND, bool, const char*);
+using StopMovieFn = void(__cdecl*)();
+PlayMovieFn g_RealPlayMovie = nullptr;
+StopMovieFn g_RealStopMovie = nullptr;
+ULONGLONG g_MovieStartMs = 0;
+
+long __cdecl HookPlayMovie(HWND hwnd, bool fullscreen, const char* path) {
+    const long result = g_RealPlayMovie(hwnd, fullscreen, path);
+    const char* name = path != nullptr ? path : "";
+    for (const char* c = name; *c != '\0'; ++c) {
+        if (*c == '\\' || *c == '/') {
+            name = c + 1;
+        }
+    }
+    g_MovieStartMs = GetTickCount64();
+    WriteLogLine("\"event\":\"movie_play\",\"file\":\"" + JsonEscape(name) + "\",\"result\":" +
+                 std::to_string(result) + ",\"fullscreen\":" + (fullscreen ? "true" : "false"));
+    CountGameEvent("movie_play");
+    return result;
+}
+
+void __cdecl HookStopMovie() {
+    g_RealStopMovie();
+    char msg[96];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"movie_stop\",\"played_s\":%.2f",
+                  static_cast<double>(GetTickCount64() - g_MovieStartMs) / 1000.0);
+    WriteLogLine(msg);
+    CountGameEvent("movie_stop");
+}
+
+void InstallMovieHooks() {
+    HMODULE exe = GetModuleHandleA(nullptr);
+    const bool play = PatchModuleIat(exe, "movie.dll", "?PlayMovie@MediaPlayer@@YAJPAUHWND__@@_NPBD@Z",
+                                     reinterpret_cast<void*>(&HookPlayMovie),
+                                     reinterpret_cast<void**>(&g_RealPlayMovie));
+    const bool stop = PatchModuleIat(exe, "movie.dll", "?StopMovie@MediaPlayer@@YAXXZ",
+                                     reinterpret_cast<void*>(&HookStopMovie),
+                                     reinterpret_cast<void**>(&g_RealStopMovie));
+    WriteLogLine(std::string("\"event\":\"movie_hooks\",\"ok\":") + (play && stop ? "true" : "false"));
+}
+
 // Logs `foreground` when a window of this process becomes or stops being the real foreground
 // window (the probe's own import, not the virtual one the game sees). While it is in front, real
 // keyboard and mouse input reach the game unless virtual input replaces them.
@@ -7583,6 +8296,11 @@ void RequestCleanQuit(const char* reason) {
 
     ClearAllVirtualInputs();
     StopVideoCaptureIfActive(reason, -1);
+    // A prompt still open at the end (the run fails with its text); not from the watchdog
+    // thread, which must not walk the interface while the game thread changes it.
+    if (g_ProbeRole != "server" && std::strcmp(reason, "watchdog_timeout") != 0) {
+        LogOpenPrompts("quit", g_StepIndex < g_Config.steps.size() ? g_Config.steps[g_StepIndex].order : -1);
+    }
 
     HWND target = ResolveMainWindow();
     char msg[256];
@@ -10442,6 +11160,28 @@ void StopScenarioOnFailure(const ProbeStep& step, const char* reason) {
     RequestCleanQuit("scenario_stopped");
 }
 
+// The holders of the key focus at a key step: `"command_focus"` (g_HUDCmdMode1Filter) and
+// `"key_focus"` (g_KeyFocus) as class names, "" when not set, "?" when unknown.
+std::string KeyFocusJson() {
+    auto describe = [](void* const* global) -> std::string {
+        if (global == nullptr) {
+            return "?";
+        }
+        void* holder = nullptr;
+        if (!ReadDwordsGuarded(global, reinterpret_cast<unsigned int*>(&holder), 1)) {
+            return "?";
+        }
+        if (holder == nullptr) {
+            return "";
+        }
+        char name[128];
+        bool unused = false;
+        return ReadRttiClassName(holder, name, sizeof(name), "", &unused) ? std::string(name) : std::string("?");
+    };
+    return ",\"command_focus\":\"" + JsonEscape(describe(g_GameState.commandFocus)) + "\",\"key_focus\":\"" +
+           JsonEscape(describe(g_GameState.keyFocus)) + "\"";
+}
+
 // The time limit of a control lookup (mouse_click with a selector, wait_control) in seconds.
 double ControlTimeout(const ProbeStep& step) {
     return step.hasTimeout ? step.timeout : kDefaultControlTimeout;
@@ -10488,12 +11228,75 @@ void BeginCurrentStep() {
     }
 }
 
+// A prompt the scenario does not answer stops the run (`prompt_open` with the dialog's text,
+// then scenario_stopped with reason prompt_open) once it has been open for kPromptHoldMs real
+// milliseconds while a step runs that neither clicks nor waits for a control inside it. A step
+// with retry_from is left alone: its retries answer prompts that come again.
+constexpr ULONGLONG kPromptHoldMs = 5000;
+constexpr int kPromptCheckFrames = 10;
+ULONGLONG g_PromptSinceMs = 0;
+int g_PromptCheckFrame = -kPromptCheckFrames;
+
+bool StepTargetsPrompt(const ProbeStep& step, const std::vector<OpenPrompt>& prompts) {
+    if (!step.hasSelector) {
+        return false;
+    }
+    for (const char* promptName : kPromptNames) {
+        if (step.controlParent == promptName || step.controlName == promptName) {
+            return true;
+        }
+    }
+    RegistryControl rc;
+    if (FindRegistryControl(step, false, rc) != RegistryFind::Found) {
+        return false;
+    }
+    for (const OpenPrompt& prompt : prompts) {
+        int depth = 0;
+        for (const void* walk = rc.info.object; walk != nullptr && depth < 32; walk = Win3DParentOf(walk), ++depth) {
+            if (walk == prompt.object) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool CheckPromptHold(const ProbeStep& step) {
+    if (g_QuitPosted || g_ProbeRole == "server" || step.retryFrom >= 0 || step.action == StepAction::Quit) {
+        g_PromptSinceMs = 0;
+        return false;
+    }
+    if (g_TotalFrames - g_PromptCheckFrame < kPromptCheckFrames) {
+        return false;
+    }
+    g_PromptCheckFrame = g_TotalFrames;
+    ResolveWin3DAccess();
+    const std::vector<OpenPrompt> prompts = g_Win3D.registryOk ? FindOpenPrompts() : std::vector<OpenPrompt>();
+    if (prompts.empty() || StepTargetsPrompt(step, prompts)) {
+        g_PromptSinceMs = 0;
+        return false;
+    }
+    const ULONGLONG nowMs = GetTickCount64();
+    if (g_PromptSinceMs == 0) {
+        g_PromptSinceMs = nowMs;
+        return false;
+    }
+    if (nowMs - g_PromptSinceMs < kPromptHoldMs) {
+        return false;
+    }
+    StopScenarioOnFailure(step, "prompt_open");
+    return true;
+}
+
 void AdvanceScenarioPreSwap(void* pipeline) {
     if (!g_Config.valid) {
         return;
     }
 
     const ULONGLONG now = ProbeClockMs();
+    if (g_StepIndex < g_Config.steps.size() && CheckPromptHold(g_Config.steps[g_StepIndex])) {
+        return;
+    }
 
     while (g_StepIndex < g_Config.steps.size()) {
         const ProbeStep& step = g_Config.steps[g_StepIndex];
@@ -10654,7 +11457,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                           "\"event\":\"key_down\",\"step\":%d,\"key\":\"%s\",\"count\":%u,\"frame\":%d",
                           step.order, JsonEscape(step.keySpec).c_str(),
                           static_cast<unsigned int>(step.keys.size()), g_TotalFrames);
-            WriteLogLine(msg);
+            WriteLogLine(msg + KeyFocusJson());
             ++g_StepIndex;
             BeginCurrentStep();
             continue;
@@ -10667,7 +11470,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                           "\"event\":\"key_up\",\"step\":%d,\"key\":\"%s\",\"count\":%u,\"frame\":%d",
                           step.order, JsonEscape(step.keySpec).c_str(),
                           static_cast<unsigned int>(step.keys.size()), g_TotalFrames);
-            WriteLogLine(msg);
+            WriteLogLine(msg + KeyFocusJson());
             ++g_StepIndex;
             BeginCurrentStep();
             continue;
@@ -10691,7 +11494,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"key_tap\",\"step\":%d,\"key\":\"%s\",\"frames\":%d,\"frame\":%d",
                           step.order, JsonEscape(step.keySpec).c_str(), g_StepFrames, g_TotalFrames);
-            WriteLogLine(msg);
+            WriteLogLine(msg + KeyFocusJson());
             ++g_StepIndex;
             BeginCurrentStep();
             continue;
@@ -10946,16 +11749,18 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             if (!reached && waitedSec < step.timeout) {
                 return;
             }
-            // A timeout fails the run; with on_failure = quit the scenario ends here, otherwise
-            // the remaining steps still run.
+            // A timeout fails the run (wait_event_timeout); with on_failure = quit the scenario
+            // ends here, otherwise the remaining steps still run. With on_timeout = continue it
+            // ends the step (wait_event_elapsed).
             char msg[320];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"%s\",\"step\":%d,\"wait_for\":\"%s\",\"count\":%d,\"seen\":%d,\"waited_s\":%.3f,\"frame\":%d",
-                          reached ? "wait_event_done" : "wait_event_timeout", step.order,
+                          reached ? "wait_event_done" : step.timeoutContinues ? "wait_event_elapsed" : "wait_event_timeout",
+                          step.order,
                           JsonEscape(step.eventName).c_str(), step.eventCount, seen, waitedSec,
                           g_TotalFrames);
             WriteLogLine(msg);
-            if (!reached && g_Config.quitOnFailure) {
+            if (!reached && !step.timeoutContinues && g_Config.quitOnFailure) {
                 StopScenarioOnFailure(step, "wait_event_timeout");
                 return;
             }
@@ -11000,26 +11805,40 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 moved = std::sqrt(dx * dx + dy * dy + dz * dz);
             }
             const bool animationOk = !step.waitNoAnimation ||
-                                     (g_Animation.letterboxed == 0 && !g_Animation.cameraMoving);
+                                     (!AnimationBusy(g_Animation) &&
+                                      g_TotalFrames - g_AnimationBusyFrame >= kAnimationQuietFrames);
+            bool npcMuted = false;
+            const bool npcKnown = step.waitNpcUnmuted && ReadNpcCommMuted(npcMuted);
+            const bool npcOk = !step.waitNpcUnmuted || (npcKnown && !npcMuted);
             const bool shipOk = !needShip ||
                                 (haveShip && (step.speedBelow < 0.0 || speed < step.speedBelow) &&
                                  (step.speedAbove < 0.0 || speed > step.speedAbove) &&
                                  (!step.hasNear || distance <= step.nearPoint[3]) &&
                                  (step.moved < 0.0 || moved >= step.moved));
-            const bool reached = animationOk && shipOk;
+            const bool hudOk = !step.waitHudPickFree || g_HudPick != HudPick::Blocked;
+            bool hasTarget = false;
+            const bool targetKnown = step.waitTarget >= 0 && ReadClientShipTarget(hasTarget);
+            const bool targetOk = step.waitTarget < 0 || (targetKnown && hasTarget == (step.waitTarget == 1));
+            const bool reached = animationOk && shipOk && hudOk && targetOk && npcOk;
             const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
             if (!reached && waitedSec < step.timeout) {
                 return;
             }
-            char msg[400];
+            char msg[512];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"%s\",\"step\":%d,\"waited_s\":%.3f,\"speed\":%.1f,\"distance\":%.0f,\"moved\":%.0f,"
-                          "\"letterboxed\":%d,\"camera_moving\":%s,\"ship\":%s,\"frame\":%d",
-                          reached ? "wait_state_done" : "wait_state_timeout", step.order, waitedSec, speed, distance,
+                          "\"letterboxed\":%d,\"camera_moving\":%s,\"fading\":%s,\"ship\":%s,\"hud_pick\":\"%s\",\"target\":\"%s\","
+                          "\"npc_comm\":\"%s\",\"frame\":%d",
+                          reached ? "wait_state_done" : step.timeoutContinues ? "wait_state_elapsed" : "wait_state_timeout",
+                          step.order, waitedSec, speed, distance,
                           moved, g_Animation.letterboxed, g_Animation.cameraMoving ? "true" : "false",
-                          haveShip ? "true" : "false", g_TotalFrames);
+                          g_Animation.fading ? "true" : "false",
+                          haveShip ? "true" : "false",
+                          g_HudPick == HudPick::Free ? "free" : g_HudPick == HudPick::Blocked ? "blocked" : "unknown",
+                          !targetKnown ? "-" : hasTarget ? "set" : "none",
+                          !npcKnown ? "-" : npcMuted ? "muted" : "unmuted", g_TotalFrames);
             WriteLogLine(msg);
-            if (!reached && g_Config.quitOnFailure) {
+            if (!reached && !step.timeoutContinues && g_Config.quitOnFailure) {
                 StopScenarioOnFailure(step, "wait_state_timeout");
                 return;
             }
@@ -12504,6 +13323,9 @@ void InitializeProbe() {
     }
 
     InstallModalDialogHooks();
+    if (g_ProbeRole != "server") {
+        InstallMovieHooks();
+    }
     if (g_Config.faultLog) {
         InstallFaultHandler();
     }

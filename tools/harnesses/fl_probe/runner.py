@@ -344,7 +344,8 @@ def check_expectations(
     """Evaluate `[expect]` entries against the probe events.
 
     A key is `<event>.<field>` or `<event>.<type>.<field>`; it selects the first event with
-    that `event` name (and that `type` value), or with `<event>#<n>` the n-th (counted from 1).
+    that `event` name (and that `type` or `kind` value), or with `<event>#<n>` the n-th (counted
+    from 1).
     The fields `min_count` and `max_count` compare the number of matching events instead.
     Numbers compare as numbers (hex allowed), other values as case-insensitive text."""
     results: list[dict[str, Any]] = []
@@ -366,7 +367,8 @@ def check_expectations(
         type_filter = ".".join(parts[1:-1]) or None
         matching = [
             ev for ev in events
-            if ev.get("event") == name and (type_filter is None or ev.get("type") == type_filter)
+            if ev.get("event") == name
+            and (type_filter is None or type_filter in (ev.get("type"), ev.get("kind")))
         ]
         if field in ("min_count", "max_count"):
             want = _parse_number(expected)
@@ -480,9 +482,10 @@ def patch_dacom_ini(src_text: str) -> str:
     return "\r\n".join(out) + "\r\n"
 
 
-def patch_freelancer_ini(src_text: str, login_char: str | None) -> str:
-    """The staged freelancer.ini: [Login] replaced, the intro movie off, run_when_inactive on,
-    and [ListServer] (with its comments, which name outside hosts) reduced to 127.0.0.1."""
+def patch_freelancer_ini(src_text: str, login_char: str | None, intro_movies: bool = False) -> str:
+    """The staged freelancer.ini: [Login] replaced, the intro movies off (kept with
+    intro_movies), run_when_inactive on, and [ListServer] (with its comments, which name outside
+    hosts) reduced to 127.0.0.1."""
     lines = src_text.splitlines()
     out: list[str] = []
     cur_section = ""
@@ -507,7 +510,7 @@ def patch_freelancer_ini(src_text: str, login_char: str | None) -> str:
 
         if cur_section == "startup":
             key_part = stripped.split("=", 1)[0].strip().lower() if "=" in stripped else ""
-            if key_part == "movie_file" and not stripped.startswith(";"):
+            if key_part == "movie_file" and not stripped.startswith(";") and not intro_movies:
                 out.append(f"; {raw_line}")
                 continue
 
@@ -675,6 +678,20 @@ def destination_matches(dest: str, pattern: str) -> bool:
     return re.fullmatch(regex, dest.lower()) is not None
 
 
+# Windows checks certificate revocation through WinHTTP (webio.dll, from cryptnet.dll) inside the
+# game process when its certificate cache runs out: lookups of the CA's CRL and OCSP hosts. The
+# guard refuses them like any other; they count as expected in every scenario.
+OS_REVOCATION_CALLERS = {"webio.dll", "cryptnet.dll"}
+OS_REVOCATION_HOSTS = ("crl*", "ocsp*")
+
+
+def is_os_revocation_lookup(entry: dict[str, Any]) -> bool:
+    """A refused lookup of a certificate revocation host by the Windows certificate code."""
+    host = str(entry.get("dest", "")).split(":", 1)[0]  # a name, with or without a port
+    return (str(entry.get("caller", "")).lower() in OS_REVOCATION_CALLERS
+            and any(destination_matches(host, p) for p in OS_REVOCATION_HOSTS))
+
+
 def net_guard_result(events: list[dict[str, Any]], allow: list[str]) -> dict[str, Any]:
     """The network guard of one process: installed, the refused attempts by destination, and
     those no `net_blocked.allow` pattern expects."""
@@ -693,7 +710,9 @@ def net_guard_result(events: list[dict[str, Any]], allow: list[str]) -> dict[str
     for entry, times in entries:
         key = f"{entry.get('api')} {entry.get('dest')} ({entry.get('caller')})"
         destinations[key] = destinations.get(key, 0) + times
-        if not any(destination_matches(str(entry.get("dest", "")), p) for p in allow):
+        if not is_os_revocation_lookup(entry) and not any(
+            destination_matches(str(entry.get("dest", "")), p) for p in allow
+        ):
             unexpected.add(key)
     installed = bool(guard and guard.get("ok"))
     unlogged = count > sum(destinations.values())
@@ -718,7 +737,7 @@ def copy_if_newer(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
-def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path) -> Path:
+def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, intro_movies: bool = False) -> Path:
     if not (repo_bin / "freelancer.exe").is_file():
         raise FileNotFoundError(f"Game binaries folder has no freelancer.exe: {repo_bin}")
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
@@ -763,7 +782,7 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path) -> 
 
     fl_ini_src = (repo_bin / "freelancer.ini").read_text(encoding="latin1")
     (staging_bin / "freelancer.ini").write_text(
-        patch_freelancer_ini(fl_ini_src, login_char), encoding="latin1"
+        patch_freelancer_ini(fl_ini_src, login_char, intro_movies), encoding="latin1"
     )
 
     dacom_srv = repo_bin / "dacomsrv.ini"
@@ -840,6 +859,11 @@ def _resolve_bundle_asset(bundle_dir: Path, rel_path: str) -> Path:
     return resolved_asset
 
 
+# Size limit of a frame_dissect bundle: about 250 draws with 1280x720 thumbnails at JPEG quality
+# 80 and their masks come to about 20 MB.
+FRAME_DISSECT_MAX_BYTES = 32 * 1024 * 1024
+
+
 def verify_frame_dissect_bundle(bundle_dir: Path) -> dict[str, Any]:
     bundle_root = bundle_dir.resolve()
     frame_json_path = bundle_root / "frame.json"
@@ -884,9 +908,10 @@ def verify_frame_dissect_bundle(bundle_dir: Path) -> dict[str, Any]:
         verify_png_file(_resolve_bundle_asset(bundle_root, dr.get("mask", "")), min_bytes=64)
 
     total_bytes = sum(f.stat().st_size for f in bundle_root.rglob("*") if f.is_file())
-    if total_bytes > 8 * 1024 * 1024:
+    if total_bytes > FRAME_DISSECT_MAX_BYTES:
         raise RuntimeError(
-            f"Frame dissect bundle exceeds 8 MB budget ({total_bytes} bytes): {bundle_root}"
+            f"Frame dissect bundle exceeds the {FRAME_DISSECT_MAX_BYTES // (1024 * 1024)} MB budget "
+            f"({total_bytes} bytes): {bundle_root}"
         )
 
     try:
@@ -943,6 +968,42 @@ def describe_process_windows(pid: int) -> list[str]:
 
     user32.EnumWindows(enum_proc(on_top), None)
     return found
+
+
+# A native dialog window (class #32770: a message box the probe does not answer, an assertion
+# or crash dialog) of the game or the server that stays open this long ends the run.
+DIALOG_POLL_SECONDS = 0.5
+DIALOG_HOLD_SECONDS = 3.0
+
+
+def process_dialogs(pid: int) -> list[str]:
+    """The visible dialog windows (#32770) of a process, each as its title and child texts."""
+    return [line for line in describe_process_windows(pid) if line.startswith("[#32770]")]
+
+
+class DialogWatch:
+    """Polls the dialogs of the game (and the server): the first one seen open for
+    DIALOG_HOLD_SECONDS in a row is the reason to end the run."""
+
+    def __init__(self) -> None:
+        self.first_seen: dict[str, float] = {}
+
+    def held(self, pids: list[int]) -> str | None:
+        now = time.monotonic()
+        seen: set[str] = set()
+        for pid in pids:
+            try:
+                lines = process_dialogs(pid)
+            except OSError:
+                lines = []
+            for line in lines:
+                key = f"{pid}: {line}"
+                seen.add(key)
+                self.first_seen.setdefault(key, now)
+                if now - self.first_seen[key] >= DIALOG_HOLD_SECONDS:
+                    return line
+        self.first_seen = {k: v for k, v in self.first_seen.items() if k in seen}
+        return None
 
 
 def read_probe_events(log_path: Path) -> list[dict[str, Any]]:
@@ -1470,7 +1531,8 @@ def run_scenario(
             )
         char_name = probe_meta.get("char_name", "fl_probe_pilot").strip()
 
-    staging_bin = prepare_staging(probe_dll, char_name, repo_bin)
+    intro_movies = probe_meta.get("intro_movies", "").strip().lower() == "true"
+    staging_bin = prepare_staging(probe_dll, char_name, repo_bin, intro_movies)
     freelancer_exe = staging_bin / "freelancer.exe"
     if not freelancer_exe.is_file():
         raise FileNotFoundError(f"Staged freelancer.exe missing: {freelancer_exe}")
@@ -1545,6 +1607,7 @@ def run_scenario(
     t0 = time.monotonic()
     returncode: int | None = None
     timed_out = False
+    dialog_held: str | None = None
     windows_at_timeout: list[str] = []
     firewall_prompts: list[str] = []
     staged_extra: list[Path] = []
@@ -1578,17 +1641,31 @@ def run_scenario(
         disturber = InputDisturber(proc.pid) if disturb else None
         if disturber is not None:
             disturber.start()
-        try:
-            returncode = proc.wait(timeout=hard_timeout)
-            client_seconds = time.monotonic() - client_t0
-        except subprocess.TimeoutExpired:
-            timed_out = True
+        # The wait polls the processes' dialog windows: one that stays open ends the run at once
+        # instead of at the hard timeout.
+        watch = DialogWatch()
+        deadline = client_t0 + hard_timeout
+        while True:
+            try:
+                returncode = proc.wait(timeout=DIALOG_POLL_SECONDS)
+                client_seconds = time.monotonic() - client_t0
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            pids = [proc.pid]
+            if server is not None and server.proc is not None and server.proc.poll() is None:
+                pids.append(server.proc.pid)
+            dialog_held = watch.held(pids)
+            if dialog_held is None and time.monotonic() < deadline:
+                continue
+            timed_out = dialog_held is None
             try:
                 windows_at_timeout = describe_process_windows(proc.pid)
             except OSError:
                 windows_at_timeout = []
             proc.kill()
             proc.wait(timeout=5)
+            break
     finally:
         if disturber is not None:
             disturbance = disturber.stop()
@@ -1613,6 +1690,11 @@ def run_scenario(
 
     elapsed = time.monotonic() - t0
 
+    if dialog_held is not None:
+        raise RuntimeError(
+            f"A dialog stayed open for {DIALOG_HOLD_SECONDS:.0f} s; the run was ended: {dialog_held}."
+            f"{message_box_report(log_path)} Log: {log_path}"
+        )
     if timed_out:
         windows_text = (
             " Windows of the game at the timeout: " + "; ".join(windows_at_timeout)
@@ -1739,8 +1821,9 @@ def run_scenario(
     expect_results = check_expectations(events, checks)
     controls_missing = [ev for ev in events if ev.get("event") == "control_not_found"]
     stopped = next((ev for ev in events if ev.get("event") == "scenario_stopped"), None)
+    prompts_open = [ev for ev in events if ev.get("event") == "prompt_open"]
     faults, heap_errors = fault_events(events)
-    passed = (not wait_timeouts and not controls_missing and stopped is None
+    passed = (not wait_timeouts and not controls_missing and stopped is None and not prompts_open
               and not faults and not heap_errors
               and all(r["ok"] for r in expect_results)
               and guard["ok"] and (server_summary is None or server_summary["passed"]))
@@ -1800,6 +1883,7 @@ def run_scenario(
         "wait_event_timeouts": wait_timeouts,
         "controls_not_found": controls_missing,
         "scenario_stopped": stopped,
+        "prompts_open": [{k: ev.get(k) for k in ("when", "step", "name", "text")} for ev in prompts_open],
         "faults": faults,
         "heap_errors": heap_errors,
         "expect_set": expect_set or "",
@@ -2190,6 +2274,8 @@ def describe_failed_checks(summary: dict[str, Any]) -> str:
                for c in summary["expect"] if not c["ok"]]
     if summary.get("scenario_stopped"):
         reasons.append(describe_stop(summary["scenario_stopped"]))
+    for prompt in summary.get("prompts_open") or []:
+        reasons.append(f"prompt open at the end ({prompt.get('name')}): {prompt.get('text')!r}")
     for key in ("wait_event_timeouts", "controls_not_found", "faults", "heap_errors"):
         if summary.get(key):
             reasons.append(f"{key} {len(summary[key])}")
@@ -2465,6 +2551,8 @@ def main(argv: list[str] | None = None) -> int:
                   f"({forced.get('reason')})")
         if summary.get("scenario_stopped"):
             print(describe_stop(summary["scenario_stopped"]))
+        for prompt in summary.get("prompts_open") or []:
+            print(f"prompt open at the end ({prompt.get('name')}): {prompt.get('text')!r}")
         print_net_blocked(summary)
         for first, last in summary.get("foreground_frames", []):
             print(f"game window in the foreground from frame {first} to "
